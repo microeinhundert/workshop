@@ -117,7 +117,7 @@ const oneOffNote = (result: CaseResult) => {
  * the verdict with its explanation and the recording. A failed case is expanded; every other case is collapsed.
  */
 const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement>) => {
-  const opening = Match.value(result.verdict).pipe(Match.when('failed', Function.constant('<details open>')), Match.orElse(Function.constant('<details>')));
+  const opening = Match.value(result.verdict).pipe(Match.when('failed', Function.constant('<details open>')), Match.whenOr('inconclusive', 'passed', Function.constant('<details>')), Match.exhaustive);
 
   const paragraphs = [`**Seeded state:** ${result.seededState}`, ...Option.toArray(oneOffNote(result)), `**Steps**\n\n${stepList(result)}`, verdictLine(result), ...Option.toArray(videoParagraph(result, placement))];
 

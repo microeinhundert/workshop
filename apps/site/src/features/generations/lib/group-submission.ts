@@ -11,7 +11,7 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
 import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
-import type { GroupAdditionSchema, GroupStartSchema } from '#src/features/generations/model/group-views.ts';
+import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -175,7 +175,7 @@ const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Require
  */
 export const groupRequestOperations = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
   return {
-    addToGroup: Effect.fn('Generations.addToGroup')(function* (addition: typeof GroupAdditionSchema.Type) {
+    addToGroup: Effect.fn('Generations.addToGroup')(function* (addition: typeof GroupAdditionRequestSchema.Type) {
       const request = {
         count: addition.count,
         requestId: addition.additionRequestId,
@@ -188,7 +188,7 @@ export const groupRequestOperations = <Failure, Requirements>(services: GroupSub
 
       return yield* growGroup(services, group, request);
     }),
-    submitGroup: Effect.fn('Generations.submitGroup')(function* (start: typeof GroupStartSchema.Type) {
+    submitGroup: Effect.fn('Generations.submitGroup')(function* (start: typeof GroupStartRequestSchema.Type) {
       const request = {
         count: start.count,
         requestId: start.requestId,

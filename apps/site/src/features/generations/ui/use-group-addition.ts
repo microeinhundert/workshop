@@ -4,7 +4,7 @@ import { Effect, Function, Option, Schema, Struct } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import { ADDITION_FORM_COPY, GroupAdditionFormSchema } from '#src/features/generations/model/group-addition.ts';
-import type { GroupAdditionSchema } from '#src/features/generations/model/group-views.ts';
+import type { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { type RequestIntent, useRequestIntent } from '#src/shared/ui/request-intent.ts';
@@ -42,7 +42,7 @@ const decodeAdditionForm = Schema.decodeUnknownEffect(GroupAdditionFormSchema);
  * Submits one round of the addition and repeats it with the same request ID while images of it remain to be
  * submitted, then continues with what follows the addition.
  */
-const submitRounds = (submission: StudioMutation, payload: typeof GroupAdditionSchema.Type, finished: ComponentProgram): ComponentProgram => {
+const submitRounds = (submission: StudioMutation, payload: typeof GroupAdditionRequestSchema.Type, finished: ComponentProgram): ComponentProgram => {
   const input = {
     payload,
     reactivityKeys: GENERATION_KEYS,

@@ -4,7 +4,7 @@ import { click, type ComponentView, interact, quiet, renderScoped } from '@studi
 import { Array, Effect, Exit, HashSet, Schema, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
-import { GroupAdditionSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupAdditionRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -75,7 +75,7 @@ const sentAdditions = Effect.suspend(() => {
   return Effect.forEach(
     WORKER.payloads('AddToGroup'),
     (payload) => {
-      return Schema.decodeUnknownEffect(GroupAdditionSchema)(payload);
+      return Schema.decodeUnknownEffect(GroupAdditionRequestSchema)(payload);
     },
     {
       concurrency: 1,

@@ -294,9 +294,10 @@ const lineageLink = (lineage: Lineage, links: StudioLinks): typeof LineageLinkSc
     Match.when('group', () => {
       return links.group(lineage.ref);
     }),
-    Match.orElse(() => {
+    Match.whenOr('parent', 'repeatOf', () => {
       return links.result(lineage.ref);
     }),
+    Match.exhaustive,
   );
 
   return {

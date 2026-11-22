@@ -1,4 +1,4 @@
-import { Array, type DateTime, Effect, Option, Predicate, Result, Schema } from 'effect';
+import { Array, type DateTime, Effect, Option, Predicate, Result, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
@@ -207,9 +207,7 @@ export class SqlCompositions implements CompositionRepository {
     return this.listRows().pipe(
       Effect.mapBoth({
         onFailure: failure,
-        onSuccess: Array.map((row) => {
-          return row.body;
-        }),
+        onSuccess: Array.map(Struct.get('body')),
       }),
     );
   }

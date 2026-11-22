@@ -1,11 +1,10 @@
-import { Array, Effect, Option, Schema } from 'effect';
+import { Array, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
-import { requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
-import { ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
+import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
@@ -99,7 +98,7 @@ export class SqlGenerations implements GenerationRepository {
         return requireIdentifier(draft);
       });
 
-      const after = yield* this.positionAfter(position);
+      const after = yield* listingAfter(position);
 
       const rows = yield* this.draftRows({
         after,
@@ -119,7 +118,7 @@ export class SqlGenerations implements GenerationRepository {
       self: this,
     },
     function* (position: GalleryPosition) {
-      const after = yield* this.positionAfter(position);
+      const after = yield* listingAfter(position);
       const rows = yield* this.allRows(after);
 
       return yield* pageOf(rows);
@@ -171,20 +170,9 @@ export class SqlGenerations implements GenerationRepository {
     return this.findRow(ref).pipe(
       Effect.mapBoth({
         onFailure: failure,
-        onSuccess: Option.map((row) => {
-          return row.body;
-        }),
+        onSuccess: Option.map(Struct.get('body')),
       }),
     );
-  }
-
-  /**
-   * The stored position a listing continues after: the decoded cursor of the gallery position, or none at the start.
-   */
-  positionAfter(position: GalleryPosition) {
-    return domain(() => {
-      return requireListingPosition(position.cursor);
-    });
   }
 
   /**

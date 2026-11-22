@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
-import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
+import { RecordBodySchema } from '#src/features/generations/api/generation-rows.ts';
 import { groupCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
 import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
 /**
  * Encodes a record as the JSON text its row stores.
  */
-const encodeBody = Schema.encodeEffect(Schema.fromJsonString(GenerationRecordSchema));
+const encodeBody = Schema.encodeEffect(RecordBodySchema);
 
 /**
  * Reads a stored generation's body as a listing does.

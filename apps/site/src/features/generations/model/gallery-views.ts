@@ -2,17 +2,10 @@ import { Schema, Struct } from 'effect';
 
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
 import { DraftAddressSchema } from '#src/features/drafts/model/draft-views.ts';
-import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
-
-/**
- * The input a card shows of what its generation was made from, narrowed to the given input fields.
- */
-const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSchema.fields)[]>(keys: Keys) => {
-  return Schema.optionalKey(Schema.Struct(Struct.pick(GenerationInputSchema.fields, keys)));
-};
+import { shownInput } from '#src/features/generations/model/shown-input.ts';
 
 /**
  * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus

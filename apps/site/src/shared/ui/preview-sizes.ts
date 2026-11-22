@@ -1,4 +1,4 @@
-import { Match } from 'effect';
+import { Function, Match } from 'effect';
 
 import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
@@ -73,11 +73,12 @@ const resultSizes = (width: number, height: number) => {
  */
 export const previewSizes = (layout: PreviewLayout) => {
   return Match.value(layout).pipe(
-    Match.discriminator('variant')('result', ({ height, width }) => {
-      return resultSizes(width, height);
-    }),
-    Match.orElse(({ variant }) => {
-      return COLUMN_SIZES[variant];
+    Match.discriminatorsExhaustive('variant')({
+      detail: Function.constant(COLUMN_SIZES.detail),
+      gallery: Function.constant(COLUMN_SIZES.gallery),
+      result: ({ height, width }) => {
+        return resultSizes(width, height);
+      },
     }),
   );
 };

@@ -1,10 +1,10 @@
 import { Schema, Struct } from 'effect';
 
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
-import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { type GroupProjection, GroupProjectionSchema, projectMembers } from '#src/features/generations/model/group-projection.ts';
+import { shownInput } from '#src/features/generations/model/shown-input.ts';
 
 /**
  * Encodes a group's projection as its stored body holds it.
@@ -23,7 +23,7 @@ const UNPROJECTED = encodeProjection(projectMembers([]));
  */
 export const ListedGenerationSchema = Schema.Struct({
   ...Struct.pick(Generation.fields, ['created', 'draftId', 'favoritedAt', 'requestId', 'resolution', 'status']),
-  input: Schema.optionalKey(Schema.Struct(Struct.pick(GenerationInputSchema.fields, ['boxes', 'parent', 'prompt']))),
+  input: shownInput(['boxes', 'parent', 'prompt']),
   kind: Schema.tagDefaultOmit('single'),
 });
 

@@ -1,14 +1,14 @@
-import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { EQUALITY_OPERATORS } from '../shared/tagged-values.ts';
+import { EQUALITY_OPERATORS, isStringLiteral } from '../shared/tagged-values.ts';
 
 /**
  * Whether a node is a string literal, including a template literal without substitutions: a member of a closed
  * literal union, such as a discriminator.
  */
 const isLiteral = (node: ESTree.Node): boolean => {
-  return (node.type === 'Literal' && Predicate.isString(node.value)) || (node.type === 'TemplateLiteral' && node.expressions.length === 0);
+  return isStringLiteral(node) || (node.type === 'TemplateLiteral' && node.expressions.length === 0);
 };
 
 /**

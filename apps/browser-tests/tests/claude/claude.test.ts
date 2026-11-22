@@ -63,11 +63,14 @@ const shownTexts = (part: Prompt.ToolMessagePart): readonly string[] => {
 const toolResultTexts = (prompt: Prompt.Prompt) => {
   return Array.flatMap(prompt.content, (message) => {
     return Match.value(message).pipe(
-      Match.discriminator('role')('tool', ({ content }) => {
-        return Array.flatMap(content, shownTexts);
+      Match.discriminatorsExhaustive('role')({
+        assistant: Function.constant([]),
+        system: Function.constant([]),
+        tool: ({ content }) => {
+          return Array.flatMap(content, shownTexts);
+        },
+        user: Function.constant([]),
       }),
-      Match.discriminator('role')('assistant', 'system', 'user', Function.constant([])),
-      Match.exhaustive,
     );
   });
 };

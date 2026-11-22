@@ -1,8 +1,10 @@
 import { Array, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
-import { listingCursor, ListingPositionSchema } from '#src/features/generations/api/listing-cursor.ts';
+import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**
@@ -91,3 +93,12 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) 
 
   return page;
 });
+
+/**
+ * The stored position a listing continues after: the decoded cursor of the gallery position, or none at the start.
+ */
+export const listingAfter = (position: GalleryPosition) => {
+  return domain(() => {
+    return requireListingPosition(position.cursor);
+  });
+};

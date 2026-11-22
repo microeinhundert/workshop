@@ -16,7 +16,7 @@ import {
   StoredResultSchema,
   SubmittedGenerationSummarySchema,
 } from '#src/features/generations/model/generation-views.ts';
-import { GroupDeletionSchema, GroupPollSchema, GroupProgressSchema, GroupStartSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -248,7 +248,7 @@ export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
   description:
     'Start a user-requested generation group of 1–50 paid BFL images from this draft’s current composition, which the group keeps for every image it adds. requestId names the group. Starts at most three images per call; when submissionRemaining is true, call again with the SAME draftId, requestId and count, which submits only the images not yet started. Never replace the group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
-  parameters: GroupStartSchema,
+  parameters: GroupStartRequestSchema,
   success: GroupSubmissionSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -281,6 +281,6 @@ export const ComposePollGroup = Tool.make('compose_poll_group', {
   description:
     'Check up to three generating members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Images of a group request not started yet require compose_generate_group with the original requestId and count. Deliver the group viewUrl.',
   failure: ToolFailureSchema,
-  parameters: GroupPollSchema,
+  parameters: GroupPollRequestSchema,
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

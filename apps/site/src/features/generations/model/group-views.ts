@@ -66,7 +66,7 @@ export const GroupSubmissionSchema = GroupProgressSchema.mapFields(
  * A request that starts a group of images from a draft, or submits its next images: the group, whose request ID names
  * it and which repeating the request reuses, and how many images it holds.
  */
-export const GroupStartSchema = addressedInput({
+export const GroupStartRequestSchema = addressedInput({
   count: GroupRequestCountSchema,
 });
 
@@ -74,7 +74,7 @@ export const GroupStartSchema = addressedInput({
  * A request to add images to a group: the group, the request ID of the addition, which repeating the request reuses,
  * and how many images it adds.
  */
-export const GroupAdditionSchema = addressedInput({
+export const GroupAdditionRequestSchema = addressedInput({
   additionRequestId: IdentifierSchema,
   count: GroupRequestCountSchema,
 });
@@ -83,7 +83,7 @@ export const GroupAdditionSchema = addressedInput({
  * A request to check a group's generating members: the group, and the member position the check starts at, the first
  * unless the request names one.
  */
-export const GroupPollSchema = addressedInput({
+export const GroupPollRequestSchema = addressedInput({
   pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
 });
 
