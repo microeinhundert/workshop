@@ -4,6 +4,7 @@ import { SecureRandom } from 'effect/crypto';
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { deleteGroupOperation, deleteOperation } from '#src/features/generations/lib/generation-deletion.ts';
+import { favoriteOperations } from '#src/features/generations/lib/generation-favorites.ts';
 import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
 import { list } from '#src/features/generations/lib/generation-listing.ts';
 import { observeOperation } from '#src/features/generations/lib/generation-observation.ts';
@@ -56,11 +57,12 @@ const STEPS = Effect.gen(function* () {
 type Steps = Effect.Success<typeof STEPS>;
 
 /**
- * Builds the operations on an individual generation or group member. Polling and waiting refresh the member's group
- * once they are done, so the group's listing follows its members.
+ * Builds the operations on an individual generation or group member, its favorite included. Polling and waiting
+ * refresh the member's group once they are done, so the group's listing follows its members.
  */
 const generationOperations = (steps: Steps) => {
   return {
+    ...favoriteOperations(steps.records),
     delete: deleteOperation(steps.records),
     history: historyOperation(steps.records.draftAccess),
     list,
@@ -114,7 +116,7 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The generations module: submits, polls, waits for, lists and deletes generations and generation groups, addressed by
+ * The generations module: submits, polls, waits for, lists, favorites and deletes generations and generation groups, addressed by
  * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
  * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
  */

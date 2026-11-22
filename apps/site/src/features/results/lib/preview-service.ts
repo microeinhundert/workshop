@@ -70,6 +70,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     return {
       ...ref,
       ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS),
+      ...Struct.pick(ready.generation, ['favoritedAt']),
       ...dimensions,
       prompt: ready.generation.promptDetails(),
     };

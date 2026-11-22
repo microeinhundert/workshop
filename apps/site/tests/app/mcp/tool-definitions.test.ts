@@ -34,6 +34,11 @@ const decodeObjectProperties = Schema.decodeUnknownEffect(
 );
 
 /**
+ * Encodes a published JSON schema as its JSON text.
+ */
+const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+
+/**
  * Names of the tools the Studio publishes, in alphabetical order.
  */
 const STUDIO_TOOLS = [
@@ -188,6 +193,16 @@ describe('Public tool contracts', () => {
           return ['object', false];
         }),
       );
+    });
+  });
+
+  it.effect('advertises no favorite time on the generate tool, which never sends one', () => {
+    return Effect.gen(function* () {
+      const generate = yield* contractOf('compose_generate');
+
+      const output = yield* encodeJsonText(generate.outputSchema);
+
+      assert.notInclude(output, 'favoritedAt');
     });
   });
 

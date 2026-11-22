@@ -1,0 +1,30 @@
+.toggle {
+  display: grid;
+  place-items: center;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-icon);
+  transition: color var(--duration-fast);
+}
+
+.toggle svg {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+.toggle:hover {
+  color: var(--color-ink);
+  background: var(--color-soft);
+}
+
+.toggle[aria-pressed='true'] {
+  color: var(--color-accent);
+}
+
+.toggle[aria-pressed='true'] svg {
+  fill: currentColor;
+}

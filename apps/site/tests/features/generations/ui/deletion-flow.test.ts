@@ -18,6 +18,8 @@ import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
+import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
+
 /**
  * The navigation of the page, which records where the page goes instead of loading it.
  */
@@ -108,7 +110,7 @@ const showsFailure = (view: ComponentView) => {
  * Presses the delete button of the gallery card and waits for the deletion dialog.
  */
 const openDialog = (view: ComponentView) => {
-  return click(view, 'article button', dialogOpen);
+  return click(view, `article .${actions.delete}`, dialogOpen);
 };
 
 describe('Deletion flow', () => {

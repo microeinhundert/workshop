@@ -3,6 +3,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import type { Statement } from 'effect/sql/Statement';
 
 import { recordsMigration } from '#src/shared/api/database/migrations/0001-records.ts';
+import { favoritesMigration } from '#src/shared/api/database/migrations/0002-favorites.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -21,5 +22,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 1,
     name: 'records',
     statements: recordsMigration,
+  },
+  {
+    id: 2,
+    name: 'favorites',
+    statements: favoritesMigration,
   },
 ];

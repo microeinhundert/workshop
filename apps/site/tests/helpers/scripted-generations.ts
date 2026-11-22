@@ -28,13 +28,22 @@ export const scriptedGenerations = (sql: SqlClient, userId: string): ScriptedGen
   return {
     claim: claims.run,
     claims,
+    favorite: (ref, now) => {
+      return repository.favorite(ref, now);
+    },
     get: (ref) => {
       return repository.get(ref);
     },
     list: repository.list,
     listAll: repository.listAll,
+    listFavorites: (cursor) => {
+      return repository.listFavorites(cursor);
+    },
     repository,
     save: saves.run,
     saves,
+    unfavorite: (ref) => {
+      return repository.unfavorite(ref);
+    },
   };
 };

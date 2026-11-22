@@ -5,7 +5,7 @@ import { RpcTest } from 'effect/rpc';
 
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { asViewer } from '#src/app/views/viewer.ts';
-import { galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -38,6 +38,19 @@ layer(handlersLayer, {
       const seeded = yield* asViewer(PAGE_HYDRATION.gallery({}));
 
       assert.deepStrictEqual(seededValues(seeded), seededValues(galleryQuery.seed({}, answered)));
+    });
+  });
+
+  it.effect('seeds the favorites page with the answer its RPC gives', () => {
+    return Effect.gen(function* () {
+      const { ref: address } = yield* completed;
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* client.Favorite(address);
+      const answered = yield* client.ListFavorites({});
+
+      const seeded = yield* asViewer(PAGE_HYDRATION.favorites({}));
+
+      assert.deepStrictEqual(seededValues(seeded), seededValues(favoritesQuery.seed({}, answered)));
     });
   });
 

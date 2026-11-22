@@ -37,14 +37,17 @@ const makeGenerationOperations = Effect.gen(function* () {
   return {
     deleteGeneration: generations.delete,
     deleteGroup: generations.deleteGroup,
+    favorite: generations.favorite,
     generate: generations.submit,
     groupProgress: generations.groupProgress,
     groupStatus: generations.groupStatus,
     history: generations.history,
+    listFavorites: generations.listFavorites,
     listGenerations: generations.list,
     poll: generations.poll,
     pollGroup: generations.pollGroup,
     submitGroup: generations.submitGroup,
+    unfavorite: generations.unfavorite,
     waitForGeneration: generations.wait,
   };
 });

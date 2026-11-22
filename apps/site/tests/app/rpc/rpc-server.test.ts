@@ -83,6 +83,34 @@ describe('Studio RPCs over HTTP', () => {
     });
   });
 
+  it.effect('marks and unmarks a favorite, which the gallery lists', () => {
+    return Effect.gen(function* () {
+      const { address, fixture } = yield* completedGeneration;
+      const client = yield* fixture.rpc();
+
+      const favorited = yield* client.Favorite(address);
+      const favorites = yield* client.ListFavorites({});
+      const unfavorited = yield* client.Unfavorite(address);
+
+      assert.deepStrictEqual([favorited.favoritedAt === undefined, favorites.generations.length, unfavorited], [false, 1, address]);
+    });
+  });
+
+  it.effect('does not favorite another owner’s generation', () => {
+    return Effect.gen(function* () {
+      const { address, fixture } = yield* completedGeneration;
+
+      const intruder = yield* fixture.rpc({
+        user: 'bob',
+      });
+
+      const failure = yield* Effect.flip(intruder.Favorite(address));
+
+      const favorites = yield* (yield* fixture.rpc()).ListFavorites({});
+      assert.deepStrictEqual([failure._tag, favorites.generations.length], ['NotFoundError', 0]);
+    });
+  });
+
   it.effect('keeps a generation when a cross-origin caller tries to delete it', () => {
     return Effect.gen(function* () {
       const { address, fixture, generation } = yield* completedGeneration;

@@ -3,6 +3,7 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
+import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -31,6 +32,37 @@ export const ListGenerations = Rpc.make('ListGenerations', {
   error: StudioFailureSchema,
   payload: GalleryPositionSchema,
   success: GalleryPageSchema,
+});
+
+/**
+ * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
+ * the payload has none.
+ */
+export const ListFavorites = Rpc.make('ListFavorites', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GalleryPositionSchema,
+  success: GalleryPageSchema,
+});
+
+/**
+ * Marks a generation a favorite.
+ */
+export const Favorite = Rpc.make('Favorite', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
+});
+
+/**
+ * Unmarks a favorite.
+ */
+export const Unfavorite = Rpc.make('Unfavorite', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
 });
 
 /**
@@ -68,6 +100,7 @@ export const Disconnect = Rpc.make('Disconnect', {
  */
 export class StudioRpcs extends RpcGroup.make(
   ListGenerations,
+  ListFavorites,
   GroupStatus,
   Rpc.make('GroupProgress', {
     defect: RPC_DEFECT,
@@ -89,6 +122,8 @@ export class StudioRpcs extends RpcGroup.make(
     payload: GenerationRefSchema,
     success: GroupDeletionSchema,
   }),
+  Favorite,
+  Unfavorite,
   Rpc.make('Connect', {
     defect: RPC_DEFECT,
     error: StudioFailureSchema,

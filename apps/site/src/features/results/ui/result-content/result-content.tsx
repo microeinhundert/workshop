@@ -12,7 +12,7 @@ import { PromptCard } from '#src/shared/ui/prompt-card/prompt-card.tsx';
 import styles from '#src/features/results/ui/result-content/result-content.module.css';
 
 /**
- * The page content for a generation whose details are known: the heading with the download, then the preview beside
+ * The page content for a generation whose details are known: the heading with the star and the download, then the preview beside
  * a panel with the image's facts, its prompt and the saving help, stacked below the preview on smaller screens.
  */
 export const ResultContent = (
@@ -26,7 +26,7 @@ export const ResultContent = (
 
     return (
       <>
-        <ResultHeading downloadHref={info.downloadUrl} format={format} />
+        <ResultHeading downloadHref={info.downloadUrl} format={format} generation={info} />
         <div class={styles.layout}>
           <ResultFigure height={info.height} previewUrl={info.previewUrl} width={info.width} />
           <aside aria-label="About this image" class={styles.aside}>

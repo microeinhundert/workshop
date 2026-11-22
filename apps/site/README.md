@@ -64,7 +64,7 @@ Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered.
 
 The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
-`Disconnect` RPCs with it. Deletions and group refreshes call the RPCs. Every POST checks
+`Disconnect` RPCs with it. Deletions, stars (`Favorite`, `Unfavorite`) and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
@@ -104,6 +104,12 @@ redirects remain blocked.
 pages. It loads all of the signed-in user's job records in pages of 50, independent
 of the draft-list limit. Ready images link to their detail pages; pending and failed
 jobs remain visible with their statuses. Delete opens a confirmation dialog.
+
+Any generation, group members included, can be starred as a favorite from its gallery card, its result page or its
+group member tile; the star shows the choice at once and reverts with the reason when the `Favorite` or `Unfavorite`
+RPC fails. `/generations?filter=favorites` (the sidebar's Favorites entry) lists only favorites, newest favorite
+first, in pages of 50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
+tool reads or changes them.
 
 MCP operations:
 

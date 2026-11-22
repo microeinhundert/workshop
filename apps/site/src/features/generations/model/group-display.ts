@@ -16,9 +16,10 @@ type GroupState = typeof GroupStateSchema.Type;
 type GroupItem = typeof GroupItemSchema.Type;
 
 /**
- * Member statuses that offer no delete button: already deleted, or not submitted yet.
+ * Member statuses of no live generation, which offer no star and no delete button: already deleted, or not submitted
+ * yet.
  */
-const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
+const NOT_LIVE_STATUSES = HashSet.make('Deleted', 'Queued');
 
 /**
  * Member statuses shown in the neutral tone besides those still generating: waiting to be submitted, being
@@ -36,10 +37,10 @@ const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
 };
 
 /**
- * Whether a member can be deleted.
+ * Whether a member is a live generation, which can be starred and deleted.
  */
-export const isDeletable = (item: GroupItem) => {
-  return !HashSet.has(UNDELETABLE_STATUSES, item.status);
+export const isLiveMember = (item: GroupItem) => {
+  return !HashSet.has(NOT_LIVE_STATUSES, item.status);
 };
 
 /**

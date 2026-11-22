@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Predicate, Schema } from 'effect';
 
-import { isDeletable, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
+import { isLiveMember, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
 import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
@@ -35,13 +35,13 @@ const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupIt
 
 describe('Group member display', () => {
   it.prop(
-    'offers deletion for every member except deleted and queued ones',
+    'offers the star and deletion for every member except deleted and queued ones',
     {
       status: MemberStatusSchema,
     },
     ({ status }) => {
       return (
-        isDeletable(
+        isLiveMember(
           member({
             status,
           }),

@@ -128,7 +128,7 @@ describe('Server-owned Remix library state', () => {
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {
         body: {
-          error: 'Invalid generations cursor',
+          error: 'Invalid generations query',
         },
         status: 400,
       });

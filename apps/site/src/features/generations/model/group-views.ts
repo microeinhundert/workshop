@@ -1,5 +1,6 @@
 import { Schema, Struct } from 'effect';
 
+import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
@@ -7,11 +8,12 @@ import { PromptDetailsSchema } from '#src/features/generations/model/prompt-deta
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * One member of a generation group as shown on its group page, with its preview and download once ready; its order is
- * the order of the hydrated page props.
+ * One member of a generation group as shown on its group page, with its favorite time when it is a favorite and its
+ * preview and download once ready; its order is the order of the hydrated page props.
  */
 export const GroupItemSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
+  ...FAVORITE_FIELDS,
   downloadUrl: Schema.optionalKey(Schema.String),
   error: Schema.OptionFromOptionalKey(Schema.String),
   imageUrl: Schema.optionalKey(Schema.String),
