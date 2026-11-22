@@ -2,7 +2,8 @@ import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node
 import { Array, Console, Effect, String } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { migrateSite, siteMigrationStatus, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
+import { copySiteR2Records, migrateSite, siteMigrationStatus, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
+import { copyReportLines } from '#src/app/r2-copy/model/r2-copy-report.ts';
 import type { Migration, MigrationStatus } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -25,11 +26,9 @@ const migrationLine = (state: string) => {
 };
 
 /**
- * Prints each applied and each pending migration of a status.
+ * Prints each line in order.
  */
-const printStatus = (status: MigrationStatus) => {
-  const lines = [...Array.map(status.applied, migrationLine('applied')), ...Array.map(status.pending, migrationLine('pending'))];
-
+const printLines = (lines: readonly string[]) => {
   return Effect.forEach(
     lines,
     (line) => {
@@ -40,6 +39,13 @@ const printStatus = (status: MigrationStatus) => {
       discard: true,
     },
   );
+};
+
+/**
+ * Prints each applied and each pending migration of a status.
+ */
+const printStatus = (status: MigrationStatus) => {
+  return printLines([...Array.map(status.applied, migrationLine('applied')), ...Array.map(status.pending, migrationLine('pending'))]);
 };
 
 /**
@@ -73,9 +79,29 @@ const statusCommand = Command.make(
 ).pipe(Command.withDescription('List the applied and pending schema migrations of the Site'));
 
 /**
+ * `studio-db copy-r2`: copies the R2 records of the targeted Site into its database page by page, then prints the
+ * records copied per type and every record it could not convert; an interrupted run resumes, and a run after the copy
+ * finished changes nothing.
+ */
+const copyR2Command = Command.make(
+  'copy-r2',
+  {
+    target: targetFlag,
+  },
+  Effect.fn('copyR2')(function* ({ target }) {
+    const progress = yield* copySiteR2Records(target);
+
+    yield* printLines(copyReportLines(progress));
+  }),
+).pipe(Command.withDescription('Copy the R2 records of the Site into its database, resuming an interrupted copy'));
+
+/**
  * The `studio-db` command line.
  */
-const studioDb = Command.make('studio-db').pipe(Command.withDescription('Migrates the Site database through its operator endpoints'), Command.withSubcommands([migrateCommand, statusCommand]));
+const studioDb = Command.make('studio-db').pipe(
+  Command.withDescription('Migrates the Site database and copies its R2 records through its operator endpoints'),
+  Command.withSubcommands([migrateCommand, statusCommand, copyR2Command]),
+);
 
 NodeRuntime.runMain(
   Command.run(studioDb, {

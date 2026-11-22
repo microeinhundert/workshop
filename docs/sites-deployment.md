@@ -108,6 +108,36 @@ without applying. Pass the tokens through the environment only; never write them
 to a file or a command that is logged. See
 `docs/adr/0001-records-in-d1-with-a-studio-migrator.md`.
 
+## Copy the R2 records once (removed by #71)
+
+The first deployment on D1 starts with an empty database, while the records
+written before it are JSON objects in R2. Copy them once, in this order:
+
+1. **Deploy** the Site as above.
+2. **Migrate**: `npm run db -- migrate --target hosted` (applies `0004-r2-copy-progress`
+   among the others).
+3. **Copy**, from `apps/site/` with the same environment as `migrate`:
+
+   ```sh
+   npm run db -- copy-r2 --target hosted
+   ```
+
+   The command posts to `/admin/copy-r2` until the Site reports the copy done.
+   Each request copies one bounded page of every user's R2 records and persists
+   its cursor and totals in D1, so an interrupted run resumes when the command
+   runs again, and a run after the copy finished changes nothing. R2 is only read,
+   and a record D1 already holds is never replaced. It prints the records copied
+   per type (`credentials`, `drafts`, `generations`, `groups`,
+   `previewDimensions`) and every unconvertible record with its R2 key and reason.
+
+4. **Verify**: compare the printed counts with the R2 objects under
+   `users/*/drafts/`, `users/*/jobs/`, `users/*/credential` and
+   `users/*/previews/*/*/*/info`, review every unconvertible record, and open the
+   gallery, a detail page and a group page as the owner.
+
+Issue #71 removes this step, its code and the R2 JSON records once the owner has
+verified the copy.
+
 The November 21, 2026 deployment of GitHub revision
 `3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten
 artifact tests and reached a successful Sites deployment. Browser interactions

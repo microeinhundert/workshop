@@ -1,6 +1,6 @@
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
 
-import type { ObjectBucket, ObjectVersion } from '#src/shared/api/object-bucket.ts';
+import type { ObjectBody, ObjectBucket, ObjectVersion } from '#src/shared/api/object-bucket.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 
 /**
@@ -9,28 +9,31 @@ import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 export type StoredBucket = ObjectBucket & Pick<MemoryBucket, 'objects'>;
 
 /**
- * A bucket with scripted writes and deletes, and the plain bucket behind them.
+ * A bucket with scripted reads, writes and deletes, and the plain bucket behind them.
  */
 export interface ScriptedBucket extends StoredBucket {
   readonly deletes: ScriptedOperation<Parameters<ObjectBucket['delete']>, Promise<void>>;
+  readonly gets: ScriptedOperation<Parameters<ObjectBucket['get']>, Promise<null | ObjectBody>>;
   readonly puts: ScriptedOperation<Parameters<ObjectBucket['put']>, Promise<null | ObjectVersion>>;
   readonly stored: MemoryBucket;
 }
 
 /**
- * An in-memory bucket whose writes and deletes are scripted operations: each records its calls and, unless a test
- * scripts an answer, stores or removes the object like the plain `MemoryBucket`. `stored` is the plain bucket behind
- * them, for a script that must do the real work itself.
+ * An in-memory bucket whose reads, writes and deletes are scripted operations: each records its calls and, unless a
+ * test scripts an answer, reads, stores or removes the object like the plain `MemoryBucket`. `stored` is the plain
+ * bucket behind them, for a script that must do the real work itself.
  */
 export const scriptedBucket = (): ScriptedBucket => {
   const stored = new MemoryBucket();
   const puts = scriptedOperation(stored.put);
   const deletes = scriptedOperation(stored.delete);
+  const gets = scriptedOperation(stored.get);
 
   return {
     delete: deletes.run,
     deletes,
-    get: stored.get,
+    get: gets.run,
+    gets,
     head: stored.head,
     list: stored.list,
     objects: stored.objects,

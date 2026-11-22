@@ -1,5 +1,3 @@
-import type { Schema } from 'effect';
-
 /**
  * HTTP metadata stored with an object; Studio records only its content type.
  */
@@ -23,12 +21,12 @@ export interface ObjectVersion {
 }
 
 /**
- * A stored object together with its contents, readable once as a stream, bytes or JSON.
+ * A stored object together with its contents, readable once as a stream, bytes or text.
  */
 export interface ObjectBody extends ObjectMetadata, ObjectVersion {
   readonly arrayBuffer: () => Promise<ArrayBuffer>;
   readonly body: null | ReadableStream<Uint8Array>;
-  readonly json: () => Promise<Schema.Json>;
+  readonly text: () => Promise<string>;
 }
 
 /**
