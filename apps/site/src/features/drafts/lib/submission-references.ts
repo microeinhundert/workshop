@@ -1,4 +1,4 @@
-import { Effect, Record, Ref } from 'effect';
+import { Effect, Record, Ref, Tuple } from 'effect';
 
 import { loadStoredAsset } from '#src/features/drafts/lib/draft-references.ts';
 import { hasExifSegment } from '#src/features/drafts/model/exif-segment.ts';
@@ -56,15 +56,12 @@ const loadSubmittedReference = Effect.fnUntraced(function* (services: Submission
 
   yield* Effect.fromResult(requireReferenceBudget(totalSize));
 
-  return [
-    role,
-    {
-      ...reference,
-      asset,
-      mime: asset.mime,
-      size: asset.size,
-    },
-  ] as const;
+  return Tuple.make(role, {
+    ...reference,
+    asset,
+    mime: asset.mime,
+    size: asset.size,
+  });
 });
 
 /**

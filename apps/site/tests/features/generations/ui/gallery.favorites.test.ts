@@ -4,7 +4,7 @@ import { Array, DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryPageSchema, type GalleryPositionSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
@@ -18,7 +18,7 @@ import pagination from '#src/features/generations/ui/gallery-pagination/gallery-
  * A favorite single generation, marked on the given day.
  */
 const favorite = (requestId: string, favoritedAt: string) => {
-  return {
+  return SingleCardSchema.make({
     created: DateTime.makeUnsafe('2026-11-01'),
     draftId: DraftIdSchema.make('draft'),
     favoritedAt: DateTime.makeUnsafe(favoritedAt),
@@ -29,7 +29,7 @@ const favorite = (requestId: string, favoritedAt: string) => {
     requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
-  } as const;
+  });
 };
 
 /**

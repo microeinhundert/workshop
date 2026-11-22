@@ -24,12 +24,12 @@ interface FavoriteToggleProps {
 /**
  * The Studio RPC that saves the chosen favorite state.
  */
-const favoriteRpc = (isChosenFavorite: boolean) => {
+const favoriteRpc = (isChosenFavorite: boolean): 'Favorite' | 'Unfavorite' => {
   if (isChosenFavorite) {
-    return 'Favorite' as const;
+    return 'Favorite';
   }
 
-  return 'Unfavorite' as const;
+  return 'Unfavorite';
 };
 
 /**

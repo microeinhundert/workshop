@@ -54,35 +54,40 @@ const submittedRepeat = Schema.encodeEffect(SubmittedGenerationSummarySchema)(
 /**
  * The polls of the repeat the Worker streams: still generating, then ready.
  */
+const REPEAT_POLLS: readonly (typeof PollOutcomeSchema.Type)[] = [
+  {
+    draftId: DraftIdSchema.make('draft'),
+    error: Option.none(),
+    polling: {
+      continuePolling: true,
+    },
+    progress: Option.none(),
+    requestId: RequestIdSchema.make('repeat'),
+    status: 'Generating',
+  },
+  {
+    draftId: DraftIdSchema.make('draft'),
+    polling: {
+      continuePolling: false,
+    },
+    requestId: RequestIdSchema.make('repeat'),
+    resolution: '2k',
+    result: {
+      available: true,
+      downloadUrl: '/download/draft/repeat',
+      mime: 'image/png',
+      size: 2_097_152,
+      viewUrl: REPEAT_PAGE,
+    },
+    status: 'Ready',
+  },
+];
+
+/**
+ * The polls of the repeat the Worker streams, encoded as it sends them.
+ */
 const repeatPolls = Effect.forEach(
-  [
-    {
-      draftId: DraftIdSchema.make('draft'),
-      error: Option.none(),
-      polling: {
-        continuePolling: true,
-      },
-      progress: Option.none(),
-      requestId: RequestIdSchema.make('repeat'),
-      status: 'Generating' as const,
-    },
-    {
-      draftId: DraftIdSchema.make('draft'),
-      polling: {
-        continuePolling: false,
-      },
-      requestId: RequestIdSchema.make('repeat'),
-      resolution: '2k' as const,
-      result: {
-        available: true,
-        downloadUrl: '/download/draft/repeat',
-        mime: 'image/png',
-        size: 2_097_152,
-        viewUrl: REPEAT_PAGE,
-      },
-      status: 'Ready' as const,
-    },
-  ],
+  REPEAT_POLLS,
   (poll) => {
     return Schema.encodeEffect(PollOutcomeSchema)(poll);
   },

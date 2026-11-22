@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Stream } from 'effect';
+import { Array, Effect, Option, Stream, Tuple } from 'effect';
 
 import type { ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions } from '#src/shared/api/object-bucket.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
@@ -81,7 +81,7 @@ const keysUnder = (bucket: ObjectBucket, prefix: string) => {
 
   return Stream.paginate(firstPage, (options) => {
     return Effect.map(listPage(bucket, options), (page) => {
-      return [listedKeys(page), nextPageOptions(options, page)] as const;
+      return Tuple.make(listedKeys(page), nextPageOptions(options, page));
     });
   });
 };

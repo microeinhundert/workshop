@@ -43,16 +43,18 @@ export const AcceptedSubmissionSchema = Schema.Struct({
 });
 
 /**
+ * A submission BFL rejected before any paid work started, with the reason shown to the user.
+ */
+export const RejectedSubmissionSchema = Schema.Struct({
+  message: Schema.String,
+  status: Schema.Literal('Rejected'),
+});
+
+/**
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
  * work started.
  */
-const ProviderSubmissionSchema = Schema.Union([
-  AcceptedSubmissionSchema,
-  Schema.Struct({
-    message: Schema.String,
-    status: Schema.Literal('Rejected'),
-  }),
-]);
+const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, RejectedSubmissionSchema]);
 
 /**
  * The outcome of a submission: BFL accepted it or rejected it before any paid work started.

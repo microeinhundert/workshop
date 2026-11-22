@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Tuple } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { storedBytes } from '#tests/helpers/bucket.ts';
@@ -27,7 +27,7 @@ const REVISE_PROMPT = 'Save the complete revised composition prompt before gener
 /**
  * Attachment roles the fixture serves the noisy photo for: the scene, the person and every optional reference.
  */
-const NOISY_ROLES = ['outfit', 'person', 'scene'] as const;
+const NOISY_ROLES = Tuple.make('outfit', 'person', 'scene');
 
 /**
  * Draft with both required images and every optional reference slot filled.

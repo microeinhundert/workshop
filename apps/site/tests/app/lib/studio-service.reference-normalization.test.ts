@@ -3,7 +3,7 @@ import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
 import { exifOrientation, withJpegSegments } from '@studio/test-kit/jpeg-segments.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Record, Schema } from 'effect';
+import { Array, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
@@ -98,13 +98,10 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
 const noisyPhotos = (roles: readonly string[]) => {
   return Record.fromEntries(
     Array.map(roles, (role) => {
-      return [
-        role,
-        {
-          data: NOISY_PHOTO,
-          mime: 'image/png',
-        },
-      ] as const;
+      return Tuple.make(role, {
+        data: NOISY_PHOTO,
+        mime: 'image/png',
+      });
     }),
   );
 };

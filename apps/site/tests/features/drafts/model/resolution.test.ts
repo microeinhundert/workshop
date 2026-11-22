@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Schema } from 'effect';
 
-import { RESOLUTIONS, ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
+import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 
 /**
  * Whether a value is a resolution class the provider supports.
@@ -32,7 +32,7 @@ describe('Resolution classes', () => {
       value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]),
     },
     ({ value }) => {
-      return isResolution(value) === Array.contains(RESOLUTIONS, value);
+      return isResolution(value) === Array.contains(ResolutionSchema.literals, value);
     },
   );
 });

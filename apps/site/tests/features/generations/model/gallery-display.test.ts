@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { DateTime, Number, Option, Schema, String } from 'effect';
+import { DateTime, Number, Option, Schema, String, Tuple } from 'effect';
 
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
@@ -91,40 +91,42 @@ describe('Gallery display', () => {
     },
   );
 
-  it.each([
-    {
-      state: 'ready',
-      status: 'Ready',
-    },
-    {
-      state: 'pending',
-      status: 'Pending',
-    },
-    {
-      state: 'pending',
-      status: 'Reasoning',
-    },
-    {
-      state: 'pending',
-      status: 'Generating',
-    },
-    {
-      state: 'pending',
-      status: 'Submitting',
-    },
-    {
-      state: 'error',
-      status: 'Failed',
-    },
-    {
-      state: 'error',
-      status: 'Content Moderated',
-    },
-    {
-      state: 'error',
-      status: 'Unknown',
-    },
-  ] as const)('shows a $state pill for a $status generation', ({ state, status }) => {
+  it.each(
+    Tuple.make(
+      {
+        state: 'ready',
+        status: 'Ready',
+      },
+      {
+        state: 'pending',
+        status: 'Pending',
+      },
+      {
+        state: 'pending',
+        status: 'Reasoning',
+      },
+      {
+        state: 'pending',
+        status: 'Generating',
+      },
+      {
+        state: 'pending',
+        status: 'Submitting',
+      },
+      {
+        state: 'error',
+        status: 'Failed',
+      },
+      {
+        state: 'error',
+        status: 'Content Moderated',
+      },
+      {
+        state: 'error',
+        status: 'Unknown',
+      },
+    ),
+  )('shows a $state pill for a $status generation', ({ state, status }) => {
     assert.strictEqual(
       cardState(
         singleCard({

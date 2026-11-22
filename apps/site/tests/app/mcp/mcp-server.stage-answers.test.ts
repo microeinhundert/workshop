@@ -2,15 +2,16 @@ import { assert, describe, it } from '@effect/vitest';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect } from 'effect';
 
+import { STAGE_ANSWER_FIELDS } from '#src/features/drafts/model/stage-answers.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
  * The confirmed replace operation as a tool argument.
  */
-const REPLACE = {
+const REPLACE = STAGE_ANSWER_FIELDS.operation.make({
   id: 'replace',
   label: 'Replace',
-} as const;
+});
 
 /**
  * A draft with its scene and person attached and no confirmed answers.

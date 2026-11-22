@@ -16,6 +16,7 @@ import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import type { ActivePage } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -33,18 +34,27 @@ const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query'
  * How a gallery page is rendered for its filter: its sidebar entry and title, and the hydration of its listing at a
  * position.
  */
+interface GalleryListing {
+  readonly active: ActivePage;
+  readonly hydration: typeof PAGE_HYDRATION.gallery;
+  readonly title: string;
+}
+
+/**
+ * How a gallery page is rendered for its filter.
+ */
 const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
   return Match.value(filter).pipe(
-    Match.when('favorites', () => {
+    Match.when('favorites', (): GalleryListing => {
       return {
-        active: 'favorites' as const,
+        active: 'favorites',
         hydration: PAGE_HYDRATION.favorites,
         title: 'Your favorites',
       };
     }),
-    Match.orElse(() => {
+    Match.orElse((): GalleryListing => {
       return {
-        active: 'library' as const,
+        active: 'library',
         hydration: PAGE_HYDRATION.gallery,
         title: 'Your generations',
       };

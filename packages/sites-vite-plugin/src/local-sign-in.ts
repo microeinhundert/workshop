@@ -1,4 +1,4 @@
-import { Array, Match, Option, Record, String } from 'effect';
+import { Array, Match, Option, Record, String, Tuple } from 'effect';
 import { Headers } from 'effect/http';
 
 import { CALLBACK_PATH, isAuthPath, SIGN_IN_PATH, SIGN_OUT_PATH } from '#src/auth-routes.ts';
@@ -16,7 +16,7 @@ const identityRemovals = (request: SiteRequest): readonly HeaderEdit[] => {
   const names = Array.filter(Record.keys<string, string>(request.headers), String.startsWith(IDENTITY_HEADER_PREFIX));
 
   return Array.map(names, (name) => {
-    return [name, Option.none()] as const;
+    return Tuple.make(name, Option.none());
   });
 };
 
@@ -42,7 +42,7 @@ const identityEdits = (cookies: RequestCookies): readonly HeaderEdit[] => {
   }
 
   return Array.map(LOCAL_IDENTITY, ([name, value]) => {
-    return [name, Option.some(value)] as const;
+    return Tuple.make(name, Option.some(value));
   });
 };
 

@@ -1,4 +1,4 @@
-import { Number } from 'effect';
+import { Number, Tuple } from 'effect';
 
 import { type BoundingBox, GRID_SIZE } from '#src/features/drafts/model/bounding-box.ts';
 import type { Dimensions } from '#src/shared/model/images.ts';
@@ -55,7 +55,7 @@ const paddedSpan = (start: number, end: number, length: number) => {
     minimum: 0,
   });
 
-  return [from, to - from] as const;
+  return Tuple.make(from, to - from);
 };
 
 /**

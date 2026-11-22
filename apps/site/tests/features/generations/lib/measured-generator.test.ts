@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { withFreshMetrics } from '@studio/test-kit/metric-registry.ts';
 import { counted } from '@studio/test-kit/metrics.ts';
-import { Effect, Redacted } from 'effect';
+import { Effect, Redacted, Tuple } from 'effect';
 
 import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';
 import { measuredGenerator } from '#src/features/generations/lib/measured-generator.ts';
@@ -49,17 +49,19 @@ const CALLS = {
 };
 
 describe('Measured image provider', () => {
-  it.effect.each([
-    {
-      operation: 'download',
-    },
-    {
-      operation: 'poll',
-    },
-    {
-      operation: 'submit',
-    },
-  ] as const)('counts a failed $operation call under its operation', ({ operation }) => {
+  it.effect.each(
+    Tuple.make(
+      {
+        operation: 'download',
+      },
+      {
+        operation: 'poll',
+      },
+      {
+        operation: 'submit',
+      },
+    ),
+  )('counts a failed $operation call under its operation', ({ operation }) => {
     return Effect.gen(function* () {
       yield* Effect.flip(CALLS[operation]);
 

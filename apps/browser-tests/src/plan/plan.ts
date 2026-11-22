@@ -63,10 +63,10 @@ const NothingToTestAnswerSchema = Schema.Struct({
     Schema.toType(NothingToTestSchema),
     SchemaTransformation.transform({
       decode: ({ nothingToTest }) => {
-        return {
-          kind: 'nothing-to-test' as const,
+        return NothingToTestSchema.make({
+          kind: 'nothing-to-test',
           reason: nothingToTest,
-        };
+        });
       },
       encode: ({ reason }) => {
         return {
@@ -89,10 +89,10 @@ const CasesAnswerSchema = Schema.Struct({
     Schema.toType(ProposedCasesSchema),
     SchemaTransformation.transform({
       decode: ({ cases }) => {
-        return {
+        return ProposedCasesSchema.make({
           cases,
-          kind: 'cases' as const,
-        };
+          kind: 'cases',
+        });
       },
       encode: ({ cases }) => {
         return {

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertInclude } from '@effect/vitest/utils';
 import { Array, Effect, Record, Schema, String } from 'effect';
 
-import { RESOLUTIONS } from '#src/features/drafts/model/resolution.ts';
+import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
 import type { ToolName } from '#tests/helpers/tool-success.ts';
 
@@ -147,7 +147,7 @@ describe('Public tool contracts', () => {
 
       const resolution = yield* decodeEnumProperty(update.inputSchema.properties?.resolution);
 
-      assert.deepStrictEqual(resolution.enum, RESOLUTIONS);
+      assert.deepStrictEqual(resolution.enum, ResolutionSchema.literals);
     });
   });
 

@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect';
+import { Array, Duration, Effect, Option, Result, Schema, Stream, Tuple } from 'effect';
 
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import type { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
@@ -158,7 +158,7 @@ export const groupProgressOperation = <Group extends PolledGroup, Failure, Requi
           pollCursor: poll.cursor,
         });
 
-        return [[group], followingPoll(group)] as const;
+        return Tuple.make([group], followingPoll(group));
       }),
     );
   };

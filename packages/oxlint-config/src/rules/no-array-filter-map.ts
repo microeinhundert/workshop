@@ -1,4 +1,4 @@
-import { Match, Option } from 'effect';
+import { Match, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression, unwrapArrayExpression } from '../shared/array-method.ts';
@@ -31,7 +31,7 @@ const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [Ar
           return inner.name === expectedInnerName;
         }),
         (inner) => {
-          return [inner, outerPass] as const;
+          return Tuple.make(inner, outerPass);
         },
       );
     }),

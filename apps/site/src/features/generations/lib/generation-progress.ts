@@ -1,4 +1,4 @@
-import { Duration, Effect, Option, Stream } from 'effect';
+import { Duration, Effect, Option, Stream, Tuple } from 'effect';
 
 import type { UnlinkedPollOutcome } from '#src/features/generations/model/generation-views.ts';
 import { POLL_CHECK_INTERVAL } from '#src/features/generations/model/polling-policy.ts';
@@ -27,7 +27,7 @@ export const generationProgressOperation = <Failure, Requirements>(poll: (ref: G
         yield* Effect.sleep(delay);
         const outcome = yield* poll(ref);
 
-        return [[outcome], followingCheck(outcome)] as const;
+        return Tuple.make([outcome], followingCheck(outcome));
       }),
     );
   };

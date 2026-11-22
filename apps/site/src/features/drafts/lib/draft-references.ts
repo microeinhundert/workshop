@@ -1,4 +1,4 @@
-import { Effect, Number, type Option, Record, Ref, Result, Struct } from 'effect';
+import { Effect, Number, type Option, Record, Ref, Result, Struct, Tuple } from 'effect';
 
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
@@ -64,13 +64,10 @@ const loadBudgetedReference = Effect.fnUntraced(function* (images: ImageStore, t
 
   yield* Effect.fromResult(requireReferenceBudget(loadedSize));
 
-  return [
-    role,
-    {
-      ...reference,
-      asset,
-    },
-  ] as const;
+  return Tuple.make(role, {
+    ...reference,
+    asset,
+  });
 });
 
 /**

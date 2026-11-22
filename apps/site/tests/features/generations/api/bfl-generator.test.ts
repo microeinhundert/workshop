@@ -5,7 +5,7 @@ import { Array, Effect, Option, Record, Result, Schema } from 'effect';
 
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
-import { type Resolution, RESOLUTIONS } from '#src/features/drafts/model/resolution.ts';
+import { type Resolution, ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';
 import { BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
@@ -110,7 +110,7 @@ describe('BFL image generator', () => {
   });
 
   it.effect.each(
-    Array.map(RESOLUTIONS, (resolution) => {
+    Array.map(ResolutionSchema.literals, (resolution) => {
       return {
         resolution,
       };

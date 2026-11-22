@@ -1,4 +1,4 @@
-import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result } from 'effect';
+import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result, Tuple } from 'effect';
 
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -228,7 +228,7 @@ const jpegScanSteps = (data: Uint8Array) => {
       Done: Function.constant(data.length),
     });
 
-    return Option.some([step, nextOffset] as const);
+    return Option.some(Tuple.make(step, nextOffset));
   });
 };
 

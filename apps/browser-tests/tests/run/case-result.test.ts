@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Option, Tuple } from 'effect';
 
 import { FIXED_CASE } from '#src/cases/fixed-case.ts';
 import { caseResult } from '#src/run/case-result.ts';
@@ -77,14 +77,16 @@ describe('Case result', () => {
     );
   });
 
-  it.each([
-    {
-      verdict: 'failed' as const,
-    },
-    {
-      verdict: 'inconclusive' as const,
-    },
-  ])('carries the explanation and the saved screenshot of a $verdict case', ({ verdict }) => {
+  it.each(
+    Tuple.make(
+      {
+        verdict: 'failed',
+      },
+      {
+        verdict: 'inconclusive',
+      },
+    ),
+  )('carries the explanation and the saved screenshot of a $verdict case', ({ verdict }) => {
     const settlement: Settlement = {
       explanation: Option.some('The gallery was empty.'),
       outcome: OUTCOME,

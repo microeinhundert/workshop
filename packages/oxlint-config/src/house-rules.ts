@@ -7,6 +7,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/consistent-service-definition': 'error',
   'studio/effect-fn-span-name': 'error',
   'studio/no-array-filter-map': 'error',
+  'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',
   'studio/no-conditional-empty-object-spread': 'error',

@@ -1,6 +1,6 @@
 import { createRequests, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Array, Effect, MutableRef, Option, Record } from 'effect';
+import { Array, Effect, MutableRef, Option, Record, Tuple } from 'effect';
 
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
@@ -14,7 +14,7 @@ export const TEST_KEY = 'bfl-test-private-key';
 /**
  * File roles the fixture serves chat attachments for.
  */
-const ATTACHMENT_ROLES = ['accessory', 'outfit', 'person', 'scene'] as const;
+const ATTACHMENT_ROLES = Tuple.make('accessory', 'outfit', 'person', 'scene');
 
 /**
  * Provider state a test steers: whether the job is ready, and the image it delivers.

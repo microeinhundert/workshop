@@ -6,6 +6,7 @@ import type { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema, projectMembers } from '#src/features/generations/model/group-projection.ts';
 import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { pollingGuidance } from '#src/features/generations/model/polling-policy.ts';
+import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
 import { isPresentText, presentText } from '#src/shared/lib/present-text.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -109,10 +110,10 @@ export class GenerationGroup extends Schema.Class<
       ...summary,
       items: this.items(members),
       polling: pollingGuidance(!this.isDeleted && summary.counts.active > 0),
-      promptDetails: {
-        source: 'submitted' as const,
+      promptDetails: PromptDetailsSchema.make({
+        source: 'submitted',
         text: this.submittedPrompt ?? '',
-      },
+      }),
     };
   }
 
@@ -166,7 +167,7 @@ export class GenerationGroup extends Schema.Class<
     }
 
     return Struct.assign(summary, {
-      status: 'Deleted' as const,
+      status: GroupStatusSchema.make('Deleted'),
     });
   }
 }

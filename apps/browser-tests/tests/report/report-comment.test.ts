@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, HashMap, Option, String } from 'effect';
+import { Array, HashMap, Option, String, Tuple } from 'effect';
 
 import { REPORT_MARKER, reportComment, type VideoPlacements } from '#src/report/report-comment.ts';
 import type { CaseResult, Manifest } from '#src/results/manifest.ts';
@@ -102,13 +102,12 @@ describe('Report comment', () => {
   });
 
   it('puts the URL of an inline recording alone in its own paragraph', () => {
-    const placements: VideoPlacements = HashMap.make([
-      'one',
-      {
-        kind: 'inline' as const,
+    const placements: VideoPlacements = HashMap.make(
+      Tuple.make('one', {
+        kind: 'inline',
         url: 'https://github.com/user-attachments/assets/abc',
-      },
-    ]);
+      }),
+    );
 
     const body = reportComment(manifest(result('one', 'passed')), placements);
 
@@ -117,20 +116,14 @@ describe('Report comment', () => {
 
   it('links a recording that is not inline to the workflow artifact, leaving the other cases as they are', () => {
     const placements: VideoPlacements = HashMap.make(
-      [
-        'one',
-        {
-          kind: 'inline' as const,
-          url: 'https://github.com/user-attachments/assets/abc',
-        },
-      ],
-      [
-        'two',
-        {
-          kind: 'artifact' as const,
-          url: 'https://github.com/o/r/actions/runs/1/artifacts/2',
-        },
-      ],
+      Tuple.make('one', {
+        kind: 'inline',
+        url: 'https://github.com/user-attachments/assets/abc',
+      }),
+      Tuple.make('two', {
+        kind: 'artifact',
+        url: 'https://github.com/o/r/actions/runs/1/artifacts/2',
+      }),
     );
 
     const body = reportComment(manifest(result('one', 'passed'), result('two', 'passed')), placements);

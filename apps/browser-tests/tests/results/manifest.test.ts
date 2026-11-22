@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Effect, Schema, Struct } from 'effect';
 
-import { CaseResultSchema, ManifestFileSchema } from '#src/results/manifest.ts';
+import { CaseResultSchema, type CasesManifest, ManifestFileSchema } from '#src/results/manifest.ts';
 
 /**
  * A passed case as its manifest entry.
@@ -42,9 +42,9 @@ describe('Manifest', () => {
     return Effect.gen(function* () {
       const passed = yield* decodeCase(PASSED_CASE);
 
-      const written = {
+      const written: CasesManifest = {
         cases: [passed],
-        kind: 'cases' as const,
+        kind: 'cases',
         notTested: [
           {
             reason: 'Over the limit of cases for one run.',

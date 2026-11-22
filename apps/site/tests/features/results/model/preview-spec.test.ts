@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, Result, Schema, Struct } from 'effect';
+import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
@@ -100,16 +100,18 @@ describe('Preview spec', () => {
     assert.lengthOf(Array.dedupe(keys), PREVIEW_WIDTHS.length + GALLERY_PREVIEW_WIDTHS.length);
   });
 
-  it.each([
-    {
-      view: 'detail',
-      width: 960,
-    },
-    {
-      view: 'gallery',
-      width: 480,
-    },
-  ] as const)('serves the $view view at $width pixels when no width is given', ({ view, width }) => {
+  it.each(
+    Tuple.make(
+      {
+        view: 'detail',
+        width: 960,
+      },
+      {
+        view: 'gallery',
+        width: 480,
+      },
+    ),
+  )('serves the $view view at $width pixels when no width is given', ({ view, width }) => {
     assert.deepStrictEqual(
       servedWidth({
         view,

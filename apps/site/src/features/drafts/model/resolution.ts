@@ -1,14 +1,9 @@
 import { Schema } from 'effect';
 
 /**
- * Output resolutions the provider supports.
+ * An output resolution the provider supports; `ResolutionSchema.literals` lists them all.
  */
-export const RESOLUTIONS = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'] as const;
-
-/**
- * An output resolution the provider supports.
- */
-export const ResolutionSchema = Schema.Literals(RESOLUTIONS);
+export const ResolutionSchema = Schema.Literals(['768sq', '1k', '1.5k', '2k', '4k', 'match_input']);
 
 /**
  * An output resolution the provider supports.

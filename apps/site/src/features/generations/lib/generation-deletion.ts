@@ -5,6 +5,8 @@ import { loadGroup, loadMembers, type RecordServices, refreshGroupOf } from '#sr
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
+import type { GroupDeletionSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
@@ -41,11 +43,11 @@ export const deleteOperation = (services: RecordServices) => {
     yield* deleteRecord(services, ref);
     yield* refreshGroupOf(services, ref);
 
-    return {
+    return GenerationDeletionSchema.make({
       ...ref,
-      deleted: true as const,
-      status: 'Deleted' as const,
-    };
+      deleted: true,
+      status: 'Deleted',
+    });
   });
 };
 
@@ -72,12 +74,14 @@ export const deleteGroupOperation = (services: RecordServices) => {
       },
     );
 
-    return {
+    const deletion: Omit<typeof GroupDeletionSchema.Type, 'viewUrl'> = {
       ...ref,
       count: Array.length(members),
-      deleted: true as const,
-      kind: 'group' as const,
-      status: 'Deleted' as const,
+      deleted: true,
+      kind: 'group',
+      status: 'Deleted',
     };
+
+    return deletion;
   });
 };

@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, HashMap, Match, Option, Path } from 'effect';
+import { Array, Console, Effect, FileSystem, HashMap, Match, Option, Path, Tuple } from 'effect';
 
 import type { VideoPlacements } from '#src/report/report-comment.ts';
 import { isInlineSize, placeVideo } from '#src/report/video-placement.ts';
@@ -54,7 +54,7 @@ const placeCaseVideo = Effect.fnUntraced(function* (result: CaseResult, { artifa
   });
 
   return Option.map(placement, (placed) => {
-    return [result.id, placed] as const;
+    return Tuple.make(result.id, placed);
   });
 });
 

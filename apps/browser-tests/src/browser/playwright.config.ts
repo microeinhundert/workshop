@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { type Cookie, defineConfig } from '@playwright/test';
 import { Config, Effect } from 'effect';
 
 import { REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
@@ -18,7 +18,7 @@ const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
 /**
  * The cookie of the dev server's mock sign-in, so every spec starts signed in as the local user.
  */
-const SIGN_IN_COOKIE = {
+const SIGN_IN_COOKIE: Cookie = {
   domain: 'localhost',
   expires: -1,
   httpOnly: true,
@@ -27,7 +27,7 @@ const SIGN_IN_COOKIE = {
   sameSite: 'Lax',
   secure: false,
   value: SIGN_IN_COOKIE_VALUE,
-} as const;
+};
 
 /**
  * How the specs run: one at a time in a signed-in 1280×720 Chromium, each recorded from its first frame, with a

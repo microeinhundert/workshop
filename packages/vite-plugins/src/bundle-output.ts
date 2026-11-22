@@ -1,4 +1,4 @@
-import { Array, Effect, Function, HashSet, Match, Option, Record, String } from 'effect';
+import { Array, Effect, Function, HashSet, Match, Option, Record, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { BrowserEntry, BundleFile } from '#src/browser-bundle.ts';
@@ -73,7 +73,7 @@ const isServedFile = (file: BundleFile) => {
 export const servedFiles = (files: readonly BundleFile[]) => {
   return Record.fromEntries(
     Array.map(Array.filter(files, isServedFile), (file) => {
-      return [file.fileName, contentsOf(file)] as const;
+      return Tuple.make(file.fileName, contentsOf(file));
     }),
   );
 };

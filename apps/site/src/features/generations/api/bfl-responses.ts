@@ -3,7 +3,7 @@ import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { requirePollingUrl } from '#src/features/generations/api/bfl-url-guard.ts';
-import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema, RejectedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
@@ -68,10 +68,12 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
  * A refused submission: BFL accepted no paid work, so it is a `Rejected` status rather than a failure.
  */
 const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => {
-  return Effect.succeed({
-    message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
-    status: 'Rejected' as const,
-  });
+  return Effect.succeed(
+    RejectedSubmissionSchema.make({
+      message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
+      status: 'Rejected',
+    }),
+  );
 };
 
 /**

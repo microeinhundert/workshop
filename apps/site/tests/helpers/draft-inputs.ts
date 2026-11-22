@@ -1,4 +1,5 @@
 import type { WireArguments } from '@studio/test-kit/wire.ts';
+import { Tuple } from 'effect';
 
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
@@ -54,7 +55,7 @@ export const [PERSON_ROW] = layout();
 /**
  * The measured face of the scene person the default replacement row replaces.
  */
-export const REPLACEMENT_FACE_BOX = [150, 420, 330, 580] as const;
+export const REPLACEMENT_FACE_BOX = Tuple.make(150, 420, 330, 580);
 
 /**
  * Synthesized replacement row with the measured face of the scene person it replaces.

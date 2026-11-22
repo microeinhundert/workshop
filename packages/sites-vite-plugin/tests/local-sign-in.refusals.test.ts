@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Option, Tuple } from 'effect';
 import { Headers } from 'effect/http';
 
 import { localSignIn } from '#src/local-sign-in.ts';
@@ -51,40 +51,42 @@ describe('Local sign-in', () => {
     );
   });
 
-  it.each([
-    {
-      case: 'a request from another origin',
-      headers: {
-        origin: 'https://studio.example',
+  it.each(
+    Tuple.make(
+      {
+        case: 'a request from another origin',
+        headers: {
+          origin: 'https://studio.example',
+        },
+        method: 'GET',
+        status: 403,
       },
-      method: 'GET',
-      status: 403,
-    },
-    {
-      case: 'a cross-site navigation',
-      headers: {
-        'sec-fetch-site': 'cross-site',
+      {
+        case: 'a cross-site navigation',
+        headers: {
+          'sec-fetch-site': 'cross-site',
+        },
+        method: 'GET',
+        status: 403,
       },
-      method: 'GET',
-      status: 403,
-    },
-    {
-      case: 'a prefetch',
-      headers: {
-        'sec-purpose': 'prefetch;prerender',
+      {
+        case: 'a prefetch',
+        headers: {
+          'sec-purpose': 'prefetch;prerender',
+        },
+        method: 'GET',
+        status: 204,
       },
-      method: 'GET',
-      status: 204,
-    },
-    {
-      case: 'a router prefetch',
-      headers: {
-        'next-router-prefetch': '1',
+      {
+        case: 'a router prefetch',
+        headers: {
+          'next-router-prefetch': '1',
+        },
+        method: 'GET',
+        status: 204,
       },
-      method: 'GET',
-      status: 204,
-    },
-  ] as const)('answers $case to the sign-in path without signing in', ({ headers, method, status }) => {
+    ),
+  )('answers $case to the sign-in path without signing in', ({ headers, method, status }) => {
     const outcome = localSignIn(
       siteRequest('/signin-with-chatgpt', {
         headers,

@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Struct } from 'effect';
+import { Array, Effect, Option, Struct, Tuple } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -12,7 +12,7 @@ export const prepared = Effect.gen(function* () {
   const draft = yield* app.create();
 
   yield* Effect.forEach(
-    ['scene', 'person'] as const,
+    Tuple.make('scene', 'person'),
     (role) => {
       return app.attachImage({
         draftId: draft.id,

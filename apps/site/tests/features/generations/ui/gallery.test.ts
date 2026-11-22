@@ -6,7 +6,7 @@ import { Array, DateTime, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryPageSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -31,7 +31,7 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return {
+  return SingleCardSchema.make({
     created: DateTime.makeUnsafe(created),
     draftId: DraftIdSchema.make('draft'),
     input: {
@@ -41,7 +41,7 @@ const entry = (requestId: string, created: string, status: typeof GenerationStat
     requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status,
-  } as const;
+  });
 };
 
 /**

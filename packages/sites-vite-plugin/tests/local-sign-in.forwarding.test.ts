@@ -2,19 +2,19 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { localSignIn } from '#src/local-sign-in.ts';
-import { SIGN_IN_OUTCOME } from '#src/sign-in-outcome.ts';
+import { type HeaderEdit, SIGN_IN_OUTCOME } from '#src/sign-in-outcome.ts';
 import { HTTP } from '#tests/helpers/sign-in-servers.ts';
 import { siteRequest } from '#tests/helpers/site-requests.ts';
 
 /**
  * Header edits that give a forwarded request the local account's identity.
  */
-const LOCAL_IDENTITY_EDITS = [
+const LOCAL_IDENTITY_EDITS: readonly HeaderEdit[] = [
   ['oai-authenticated-user-id', Option.some('local_seedy')],
   ['oai-authenticated-user-email', Option.some('seedy@sites.test')],
   ['oai-authenticated-user-full-name', Option.some('Seedy')],
   ['oai-authenticated-user-full-name-encoding', Option.some('percent-encoded-utf-8')],
-] as const;
+];
 
 describe('Local sign-in', () => {
   it('forwards a signed-out request from this machine unchanged', () => {
