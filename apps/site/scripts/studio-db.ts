@@ -1,9 +1,12 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, String } from 'effect';
+import { Array, Console, Effect, Option, String } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { copySiteR2Records, migrateSite, siteMigrationStatus, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
+import { copySiteR2Records, migrateSite, siteMigrationStatus, siteR2RecordDeletion, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
+import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
 import { copyReportLines } from '#src/app/r2-copy/model/r2-copy-report.ts';
+import { deletionReportLines } from '#src/app/r2-copy/model/r2-deletion-report.ts';
+import { incompleteDeletion, totalRecords, unapprovedDeletion } from '#src/app/r2-copy/model/r2-record-deletion.ts';
 import type { Migration, MigrationStatus } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -96,11 +99,59 @@ const copyR2Command = Command.make(
 ).pipe(Command.withDescription('Copy the R2 records of the Site into its database, resuming an interrupted copy'));
 
 /**
+ * Fails with the given reason, or succeeds when there is none.
+ */
+const failWith = (reason: Option.Option<string>) => {
+  return Option.match(reason, {
+    onNone: () => {
+      return Effect.void;
+    },
+    onSome: (message) => {
+      return Effect.fail(
+        OperatorRequestFailed.make({
+          message,
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * `studio-db delete-r2-records`: lists the R2 JSON records of the targeted Site and prints their counts by kind and a
+ * sample of keys. With `--delete` it deletes them, only when the dry run it runs first matches `--expected-total`, and
+ * then lists again, prints how many remain and fails unless it deleted exactly the approved total and none remain.
+ * Image keys are never listed or deleted.
+ */
+const deleteR2RecordsCommand = Command.make(
+  'delete-r2-records',
+  {
+    deletes: Flag.Boolean('delete').pipe(Flag.withDescription('Delete the listed records instead of only listing them')),
+    expectedTotal: Flag.Int('expected-total').pipe(Flag.withDescription('The record total of the approved dry run; --delete refuses any other'), Flag.optional),
+    target: targetFlag,
+  },
+  Effect.fn('deleteR2Records')(function* ({ deletes, expectedTotal, target }) {
+    const dryRun = yield* siteR2RecordDeletion(target, 'dry-run');
+    yield* printLines(deletionReportLines(dryRun, 'matched'));
+
+    if (!deletes) {
+      return;
+    }
+
+    yield* failWith(unapprovedDeletion(dryRun, expectedTotal));
+    const deleted = yield* siteR2RecordDeletion(target, 'delete');
+    yield* printLines(deletionReportLines(deleted, 'deleted'));
+    const remaining = yield* siteR2RecordDeletion(target, 'dry-run');
+    yield* Console.log(`remaining total: ${totalRecords(remaining.counts)}`);
+    yield* failWith(incompleteDeletion(dryRun, deleted, remaining));
+  }),
+).pipe(Command.withDescription('List the R2 JSON records of the Site, or delete them after an approved dry run'));
+
+/**
  * The `studio-db` command line.
  */
 const studioDb = Command.make('studio-db').pipe(
-  Command.withDescription('Migrates the Site database and copies its R2 records through its operator endpoints'),
-  Command.withSubcommands([migrateCommand, statusCommand, copyR2Command]),
+  Command.withDescription('Migrates the Site database, copies its R2 records and deletes them through its operator endpoints'),
+  Command.withSubcommands([migrateCommand, statusCommand, copyR2Command, deleteR2RecordsCommand]),
 );
 
 NodeRuntime.runMain(

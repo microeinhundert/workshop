@@ -9,6 +9,7 @@ import { serveStudio } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { mcpRoutes } from '#src/app/mcp/mcp-server.ts';
 import { R2RecordCopier } from '#src/app/r2-copy/api/r2-record-copier.ts';
+import { R2RecordDeleter } from '#src/app/r2-copy/api/r2-record-deleter.ts';
 import { R2Copies } from '#src/app/r2-copy/model/r2-copy.ts';
 import { requestBoundary } from '#src/app/request-boundary.ts';
 import { Databases } from '#src/app/request-database.ts';
@@ -94,7 +95,8 @@ const requestMigrations = (databases: Databases['Service'], environment: Environ
 
 /**
  * The copy of the R2 records of a request's bindings, opened only when its operator endpoint asks for it, once the
- * schema gate admits the database: the copy writes its progress to the table of the latest migration.
+ * schema gate admits the database: the copy writes its progress to the table of the latest migration. The deletion of
+ * the R2 records works on the request's bucket alone.
  */
 const requestR2Copies = (application: SharedApplication, environment: Environment) => {
   return R2Copies.of({
@@ -104,6 +106,7 @@ const requestR2Copies = (application: SharedApplication, environment: Environmen
 
       return yield* new R2RecordCopier(environment.BUCKET, database).copyPage;
     }),
+    deletePage: new R2RecordDeleter(environment.BUCKET).deletePage,
   });
 };
 
