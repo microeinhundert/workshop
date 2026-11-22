@@ -131,6 +131,21 @@ describe('Chat image source formats', () => {
     });
   });
 
+  it.effect('rejects a 24-megapixel RGB photo with the size limits', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        downloadServing(
+          png({
+            height: 4000,
+            width: 6000,
+          }),
+        ),
+      );
+
+      assert.strictEqual(failure.message, SIZE_LIMIT_MESSAGE);
+    });
+  });
+
   it.effect('rejects an image over 16 megapixels with the size limits', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadServing(twentyMegapixelBitmap()));

@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
-import { MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
+import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
@@ -37,17 +37,26 @@ const DECODE_OPTIONS = {
 };
 
 /**
- * Opens only an image's header, before any pixel is decoded, with pixel and decoded-size bounds no image within the
- * side limits reaches, so that Studio's size limits rather than the decoder reject an image over 16 megapixels.
+ * Opens an image's header within the decoder limits except for the pixel count, which the side limits bound instead,
+ * so that Studio's size limits rather than the decoder judge an image over 16 megapixels.
  */
 const HEADER_OPTIONS = {
   ...DECODE_OPTIONS,
   limits: {
     ...DECODE_LIMITS,
-    maxDecodedBytes: Number.MAX_SAFE_INTEGER,
     maxPixels: MAX_SIDE * MAX_SIDE,
   },
 };
+
+/**
+ * The codec rejection of an image whose header exceeds a decoder limit, such as one whose decoded bitmap would not
+ * fit in the decoded-size bound.
+ */
+const isLimitExceeded = Schema.is(
+  Schema.Struct({
+    code: Schema.Literal('LIMIT_EXCEEDED'),
+  }),
+);
 
 /**
  * The codec rejection of bytes in no image format a registered codec recognizes.
@@ -86,6 +95,18 @@ const unreadableImage = (cause: unknown) => {
 };
 
 /**
+ * Failure for an image whose header cannot be read: one too large for the decoder limits fails the size limits, any
+ * other rejection as an unreadable image.
+ */
+const unreadableHeader = (cause: unknown) => {
+  if (isLimitExceeded(cause)) {
+    return imageSizeOutOfLimits();
+  }
+
+  return unreadableImage(cause);
+};
+
+/**
  * The failure of an upload that waited too long for the codec work of other requests.
  */
 const codecBusy = () => {
@@ -99,7 +120,7 @@ const codecBusy = () => {
  * Reads an image's displayed size from its header and checks it against the size limits, whatever its format.
  */
 const requireUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
-  const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableImage);
+  const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
 
   return yield* Effect.fromResult(requireImageDimensions([size.width, size.height]));
 });
@@ -115,14 +136,22 @@ const decodeUpright = Effect.fnUntraced(function* (data: Uint8Array) {
 });
 
 /**
- * Normalizes an uploaded image of any format the codec library reads under the codec permit: checks its size, then
- * stores an upright JPEG of its first frame with the source's ICC profile instead of the original bytes. Only the wait
- * for the permit is interruptible; the codec work runs to its end so the permit is never released while a bitmap is
- * still in memory.
+ * Checks the image's size from its header, then decodes its first frame into an upright JPEG.
+ */
+const checkedUpright = Effect.fnUntraced(function* (data: Uint8Array) {
+  yield* requireUsableSize(data);
+
+  return yield* decodeUpright(data);
+});
+
+/**
+ * Normalizes an uploaded image of any format the codec library reads: under the codec permit it checks the image's
+ * size from its header and then stores an upright JPEG of its first frame with the source's ICC profile instead of the
+ * original bytes. Only the wait for the permit is interruptible; the header check and the codec work run to their end
+ * so the permit is never released while a codec is still reading the image or a bitmap is still in memory.
  */
 export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array) {
-  yield* requireUsableSize(data);
-  const upright = yield* Effect.uninterruptible(decodeUpright(data)).pipe(withCodecPermit(codecBusy));
+  const upright = yield* Effect.uninterruptible(checkedUpright(data)).pipe(withCodecPermit(codecBusy));
 
   return {
     data: upright.data,

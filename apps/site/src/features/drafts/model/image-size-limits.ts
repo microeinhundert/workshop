@@ -14,15 +14,20 @@ const MIN_IMAGE_SIDE = 256;
 export const MAX_IMAGE_PIXELS = 16_000_000;
 
 /**
+ * The failure of an image too small for useful results or too large for the provider.
+ */
+export const imageSizeOutOfLimits = () => {
+  return ValidationError.make({
+    message: 'Images must be at least 256×256 and at most 16 megapixels',
+  });
+};
+
+/**
  * Fails when an image is too small for useful results or too large for the provider.
  */
 export const requireImageDimensions = ([width, height]: ImageSize): Result.Result<ImageSize, ValidationError> => {
   if (width < MIN_IMAGE_SIDE || height < MIN_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
-    return Result.fail(
-      ValidationError.make({
-        message: 'Images must be at least 256×256 and at most 16 megapixels',
-      }),
-    );
+    return Result.fail(imageSizeOutOfLimits());
   }
 
   return Result.succeed([width, height]);
