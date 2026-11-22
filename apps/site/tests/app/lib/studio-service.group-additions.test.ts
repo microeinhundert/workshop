@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
@@ -9,7 +10,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 /**
  * Request ID of the addition a test makes.
  */
-const ADDITION = 'more';
+const ADDITION = IdentifierSchema.make('more');
 
 /**
  * Resolutions of every submission the provider received, in submission order.
@@ -27,9 +28,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
 
-      const group = yield* app.addToGroup(ref, {
+      const group = yield* app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 2,
-        requestId: ADDITION,
       });
 
       assert.strictEqual(group.count, 3);
@@ -41,9 +43,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
 
-      const addition = app.addToGroup(ref, {
+      const addition = app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 2,
-        requestId: ADDITION,
       });
 
       yield* addition;
@@ -58,14 +61,16 @@ layer(applicationLayer, {
   it.effect('adds further images for an addition under a new request ID', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
-      yield* app.addToGroup(ref, {
+      yield* app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 1,
-        requestId: ADDITION,
       });
 
-      const group = yield* app.addToGroup(ref, {
+      const group = yield* app.addToGroup({
+        ...ref,
+        additionRequestId: IdentifierSchema.make('more-again'),
         count: 1,
-        requestId: 'more-again',
       });
 
       assert.strictEqual(group.count, 3);
@@ -77,9 +82,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
 
-      const addition = app.addToGroup(ref, {
+      const addition = app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 5,
-        requestId: ADDITION,
       });
 
       const first = yield* addition;
@@ -96,9 +102,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
 
-      const group = yield* app.addToGroup(ref, {
+      const group = yield* app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 1,
-        requestId: ADDITION,
       });
 
       assert.deepStrictEqual(
@@ -117,9 +124,10 @@ layer(applicationLayer, {
         resolution: '4k',
       });
 
-      yield* app.addToGroup(ref, {
+      yield* app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
         count: 1,
-        requestId: ADDITION,
       });
 
       const resolutions = yield* submittedResolutions;
@@ -132,9 +140,10 @@ layer(applicationLayer, {
       const { app, ref } = yield* startedGroup(1);
 
       const failure = yield* Effect.flip(
-        app.addToGroup(ref, {
+        app.addToGroup({
+          ...ref,
+          additionRequestId: ADDITION,
           count: 51,
-          requestId: ADDITION,
         }),
       );
 

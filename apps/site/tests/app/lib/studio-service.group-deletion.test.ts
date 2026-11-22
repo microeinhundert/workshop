@@ -4,7 +4,7 @@ import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Exit, Function, Option } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -129,9 +129,10 @@ layer(applicationLayer, {
       yield* app.deleteGroup(ref);
 
       const failure = yield* Effect.flip(
-        app.addToGroup(ref, {
+        app.addToGroup({
+          ...ref,
+          additionRequestId: IdentifierSchema.make('more'),
           count: 2,
-          requestId: 'more',
         }),
       );
 

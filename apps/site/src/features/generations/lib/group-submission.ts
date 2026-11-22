@@ -11,6 +11,7 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
 import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import type { GroupAdditionSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -169,16 +170,21 @@ const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Require
 
 /**
  * Builds the group requests: starting a group of images from a draft, whose request ID names the group, and adding
- * images to an existing group under a request ID of their own. Repeating either request with its ID submits only the
+ * images to an existing group, decoded as an addition, under a request ID of their own. Repeating either request with its ID submits only the
  * images that have not joined yet.
  */
 export const groupRequestOperations = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
   return {
-    addToGroup: Effect.fn('Generations.addToGroup')(function* (ref: GenerationRef, request: GroupRequest) {
+    addToGroup: Effect.fn('Generations.addToGroup')(function* (addition: typeof GroupAdditionSchema.Type) {
+      const request = {
+        count: addition.count,
+        requestId: addition.additionRequestId,
+      };
+
       yield* domain(() => {
-        return requireGroupRequest(ref.draftId, request);
+        return requireGroupRequest(addition.draftId, request);
       });
-      const group = yield* loadGroup(services.draftAccess, ref);
+      const group = yield* loadGroup(services.draftAccess, addition);
 
       return yield* growGroup(services, group, request);
     }),

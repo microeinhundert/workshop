@@ -86,10 +86,7 @@ export const LINKED_VIEWS = {
     input: AddToGroup.payloadSchema,
     link: linkGroupSubmission,
     run: (studio, input) => {
-      return studio.addToGroup(input, {
-        count: input.count,
-        requestId: input.additionRequestId,
-      });
+      return studio.addToGroup(input);
     },
   }),
   attachImage: plainView({
