@@ -1,7 +1,4 @@
 .facts {
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
   padding: var(--space-5) var(--space-6) var(--space-2);
 }
 

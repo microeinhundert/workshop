@@ -2,6 +2,9 @@
 
 .prompt {
   min-width: 0;
+}
+
+.card {
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
