@@ -175,14 +175,11 @@ export class GenerationGroup extends Schema.Class<
    * gallery and the draft's history show for it.
    */
   summary(members?: GroupMembers) {
-    if (members === undefined) {
-      return {
-        ...this.memberSummary([]),
-        ...this.projection,
-      };
+    if (members === undefined && this.projection !== undefined) {
+      return Struct.assign(this.memberSummary([]), this.projection);
     }
 
-    return this.memberSummary(members);
+    return this.memberSummary(members ?? []);
   }
 
   /**

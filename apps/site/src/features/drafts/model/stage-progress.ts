@@ -163,10 +163,7 @@ const withoutInapplicable = (answers: StageAnswers) => {
  */
 export const requireStageAnswers = (state: QuestionnaireState, confirmed: StageAnswers, images: ReferenceImages) => {
   return Result.gen(function* () {
-    const answers = {
-      ...state.answers,
-      ...confirmed,
-    };
+    const answers = Struct.assign(state.answers, confirmed);
 
     const answeredStages = Array.filter(CHOICE_STAGES, (stage) => {
       return Predicate.isNotUndefined(confirmed[stage.id]);

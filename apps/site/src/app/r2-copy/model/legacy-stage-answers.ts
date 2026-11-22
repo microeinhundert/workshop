@@ -1,4 +1,4 @@
-import { Array, HashMap, Option, Predicate, Record, Result, Schema } from 'effect';
+import { Array, HashMap, Option, Predicate, Record, Result, Schema, Struct } from 'effect';
 
 import type { LegacyChoices } from '#src/app/r2-copy/model/legacy-records.ts';
 import { referenceImagesOf, type ReferenceSet } from '#src/features/drafts/model/reference-images.ts';
@@ -127,10 +127,7 @@ const stageAnswer = (workflow: LegacyWorkflow, [legacyStage, option]: readonly [
   }
 
   const answer = decodeAnswers({
-    [stage.value]: {
-      ...option,
-      ...stageFields(stage.value, workflow),
-    },
+    [stage.value]: Struct.assign(option, stageFields(stage.value, workflow)),
   });
 
   return Result.mapError(answer, (decodeError) => {
@@ -157,10 +154,7 @@ const catalogAnswers = (workflow: LegacyWorkflow) => {
 
   return {
     answers: Array.reduce(converted, {}, (answers: StageAnswers, answer) => {
-      return {
-        ...answers,
-        ...answer,
-      };
+      return Struct.assign(answers, answer);
     }),
     dropped,
   };

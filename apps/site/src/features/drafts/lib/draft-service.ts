@@ -1,4 +1,4 @@
-import { Array, Context, DateTime, Effect, Layer } from 'effect';
+import { Array, Context, DateTime, Effect, Layer, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
@@ -139,10 +139,7 @@ const make = Effect.gen(function* () {
   const services = yield* DRAFT_SERVICES;
 
   const dependencies = Effect.map(DRAFT_PORTS, (ports): DraftDependencies => {
-    return {
-      ...services,
-      ...ports,
-    };
+    return Struct.assign(services, ports);
   });
 
   return {

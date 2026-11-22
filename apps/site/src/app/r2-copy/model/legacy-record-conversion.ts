@@ -79,10 +79,7 @@ const membershipOf = (generation: LegacyGeneration) => {
  * bulk, its position following from its creation time, and a saved input's choices become stage answers.
  */
 export const generationFromLegacy = (generation: LegacyGeneration): Converted<Generation> => {
-  const fields = {
-    ...Struct.omit(generation, ['batchId', 'batchIndex', 'input']),
-    ...membershipOf(generation),
-  };
+  const fields = Struct.assign(Struct.omit(generation, ['batchId', 'batchIndex', 'input']), membershipOf(generation));
 
   if (generation.input === undefined) {
     return {

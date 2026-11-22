@@ -1,4 +1,4 @@
-import { type Option, Result, Schema } from 'effect';
+import { type Option, Result, Schema, Struct } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -13,10 +13,7 @@ export const FAVORITE_FIELDS = {
 /**
  * Whether a generation is a favorite, and since when: the answer to marking or unmarking one.
  */
-export const FavoriteStateSchema = Schema.Struct({
-  ...GenerationRefSchema.fields,
-  ...FAVORITE_FIELDS,
-});
+export const FavoriteStateSchema = Schema.Struct(Struct.assign(GenerationRefSchema.fields, FAVORITE_FIELDS));
 
 /**
  * The failure of marking or unmarking a record that is no live individual generation.

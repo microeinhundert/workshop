@@ -1,4 +1,4 @@
-import { Array, Function, Option, Predicate } from 'effect';
+import { Array, Function, Option, Predicate, Struct } from 'effect';
 
 import type { StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import type { GalleryPageSchema, GroupCardSchema, HistoryPageSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
@@ -224,14 +224,14 @@ export const linkHistory = (page: UnlinkedPage<typeof HistoryPageSchema.Type>, o
  * A group member with its detail-sized preview and its download once it is ready.
  */
 const linkGroupItem = (item: GroupItem, origin: string): typeof GroupItemSchema.Type => {
-  const linked = {
-    ...item,
-    ...previewLink(readyImageId(item), {
+  const linked = Struct.assign(
+    item,
+    previewLink(readyImageId(item), {
       draftId: item.draftId,
       origin,
       view: 'detail',
     }),
-  };
+  );
 
   if (!isGenerationReady(item.status)) {
     return linked;
