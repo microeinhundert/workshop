@@ -149,6 +149,10 @@ layer(NodeServices.layer)('Test layout', (it) => {
       sources: ['tooling/architecture.ts'],
       testFile: 'tests/tooling/architecture.test.ts',
     },
+    {
+      sources: ['scripts/database/operator-endpoints.ts'],
+      testFile: 'tests/scripts/database/operator-endpoints.test.ts',
+    },
   ])('maps $testFile to the module it tests', ({ sources, testFile }) => {
     const mirrored = mirroredSources(testFile);
 

@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Option, Redacted, type Schema, Stream } from 'effect';
+import { Config, Duration, Effect, Option, Redacted, type Schema, Stream, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
@@ -38,6 +38,19 @@ interface OperatorAccess {
 }
 
 /**
+ * The authentication scheme Sites expects in `OAI-Sites-Authorization`, and the scheme a token may already carry.
+ */
+const BEARER_SCHEME = /^Bearer\s+/iu;
+
+/**
+ * The `OAI-Sites-Authorization` value for the bypass token from `get_site`: the token as a Bearer credential, whether
+ * `STUDIO_SITES_BYPASS_TOKEN` holds the token alone or already names its scheme.
+ */
+const sitesAuthorization = (bypass: Redacted.Redacted) => {
+  return `Bearer ${String.replace(BEARER_SCHEME, '')(Redacted.value(bypass))}`;
+};
+
+/**
  * The migration token both Sites require, read from `MIGRATION_TOKEN`.
  */
 const MIGRATION_TOKEN = Config.Redacted('MIGRATION_TOKEN');
@@ -67,7 +80,7 @@ const hostedAccess = Effect.gen(function* () {
 
   return {
     headers: {
-      'oai-sites-authorization': Redacted.value(bypass),
+      'oai-sites-authorization': sitesAuthorization(bypass),
       'studio-migration-token': Redacted.value(token),
     },
     url,
