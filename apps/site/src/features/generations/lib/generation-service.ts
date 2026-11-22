@@ -1,4 +1,4 @@
-import { Context, type Duration, Effect, Layer } from 'effect';
+import { Context, type Duration, Effect, Layer, Struct } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -134,10 +134,7 @@ const groupOperations = (steps: Steps) => {
 const make = Effect.gen(function* () {
   const steps = yield* STEPS;
 
-  return {
-    ...generationOperations(steps),
-    ...groupOperations(steps),
-  };
+  return Struct.assign(generationOperations(steps), groupOperations(steps));
 });
 
 /**

@@ -38,6 +38,7 @@ import { noUrlConstructor } from './rules/no-url-constructor.ts';
 import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
+import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
 import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
@@ -93,6 +94,7 @@ export default definePlugin({
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
     'prefer-effect-match': preferEffectMatch,
+    'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
     'require-child-process-force-kill': requireChildProcessForceKill,
