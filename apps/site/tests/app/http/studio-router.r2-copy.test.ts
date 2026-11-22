@@ -62,6 +62,8 @@ const copyRequest = (fixture: Studio, token = MIGRATION_TOKEN) => {
 const copyPage = Effect.fn('copyPage')(function* (fixture: Studio) {
   const response = yield* copyRequest(fixture);
 
+  assert.strictEqual(response.status, 200);
+
   return yield* responseJson(response, R2CopyProgressSchema);
 });
 
