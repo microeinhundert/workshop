@@ -1,4 +1,4 @@
-import { Optic, Schema } from 'effect';
+import { Optic, Schema, Struct } from 'effect';
 
 /**
  * A copy of a schema-backed value with some fields replaced. The schema's iso optic rebuilds the value, so
@@ -13,10 +13,5 @@ export const replaceFields = <
   value: Codec['Type'],
   changes: Partial<Codec['Iso']>,
 ): Codec['Type'] => {
-  return Optic.modify(value, Schema.toIso(schema), (fields) => {
-    return {
-      ...fields,
-      ...changes,
-    };
-  });
+  return Optic.modify(value, Schema.toIso(schema), Struct.assign(changes));
 };
