@@ -15,8 +15,8 @@ import styles from '#src/features/results/ui/result-content/result-content.modul
 
 /**
  * The page content for a generation whose details are known: the heading with the star and the download, then the preview beside
- * a panel with the image's facts, the repeat action, the links to related images, its prompt and the saving help, stacked below
- * the preview on smaller screens.
+ * one panel whose sections hold the repeat action, the links to related images, the image's facts and its prompt, with the
+ * saving help below it, all stacked below the preview on smaller screens.
  */
 export const ResultContent = (
   handle: Handle<{
@@ -33,10 +33,12 @@ export const ResultContent = (
         <div class={styles.layout}>
           <ResultFigure height={info.height} previewUrl={info.previewUrl} width={info.width} />
           <aside aria-label="About this image" class={styles.aside}>
-            <ResultFacts dimensions={formatDimensions(info)} format={format} size={formatSize(info.size)} />
-            <ResultRepeat generation={info} />
-            <ResultLineage lineage={info.lineage} />
-            <PromptCard label="BEHIND THE IMAGE" note={PROMPT_NOTES[info.prompt.source]} open text={info.prompt.text} />
+            <div class={styles.panel}>
+              <ResultRepeat generation={info} />
+              <ResultLineage lineage={info.lineage} />
+              <ResultFacts dimensions={formatDimensions(info)} format={format} size={formatSize(info.size)} />
+              <PromptCard label="BEHIND THE IMAGE" note={PROMPT_NOTES[info.prompt.source]} open text={info.prompt.text} variant="section" />
+            </div>
             <ResultDownloadHelp />
           </aside>
         </div>

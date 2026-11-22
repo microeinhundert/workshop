@@ -5,6 +5,7 @@ import { type ComponentView, quiet, renderScoped, settled } from '@studio/test-k
 import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
 
+import type { LineageLinkSchema } from '#src/features/results/model/result-views.ts';
 import { Result } from '#src/features/results/ui/result.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
@@ -31,7 +32,54 @@ const attributeOf = (view: ComponentView, selector: string, name: string) => {
   return Option.fromNullishOr(view.$(selector)?.getAttribute(name));
 };
 
+/**
+ * Each section of the sidebar panel, in order, named by its accessible label, the id of its heading or its tag.
+ */
+const panelSections = (view: ComponentView) => {
+  return Array.map(Array.fromIterable(view.$$('aside > div > *')), (section) => {
+    return section.getAttribute('aria-label') ?? section.getAttribute('aria-labelledby') ?? String.toLowerCase(section.tagName);
+  });
+};
+
 describe('Result page', () => {
+  it.live('shows the repeat action, related images, facts and prompt as sections of one panel, with the saving help below it', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({});
+
+      const address = generationRef('draft', 'repeated-result');
+
+      const lineage: readonly (typeof LineageLinkSchema.Type)[] = [
+        {
+          relation: 'repeatOf',
+          url: '/results/draft/first',
+        },
+        {
+          relation: 'group',
+          url: '/groups/draft/group',
+        },
+      ];
+
+      const info = {
+        ...finishedResult(address),
+        lineage,
+      };
+
+      const view = yield* renderScoped(
+        createElement(Result, {
+          address,
+          hydration: resultInfoQuery.seed(address, info),
+        }),
+      );
+
+      yield* settled(() => {
+        return view.$('aside > div') !== null;
+      });
+
+      assert.deepStrictEqual(panelSections(view), ['Repeat this image', 'Related images', 'result-facts-title', 'details']);
+      assert.isNotNull(view.$('aside > details'));
+    });
+  });
+
   it.live('downloads the original from the URL the server presented', () => {
     return Effect.gen(function* () {
       WORKER.serve({});

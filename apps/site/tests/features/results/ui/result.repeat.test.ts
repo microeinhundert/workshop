@@ -197,7 +197,7 @@ describe('Repeating on the result page', () => {
       });
 
       const links = Array.map(['#lineage-repeatOf', '#lineage-group'], (selector) => {
-        return [view.$(selector)?.textContent, view.$(selector)?.getAttribute('href')];
+        return [view.$(`${selector} span`)?.textContent, view.$(selector)?.getAttribute('href')];
       });
 
       assert.deepStrictEqual(links, [

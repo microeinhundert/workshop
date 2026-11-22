@@ -31,7 +31,7 @@ export const GroupContent = (handle: Handle<GroupContentProps>) => {
         <GroupToolbar busy={busy} group={group} onRefresh={onRefresh} />
         <GroupItems busy={busy} items={group.items} />
         <div class={styles.closing}>
-          <PromptCard label="BEHIND THE IMAGES" note="All images use this group's saved prompt, references and resolution." text={group.promptDetails.text} textId="group-prompt" />
+          <PromptCard label="BEHIND THE IMAGES" note="All images use this group's saved prompt, references and resolution." text={group.promptDetails.text} textId="group-prompt" variant="card" />
           <p class={styles.saveNote}>Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
         </div>
       </>

@@ -14,8 +14,8 @@ interface ResultLineageProps {
 }
 
 /**
- * The links from a result to the image it was edited from, the image it repeats and its group; nothing when it has
- * none.
+ * The links from a result to the image it was edited from, the image it repeats and its group, one row each with an
+ * arrow; nothing when it has none.
  */
 export const ResultLineage = (handle: Handle<ResultLineageProps>) => {
   return () => {
@@ -32,7 +32,10 @@ export const ResultLineage = (handle: Handle<ResultLineageProps>) => {
             return (
               <li key={link.relation}>
                 <a class={styles.link} href={link.url} id={`lineage-${link.relation}`}>
-                  {LINEAGE_LABELS[link.relation]}
+                  <span class={styles.label}>{LINEAGE_LABELS[link.relation]}</span>
+                  <span aria-hidden="true" class={styles.arrow}>
+                    →
+                  </span>
                 </a>
               </li>
             );
