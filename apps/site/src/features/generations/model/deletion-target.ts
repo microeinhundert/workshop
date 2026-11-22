@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect';
 
-import type { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -41,13 +41,10 @@ export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Grou
 /**
  * The deletion a gallery card asks for: its group for a group card, otherwise its generation.
  */
-export const cardDeletion = (card: typeof GenerationCardSchema.Type) => {
-  if (card.kind === 'group') {
-    return groupDeletion(card);
-  }
-
-  return generationDeletion(card);
-};
+export const cardDeletion = GenerationCardSchema.match({
+  group: groupDeletion,
+  single: generationDeletion,
+});
 
 /**
  * The generation reference a deletion target addresses, which its RPC deletes.
