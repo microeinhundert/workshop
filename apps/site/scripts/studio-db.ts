@@ -125,7 +125,7 @@ const failWith = (reason: Option.Option<string>) => {
 const deleteR2RecordsCommand = Command.make(
   'delete-r2-records',
   {
-    deletes: Flag.Boolean('delete').pipe(Flag.withDescription('Delete the listed records instead of only listing them')),
+    deletes: Flag.Boolean('delete').pipe(Flag.withDefault(false), Flag.withDescription('Delete the listed records instead of only listing them')),
     expectedTotal: Flag.Int('expected-total').pipe(Flag.withDescription('The record total of the approved dry run; --delete refuses any other'), Flag.optional),
     target: targetFlag,
   },

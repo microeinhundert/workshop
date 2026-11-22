@@ -62,6 +62,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-struct-assign': 'error',
   'studio/readonly-types': 'error',
   'studio/require-block-comments': 'error',
+  'studio/require-boolean-flag-default': 'error',
   'studio/require-child-process-force-kill': 'error',
   'studio/require-multiline-objects': 'error',
   'studio/require-readable-spacing': 'error',

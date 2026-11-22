@@ -138,6 +138,10 @@ layer(NodeServices.layer)('Test layout', (it) => {
       testFile: 'tests/tooling/lint/rules/no-mutation.test.ts',
     },
     {
+      sources: ['scripts/studio-db.ts'],
+      testFile: 'tests/scripts/studio-db.test.ts',
+    },
+    {
       sources: ['tooling/architecture.ts'],
       testFile: 'tests/tooling/architecture.test.ts',
     },

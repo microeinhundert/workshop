@@ -41,6 +41,7 @@ import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
+import { requireBooleanFlagDefault } from './rules/require-boolean-flag-default.ts';
 import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
 import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
@@ -97,6 +98,7 @@ export default definePlugin({
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
+    'require-boolean-flag-default': requireBooleanFlagDefault,
     'require-child-process-force-kill': requireChildProcessForceKill,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,

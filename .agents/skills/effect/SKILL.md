@@ -270,6 +270,10 @@ Records live in D1 through `effect/sql`; the Worker opens a `D1Client` per reque
 
 Also: nested `Effect.provide` now reuses layers built by an enclosing provide; use `Layer.fresh` or `Effect.provide(layer, { local: true })` to opt out.
 
+## CLI boolean flags
+
+`Flag.Boolean` has no implicit false default; omission fails unless optional or supplied a fallback. Studio's switches declare their absent value explicitly, enforced by `studio/require-boolean-flag-default`. The record cleanup uses `Flag.withDefault(false)` so omitting `--delete` runs only the dry run. Exercise the real command line, including absent flags, rather than testing only the HTTP endpoint.
+
 ## SQL boolean columns
 
 `Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`). Encode boolean columns in shared row construction before passing rows to `sql.insert`; the SQLite driver binds values directly and does not convert JavaScript booleans. Studio's `generation-rows.ts` shares this encoding across claims, saves, grouping and the R2 record copy.
