@@ -1,3 +1,5 @@
+import { Match } from 'effect';
+
 import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
 /**
@@ -70,9 +72,12 @@ const resultSizes = (width: number, height: number) => {
  * in media conditions; its lengths restate the column widths those stylesheets give the image.
  */
 export const previewSizes = (layout: PreviewLayout) => {
-  if (layout.variant === 'result') {
-    return resultSizes(layout.width, layout.height);
-  }
-
-  return COLUMN_SIZES[layout.variant];
+  return Match.value(layout).pipe(
+    Match.discriminator('variant')('result', ({ height, width }) => {
+      return resultSizes(width, height);
+    }),
+    Match.orElse(({ variant }) => {
+      return COLUMN_SIZES[variant];
+    }),
+  );
 };

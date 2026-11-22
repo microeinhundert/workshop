@@ -1,4 +1,4 @@
-import { Array, Bytes, Effect, Function, Option, Result, Stream } from 'effect';
+import { Array, Bytes, Effect, Function, Match, Option, Result, Stream } from 'effect';
 import { createImageLibrary, MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -124,7 +124,7 @@ export const pixelsOf = Effect.fn('pixelsOf')(function* (jpeg: Uint8Array) {
   const blocks = yield* Stream.fromAsyncIterable(decoder.decode(), Function.identity).pipe(Stream.runCollect, Effect.orDie);
 
   const decoded: DecodedPixels = {
-    channels: decoder.pixelFormat === 'gray8' ? 1 : 3,
+    channels: Match.value(decoder.pixelFormat).pipe(Match.when('gray8', Function.constant(1)), Match.orElse(Function.constant(3))),
     data: Bytes.concat(
       Array.map(Array.fromIterable(blocks), (block) => {
         return block.data.slice(0, block.stride * block.height);

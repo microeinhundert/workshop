@@ -1,6 +1,7 @@
-import { Array, Number, Option, Predicate, Result } from 'effect';
+import { Array, Match, Number, Option, Predicate, Result } from 'effect';
 
 import type { CandidatePlan, Plan, PlannedCase } from '#src/plan/plan.ts';
+import type { NothingToTestSchema } from '#src/results/manifest.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 
 /**
@@ -92,28 +93,30 @@ const applyCap = (cases: readonly PlannedCase[], { maxCases, testPlanItems }: Se
 };
 
 /**
- * Turns the planner's proposal into the plan of a run. Every item of the pull request's `## Test plan` section must
- * be covered by a case, so a pull request with a test plan is never "nothing to test"; ids must be unique. The cap
- * limits the cases the planner added, never those of the test plan.
+ * Accepts the planner's finding that nothing is to test, unless the pull request's `## Test plan` section asks for a
+ * case.
  */
-export const selectCases = (candidate: CandidatePlan, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
-  if (candidate.kind === 'nothing-to-test') {
-    return Option.match(Array.head(rules.testPlanItems), {
-      onNone: () => {
-        return Result.succeed(candidate);
-      },
-      onSome: (item) => {
-        return Result.fail(planInvalid(`it finds nothing to test ("${candidate.reason}"), but the pull request's test plan asks for "${item}".`));
-      },
-    });
-  }
+const selectNothing = (nothing: typeof NothingToTestSchema.Type, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
+  return Option.match(Array.head(rules.testPlanItems), {
+    onNone: () => {
+      return Result.succeed(nothing);
+    },
+    onSome: (item) => {
+      return Result.fail(planInvalid(`it finds nothing to test ("${nothing.reason}"), but the pull request's test plan asks for "${item}".`));
+    },
+  });
+};
 
+/**
+ * Turns the planner's proposed cases into the plan of a run: every test plan item covered, ids unique, the cap applied.
+ */
+const selectProposed = (cases: readonly PlannedCase[], rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
   const problem = Option.orElse(
-    Option.map(uncoveredItem(candidate.cases, rules.testPlanItems), (item) => {
+    Option.map(uncoveredItem(cases, rules.testPlanItems), (item) => {
       return `no case covers the test plan item "${item}".`;
     }),
     () => {
-      return Option.map(duplicateId(candidate.cases), (id) => {
+      return Option.map(duplicateId(cases), (id) => {
         return `two cases share the id "${id}".`;
       });
     },
@@ -121,10 +124,28 @@ export const selectCases = (candidate: CandidatePlan, rules: SelectionRules): Re
 
   return Option.match(problem, {
     onNone: () => {
-      return Result.succeed(applyCap(candidate.cases, rules));
+      return Result.succeed(applyCap(cases, rules));
     },
     onSome: (reason) => {
       return Result.fail(planInvalid(reason));
     },
   });
+};
+
+/**
+ * Turns the planner's proposal into the plan of a run. Every item of the pull request's `## Test plan` section must
+ * be covered by a case, so a pull request with a test plan is never "nothing to test"; ids must be unique. The cap
+ * limits the cases the planner added, never those of the test plan.
+ */
+export const selectCases = (candidate: CandidatePlan, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
+  return Match.value(candidate).pipe(
+    Match.discriminatorsExhaustive('kind')({
+      cases: ({ cases }) => {
+        return selectProposed(cases, rules);
+      },
+      'nothing-to-test': (nothing) => {
+        return selectNothing(nothing, rules);
+      },
+    }),
+  );
 };

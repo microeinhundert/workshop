@@ -1,7 +1,7 @@
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { PageHeading } from '@studio/ui/components/page-heading/page-heading.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
-import { Struct } from 'effect';
+import { Match, Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -33,11 +33,14 @@ interface GalleryProps {
  * all generations.
  */
 const pageQuery = ({ query }: GalleryProps) => {
-  if (query.filter === 'favorites') {
-    return favoritesQuery.atom(galleryPosition(query));
-  }
-
-  return galleryQuery.atom(galleryPosition(query));
+  return Match.value(query.filter).pipe(
+    Match.when('favorites', () => {
+      return favoritesQuery.atom(galleryPosition(query));
+    }),
+    Match.orElse(() => {
+      return galleryQuery.atom(galleryPosition(query));
+    }),
+  );
 };
 
 /**

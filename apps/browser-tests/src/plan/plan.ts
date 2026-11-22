@@ -121,16 +121,23 @@ export const CandidatePlanSchema = Schema.Union([NothingToTestAnswerSchema, Case
 export type CandidatePlan = typeof CandidatePlanSchema.Type;
 
 /**
+ * The plan of a run that tests something: the cases it executes and the planned cases it leaves out.
+ */
+const CasesPlanSchema = Schema.Struct({
+  ...ProposedCasesSchema.fields,
+  notTested: Schema.Array(NotTestedSchema),
+});
+
+/**
+ * The plan of a run that tests something.
+ */
+export type CasesPlan = typeof CasesPlanSchema.Type;
+
+/**
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
  * test.
  */
-const PlanSchema = Schema.Union([
-  NothingToTestSchema,
-  Schema.Struct({
-    ...ProposedCasesSchema.fields,
-    notTested: Schema.Array(NotTestedSchema),
-  }),
-]);
+const PlanSchema = Schema.Union([NothingToTestSchema, CasesPlanSchema]);
 
 /**
  * The plan of a run.

@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, isKnownArrayExpression, isSyntaxWrapper, resolveArrayBinding, unwrapArrayExpression } from '../shared/array-method.ts';
@@ -94,17 +94,28 @@ const isReducerCall = (call: ESTree.CallExpression, reducerFunction: ReducerFunc
 };
 
 /**
+ * A binding when it is a plain identifier.
+ */
+const identifierBinding = (binding: ESTree.BindingPattern | ESTree.ParamPattern): Option.Option<ESTree.BindingIdentifier> => {
+  return Match.value(binding).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier);
+    }),
+    Match.orElse(Option.none<ESTree.BindingIdentifier>),
+  );
+};
+
+/**
  * First parameter of a reducer function when it is a plain identifier, with or without a default value.
  */
 const accumulatorParameter = (reducerFunction: ReducerFunction): Option.Option<ESTree.BindingIdentifier> => {
   return Option.flatMap(Array.head(reducerFunction.params), (parameter) => {
-    const binding = parameter.type === 'AssignmentPattern' ? parameter.left : parameter;
-
-    if (binding.type !== 'Identifier') {
-      return Option.none();
-    }
-
-    return Option.some(binding);
+    return Match.value(parameter).pipe(
+      Match.discriminator('type')('AssignmentPattern', (assignment) => {
+        return identifierBinding(assignment.left);
+      }),
+      Match.orElse(identifierBinding),
+    );
   });
 };
 

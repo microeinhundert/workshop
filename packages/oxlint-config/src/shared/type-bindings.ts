@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Number, Option, Record } from 'effect';
+import { Array, Function, HashSet, Match, Number, Option, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
@@ -41,21 +41,36 @@ const enclosingTypeScope = (ancestor: ESTree.Node | null, declaration: ESTree.No
  * Name a declaration binds in the type namespace: aliases, interfaces, enums, named classes and imports.
  */
 const declaredTypeName = (node: ESTree.Node): Option.Option<string> => {
-  if (node.type === 'TSTypeAliasDeclaration') {
-    return Option.some(node.id.name);
-  }
+  return Match.value(node).pipe(
+    Match.discriminator('type')('TSTypeAliasDeclaration', (alias) => {
+      return Option.some(alias.id.name);
+    }),
+    Match.discriminator('type')('ImportDefaultSpecifier', 'ImportNamespaceSpecifier', 'ImportSpecifier', (specifier) => {
+      return Option.some(specifier.local.name);
+    }),
+    Match.discriminator('type')('ClassDeclaration', 'ClassExpression', 'TSEnumDeclaration', 'TSInterfaceDeclaration', (declaration) => {
+      return Option.map(Option.fromNullishOr(declaration.id), (id) => {
+        return id.name;
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
 
-  if (node.type === 'ImportDefaultSpecifier' || node.type === 'ImportNamespaceSpecifier' || node.type === 'ImportSpecifier') {
-    return Option.some(node.local.name);
-  }
-
-  if (node.type !== 'ClassDeclaration' && node.type !== 'ClassExpression' && node.type !== 'TSEnumDeclaration' && node.type !== 'TSInterfaceDeclaration') {
-    return Option.none();
-  }
-
-  return Option.map(Option.fromNullishOr(node.id), (id) => {
-    return id.name;
-  });
+/**
+ * Type alias a node is, when it is one.
+ */
+const declaredAlias = (node: ESTree.Node): Option.Option<ESTree.TSTypeAliasDeclaration> => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('TSTypeAliasDeclaration', (alias) => {
+      return Option.some(alias);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -63,10 +78,8 @@ const declaredTypeName = (node: ESTree.Node): Option.Option<string> => {
  */
 const declaredTypeBinding = (node: ESTree.Node): Option.Option<TypeBinding> => {
   return Option.map(declaredTypeName(node), (name) => {
-    const alias = node.type === 'TSTypeAliasDeclaration' ? Option.some(node) : Option.none();
-
     return {
-      alias,
+      alias: declaredAlias(node),
       name,
       scope: enclosingTypeScope(node.parent, node),
     };

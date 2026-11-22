@@ -1,4 +1,4 @@
-import { Array, HashSet } from 'effect';
+import { Array, HashSet, Match } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isSingleLine } from './blank-lines.ts';
@@ -12,11 +12,14 @@ const OVERLOAD_TYPES = HashSet.make('FunctionDeclaration', 'TSDeclareFunction');
  * Declaration a statement introduces, looking through `export`.
  */
 const declarationOf = (statement: ESTree.Node): ESTree.Node | null => {
-  if (statement.type === 'ExportNamedDeclaration') {
-    return statement.declaration;
-  }
-
-  return statement;
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('ExportNamedDeclaration', (exported) => {
+      return exported.declaration;
+    }),
+    Match.orElse((declaration) => {
+      return declaration;
+    }),
+  );
 };
 
 /**

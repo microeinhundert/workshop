@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, HashMap, Option, Path } from 'effect';
+import { Array, Console, Effect, FileSystem, HashMap, Match, Option, Path } from 'effect';
 
 import type { VideoPlacements } from '#src/report/report-comment.ts';
 import { isInlineSize, placeVideo } from '#src/report/video-placement.ts';
@@ -59,27 +59,37 @@ const placeCaseVideo = Effect.fnUntraced(function* (result: CaseResult, { artifa
 });
 
 /**
+ * Places the recordings of the given cases, one after another, by case id.
+ */
+const placeCaseVideos = Effect.fnUntraced(function* (cases: readonly CaseResult[], sources: VideoSources) {
+  const placed = yield* Effect.forEach(
+    cases,
+    (result) => {
+      return placeCaseVideo(result, sources);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return HashMap.fromIterable(Array.getSomes(placed));
+});
+
+/**
  * Places the recordings of a manifest's cases, by case id.
  */
 export const placeVideos = Effect.fn('placeVideos')(
   function* (manifest: Manifest, sources: VideoSources) {
-    if (manifest.kind === 'nothing-to-test') {
-      const none: VideoPlacements = HashMap.empty();
-
-      return none;
-    }
-
-    const placed = yield* Effect.forEach(
-      manifest.cases,
-      (result) => {
-        return placeCaseVideo(result, sources);
-      },
-      {
-        concurrency: 1,
-      },
+    return yield* Match.value(manifest).pipe(
+      Match.discriminatorsExhaustive('kind')({
+        cases: ({ cases }) => {
+          return placeCaseVideos(cases, sources);
+        },
+        'nothing-to-test': () => {
+          return Effect.succeed<VideoPlacements>(HashMap.empty());
+        },
+      }),
     );
-
-    return HashMap.fromIterable(Array.getSomes(placed));
   },
   Effect.catchTag('PlatformError', (cause) => {
     return Effect.fail(

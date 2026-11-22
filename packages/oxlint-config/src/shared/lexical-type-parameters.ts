@@ -1,4 +1,4 @@
-import { Array, Predicate } from 'effect';
+import { Array, Function, Match, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
@@ -11,11 +11,12 @@ const inferredTypeParameterNames = (node: ESTree.Node, visitorKeys: VisitorKeys)
     return inferredTypeParameterNames(child, visitorKeys);
   });
 
-  if (node.type !== 'TSInferType') {
-    return descendantNames;
-  }
-
-  return Array.prepend(descendantNames, node.typeParameter.name.name);
+  return Match.value(node).pipe(
+    Match.discriminator('type')('TSInferType', (inferType) => {
+      return Array.prepend(descendantNames, inferType.typeParameter.name.name);
+    }),
+    Match.orElse(Function.constant(descendantNames)),
+  );
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Array, Function, type Option, Result, Schema } from 'effect';
+import { Array, Function, Match, type Option, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
@@ -70,11 +70,7 @@ export type SceneFace = 'blurred' | 'visible';
  * The prompt lines that describe the scene's face: the blurred-face line, or nothing for a scene sent as stored.
  */
 const sceneFaceSection = (sceneFace: SceneFace) => {
-  if (sceneFace === 'visible') {
-    return '';
-  }
-
-  return BLURRED_FACE_LINE;
+  return Match.value(sceneFace).pipe(Match.when('blurred', Function.constant(BLURRED_FACE_LINE)), Match.when('visible', Function.constant('')), Match.exhaustive);
 };
 
 /**

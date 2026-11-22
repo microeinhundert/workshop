@@ -1,4 +1,4 @@
-import { Effect, Function, Option } from 'effect';
+import { Effect, Function, Match, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
@@ -34,19 +34,22 @@ const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query'
  * position.
  */
 const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
-  if (filter === 'favorites') {
-    return {
-      active: 'favorites' as const,
-      hydration: PAGE_HYDRATION.favorites,
-      title: 'Your favorites',
-    };
-  }
-
-  return {
-    active: 'library' as const,
-    hydration: PAGE_HYDRATION.gallery,
-    title: 'Your generations',
-  };
+  return Match.value(filter).pipe(
+    Match.when('favorites', () => {
+      return {
+        active: 'favorites' as const,
+        hydration: PAGE_HYDRATION.favorites,
+        title: 'Your favorites',
+      };
+    }),
+    Match.orElse(() => {
+      return {
+        active: 'library' as const,
+        hydration: PAGE_HYDRATION.gallery,
+        title: 'Your generations',
+      };
+    }),
+  );
 };
 
 /**

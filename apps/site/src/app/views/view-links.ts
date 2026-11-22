@@ -1,4 +1,4 @@
-import { Array, Function, Option, Predicate, Struct } from 'effect';
+import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 
 import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import type { StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
@@ -57,7 +57,7 @@ interface PreviewContext {
  * The preview image link of a generation in a view, when it has an image.
  */
 const previewLink = (coverId: Option.Option<string>, { draftId, links, view }: PreviewContext) => {
-  const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
+  const width = Match.value(view).pipe(Match.when('detail', Function.constant(DETAIL_PREVIEW_WIDTH)), Match.when('gallery', Function.constant(GALLERY_PREVIEW_WIDTH)), Match.exhaustive);
 
   return Option.match(coverId, {
     onNone: Function.constant({}),
@@ -290,16 +290,18 @@ export const linkPoll = (outcome: UnlinkedPollOutcome, links: StudioLinks): type
  * page.
  */
 const lineageLink = (lineage: Lineage, links: StudioLinks): typeof LineageLinkSchema.Type => {
-  if (lineage.relation === 'group') {
-    return {
-      relation: lineage.relation,
-      url: links.group(lineage.ref),
-    };
-  }
+  const url = Match.value(lineage.relation).pipe(
+    Match.when('group', () => {
+      return links.group(lineage.ref);
+    }),
+    Match.orElse(() => {
+      return links.result(lineage.ref);
+    }),
+  );
 
   return {
     relation: lineage.relation,
-    url: links.result(lineage.ref),
+    url,
   };
 };
 

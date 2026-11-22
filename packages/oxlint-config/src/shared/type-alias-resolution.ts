@@ -1,4 +1,4 @@
-import { Array, HashMap, Option, Predicate } from 'effect';
+import { Array, Function, HashMap, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import type { VisitorKeys } from './child-nodes.ts';
@@ -251,10 +251,14 @@ export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUnknownKeyword'):
       return true;
     }
 
-    if (type.type === 'TSParenthesizedType') {
-      return matches(type.typeAnnotation);
-    }
-
-    return type.type === 'TSUnionType' && Array.some(type.types, matches);
+    return Match.value(type).pipe(
+      Match.discriminator('type')('TSParenthesizedType', (parenthesized) => {
+        return matches(parenthesized.typeAnnotation);
+      }),
+      Match.discriminator('type')('TSUnionType', (union) => {
+        return Array.some(union.types, matches);
+      }),
+      Match.orElse(Function.constFalse),
+    );
   };
 };

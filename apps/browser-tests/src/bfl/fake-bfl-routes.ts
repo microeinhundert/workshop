@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Schema } from 'effect';
+import { Effect, Layer, Match, Option, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 import { CreditsAnswerSchema, RefusalAnswerSchema, StatusAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
@@ -101,23 +101,35 @@ const readCredits = withAcceptedKey(
 );
 
 /**
+ * Opens a new job for a submission, polled at BFL's API host.
+ */
+const openJob = Effect.gen(function* () {
+  const script = yield* BflScript;
+  const id = yield* script.submit;
+
+  return yield* Effect.orDie(
+    submissionAnswer({
+      id,
+      pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}`,
+    }),
+  );
+});
+
+/**
  * Accepts a submission as a new job, polled at BFL's API host, or refuses it when the script says the account has no
  * credits.
  */
 const acceptSubmission = withAcceptedKey(
   Effect.gen(function* () {
     const script = yield* BflScript;
+    const behaviour = yield* script.current;
 
-    if ((yield* script.current) === 'insufficient-credits') {
-      return yield* refuse(402, 'Insufficient credits');
-    }
-
-    const id = yield* script.submit;
-
-    return yield* Effect.orDie(
-      submissionAnswer({
-        id,
-        pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}`,
+    return yield* Match.value(behaviour).pipe(
+      Match.when('insufficient-credits', () => {
+        return refuse(402, 'Insufficient credits');
+      }),
+      Match.orElse(() => {
+        return openJob;
       }),
     );
   }),

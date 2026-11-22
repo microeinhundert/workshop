@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Option, Record } from 'effect';
+import { Array, Function, HashSet, Match, Option, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { functionSignatureVisitor } from '../shared/function-signatures.ts';
@@ -17,15 +17,19 @@ const FUNCTION_TYPES = HashSet.fromIterable(Record.keys(functionSignatureVisitor
  * The members between a braced node's braces.
  */
 const membersOf = (node: BracedNode): readonly ESTree.Node[] => {
-  if (node.type === 'ObjectExpression') {
-    return node.properties;
-  }
-
-  if (node.type === 'TSInterfaceBody') {
-    return node.body;
-  }
-
-  return node.members;
+  return Match.value(node).pipe(
+    Match.discriminatorsExhaustive('type')({
+      ObjectExpression: (object) => {
+        return object.properties;
+      },
+      TSInterfaceBody: (body) => {
+        return body.body;
+      },
+      TSTypeLiteral: (literal) => {
+        return literal.members;
+      },
+    }),
+  );
 };
 
 /**

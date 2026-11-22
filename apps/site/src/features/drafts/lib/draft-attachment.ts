@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Match, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -32,11 +32,14 @@ interface AttachmentServices {
  * reference under the requested key and purpose.
  */
 const placeImage = (composition: Composition, request: AttachmentRequest, image: ImageReference) => {
-  if (request.role === 'reference') {
-    return composition.attachReference(request.referenceKey, request.purpose, image);
-  }
-
-  return Result.succeed(composition.attach(request.role, image));
+  return Match.value(request.role).pipe(
+    Match.when('reference', () => {
+      return composition.attachReference(request.referenceKey, request.purpose, image);
+    }),
+    Match.orElse((role) => {
+      return Result.succeed(composition.attach(role, image));
+    }),
+  );
 };
 
 /**

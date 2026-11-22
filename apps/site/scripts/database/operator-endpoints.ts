@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Redacted, type Schema, String } from 'effect';
+import { Config, Duration, Effect, Function, Match, Redacted, type Schema, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
@@ -88,11 +88,7 @@ const hostedAccess = Effect.gen(function* () {
  * The access to the targeted Site, read from the environment.
  */
 const operatorAccess = (target: SiteTarget) => {
-  if (target === 'hosted') {
-    return hostedAccess;
-  }
-
-  return localAccess;
+  return Match.value(target).pipe(Match.when('hosted', Function.constant(hostedAccess)), Match.when('local', Function.constant(localAccess)), Match.exhaustive);
 };
 
 /**

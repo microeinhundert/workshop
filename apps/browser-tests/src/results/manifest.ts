@@ -80,18 +80,26 @@ export const NothingToTestSchema = Schema.Struct({
 });
 
 /**
+ * The manifest of a run that tested something: every case in the order they ran, with the planned cases that did not
+ * run.
+ */
+const CasesManifestSchema = Schema.Struct({
+  cases: Schema.Array(CaseResultSchema),
+  kind: Schema.Literal('cases'),
+  notTested: Schema.Array(NotTestedSchema),
+});
+
+/**
+ * The manifest of a run that tested something.
+ */
+export type CasesManifest = typeof CasesManifestSchema.Type;
+
+/**
  * The manifest of a results folder: every case of the run in the order they ran, with the planned cases that did not
  * run, or the finding that the pull request has nothing to test. It is the only contract between the `run` command,
  * which writes it, and the `report` command, which reads it.
  */
-const ManifestSchema = Schema.Union([
-  NothingToTestSchema,
-  Schema.Struct({
-    cases: Schema.Array(CaseResultSchema),
-    kind: Schema.Literal('cases'),
-    notTested: Schema.Array(NotTestedSchema),
-  }),
-]);
+const ManifestSchema = Schema.Union([NothingToTestSchema, CasesManifestSchema]);
 
 /**
  * The manifest of a results folder.

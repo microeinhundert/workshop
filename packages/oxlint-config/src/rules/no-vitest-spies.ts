@@ -1,4 +1,4 @@
-import { HashSet, Option, Predicate } from 'effect';
+import { HashSet, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -64,13 +64,14 @@ const isMockRecord = (node: ESTree.MemberExpression): boolean => {
  * The name a specifier imports from its module.
  */
 const importedName = (specifier: ESTree.ImportSpecifier): Option.Option<string> => {
-  const { imported } = specifier;
-
-  if (imported.type === 'Identifier') {
-    return Option.some(imported.name);
-  }
-
-  return Option.liftPredicate(imported.value, Predicate.isString);
+  return Match.value(specifier.imported).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier.name);
+    }),
+    Match.orElse((literal) => {
+      return Option.liftPredicate(literal.value, Predicate.isString);
+    }),
+  );
 };
 
 /**

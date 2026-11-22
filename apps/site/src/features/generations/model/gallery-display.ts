@@ -1,4 +1,4 @@
-import { Array, DateTime, Function, Option, String } from 'effect';
+import { Array, DateTime, Function, Match, Option, String } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { type GalleryFilterSchema, type GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
@@ -167,11 +167,7 @@ export const isEmptyCollection = (page: typeof GalleryPageSchema.Type) => {
  * The label above the grid, naming which generations the page shows.
  */
 export const collectionLabel = (filter: GalleryFilter) => {
-  if (filter === 'favorites') {
-    return 'FAVORITES';
-  }
-
-  return 'ALL GENERATIONS';
+  return Match.value(filter).pipe(Match.when('favorites', Function.constant('FAVORITES')), Match.orElse(Function.constant('ALL GENERATIONS')));
 };
 
 /**
@@ -179,17 +175,20 @@ export const collectionLabel = (filter: GalleryFilter) => {
  * to a first favorite.
  */
 export const emptyCollectionCopy = (filter: GalleryFilter): EmptyCollectionCopy => {
-  if (filter === 'favorites') {
-    return {
-      note: 'Star it. Find it here.',
-      text: 'Star a generation in the library, on its result page or in its group, and it will appear here.',
-      title: 'No favorites yet.',
-    };
-  }
-
-  return {
-    note: 'Create in chat. Collect here.',
-    text: 'Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.',
-    title: 'Your collection starts here.',
-  };
+  return Match.value(filter).pipe(
+    Match.when('favorites', () => {
+      return {
+        note: 'Star it. Find it here.',
+        text: 'Star a generation in the library, on its result page or in its group, and it will appear here.',
+        title: 'No favorites yet.',
+      };
+    }),
+    Match.orElse(() => {
+      return {
+        note: 'Create in chat. Collect here.',
+        text: 'Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.',
+        title: 'Your collection starts here.',
+      };
+    }),
+  );
 };

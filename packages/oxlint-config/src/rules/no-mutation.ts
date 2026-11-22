@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -45,30 +45,34 @@ const resolveVariable = (scope: null | Scope, name: string): Option.Option<Varia
  * such as `Array.reverse(items)` is a function call that returns new data, not a method mutating its receiver.
  */
 const isImportBinding = (context: Context, node: ESTree.Expression): boolean => {
-  if (node.type !== 'Identifier') {
-    return false;
-  }
-
-  return Option.exists(resolveVariable(context.sourceCode.getScope(node), node.name), (variable) => {
-    return Array.some(variable.defs, (definition) => {
-      return definition.type === 'ImportBinding';
-    });
-  });
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.exists(resolveVariable(context.sourceCode.getScope(identifier), identifier.name), (variable) => {
+        return Array.some(variable.defs, (definition) => {
+          return definition.type === 'ImportBinding';
+        });
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
  * The nearest enclosing function that binds `this`; arrow functions inherit it and are skipped.
  */
 const thisBinder = (node: ESTree.Node): Option.Option<ESTree.Function> => {
-  if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression') {
-    return Option.some(node);
-  }
-
-  if (node.type === 'Program') {
-    return Option.none();
-  }
-
-  return thisBinder(node.parent);
+  return Match.value(node).pipe(
+    Match.discriminators('type')({
+      FunctionDeclaration: Option.some<ESTree.Function>,
+      FunctionExpression: Option.some<ESTree.Function>,
+      Program: () => {
+        return Option.none<ESTree.Function>();
+      },
+    }),
+    Match.orElse((inner) => {
+      return thisBinder(inner.parent);
+    }),
+  );
 };
 
 /**
@@ -76,13 +80,14 @@ const thisBinder = (node: ESTree.Node): Option.Option<ESTree.Function> => {
  * any other code can observe it.
  */
 const isConstructorInitialization = (member: ESTree.MemberExpression): boolean => {
-  if (member.object.type !== 'ThisExpression') {
-    return false;
-  }
-
-  return Option.exists(thisBinder(member), ({ parent }) => {
-    return parent.type === 'MethodDefinition' && parent.kind === 'constructor';
-  });
+  return Match.value(member.object).pipe(
+    Match.discriminator('type')('ThisExpression', () => {
+      return Option.exists(thisBinder(member), ({ parent }) => {
+        return parent.type === 'MethodDefinition' && parent.kind === 'constructor';
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -131,34 +136,37 @@ const mutatingMethodName = (context: Context, callee: ESTree.MemberExpression): 
  * The single write target a pattern wraps: a property's value, the target of a default or a rest argument.
  */
 const wrappedTarget = (pattern: ESTree.Node): Option.Option<ESTree.Node> => {
-  if (pattern.type === 'Property') {
-    return Option.some(pattern.value);
-  }
-
-  if (pattern.type === 'AssignmentPattern') {
-    return Option.some(pattern.left);
-  }
-
-  if (pattern.type === 'RestElement') {
-    return Option.some(pattern.argument);
-  }
-
-  return Option.none();
+  return Match.value(pattern).pipe(
+    Match.discriminator('type')('Property', (property): Option.Option<ESTree.Node> => {
+      return Option.some(property.value);
+    }),
+    Match.discriminator('type')('AssignmentPattern', (assignment): Option.Option<ESTree.Node> => {
+      return Option.some(assignment.left);
+    }),
+    Match.discriminator('type')('RestElement', (rest): Option.Option<ESTree.Node> => {
+      return Option.some(rest.argument);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
  * Write targets nested one level inside a destructuring pattern. Holes in array patterns are `null`.
  */
 const nestedTargets = (pattern: ESTree.Node): readonly (ESTree.Node | null)[] => {
-  if (pattern.type === 'ArrayPattern') {
-    return pattern.elements;
-  }
-
-  if (pattern.type === 'ObjectPattern') {
-    return pattern.properties;
-  }
-
-  return Option.toArray(wrappedTarget(pattern));
+  return Match.value(pattern).pipe(
+    Match.discriminator('type')('ArrayPattern', (array): readonly (ESTree.Node | null)[] => {
+      return array.elements;
+    }),
+    Match.discriminator('type')('ObjectPattern', (object): readonly (ESTree.Node | null)[] => {
+      return object.properties;
+    }),
+    Match.orElse((wrapper) => {
+      return Option.toArray(wrappedTarget(wrapper));
+    }),
+  );
 };
 
 /**
@@ -170,11 +178,14 @@ const writtenMembers = (target: ESTree.Node | null): readonly ESTree.MemberExpre
     return [];
   }
 
-  if (target.type === 'MemberExpression') {
-    return [target];
-  }
-
-  return Array.flatMap(nestedTargets(target), writtenMembers);
+  return Match.value(target).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return [member];
+    }),
+    Match.orElse((pattern) => {
+      return Array.flatMap(nestedTargets(pattern), writtenMembers);
+    }),
+  );
 };
 
 /**
@@ -192,21 +203,17 @@ const checkWrite = (context: Context, target: ESTree.Node) => {
 };
 
 /**
- * Reports a call that writes to an existing object or array.
+ * Reports a member call that writes to an existing object or array.
  */
-const checkCall = (context: Context, call: ESTree.CallExpression) => {
-  if (call.callee.type !== 'MemberExpression') {
-    return;
-  }
-
-  if (writesSharedArgument(context, call, call.callee)) {
+const checkMemberCall = (context: Context, call: ESTree.CallExpression, callee: ESTree.MemberExpression) => {
+  if (writesSharedArgument(context, call, callee)) {
     context.report({
       messageId: 'mutatingFunction',
       node: call,
     });
   }
 
-  const method = mutatingMethodName(context, call.callee);
+  const method = mutatingMethodName(context, callee);
 
   if (Option.isSome(method)) {
     context.report({
@@ -216,6 +223,27 @@ const checkCall = (context: Context, call: ESTree.CallExpression) => {
       messageId: 'mutatingMethod',
       node: call,
     });
+  }
+};
+
+/**
+ * The member expression a call invokes (`items.push`), or none for a plain call.
+ */
+const memberCallee = (call: ESTree.CallExpression): Option.Option<ESTree.MemberExpression> => {
+  return Match.value(call.callee).pipe(
+    Match.discriminator('type')('MemberExpression', Option.some<ESTree.MemberExpression>),
+    Match.orElse(() => {
+      return Option.none<ESTree.MemberExpression>();
+    }),
+  );
+};
+
+/**
+ * Reports a call that writes to an existing object or array.
+ */
+const checkCall = (context: Context, call: ESTree.CallExpression) => {
+  for (const callee of Option.toArray(memberCallee(call))) {
+    checkMemberCall(context, call, callee);
   }
 };
 

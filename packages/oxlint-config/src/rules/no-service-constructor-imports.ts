@@ -1,4 +1,4 @@
-import { Array, String } from 'effect';
+import { Array, Match, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -22,11 +22,14 @@ const isProjectLocalImport = (source: string): boolean => {
  * Name an import specifier imports, whether written as an identifier or a string.
  */
 const importedName = (specifier: ESTree.ImportSpecifier): string => {
-  if (specifier.imported.type === 'Identifier') {
-    return specifier.imported.name;
-  }
-
-  return specifier.imported.value;
+  return Match.value(specifier.imported).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return identifier.name;
+    }),
+    Match.orElse((literal) => {
+      return literal.value;
+    }),
+  );
 };
 
 /**

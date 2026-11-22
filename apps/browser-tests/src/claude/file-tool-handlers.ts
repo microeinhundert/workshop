@@ -1,4 +1,4 @@
-import { Array, ByteSize, Context, Effect, FileSystem, Option, Path, Record, String } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, Record, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/claude/file-access.ts';
@@ -138,6 +138,18 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
 });
 
 /**
+ * How a folder entry is listed: a folder with a trailing slash, anything else by its bare name.
+ */
+const entryName = (name: string, type: FileSystem.File.Type) => {
+  return Match.value(type).pipe(
+    Match.when('Directory', () => {
+      return `${name}/`;
+    }),
+    Match.orElse(Function.constant(name)),
+  );
+};
+
+/**
  * Lists a folder's entries, sorted, each folder marked with a trailing slash.
  */
 const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
@@ -150,11 +162,7 @@ const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: st
     names,
     (name) => {
       return Effect.map(fileSystem.stat(path.join(absolute, name)), (info) => {
-        if (info.type === 'Directory') {
-          return `${name}/`;
-        }
-
-        return name;
+        return entryName(name, info.type);
       });
     },
     {

@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapTypeParentheses } from './parentheses.ts';
@@ -71,11 +71,14 @@ const isBroadRecordKeyType = (type: ESTree.TSType): boolean => {
     return true;
   }
 
-  if (unwrapped.type === 'TSUnionType') {
-    return Array.every(unwrapped.types, isBroadRecordKeyType);
-  }
-
-  return Option.isSome(referenceArguments(unwrapped, 'PropertyKey'));
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSUnionType', (union) => {
+      return Array.every(union.types, isBroadRecordKeyType);
+    }),
+    Match.orElse((other) => {
+      return Option.isSome(referenceArguments(other, 'PropertyKey'));
+    }),
+  );
 };
 
 /**
@@ -114,13 +117,14 @@ const isBroadRecordType = (type: ESTree.TSType): boolean => {
     return Option.exists(readonlyInner(unwrapped), isBroadRecordType);
   }
 
-  if (unwrapped.type === 'TSTypeReference') {
-    return Option.exists(recordArguments(unwrapped), ([key, value]) => {
-      return isBroadRecordKeyType(key) && isUnknownOrAnyType(value);
-    });
-  }
-
-  return isBroadIndexSignatureLiteral(unwrapped);
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      return Option.exists(recordArguments(reference), ([key, value]) => {
+        return isBroadRecordKeyType(key) && isUnknownOrAnyType(value);
+      });
+    }),
+    Match.orElse(isBroadIndexSignatureLiteral),
+  );
 };
 
 /**
@@ -133,15 +137,18 @@ export const broadTypeKind = (type: ESTree.TSType): Option.Option<BroadTypeKind>
     return Option.some('top');
   }
 
-  if (unwrapped.type === 'TSObjectKeyword') {
-    return Option.some('object');
-  }
-
-  if (isBroadRecordType(unwrapped)) {
-    return Option.some('record');
-  }
-
-  return Option.none();
+  return Match.value(unwrapped).pipe(
+    Match.withReturnType<Option.Option<BroadTypeKind>>(),
+    Match.discriminator('type')('TSObjectKeyword', () => {
+      return Option.some('object');
+    }),
+    Match.when(isBroadRecordType, () => {
+      return Option.some('record');
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -154,15 +161,24 @@ export const isDefinitelyObjectType = (type: ESTree.TSType): boolean => {
     return true;
   }
 
-  if (unwrapped.type === 'TSTypeLiteral') {
-    return Array.isReadonlyArrayNonEmpty(unwrapped.members);
-  }
-
-  if (unwrapped.type === 'TSIntersectionType') {
-    return Array.every(unwrapped.types, isDefinitelyObjectType);
-  }
-
-  return unwrapped.type === 'TSTypeOperator' && unwrapped.operator === 'readonly' && isDefinitelyObjectType(unwrapped.typeAnnotation);
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSTypeLiteral', (literal) => {
+      return Array.isReadonlyArrayNonEmpty(literal.members);
+    }),
+    Match.discriminator('type')('TSIntersectionType', (intersection) => {
+      return Array.every(intersection.types, isDefinitelyObjectType);
+    }),
+    Match.when(
+      {
+        operator: 'readonly',
+        type: 'TSTypeOperator',
+      },
+      (readonlyOperator) => {
+        return isDefinitelyObjectType(readonlyOperator.typeAnnotation);
+      },
+    ),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -171,17 +187,20 @@ export const isDefinitelyObjectType = (type: ESTree.TSType): boolean => {
 export const isDefinitelyNarrowerRecordType = (type: ESTree.TSType): boolean => {
   const unwrapped = unwrapTypeParentheses(type);
 
-  if (unwrapped.type === 'TSTypeLiteral') {
-    return Array.some(unwrapped.members, (member) => {
-      return member.type !== 'TSIndexSignature';
-    });
-  }
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSTypeLiteral', (literal) => {
+      return Array.some(literal.members, (member) => {
+        return member.type !== 'TSIndexSignature';
+      });
+    }),
+    Match.orElse((other) => {
+      if (Option.isSome(referenceArguments(other, 'Readonly'))) {
+        return Option.exists(readonlyInner(other), isDefinitelyNarrowerRecordType);
+      }
 
-  if (Option.isSome(referenceArguments(unwrapped, 'Readonly'))) {
-    return Option.exists(readonlyInner(unwrapped), isDefinitelyNarrowerRecordType);
-  }
-
-  return Option.exists(recordArguments(unwrapped), ([, value]) => {
-    return !isUnknownOrAnyType(value);
-  });
+      return Option.exists(recordArguments(other), ([, value]) => {
+        return !isUnknownOrAnyType(value);
+      });
+    }),
+  );
 };

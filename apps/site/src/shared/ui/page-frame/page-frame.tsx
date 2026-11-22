@@ -84,6 +84,18 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
 };
 
 /**
+ * The class that narrows a page's column to its width; the library's full width needs none.
+ */
+const widthClass = (width: PageWidth) => {
+  return Match.value(width).pipe(
+    Match.when('library', Function.constUndefined),
+    Match.orElse((narrow) => {
+      return styles[narrow];
+    }),
+  );
+};
+
+/**
  * Props of {@link PageFrameTopline}: the line's variant, and whether it sits closer to the content, as on detail
  * pages.
  */
@@ -194,7 +206,7 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
 
     return (
       <main class={styles.workspace} id="main">
-        <div class={classNames(styles.page, props.width === 'library' ? undefined : styles[props.width])}>
+        <div class={classNames(styles.page, widthClass(props.width))}>
           <PageFrameTopline compact={props.width === 'detail'} topline={props.topline} />
           <PageFrameNotice notice={props.notice} />
           {props.heading}

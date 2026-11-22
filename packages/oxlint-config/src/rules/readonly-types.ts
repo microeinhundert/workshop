@@ -1,4 +1,4 @@
-import { HashMap, HashSet, Option } from 'effect';
+import { Function, HashMap, HashSet, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, hasVisibleTypeBinding } from '../shared/type-alias-resolution.ts';
@@ -39,11 +39,12 @@ const isAmbient = (node: ESTree.Node): boolean => {
     return true;
   }
 
-  if (node.type === 'Program') {
-    return false;
-  }
-
-  return isAmbient(node.parent);
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Program', Function.constFalse),
+    Match.orElse((child) => {
+      return isAmbient(child.parent);
+    }),
+  );
 };
 
 /**

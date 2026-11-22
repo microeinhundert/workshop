@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, Option, Record, Result } from 'effect';
+import { Array, Function, HashMap, Match, Option, Record, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type Substitutions, type TypeResolution } from './alias-expansion.ts';
@@ -52,26 +52,31 @@ const isEffectivelyEmptyInterface = (declarations: Array.NonEmptyReadonlyArray<E
 };
 
 /**
+ * Escape hatch a type literal is: an empty object type when none of its members admits a value.
+ */
+const unsafeTypeLiteralValue = (literal: ESTree.TSTypeLiteral): Option.Option<UnsafeValue> => {
+  if (!Array.every(literal.members, isEffectivelyEmptyMember)) {
+    return Option.none();
+  }
+
+  return Option.some('empty-object');
+};
+
+/**
  * Escape hatch a keyword or type literal is by itself.
  */
 const unsafeLiteralValue = (type: ESTree.TSType): Option.Option<UnsafeValue> => {
-  if (type.type === 'TSUnknownKeyword') {
-    return Option.some('unknown');
-  }
-
-  if (type.type === 'TSAnyKeyword') {
-    return Option.some('any');
-  }
-
-  if (type.type === 'TSObjectKeyword') {
-    return Option.some('object');
-  }
-
-  if (type.type === 'TSTypeLiteral' && Array.every(type.members, isEffectivelyEmptyMember)) {
-    return Option.some('empty-object');
-  }
-
-  return Option.none();
+  return Match.value(type).pipe(
+    Match.discriminators('type')({
+      TSAnyKeyword: Function.constant(Option.some<UnsafeValue>('any')),
+      TSObjectKeyword: Function.constant(Option.some<UnsafeValue>('object')),
+      TSTypeLiteral: unsafeTypeLiteralValue,
+      TSUnknownKeyword: Function.constant(Option.some<UnsafeValue>('unknown')),
+    }),
+    Match.orElse(() => {
+      return Option.none<UnsafeValue>();
+    }),
+  );
 };
 
 /**
@@ -164,24 +169,25 @@ const unsafeDirectValue = (type: ESTree.TSType, resolution: TypeResolution): Opt
     return unsafeDirectValue(member, resolution);
   };
 
-  if (unwrapped.type === 'TSUnionType') {
-    return unsafeUnionValue(Array.map(unwrapped.types, memberValue));
-  }
-
-  if (unwrapped.type === 'TSIntersectionType') {
-    return unsafeIntersectionValue(Array.map(unwrapped.types, memberValue));
-  }
-
-  if (unwrapped.type !== 'TSTypeReference') {
-    return unsafeLiteralValue(unwrapped);
-  }
-
-  return Result.match(unsafeReferenceStep(unwrapped, resolution), {
-    onFailure: Function.identity,
-    onSuccess: (next) => {
-      return unsafeDirectValue(next.type, next.resolution);
-    },
-  });
+  return Match.value(unwrapped).pipe(
+    Match.discriminators('type')({
+      TSIntersectionType: (intersection) => {
+        return unsafeIntersectionValue(Array.map(intersection.types, memberValue));
+      },
+      TSTypeReference: (reference) => {
+        return Result.match(unsafeReferenceStep(reference, resolution), {
+          onFailure: Function.identity,
+          onSuccess: (next) => {
+            return unsafeDirectValue(next.type, next.resolution);
+          },
+        });
+      },
+      TSUnionType: (union) => {
+        return unsafeUnionValue(Array.map(union.types, memberValue));
+      },
+    }),
+    Match.orElse(unsafeLiteralValue),
+  );
 };
 
 /**
@@ -199,11 +205,14 @@ const dictionaryValue = (substitutions: Substitutions, type: ESTree.TSType): Dic
  */
 const indexSignatureValues = (literal: ESTree.TSTypeLiteral, substitutions: Substitutions): readonly DictionaryValue[] => {
   return Array.flatMap(literal.members, (member) => {
-    if (member.type !== 'TSIndexSignature') {
-      return [];
-    }
-
-    return [dictionaryValue(substitutions, member.typeAnnotation.typeAnnotation)];
+    return Match.value(member).pipe(
+      Match.discriminator('type')('TSIndexSignature', (signature) => {
+        return [dictionaryValue(substitutions, signature.typeAnnotation.typeAnnotation)];
+      }),
+      Match.orElse(() => {
+        return [];
+      }),
+    );
   });
 };
 
@@ -253,26 +262,29 @@ const dictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: 
 const dictionaryValueTypes = (type: ESTree.TSType, resolution: TypeResolution): readonly DictionaryValue[] => {
   const unwrapped = unwrapTransparentType(type);
 
-  if (unwrapped.type === 'TSTypeLiteral') {
-    return indexSignatureValues(unwrapped, resolution.substitutions);
-  }
-
-  if (unwrapped.type === 'TSMappedType') {
-    return Array.map(Option.toArray(Option.fromNullOr(unwrapped.typeAnnotation)), (value) => {
-      return dictionaryValue(resolution.substitutions, value);
-    });
-  }
-
-  if (unwrapped.type !== 'TSTypeReference') {
-    return [];
-  }
-
-  return Result.match(dictionaryReferenceStep(unwrapped, resolution), {
-    onFailure: Function.identity,
-    onSuccess: (next) => {
-      return dictionaryValueTypes(next.type, next.resolution);
-    },
-  });
+  return Match.value(unwrapped).pipe(
+    Match.discriminators('type')({
+      TSMappedType: (mapped) => {
+        return Array.map(Option.toArray(Option.fromNullOr(mapped.typeAnnotation)), (value) => {
+          return dictionaryValue(resolution.substitutions, value);
+        });
+      },
+      TSTypeLiteral: (literal) => {
+        return indexSignatureValues(literal, resolution.substitutions);
+      },
+      TSTypeReference: (reference) => {
+        return Result.match(dictionaryReferenceStep(reference, resolution), {
+          onFailure: Function.identity,
+          onSuccess: (next) => {
+            return dictionaryValueTypes(next.type, next.resolution);
+          },
+        });
+      },
+    }),
+    Match.orElse((): readonly DictionaryValue[] => {
+      return [];
+    }),
+  );
 };
 
 /**

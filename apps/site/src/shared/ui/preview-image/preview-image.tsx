@@ -1,4 +1,5 @@
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
+import { Function, Match } from 'effect';
 import type { Handle, Props, RemixNode } from 'remix/component';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
@@ -55,26 +56,40 @@ const FALLBACK_CLASSES = {
 };
 
 /**
+ * The attributes that decide how a preview image loads and is sized.
+ */
+type LoadingAttributes = Pick<Props<'img'>, 'decoding' | 'fetchpriority' | 'height' | 'loading' | 'style' | 'width'>;
+
+/**
+ * How gallery and group images load: lazily, as they scroll into view.
+ */
+const LAZY_LOADING: LoadingAttributes = {
+  decoding: 'async',
+  loading: 'lazy',
+};
+
+/**
  * How each variant's image loads and is sized: gallery and group images load lazily as they scroll into view; the
  * result loads first and reserves its native size and aspect ratio through `--image-aspect` and `--image-width`.
  */
-const loadingAttributes = (layout: PreviewLayout): Pick<Props<'img'>, 'decoding' | 'fetchpriority' | 'height' | 'loading' | 'style' | 'width'> => {
-  if (layout.variant !== 'result') {
-    return {
-      decoding: 'async',
-      loading: 'lazy',
-    };
-  }
-
-  return {
-    fetchpriority: 'high',
-    height: layout.height,
-    style: {
-      '--image-aspect': (layout.width / layout.height).toFixed(6),
-      '--image-width': `${layout.width}px`,
-    },
-    width: layout.width,
-  };
+const loadingAttributes = (layout: PreviewLayout) => {
+  return Match.value(layout).pipe(
+    Match.discriminatorsExhaustive('variant')({
+      detail: Function.constant(LAZY_LOADING),
+      gallery: Function.constant(LAZY_LOADING),
+      result: ({ height, width }): LoadingAttributes => {
+        return {
+          fetchpriority: 'high',
+          height,
+          style: {
+            '--image-aspect': (width / height).toFixed(6),
+            '--image-width': `${width}px`,
+          },
+          width,
+        };
+      },
+    }),
+  );
 };
 
 /**

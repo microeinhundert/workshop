@@ -1,4 +1,4 @@
-import { Array, type Option, String } from 'effect';
+import { Array, Match, type Option, String } from 'effect';
 
 /**
  * What Claude may read during a task: the checkout and a scratch folder that holds the task's own files. Both are
@@ -15,15 +15,17 @@ export interface FileAccess {
  */
 const pathSegments = (path: string) => {
   return Array.reduce(String.split(path, '/'), Array.empty<string>(), (segments, segment) => {
-    if (segment === '' || segment === '.') {
-      return segments;
-    }
-
-    if (segment === '..') {
-      return Array.dropRight(segments, 1);
-    }
-
-    return Array.append(segments, segment);
+    return Match.value(segment).pipe(
+      Match.whenOr('', '.', () => {
+        return segments;
+      }),
+      Match.when('..', () => {
+        return Array.dropRight(segments, 1);
+      }),
+      Match.orElse(() => {
+        return Array.append(segments, segment);
+      }),
+    );
   });
 };
 

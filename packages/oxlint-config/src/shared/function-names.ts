@@ -1,4 +1,4 @@
-import { Function, Option } from 'effect';
+import { Function, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from './local-definitions.ts';
@@ -12,15 +12,17 @@ const ANONYMOUS_FUNCTION = 'anonymous function';
  * Source text of a property key: its name, its literal value, or the computed expression.
  */
 export const sourceKeyName = (sourceCode: SourceCode, key: ESTree.PropertyKey): string => {
-  if (key.type === 'Identifier' || key.type === 'PrivateIdentifier') {
-    return key.name;
-  }
-
-  if (key.type === 'Literal') {
-    return String(key.value);
-  }
-
-  return sourceCode.getText(key);
+  return Match.value(key).pipe(
+    Match.discriminator('type')('Identifier', 'PrivateIdentifier', (named) => {
+      return named.name;
+    }),
+    Match.discriminator('type')('Literal', (literal) => {
+      return String(literal.value);
+    }),
+    Match.orElse((computed) => {
+      return sourceCode.getText(computed);
+    }),
+  );
 };
 
 /**
@@ -37,11 +39,17 @@ export const functionName = (sourceCode: SourceCode, owner: FunctionLike): strin
     return parent.id.name;
   }
 
-  if (parent.type === 'MethodDefinition') {
-    return sourceKeyName(sourceCode, parent.key);
-  }
-
-  return ANONYMOUS_FUNCTION;
+  return Match.value(parent).pipe(
+    Match.when(
+      {
+        type: 'MethodDefinition',
+      },
+      (method) => {
+        return sourceKeyName(sourceCode, method.key);
+      },
+    ),
+    Match.orElse(Function.constant(ANONYMOUS_FUNCTION)),
+  );
 };
 
 /**
