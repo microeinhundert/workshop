@@ -3,7 +3,8 @@ import { CliError } from 'effect/cli';
 
 /**
  * An operator request to the Site could not finish: its settings are missing, the Site could not be reached, refused
- * the request, answered too late or answered something other than a migration status. `Command.run` prints the
+ * the request, answered too late or answered something other than the endpoint's JSON (a migration status or the
+ * R2 copy progress). `Command.run` prints the
  * failure once to standard error, through its user message.
  */
 export class OperatorRequestFailed extends Schema.TaggedError<

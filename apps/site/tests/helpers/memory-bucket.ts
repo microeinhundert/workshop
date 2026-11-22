@@ -1,4 +1,4 @@
-import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
+import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, String } from 'effect';
 
 import type {
   ObjectBody,
@@ -34,22 +34,6 @@ const DEFAULT_LIST_LIMIT = 1000;
 const isAfterCursor = Order.isGreaterThan(String.Order);
 
 /**
- * Parses a stored object's text as JSON, as R2's `json()` does.
- */
-const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
-
-/**
- * Reads a response body as text and parses it as JSON.
- */
-const readJson = Effect.fn('readJson')(function* (response: Response) {
-  const text = yield* Effect.promise(() => {
-    return response.text();
-  });
-
-  return yield* decodeJson(text);
-});
-
-/**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
  */
 const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
@@ -82,10 +66,8 @@ const objectBody = (stored: StoredObject, range: ObjectRange | undefined): Objec
     body: response.body,
     etag: stored.etag,
     httpMetadata: stored.httpMetadata,
-    json: flow(() => {
-      return readJson(response);
-    }, Effect.runPromise),
     size: stored.data.length,
+    text: response.text.bind(response),
   };
 };
 

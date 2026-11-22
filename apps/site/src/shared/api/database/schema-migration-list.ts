@@ -5,6 +5,7 @@ import type { Statement } from 'effect/sql/Statement';
 import { recordsMigration } from '#src/shared/api/database/migrations/0001-records.ts';
 import { favoritesMigration } from '#src/shared/api/database/migrations/0002-favorites.ts';
 import { groupsMigration } from '#src/shared/api/database/migrations/0003-groups.ts';
+import { r2CopyProgressMigration } from '#src/shared/api/database/migrations/0004-r2-copy-progress.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -33,5 +34,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 3,
     name: 'groups',
     statements: groupsMigration,
+  },
+  {
+    id: 4,
+    name: 'r2-copy-progress',
+    statements: r2CopyProgressMigration,
   },
 ];
