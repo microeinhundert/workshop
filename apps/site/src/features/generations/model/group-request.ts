@@ -1,38 +1,42 @@
-import { Result, Schema, String } from 'effect';
+import { Array, Result, Schema, String } from 'effect';
 
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
+import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Largest group a single request may ask for, bounding paid BFL submissions per request ID.
+ * Request ID prefix reserved for the images a group request adds, so they can only be submitted through that request.
  */
-export const MAX_GROUP_COUNT = 50;
+const GROUP_MEMBER_PREFIX = 'grp_';
 
 /**
- * Request ID prefix reserved for group members, so they can only be submitted through their group.
+ * Digits of a member's position in the request ID of the image a group request adds, so a request's images sort in
+ * order.
  */
-export const GROUP_MEMBER_PREFIX = 'bgi_';
+const POSITION_DIGITS = 2;
 
 /**
- * Whether a requested group size is a whole number within the allowed range.
+ * A request that adds images to a group: the request ID it is called with, which repeating the request reuses, and
+ * how many images it adds.
  */
-const isGroupCount = Schema.is(
-  Schema.Int.check(
-    Schema.isBetween({
-      maximum: MAX_GROUP_COUNT,
-      minimum: 1,
-    }),
-  ),
-);
+export interface GroupRequest {
+  readonly count: number;
+  readonly requestId: string;
+}
 
 /**
- * Fails unless the requested group size is a whole number within the allowed range.
+ * Whether a requested number of images is a whole number within the allowed range.
  */
-export const requireGroupCount = (count: number): Result.Result<number, ValidationError> => {
-  if (!isGroupCount(count)) {
+const isGroupRequestCount = Schema.is(GroupRequestCountSchema);
+
+/**
+ * Fails unless the requested number of images is a whole number within the allowed range.
+ */
+export const requireGroupRequestCount = (count: number): Result.Result<number, ValidationError> => {
+  if (!isGroupRequestCount(count)) {
     return Result.fail(
       ValidationError.make({
-        message: `Bulk count must be an integer from 1 to ${MAX_GROUP_COUNT}`,
+        message: `Group count must be an integer from 1 to ${MAX_GROUP_REQUEST_COUNT}`,
       }),
     );
   }
@@ -41,16 +45,33 @@ export const requireGroupCount = (count: number): Result.Result<number, Validati
 };
 
 /**
- * Fails when a request ID outside a group uses the prefix reserved for group members.
+ * Fails when a caller's request ID uses the prefix reserved for the images a group request adds.
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
   if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.requestId)) {
     return Result.fail(
       ValidationError.make({
-        message: 'Bulk member IDs are reserved; resume submission through the original group',
+        message: 'Group member IDs are reserved; resume submission through the original group request',
       }),
     );
   }
 
   return Result.void;
+};
+
+/**
+ * The references of the images a group request adds, in order. Each derives from its position and the digest of the
+ * group's and the request's IDs, so repeating the request names the same images and pays for none twice.
+ */
+export const groupRequestMembers = (draftId: string, requestDigest: string, count: number) => {
+  return Result.all(
+    Array.makeBy(count, (index) => {
+      const position = String.padStart(POSITION_DIGITS, '0')(`${index + 1}`);
+
+      return requireGenerationRef({
+        draftId,
+        requestId: `${GROUP_MEMBER_PREFIX}${requestDigest}_${position}`,
+      });
+    }),
+  );
 };

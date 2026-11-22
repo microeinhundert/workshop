@@ -1,25 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { isListedRecord } from '#src/features/generations/model/generation-record.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
-import { CREATED, generation } from '#tests/helpers/generation-records.ts';
-
-/**
- * A queued group of one member.
- */
-const group = () => {
-  return GenerationGroup.make({
-    created: CREATED,
-    draftId: IdentifierSchema.make('draft'),
-    members: [IdentifierSchema.make('bgi_0')],
-    requestId: IdentifierSchema.make('group'),
-    resolution: '2k',
-    status: 'Queued',
-  });
-};
+import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
 describe('Record listings', () => {
   it.prop(
@@ -34,11 +19,12 @@ describe('Record listings', () => {
 
   it('hides group members, which show through their group', () => {
     const member = Generation.make({
-      batchId: IdentifierSchema.make('group'),
-      batchIndex: 0,
       created: CREATED,
       draftId: IdentifierSchema.make('draft'),
-      requestId: IdentifierSchema.make('bgi_0'),
+      groupId: IdentifierSchema.make('group'),
+      origin: 'repeat',
+      repeatOf: IdentifierSchema.make('request'),
+      requestId: IdentifierSchema.make('repeat'),
       resolution: '2k',
       status: 'Ready',
     });
@@ -47,11 +33,11 @@ describe('Record listings', () => {
   });
 
   it('lists a live group', () => {
-    assert.isTrue(isListedRecord(group()));
+    assert.isTrue(isListedRecord(emptyGroup()));
   });
 
   it('hides a deleted group', () => {
-    const deleted = group().delete(CREATED);
+    const deleted = emptyGroup().delete(CREATED);
 
     assert.isFalse(isListedRecord(deleted));
   });

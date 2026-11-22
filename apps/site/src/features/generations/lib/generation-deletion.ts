@@ -1,24 +1,12 @@
-import { DateTime, Effect, Option } from 'effect';
+import { Array, DateTime, Effect } from 'effect';
 
-import type { Resolution } from '#src/features/drafts/model/resolution.ts';
-import { loadGroup, type RecordServices, refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { loadGroup, loadMembers, type RecordServices, refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { Generation } from '#src/features/generations/model/generation.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
-
-/**
- * A member slot to remove while deleting its group.
- */
-interface MemberRemoval {
-  readonly groupRef: GenerationRef;
-  readonly index: number;
-  readonly member: GenerationRef;
-  readonly resolution: Resolution;
-}
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. It does not cancel or
@@ -45,34 +33,6 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
 });
 
 /**
- * Deletes one member of a deleted group. Members never submitted get a tombstone so a late resume cannot submit
- * them.
- */
-const removeMember = Effect.fn('Generations.removeMember')(function* (services: RecordServices, { groupRef, index, member, resolution }: MemberRemoval) {
-  const generations = yield* Generations;
-  const job = yield* generations.get(member);
-
-  if (Option.isSome(job)) {
-    yield* deleteRecord(services, member);
-
-    return;
-  }
-
-  const deletedAt = yield* DateTime.now;
-  yield* generations.save(
-    Generation.make({
-      ...member,
-      batchId: groupRef.requestId,
-      batchIndex: index + 1,
-      created: deletedAt,
-      deletedAt,
-      resolution,
-      status: 'Deleted',
-    }),
-  );
-});
-
-/**
  * Builds the operation that deletes an individual generation; a group member's group stays and its summary is
  * refreshed.
  */
@@ -90,8 +50,8 @@ export const deleteOperation = (services: RecordServices) => {
 };
 
 /**
- * Builds the operation that deletes a group and every member, tombstoning the group first. Running BFL jobs are not
- * cancelled.
+ * Builds the operation that deletes a group and every member, tombstoning the group first, so no request or repeat
+ * adds to it afterwards. Running BFL jobs are not cancelled.
  */
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
@@ -99,16 +59,12 @@ export const deleteGroupOperation = (services: RecordServices) => {
     const generations = yield* Generations;
     const now = yield* DateTime.now;
     yield* generations.save(group.delete(now));
+    const members = yield* loadMembers(group);
 
     yield* Effect.forEach(
-      group.memberRefs,
-      (member, index) => {
-        return removeMember(services, {
-          groupRef: ref,
-          index,
-          member,
-          resolution: group.resolution,
-        });
+      members,
+      (member) => {
+        return deleteRecord(services, member.ref);
       },
       {
         concurrency: 1,
@@ -118,9 +74,9 @@ export const deleteGroupOperation = (services: RecordServices) => {
 
     return {
       ...ref,
-      count: group.count,
+      count: Array.length(members),
       deleted: true as const,
-      kind: 'bulk' as const,
+      kind: 'group' as const,
       status: 'Deleted' as const,
     };
   });

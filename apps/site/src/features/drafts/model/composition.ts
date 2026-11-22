@@ -1,6 +1,5 @@
 import { Array, type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
-import { type Choices, requireChoices } from '#src/features/drafts/model/composition-choices.ts';
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
 import { type Outfit, requireOutfits } from '#src/features/drafts/model/composition-outfits.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
@@ -10,6 +9,8 @@ import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/la
 import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/resolution.ts';
+import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
+import { nextStage, requireStageAnswers } from '#src/features/drafts/model/stage-progress.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import type { GenerationRef, Identifier } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
@@ -26,12 +27,13 @@ const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 type CompositionFields = Schema.Struct.Type<typeof COMPOSITION_FIELDS>;
 
 /**
- * Prompt, layout and setting changes a user may request for a draft: any of its prompt, layout and setting fields.
+ * Answer, prompt, layout and setting changes a user may request for a draft: questionnaire answers to confirm and
+ * any of its prompt, layout and setting fields.
  */
-export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['boxes', 'choices', 'outfits', 'prompt', 'resolution'])).mapFields(Struct.map(Schema.optionalKey));
+export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['answers', 'boxes', 'outfits', 'prompt', 'resolution'])).mapFields(Struct.map(Schema.optionalKey));
 
 /**
- * Prompt, layout and setting changes a user may request for a draft.
+ * Answer, prompt, layout and setting changes a user may request for a draft.
  */
 export type CompositionChanges = typeof CompositionChangesSchema.Type;
 
@@ -156,17 +158,17 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 };
 
 /**
- * Applies requested styling choices to the draft.
+ * Confirms requested questionnaire answers on the draft, in catalog order and against its numbered images.
  */
-const reviseChoices = (draft: CompositionFields, choices: Choices | undefined) => {
+const reviseAnswers = (draft: CompositionFields, answers: StageAnswers | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
-    if (choices === undefined) {
+    if (answers === undefined) {
       return draft;
     }
 
     return {
       ...draft,
-      choices: yield* requireChoices(choices),
+      answers: yield* requireStageAnswers(draft, answers, images),
     };
   });
 };
@@ -198,6 +200,13 @@ export class Composition extends Schema.Class<
   }
 >('Composition')(COMPOSITION_FIELDS) {
   /**
+   * The questionnaire stage the draft asks next, derived from the stage catalog, its images and its answers.
+   */
+  get nextStage() {
+    return nextStage(this);
+  }
+
+  /**
    * The draft's attached images in generation order.
    */
   get referenceImages() {
@@ -222,21 +231,29 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Starts an empty draft with the default replace-mode choices.
+   * Starts an empty draft with no images and no confirmed answers.
    */
   static create(id: Identifier, now: DateTime.Utc) {
     return Composition.make({
+      answers: {},
       boxes: [],
-      choices: {
-        clothing: 'reference',
-        mode: 'replace',
-        pose: 'scene',
-      },
       id,
       outfits: [],
       prompt: '',
       references: [],
       resolution: DEFAULT_RESOLUTION,
+      revisionPending: false,
+      updated: now,
+    });
+  }
+
+  /**
+   * The draft a generation's saved input describes, ready to generate exactly that input again, as a repeat does.
+   */
+  static fromInput(id: Identifier, input: GenerationInput, now: DateTime.Utc) {
+    return Composition.make({
+      ...input,
+      id,
       revisionPending: false,
       updated: now,
     });
@@ -326,26 +343,27 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Applies validated prompt, layout and setting changes; nothing changes when any of them is invalid.
+   * Applies validated answer, prompt, layout and setting changes; nothing changes when any of them is invalid.
    */
   revise(changes: CompositionChanges) {
     return Result.gen(this, function* () {
       const withBoxes = yield* reviseBoxes(reviseResolution(this, changes.resolution), changes.boxes, this.referenceImages);
       const withPrompt = yield* revisePrompt(withBoxes, changes.prompt, this.referenceImages);
-      const withChoices = yield* reviseChoices(withPrompt, changes.choices);
+      const withAnswers = yield* reviseAnswers(withPrompt, changes.answers, this.referenceImages);
 
-      return replaceFields(Composition, this, yield* reviseOutfits(withChoices, changes.outfits));
+      return replaceFields(Composition, this, yield* reviseOutfits(withAnswers, changes.outfits));
     });
   }
 
   /**
-   * Compact listing entry for the drafts overview.
+   * Compact listing entry for the drafts overview, with the stage it asks next.
    */
   summary() {
     return {
       ...Struct.pick(this, ['id', 'updated']),
       hasPerson: Predicate.isNotUndefined(this.person),
       hasScene: Predicate.isNotUndefined(this.scene),
+      nextStage: this.nextStage,
     };
   }
 

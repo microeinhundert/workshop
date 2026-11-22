@@ -55,6 +55,13 @@
   border-radius: var(--radius-pill);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
 .notice {
   display: block;
   font-size: var(--font-size-small);

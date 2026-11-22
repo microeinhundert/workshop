@@ -1,0 +1,122 @@
+import { assert, describe, it } from '@effect/vitest';
+import { assertInstanceOf, assertSome } from '@effect/vitest/utils';
+import { DateTime, Effect, Option, Schema } from 'effect';
+import type { SqlClient } from 'effect/sql/SqlClient';
+import { findOne } from 'effect/sql/SqlSchema';
+
+import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
+import { OWNER } from '#tests/helpers/addresses.ts';
+import { draft } from '#tests/helpers/complete-draft.ts';
+import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+
+/**
+ * When the draft in these tests is marked as submitted.
+ */
+const SUBMITTED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
+
+/**
+ * The count of update attempts the attempt log recorded.
+ */
+const AttemptCountSchema = Schema.Struct({
+  attempts: Schema.Int,
+});
+
+/**
+ * The owner's draft repository on a fresh migrated database holding the complete draft, with its SQL client.
+ */
+const storedDraft = Effect.gen(function* () {
+  const database = yield* migratedDatabase;
+  const compositions = new SqlCompositions(database.sql, OWNER);
+  yield* compositions.save(draft());
+
+  return {
+    compositions,
+    sql: database.sql,
+  };
+});
+
+/**
+ * Creates the log the update triggers below record every attempt to update a draft row in.
+ */
+const logUpdateAttempts = (sql: SqlClient) => {
+  return sql`CREATE TABLE update_attempts (id INTEGER PRIMARY KEY)`;
+};
+
+/**
+ * Makes every update of a draft row lose its compare-and-swap, as when another request changed the draft meanwhile:
+ * the trigger logs the attempt and leaves the row unchanged (`RAISE(IGNORE)` keeps what the trigger wrote before).
+ */
+const losingEveryUpdate = Effect.fnUntraced(function* (sql: SqlClient) {
+  yield* logUpdateAttempts(sql);
+  yield* sql`CREATE TRIGGER lose_draft_updates BEFORE UPDATE ON drafts BEGIN INSERT INTO update_attempts (id) VALUES (NULL); SELECT RAISE(IGNORE); END`;
+});
+
+/**
+ * Makes every update of a draft row fail as an unavailable database would: the trigger logs the attempt and fails the
+ * statement (`RAISE(FAIL)` keeps what the trigger wrote before).
+ */
+const failingEveryUpdate = Effect.fnUntraced(function* (sql: SqlClient) {
+  yield* logUpdateAttempts(sql);
+  yield* sql`CREATE TRIGGER fail_draft_updates BEFORE UPDATE ON drafts BEGIN INSERT INTO update_attempts (id) VALUES (NULL); SELECT RAISE(FAIL, 'Storage unavailable'); END`;
+});
+
+/**
+ * How often a draft row update was attempted.
+ */
+const updateAttempts = (sql: SqlClient) => {
+  return findOne({
+    execute: () => {
+      return sql`SELECT COUNT(*) AS attempts FROM update_attempts`;
+    },
+    Request: Schema.Void,
+    Result: AttemptCountSchema,
+  })();
+};
+
+describe('SQL composition repository', () => {
+  it.effect('records the submitted request on the stored draft', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      yield* compositions.markSubmitted('draft', 'request', SUBMITTED);
+
+      const stored = yield* compositions.get('draft');
+
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        'request',
+      );
+    });
+  });
+
+  it.effect('retries a lost compare-and-swap at most three times, then fails with a storage conflict', () => {
+    return Effect.gen(function* () {
+      const { compositions, sql } = yield* storedDraft;
+      yield* losingEveryUpdate(sql);
+
+      const failure = yield* Effect.flip(compositions.markSubmitted('draft', 'request', SUBMITTED));
+
+      assertInstanceOf(failure, StorageConflictError);
+      const { attempts } = yield* updateAttempts(sql);
+
+      assert.strictEqual(attempts, 4);
+    });
+  });
+
+  it.effect('does not retry a write that fails for another reason', () => {
+    return Effect.gen(function* () {
+      const { compositions, sql } = yield* storedDraft;
+      yield* failingEveryUpdate(sql);
+
+      const failure = yield* Effect.flip(compositions.markSubmitted('draft', 'request', SUBMITTED));
+
+      assertInstanceOf(failure, OperationError);
+      const { attempts } = yield* updateAttempts(sql);
+
+      assert.strictEqual(attempts, 1);
+    });
+  });
+});

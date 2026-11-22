@@ -39,7 +39,7 @@ const ScenarioStepSchema = Schema.Union([
     description: `The user has a connected key and "count" (1 to ${MAX_GENERATIONS}) completed generations, each a draft of its own with a stored result image.`,
   }),
   Schema.Struct({
-    builder: Schema.Literal('batch-in-progress'),
+    builder: Schema.Literal('group-in-progress'),
     size: generationCount(2),
   }).annotate({
     description: `The user has a connected key and one generation group of "size" (2 to ${MAX_GENERATIONS}) images whose members BFL has accepted and not finished.`,

@@ -1,0 +1,19 @@
+.lineage {
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  padding: var(--space-4) var(--space-6);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  font-size: var(--font-size-body-small);
+  color: var(--color-ink);
+}

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Predicate, Schema } from 'effect';
 
-import { isDeletable, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
-import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
+import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { isLiveMember, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
@@ -17,7 +17,7 @@ type GroupItem = typeof GroupItemSchema.Type;
 const Member = Schema.Struct({
   error: Schema.Option(Schema.String),
   imageUrl: Schema.optionalKey(Schema.String),
-  status: MemberStatusSchema,
+  status: GenerationStatusSchema,
 });
 
 /**
@@ -35,17 +35,18 @@ const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupIt
 
 describe('Group member display', () => {
   it.prop(
-    'offers deletion for every member except deleted and queued ones',
+    'offers the star and deletion for every member except deleted ones',
     {
-      status: MemberStatusSchema,
+      status: GenerationStatusSchema,
     },
     ({ status }) => {
       return (
-        isDeletable(
+        isLiveMember(
           member({
             status,
           }),
-        ) === (status !== 'Deleted' && status !== 'Queued')
+        ) ===
+        (status !== 'Deleted')
       );
     },
   );
@@ -76,12 +77,6 @@ describe('Group member display', () => {
     },
     {
       item: member({
-        status: 'Queued',
-      }),
-      note: 'Waiting to be submitted from your conversation.',
-    },
-    {
-      item: member({
         status: 'Unknown',
       }),
       note: 'Submission outcome is uncertain. Do not resubmit this item.',
@@ -103,10 +98,6 @@ describe('Group member display', () => {
     },
     {
       status: 'Generating',
-      tone: 'neutral',
-    },
-    {
-      status: 'Queued',
       tone: 'neutral',
     },
     {

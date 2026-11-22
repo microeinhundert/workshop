@@ -1,13 +1,12 @@
-import { Array, Function, Option, type Record, Schema, Struct } from 'effect';
+import { Array, type Record, Schema } from 'effect';
 
-import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import type { Generation } from '#src/features/generations/model/generation.ts';
+import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import type { GroupCounts } from '#src/features/generations/model/group-counts.ts';
 
 /**
  * Overall statuses of a generation group.
  */
-export const GroupStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
+export const GroupStatusSchema = Schema.Literals(['Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
 
 /**
  * Overall status of a generation group.
@@ -15,17 +14,12 @@ export const GroupStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs
 type GroupStatus = typeof GroupStatusSchema.Type;
 
 /**
- * The statuses a group member shows: its generation's status, or queued before it is submitted.
+ * Status of a generation group member.
  */
-export const MemberStatusSchema = Schema.Literals([...GenerationStatusSchema.literals, 'Queued']);
+type MemberStatus = typeof GenerationStatusSchema.Type;
 
 /**
- * The status a group member shows: its generation's status, or queued before it is submitted.
- */
-export type MemberStatus = typeof MemberStatusSchema.Type;
-
-/**
- * The summary count each member status contributes to; members not submitted yet are queued.
+ * The summary count each member status contributes to.
  */
 const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> = {
   'Content Moderated': 'failed',
@@ -34,7 +28,6 @@ const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> =
   Failed: 'failed',
   Generating: 'active',
   Pending: 'active',
-  Queued: 'queued',
   Ready: 'ready',
   Reasoning: 'active',
   Rejected: 'failed',
@@ -42,16 +35,6 @@ const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> =
   Submitting: 'unknown',
   'Task not found': 'failed',
   Unknown: 'unknown',
-};
-
-/**
- * The status a member shows; members not submitted yet are queued.
- */
-export const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
-  return Option.match(job, {
-    onNone: Function.constant('Queued'),
-    onSome: Struct.get('status'),
-  });
 };
 
 /**
@@ -79,7 +62,6 @@ export const countStatuses = (
     active: count('active'),
     deleted: count('deleted'),
     failed: count('failed'),
-    queued: count('queued'),
     ready: count('ready'),
     unknown: count('unknown'),
   };
@@ -110,10 +92,6 @@ const settledGroupStatus = (counts: GroupCounts): GroupStatus => {
 export const groupStatus = (counts: GroupCounts): GroupStatus => {
   if (counts.active > 0) {
     return 'Generating';
-  }
-
-  if (counts.queued > 0) {
-    return 'Queued';
   }
 
   if (counts.unknown > 0) {

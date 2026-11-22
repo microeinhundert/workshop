@@ -1,13 +1,22 @@
-import { Array, Effect, Exit, Layer, MutableRef, Option, Record, Schema, String } from 'effect';
+import { Array, Effect, Exit, Layer, MutableRef, Option, Record, Schema, String, Struct } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { Atom } from 'effect/reactivity';
 
 import { OperationError, type StudioFailure, StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
- * How the stubbed Worker answers an RPC: the encoded success, or a Studio failure.
+ * How the stubbed Worker answers an RPC: the encoded success, or a Studio failure; a streaming RPC is answered with
+ * the encoded values its stream emits before it ends.
  */
-type RpcAnswer = Exit.Exit<unknown, StudioFailure>;
+type RpcAnswer = Exit.Exit<unknown, StudioFailure> | readonly unknown[];
+
+/**
+ * One RPC the page sent: its tag and its encoded payload.
+ */
+interface RpcCall {
+  readonly payload: unknown;
+  readonly tag: string;
+}
 
 /**
  * The answers of the stubbed Worker by RPC tag.
@@ -20,6 +29,7 @@ type RpcAnswers = Record.ReadonlyRecord<string, RpcAnswer>;
 const RpcRequestLine = Schema.fromJsonString(
   Schema.Struct({
     id: Schema.Finite,
+    payload: Schema.Unknown,
     tag: Schema.String,
   }),
 );
@@ -33,9 +43,47 @@ const RpcExit = Schema.TaggedStruct('Exit', {
 });
 
 /**
+ * The Worker's answer with values a streaming RPC emits.
+ */
+const RpcChunk = Schema.TaggedStruct('Chunk', {
+  requestId: Schema.Finite,
+  values: Schema.Array(Schema.Unknown),
+});
+
+/**
  * One line of the Worker's NDJSON answer, in the JSON form of the RPC protocol.
  */
-const RpcExitLine = Schema.fromJsonString(Schema.toCodecJson(RpcExit));
+const RpcAnswerLine = Schema.fromJsonString(Schema.toCodecJson(Schema.Union([RpcExit, RpcChunk])));
+
+/**
+ * The exit that ends a stream, in the JSON form of its void success.
+ */
+const STREAM_END = Exit.succeed(null);
+
+/**
+ * The messages that answer one RPC request: the exit of a call, or the values of a stream followed by its end.
+ */
+const answerMessages = (answer: RpcAnswer, requestId: number) => {
+  if (Exit.isExit(answer)) {
+    return [
+      RpcExit.make({
+        exit: answer,
+        requestId,
+      }),
+    ];
+  }
+
+  return [
+    RpcChunk.make({
+      requestId,
+      values: answer,
+    }),
+    RpcExit.make({
+      exit: STREAM_END,
+      requestId,
+    }),
+  ];
+};
 
 /**
  * The answer to an RPC the test did not expect.
@@ -51,26 +99,37 @@ const unanswered = (tag: string): RpcAnswer => {
 /**
  * Answers one RPC request line from the answers by tag, recording the tag.
  */
-const answerLine = Effect.fnUntraced(function* (answers: RpcAnswers, called: MutableRef.MutableRef<readonly string[]>, line: string) {
-  const { id, tag } = yield* Schema.decodeEffect(RpcRequestLine)(line);
-  MutableRef.update(called, Array.append(tag));
+const answerLine = Effect.fnUntraced(function* (answers: RpcAnswers, called: MutableRef.MutableRef<readonly RpcCall[]>, line: string) {
+  const { id, payload, tag } = yield* Schema.decodeEffect(RpcRequestLine)(line);
+  MutableRef.update(
+    called,
+    Array.append({
+      payload,
+      tag,
+    }),
+  );
 
-  const exit = Option.getOrElse(Record.get(answers, tag), () => {
+  const answer = Option.getOrElse(Record.get(answers, tag), () => {
     return unanswered(tag);
   });
 
-  return yield* Schema.encodeEffect(RpcExitLine)(
-    RpcExit.make({
-      exit,
-      requestId: id,
-    }),
+  const lines = yield* Effect.forEach(
+    answerMessages(answer, id),
+    (message) => {
+      return Schema.encodeEffect(RpcAnswerLine)(message);
+    },
+    {
+      concurrency: 1,
+    },
   );
+
+  return Array.join(lines, '\n');
 });
 
 /**
  * Answers every RPC of a request as one NDJSON response.
  */
-const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: MutableRef.MutableRef<readonly string[]>, request: Request) {
+const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: MutableRef.MutableRef<readonly RpcCall[]>, request: Request) {
   const body = yield* Effect.promise(() => {
     return request.text();
   });
@@ -98,9 +157,9 @@ const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: 
 const ANSWERS = MutableRef.make<RpcAnswers>({});
 
 /**
- * The tags of the RPCs the page sent since the running test began serving.
+ * The RPCs the page sent since the running test began serving.
  */
-const CALLED = MutableRef.make<readonly string[]>([]);
+const CALLED = MutableRef.make<readonly RpcCall[]>([]);
 
 /**
  * The Worker as the page's RPC client reaches it.
@@ -122,12 +181,19 @@ Atom.runtime.addGlobalLayer(Layer.succeed(FetchHttpClient.Fetch, worker));
  * of the file, before any component renders. Every file gets the same stub, because the files of a Vitest worker run
  * one after another. Every test starts with `serve(answers)`, which forgets the previous test's calls and answers
  * each RPC from the given answers by tag, unknown tags with a Studio failure; `called()` lists the tags of the RPCs
- * the page sent since.
+ * the page sent since, and `payloads(tag)` the encoded payloads of those with the tag.
  */
 export const stubStudioWorker = () => {
   return {
     called: () => {
-      return MutableRef.get(CALLED);
+      return Array.map(MutableRef.get(CALLED), Struct.get('tag'));
+    },
+    payloads: (tag: string) => {
+      const calls = Array.filter(MutableRef.get(CALLED), (call) => {
+        return call.tag === tag;
+      });
+
+      return Array.map(calls, Struct.get('payload'));
     },
     serve: (next: RpcAnswers) => {
       MutableRef.set(ANSWERS, next);

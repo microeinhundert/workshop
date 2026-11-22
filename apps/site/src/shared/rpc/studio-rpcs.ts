@@ -3,9 +3,10 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
+import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
-import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
-import { GroupDeletionSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
+import { GroupAdditionSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -34,6 +35,37 @@ export const ListGenerations = Rpc.make('ListGenerations', {
 });
 
 /**
+ * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
+ * the payload has none.
+ */
+export const ListFavorites = Rpc.make('ListFavorites', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GalleryPositionSchema,
+  success: GalleryPageSchema,
+});
+
+/**
+ * Marks a generation a favorite.
+ */
+export const Favorite = Rpc.make('Favorite', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
+});
+
+/**
+ * Unmarks a favorite.
+ */
+export const Unfavorite = Rpc.make('Unfavorite', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
+});
+
+/**
  * The saved state of a generation group.
  */
 export const GroupStatus = Rpc.make('GroupStatus', {
@@ -41,6 +73,28 @@ export const GroupStatus = Rpc.make('GroupStatus', {
   error: StudioFailureSchema,
   payload: GenerationRefSchema,
   success: GroupStateSchema,
+});
+
+/**
+ * Repeats a generation into its group under the payload's repeat request ID; calling again with the same ID answers
+ * the same repeat without paying again.
+ */
+export const Repeat = Rpc.make('Repeat', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: RepeatRequestSchema,
+  success: SubmittedGenerationSummarySchema,
+});
+
+/**
+ * Submits the next images of a request that adds images to a group; the page calls it again with the same request ID
+ * while images of the request remain to be submitted.
+ */
+export const AddToGroup = Rpc.make('AddToGroup', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GroupAdditionSchema,
+  success: GroupSubmissionSchema,
 });
 
 /**
@@ -68,6 +122,7 @@ export const Disconnect = Rpc.make('Disconnect', {
  */
 export class StudioRpcs extends RpcGroup.make(
   ListGenerations,
+  ListFavorites,
   GroupStatus,
   Rpc.make('GroupProgress', {
     defect: RPC_DEFECT,
@@ -77,6 +132,15 @@ export class StudioRpcs extends RpcGroup.make(
     success: GroupStateSchema,
   }),
   ResultInfo,
+  Rpc.make('GenerationProgress', {
+    defect: RPC_DEFECT,
+    error: StudioFailureSchema,
+    payload: GenerationRefSchema,
+    stream: true,
+    success: PollOutcomeSchema,
+  }),
+  Repeat,
+  AddToGroup,
   Rpc.make('DeleteGeneration', {
     defect: RPC_DEFECT,
     error: StudioFailureSchema,
@@ -89,6 +153,8 @@ export class StudioRpcs extends RpcGroup.make(
     payload: GenerationRefSchema,
     success: GroupDeletionSchema,
   }),
+  Favorite,
+  Unfavorite,
   Rpc.make('Connect', {
     defect: RPC_DEFECT,
     error: StudioFailureSchema,

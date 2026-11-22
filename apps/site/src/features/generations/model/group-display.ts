@@ -16,30 +16,30 @@ type GroupState = typeof GroupStateSchema.Type;
 type GroupItem = typeof GroupItemSchema.Type;
 
 /**
- * Member statuses that offer no delete button: already deleted, or not submitted yet.
+ * Member statuses shown in the neutral tone besides those still generating: being submitted, or deleted.
  */
-const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
-
-/**
- * Member statuses shown in the neutral tone besides those still generating: waiting to be submitted, being
- * submitted, or deleted.
- */
-const NEUTRAL_STATUSES = HashSet.make('Deleted', 'Queued', 'Submitting');
+const NEUTRAL_STATUSES = HashSet.make('Deleted', 'Submitting');
 
 /**
  * Explanations shown in place of a preview for members that have no image.
  */
 const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
   Deleted: 'This image was deleted.',
-  Queued: 'Waiting to be submitted from your conversation.',
   Unknown: 'Submission outcome is uncertain. Do not resubmit this item.',
 };
 
 /**
- * Whether a member can be deleted.
+ * Whether more images can be added to a group: every group but a deleted one.
  */
-export const isDeletable = (item: GroupItem) => {
-  return !HashSet.has(UNDELETABLE_STATUSES, item.status);
+export const acceptsAdditions = (group: GroupState) => {
+  return group.status !== 'Deleted';
+};
+
+/**
+ * Whether a member is a live generation, which can be starred and deleted.
+ */
+export const isLiveMember = (item: GroupItem) => {
+  return item.status !== 'Deleted';
 };
 
 /**
@@ -100,22 +100,11 @@ const settledProgress = (group: GroupState) => {
 };
 
 /**
- * How many images wait to be submitted, with the verb that agrees with the count: `1 image is`, `2 images are`.
- */
-const queuedImages = (queued: number) => {
-  if (queued === 1) {
-    return '1 image is';
-  }
-
-  return `${queued} images are`;
-};
-
-/**
- * Progress text for a group: pending submissions, failed checks and active polling come before the settled outcome.
+ * Progress text for a group: an empty group, failed checks and active polling come before the settled outcome.
  */
 export const groupProgressText = (group: GroupState) => {
-  if (group.submissionRemaining) {
-    return `${queuedImages(group.counts.queued)} queued. Continue your ChatGPT conversation to submit the remaining items.`;
+  if (group.count === 0) {
+    return 'This group has no images yet.';
   }
 
   if (Option.exists(Option.fromUndefinedOr(group.pollErrors), Array.isReadonlyArrayNonEmpty)) {

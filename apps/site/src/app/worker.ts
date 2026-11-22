@@ -8,12 +8,17 @@ import type { EffectBoundary } from '#src/app/http/effect-boundary.ts';
 import { serveStudio } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { mcpRoutes } from '#src/app/mcp/mcp-server.ts';
-import { r2UserData } from '#src/app/r2-user-data.ts';
+import { R2RecordCopier } from '#src/app/r2-copy/api/r2-record-copier.ts';
+import { R2Copies } from '#src/app/r2-copy/model/r2-copy.ts';
 import { requestBoundary } from '#src/app/request-boundary.ts';
+import { Databases } from '#src/app/request-database.ts';
 import { rpcRoutes } from '#src/app/rpc/rpc-server.ts';
+import { type SchemaGate, schemaGate } from '#src/app/schema-gate.ts';
+import { storedUserData } from '#src/app/stored-user-data.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
 import type { VaultCrypto } from '#src/features/connections/api/encrypted-credential-vault.ts';
+import { SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
 
 /**
  * The crypto services the credential vaults of every request seal keys with.
@@ -50,21 +55,76 @@ const BROWSER_ASSETS = {
 };
 
 /**
- * The services one request brings to the application handlers: its user data opener and, as a reference with a
- * default, its configuration provider.
+ * The services one request brings to the application handlers: its user data opener, its schema migrations, its R2
+ * copy and, as a reference with a default, its configuration provider.
  */
-type RequestContext = Context.Context<UserData>;
+type RequestContext = Context.Context<R2Copies | SchemaMigrations | UserData>;
 
 /**
  * What serving one request needs from the application built once per isolate: the Effect boundary for the request's
- * services, the vault crypto, and the MCP and RPC handlers sharing the application runtime.
+ * services, the vault crypto, the database opener, the schema gate, and the MCP and RPC handlers sharing the
+ * application runtime.
  */
 interface SharedApplication {
   readonly boundary: (requestContext: RequestContext) => EffectBoundary;
   readonly crypto: VaultCrypto;
+  readonly databases: Databases['Service'];
+  readonly gate: SchemaGate;
   readonly mcp: (request: Request, requestContext: RequestContext) => Promise<Response>;
-  readonly rpc: (request: Request, requestContext: Context.Context<UserData | Viewer>) => Promise<Response>;
+  readonly rpc: (request: Request, requestContext: Context.Context<R2Copies | SchemaMigrations | UserData | Viewer>) => Promise<Response>;
 }
+
+/**
+ * The schema migrations of a request's database, opened only when an operator endpoint asks for them.
+ */
+const requestMigrations = (databases: Databases['Service'], environment: Environment) => {
+  const migrator = Effect.map(databases.open(environment), (database) => {
+    return database.migrator;
+  });
+
+  return SchemaMigrations.of({
+    migrate: Effect.flatMap(migrator, (opened) => {
+      return opened.migrate;
+    }),
+    status: Effect.flatMap(migrator, (opened) => {
+      return opened.status;
+    }),
+  });
+};
+
+/**
+ * The copy of the R2 records of a request's bindings, opened only when its operator endpoint asks for it, once the
+ * schema gate admits the database: the copy writes its progress to the table of the latest migration.
+ */
+const requestR2Copies = (application: SharedApplication, environment: Environment) => {
+  return R2Copies.of({
+    copyPage: Effect.gen(function* () {
+      const database = yield* application.databases.open(environment);
+      yield* application.gate(database.migrator);
+
+      return yield* new R2RecordCopier(environment.BUCKET, database).copyPage;
+    }),
+  });
+};
+
+/**
+ * The request context of one request: its users' data, schema migrations and R2 copy on the request's bindings, and
+ * the configuration provider every `Config` of the request reads.
+ */
+const requestContextOf = (application: SharedApplication, environment: Environment): RequestContext => {
+  const userData = storedUserData({
+    crypto: application.crypto,
+    databases: application.databases,
+    environment,
+    gate: application.gate,
+  });
+
+  return Context.make(UserData, userData).pipe(
+    Context.add(SchemaMigrations, requestMigrations(application.databases, environment)),
+    Context.add(R2Copies, requestR2Copies(application, environment)),
+    Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)),
+  );
+};
 
 /**
  * Builds the Worker's fetch handler, which serves one request with its Worker bindings as request context: its
@@ -72,7 +132,7 @@ interface SharedApplication {
  */
 const serveRequests = (application: SharedApplication) => {
   return (request: Request, environment: Environment) => {
-    const requestContext = Context.make(UserData, r2UserData(application.crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
+    const requestContext = requestContextOf(application, environment);
 
     return serveStudio(
       {
@@ -121,6 +181,7 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
 
   // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
+  const databases = runtime.runSync(Databases);
 
   const handlerOptions = {
     disableLogger: true,
@@ -135,6 +196,8 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
       return requestBoundary(runtime, requestContext);
     },
     crypto,
+    databases,
+    gate: schemaGate(),
     mcp: mcp.handler,
     rpc: rpc.handler,
   });

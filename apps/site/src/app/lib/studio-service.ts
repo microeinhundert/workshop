@@ -35,16 +35,22 @@ const makeGenerationOperations = Effect.gen(function* () {
   const generations = yield* GenerationService;
 
   return {
+    addToGroup: generations.addToGroup,
     deleteGeneration: generations.delete,
     deleteGroup: generations.deleteGroup,
+    favorite: generations.favorite,
     generate: generations.submit,
+    generationProgress: generations.generationProgress,
     groupProgress: generations.groupProgress,
     groupStatus: generations.groupStatus,
     history: generations.history,
+    listFavorites: generations.listFavorites,
     listGenerations: generations.list,
     poll: generations.poll,
     pollGroup: generations.pollGroup,
+    repeat: generations.repeat,
     submitGroup: generations.submitGroup,
+    unfavorite: generations.unfavorite,
     waitForGeneration: generations.wait,
   };
 });

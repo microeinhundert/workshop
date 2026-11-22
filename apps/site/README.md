@@ -38,7 +38,10 @@ npx turbo run test                # css:types and build, then every suite
 npx turbo run test:artifact       # css:types and build, then only the artifact suite
 npx turbo run build               # css:types, then vp build: dist/server/index.js and dist/.openai/hosting.json
 npm run fmt                       # format everything
-npm run dev                       # vp dev: the Worker in workerd with local R2 and emulated sign-in
+npm run dev                       # vp dev: the Worker in workerd with local R2 and D1 and emulated sign-in
+npm run db -- migrate             # studio-db: apply pending schema migrations (--target local|hosted, default local)
+npm run db -- status              # studio-db: list applied and pending schema migrations
+npm run db -- copy-r2             # studio-db: one-time copy of the R2 JSON records into D1 (removed by #71)
 ```
 
 A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
@@ -51,7 +54,7 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 
 `npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket persisted in the untracked `.wrangler/` directory; it cannot access production images or saved credentials. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` go in an untracked `.env` copied from `.env.example`. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `scripts/prepare-sites-checkout.sh`; see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
+`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `scripts/prepare-sites-checkout.sh`; see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 ## Remix frontend
 
@@ -62,7 +65,7 @@ Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered.
 
 The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
-`Disconnect` RPCs with it. Deletions and group refreshes call the RPCs. Every POST checks
+`Disconnect` RPCs with it. Deletions, stars (`Favorite`, `Unfavorite`) and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
@@ -80,9 +83,30 @@ are not cached and unknown versions return 404.
 
 ## Runtime configuration
 
-Set `CREDENTIAL_ENCRYPTION_KEY` through the hosted secret settings. BFL API keys
+Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys
 are entered privately through `/connect`, verified with BFL, and stored encrypted
-per user. Do not place credentials in source, hosting manifests, logs or prompts.
+per user in D1. Records (drafts, generations, groups, preview dimensions, sealed keys) live in the D1 database
+`DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to
+`/admin/migrate`, `/admin/migrations` and `/admin/copy-r2`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
+
+### One-time copy of the R2 records (removed by #71)
+
+Records written before D1 are JSON objects in R2: `users/<user>/drafts/<draft>`, `users/<user>/jobs/<draft>/<request>`
+(generations, bulk groups and tombstones), `users/<user>/credential` and `users/<user>/previews/<draft>/<request>/<version>/info`.
+`npm run db -- copy-r2 --target local|hosted` copies every user's records into D1 once, after `migrate`: it posts to
+`POST /admin/copy-r2` (`app/http/r2-copy-controller.ts`, guarded like `/admin/migrate`) until the answered progress is
+done. Each request lists one page of `R2_COPY_PAGE_SIZE` (20) bucket keys, converts the records among them
+(`src/app/r2-copy/`) and writes their rows together with the progress (cursor, counts, unconvertible records) in the
+`r2_copy_progress` row of migration `0004-r2-copy-progress` as one atomic batch, so an interrupted run resumes and a
+finished one changes nothing. Rows are only inserted (`ON CONFLICT DO NOTHING`), never replaced, and R2 is only read.
+The command prints the records copied per type and every unconvertible record with its key and reason.
+
+- Bulk groups become groups (`kind: 'group'`, no member list); each member gets `group_id`, `origin: 'bulk'` and keeps
+  its `created`, which orders the group; tombstones stay tombstones.
+- The options confirmed in `choices.workflow` (schemaVersion 2) become typed stage `answers`; other choices were
+  defaults and convert to nothing. A confirmed option that does not fit its catalog stage is dropped and reported;
+  when the stage catalog refuses the converted answers, the record is copied with `answers: {}` and reported.
+- A record that is not JSON or does not decode as its R2 shape is not copied and is reported.
 
 Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image
@@ -100,6 +124,12 @@ redirects remain blocked.
 pages. It loads all of the signed-in user's job records in pages of 50, independent
 of the draft-list limit. Ready images link to their detail pages; pending and failed
 jobs remain visible with their statuses. Delete opens a confirmation dialog.
+
+Any generation, group members included, can be starred as a favorite from its gallery card, its result page or its
+group member tile; the star shows the choice at once and reverts with the reason when the `Favorite` or `Unfavorite`
+RPC fails. `/generations?filter=favorites` (the sidebar's Favorites entry) lists only favorites, newest favorite
+first, in pages of 50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
+tool reads or changes them.
 
 MCP operations:
 
@@ -147,13 +177,25 @@ HTML-escaped and remains behind the existing owner-only result access checks.
 
 Follow-up versions use prompt revision rather than the generated output as an image
 input. `compose_edit` copies the selected generation’s saved caption, layout and
-choices into a child draft, reusing the original uploaded scene and person.
+confirmed questionnaire answers into a child draft, reusing the original uploaded scene and person.
 Its `instruction` is saved as the draft's `revisionInstruction`; `revisionPending` blocks
 submission until `compose_update` saves the complete revised prompt. Update all
 relevant layout descriptions and bounds against the original scene as needed.
-Generation snapshots retain choices and reference provenance for later revisions.
+Generation snapshots retain the confirmed answers and reference provenance for later revisions.
 Preparing a revision never
 reads/copies result pixels or submits a paid generation.
+
+The questionnaire follows the stage catalog (`STAGE_CATALOG` in
+`src/features/drafts/model/stage-catalog.ts`), which `compose_stage_catalog` publishes: the scene and
+person uploads, the choice stages in order (`target` only after a `replace` operation, `placement` only after
+`add`, `hairDrape` only after a hairstyle with `hasLongVisibleHair`), the optional `lighting` and `groupCount`
+stages and the final `reviewAndGenerate`. `compose_update({draftId, answers})` confirms the selected option of a
+stage under its stage ID; each answer has the shape `{id, label, details?, crop?}` with the fields its stage adds
+(`STAGE_ANSWER_FIELDS` in `stage-answers.ts`). An unknown stage, a malformed option or a client-set `nextStage` is
+refused as invalid parameters; an answer before the stages that precede it, an answer to a stage whose condition
+does not hold or a crop of an unattached image fails with a `ValidationError`. Every draft view and overview entry
+reports `nextStage`, derived from the catalog, the attached images and the answers; answers to a stage that an
+earlier change made inapplicable are dropped.
 
 Optional user-requested images use the existing native `compose_attach_image`
 operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
@@ -212,17 +254,19 @@ original file, preserving its MIME type, resolution and byte content.
 The pinned purejsimage codec runs inside the existing Worker with bounded input,
 pixel and memory limits. R2 range reads are buffered in small blocks; expensive
 codec pipelines run serially per isolate. No external image service or public
-source URL is used. Variants and dimensions are cached privately under the owning
+source URL is used. Variants are cached privately in R2 and their dimensions in D1, under the owning
 user and generation. Preview widths/view types are allowlisted. Browser caching
 uses private revalidation and ETags, with ownership/deletion checks before a 304.
 Deleting a generation purges all preview variants and metadata; late writes are
 removed if deletion races a transform. Preview failures do not fall back to sending
 the full original, and never block the separate original download route.
 
-## Bulk generation
+## Generation groups
 
-Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per group. After the existing images and creative choices are complete, the plugin submits the requested count without an extra confirmation. Every item uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
+Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per request. After the existing images and the questionnaire stages are complete, the plugin submits the requested count without an extra confirmation. Every image uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
 
-The library shows one group card. Open it for ordered results, progress, the shared prompt and a download for each untouched original. Previews use the same optimized image pipeline as individual results. You may delete an image or the whole group. Deletion does not cancel or refund already-running BFL jobs.
+A group grows. **Repeat** on a result page submits that image's saved input again as one new paid image, shows its progress inline and links to it once it is ready; the repeat joins the original's group, or forms a new group with a standalone original, and its page links back to the image it repeats and to its group. On a group page, **Add more…** asks how many images to add (1 by default) and submits them only after a dialog has stated the number of paid images.
 
-The hosted MCP tools are `compose_generate_bulk`, `compose_bulk_status`, `compose_poll_bulk` and `compose_delete_bulk`. Submission starts at most three unsubmitted members per call; continue the same group ID/count while `submissionRemaining` is true. Polling rotates through at most three existing members per call. The chat must remain active to submit queued items; reopening a group page checks existing jobs without starting additional paid work. Interrupted requests resume with the original group and member IDs.
+The library shows one group card. Open it for its images in the order they joined, progress, the shared prompt and a download for each untouched original. Previews use the same optimized image pipeline as individual results. You may delete an image or the whole group. Deletion does not cancel or refund already-running BFL jobs.
+
+The hosted MCP tools are `compose_generate_group`, `compose_group_status`, `compose_poll_group`, `compose_delete_group` and `compose_repeat`. A group request submits at most three images per call; repeat it with the same request ID while `submissionRemaining` is true. The same request ID never pays twice, and a larger count under it submits only the extra images. `compose_repeat` repeats one generation under a new repeat request ID; calling it again with that ID returns the same repeat. Polling rotates through at most three members per call. Reopening a group page checks existing jobs without starting paid work.

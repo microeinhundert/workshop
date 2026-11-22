@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 
 import { LINKED_VIEWS, type LinkedView, view } from '#src/app/views/linked-views.ts';
 import type { PageQuery } from '#src/shared/rpc/page-query.ts';
-import { galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 
 /**
  * Seeds a page query for the viewer: runs the linked view its RPC answers with for the payload, and dehydrates the
@@ -20,6 +20,7 @@ const seeding = <Payload, Success, Value, View extends Success>(query: PageQuery
  * The hydration of each seeded page, by page: what its client entry's `hydration` prop carries for its payload.
  */
 export const PAGE_HYDRATION = {
+  favorites: seeding(favoritesQuery, LINKED_VIEWS.listFavorites),
   gallery: seeding(galleryQuery, LINKED_VIEWS.listGenerations),
   group: seeding(groupStatusQuery, LINKED_VIEWS.groupStatus),
   result: seeding(resultInfoQuery, LINKED_VIEWS.resultInfo),

@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -15,9 +15,21 @@ export const PollingGuidanceSchema = Schema.Struct({
 
 /**
  * A submitted generation as the model sees it: the stored generation without the exact prompt sent to BFL, which
- * stays private, and without the internal BFL polling URL.
+ * stays private, without the internal BFL polling URL, and without the favorite time, which only the Site's favorites
+ * calls carry, but with the group it belongs to.
  */
-export const SubmittedGenerationSummarySchema = Schema.Struct(Struct.omit(Generation.fields, ['pollingUrl', 'submittedPrompt']));
+export const SubmittedGenerationSummarySchema = Schema.Struct({
+  ...Struct.omit(Generation.fields, ['favoritedAt', 'groupId', 'pollingUrl', 'submittedPrompt']),
+  groupId: Schema.optionalKey(IdentifierSchema),
+});
+
+/**
+ * A request to repeat a generation: the generation, and the request ID of its repeat, which repeating the request
+ * reuses.
+ */
+export const RepeatRequestSchema = addressedInput({
+  repeatRequestId: IdentifierSchema,
+});
 
 /**
  * The stored image of a finished generation: its size and type, and the Studio links that download it and open its

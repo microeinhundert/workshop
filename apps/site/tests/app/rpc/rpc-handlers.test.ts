@@ -3,9 +3,10 @@ import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Option, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
-import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { completed, requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 
 layer(handlersLayer, {
@@ -34,6 +35,51 @@ layer(handlersLayer, {
       });
 
       assertSome(settled, [1, false, true]);
+    });
+  });
+
+  it.effect('repeats a generation into a new group with it', () => {
+    return Effect.gen(function* () {
+      const { ref } = yield* completed;
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const repeat = yield* client.Repeat({
+        ...ref,
+        repeatRequestId: IdentifierSchema.make('repeat-1'),
+      });
+
+      assert.deepStrictEqual([repeat.requestId, repeat.repeatOf], ['repeat-1', ref.requestId]);
+      assert.isDefined(repeat.groupId);
+    });
+  });
+
+  it.effect('adds the requested number of images to a group', () => {
+    return Effect.gen(function* () {
+      const address = yield* requestedGroup(1);
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const group = yield* client.AddToGroup({
+        ...address,
+        additionRequestId: IdentifierSchema.make('more'),
+        count: 2,
+      });
+
+      assert.deepStrictEqual([group.count, group.submissionRemaining], [3, false]);
+    });
+  });
+
+  it.effect('streams a generation’s progress until it is ready', () => {
+    return Effect.gen(function* () {
+      const { ref } = yield* submitted;
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const outcomes = yield* Stream.runCollect(client.GenerationProgress(ref));
+
+      const settled = Option.map(Array.last(outcomes), (outcome) => {
+        return [outcome.status, outcome.polling.continuePolling];
+      });
+
+      assertSome(settled, ['Ready', false]);
     });
   });
 

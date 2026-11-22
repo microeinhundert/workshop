@@ -5,7 +5,7 @@ import { Array, Effect, Function, HashSet } from 'effect';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -38,13 +38,38 @@ const submittedResolutions = ApplicationFixture.useSync((fixture) => {
 layer(applicationLayer, {
   buildPerTest: true,
 })('Generation group submission', (it) => {
-  it.effect('creates exactly the requested number of distinct members', () => {
+  it.effect('creates exactly the requested number of distinct members once every call is made', () => {
     return Effect.gen(function* () {
-      const { group } = yield* startedGroup(7);
+      const { app, ref } = yield* startedGroup(7);
+      yield* app.submitGroup(ref, 7);
+
+      const group = yield* app.submitGroup(ref, 7);
 
       const distinct = HashSet.fromIterable(memberIds(group));
-
       assert.strictEqual(HashSet.size(distinct), 7);
+      assert.isFalse(group.submissionRemaining);
+    });
+  });
+
+  it.effect('reports images left to submit while the request is not complete', () => {
+    return Effect.gen(function* () {
+      const { group } = yield* startedGroup(4);
+
+      assert.lengthOf(group.items, 3);
+      assert.isTrue(group.submissionRemaining);
+    });
+  });
+
+  it.effect('records every image of a group request as a bulk member of the group', () => {
+    return Effect.gen(function* () {
+      const { group } = yield* startedGroup(2);
+
+      assert.deepStrictEqual(
+        Array.map(group.items, (item) => {
+          return item.origin;
+        }),
+        ['bulk', 'bulk'],
+      );
     });
   });
 
@@ -78,20 +103,19 @@ layer(applicationLayer, {
 
   it.effect('keeps member IDs stable when a submission is repeated', () => {
     return Effect.gen(function* () {
-      const { app, group, ref } = yield* startedGroup(4);
+      const { app, group, ref } = yield* startedGroup(2);
 
-      const repeated = yield* app.submitGroup(ref, 4);
+      const repeated = yield* app.submitGroup(ref, 2);
 
       assert.deepStrictEqual(memberIds(repeated), memberIds(group));
     });
   });
 
-  it.effect('rejects an individual submission of a reserved queued member', () => {
+  it.effect('rejects an individual submission under the prefix reserved for the images of a group request', () => {
     return Effect.gen(function* () {
-      const { app, group } = yield* startedGroup(4);
-      const member = yield* memberRef(group, 3);
+      const { app, draft } = yield* startedGroup(4);
 
-      const failure = yield* Effect.flip(app.generate(member));
+      const failure = yield* Effect.flip(app.generate(generationRef(draft.id, 'grp_member')));
 
       assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(3);
@@ -109,14 +133,13 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('rejects changing the count of an existing group', () => {
+  it.effect('submits only the further images a larger count asks for under the same request ID', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
 
-      const failure = yield* Effect.flip(app.submitGroup(ref, 3));
+      yield* app.submitGroup(ref, 3);
 
-      assert.strictEqual(failure._tag, 'ValidationError');
-      yield* expectSubmissions(2);
+      yield* expectSubmissions(3);
     });
   });
 

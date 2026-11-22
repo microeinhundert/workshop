@@ -16,7 +16,6 @@ export const counts = (changes: Partial<GroupState['counts']>): GroupState['coun
     active: 0,
     deleted: 0,
     failed: 0,
-    queued: 0,
     ready: 0,
     unknown: 0,
     ...changes,
@@ -39,7 +38,7 @@ export const group = (changes: Partial<GroupState> = {}): GroupState => {
       prompt: 'A person in the scene',
     },
     items: [],
-    kind: 'bulk',
+    kind: 'group',
     polling: {
       continuePolling: false,
     },
@@ -50,7 +49,6 @@ export const group = (changes: Partial<GroupState> = {}): GroupState => {
     requestId: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
-    submissionRemaining: false,
     viewUrl: '/groups/group',
     ...changes,
   };

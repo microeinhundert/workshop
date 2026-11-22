@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { Equal, Option, Result, String } from 'effect';
+import { Equal, Option, Result } from 'effect';
 
 import type { CompositionChanges } from '#src/features/drafts/model/composition.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -11,25 +11,28 @@ describe('Draft composition', () => {
     const original = draft();
 
     const revised = original.revise({
-      choices: {
-        pose: {
-          id: 'standing',
+      answers: {
+        operation: {
+          id: 'add',
+          label: 'Add',
         },
       },
     });
 
-    assert.deepStrictEqual(original.choices, {
-      pose: {
-        id: 'seated',
+    assert.deepStrictEqual(original.answers, {
+      operation: {
+        id: 'replace',
+        label: 'Replace',
       },
     });
     assertSuccess(
       Result.map(revised, (composition) => {
-        return composition.choices;
+        return composition.answers;
       }),
       {
-        pose: {
-          id: 'standing',
+        operation: {
+          id: 'add',
+          label: 'Add',
         },
       },
     );
@@ -65,11 +68,14 @@ describe('Draft composition', () => {
     },
     {
       invalid: {
-        choices: {
-          description: String.repeat(10_001)('x'),
+        answers: {
+          pose: {
+            id: 'seated',
+            label: 'Seated',
+          },
         },
       },
-      name: 'choices',
+      name: 'answer order',
     },
   ])('rejects the whole revision when $name validation fails', ({ invalid }) => {
     const revised = draft().revise({

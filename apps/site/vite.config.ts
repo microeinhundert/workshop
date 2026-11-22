@@ -10,10 +10,18 @@ import { SITE_LINT } from './scripts/vite/oxlint.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
- * The R2 bucket name only names the local bucket that `vp dev` persists under `.wrangler/`.
+ * The R2 bucket and D1 database names only name the local bucket and database that `vp dev` persists under
+ * `.wrangler/`.
  */
 const WORKER = {
   compatibility_date: '2026-11-01',
+  d1_databases: [
+    {
+      binding: hosting.d1,
+      database_id: 'studio-local',
+      database_name: 'studio-local',
+    },
+  ],
   main: './src/app/worker.ts',
   name: 'studio',
   r2_buckets: [

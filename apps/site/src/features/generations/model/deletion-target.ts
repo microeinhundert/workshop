@@ -42,7 +42,7 @@ export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Grou
  * The deletion a gallery card asks for: its group for a group card, otherwise its generation.
  */
 export const cardDeletion = (card: typeof GenerationCardSchema.Type) => {
-  if (card.kind === 'bulk') {
+  if (card.kind === 'group') {
     return groupDeletion(card);
   }
 

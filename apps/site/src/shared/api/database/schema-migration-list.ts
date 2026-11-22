@@ -1,0 +1,43 @@
+import type { Effect } from 'effect';
+import type { SqlClient } from 'effect/sql/SqlClient';
+import type { Statement } from 'effect/sql/Statement';
+
+import { recordsMigration } from '#src/shared/api/database/migrations/0001-records.ts';
+import { favoritesMigration } from '#src/shared/api/database/migrations/0002-favorites.ts';
+import { groupsMigration } from '#src/shared/api/database/migrations/0003-groups.ts';
+import { r2CopyProgressMigration } from '#src/shared/api/database/migrations/0004-r2-copy-progress.ts';
+import type { Migration } from '#src/shared/model/schema-migrations.ts';
+
+/**
+ * One migration of the code: its number and name, and the statements it applies, built on the database's SQL client.
+ */
+export interface MigrationModule extends Migration {
+  readonly statements: Effect.Effect<readonly Statement<unknown>[], never, SqlClient>;
+}
+
+/**
+ * Every migration of the code in order. An applied migration is never edited; a schema change appends a new one with
+ * the next number.
+ */
+export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
+  {
+    id: 1,
+    name: 'records',
+    statements: recordsMigration,
+  },
+  {
+    id: 2,
+    name: 'favorites',
+    statements: favoritesMigration,
+  },
+  {
+    id: 3,
+    name: 'groups',
+    statements: groupsMigration,
+  },
+  {
+    id: 4,
+    name: 'r2-copy-progress',
+    statements: r2CopyProgressMigration,
+  },
+];

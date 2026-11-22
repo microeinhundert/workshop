@@ -4,9 +4,8 @@ import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
-import { reviseJson, storedJson } from '#tests/helpers/bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
-import { jobRecord } from '#tests/helpers/storage-keys.ts';
+import { reviseGeneration, storedGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 import promptStyles from '#src/shared/ui/prompt-card/prompt-card.module.css';
@@ -58,7 +57,7 @@ const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio,
  * Removes the submitted prompt and saved input from a stored generation.
  */
 const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
-  return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
+  return reviseGeneration(fixture, ref, (record) => {
     return Struct.omit(record, ['submittedPrompt', 'input']);
   });
 };
@@ -67,7 +66,7 @@ const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
  * Stores a literal prompt on a generation.
  */
 const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
-  return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
+  return reviseGeneration(fixture, ref, (record) => {
     return {
       ...record,
       submittedPrompt: prompt,
@@ -82,7 +81,7 @@ describe('Version generation prompts', () => {
       const { ref } = yield* fixture.submitted;
 
       const sent = yield* submission(fixture, 'first');
-      const stored = yield* storedJson(fixture.bucket, jobRecord(ref));
+      const stored = yield* storedGeneration(fixture, ref);
       assert.strictEqual(stored.submittedPrompt, sent.prompt);
     });
   });

@@ -5,10 +5,12 @@ import { recordedConsole } from '@studio/test-kit/recorded-console.ts';
 import { Console, Context, Effect, Layer, Metric, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
+import type { StudioDatabase } from '#src/app/request-database.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import { memoryDatabase, migratedDatabase, openingDatabase } from '#tests/helpers/memory-database.ts';
 import { type RpcClients, rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
-import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
+import { scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ProviderState, stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
@@ -20,41 +22,51 @@ import { createGet, createSend, type Handler } from '#tests/helpers/worker-reque
 const ENCRYPTION_KEY = String.repeat(32)('ab');
 
 /**
- * Per-test replacements for the fixture's defaults: the provider's result image and layers for further services of
- * the Worker, such as `Layer.succeed(Clock.Clock, clock)`.
+ * Migration token of the fixture environment, which the operator endpoints require.
+ */
+export const MIGRATION_TOKEN = 'test-migration-token';
+
+/**
+ * Per-test replacements for the fixture's defaults: whether the database starts migrated (it does unless a test
+ * says otherwise), the configured migration token (`MIGRATION_TOKEN` unless a test says otherwise), the provider's
+ * result image and layers for further services of the Worker, such as `Layer.succeed(Clock.Clock, clock)`.
  */
 export interface StudioOptions {
+  readonly isMigrated?: boolean;
+  readonly migrationToken?: string;
   readonly replacements?: Layer.Layer<never>;
   readonly result?: Uint8Array<ArrayBuffer>;
 }
 
 /**
- * The platform services every test application owns: its console, outbound HTTP stub and metric registry.
+ * The platform services every test application owns: its console, database, outbound HTTP stub and metric registry.
  */
 interface TestPlatform {
   readonly console: Console.Console;
+  readonly database: StudioDatabase;
   readonly fetch: FetchStub;
   readonly metrics: Metric.MetricRegistry;
 }
 
 /**
  * The test's platform services in place of the deployed ones, then the replacements the test asked for; outbound
- * HTTP always goes through the test's `fetch` stub.
+ * HTTP always goes through the test's `fetch` stub, and every request opens the test's migrated in-memory database.
  */
 const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<never>) => {
-  return Layer.mergeAll(Layer.succeed(Console.Console, platform.console), Layer.succeed(FetchHttpClient.Fetch, platform.fetch.run), Layer.succeed(Metric.MetricRegistry, platform.metrics), replacements);
+  return Layer.mergeAll(
+    Layer.succeed(Console.Console, platform.console),
+    Layer.succeed(FetchHttpClient.Fetch, platform.fetch.run),
+    Layer.succeed(Metric.MetricRegistry, platform.metrics),
+    openingDatabase(platform.database),
+    replacements,
+  );
 };
 
 /**
- * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested replacements,
- * disposed with the test's scope.
+ * The deployed application on the test's Worker bindings, `fetch` stub and metric registry, with the requested
+ * replacements, disposed with the test's scope.
  */
-const createHandler = Effect.fn('createHandler')(function* (bucket: ScriptedBucket, platform: TestPlatform, replacements: Layer.Layer<never>) {
-  const environment: Environment = {
-    BUCKET: bucket,
-    CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
-  };
-
+const createHandler = Effect.fn('createHandler')(function* (environment: Environment, platform: TestPlatform, replacements: Layer.Layer<never>) {
   const application = yield* scopedApplication(replacementLayer(platform, replacements));
 
   /**
@@ -118,16 +130,22 @@ const workerClients = (handler: Handler, state: ProviderState) => {
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
-export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empty, result }: StudioOptions = {}) {
+export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
   const provider = stubProvider(result ?? defaultResult());
   const bucket = scriptedBucket();
   const metrics = freshMetricRegistry();
+  const database = yield* isMigrated ? migratedDatabase : memoryDatabase;
 
   const handler = yield* createHandler(
-    bucket,
+    {
+      BUCKET: bucket,
+      CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
+      MIGRATION_TOKEN: migrationToken,
+    },
     {
       console: recorded.console,
+      database,
       fetch: provider.fetch,
       metrics,
     },
@@ -138,6 +156,7 @@ export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empt
     ...provider,
     ...workerClients(handler, provider.state),
     bucket,
+    database,
     everyLoggedLine: recorded.everyLoggedLine,
     loggedLines: recorded.loggedLines,
     metrics,

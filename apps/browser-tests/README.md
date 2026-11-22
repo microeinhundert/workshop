@@ -30,7 +30,7 @@ npm run check                                  # turbo: format check, house lint
 | `plan`   | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `report` | Turns a results folder into the report. With `--pr` it becomes the pull request's one browser-tests comment, replacing the one of an earlier run; with `--out` it is written to a file and GitHub is not contacted.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-The dev server keeps its R2 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every spec run, repairs included; `serve` empties it only when `--scenario` is given.
+The dev server keeps its R2 and D1 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every spec run, repairs included; `serve` empties it only when `--scenario` is given.
 
 ## How a case runs
 
@@ -61,7 +61,7 @@ A scenario (`ScenarioSchema` in `src/scenarios/scenario.ts`) is a list of catalo
 | `connected-key`         | none            | a connected BFL key and nothing else                                                     |
 | `empty-gallery`         | none            | no generations; seeds nothing and names the state                                        |
 | `completed-generations` | `count`, 1 to 6 | a connected key and `count` completed generations, each a draft of its own               |
-| `batch-in-progress`     | `size`, 2 to 6  | a connected key and one generation group whose members BFL accepted and has not finished |
+| `group-in-progress`     | `size`, 2 to 6  | a connected key and one generation group whose members BFL accepted and has not finished |
 | `failed-generation`     | none            | a connected key and one generation BFL accepted and then failed                          |
 
 Builders (`src/scenarios/`, dispatched by `scenario-builders.ts`) use the Site's own test helpers: `seededStudio` (`src/seeding/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/seeding/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs. A builder that needs BFL to behave a certain way selects the behaviour first (`selectBflBehaviour`, over the stand-in's control route `PUT /control/bfl-behaviour`); its jobs keep that behaviour.

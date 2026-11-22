@@ -7,7 +7,6 @@ export const GroupCountsSchema = Schema.Struct({
   active: Schema.Int,
   deleted: Schema.Int,
   failed: Schema.Int,
-  queued: Schema.Int,
   ready: Schema.Int,
   unknown: Schema.Int,
 });

@@ -3,7 +3,7 @@ import { Array, Effect, PubSub } from 'effect';
 
 import { GenerationEvents, type GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { prepared } from '#tests/helpers/application-scenarios.ts';
+import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 
 /**
  * The tags of the events published since the subscription was taken.
@@ -31,6 +31,20 @@ layer(applicationLayer, {
 
       const tags = yield* publishedTags(subscription);
       assert.deepStrictEqual(tags, ['GenerationSubmitted', 'GenerationCompleted', 'GenerationDeleted']);
+    });
+  });
+
+  it.effect('announces a favorite and its removal', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+      const events = yield* GenerationEvents;
+      const subscription = yield* events.subscribe;
+
+      yield* app.favorite(ref);
+      yield* app.unfavorite(ref);
+
+      const tags = yield* publishedTags(subscription);
+      assert.deepStrictEqual(tags, ['GenerationFavorited', 'GenerationUnfavorited']);
     });
   });
 });

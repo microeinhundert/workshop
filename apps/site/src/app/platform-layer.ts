@@ -1,5 +1,5 @@
 import { ErrorReporter, Layer, Logger, Scheduler } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Digest, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';
 
 import { defectReporter } from '#src/app/http/defect-reporting.ts';
@@ -11,8 +11,8 @@ import { defectReporter } from '#src/app/http/defect-reporting.ts';
 const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
 
 /**
- * The platform the Studio runs on: HTTP over the global `fetch`, Web Crypto randomness and JSON logging, beside the
+ * The platform the Studio runs on: HTTP over the global `fetch`, Web Crypto randomness and digests, and JSON logging, beside the
  * defaults of Effect's clock, console and metric registry. Fibers yield on microtasks, so a request's continuations
  * stay in that request's async context instead of a timer another request scheduled in this shared runtime.
  */
-export const platformLayer = Layer.mergeAll(Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')), observabilityLayer, FetchHttpClient.layer, SecureRandom.layerWebCrypto);
+export const platformLayer = Layer.mergeAll(Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')), observabilityLayer, FetchHttpClient.layer, SecureRandom.layerWebCrypto, Digest.layerWebCrypto);

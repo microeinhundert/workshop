@@ -1,4 +1,4 @@
-import { Effect, Function, Option } from 'effect';
+import { Effect, Function, Option, Struct } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
@@ -11,7 +11,7 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryFilterSchema, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
@@ -25,26 +25,50 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * Decodes the gallery position a gallery URL's query names.
+ * Decodes the gallery position and filter a gallery URL's query names.
  */
-const galleryPosition = decodeQuery(GalleryPositionSchema, 'Invalid generations cursor');
+const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query');
 
 /**
- * The gallery page at the requested cursor, seeded with the page of generations the server loaded.
+ * How a gallery page is rendered for its filter: its sidebar entry and title, and the hydration of its listing at a
+ * position.
+ */
+const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
+  if (filter === 'favorites') {
+    return {
+      active: 'favorites' as const,
+      hydration: PAGE_HYDRATION.favorites,
+      title: 'Your favorites',
+    };
+  }
+
+  return {
+    active: 'library' as const,
+    hydration: PAGE_HYDRATION.gallery,
+    title: 'Your generations',
+  };
+};
+
+/**
+ * The gallery page at the requested cursor, showing all generations or only the favorites, seeded with the page the
+ * server loaded.
  */
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const position = yield* galleryPosition(page.url);
-  const hydration = yield* PAGE_HYDRATION.gallery(position);
+  const query = yield* galleryQuery(page.url);
+  const listing = galleryListing(query.filter);
+  const position = Struct.omit(query, ['filter']);
+  const hydration = yield* listing.hydration(position);
 
   const node = createElement(Gallery, {
+    ...Struct.pick(query, ['filter']),
     hydration,
     position,
   });
 
   return yield* renderDocument(page, {
-    active: 'library',
+    active: listing.active,
     node,
-    title: 'Your generations',
+    title: listing.title,
   });
 });
 

@@ -77,14 +77,66 @@ For changes to application code, also run the checks appropriate to that change.
 Pass the source helper's returned `project_id`, pushed `commit_sha` and unchanged
 archive path directly to the Sites publication tool. The pushed source commit is
 in the Sites repository and can differ from the original GitHub SHA. Preserve the
-existing audience, storage bindings and runtime secrets; do not replace an
-existing `CREDENTIAL_ENCRYPTION_KEY` during an update.
+existing audience, storage bindings (`DB`, `BUCKET`) and runtime secrets; do not
+replace an existing `CREDENTIAL_ENCRYPTION_KEY` or `MIGRATION_TOKEN` during an
+update. A Site without `MIGRATION_TOKEN` cannot be migrated: set it once as a
+hosted secret before the first deployment that needs a migration.
 
 For verified owner-only access, use `save_version_and_deploy_private`; otherwise
 use the publication operation appropriate to the returned access policy. Poll
 `get_deployment_status` while pending, building or publishing, and report success
 only after a terminal successful result with the production URL. Open the result
 in Codex when available. A queued browser handoff is not a browser verification.
+
+## Migrate the database
+
+A deployment whose code expects a schema migration answers 503 for user data
+(pages, RPCs and MCP tools) until the migration is applied. Right after a
+successful deployment, run from `apps/site/` of the monorepo:
+
+```sh
+STUDIO_SITE_URL=https://flux-compose-studio.freecoast8.chatgpt.site \
+STUDIO_SITES_BYPASS_TOKEN=<OAI-Sites-Authorization value from get_site> \
+MIGRATION_TOKEN=<the hosted MIGRATION_TOKEN> \
+npm run db -- migrate --target hosted
+```
+
+The command posts once to `/admin/migrate`, which applies every pending
+migration within that request and prints the applied and pending migrations;
+re-running it changes nothing. `npm run db -- status --target hosted` lists them
+without applying. Pass the tokens through the environment only; never write them
+to a file or a command that is logged. See
+`docs/adr/0001-records-in-d1-with-a-studio-migrator.md`.
+
+## Copy the R2 records once (removed by #71)
+
+The first deployment on D1 starts with an empty database, while the records
+written before it are JSON objects in R2. Copy them once, in this order:
+
+1. **Deploy** the Site as above.
+2. **Migrate**: `npm run db -- migrate --target hosted` (applies `0004-r2-copy-progress`
+   among the others).
+3. **Copy**, from `apps/site/` with the same environment as `migrate`:
+
+   ```sh
+   npm run db -- copy-r2 --target hosted
+   ```
+
+   The command posts to `/admin/copy-r2` until the Site reports the copy done.
+   Each request copies one bounded page of every user's R2 records and persists
+   its cursor and totals in D1, so an interrupted run resumes when the command
+   runs again, and a run after the copy finished changes nothing. R2 is only read,
+   and a record D1 already holds is never replaced. It prints the records copied
+   per type (`credentials`, `drafts`, `generations`, `groups`,
+   `previewDimensions`) and every unconvertible record with its R2 key and reason.
+
+4. **Verify**: compare the printed counts with the R2 objects under
+   `users/*/drafts/`, `users/*/jobs/`, `users/*/credential` and
+   `users/*/previews/*/*/*/info`, review every unconvertible record, and open the
+   gallery, a detail page and a group page as the owner.
+
+Issue #71 removes this step, its code and the R2 JSON records once the owner has
+verified the copy.
 
 The November 21, 2026 deployment of GitHub revision
 `3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten

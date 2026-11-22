@@ -4,7 +4,7 @@ import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
 import { groupLink, referenceImages, resultLink } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
-import { ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
+import { ComposeAttachImage, ComposeGenerateGroup, ComposeGroupStatus, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import type { AttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
@@ -55,24 +55,24 @@ export const contentTools = Layer.mergeAll(
     view: LINKED_VIEWS.resultChunk,
   }),
   contentTool({
-    ...outputs(ComposeGenerateBulk.successSchema),
+    ...outputs(ComposeGenerateGroup.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    tool: ComposeGenerateBulk,
+    tool: ComposeGenerateGroup,
     view: LINKED_VIEWS.submitGroup,
   }),
   contentTool({
-    ...outputs(ComposeBulkStatus.successSchema),
+    ...outputs(ComposeGroupStatus.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    tool: ComposeBulkStatus,
+    tool: ComposeGroupStatus,
     view: LINKED_VIEWS.groupStatus,
   }),
   contentTool({
-    ...outputs(ComposePollBulk.successSchema),
+    ...outputs(ComposePollGroup.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    tool: ComposePollBulk,
+    tool: ComposePollGroup,
     view: LINKED_VIEWS.pollGroup,
   }),
 );

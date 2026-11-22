@@ -27,11 +27,13 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   CredentialConfigurationError: 500,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
+  MigrationConfigurationError: 500,
   MissingReferenceError: 400,
   NotFoundError: 404,
   OperationError: 503,
   PreviewUnavailableError: 503,
   ResultUnavailableError: 404,
+  SchemaUpdatingError: 503,
   StorageConflictError: 409,
   ValidationError: 400,
 };

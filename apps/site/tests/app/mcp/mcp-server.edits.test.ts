@@ -3,13 +3,15 @@ import { assertSome } from '@effect/vitest/utils';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, MutableRef, Predicate } from 'effect';
 
+import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
-import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
+import { removeStored } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { editArguments, editedCompletion } from '#tests/helpers/follow-up-edits.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';
+import { resultKey } from '#tests/helpers/storage-keys.ts';
+import { storedDraftEncoded } from '#tests/helpers/stored-records.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Follow-up editing', () => {
@@ -28,8 +30,8 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, draft, fixture, ref } = yield* editedCompletion;
 
-      const fresh = yield* storedEncoded(fixture.bucket, draftRecord(draft.id));
-      const edited = yield* storedEncoded(fixture.bucket, draftRecord(child.id));
+      const fresh = yield* storedDraftEncoded(fixture, draft.id);
+      const edited = yield* storedDraftEncoded(fixture, child.id);
 
       assert.deepStrictEqual([Predicate.hasProperty(fresh, 'parent'), edited.parent], [false, ref]);
     });
@@ -105,34 +107,42 @@ describe('Follow-up editing', () => {
     });
   });
 
-  it.effect('retains creative choices from the selected generation snapshot', () => {
+  it.effect('retains confirmed answers from the selected generation snapshot', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.prepared;
 
-      const choices = {
-        clothing: 'linen',
-        mode: 'replace',
-        pose: 'seated',
+      const answers: StageAnswers = {
+        operation: {
+          id: 'replace',
+          label: 'Replace',
+        },
+        target: {
+          id: 'seated_woman',
+          label: 'Seated woman',
+        },
       };
 
       yield* fixture.tool('compose_update', {
-        choices,
+        answers,
         draftId: draft.id,
       });
       yield* fixture.tool('compose_generate', ref);
       MutableRef.set(fixture.state.ready, true);
       yield* fixture.tool('compose_poll', ref);
       yield* fixture.tool('compose_update', {
-        choices: {
-          pose: 'standing',
+        answers: {
+          operation: {
+            id: 'add',
+            label: 'Add',
+          },
         },
         draftId: draft.id,
       });
 
       const child = yield* fixture.tool('compose_edit', editArguments(ref));
 
-      assert.deepStrictEqual(child.choices, choices);
+      assert.deepStrictEqual(child.answers, answers);
     });
   });
 

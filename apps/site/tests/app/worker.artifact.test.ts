@@ -1,3 +1,4 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
@@ -6,7 +7,9 @@ import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
 import type worker from '#src/app/worker.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { localD1 } from '#tests/helpers/local-d1.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 
@@ -77,21 +80,62 @@ const loadBuiltWorker = Effect.flatMap(Effect.fromResult(Url.fromString('../../d
 });
 
 /**
- * The built Worker, loaded once for every check of the suite.
+ * The token the suite's Worker accepts for its schema migration endpoint.
  */
-class BuiltWorker extends Context.Service<BuiltWorker, WorkerBundle>()('@studio/site/tests/app/worker.artifact.test/BuiltWorker') {}
+const MIGRATION_TOKEN = 'artifact-migration-token';
 
 /**
- * Loads the built Worker and has it answer one page, so its module and its application are ready before the first case.
+ * The built Worker and the local D1 database it stores records in, shared by every check of the suite.
+ */
+interface LoadedWorker {
+  readonly bundle: WorkerBundle;
+  readonly database: D1Database;
+}
+
+/**
+ * The built Worker, loaded once for every check of the suite.
+ */
+class BuiltWorker extends Context.Service<BuiltWorker, LoadedWorker>()('@studio/site/tests/app/worker.artifact.test/BuiltWorker') {}
+
+/**
+ * The bindings of one request: the suite's database and fresh in-memory blob storage.
+ */
+const bindingsOf = (database: D1Database) => {
+  return {
+    BUCKET: new MemoryBucket(),
+    DB: database,
+    MIGRATION_TOKEN,
+  };
+};
+
+/**
+ * Loads the built Worker over a fresh local D1 database and has it migrate that database, so its module, its
+ * application and its schema are ready before the first case.
  */
 const builtWorkerLayer = Layer.effect(
   BuiltWorker,
-  Effect.tap(loadBuiltWorker, (bundle) => {
-    return Effect.promise(() => {
-      return bundle.default.fetch(new Request(ORIGIN), {
-        BUCKET: new MemoryBucket(),
-      });
+  Effect.gen(function* () {
+    const bundle = yield* loadBuiltWorker;
+    const database = yield* localD1;
+
+    const migration = yield* Effect.promise(() => {
+      return bundle.default.fetch(
+        new Request(ORIGIN + studioRoutes.admin.migrate.href(), {
+          headers: {
+            'studio-migration-token': MIGRATION_TOKEN,
+          },
+          method: 'POST',
+        }),
+        bindingsOf(database),
+      );
     });
+
+    assert.strictEqual(migration.status, 200);
+
+    return {
+      bundle,
+      database,
+    };
   }),
 );
 
@@ -102,15 +146,13 @@ const builtWorkerLayer = Layer.effect(
 const WORKER_LOAD_TIMEOUT = '2 minutes';
 
 /**
- * Fetches a URL from the built Worker over fresh in-memory storage.
+ * Fetches a URL from the built Worker over the suite's database and fresh in-memory blob storage.
  */
 const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
-  const bundle = yield* BuiltWorker;
+  const { bundle, database } = yield* BuiltWorker;
 
   return yield* Effect.promise(() => {
-    return bundle.default.fetch(request, {
-      BUCKET: new MemoryBucket(),
-    });
+    return bundle.default.fetch(request, bindingsOf(database));
   });
 });
 
@@ -199,7 +241,7 @@ const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !isJavaScript;
 };
 
-layer(Layer.merge(NodeServices.layer, builtWorkerLayer), {
+layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
   timeout: WORKER_LOAD_TIMEOUT,
 })('Worker deployment artifact', (it) => {
   describe('Deployment artifact', () => {

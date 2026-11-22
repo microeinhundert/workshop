@@ -2,6 +2,7 @@ import { Schema, Struct } from 'effect';
 
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
 import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
+import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
 import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
@@ -33,16 +34,18 @@ export const GroupCardSchema = Schema.Struct({
   count: Schema.Int,
   counts: GroupCountsSchema,
   coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
-  kind: Schema.Literal('bulk'),
+  kind: Schema.Literal('group'),
   status: GroupStatusSchema,
   viewUrl: Schema.String,
 });
 
 /**
- * Gallery card of a single generation; finished generations link to their result page.
+ * Gallery card of a single generation, with its favorite time when it is a favorite; finished generations link to
+ * their result page.
  */
 export const SingleCardSchema = Schema.Struct({
   ...CARD_FIELDS,
+  ...FAVORITE_FIELDS,
   kind: Schema.optionalKey(Schema.Literal('single')),
 });
 
@@ -62,6 +65,19 @@ const MAX_CURSOR_LENGTH = 4096;
  */
 export const GalleryPositionSchema = Schema.Struct({
   cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))),
+});
+
+/**
+ * Which generations the gallery shows besides all of them: only the favorites.
+ */
+export const GalleryFilterSchema = Schema.Literal('favorites');
+
+/**
+ * What a gallery URL's query names: the page's position and, optionally, the filter of the generations it shows.
+ */
+export const GalleryQuerySchema = Schema.Struct({
+  ...GalleryPositionSchema.fields,
+  filter: Schema.optionalKey(GalleryFilterSchema),
 });
 
 /**

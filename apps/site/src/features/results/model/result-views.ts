@@ -1,5 +1,7 @@
 import { Schema, Struct } from 'effect';
 
+import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
+import { LineageRelationSchema } from '#src/features/generations/model/generation-lineage.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
@@ -22,14 +24,25 @@ export const ResultChunkSchema = Schema.Struct({
 export const ResultChunkPositionSchema = ResultChunkSchema.mapFields(Struct.omit(['data']));
 
 /**
+ * A link from a generation's detail page to a generation or group it relates to, and how it relates.
+ */
+export const LineageLinkSchema = Schema.Struct({
+  relation: LineageRelationSchema,
+  url: Schema.String,
+});
+
+/**
  * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
- * was generated from, its download and its detail-sized preview.
+ * was generated from, its favorite time when it is a favorite, its download, its detail-sized preview and the links
+ * to where it comes from and belongs.
  */
 export const ResultInfoSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
+  ...FAVORITE_FIELDS,
   ...ASSET_TYPE_AND_SIZE_FIELDS,
   downloadUrl: Schema.String,
   height: Schema.Int,
+  lineage: Schema.Array(LineageLinkSchema),
   previewUrl: Schema.String,
   prompt: PromptDetailsSchema,
   width: Schema.Int,

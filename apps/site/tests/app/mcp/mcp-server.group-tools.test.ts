@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertInclude } from '@effect/vitest/utils';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Predicate } from 'effect';
+import { Array, Effect, Predicate, Struct } from 'effect';
 import { Url } from 'effect/http';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
@@ -28,7 +28,7 @@ describe('Generation group tools and pages', () => {
       const { args, fixture } = yield* setup(4);
       forgetCalls(fixture.fetch);
 
-      yield* fixture.call('compose_generate_bulk', args, 'bob');
+      yield* fixture.call('compose_generate_group', args, 'bob');
 
       assert.lengthOf(fixture.requests(''), 0);
     });
@@ -38,7 +38,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { group, ref } = yield* setup(4);
 
-      assert.strictEqual(group.viewUrl, ORIGIN + generationPath('batches', ref));
+      assert.strictEqual(group.viewUrl, ORIGIN + generationPath('groups', ref));
     });
   });
 
@@ -46,7 +46,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
-      const result = yield* fixture.call('compose_bulk_status', ref);
+      const result = yield* fixture.call('compose_group_status', ref);
 
       assert.isFalse(Predicate.hasProperty(result.structuredContent, 'promptDetails'));
     });
@@ -56,9 +56,31 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
-      const result = yield* fixture.call('compose_bulk_status', ref);
+      const result = yield* fixture.call('compose_group_status', ref);
 
       assert.isFalse(Predicate.hasProperty(result.structuredContent, 'coverRequestId'));
+    });
+  });
+
+  it.effect('repeats a group member into its group and lists how each member joined', () => {
+    return Effect.gen(function* () {
+      const { fixture, state } = yield* readyGroup(1);
+      const member = yield* Effect.fromOption(Array.head(state.items));
+
+      const repeat = yield* fixture.tool('compose_repeat', {
+        draftId: member.draftId,
+        repeatRequestId: 'repeat-1',
+        requestId: member.requestId,
+      });
+
+      const group = yield* fixture.tool('compose_group_status', Struct.pick(state, ['draftId', 'requestId']));
+      assert.strictEqual(repeat.groupId, state.requestId);
+      assert.deepStrictEqual(
+        Array.map(group.items, (item) => {
+          return `${item.requestId}: ${item.origin ?? 'alone'}${item.repeatOf === undefined ? '' : ` of ${item.repeatOf}`}`;
+        }),
+        [`${member.requestId}: bulk`, `repeat-1: repeat of ${member.requestId}`],
+      );
     });
   });
 
@@ -91,7 +113,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
-      const response = yield* fixture.get(generationPath('batches', ref));
+      const response = yield* fixture.get(generationPath('groups', ref));
 
       assert.strictEqual(response.headers.get('cache-control'), 'private, no-store');
     });
@@ -101,7 +123,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
-      const response = yield* fixture.get(generationPath('batches', ref), {
+      const response = yield* fixture.get(generationPath('groups', ref), {
         user: 'bob',
       });
 

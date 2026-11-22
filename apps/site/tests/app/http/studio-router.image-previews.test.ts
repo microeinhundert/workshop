@@ -4,10 +4,11 @@ import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.
 import { Array, Effect, Option, Struct } from 'effect';
 
 import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.ts';
-import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
+import { keysUnder } from '#tests/helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
-import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
+import { previewPrefix } from '#tests/helpers/storage-keys.ts';
+import { reviseGeneration } from '#tests/helpers/stored-records.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -170,7 +171,7 @@ describe('Resized private image previews', () => {
   it.effect('resizes a stored generation that has no saved input', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
-      yield* reviseJson(fixture.bucket, jobRecord(ref), (record) => {
+      yield* reviseGeneration(fixture, ref, (record) => {
         return Struct.omit(record, ['input']);
       });
 

@@ -5,7 +5,7 @@ import { DeletionTargetSchema } from '#src/features/generations/model/deletion-t
 /**
  * Explains what deleting a group removes and what it leaves alone.
  */
-const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
+const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and stops further images from joining it. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
 
 /**
  * Explains what deleting a single generation removes and what it leaves alone.

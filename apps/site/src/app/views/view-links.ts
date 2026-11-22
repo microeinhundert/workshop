@@ -2,11 +2,12 @@ import { Array, Function, Option, Predicate } from 'effect';
 
 import type { StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import type { GalleryPageSchema, GroupCardSchema, HistoryPageSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { Lineage } from '#src/features/generations/model/generation-lineage.ts';
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
-import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
-import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { presentText } from '#src/shared/lib/present-text.ts';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '#src/shared/lib/preview-images.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
@@ -243,14 +244,16 @@ const linkGroupItem = (item: GroupItem, origin: string): typeof GroupItemSchema.
 };
 
 /**
+ * A generation group's state before its page and its members' links.
+ */
+type UnlinkedGroup = Omit<typeof GroupStateSchema.Type, 'items' | 'viewUrl'> & {
+  readonly items: readonly GroupItem[];
+};
+
+/**
  * Links a generation group to its page and links each of its members.
  */
-export const linkGroup = (
-  group: Omit<typeof GroupStateSchema.Type, 'items' | 'viewUrl'> & {
-    readonly items: readonly GroupItem[];
-  },
-  origin: string,
-): typeof GroupStateSchema.Type => {
+export const linkGroup = (group: UnlinkedGroup, origin: string): typeof GroupStateSchema.Type => {
   const items = Array.map(group.items, (item) => {
     return linkGroupItem(item, origin);
   });
@@ -259,6 +262,19 @@ export const linkGroup = (
     ...group,
     items,
     viewUrl: groupUrl(origin, group),
+  };
+};
+
+/**
+ * Links the group a group request submitted images into, keeping whether images of the request remain.
+ */
+export const linkGroupSubmission = (
+  submission: Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & UnlinkedGroup,
+  origin: string,
+): Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & typeof GroupStateSchema.Type => {
+  return {
+    ...linkGroup(submission, origin),
+    submissionRemaining: submission.submissionRemaining,
   };
 };
 
@@ -308,12 +324,39 @@ export const linkPoll = (outcome: UnlinkedPollOutcome, origin: string): typeof P
 };
 
 /**
- * Adds the download and the detail-sized preview of its stored image to a finished generation's details.
+ * The page a lineage relation points to: the group's page for the group, otherwise the related generation's result
+ * page.
  */
-export const linkResultInfo = (info: Unlinked<typeof ResultInfoSchema.Type, 'downloadUrl' | 'previewUrl'>, origin: string): typeof ResultInfoSchema.Type => {
+const lineageLink = (lineage: Lineage, origin: string): typeof LineageLinkSchema.Type => {
+  if (lineage.relation === 'group') {
+    return {
+      relation: lineage.relation,
+      url: groupUrl(origin, lineage.ref),
+    };
+  }
+
+  return {
+    relation: lineage.relation,
+    url: resultPageUrl(origin, lineage.ref),
+  };
+};
+
+/**
+ * Adds the download and the detail-sized preview of its stored image to a finished generation's details, and links
+ * the generations and group it relates to.
+ */
+export const linkResultInfo = (
+  info: Unlinked<typeof ResultInfoSchema.Type, 'downloadUrl' | 'lineage' | 'previewUrl'> & {
+    readonly lineage: readonly Lineage[];
+  },
+  origin: string,
+): typeof ResultInfoSchema.Type => {
   return {
     ...info,
     downloadUrl: downloadUrl(origin, info),
+    lineage: Array.map(info.lineage, (lineage) => {
+      return lineageLink(lineage, origin);
+    }),
     previewUrl: previewImageUrl(imageUrl(origin, info), DETAIL_PREVIEW_WIDTH),
   };
 };

@@ -8,17 +8,19 @@ import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
-import { R2Generations } from '#src/features/generations/api/r2-generations.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
 import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import type { SceneFaceMasking } from '#src/features/generations/model/scene-face-mask.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
+import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
+import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
 
 /**
  * MIME type of every fixture image.
@@ -100,8 +102,8 @@ interface ScriptedFaceMask {
 }
 
 /**
- * The fixture ports: the in-memory repositories, the R2 adapters over one scripted bucket and the scripted provider
- * and preview renderer.
+ * The fixture ports: the in-memory repositories, the production generation and result adapters over one scripted
+ * bucket and an in-memory database, and the scripted provider and preview renderer.
  */
 export interface Ports {
   readonly bucket: ScriptedBucket;
@@ -109,7 +111,7 @@ export interface Ports {
   readonly compositions: CompositionRepository;
   readonly credentials: CredentialVault;
   readonly faceMask: ScriptedFaceMask;
-  readonly generations: R2Generations;
+  readonly generations: ScriptedGenerations;
   readonly generator: ScriptedGenerator;
   readonly images: ImageStore;
   readonly keyVerifier: KeyVerifier;
@@ -264,10 +266,10 @@ const createCredentials = (): CredentialVault => {
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
  * through `@studio/test-kit/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
- * `TestClock`. Generations and results use the R2 adapters over one `ScriptedBucket`, so their claim, tombstone, listing
- * and range rules are the production ones.
+ * `TestClock`. Generations and results use the production adapters over one `ScriptedBucket` and the given migrated
+ * database, so their claim, tombstone, listing and range rules are the production ones.
  */
-export const createPorts = (bytes: Uint8Array): Ports => {
+export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
   const storage = new UserStorage(bucket, 'alice');
 
@@ -277,7 +279,7 @@ export const createPorts = (bytes: Uint8Array): Ports => {
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: createCredentials(),
     faceMask: createFaceMask(),
-    generations: new R2Generations(storage),
+    generations: scriptedGenerations(database, 'alice'),
     generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),
     keyVerifier: {
@@ -285,6 +287,6 @@ export const createPorts = (bytes: Uint8Array): Ports => {
     },
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
-    results: new R2Results(storage),
+    results: new R2Results(storage, new SqlPreviewDimensions(database.sql, 'alice')),
   };
 };

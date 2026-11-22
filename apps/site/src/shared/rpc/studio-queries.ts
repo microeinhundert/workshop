@@ -5,7 +5,7 @@ import type { GalleryPositionSchema } from '#src/features/generations/model/gall
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { GroupStatus, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
+import { GroupStatus, ListFavorites, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
@@ -13,10 +13,19 @@ import { GroupStatus, ListGenerations, ResultInfo } from '#src/shared/rpc/studio
 export type GalleryPosition = typeof GalleryPositionSchema.Type;
 
 /**
- * The gallery page at a position; deletions refresh it.
+ * The gallery page at a position; favorite changes and deletions refresh it.
  */
 export const galleryQuery = pageQuery(ListGenerations, (position) => {
   return StudioClient.query(ListGenerations._tag, position, {
+    reactivityKeys: GENERATION_KEYS,
+  });
+});
+
+/**
+ * The favorites page at a position; favorite changes and deletions refresh it.
+ */
+export const favoritesQuery = pageQuery(ListFavorites, (position) => {
+  return StudioClient.query(ListFavorites._tag, position, {
     reactivityKeys: GENERATION_KEYS,
   });
 });
@@ -49,4 +58,18 @@ export const groupProgressQuery = Atom.family((address: GenerationRef) => {
   );
 
   return StudioClient.runtime.atom(progress).pipe(Atom.withReactivity(GENERATION_KEYS));
+});
+
+/**
+ * The live progress of one generation while it generates: the outcome of each poll the Worker streams until the
+ * generation settles.
+ */
+export const generationProgressQuery = Atom.family((address: GenerationRef) => {
+  const progress = Stream.unwrap(
+    StudioClient.useSync((client) => {
+      return client('GenerationProgress', address);
+    }),
+  );
+
+  return StudioClient.runtime.atom(progress);
 });

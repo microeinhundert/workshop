@@ -1,4 +1,5 @@
-import { followGroup, LINKED_VIEWS, view } from '#src/app/views/linked-views.ts';
+import { followGeneration, followGroup } from '#src/app/views/followed-views.ts';
+import { LINKED_VIEWS, view } from '#src/app/views/linked-views.ts';
 import { asViewer, streamAsViewer } from '#src/app/views/viewer.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 
@@ -7,6 +8,9 @@ import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
  * the Worker provides as the `Viewer` and linked on the caller's origin.
  */
 export const studioRpcHandlers = StudioRpcs.toLayer({
+  AddToGroup: (addition) => {
+    return asViewer(view(LINKED_VIEWS.addToGroup, addition));
+  },
   Connect: (request) => {
     return asViewer(view(LINKED_VIEWS.connect, request));
   },
@@ -19,16 +23,31 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   Disconnect: (payload) => {
     return asViewer(view(LINKED_VIEWS.disconnect, payload));
   },
+  Favorite: (address) => {
+    return asViewer(view(LINKED_VIEWS.favorite, address));
+  },
+  GenerationProgress: (address) => {
+    return streamAsViewer(followGeneration(address));
+  },
   GroupProgress: (address) => {
     return streamAsViewer(followGroup(address));
   },
   GroupStatus: (address) => {
     return asViewer(view(LINKED_VIEWS.groupStatus, address));
   },
+  ListFavorites: (position) => {
+    return asViewer(view(LINKED_VIEWS.listFavorites, position));
+  },
   ListGenerations: (position) => {
     return asViewer(view(LINKED_VIEWS.listGenerations, position));
   },
+  Repeat: (request) => {
+    return asViewer(view(LINKED_VIEWS.repeat, request));
+  },
   ResultInfo: (address) => {
     return asViewer(view(LINKED_VIEWS.resultInfo, address));
+  },
+  Unfavorite: (address) => {
+    return asViewer(view(LINKED_VIEWS.unfavorite, address));
   },
 });

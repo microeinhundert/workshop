@@ -5,8 +5,8 @@ import { contentTools } from '#src/app/mcp/content-tools.ts';
 import { callerMiddleware, respond } from '#src/app/mcp/mcp-caller.ts';
 import {
   ComposeCreate,
-  ComposeDeleteBulk,
   ComposeDeleteGeneration,
+  ComposeDeleteGroup,
   ComposeEdit,
   ComposeGenerate,
   ComposeGenerations,
@@ -14,6 +14,8 @@ import {
   ComposeOpen,
   ComposePoll,
   ComposeRemoveReference,
+  ComposeRepeat,
+  ComposeStageCatalog,
   ComposeStatus,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
@@ -33,8 +35,10 @@ const JsonTools = Toolkit.make(
   ComposeHistory,
   ComposeEdit,
   ComposeGenerate,
+  ComposeRepeat,
   ComposePoll,
-  ComposeDeleteBulk,
+  ComposeDeleteGroup,
+  ComposeStageCatalog,
 );
 
 /**
@@ -44,11 +48,11 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_create: (input) => {
     return respond(LINKED_VIEWS.create, input);
   },
-  compose_delete_bulk: (input) => {
-    return respond(LINKED_VIEWS.deleteGroup, input);
-  },
   compose_delete_generation: (input) => {
     return respond(LINKED_VIEWS.deleteGeneration, input);
+  },
+  compose_delete_group: (input) => {
+    return respond(LINKED_VIEWS.deleteGroup, input);
   },
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);
@@ -70,6 +74,12 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_remove_reference: (input) => {
     return respond(LINKED_VIEWS.removeReference, input);
+  },
+  compose_repeat: (input) => {
+    return respond(LINKED_VIEWS.repeat, input);
+  },
+  compose_stage_catalog: (input) => {
+    return respond(LINKED_VIEWS.stageCatalog, input);
   },
   compose_status: (input) => {
     return respond(LINKED_VIEWS.status, input);

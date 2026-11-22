@@ -4,9 +4,8 @@ import { Array, Effect, String } from 'effect';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
-import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
 import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
-import { jobRecord } from '#tests/helpers/storage-keys.ts';
+import { storedGenerationEncoded, storeGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
@@ -23,9 +22,9 @@ interface SavedGeneration {
 /**
  * The persisted record of a generation of the shared test draft.
  */
-const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration) => {
+const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration): typeof Generation.Encoded => {
   return {
-    created,
+    created: `${created}T00:00:00.000Z`,
     draftId: 'draft',
     requestId: id,
     resolution: '2k',
@@ -37,14 +36,7 @@ const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration) => {
  * Stores a generation record of the shared test draft.
  */
 const save = (fixture: Studio, generation: SavedGeneration) => {
-  return storeJson(
-    fixture.bucket,
-    jobRecord({
-      draftId: 'draft',
-      requestId: generation.id,
-    }),
-    recordOf(generation),
-  );
+  return storeGeneration(fixture, recordOf(generation));
 };
 
 /**
@@ -89,13 +81,10 @@ describe('Server-owned Remix library state', () => {
 
       yield* html(fixture);
 
-      const stored = yield* storedEncoded(
-        fixture.bucket,
-        jobRecord({
-          draftId: 'draft',
-          requestId: 'job-1',
-        }),
-      );
+      const stored = yield* storedGenerationEncoded(fixture, {
+        draftId: 'draft',
+        requestId: 'job-1',
+      });
 
       assert.deepStrictEqual(stored, recordOf(generation));
     });
@@ -139,7 +128,7 @@ describe('Server-owned Remix library state', () => {
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {
         body: {
-          error: 'Invalid generations cursor',
+          error: 'Invalid generations query',
         },
         status: 400,
       });

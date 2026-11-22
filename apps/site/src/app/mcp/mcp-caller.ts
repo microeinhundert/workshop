@@ -12,7 +12,7 @@ import { UserData } from '#src/app/lib/user-data.ts';
 import { type LinkedView, view } from '#src/app/views/linked-views.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
 import { measureToolCall } from '#src/shared/lib/call-metrics.ts';
-import { OperationError, ValidationError } from '#src/shared/model/studio-failures.ts';
+import { OperationError, type SchemaUpdatingError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.
@@ -71,7 +71,7 @@ const rejectingDefects = failingDefectsWith((message) => {
  * Runs a Studio program for the request's signed-in user, as the viewer of the request's origin.
  */
 interface RequestRunner {
-  readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => Effect.Effect<Value, AuthenticationError | Failure | OperationError | ValidationError>;
+  readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => Effect.Effect<Value, AuthenticationError | Failure | OperationError | SchemaUpdatingError | ValidationError>;
 }
 
 /**

@@ -7,13 +7,16 @@ import { ResultDownloadHelp } from '#src/features/results/ui/result-download-hel
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.tsx';
 import { ResultFigure } from '#src/features/results/ui/result-figure/result-figure.tsx';
 import { ResultHeading } from '#src/features/results/ui/result-heading/result-heading.tsx';
+import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.tsx';
+import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.tsx';
 import { PromptCard } from '#src/shared/ui/prompt-card/prompt-card.tsx';
 
 import styles from '#src/features/results/ui/result-content/result-content.module.css';
 
 /**
- * The page content for a generation whose details are known: the heading with the download, then the preview beside
- * a panel with the image's facts, its prompt and the saving help, stacked below the preview on smaller screens.
+ * The page content for a generation whose details are known: the heading with the star and the download, then the preview beside
+ * a panel with the image's facts, the repeat action, the links to related images, its prompt and the saving help, stacked below
+ * the preview on smaller screens.
  */
 export const ResultContent = (
   handle: Handle<{
@@ -26,11 +29,13 @@ export const ResultContent = (
 
     return (
       <>
-        <ResultHeading downloadHref={info.downloadUrl} format={format} />
+        <ResultHeading downloadHref={info.downloadUrl} format={format} generation={info} />
         <div class={styles.layout}>
           <ResultFigure height={info.height} previewUrl={info.previewUrl} width={info.width} />
           <aside aria-label="About this image" class={styles.aside}>
             <ResultFacts dimensions={formatDimensions(info)} format={format} size={formatSize(info.size)} />
+            <ResultRepeat generation={info} />
+            <ResultLineage lineage={info.lineage} />
             <PromptCard label="BEHIND THE IMAGE" note={PROMPT_NOTES[info.prompt.source]} open text={info.prompt.text} />
             <ResultDownloadHelp />
           </aside>
