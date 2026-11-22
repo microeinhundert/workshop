@@ -270,6 +270,10 @@ Records live in D1 through `effect/sql`; the Worker opens a `D1Client` per reque
 
 Also: nested `Effect.provide` now reuses layers built by an enclosing provide; use `Layer.fresh` or `Effect.provide(layer, { local: true })` to opt out.
 
+## SQL boolean columns
+
+`Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`). Encode boolean columns in shared row construction before passing rows to `sql.insert`; the SQLite driver binds values directly and does not convert JavaScript booleans. Studio's `generation-rows.ts` shares this encoding across claims, saves, grouping and the R2 record copy.
+
 ## Cloudflare Workers notes
 
 - `src/` never imports `@effect/platform-node`; use `FetchHttpClient.layer`, `*.layerWebCrypto`, Web streams.

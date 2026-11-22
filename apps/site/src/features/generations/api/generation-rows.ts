@@ -20,6 +20,11 @@ export const RecordBodySchema = Schema.fromJsonString(GenerationRecordSchema);
 const encodeBody = Schema.encodeEffect(RecordBodySchema);
 
 /**
+ * Encodes the listing flag as the integer bit SQLite and D1 bind in the `is_listed` column.
+ */
+const encodeListed = Schema.encodeEffect(Schema.BooleanFromBit);
+
+/**
  * The `group_id` column a record's row starts with: the group of a member, none for a group or a generation alone.
  */
 const groupColumn = (record: GenerationRecord) => {
@@ -42,7 +47,7 @@ export const recordRow = Effect.fnUntraced(function* (userId: string, record: Ge
     body: yield* encodeBody(record),
     created: DateTime.formatIso(record.created),
     draftId: record.draftId,
-    isListed: isListedRecord(record),
+    isListed: yield* encodeListed(isListedRecord(record)),
     kind: isSingleGeneration(record) ? 'generation' : 'group',
     requestId: record.requestId,
     status: record.status,
