@@ -80,7 +80,7 @@ const decodePreviewRef = Schema.decodeUnknownResult(GenerationRefSchema);
 /**
  * Parses the text of an R2 record as JSON.
  */
-const decodeJson = Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Json));
+const decodeJson = Schema.decodeResult(Schema.fromJsonString(Schema.Json));
 
 /**
  * A converted record or the reason it could not be converted, with what its conversion could not carry over.
