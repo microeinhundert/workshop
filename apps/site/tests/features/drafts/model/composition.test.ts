@@ -20,6 +20,10 @@ describe('Draft composition', () => {
     });
 
     assert.deepStrictEqual(original.answers, {
+      generationMode: {
+        id: 'walk_through',
+        label: 'Walk through',
+      },
       operation: {
         id: 'replace',
         label: 'Replace',
@@ -30,6 +34,10 @@ describe('Draft composition', () => {
         return composition.answers;
       }),
       {
+        generationMode: {
+          id: 'walk_through',
+          label: 'Walk through',
+        },
         operation: {
           id: 'add',
           label: 'Add',

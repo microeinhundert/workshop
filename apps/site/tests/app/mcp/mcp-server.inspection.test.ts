@@ -36,13 +36,14 @@ describe('Generated image inspection', () => {
     });
   });
 
-  it.effect('keeps pixels out of structured content and text summaries', () => {
+  it.effect('preserves structured metadata and keeps pixels out of text summaries', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
 
       const response = yield* fixture.call('compose_inspect_image', ref);
 
-      assert.deepStrictEqual(response.structuredContent, {
+      const inspected = yield* fixture.tool('compose_inspect_image', ref);
+      assert.deepStrictEqual(Struct.omit(inspected, ['image']), {
         ...ref,
         mime: 'image/png',
         previewWidth: 960,

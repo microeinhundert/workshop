@@ -1,6 +1,8 @@
 import { Schema, Struct } from 'effect';
 
+import { GENERATION_MODE_OPTIONS } from '#src/features/drafts/model/generation-mode.ts';
 import { OperationSchema, STAGE_ANSWER_FIELDS } from '#src/features/drafts/model/stage-answers.ts';
+import { StageOptionSchema } from '#src/features/drafts/model/stage-option.ts';
 
 /**
  * The stages answered by attaching an image, in the order they are asked; each is named for the image role it fills.
@@ -51,15 +53,17 @@ export type StageCondition = typeof StageConditionSchema.Type;
 /**
  * One stage of the questionnaire: an image upload, a choice the user selects (optional ones are asked only when
  * the user wants them, conditional ones only when their condition holds) or the final preparation and submission.
- * Its guidance says what the stage settles and what its options cover; the option content is written for the user's
- * images.
+ * Its guidance says what the stage settles and what its options cover; fixed options and their default are
+ * published when the stage has them, while creative options are written for the user's images.
  */
 export const StageDefinitionSchema = Schema.TaggedUnion({
   Choice: {
     condition: Schema.optionalKey(StageConditionSchema),
+    defaultOptionId: Schema.optionalKey(StageOptionSchema.fields.id),
     guidance: Schema.String,
     id: ChoiceStageIdSchema,
     isOptional: Schema.Boolean,
+    options: Schema.optionalKey(Schema.Array(StageOptionSchema)),
   },
   Final: {
     guidance: Schema.String,
@@ -90,7 +94,15 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
     id: 'person',
   }),
   StageDefinitionSchema.cases.Choice.make({
-    guidance: 'Replace a person in the scene, or add the person to it. Never infer it from the scene.',
+    defaultOptionId: 'walk_through',
+    guidance:
+      'After saving both images, ask how to generate using exactly these three options and their descriptions. Do not add Choose for me or Custom. Selecting verification authorizes up to five additional paid correction attempts for this composition request.',
+    id: 'generationMode',
+    isOptional: false,
+    options: GENERATION_MODE_OPTIONS,
+  }),
+  StageDefinitionSchema.cases.Choice.make({
+    guidance: 'Replace a person in the scene, or add the person to it. Ask the user in walk-through modes; in Surprise me choose from the actual scene and stated preferences.',
     id: 'operation',
     isOptional: false,
   }),
