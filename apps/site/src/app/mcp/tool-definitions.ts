@@ -2,6 +2,7 @@ import { Context, Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
+import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
@@ -17,7 +18,7 @@ import {
   SubmittedGenerationSummarySchema,
 } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { InspectionRequestSchema, InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
+import { InspectionRequestSchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -228,10 +229,10 @@ export const ComposeResult = Tool.make('compose_result', {
  */
 export const ComposeInspectImage = Tool.make('compose_inspect_image', {
   description:
-    'Visually inspect a completed generation: returns actual image pixels as MCP image content, with small metadata only in JSON. Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
+    'Visually inspect a completed generation: returns metadata and a typed image block in result.image, also emitted as native MCP image content. In code, forward image(result.image), or image(result.structuredContent.image) for a full MCP envelope; text(metadata) alone is not visual inspection. Never print the whole result or image data. Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
   failure: ToolFailureSchema,
   parameters: InspectionRequestSchema,
-  success: InspectionSummarySchema,
+  success: InspectionOutputSchema,
 }).annotateMerge(READING_TOOL);
 
 /**
