@@ -1,117 +1,100 @@
-# Deploying the Studio to ChatGPT Sites
+# Greenfield deployment to ChatGPT Sites
 
-The Studio's GitHub repository and its Sites source repository are separate.
-Publish from a prepared standalone checkout of `apps/site/`, with its workspace
-packages vendored. A GitHub commit or release alone does not update the Site.
+Deploy `apps/site/` from a standalone Sites source checkout with its workspace
+packages vendored. The GitHub repository and Sites source repository are separate;
+a GitHub commit or release alone does not publish the Site.
 
-## Confirm the destination
+## Select the Site
 
 Read `apps/site/.openai/hosting.json` and resolve its `project_id` with Sites
-`get_site`. The current production URL is
+`get_site`. The configured Studio URL is
 <https://flux-compose-studio.freecoast8.chatgpt.site>.
 
-If Sites returns `project_not_found`, check the selected account/workspace. If
-necessary, discover the existing Site and call `get_site` with
-`include_mcp_connection: true`; verify that its returned plugin ID matches the
-intended plugin. During the November 21, 2026 deployment, the repository still
-pointed to an older Site even though the current Site was available to its owner.
-Do not create another Site or guess a replacement ID to recover an update.
-Copy identifiers exactly from Sites and Plugin Creator responses.
-
-Keep the hosting project ID, the plugin's `.app.json` binding, both plugin
-manifests and the documented URL consistent. The plugin's app ID and plugin name
-come from Plugin Creator; the Site project ID comes from Sites. They are distinct
-identifiers. Sync the published plugin version when reconciling its manifests.
-Updating the Site refreshes its MCP tools; updating authored plugin skills is a
-separate release.
+For a separate installation, register a private Site and save its returned project
+ID. Copy identifiers exactly from Sites and Plugin Creator responses. Keep the
+hosting project ID, plugin `.app.json` binding, plugin manifests and Site URL
+consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
 
 ## Prepare the source
 
-1. Fetch the intended GitHub revision and record its full SHA.
-2. Use the Sites source helper with the existing project's write credential to
-   open its source repository in a separate checkout. Keep the returned source
-   result for packaging. Pass credentials through the helper's hidden stdin;
-   never save them to a file or place them in a command argument.
-3. Replace the checkout's application files with `git archive <revision>:apps/site`
-   from GitHub. Remove obsolete application files from the previous version, but
-   preserve the checkout's `.git`, Sites helper state and existing hosting manifest.
-   Retain the destination's project ID and storage/capability declarations when
-   reconciling the incoming manifest. Do not copy the monorepo's `.git` directory.
-4. From the **monorepo root**, run:
+1. Use the repository's `.node-version` and npm version allowed by `devEngines`.
+   Fetch the intended GitHub revision and record its full SHA.
+2. Obtain the Site's source write credential and use the Sites source helper to
+   open its repository in a separate checkout. Retain the returned source result
+   for packaging. Pass credentials through hidden stdin, never files or command
+   arguments.
+3. Export `git archive <revision>:apps/site` into the Sites checkout. Retain its
+   `.git`, helper state and hosting manifest with the selected project ID. Do not
+   copy the monorepo's `.git` directory.
+4. From the **monorepo root**, install dependencies, validate the source and prepare
+   the standalone checkout:
 
    ```sh
    npm ci
+   npm run check
    node packages/sites-checkout/src/cli.ts /absolute/path/to/sites-checkout
    ```
 
-   This copies the transitive workspace packages into `vendor/`, rewrites their
-   local dependencies and creates the standalone lockfile. It resolves transitive
-   dependencies; inspect failures before proceeding. Do not commit the prepared
-   package manifest, lockfile or `vendor/` directory back into `apps/site/`.
+   Preparation copies transitive workspace packages into `vendor/`, rewrites local
+   dependencies and creates the standalone lockfile. Keep these prepared files in
+   the Sites checkout rather than committing them into `apps/site/`.
 
 5. From the **Sites checkout**, run the Sites `install-dependencies.mjs` helper.
-   The install's prepare hook patches TypeScript and generates the Site's CSS
-   typings. The build also generates typings for the vendored UI package.
+   Installation patches TypeScript and generates the Site's CSS typings; the build
+   generates the vendored UI package's typings.
 
-Use the repository's `.node-version` and npm version allowed by `devEngines`.
-Run Sites helpers from the standalone checkout: running the identity helper from
-the monorepo root can create an unrelated root `.openai/hosting.json`. An identity
-helper rejection that the manifest belongs to another Site requires reconciling
-the verified destination, rather than generating another project.
+Run Sites helpers from the standalone checkout.
 
-In a network-restricted Codex session, `Could not resolve host` for GitHub, the
-Sites Git endpoint or npm can be a sandbox network restriction. Use the normal
-network approval path for the same operation. This does not require changing the
-application, its dependency versions or its hosting configuration.
+## Configure hosting
 
-## Validate and publish
+Ensure `.openai/hosting.json` declares the D1 binding `DB`, R2 binding `BUCKET`
+and `mcp` capability. In Site settings, configure these hosted secrets:
 
-Use the Sites source helper to run these ordered commands in the prepared checkout:
+- `CREDENTIAL_ENCRYPTION_KEY`: 32 hexadecimal characters for AES-128 or 64 for
+  AES-256. `openssl rand -hex 32` generates a 64-character key.
+- `MIGRATION_TOKEN`: the token used by the database initialization command.
+
+Keep secrets out of source files and the hosting manifest.
+
+## Build and publish
+
+Use the Sites source helper to run these commands in order in the prepared checkout:
 
 1. `node <sites-plugin-root>/scripts/build-site.mjs`
 2. `npm run test:artifact`
 
-The first runs the project's `vp build`; the second checks the built Worker,
-including production manifest/runtime behavior. Package only after these pass.
-For changes to application code, also run the checks appropriate to that change.
-
-Pass the source helper's returned `project_id`, pushed `commit_sha` and unchanged
-archive path directly to the Sites publication tool. The pushed source commit is
-in the Sites repository and can differ from the original GitHub SHA. Preserve the
-existing audience, storage bindings (`DB`, `BUCKET`) and runtime secrets; do not
-replace an existing `CREDENTIAL_ENCRYPTION_KEY` or `MIGRATION_TOKEN` during an
-update. A Site without `MIGRATION_TOKEN` cannot be migrated: set it once as a
-hosted secret before the first deployment that needs a migration.
+Package after both pass. Pass the helper's returned `project_id`, pushed
+`commit_sha` and unchanged archive path to the Sites publication tool. The source
+commit belongs to the Sites repository and can differ from the GitHub revision.
 
 For verified owner-only access, use `save_version_and_deploy_private`; otherwise
-use the publication operation appropriate to the returned access policy. Poll
-`get_deployment_status` while pending, building or publishing, and report success
-only after a terminal successful result with the production URL. Open the result
-in Codex when available. A queued browser handoff is not a browser verification.
+use the publication action appropriate to the Site's access policy. Poll
+`get_deployment_status` until it succeeds or fails, and record the production URL
+only after success.
 
-## Migrate the database
+## Initialize the database
 
-A deployment whose code expects a schema migration answers 503 for user data
-(pages, RPCs and MCP tools) until the migration is applied. Right after a
-successful deployment, run from `apps/site/` of the monorepo:
+Supply `STUDIO_SITE_URL`, `STUDIO_SITES_BYPASS_TOKEN` from `get_site`, and the
+hosted `MIGRATION_TOKEN` securely through the process environment. From
+`apps/site/` in the monorepo, run:
 
 ```sh
-STUDIO_SITE_URL=https://flux-compose-studio.freecoast8.chatgpt.site \
-STUDIO_SITES_BYPASS_TOKEN=<OAI-Sites-Authorization token from get_site> \
-MIGRATION_TOKEN=<the hosted MIGRATION_TOKEN> \
 npm run db -- migrate --target hosted
+npm run db -- status --target hosted
 ```
 
-The command posts once to `/admin/migrate`, which applies every pending
-migration within that request and prints the applied and pending migrations;
-re-running it changes nothing. `npm run db -- status --target hosted` lists them
-without applying. The CLI sends the bypass token as `OAI-Sites-Authorization:
-Bearer <token>`; the variable holds the token from `get_site`, with or without
-the `Bearer ` prefix. Pass the tokens through the environment only; never write them
-to a file or a command that is logged. See
-`docs/adr/0001-records-in-d1-with-a-studio-migrator.md`.
+The migration command calls `/admin/migrate` and applies pending migrations;
+the status command lists applied and pending migrations. User-data routes return
+503 until required migrations are applied. See
+[the database architecture decision](adr/0001-records-in-d1-with-a-studio-migrator.md).
 
-The November 21, 2026 deployment of GitHub revision
-`3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten
-artifact tests and reached a successful Sites deployment. Browser interactions
-and paid BFL generation were not exercised as part of that deployment.
+## Connect the plugin
+
+Publishing with the `mcp` capability provisions the Site's app and plugin. Update
+that app-backed plugin with the authored skills from `apps/plugin/`, retain its
+app binding and synchronize the version in both plugin manifests. Site publication
+refreshes MCP tools; authored plugin skills are published separately.
+
+Install or connect the plugin in ChatGPT. Open the Site's `/connect` page to enter
+the BFL API key, which is verified and encrypted per user. Start a new chat and
+confirm that Studio tools are available and the composition workflow opens.
