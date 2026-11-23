@@ -1,6 +1,6 @@
-# Consistent selectable choice UI — contract v3
+# ChatGPT intelligent UI — selectable choices
 
-Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
+Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
 ## Shared visual and interaction schema
 
@@ -15,6 +15,7 @@ Reusable pattern (use the catalog's stage ID and write descriptions for the actu
 For pose choices, read `references/pose-recommendations.md`; build the options from the actual scene rather than copying a reusable pose menu. The following illustrates the interaction structure with an expression question:
 
 ```jsx
+{@body const draftId = "<actual current draft ID>"}
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
   <radio-group direction="col" value={choice} onChange={setChoice}>
@@ -23,7 +24,7 @@ For pose choices, read `references/pose-recommendations.md`; build the options f
     <radio value="gentle_smile">**Gentle smile** — A subtle, relaxed smile</radio>
     <radio value="choose_for_me">**Choose for me** — Best fit for the composition</radio>
   </radio-group>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=expression; option="+choice)}>Continue</button>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=expression; option="+choice+"; draft="+draftId)}>Continue</button>
 </box>
 ```
 
@@ -31,7 +32,7 @@ For a custom-details branch, add `{@body const [details,setDetails] = DIL.useSta
 
 ## Stage IDs, option IDs and confirmed answers
 
-The stage catalog names every stage, its order, its conditions and its guidance; this reference fixes only how a stage is asked. Use the catalog's stage ID verbatim in the Continue message, whose parseable core is `FLUX choice: stage=<stageId>; option=<option_id>`; optional custom details are appended as free text only if voluntarily entered. Prefer `onClick` using the actual state variable. Provide a stable plain-language label next to the ID where helpful, but never rely on natural language alone to map an option.
+The stage catalog names every stage, its order, its conditions and its guidance; this reference fixes only how a stage is asked. Use the catalog's stage ID verbatim in the Continue message, whose parseable core is `FLUX choice: stage=<stageId>; option=<option_id>`; append `; draft=<actual draftId>` from the current saved draft, then optional custom details only if voluntarily entered. Replace the example draft placeholder before rendering; never send it as an ID. Prefer `onClick` using the actual state variable. Provide a stable plain-language label next to the ID where helpful, but never rely on natural language alone to map an option.
 
 Once the user continues, confirm the selected option with `compose_update({draftId, answers:{<stageId>:{id,label,details?,crop?}}})`, plus the fields the stage's answer adds in the `compose_update` input schema (such as whether the confirmed hairstyle leaves hair visible at shoulder length or longer, or the count of a group-count option). `details` records what the option resolves to: the full geometry of a pose or hair drape, the outfit's garments, the resolved recommendation behind Choose for me or a blank Custom, and any optional details the user typed. `crop` points an option at a region of an attached image (`from` is its `ref_image_*` tag from `referenceMap`, `bbox` is `[top,left,bottom,right]` on that image's 0–1000 grid), for example the scene person a target option names. The answer then states the server's `nextStage`.
 
@@ -63,9 +64,10 @@ Ask the optional `groupCount` stage only if the user requested several images wi
 
 After both required photos are saved, present the catalog's `generationMode` choice before creative questions. Use exactly its fixed `options`, in their published order, and preselect its `defaultOptionId`. Save the complete selected option under `answers.generationMode`; only IDs `surprise_me`, `walk_through` and `walk_through_and_verify` are accepted. Show the verification option's paid-attempt limit in the visible description before Continue. Selection authorizes at most five additional paid corrections for the whole composition request, not a fresh budget per child or group member. Follow the main skill's mode-specific execution and resume rules.
 
-Use this mode-specific rendering of the shared pattern, keeping the catalog's current descriptions and paid limit:
+The rendering below illustrates the shared structure. Before rendering, replace every example label, description and initial selected value with the current catalog's exact labels, descriptions and `defaultOptionId` (or the user's already explicit mode). Keep the published order and paid-limit disclosure. The example copy is not a substitute for reading the catalog:
 
 ```jsx
+{@body const draftId = "<actual current draft ID>"}
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
   <text>How would you like to generate your composition?</text>
@@ -74,6 +76,16 @@ Use this mode-specific rendering of the shared pattern, keeping the catalog's cu
     <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate once.</radio>
     <radio value="walk_through_and_verify">**Walk through and verify** — Choose the details, then I judge and correct the image until it looks good and fits the prompt, with up to five additional paid attempts. Each attempt can incur a BFL charge.</radio>
   </radio-group>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice)}>Continue</button>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice+"; draft="+draftId)}>Continue</button>
 </box>
 ```
+
+## Route callbacks through saved state
+
+A visible default does not save an answer. Continue is the user action; it requests only the displayed stage selection. On receipt, read the current draft, validate the named stage and option against the current catalog and rendered choices, and save the resolved answer. The callback text is not backend state or a direct tool invocation.
+
+If a callback names a different draft, resolve that saved draft only when the conversation still targets it; otherwise present a single selectable draft clarification. If its stage has already been answered identically, resume the saved nextStage or existing job. If the stage is stale or no longer applicable, explain that the choices changed and render the current decision rather than rewriting earlier answers. Only an explicit request to change an earlier choice permits that change. Duplicate Continue cannot authorize a second paid output, reset verification budget or bypass preflight.
+
+For a version or deletion-target clarification, use the same radio-group + Continue pattern with opaque selection IDs mapped to actual returned draft/request IDs. Resolve the selected entry through saved-work tools before acting. Do not put full prompts, image data or secrets in callback messages. Selecting an item to view never grants deletion or paid-generation intent.
+
+If intelligent UI is unavailable in the current host, retain the draft and state the limitation. Voluntary text or voice can still express a choice; do not display inert JSX as a working form. The native file attachment picker remains the upload path.
