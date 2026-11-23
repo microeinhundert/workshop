@@ -128,3 +128,9 @@ The inspection change adds `compose_inspect_image` to the Site MCP server and up
 6. In ChatGPT, compare actual visible face, hair, clothing and pose with the saved choices. Retain the private Studio page as the delivery link. Corrective paid submissions require user intent or an explicit bounded retry budget. If the host has cached the prior tool list, refresh the connection or start a new chat before testing.
 
 Local tests prove the MCP wire contract and image decoding using the stub provider. Production host visual reasoning requires the connected ChatGPT tools; a successful deployment alone does not prove that behavior.
+
+## Generation-mode release
+
+The stage catalog adds `generationMode` immediately after the two uploads. Its three fixed options and walk-through default are published with the catalog; the saved answer is included in generation snapshots and correction children. No database migration or new binding is required. Publish the Site first, then update the existing plugin skill, choice-UI reference, group-generation reference and synchronized manifest versions.
+
+Check that a new two-image draft asks for the mode, all three selections save/read back, creative answers cannot bypass mode selection, Surprise me can save delegated answers in catalog order, and correction children inherit the submitted mode. Mode selection must not submit paid work by itself. Walk through and verify discloses and authorizes at most five additional paid corrections shared by the whole requested composition/group. The model runs and tracks this loop while its turn is active; the backend does not schedule it or enforce a separate retry quota. Real host testing must verify mode UI and model behavior in addition to the backend contract tests.

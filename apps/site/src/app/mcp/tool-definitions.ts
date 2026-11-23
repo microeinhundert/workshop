@@ -175,7 +175,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,

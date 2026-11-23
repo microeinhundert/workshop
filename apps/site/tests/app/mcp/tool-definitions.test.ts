@@ -201,6 +201,7 @@ describe('Public tool contracts', () => {
         'expression',
         'framing',
         'gaze',
+        'generationMode',
         'groupCount',
         'hairDrape',
         'hairstyle',

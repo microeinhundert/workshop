@@ -17,11 +17,15 @@ export const image = (id: string) => {
 };
 
 /**
- * Complete draft with layout, a confirmed operation and both references.
+ * Complete draft with layout, the walk-through mode, a confirmed operation and both references.
  */
 export const draft = () => {
   return Composition.make({
     answers: {
+      generationMode: {
+        id: 'walk_through',
+        label: 'Walk through',
+      },
       operation: {
         id: 'replace',
         label: 'Replace',

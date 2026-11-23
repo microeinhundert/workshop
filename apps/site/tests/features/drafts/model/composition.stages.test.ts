@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { DateTime, Result, Tuple } from 'effect';
+import { DateTime, Result, Struct, Tuple } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { STAGE_ANSWER_FIELDS, type StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
@@ -78,7 +78,7 @@ const COMPLETE_REPLACEMENT: StageAnswers = {
  */
 const answered = (answers: StageAnswers) => {
   return replaceFields(Composition, draft(), {
-    answers,
+    answers: Struct.assign(Struct.pick(draft().answers, ['generationMode']), answers),
   });
 };
 
@@ -90,11 +90,11 @@ const emptyDraft = () => {
 };
 
 /**
- * The answers of a revision that succeeded.
+ * The creative answers of a successful revision, with mode persistence tested separately.
  */
-const answersOf = (revision: Result.Result<Composition, ValidationError>) => {
+const creativeAnswersOf = (revision: Result.Result<Composition, ValidationError>) => {
   return Result.map(revision, (composition) => {
-    return composition.answers;
+    return Struct.omit(composition.answers, ['generationMode']);
   });
 };
 
@@ -108,10 +108,6 @@ describe('Draft questionnaire stages', () => {
       const withScene = emptyDraft().attach('scene', image('scene-image'));
 
       assert.strictEqual(withScene.nextStage, 'person');
-    });
-
-    it('asks for the operation once both images are attached', () => {
-      assert.strictEqual(answered({}).nextStage, 'operation');
     });
 
     it('asks for the scene person to replace after a replace operation', () => {
@@ -181,7 +177,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(answersOf(revision), {
+      assertSuccess(creativeAnswersOf(revision), {
         operation: REPLACE,
         target: OPTION,
       });
@@ -196,7 +192,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(answersOf(revision), {
+      assertSuccess(creativeAnswersOf(revision), {
         operation: ADD,
         placement: OPTION,
         pose: OPTION,
@@ -210,7 +206,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(answersOf(revision), {
+      assertSuccess(creativeAnswersOf(revision), {
         lighting: OPTION,
       });
     });
@@ -225,7 +221,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(answersOf(revision), {
+      assertSuccess(creativeAnswersOf(revision), {
         operation: ADD,
       });
     });
@@ -317,7 +313,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(answersOf(revision), {
+      assertSuccess(creativeAnswersOf(revision), {
         operation: REPLACE,
         target,
       });

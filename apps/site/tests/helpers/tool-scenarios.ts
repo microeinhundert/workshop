@@ -101,6 +101,12 @@ const createPrepared = ({ connect, tool }: ScenarioContext): Scenarios['prepared
     yield* connect;
     const draft = yield* draftWithImages;
     yield* tool('compose_update', {
+      answers: {
+        generationMode: {
+          id: 'walk_through',
+          label: 'Walk through',
+        },
+      },
       boxes: layout(),
       draftId: draft.id,
       prompt: CAPTION,

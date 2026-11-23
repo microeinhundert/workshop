@@ -41,7 +41,7 @@ export type StageCrop = typeof StageCropSchema.Type;
 /**
  * One option of a questionnaire stage as the choice UI offers it and a confirmed answer records it: its stable
  * snake_case ID, its short label, optionally the details it stands for and the image region it shows. The option
- * content is written for the user's images; only its shape is fixed.
+ * content is written for the user's images for creative stages; the catalog publishes fixed content for generation modes.
  */
 export const StageOptionSchema = Schema.Struct({
   crop: Schema.optionalKey(StageCropSchema),
