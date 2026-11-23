@@ -30,6 +30,8 @@ After submission, call `compose_poll_group({draftId,requestId,pollCursor:0})`. C
 
 Polling and browser viewing never submit images. Continue submission only through the original group request, within the requested count and while the user still wants it. The assistant must stay in an active chat turn to submit the rest of a request; do not promise background submission after chat interruption.
 
+Inspect every Ready member through `compose_inspect_image` using its own draft/request IDs from `compose_group_status`. Inspection does not submit or authorize a replacement. Report inspection failures accurately and retain successful members.
+
 At the terminal state, report ready/failed/uncertain counts and deliver one **View generation group** link to the top-level `viewUrl`. Its single detail page shows previews in the order the images joined, progress, the shared prompt and individual full-resolution original downloads. Do not list an individual detail-page link per member, embed image bytes in chat or expose provider signed URLs. Do not call `compose_result` or single-job `compose_poll` using a group ID.
 
 ## Manage

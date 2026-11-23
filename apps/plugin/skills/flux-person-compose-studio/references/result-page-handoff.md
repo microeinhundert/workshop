@@ -2,7 +2,7 @@
 
 ## Primary action in chat
 
-After `compose_result`, use the exact returned `result.viewUrl` for a **View composition** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Keep inline chat image previews disabled.
+After `compose_result`, call `compose_inspect_image` with the same draft and request IDs for model-visible image content, then use the exact returned `result.viewUrl` for a **View composition** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Keep inline chat image previews disabled.
 
 An optional **Copy page link** button uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
 

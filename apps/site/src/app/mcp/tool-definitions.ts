@@ -17,6 +17,7 @@ import {
   SubmittedGenerationSummarySchema,
 } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { InspectionRequestSchema, InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -215,10 +216,22 @@ export const ComposeGenerate = Tool.make('compose_generate', {
  * Links the private preview page of a finished generation.
  */
 export const ComposeResult = Tool.make('compose_result', {
-  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. No new generation',
+  description:
+    'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. Then call compose_inspect_image to inspect actual pixels. No new generation',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Gives the model actual pixels of a ready image for visual inspection.
+ */
+export const ComposeInspectImage = Tool.make('compose_inspect_image', {
+  description:
+    'Visually inspect a completed generation: returns actual image pixels as MCP image content, with small metadata only in JSON. Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
+  failure: ToolFailureSchema,
+  parameters: InspectionRequestSchema,
+  success: InspectionSummarySchema,
 }).annotateMerge(READING_TOOL);
 
 /**
@@ -236,7 +249,7 @@ export const ComposeResultChunk = Tool.make('compose_result_chunk', {
  */
 export const ComposePoll = Tool.make('compose_poll', {
   description:
-    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its viewUrl.',
+    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result, then compose_inspect_image and deliver the viewUrl.',
   failure: ToolFailureSchema,
   parameters: PollRequestSchema,
   success: PollOutcomeSchema,

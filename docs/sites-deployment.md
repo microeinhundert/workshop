@@ -115,3 +115,16 @@ The November 21, 2026 deployment of GitHub revision
 `3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten
 artifact tests and reached a successful Sites deployment. Browser interactions
 and paid BFL generation were not exercised as part of that deployment.
+
+## Generated-image inspection release
+
+The inspection change adds `compose_inspect_image` to the Site MCP server and updates the plugin workflow. It needs no database migration, binding, secret or access-policy changes.
+
+1. Run `npm run check` in the monorepo. The inspection suites exercise generation, stored-image pixels, group members, targeted child-draft revisions, duplicate submission IDs, ownership, deletion and failure responses.
+2. Prepare the existing standalone Site checkout with the source and vendoring steps above, then build and run `npm run test:artifact`.
+3. Save and publish that exact pushed Site source/archive to the existing project with its existing private audience. Publication refreshes the plugin tool list.
+4. Update the existing app-backed plugin with the changed skill and its group/result-handoff references, keeping both manifests on the same newer version and preserving the app binding. Read the published files back.
+5. On an existing Ready result, call `compose_result`, then `compose_inspect_image` with the same draft/request IDs. Confirm the response contains a decodable MCP image block and only metadata in JSON/text; no upload or paid job is needed. Repeat for a Ready group member using its individual ID.
+6. In ChatGPT, compare actual visible face, hair, clothing and pose with the saved choices. Retain the private Studio page as the delivery link. Corrective paid submissions require user intent or an explicit bounded retry budget. If the host has cached the prior tool list, refresh the connection or start a new chat before testing.
+
+Local tests prove the MCP wire contract and image decoding using the stub provider. Production host visual reasoning requires the connected ChatGPT tools; a successful deployment alone does not prove that behavior.

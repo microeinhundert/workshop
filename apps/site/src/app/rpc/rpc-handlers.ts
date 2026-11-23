@@ -1,5 +1,6 @@
 import { followGeneration, followGroup } from '#src/app/views/followed-views.ts';
-import { LINKED_VIEWS, view } from '#src/app/views/linked-views.ts';
+import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { view } from '#src/app/views/view.ts';
 import { asViewer, streamAsViewer } from '#src/app/views/viewer.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 
