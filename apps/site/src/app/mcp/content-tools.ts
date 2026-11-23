@@ -1,9 +1,10 @@
-import { Effect, Layer } from 'effect';
+import { Effect, flow, Layer } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
 import { groupLink, inspectionImage, referenceImages, resultLink } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
+import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
@@ -17,6 +18,7 @@ import {
 } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
+import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
 
 /**
@@ -40,9 +42,10 @@ const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
  */
 export const contentTools = Layer.mergeAll(
   contentTool({
-    ...outputs(ComposeInspectImage.successSchema),
     blocks: inspectionImage,
     failure: failureResult,
+    structured: flow(inspectionOutput, encodeWith(ComposeInspectImage.successSchema)),
+    summary: encodeJsonWith(InspectionSummarySchema),
     tool: ComposeInspectImage,
     view: LINKED_VIEWS.inspectImage,
   }),
