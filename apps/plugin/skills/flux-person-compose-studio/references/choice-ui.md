@@ -72,9 +72,9 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 <box gap={3}>
   <text>How would you like to generate your composition?</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
-    <radio value="surprise_me">**Surprise me** — I choose the creative details from your photos and preferences, then generate once.</radio>
-    <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate once.</radio>
-    <radio value="walk_through_and_verify">**Walk through and verify** — Choose the details, then I judge and correct the image until it looks good and fits the prompt, with up to five additional paid attempts. Each attempt can incur a BFL charge.</radio>
+    <radio value="surprise_me">**Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.</radio>
+    <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate one image. No automatic paid retries.</radio>
+    <radio value="walk_through_and_verify">**Walk through and verify** — Choose the creative details step by step. I inspect the result and automatically correct it until it looks good and fits the prompt, with up to 5 additional paid attempts. Each attempt can incur a BFL charge.</radio>
   </radio-group>
   <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice+"; draft="+draftId)}>Continue</button>
 </box>
