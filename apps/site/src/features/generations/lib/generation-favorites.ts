@@ -4,17 +4,17 @@ import type { RecordServices } from '#src/features/generations/lib/group-records
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { requireMarkedFavorite, requireUnmarkedFavorite } from '#src/features/generations/model/favorite.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
- * Lists the favorites across all drafts for the library's favorites filter from the given position, newest favorite
+ * Lists the favorites across all drafts for the library's favorites filter from where the page starts, newest favorite
  * first, group members included.
  */
-const listFavorites = Effect.fn('Generations.listFavorites')(function* (position: PagePosition) {
+const listFavorites = Effect.fn('Generations.listFavorites')(function* (start: ListingStart) {
   const favorites = yield* Favorites;
-  const page = yield* favorites.list(position);
+  const page = yield* favorites.list(start);
 
   return {
     generations: page.items,

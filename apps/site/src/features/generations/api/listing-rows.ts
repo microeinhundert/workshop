@@ -3,7 +3,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
@@ -95,10 +95,10 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) 
 });
 
 /**
- * The stored position a listing continues after: the decoded cursor of the page position, or none at the start.
+ * The stored position a listing continues after: the decoded cursor the page starts after, or none at the listing's start.
  */
-export const listingAfter = (position: PagePosition) => {
+export const listingAfter = (start: ListingStart) => {
   return domain(() => {
-    return requireListingPosition(position.cursor);
+    return requireListingPosition(start.cursor);
   });
 };

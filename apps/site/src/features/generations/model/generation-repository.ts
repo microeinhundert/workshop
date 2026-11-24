@@ -2,14 +2,14 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
  * Port that stores the signed-in user's generation and group records: claims, reads and saves them, and lists cards
- * page by page from a page position, newest first: the listed ones across all drafts or within one draft, every
+ * page by page from where a page starts, newest first: the listed ones across all drafts or within one draft, every
  * live individual generation (group members included, group records never) and every listed group. A save refuses to
  * replace a deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
  * (`GroupMemberships`) are kept by their own ports.
@@ -17,10 +17,10 @@ import type { Operation, Page } from '#src/shared/model/operation.ts';
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
-  readonly list: (draftId: DraftId, position: PagePosition) => Operation<Page<ListedCard>>;
-  readonly listAll: (position: PagePosition) => Operation<Page<ListedCard>>;
-  readonly listGroups: (position: PagePosition) => Operation<Page<ListedCard>>;
-  readonly listImages: (position: PagePosition) => Operation<Page<ListedCard>>;
+  readonly list: (draftId: DraftId, start: ListingStart) => Operation<Page<ListedCard>>;
+  readonly listAll: (start: ListingStart) => Operation<Page<ListedCard>>;
+  readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;
+  readonly listImages: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
 }
 

@@ -2,8 +2,7 @@ import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
-import { isNewestPage } from '#src/features/generations/ui/listing-pages.ts';
+import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 
 import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
@@ -15,7 +14,7 @@ import styles from '#src/features/generations/ui/listing-pagination/listing-pagi
 interface ListingPaginationProps {
   readonly hrefAfter: (cursor?: ListingCursor) => string;
   readonly next: Option.Option<ListingCursor>;
-  readonly position: PagePosition;
+  readonly start: ListingStart;
 }
 
 /**
@@ -24,11 +23,11 @@ interface ListingPaginationProps {
  */
 export const ListingPagination = (handle: Handle<ListingPaginationProps>) => {
   return () => {
-    const { hrefAfter, next, position } = handle.props;
+    const { hrefAfter, next, start } = handle.props;
 
     return (
       <div class={styles.pagination}>
-        {!isNewestPage(position) && (
+        {!startsAtNewest(start) && (
           <ButtonLink data-rmx-prefetch="intent" href={hrefAfter()} variant="secondary">
             Back to newest
           </ButtonLink>

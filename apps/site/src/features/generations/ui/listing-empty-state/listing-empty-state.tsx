@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import type { EmptyListingCopy } from '#src/features/generations/model/library-display.ts';
+import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
 
 import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
 

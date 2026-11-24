@@ -24,9 +24,9 @@ const makeFolders = Effect.fnUntraced(function* () {
   yield* fileSystem.makeDirectory(path.join(checkout, 'site/src'), {
     recursive: true,
   });
-  yield* fileSystem.writeFileString(path.join(checkout, 'site/src/gallery.tsx'), 'export const title = "Your collection starts here.";\n');
+  yield* fileSystem.writeFileString(path.join(checkout, 'site/src/library.tsx'), 'export const title = "Your library starts here.";\n');
   yield* fileSystem.writeFile(path.join(scratch, 'failure.png'), PNG_SIGNATURE);
-  yield* fileSystem.writeFileString(path.join(scratch, 'pull-request.md'), '# Show the gallery\n');
+  yield* fileSystem.writeFileString(path.join(scratch, 'pull-request.md'), '# Show the library\n');
 
   return {
     checkout,
@@ -79,13 +79,13 @@ layer(NodeServices.layer)('File tools', (it) => {
       const folders = yield* makeFolders();
 
       const read = yield* callTool(folders, 'read_file', {
-        path: 'site/src/gallery.tsx',
+        path: 'site/src/library.tsx',
       });
 
       assert.deepStrictEqual(
         read.result,
         FileContentSchema.cases.Text.make({
-          text: 'export const title = "Your collection starts here.";\n',
+          text: 'export const title = "Your library starts here.";\n',
         }),
       );
     });
@@ -183,10 +183,10 @@ layer(NodeServices.layer)('File tools', (it) => {
 
       const found = yield* callTool(folders, 'search_files', {
         path: 'site',
-        pattern: 'collection starts',
+        pattern: 'library starts',
       });
 
-      assert.strictEqual(found.result, 'site/src/gallery.tsx:1:export const title = "Your collection starts here.";');
+      assert.strictEqual(found.result, 'site/src/library.tsx:1:export const title = "Your library starts here.";');
     });
   });
 
@@ -197,10 +197,10 @@ layer(NodeServices.layer)('File tools', (it) => {
 
       const found = yield* callTool(folders, 'search_files', {
         path: folders.scratch,
-        pattern: 'gallery',
+        pattern: 'Show the',
       });
 
-      assert.strictEqual(found.result, `${path.join(folders.scratch, 'pull-request.md')}:1:# Show the gallery`);
+      assert.strictEqual(found.result, `${path.join(folders.scratch, 'pull-request.md')}:1:# Show the library`);
     });
   });
 

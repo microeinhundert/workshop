@@ -104,7 +104,7 @@ layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {
     return Effect.gen(function* () {
       const base = yield* devServer;
 
-      const response = yield* send(`${base}gallery`, {
+      const response = yield* send(`${base}generations`, {
         cookie: 'theme=dark; __sites_local_auth=1',
       });
 
@@ -118,7 +118,7 @@ layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {
     return Effect.gen(function* () {
       const base = yield* devServer;
 
-      const response = yield* send(`${base}gallery`, {
+      const response = yield* send(`${base}generations`, {
         'oai-authenticated-user-id': 'someone-else',
       });
 
@@ -131,10 +131,10 @@ layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {
     return Effect.gen(function* () {
       const base = yield* devServer;
 
-      const response = yield* send(`${base}signin-with-chatgpt?return_to=/gallery`);
+      const response = yield* send(`${base}signin-with-chatgpt?return_to=/generations`);
 
       assert.strictEqual(response.status, 302);
-      assert.strictEqual(headerOf(response, 'location'), '/gallery');
+      assert.strictEqual(headerOf(response, 'location'), '/generations');
       assert.strictEqual(headerOf(response, 'set-cookie'), '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax');
       assert.strictEqual(headerOf(response, 'cache-control'), 'private, no-store');
     });

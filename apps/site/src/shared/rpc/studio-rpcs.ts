@@ -6,7 +6,8 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { ListingPageSchema, PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -31,7 +32,7 @@ export const RPC_DEFECT = Schema.Defect({
 export const ListFavorites = Rpc.make('ListFavorites', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: PagePositionSchema,
+  payload: ListingStartSchema,
   success: ListingPageSchema,
 });
 
@@ -42,7 +43,7 @@ export const ListFavorites = Rpc.make('ListFavorites', {
 export const ListImages = Rpc.make('ListImages', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: PagePositionSchema,
+  payload: ListingStartSchema,
   success: ListingPageSchema,
 });
 
@@ -53,7 +54,7 @@ export const ListImages = Rpc.make('ListImages', {
 export const ListGroups = Rpc.make('ListGroups', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: PagePositionSchema,
+  payload: ListingStartSchema,
   success: ListingPageSchema,
 });
 

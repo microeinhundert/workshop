@@ -26,11 +26,11 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
       errors: [TERNARY],
     },
     {
-      code: 'const width = view === "gallery" ? small : large;',
+      code: 'const width = view === "tile" ? small : large;',
       errors: [TERNARY],
     },
     {
-      code: 'function pick(view) { if (view === "gallery") { return small; } return large; }',
+      code: 'function pick(view) { if (view === "tile") { return small; } return large; }',
       errors: [STATEMENT],
     },
     {
@@ -48,7 +48,7 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     'const chosen = condition ? first : fallback;',
     'function check(url) { if (url.protocol !== "https:" || hasCredentials(url)) { return fail(); } return url; }',
     'function check(id) { if (id !== INSTALLER_ID) { return null; } return source; }',
-    'function last(view) { if (view === "gallery") { return small; } }',
-    'function record(view) { if (view === "gallery") { log(view); } return view; }',
+    'function last(view) { if (view === "tile") { return small; } }',
+    'function record(view) { if (view === "tile") { log(view); } return view; }',
   ],
 });

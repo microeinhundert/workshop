@@ -11,7 +11,9 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { type LibraryFilterSchema, libraryPosition, LibraryQuerySchema, PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
+import { libraryLabel } from '#src/features/generations/model/library-display.ts';
+import { type LibraryFilter, LibraryQuerySchema, libraryStart } from '#src/features/generations/model/library-query.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { Library } from '#src/features/results/ui/library/library.tsx';
@@ -26,41 +28,20 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * Decodes the page position and filter a library URL's query names.
+ * Decodes where the page a library URL's query names starts, and its filter.
  */
 const libraryQuery = decodeQuery(LibraryQuerySchema, 'Invalid generations query');
 
 /**
- * Decodes the position a groups URL's query names.
+ * Decodes where the page a groups URL's query names starts.
  */
-const groupsQuery = decodeQuery(PagePositionSchema, 'Invalid groups query');
+const groupsQuery = decodeQuery(ListingStartSchema, 'Invalid groups query');
 
 /**
- * How a library page is rendered for its filter: its title, and the hydration of its listing at a position.
+ * The hydration of the listing a library page shows for its filter: the favorites, or every image.
  */
-interface LibraryListing {
-  readonly hydration: typeof PAGE_HYDRATION.images;
-  readonly title: string;
-}
-
-/**
- * How a library page is rendered for its filter.
- */
-const libraryListing = (filter: typeof LibraryFilterSchema.Type | undefined) => {
-  return Match.value(filter).pipe(
-    Match.when('favorites', (): LibraryListing => {
-      return {
-        hydration: PAGE_HYDRATION.favorites,
-        title: 'Favorites',
-      };
-    }),
-    Match.orElse((): LibraryListing => {
-      return {
-        hydration: PAGE_HYDRATION.images,
-        title: 'Library',
-      };
-    }),
-  );
+const libraryHydration = (filter: LibraryFilter) => {
+  return Match.value(filter).pipe(Match.when('favorites', Function.constant(PAGE_HYDRATION.favorites)), Match.orElse(Function.constant(PAGE_HYDRATION.images)));
 };
 
 /**
@@ -69,8 +50,7 @@ const libraryListing = (filter: typeof LibraryFilterSchema.Type | undefined) => 
  */
 const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const query = yield* libraryQuery(page.url);
-  const listing = libraryListing(query.filter);
-  const hydration = yield* listing.hydration(libraryPosition(query));
+  const hydration = yield* libraryHydration(query.filter)(libraryStart(query));
 
   const node = createElement(Library, {
     hydration,
@@ -80,7 +60,7 @@ const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
   return yield* renderDocument(page, {
     active: 'library',
     node,
-    title: listing.title,
+    title: libraryLabel(query.filter),
   });
 });
 
@@ -88,12 +68,12 @@ const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
  * The groups page at the requested cursor, seeded with the page the server loaded.
  */
 const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const position = yield* groupsQuery(page.url);
-  const hydration = yield* PAGE_HYDRATION.groups(position);
+  const start = yield* groupsQuery(page.url);
+  const hydration = yield* PAGE_HYDRATION.groups(start);
 
   const node = createElement(Groups, {
     hydration,
-    position,
+    start,
   });
 
   return yield* renderDocument(page, {

@@ -33,7 +33,7 @@ export const StudioOverviewSchema = StudioFocusSchema.mapFields(
   Struct.assign({
     connected: Schema.Boolean,
     drafts: Schema.Array(DraftSummarySchema),
-    galleryUrl: Schema.String,
+    libraryUrl: Schema.String,
     setupUrl: Schema.String,
   }),
 );

@@ -1,25 +1,23 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Tuple } from 'effect';
 
-import { isEmptyListing } from '#src/features/generations/model/library-display.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { emptyLibraryCopy, libraryLabel } from '#src/features/generations/model/library-display.ts';
 
 describe('Library display', () => {
-  it('shows the placeholder of a page that lists nothing', () => {
-    assert.isTrue(
-      isEmptyListing({
-        generations: [],
-        nextCursor: Option.none(),
-      }),
-    );
-  });
-
-  it('shows the listing of a page with an image', () => {
-    assert.isFalse(
-      isEmptyListing({
-        generations: [imageCard('job')],
-        nextCursor: Option.none(),
-      }),
-    );
+  it.each(
+    Tuple.make(
+      {
+        filter: undefined,
+        label: 'Library',
+        title: 'Your library starts here',
+      },
+      {
+        filter: 'favorites',
+        label: 'Favorites',
+        title: 'No favorites yet',
+      },
+    ),
+  )('labels the $label page and invites "$title" while it is empty', ({ filter, label, title }) => {
+    assert.deepStrictEqual([libraryLabel(filter), emptyLibraryCopy(filter).title], [label, title]);
   });
 });

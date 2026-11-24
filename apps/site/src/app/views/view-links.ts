@@ -6,7 +6,7 @@ import type { Lineage } from '#src/features/generations/model/generation-lineage
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import type { GroupCardSchema, HistoryPageSchema, ListingPageSchema, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
+import type { GroupCardSchema, HistoryPageSchema, ListingPage, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { DETAIL_PREVIEW_WIDTH, previewImageUrl, TILE_PREVIEW_WIDTH } from '#src/shared/lib/preview-images.ts';
@@ -141,10 +141,10 @@ const linkSingleCard = <Card extends SingleCard>(card: Card, links: StudioLinks)
 /**
  * Adds the library and connection page links to the Studio overview.
  */
-export const linkOverview = (overview: Unlinked<typeof StudioOverviewSchema.Type, 'galleryUrl' | 'setupUrl'>, links: StudioLinks): typeof StudioOverviewSchema.Type => {
+export const linkOverview = (overview: Unlinked<typeof StudioOverviewSchema.Type, 'libraryUrl' | 'setupUrl'>, links: StudioLinks): typeof StudioOverviewSchema.Type => {
   return {
     ...overview,
-    galleryUrl: links.library,
+    libraryUrl: links.library,
     setupUrl: links.connection,
   };
 };
@@ -165,7 +165,7 @@ const linkCards = <Card extends SingleCard>(cards: readonly (Card | GroupCard)[]
 /**
  * Links every card of a listing page.
  */
-export const linkListing = (page: UnlinkedPage<typeof ListingPageSchema.Type>, links: StudioLinks): typeof ListingPageSchema.Type => {
+export const linkListing = (page: UnlinkedPage<ListingPage>, links: StudioLinks): ListingPage => {
   return {
     ...page,
     generations: linkCards(page.generations, links),

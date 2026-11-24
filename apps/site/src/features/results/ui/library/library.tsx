@@ -3,8 +3,9 @@ import { Match, Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
-import { emptyLibraryCopy, isEmptyListing, libraryLabel } from '#src/features/generations/model/library-display.ts';
-import { libraryPosition, type LibraryQuery } from '#src/features/generations/model/listing-views.ts';
+import { emptyLibraryCopy, libraryLabel } from '#src/features/generations/model/library-display.ts';
+import { type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
+import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
 import { pageCount } from '#src/features/results/model/library-images.ts';
@@ -31,10 +32,10 @@ interface LibraryProps {
 const pageQuery = ({ query }: LibraryProps) => {
   return Match.value(query.filter).pipe(
     Match.when('favorites', () => {
-      return favoritesQuery.atom(libraryPosition(query));
+      return favoritesQuery.atom(libraryStart(query));
     }),
     Match.orElse(() => {
-      return imagesQuery.atom(libraryPosition(query));
+      return imagesQuery.atom(libraryStart(query));
     }),
   );
 };

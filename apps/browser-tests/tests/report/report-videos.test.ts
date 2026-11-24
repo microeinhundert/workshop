@@ -23,8 +23,8 @@ const recorded = (id: string): CaseResult => {
     seededState: `State of ${id}.`,
     steps: [
       {
-        action: 'Open the gallery.',
-        expected: 'It shows one generation.',
+        action: 'Open the library.',
+        expected: 'It shows one image.',
       },
     ],
     userStory: `Story of ${id}`,

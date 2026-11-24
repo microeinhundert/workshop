@@ -1,31 +1,21 @@
-import { Array, Option, String } from 'effect';
+import { Array } from 'effect';
 
-import { GenerationCardSchema, type GroupCardSchema, type ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
+import { listingCount } from '#src/features/generations/model/listing-display.ts';
+import { GenerationCardSchema, type GroupCardSchema, type ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
-
-/**
- * What a listing's count adds while older entries follow on another page.
- */
-export const MORE_BELOW = ' · more below';
 
 /**
  * The groups a page of the groups listing shows, in the order of the page.
  */
-export const pageGroups = (page: typeof ListingPageSchema.Type): readonly (typeof GroupCardSchema.Type)[] => {
+export const pageGroups = (page: ListingPage): readonly (typeof GroupCardSchema.Type)[] => {
   return Array.filter(page.generations, GenerationCardSchema.guards.group);
 };
 
 /**
  * How many groups a page of the groups listing shows, and whether older ones follow on another page.
  */
-export const groupsCount = (page: typeof ListingPageSchema.Type) => {
-  const count = countedNoun(pageGroups(page).length, 'group');
-
-  if (Option.isNone(page.nextCursor)) {
-    return count;
-  }
-
-  return String.concat(count, MORE_BELOW);
+export const groupsCount = (page: ListingPage) => {
+  return listingCount(page, countedNoun(pageGroups(page).length, 'group'));
 };
 
 /**

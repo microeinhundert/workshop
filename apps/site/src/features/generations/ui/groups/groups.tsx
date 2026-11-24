@@ -4,8 +4,8 @@ import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { EMPTY_GROUPS_COPY, groupsCount } from '#src/features/generations/model/group-folders.ts';
-import { isEmptyListing } from '#src/features/generations/model/library-display.ts';
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
+import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { GroupsContent } from '#src/features/generations/ui/groups-content/groups-content.tsx';
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
 import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
@@ -14,18 +14,18 @@ import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 /**
- * Props of {@link GroupsPage}: the query results the server loaded for it and the position its page starts at.
+ * Props of {@link GroupsPage}: the query results the server loaded for it and where its page starts.
  */
 interface GroupsProps {
   readonly hydration: readonly Hydration.DehydratedAtom[];
-  readonly position: PagePosition;
+  readonly start: ListingStart;
 }
 
 /**
  * The query of the groups page the props name.
  */
 const pageQuery = (props: GroupsProps) => {
-  return groupsQuery.atom(props.position);
+  return groupsQuery.atom(props.start);
 };
 
 /**
@@ -40,7 +40,7 @@ const GroupsPage = (handle: Handle<GroupsProps>) => {
     return (
       <PageFrame
         content={(page) => {
-          return <GroupsContent page={page} position={handle.props.position} />;
+          return <GroupsContent page={page} start={handle.props.start} />;
         }}
         empty={{
           placeholder: <ListingEmptyState copy={EMPTY_GROUPS_COPY} />,

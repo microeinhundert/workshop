@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component';
 
-import { libraryPosition, type LibraryQuery, type ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
+import { type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
+import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
 import { pageImages } from '#src/features/results/model/library-images.ts';
@@ -12,7 +13,7 @@ import styles from '#src/features/results/ui/library-content/library-content.mod
  * Props of {@link LibraryContent}: the page of images it shows and the library query that names it.
  */
 interface LibraryContentProps {
-  readonly page: typeof ListingPageSchema.Type;
+  readonly page: ListingPage;
   readonly query: LibraryQuery;
 }
 
@@ -32,7 +33,7 @@ export const LibraryContent = (handle: Handle<LibraryContentProps>) => {
             return libraryPageHref(query.filter, cursor);
           }}
           next={page.nextCursor}
-          position={libraryPosition(query)}
+          start={libraryStart(query)}
         />
       </div>
     );

@@ -12,6 +12,14 @@ _Avoid_: Bookmark, like, pin, starred item
 A set of generations of one draft that share the composition the group saved, shown as one card; it grows as the images of a group request and repeats join it, and each member records how it joined.
 _Avoid_: Batch, bulk, set, collection
 
+**Library**:
+The user's private page of every image they made, newest first and sectioned by day, optionally narrowed to their favorites; it is one listing of the Site, beside the groups page.
+_Avoid_: Gallery, collection, generations page
+
+**Listing**:
+A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it.
+_Avoid_: Gallery, feed, collection
+
 **Repeat**:
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate

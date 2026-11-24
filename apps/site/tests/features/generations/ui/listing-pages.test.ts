@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { groupsPageHref, isNewestPage, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
+import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
@@ -15,17 +15,5 @@ describe('Listing pages', () => {
 
   it('addresses the groups pages by their cursor', () => {
     assert.deepStrictEqual([groupsPageHref(), groupsPageHref(NEXT)], ['/groups', '/groups?cursor=next']);
-  });
-
-  it('tells the newest page from a later one by its cursor', () => {
-    assert.deepStrictEqual(
-      [
-        isNewestPage({}),
-        isNewestPage({
-          cursor: NEXT,
-        }),
-      ],
-      [true, false],
-    );
   });
 });

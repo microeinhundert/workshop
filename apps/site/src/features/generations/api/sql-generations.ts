@@ -8,7 +8,7 @@ import { recordBody, recordRow, RecordRowSchema } from '#src/features/generation
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -109,14 +109,14 @@ export class SqlGenerations implements GenerationRepository {
   });
 
   /**
-   * Lists the cards of one draft's listed records from the position, newest first.
+   * Lists the cards of one draft's listed records from where the page starts, newest first.
    */
   readonly list = Effect.fn('SqlGenerations.list')(
     {
       self: this,
     },
-    function* (draftId: DraftId, position: PagePosition) {
-      const after = yield* listingAfter(position);
+    function* (draftId: DraftId, start: ListingStart) {
+      const after = yield* listingAfter(start);
 
       const rows = yield* this.draftRows({
         after,
@@ -129,14 +129,14 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Lists the cards of the listed records across all drafts from the position, newest first.
+   * Lists the cards of the listed records across all drafts from where the page starts, newest first.
    */
   readonly listAll = Effect.fn('SqlGenerations.listAll')(
     {
       self: this,
     },
-    function* (position: PagePosition) {
-      const after = yield* listingAfter(position);
+    function* (start: ListingStart) {
+      const after = yield* listingAfter(start);
       const rows = yield* this.allRows(after);
 
       return yield* pageOf(rows);
@@ -145,14 +145,14 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Lists the cards of the listed groups across all drafts from the position, newest first.
+   * Lists the cards of the listed groups across all drafts from where the page starts, newest first.
    */
   readonly listGroups = Effect.fn('SqlGenerations.listGroups')(
     {
       self: this,
     },
-    function* (position: PagePosition) {
-      const after = yield* listingAfter(position);
+    function* (start: ListingStart) {
+      const after = yield* listingAfter(start);
       const rows = yield* this.groupRows(after);
 
       return yield* pageOf(rows);
@@ -161,15 +161,15 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Lists the cards of every live individual generation across all drafts, group members included, from the
-   * position, newest first.
+   * Lists the cards of every live individual generation across all drafts, group members included, from where
+   * the page starts, newest first.
    */
   readonly listImages = Effect.fn('SqlGenerations.listImages')(
     {
       self: this,
     },
-    function* (position: PagePosition) {
-      const after = yield* listingAfter(position);
+    function* (start: ListingStart) {
+      const after = yield* listingAfter(start);
       const rows = yield* this.imageRows(after);
 
       return yield* pageOf(rows);

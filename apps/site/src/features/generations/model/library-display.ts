@@ -1,27 +1,7 @@
-import { Array, Function, Match } from 'effect';
+import { Function, Match } from 'effect';
 
-import type { LibraryFilterSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
-
-/**
- * The filter a library page shows its images by, absent while it shows all of them.
- */
-type LibraryFilter = typeof LibraryFilterSchema.Type | undefined;
-
-/**
- * What an empty listing's placeholder says: its title, its explanation and its closing note.
- */
-export interface EmptyListingCopy {
-  readonly note: string;
-  readonly text: string;
-  readonly title: string;
-}
-
-/**
- * Whether a listing page lists nothing, so it shows its placeholder instead.
- */
-export const isEmptyListing = (page: typeof ListingPageSchema.Type) => {
-  return Array.isReadonlyArrayEmpty(page.generations);
-};
+import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
+import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
 
 /**
  * The title of the library page, naming which images it shows.

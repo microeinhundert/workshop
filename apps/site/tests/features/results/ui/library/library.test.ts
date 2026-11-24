@@ -6,7 +6,7 @@ import { Array, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
+import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { imagesQuery } from '#src/shared/rpc/studio-queries.ts';
@@ -24,7 +24,7 @@ const WORKER = stubStudioWorker();
 /**
  * One page of the library.
  */
-type LibraryPage = typeof ListingPageSchema.Type;
+type LibraryPage = ListingPage;
 
 /**
  * Renders the newest library page as the server seeded it, removed when the test finishes, also after a failed

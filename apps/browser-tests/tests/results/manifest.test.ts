@@ -8,18 +8,18 @@ import { CaseResultSchema, type CasesManifest, ManifestFileSchema } from '#src/r
  * A passed case as its manifest entry.
  */
 const PASSED_CASE = {
-  id: 'completed-generation-in-gallery',
+  id: 'completed-image-in-library',
   seededState: 'One completed generation.',
   steps: [
     {
-      action: 'Open the gallery.',
-      expected: 'It shows one generation.',
+      action: 'Open the library.',
+      expected: 'It shows one image.',
     },
   ],
-  userStory: 'As a user, I find my generation.',
+  userStory: 'As a user, I find my image.',
   usesOneOffBuilder: false,
   verdict: 'passed',
-  video: 'completed-generation-in-gallery.mp4',
+  video: 'completed-image-in-library.mp4',
 };
 
 /**
@@ -48,7 +48,7 @@ describe('Manifest', () => {
         notTested: [
           {
             reason: 'Over the limit of cases for one run.',
-            userStory: 'As a user, I delete a generation.',
+            userStory: 'As a user, I delete an image.',
           },
         ],
       };
@@ -90,7 +90,7 @@ describe('Manifest', () => {
 
       assertNone(passed.explanation);
       assertNone(passed.screenshot);
-      assertSome(passed.video, 'completed-generation-in-gallery.mp4');
+      assertSome(passed.video, 'completed-image-in-library.mp4');
     });
   });
 
@@ -98,14 +98,14 @@ describe('Manifest', () => {
     return Effect.gen(function* () {
       const failed = yield* decodeCase({
         ...PASSED_CASE,
-        explanation: 'The gallery was empty.',
-        screenshot: 'completed-generation-in-gallery.png',
+        explanation: 'The library was empty.',
+        screenshot: 'completed-image-in-library.png',
         verdict: 'failed',
       });
 
       assert.strictEqual(failed.verdict, 'failed');
-      assertSome(failed.explanation, 'The gallery was empty.');
-      assertSome(failed.screenshot, 'completed-generation-in-gallery.png');
+      assertSome(failed.explanation, 'The library was empty.');
+      assertSome(failed.screenshot, 'completed-image-in-library.png');
     });
   });
 

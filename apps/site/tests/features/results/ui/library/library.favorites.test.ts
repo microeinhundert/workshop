@@ -4,7 +4,8 @@ import { Array, DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import { type ListingPageSchema, type PagePositionSchema, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
+import { type ListingPage, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
@@ -34,14 +35,14 @@ const favorite = (requestId: string, favoritedAt: string) => {
 };
 
 /**
- * Renders the favorites page at the given position as the server seeded it, removed when the test finishes.
+ * Renders the favorites page at the given start as the server seeded it, removed when the test finishes.
  */
-const renderFavorites = (page: typeof ListingPageSchema.Type, position: typeof PagePositionSchema.Type = {}) => {
+const renderFavorites = (page: ListingPage, start: ListingStart = {}) => {
   const view = render(
     createElement(Library, {
-      hydration: favoritesQuery.seed(position, page),
+      hydration: favoritesQuery.seed(start, page),
       query: {
-        ...position,
+        ...start,
         filter: 'favorites',
       },
     }),

@@ -1,16 +1,10 @@
 import { Array, Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import type { PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
 import { FAVORITE_KEYS, GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { GroupStatus, ListFavorites, ListGroups, ListImages, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
-
-/**
- * Where a listing starts: after the cursor it names, or at the newest generation when it names none.
- */
-export type PagePosition = typeof PagePositionSchema.Type;
 
 /**
  * Reactivity keys of the saved queries that show generations with their favorite state.
@@ -18,29 +12,29 @@ export type PagePosition = typeof PagePositionSchema.Type;
 const SAVED_GENERATION_KEYS = Array.appendAll(GENERATION_KEYS, FAVORITE_KEYS);
 
 /**
- * The favorites page at a position; favorite changes and deletions refresh it.
+ * The favorites page from where it starts; favorite changes and deletions refresh it.
  */
-export const favoritesQuery = pageQuery(ListFavorites, (position) => {
-  return StudioClient.query(ListFavorites._tag, position, {
+export const favoritesQuery = pageQuery(ListFavorites, (start) => {
+  return StudioClient.query(ListFavorites._tag, start, {
     reactivityKeys: SAVED_GENERATION_KEYS,
   });
 });
 
 /**
- * The page of every image at a position; favorite changes and deletions refresh it.
+ * The page of every image from where it starts; favorite changes and deletions refresh it.
  */
-export const imagesQuery = pageQuery(ListImages, (position) => {
-  return StudioClient.query(ListImages._tag, position, {
+export const imagesQuery = pageQuery(ListImages, (start) => {
+  return StudioClient.query(ListImages._tag, start, {
     reactivityKeys: SAVED_GENERATION_KEYS,
   });
 });
 
 /**
- * The page of the groups at a position; deletions refresh it. A group card shows no favorite, so favorite changes
+ * The page of the groups from where it starts; deletions refresh it. A group card shows no favorite, so favorite changes
  * leave it alone.
  */
-export const groupsQuery = pageQuery(ListGroups, (position) => {
-  return StudioClient.query(ListGroups._tag, position, {
+export const groupsQuery = pageQuery(ListGroups, (start) => {
+  return StudioClient.query(ListGroups._tag, start, {
     reactivityKeys: GENERATION_KEYS,
   });
 });

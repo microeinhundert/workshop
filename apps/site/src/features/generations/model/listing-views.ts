@@ -5,6 +5,7 @@ import { DraftAddressSchema } from '#src/features/drafts/model/draft-views.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { shownInput } from '#src/features/generations/model/shown-input.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
@@ -47,47 +48,9 @@ export const SingleCardSchema = Schema.Struct({
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]).pipe(Schema.toTaggedUnion('kind'));
 
 /**
- * Where a listing or a draft's history starts: after the cursor it names, or at the newest generation when it names
- * none.
+ * Where a page of a draft's history starts: the draft, and where in its history the page begins.
  */
-export const PagePositionSchema = Schema.Struct({
-  cursor: Schema.optionalKey(ListingCursorSchema),
-});
-
-/**
- * Where a listing or a draft's history starts.
- */
-export type PagePosition = typeof PagePositionSchema.Type;
-
-/**
- * Where a draft's history starts: the draft, and the position of its first entry.
- */
-export const HistoryPositionSchema = PagePositionSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
-
-/**
- * Which generations the library shows besides all of them: only the favorites.
- */
-export const LibraryFilterSchema = Schema.Literal('favorites');
-
-/**
- * What a library URL's query names: the page's position and, optionally, the filter of the generations it shows.
- */
-export const LibraryQuerySchema = Schema.Struct({
-  ...PagePositionSchema.fields,
-  filter: Schema.optionalKey(LibraryFilterSchema),
-});
-
-/**
- * What a library URL's query names.
- */
-export type LibraryQuery = typeof LibraryQuerySchema.Type;
-
-/**
- * Where the page a library query names starts, whichever generations it shows.
- */
-export const libraryPosition = (query: LibraryQuery): PagePosition => {
-  return Struct.omit(query, ['filter']);
-};
+export const HistoryStartSchema = ListingStartSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
 
 /**
  * One page of a listing and the cursor of the next page.
@@ -96,6 +59,11 @@ export const ListingPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
   nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
 });
+
+/**
+ * One page of a listing.
+ */
+export type ListingPage = typeof ListingPageSchema.Type;
 
 /**
  * History entry of a single generation: the layout and parent it was generated from as well as its prompt.

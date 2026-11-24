@@ -6,11 +6,11 @@ import { testPlanItems } from '#src/plan/test-plan-section.ts';
 describe('Test plan section', () => {
   it('lists the items of the section in order, without their list markers and checkboxes', () => {
     const body = Array.join(
-      ['## Summary', 'Adds a filter.', '', '## Test plan', '- [ ] The gallery filters by status', '- [x] The empty state shows a reset link', '* A plain bullet', '1. A numbered item', '', '## Notes', '- Not a test'],
+      ['## Summary', 'Adds a filter.', '', '## Test plan', '- [ ] The library filters by favorites', '- [x] The empty state shows a reset link', '* A plain bullet', '1. A numbered item', '', '## Notes', '- Not a test'],
       '\n',
     );
 
-    assert.deepStrictEqual(testPlanItems(body), ['The gallery filters by status', 'The empty state shows a reset link', 'A plain bullet', 'A numbered item']);
+    assert.deepStrictEqual(testPlanItems(body), ['The library filters by favorites', 'The empty state shows a reset link', 'A plain bullet', 'A numbered item']);
   });
 
   it('reads the heading in any letter case and with Windows line endings', () => {
@@ -18,7 +18,7 @@ describe('Test plan section', () => {
   });
 
   it('keeps sub-headings inside the section and stops at the next section', () => {
-    const body = Array.join(['## Test plan', '### Gallery', '- Opens a result', '### Connection', '- Rejects a bad key', '# Appendix', '- Ignored'], '\n');
+    const body = Array.join(['## Test plan', '### Library', '- Opens a result', '### Connection', '- Rejects a bad key', '# Appendix', '- Ignored'], '\n');
 
     assert.deepStrictEqual(testPlanItems(body), ['Opens a result', 'Rejects a bad key']);
   });
