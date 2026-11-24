@@ -6,8 +6,8 @@ import { McpSchema } from 'effect/ai';
 
 import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
+import { forwardImages } from '#tests/helpers/image-forwarding.ts';
 import { metadataOf } from '#tests/helpers/image-inspection.ts';
-import { forwardInspection } from '#tests/helpers/inspection-forwarding.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { summaryText } from '#tests/helpers/tool-content.ts';
 
@@ -88,7 +88,7 @@ layer(NodeServices.layer)('Agent-facing image delivery', (it) => {
       const wire = yield* encodeWireResult(response);
 
       const projection = yield* decodeProjection(wire);
-      const emitted = yield* forwardInspection(projection.structuredContent);
+      const emitted = yield* forwardImages(projection.structuredContent);
 
       const [image] = yield* decodeImages(emitted.images);
       const [summary] = yield* decodeSummaries(emitted.texts);
@@ -118,7 +118,7 @@ layer(NodeServices.layer)('Agent-facing image delivery', (it) => {
       const response = yield* fixture.call('compose_inspect_image', ref);
       const wire = yield* encodeWireResult(response);
 
-      const emitted = yield* forwardInspection(wire);
+      const emitted = yield* forwardImages(wire);
 
       const [image] = yield* decodeImages(emitted.images);
       assert.deepStrictEqual(image?.data, fixture.state.result);
@@ -140,7 +140,7 @@ layer(NodeServices.layer)('Agent-facing image delivery', (it) => {
 
   it.effect('reports metadata-only delivery as unavailable and emits no image', () => {
     return Effect.gen(function* () {
-      const emitted = yield* forwardInspection({
+      const emitted = yield* forwardImages({
         mime: 'image/jpeg',
         previewWidth: 960,
         size: 425_790,
