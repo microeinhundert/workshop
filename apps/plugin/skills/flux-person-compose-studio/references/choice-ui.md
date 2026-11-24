@@ -1,5 +1,7 @@
 # ChatGPT intelligent UI — selectable choices
 
+Read [presentation-contract.md](presentation-contract.md) before rendering. Its response-state templates control heading, field order and action labels; this file controls choice mechanics.
+
 Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
 ## Shared visual and interaction schema
@@ -50,7 +52,7 @@ Grounding remains backend-managed `grounding:false` and requires no extra verifi
 
 ## Upload and accessibility exception
 
-The scene, person and any optional reference images requested by the user require native chat attachment rather than radio selection; DIL cannot open the upload file picker. Ask for those actual files in one request at a time, and offer no fake upload button. Every other interaction is fully selectable. Keyboard navigation remains supported by the underlying radio-group and button UI.
+User-provided scene, person and optional reference files use native chat attachment; automatically discovered exact-product images use the verified URL attachment flow in [product-references.md](product-references.md). For local file uploads, DIL cannot open the upload file picker. Ask for those actual files in one request at a time, and offer no fake upload button. Every other interaction is fully selectable. Keyboard navigation remains supported by the underlying radio-group and button UI.
 
 ## Hair-fall choices
 
@@ -89,3 +91,5 @@ If a callback names a different draft, resolve that saved draft only when the co
 For a version or deletion-target clarification, use the same radio-group + Continue pattern with opaque selection IDs mapped to actual returned draft/request IDs. Resolve the selected entry through saved-work tools before acting. Do not put full prompts, image data or secrets in callback messages. Selecting an item to view never grants deletion or paid-generation intent.
 
 If intelligent UI is unavailable in the current host, retain the draft and state the limitation. Voluntary text or voice can still express a choice; do not display inert JSX as a working form. The native file attachment picker remains the upload path.
+
+For non-catalog product, capacity or version clarifications, use the exact `FLUX action` payload and allowed kinds in [presentation-contract.md](presentation-contract.md), never a fabricated backend stage. For catalog choices retain `FLUX choice`.
