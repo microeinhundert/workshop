@@ -42,6 +42,6 @@ The illustration is not a default pose, outfit, hair arrangement, time of day or
 - General FLUX-family prompting: https://docs.bfl.ml/guides/prompting_unified_building
 - Multi-reference roles: https://docs.bfl.ml/guides/prompting_editing_multi_reference
 - Affirmative prompt practices: https://docs.bfl.ml/guides/prompting_unified_technical
-- Studio-specific geometry: `references/bounding-box-edits.md`; pose and hair guidance: `references/pose-recommendations.md`, `references/hair-fall-recommendations.md`.
+- Studio-specific geometry: `bounding-box-edits.md`; pose and hair guidance: `pose-recommendations.md`, `hair-fall-recommendations.md`.
 
 These are prompt-writing instructions, not new FLUX API parameters or a modification to the Studio backend.

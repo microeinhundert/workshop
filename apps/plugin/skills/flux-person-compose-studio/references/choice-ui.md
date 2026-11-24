@@ -1,6 +1,8 @@
-# Consistent selectable choice UI — contract v3
+# ChatGPT intelligent UI — selectable choices
 
-Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
+Read [presentation-contract.md](presentation-contract.md) before rendering. Its response-state templates control heading, field order and action labels; this file controls choice mechanics.
+
+Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
 ## Shared visual and interaction schema
 
@@ -12,18 +14,21 @@ Use this exact structure for **every choice stage of the Studio's stage catalog*
 
 Reusable pattern (use the catalog's stage ID and write descriptions for the actual scene; do not reuse the sample subject text regardless of scene):
 
-For pose choices, read `references/pose-recommendations.md`; build the options from the actual scene rather than copying a reusable pose menu. The following illustrates the interaction structure with an expression question:
+For pose choices, read `pose-recommendations.md`; build the options from the actual scene rather than copying a reusable pose menu. The following illustrates the interaction structure with an expression question:
 
 ```jsx
+{@body const draftId = "<actual current draft ID>"}
+{@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
+  <text>Choose expression</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="neutral">**Neutral** — A relaxed, natural expression</radio>
     <radio value="reference_expression">**Reference expression** — Match the person photograph</radio>
     <radio value="gentle_smile">**Gentle smile** — A subtle, relaxed smile</radio>
     <radio value="choose_for_me">**Choose for me** — Best fit for the composition</radio>
   </radio-group>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=expression; option="+choice)}>Continue</button>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=expression; option="+choice+"; draft="+draftId+"; menu="+menuId)}>Continue</button>
 </box>
 ```
 
@@ -31,15 +36,15 @@ For a custom-details branch, add `{@body const [details,setDetails] = DIL.useSta
 
 ## Stage IDs, option IDs and confirmed answers
 
-The stage catalog names every stage, its order, its conditions and its guidance; this reference fixes only how a stage is asked. Use the catalog's stage ID verbatim in the Continue message, whose parseable core is `FLUX choice: stage=<stageId>; option=<option_id>`; optional custom details are appended as free text only if voluntarily entered. Prefer `onClick` using the actual state variable. Provide a stable plain-language label next to the ID where helpful, but never rely on natural language alone to map an option.
+The stage catalog names every stage, its order, its conditions and its guidance; this reference fixes only how a stage is asked. Use the catalog's stage ID verbatim in the Continue message, whose parseable core is `FLUX choice: stage=<stageId>; option=<option_id>`; append `; draft=<actual draftId>; menu=<actual immutable menuId>` from the current saved draft and rendered menu, then optional custom details only if voluntarily entered. Replace both example ID placeholders before rendering; never send placeholders as IDs. Prefer `onClick` using the actual state variable. Provide a stable plain-language label next to the ID where helpful, but never rely on natural language alone to map an option.
 
 Once the user continues, confirm the selected option with `compose_update({draftId, answers:{<stageId>:{id,label,details?,crop?}}})`, plus the fields the stage's answer adds in the `compose_update` input schema (such as whether the confirmed hairstyle leaves hair visible at shoulder length or longer, or the count of a group-count option). `details` records what the option resolves to: the full geometry of a pose or hair drape, the outfit's garments, the resolved recommendation behind Choose for me or a blank Custom, and any optional details the user typed. `crop` points an option at a region of an attached image (`from` is its `ref_image_*` tag from `referenceMap`, `bbox` is `[top,left,bottom,right]` on that image's 0–1000 grid), for example the scene person a target option names. The answer then states the server's `nextStage`.
 
-Option IDs are examples, not a forced menu: operation `replace`, `add` (the only accepted IDs); pose `scene_pose`, `reference_pose`, conditional `uploaded_pose_<referenceKey>`, descriptive scene-derived IDs such as `curb_forward_rest` or `path_mid_stride`, `choose_for_me`, `other_optional` (see `references/pose-recommendations.md`); clothing `reference_outfit` (identity photo), `scene_outfit`, conditional `uploaded_outfit_<referenceKey>` for each user-supplied outfit reference, three concrete presets, `choose_for_me`, `other_optional`; hairstyle `reference_hair`, `loose_natural`, `half_up`, `choose_for_me`, `other_optional`; hairDrape scene-derived IDs such as `balanced_front_drape`, `front_back_asymmetric` or `shoulder_to_lap`, conditional `reference_fall`, `choose_for_me`, `other_optional` (see `references/hair-fall-recommendations.md`); expression `reference_expression`, `thoughtful_serene`, `gentle_smile`, `neutral`, `choose_for_me`; gaze `reference_gaze`, `toward_camera`, `slightly_off_camera`, `into_scene`, `choose_for_me`; accessories `none`, `scene_accessories`, `reference_accessories`, `suggested_accessory`, `choose_for_me`; framing `original_scene`, `subject_slightly_prominent`, `choose_for_me`. For target and placement, use IDs tied to clear visual descriptions of the actual scene, never fabricated subjects. A reference key with a hyphen becomes an underscore in an option ID.
+Option IDs are examples, not a forced menu: operation `replace`, `add` (the only accepted IDs); pose `scene_pose`, `reference_pose`, conditional `uploaded_pose_<referenceKey>`, descriptive scene-derived IDs such as `curb_forward_rest` or `path_mid_stride`, `choose_for_me`, `other_optional` (see `pose-recommendations.md`); clothing `reference_outfit` (identity photo), `scene_outfit`, conditional `uploaded_outfit_<referenceKey>` for each user-supplied outfit reference, three concrete presets, `choose_for_me`, `other_optional`; hairstyle `reference_hair`, `loose_natural`, `half_up`, `choose_for_me`, `other_optional`; hairDrape scene-derived IDs such as `balanced_front_drape`, `front_back_asymmetric` or `shoulder_to_lap`, conditional `reference_fall`, `choose_for_me`, `other_optional` (see `hair-fall-recommendations.md`); expression `reference_expression`, `thoughtful_serene`, `gentle_smile`, `neutral`, `choose_for_me`; gaze `reference_gaze`, `toward_camera`, `slightly_off_camera`, `into_scene`, `choose_for_me`; accessories `none`, `scene_accessories`, `reference_accessories`, `suggested_accessory`, `choose_for_me`; framing `original_scene`, `subject_slightly_prominent`, `choose_for_me`. For target and placement, use IDs tied to clear visual descriptions of the actual scene, never fabricated subjects. A reference key with a hyphen becomes an underscore in an option ID.
 
 ## Automatic generation after the final choice
 
-The catalog's final stage, `reviewAndGenerate`, is not a confirmation screen. Once the draft's `nextStage` is `reviewAndGenerate`, save the complete prompt, measured boxes and resolution, verify the draft and BFL connection, and call Studio `compose_generate` once for one image, or use the main skill's `compose_generate_group` loop for the user-specified count, in the same turn. Provide a concise submission summary without waiting for a reply. Do not render a mandatory Generate/Approve button or ask whether to start. The composition request plus completed choices requests one paid BFL job by default, or the explicit group count; a clear image-change request requests one fresh version unless a new count is supplied. Honor an explicit hold or draft-only request. Settings-only updates, uploads, resumes and viewing results alone do not request a job.
+The catalog's final stage, `reviewAndGenerate`, is not a confirmation screen. Once the draft's `nextStage` is `reviewAndGenerate`, save the complete prompt, measured boxes and resolution, verify the draft and BFL connection, and follow PREP → PRODUCTS → GATE → SUBMIT in the main graph in the same turn. Resolve every required product reference before any paid submission; only then use the authorized single/group submission tool. Provide a concise submission summary without waiting for a reply. Do not render a mandatory Generate/Approve button or ask whether to start. The composition request plus completed choices requests one paid BFL job by default, or the explicit group count; a clear image-change request requests one fresh version unless a new count is supplied. Honor an explicit hold or draft-only request. Settings-only updates, uploads, resumes and viewing results alone do not request a job.
 
 In walk-through modes, every creative stage retains the same radio-group + Continue UI and one-question-per-turn contract. Surprise me delegates creative stages to the assistant: save concrete answers in catalog order without showing those questions. The final Continue saves that answer and, when all requirements are met, proceeds directly to generation; it does not add a confirmation stage. Never skip a genuinely missing choice or requested reference. Follow the main skill's preflight, stable request ID, history check and automatic polling rules. Never submit twice for a duplicate Continue, uncertain tool response or repeated old callback.
 
@@ -49,11 +54,11 @@ Grounding remains backend-managed `grounding:false` and requires no extra verifi
 
 ## Upload and accessibility exception
 
-The scene, person and any optional reference images requested by the user require native chat attachment rather than radio selection; DIL cannot open the upload file picker. Ask for those actual files in one request at a time, and offer no fake upload button. Every other interaction is fully selectable. Keyboard navigation remains supported by the underlying radio-group and button UI.
+User-provided scene, person and optional reference files use native chat attachment; automatically discovered exact-product images use the verified URL attachment flow in [product-references.md](product-references.md). For local file uploads, DIL cannot open the upload file picker. Ask for those actual files in one request at a time, and offer no fake upload button. Every other interaction is fully selectable. Keyboard navigation remains supported by the underlying radio-group and button UI.
 
 ## Hair-fall choices
 
-At `hairDrape`, read references/hair-fall-recommendations.md and generate a shortlist from the selected pose, hairstyle, length, outfit and visible scene. Aim for six genuinely different feasible drapes; use fewer only when the scene, hairstyle or length genuinely prevents six distinct options, and briefly explain the constraint. Renamed or mirrored one-shoulder options are not a varied shortlist. Keep the normal one-question radio-group + Continue pattern and nine-option maximum: six recommendations, an optional distinct source/reference fall, Choose for me and optional Custom. Do not change hairstyle, length, pose or clothing through a hair-fall option. Keep sides unambiguous using frame-left/frame-right and persist the chosen route and endpoints, not only its label.
+At `hairDrape`, read hair-fall-recommendations.md and generate a shortlist from the selected pose, hairstyle, length, outfit and visible scene. Aim for six genuinely different feasible drapes; use fewer only when the scene, hairstyle or length genuinely prevents six distinct options, and briefly explain the constraint. Renamed or mirrored one-shoulder options are not a varied shortlist. Keep the normal one-question radio-group + Continue pattern and nine-option maximum: six recommendations, an optional distinct source/reference fall, Choose for me and optional Custom. Do not change hairstyle, length, pose or clothing through a hair-fall option. Keep sides unambiguous using frame-left/frame-right and persist the chosen route and endpoints, not only its label.
 
 ## Group count
 
@@ -63,17 +68,33 @@ Ask the optional `groupCount` stage only if the user requested several images wi
 
 After both required photos are saved, present the catalog's `generationMode` choice before creative questions. Use exactly its fixed `options`, in their published order, and preselect its `defaultOptionId`. Save the complete selected option under `answers.generationMode`; only IDs `surprise_me`, `walk_through` and `walk_through_and_verify` are accepted. Show the verification option's paid-attempt limit in the visible description before Continue. Selection authorizes at most five additional paid corrections for the whole composition request, not a fresh budget per child or group member. Follow the main skill's mode-specific execution and resume rules.
 
-Use this mode-specific rendering of the shared pattern, keeping the catalog's current descriptions and paid limit:
+The rendering below illustrates the shared structure. Before rendering, replace every example label, description and initial selected value with the current catalog's exact labels, descriptions and `defaultOptionId` (or the user's already explicit mode). Keep the published order and paid-limit disclosure. The example copy is not a substitute for reading the catalog:
 
 ```jsx
+{@body const draftId = "<actual current draft ID>"}
+{@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
   <text>How would you like to generate your composition?</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
-    <radio value="surprise_me">**Surprise me** — I choose the creative details from your photos and preferences, then generate once.</radio>
-    <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate once.</radio>
-    <radio value="walk_through_and_verify">**Walk through and verify** — Choose the details, then I judge and correct the image until it looks good and fits the prompt, with up to five additional paid attempts. Each attempt can incur a BFL charge.</radio>
+    <radio value="surprise_me">**Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.</radio>
+    <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate one image. No automatic paid retries.</radio>
+    <radio value="walk_through_and_verify">**Walk through and verify** — Choose the creative details step by step. I inspect the result and automatically correct it until it looks good and fits the prompt, with up to 5 additional paid attempts. Each attempt can incur a BFL charge.</radio>
   </radio-group>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice)}>Continue</button>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice+"; draft="+draftId+"; menu="+menuId)}>Continue</button>
 </box>
 ```
+
+## Route callbacks through saved state
+
+A visible default does not save an answer. Continue is the user action; it requests only the displayed stage selection. On receipt, validate the immutable menu mapping and bound draft context as specified in [presentation-contract.md](presentation-contract.md), then read the current draft and validate the named stage and original option meaning, and save the resolved answer. The callback text is not backend state or a direct tool invocation.
+
+If a callback names a different draft, resolve that saved draft only when the conversation still targets it; otherwise present a single selectable draft clarification. If its stage has already been answered identically, resume the saved nextStage or existing job. If the stage is stale or no longer applicable, explain that the choices changed and render the current decision rather than rewriting earlier answers. Only an explicit request to change an earlier choice permits that change. Duplicate Continue cannot authorize a second paid output, reset verification budget or bypass preflight.
+
+For a version or deletion-target clarification, use the same radio-group + Continue pattern with opaque selection IDs mapped to actual returned draft/request IDs. Resolve the selected entry through saved-work tools before acting. Do not put full prompts, image data or secrets in callback messages. Selecting an item to view never grants deletion or paid-generation intent.
+
+If intelligent UI is unavailable in the current host, retain the draft and state the limitation. Voluntary text or voice can still express a choice; do not display inert JSX as a working form. The native file attachment picker remains the upload path.
+
+For non-catalog product, capacity or version clarifications, use the exact `FLUX action` payload and allowed kinds in [presentation-contract.md](presentation-contract.md), never a fabricated backend stage. For catalog choices retain `FLUX choice`.
+
+When the user asks for another shortlist at the same stage, create a new menu ID and retire the previous menu; never interpret its Choose for me or Custom option against the new shortlist. If its mapping is unavailable after resume, render a fresh current menu instead of guessing. Legacy choice callbacks without a recoverable menu/context mapping require a fresh menu; they cannot save an answer or authorize fresh paid work. Already consumed callbacks may only resume their recorded saved state or existing job.
