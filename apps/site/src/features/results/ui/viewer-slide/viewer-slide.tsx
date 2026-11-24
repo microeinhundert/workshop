@@ -1,4 +1,5 @@
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
+import { classNames } from '@studio/ui/lib/class-names.ts';
 import { Function, Match, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
@@ -72,7 +73,7 @@ export const ViewerSlideForming = () => {
   return () => {
     return (
       <div class={styles.placeholder}>
-        <ThinkingAura tone="thinking" />
+        <ThinkingAura />
         <p>Generating</p>
         <span>It appears here the moment it is ready.</span>
       </div>
@@ -81,13 +82,12 @@ export const ViewerSlideForming = () => {
 };
 
 /**
- * What fills the slide of an image that did not finish: why and what to do, centered over a red thinking aura.
+ * What fills the slide of an image that did not finish: why and what to do, centered on a dim red ground.
  */
 export const ViewerSlideUnfinished = () => {
   return () => {
     return (
-      <div class={styles.placeholder}>
-        <ThinkingAura tone="failed" />
+      <div class={classNames(styles.placeholder, styles.failed)}>
         <p>This image didn't finish</p>
         <span>The image service returned no picture. You can delete it.</span>
       </div>

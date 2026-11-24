@@ -50,7 +50,8 @@
 }
 
 /**
- * A tile that is not ready: its state in short, centered over the aura that fills it.
+ * A tile that is not ready: its state in short, centered over the aura that fills it, or on a dim red ground once it
+ * failed.
  */
 .state {
   position: absolute;
@@ -58,6 +59,10 @@
   display: grid;
   place-items: center;
   padding: var(--space-2);
+}
+
+.failed {
+  background: var(--color-failed-preview);
 }
 
 .stateText {

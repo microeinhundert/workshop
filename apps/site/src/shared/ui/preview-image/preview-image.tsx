@@ -1,4 +1,3 @@
-import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import type { Handle } from 'remix/component';
 
@@ -23,7 +22,7 @@ interface PreviewImageProps {
 
 /**
  * A preview image picked from the renderings of its view. A preview that fails to load is tried again after a growing
- * pause, while nothing is drawn, and once the retries are spent reads "Preview unavailable" over a red thinking aura or draws nothing, as its
+ * pause, while nothing is drawn, and once the retries are spent reads "Preview unavailable" on a dim red ground or draws nothing, as its
  * props ask.
  */
 export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
@@ -35,7 +34,6 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
     if (failed() && props.whenUnavailable === 'labelled') {
       return (
         <span class={styles.unavailable}>
-          <ThinkingAura tone="failed" />
           <span class={styles.label}>Preview unavailable</span>
         </span>
       );

@@ -5,6 +5,7 @@
   place-items: center;
   padding: var(--space-2);
   text-align: center;
+  background: var(--color-failed-preview);
 }
 
 .label {

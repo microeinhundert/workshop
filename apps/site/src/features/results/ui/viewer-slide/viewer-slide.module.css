@@ -55,7 +55,8 @@
 }
 
 /**
- * The 4:5 card of an image without a picture: its state, centered over the thinking aura that fills the card.
+ * The 4:5 card of an image without a picture: its state, centered over the thinking aura that fills the card, or on a
+ * dim red ground once it failed.
  */
 .placeholder {
   position: relative;
@@ -72,6 +73,10 @@
   text-align: center;
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
+}
+
+.failed {
+  background: var(--color-failed-preview);
 }
 
 .placeholder > p,

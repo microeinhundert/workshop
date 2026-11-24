@@ -1,4 +1,5 @@
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
+import { classNames } from '@studio/ui/lib/class-names.ts';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
 import { isPlainClick } from '@studio/ui/lib/plain-click.ts';
 import { Effect, Function, Match, Option } from 'effect';
@@ -21,8 +22,8 @@ interface ImageTileProps {
 }
 
 /**
- * What fills a tile whose image is not ready: that it is generating or that it did not finish, centered over a
- * thinking aura, many-colored while it generates and red once it failed.
+ * What fills a tile whose image is not ready: that it is generating, centered over a thinking aura, or that it did
+ * not finish, centered on a dim red ground.
  */
 export const ImageTileState = (
   handle: Handle<{
@@ -35,15 +36,14 @@ export const ImageTileState = (
       Match.when('generating', () => {
         return (
           <span class={styles.state}>
-            <ThinkingAura tone="thinking" />
+            <ThinkingAura />
             <span class={styles.stateText}>Generating</span>
           </span>
         );
       }),
       Match.when('failed', () => {
         return (
-          <span class={styles.state}>
-            <ThinkingAura tone="failed" />
+          <span class={classNames(styles.state, styles.failed)}>
             <span class={styles.stateText}>Didn't finish</span>
           </span>
         );
@@ -104,7 +104,7 @@ export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
 
 /**
  * One square tile of an image grid: the image cropped to fill it, a star on favorites, and its state centered over a
- * thinking aura while it is not ready. Pressing it opens the viewer at this image.
+ * thinking aura or a dim red ground while it is not ready. Pressing it opens the viewer at this image.
  */
 export const ImageTile = (handle: Handle<ImageTileProps>) => {
   return () => {

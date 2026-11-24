@@ -36,7 +36,7 @@ export const GroupFolderCard = (
       <div class={styles[layer]}>
         {Option.match(cover, {
           onNone: () => {
-            return generating === true && <ThinkingAura tone="thinking" />;
+            return generating === true && <ThinkingAura />;
           },
           onSome: (url) => {
             return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="tile" whenUnavailable="blank" />;

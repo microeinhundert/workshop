@@ -1,6 +1,7 @@
 /**
  * The aura is a size container, so the orbs' blur scales with the preview it fills: a soft wash on a small tile and
- * on a full-screen card alike.
+ * on a full-screen card alike. The orbs stay dim and fade out toward the edges, so the aura melts into the preview's
+ * background.
  */
 .aura {
   position: absolute;
@@ -9,6 +10,7 @@
   overflow: hidden;
   container-type: size;
   background: var(--color-tile);
+  mask-image: radial-gradient(farthest-side, var(--color-ink) var(--fade-aura), var(--color-scrim-clear));
   pointer-events: none;
 }
 
@@ -54,22 +56,6 @@
   background: var(--color-orb-fourth);
   animation-name: drift-fourth, morph;
   animation-duration: var(--duration-orb-slow), var(--duration-orb-fast);
-}
-
-.aura[data-tone='failed'] .first {
-  background: var(--color-orb-failed-first);
-}
-
-.aura[data-tone='failed'] .second {
-  background: var(--color-orb-failed-second);
-}
-
-.aura[data-tone='failed'] .third {
-  background: var(--color-orb-failed-third);
-}
-
-.aura[data-tone='failed'] .fourth {
-  background: var(--color-orb-failed-fourth);
 }
 
 /**

@@ -87,16 +87,13 @@
     --color-accent-glow-clear: #f3e7d300;
 
     /**
-     * Color: the blurred orbs of a preview that is thinking, cool and many-colored, or warm and red once it failed
+     * Color: the blurred orbs of a preview that is thinking, and the dim red ground of a preview that failed
      */
     --color-orb-first: #6a4cff;
     --color-orb-second: #d9479a;
     --color-orb-third: #1f9fe0;
     --color-orb-fourth: #e0833c;
-    --color-orb-failed-first: #d93636;
-    --color-orb-failed-second: #e8703f;
-    --color-orb-failed-third: #9e1f3d;
-    --color-orb-failed-fourth: #5c1a2a;
+    --color-failed-preview: #2e1214;
 
     /**
      * Typography: families
@@ -266,7 +263,7 @@
     --blur-ambient: blur(70px) saturate(160%) brightness(55%);
     --blur-hero: blur(60px) saturate(150%) brightness(80%);
     --blur-veil: blur(6px);
-    --blur-orb: 14cqmax;
+    --blur-orb: 18cqmax;
     --filter-folder-back: brightness(55%) saturate(80%);
     --filter-folder-middle: brightness(75%);
     --filter-folder-back-raised: brightness(70%);
@@ -311,7 +308,8 @@
     --shift-orb-half: 18%;
     --scale-orb-swell: 1.25;
     --scale-orb-shrink: 0.8;
-    --opacity-orb: 0.8;
+    --opacity-orb: 0.32;
+    --fade-aura: 55%;
     --brightness-hover: 0.94;
     --scale-folder-back: 0.84;
     --scale-folder-middle: 0.92;
