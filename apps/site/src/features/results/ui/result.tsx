@@ -1,5 +1,5 @@
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
-import { Struct } from 'effect';
+import { Effect, Function, Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -40,7 +40,7 @@ const ResultPage = (handle: Handle<ResultProps>) => {
       <DeletionFlow page="result">
         <PageFrame
           content={(loaded) => {
-            return <ViewerStage close={<PageTopbarBack href={studioRoutes.pages.home.href()} />} images={[infoImage(loaded)]} start={0} />;
+            return <ViewerStage close={<PageTopbarBack href={studioRoutes.pages.library.href()} />} images={[infoImage(loaded)]} onShow={Function.constant(Effect.void)} start={0} />;
           }}
           result={info()}
         />

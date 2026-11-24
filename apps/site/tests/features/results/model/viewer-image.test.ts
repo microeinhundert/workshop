@@ -82,7 +82,7 @@ describe('Viewer image', () => {
   });
 
   it('names each slide by its image and counts its place among the slides from one', () => {
-    assert.strictEqual(slideId(cardImage(imageCard('job'))), 'slide-job');
+    assert.strictEqual(slideId(cardImage(imageCard('job'))), 'slide-draft-job');
     assert.strictEqual(slidePosition(0, 3), '1 of 3');
   });
 });

@@ -1,57 +1,64 @@
-import { Array, Number, Option } from 'effect';
+import { Array, Option } from 'effect';
 
-import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
 /**
- * An open viewer: the position of the image it was opened at, and the request IDs of the images it was opened over.
+ * An open viewer: the key of the image it shows, and the keys of the images it showed it among, in their order then.
  */
 export interface OpenedViewer {
-  readonly index: number;
   readonly over: readonly string[];
+  readonly shown: string;
 }
 
 /**
- * The request ID an image is told apart by in a grid.
+ * The viewer showing the image at a position of the images it has, or none when no image is at that position. The
+ * grid opens the viewer with it, and the viewer records every image it is swiped to with it.
  */
-const imageId = (image: ViewerImage) => {
-  return image.favorite.requestId;
-};
-
-/**
- * Opens the viewer at the image at a position of the images it shows.
- */
-export const openViewer = (images: readonly ViewerImage[], index: number): OpenedViewer => {
-  return {
-    index,
-    over: Array.map(images, imageId),
-  };
-};
-
-/**
- * Whether any of the images is one the viewer was opened over.
- */
-const showsAnyOf = (viewer: OpenedViewer, images: readonly ViewerImage[]) => {
-  return Array.some(images, (image) => {
-    return Array.contains(viewer.over, imageId(image));
+export const showImage = (images: readonly ViewerImage[], index: number): Option.Option<OpenedViewer> => {
+  return Option.map(Array.get(images, index), (image) => {
+    return {
+      over: Array.map(images, imageKey),
+      shown: imageKey(image),
+    };
   });
 };
 
 /**
- * The image an open viewer shows first among the images it has: the one it was opened at, or the last one once
- * deletions have shortened the list below it. A viewer none of whose images are left is closed, so a list that empties
- * and fills again with other images does not reopen it.
+ * The images the viewer falls back to, nearest first: the shown image, the ones after it, then the ones before it
+ * from the closest back.
+ */
+const fallbackOrder = (viewer: OpenedViewer) => {
+  const position = Option.getOrElse(
+    Array.findFirstIndex(viewer.over, (id) => {
+      return id === viewer.shown;
+    }),
+    () => {
+      return 0;
+    },
+  );
+
+  return Array.appendAll(Array.drop(viewer.over, position), Array.reverse(Array.take(viewer.over, position)));
+};
+
+/**
+ * Where the viewer shows its image among the images it has now. The shown image keeps its place in view when images
+ * are added or removed around it; once it is deleted, the next image it was shown among takes its place, or the one
+ * before it at the end. A viewer none of whose images are left is closed, so a list that empties and fills again with
+ * other images does not reopen it.
  */
 export const viewerStart = (opened: Option.Option<OpenedViewer>, images: readonly ViewerImage[]): Option.Option<number> => {
-  return Option.flatMap(opened, (viewer) => {
-    if (!showsAnyOf(viewer, images)) {
-      return Option.none();
-    }
+  const ids = Array.map(images, imageKey);
 
-    return Option.some(
-      Number.clamp(viewer.index, {
-        maximum: images.length - 1,
-        minimum: 0,
+  return Option.flatMap(opened, (viewer) => {
+    return Option.flatMap(
+      Array.findFirst(fallbackOrder(viewer), (id) => {
+        return Array.contains(ids, id);
       }),
+      (id) => {
+        return Array.findFirstIndex(ids, (candidate) => {
+          return candidate === id;
+        });
+      },
     );
   });
 };

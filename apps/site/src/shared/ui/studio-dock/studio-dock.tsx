@@ -57,7 +57,7 @@ export const StudioDock = (handle: Handle<StudioDockProps>) => {
       <div aria-hidden="true" class={styles.scrim} />,
       <nav aria-label="Studio" class={styles.dock}>
         <div class={styles.tabs}>
-          <StudioDockTab current={active === 'library'} href={studioRoutes.pages.home.href()}>
+          <StudioDockTab current={active === 'library'} href={studioRoutes.pages.library.href()}>
             <LibraryIcon />
             Library
           </StudioDockTab>

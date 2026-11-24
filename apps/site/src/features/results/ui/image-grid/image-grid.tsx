@@ -5,8 +5,8 @@ import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
-import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { type OpenedViewer, openViewer, viewerStart } from '#src/features/results/model/viewer-start.ts';
+import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
 
@@ -21,9 +21,10 @@ interface ImageGridProps {
 }
 
 /**
- * Opens the viewer at the image at a position of the grid.
+ * The program that acts on the image at a position of the grid: opening the viewer at it, or recording that the
+ * viewer shows it.
  */
-type OpenAt = (index: number) => ComponentProgram;
+type AtImage = (index: number) => ComponentProgram;
 
 /**
  * The sections a grid lays out: one per day when it sections by day, otherwise one without a label.
@@ -52,7 +53,7 @@ const sectionsOf = (props: ImageGridProps): readonly ImageSection[] => {
  * Props of {@link ImageGridSection}: the section it lays out and what pressing one of its tiles does.
  */
 interface ImageGridSectionProps {
-  readonly openAt: OpenAt;
+  readonly openAt: AtImage;
   readonly section: ImageSection;
 }
 
@@ -77,7 +78,7 @@ export const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
         })}
         <div class={styles.grid}>
           {Array.map(section.entries, (entry) => {
-            return <ImageTile image={entry.image} key={entry.image.favorite.requestId} onOpen={openAt(entry.index)} />;
+            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} />;
           })}
         </div>
       </section>
@@ -96,8 +97,19 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
   /**
    * Opens the viewer at the image at a position of the grid.
    */
-  const openAt: OpenAt = (index) => {
-    return Atom.set(opened.atom, Option.some(openViewer(handle.props.images, index)));
+  const openAt: AtImage = (index) => {
+    return Atom.set(opened.atom, showImage(handle.props.images, index));
+  };
+
+  /**
+   * Records the image an open viewer was swiped to, so it stays in view when the images around it change.
+   */
+  const showAt: AtImage = (index) => {
+    return Atom.update(opened.atom, (viewer) => {
+      return Option.flatMap(viewer, () => {
+        return showImage(handle.props.images, index);
+      });
+    });
   };
 
   /**
@@ -116,7 +128,7 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
         {Option.match(viewerStart(opened.read(), images), {
           onNone: Function.constNull,
           onSome: (start) => {
-            return <ImageViewer images={images} onClose={close} start={start} />;
+            return <ImageViewer images={images} onClose={close} onShow={showAt} start={start} />;
           },
         })}
       </div>

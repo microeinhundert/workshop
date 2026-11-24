@@ -15,7 +15,7 @@ export const SetupGuide = () => {
         <Eyebrow class={styles.eyebrow} text="A moment to set up" />
         <h2 id="guide-title">Then, back to the ideas.</h2>
         <SetupSteps />
-        <a class={styles.returnLink} data-rmx-prefetch="intent" href={studioRoutes.pages.home.href()}>
+        <a class={styles.returnLink} data-rmx-prefetch="intent" href={studioRoutes.pages.library.href()}>
           Back to your library
         </a>
       </section>

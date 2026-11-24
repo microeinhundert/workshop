@@ -37,7 +37,7 @@ const linksOf = (view: RenderResult, selector: string) => {
 
 describe('Studio dock', () => {
   it('links to the library, the groups and the connection', () => {
-    assert.deepStrictEqual(linksOf(renderDock('library'), 'a'), ['/', '/groups', '/connect']);
+    assert.deepStrictEqual(linksOf(renderDock('library'), 'a'), ['/library', '/groups', '/connect']);
   });
 
   it('marks the current page', () => {
@@ -45,7 +45,7 @@ describe('Studio dock', () => {
       Array.map(PAGES, (active) => {
         return linksOf(renderDock(active), 'a[aria-current="page"]');
       }),
-      [['/'], ['/groups'], ['/connect']],
+      [['/library'], ['/groups'], ['/connect']],
     );
   });
 });

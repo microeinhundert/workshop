@@ -107,10 +107,18 @@ export const imageState = (image: ViewerImage): ViewerImageState => {
 };
 
 /**
+ * What tells an image apart from every other one in a grid or the viewer: its draft and its request, since request IDs
+ * repeat across drafts.
+ */
+export const imageKey = (image: ViewerImage) => {
+  return `${image.favorite.draftId}-${image.favorite.requestId}`;
+};
+
+/**
  * The element id of an image's slide in the viewer, which its neighbours' arrows link to.
  */
 export const slideId = (image: ViewerImage) => {
-  return `slide-${image.favorite.requestId}`;
+  return `slide-${imageKey(image)}`;
 };
 
 /**

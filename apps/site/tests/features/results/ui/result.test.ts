@@ -53,7 +53,7 @@ describe('Result page', () => {
       });
 
       assertSome(attributeOf(view, '[aria-roledescription="slide"] img[alt="A saved composition"]', 'src'), info.previewUrl);
-      assertSome(attributeOf(view, 'a[aria-label="Back"]', 'href'), '/');
+      assertSome(attributeOf(view, 'a[aria-label="Back"]', 'href'), '/library');
       assert.isNotNull(view.$('button[aria-label="Add to favorites"]'));
       assert.isNotNull(view.$('summary[aria-label="Details"]'));
       assert.isNotNull(view.$('button[aria-label="Delete"]'));

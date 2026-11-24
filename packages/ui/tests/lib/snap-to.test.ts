@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
-import { Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 import { createElement, type Handle } from 'remix/component';
 
-import { snapTo } from '#src/lib/snap-to.ts';
+import { snapTo, visibleSlide } from '#src/lib/snap-to.ts';
 
 /**
  * The width of one slide of the strip.
@@ -75,6 +75,46 @@ describe('Snap to', () => {
 
       assert.strictEqual(scrolled(view), 2 * SLIDE_WIDTH);
     });
+  });
+
+  it.effect('scrolls nothing when the named slide is already in view', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderStrip(0);
+      view.$('#strip')?.scrollTo({
+        left: 1.6 * SLIDE_WIDTH,
+      });
+
+      view.root.render(
+        createElement(StripProbe, {
+          index: 2,
+        }),
+      );
+      view.root.flush();
+
+      assert.strictEqual(scrolled(view), 1.6 * SLIDE_WIDTH);
+    });
+  });
+
+  it('names the slide nearest to where the strip is scrolled', () => {
+    assert.deepStrictEqual(
+      Array.map([0, 140, 160, 600], (scrollLeft) => {
+        return visibleSlide({
+          clientWidth: SLIDE_WIDTH,
+          scrollLeft,
+        });
+      }),
+      [Option.some(0), Option.some(0), Option.some(1), Option.some(2)],
+    );
+  });
+
+  it('names no slide of a strip that has no width yet', () => {
+    assert.deepStrictEqual(
+      visibleSlide({
+        clientWidth: 0,
+        scrollLeft: 0,
+      }),
+      Option.none(),
+    );
   });
 
   it.effect('leaves where the strip was scrolled to while the named slide stays the same', () => {

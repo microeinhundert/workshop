@@ -9,11 +9,13 @@ import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.
 import styles from '#src/features/results/ui/image-viewer/image-viewer.module.css';
 
 /**
- * Props of {@link ImageViewer}: the images it shows, the one it opens at, and what closing it does.
+ * Props of {@link ImageViewer}: the images it shows, the one it shows first, what closing it does, and what it does
+ * when it is swiped to another image.
  */
 interface ImageViewerProps {
   readonly images: readonly ViewerImage[];
   readonly onClose: ComponentProgram;
+  readonly onShow: (index: number) => ComponentProgram;
   readonly start: number;
 }
 
@@ -30,7 +32,7 @@ export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
   });
 
   return () => {
-    const { images, start } = handle.props;
+    const { images, onShow, start } = handle.props;
 
     return (
       <dialog aria-label="Image viewer" class={styles.viewer} id="viewer" mix={[modal(true), escape]}>
@@ -43,6 +45,7 @@ export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
             </button>
           }
           images={images}
+          onShow={onShow}
           start={start}
         />
       </dialog>

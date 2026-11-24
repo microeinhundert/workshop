@@ -127,11 +127,13 @@ carries HEVC/H.265 content that may be subject to third-party patent rights. The
 first frame, page or primary image is checked against the 256×256 to 16 megapixel
 size limits and stored as an upright JPEG (`#src/features/drafts/api/upload-normalization.ts`).
 
-`/` (also `/library`) is the private library: an edge-to-edge grid of every
+`/library` (also `/`) is the private library: an edge-to-edge grid of every
 image, group members included, sectioned by day, in pages of 50 (`ListImages`).
 Pressing a tile opens the viewer over the grid, where a swipe moves through the
-page's images; without JavaScript a tile links to its result page. Generating and
-failed images keep their tiles, marked with their state. `/groups` shows a folder
+page's images. The image in view stays in view when a repeat adds an image or
+another image leaves the list; a deleted image gives way to the next one
+(`viewerStart`). Without JavaScript a tile links to its result page. Generating
+and failed images keep their tiles, marked with their state. `/groups` shows a folder
 per generation group (`ListGroups`); a folder opens the group page, whose images
 open in the same viewer. Deleting from the viewer or a group page opens a
 confirmation dialog.
