@@ -96,7 +96,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
   StageDefinitionSchema.cases.Choice.make({
     defaultOptionId: 'walk_through',
     guidance:
-      'After saving both images, ask how to generate using exactly these three options and their descriptions. Do not add Choose for me or Custom. Selecting verification authorizes up to five additional paid correction attempts for this composition request.',
+      'Ask only when both images are saved and generationMode is still unanswered. Retain an already saved mode on reads/resumes; save a valid pending selection once instead of asking again. Use exactly these three options and their descriptions. Do not add Choose for me or Custom. Selecting verification authorizes up to five additional paid correction attempts for this composition request.',
     id: 'generationMode',
     isOptional: false,
     options: GENERATION_MODE_OPTIONS,

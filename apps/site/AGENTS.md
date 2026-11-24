@@ -37,6 +37,8 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
+- Retain a saved generation mode across reads/resumes and reference changes; ask it only while genuinely unanswered. Surprise me uses catalog-valid batched creative answers and a complete saved plan, followed by the already-authorized submission; actual tool/decision blockers are reported precisely.
+
 - Ask for the scene photo and person photo on separate screens, one current-photo card each; verify the scene save before asking for the person. Reuse already supplied files without redundant uploads.
 - Saved reference pixels and generated inspection pixels must reach the host image sink through structured-only tool projections, retaining private ownership controls and metadata without placing bytes in textual summaries. Verification edits require an exposed purpose-capable tool; never bypass a missing capability with an omitted or fabricated argument.
 
