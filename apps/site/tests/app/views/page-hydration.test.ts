@@ -5,7 +5,7 @@ import { RpcTest } from 'effect/rpc';
 
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { asViewer } from '#src/app/views/viewer.ts';
-import { favoritesQuery, galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, groupsQuery, groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -29,18 +29,6 @@ const seededValues = (hydration: readonly Hydration.DehydratedAtom[]) => {
 layer(handlersLayer, {
   buildPerTest: true,
 })('Page seeds', (it) => {
-  it.effect('seeds the gallery page with the answer its RPC gives', () => {
-    return Effect.gen(function* () {
-      yield* completed;
-      const client = yield* RpcTest.makeClient(StudioRpcs);
-      const answered = yield* client.ListGenerations({});
-
-      const seeded = yield* asViewer(PAGE_HYDRATION.gallery({}));
-
-      assert.deepStrictEqual(seededValues(seeded), seededValues(galleryQuery.seed({}, answered)));
-    });
-  });
-
   it.effect('seeds the favorites page with the answer its RPC gives', () => {
     return Effect.gen(function* () {
       const { ref: address } = yield* completed;
@@ -51,6 +39,32 @@ layer(handlersLayer, {
       const seeded = yield* asViewer(PAGE_HYDRATION.favorites({}));
 
       assert.deepStrictEqual(seededValues(seeded), seededValues(favoritesQuery.seed({}, answered)));
+    });
+  });
+
+  it.effect('seeds the images page with the answer its RPC gives', () => {
+    return Effect.gen(function* () {
+      yield* requestedGroup(2);
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      const answered = yield* client.ListImages({});
+
+      const seeded = yield* asViewer(PAGE_HYDRATION.images({}));
+
+      assert.lengthOf(answered.generations, 2);
+      assert.deepStrictEqual(seededValues(seeded), seededValues(imagesQuery.seed({}, answered)));
+    });
+  });
+
+  it.effect('seeds the groups page with the answer its RPC gives', () => {
+    return Effect.gen(function* () {
+      yield* requestedGroup(2);
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      const answered = yield* client.ListGroups({});
+
+      const seeded = yield* asViewer(PAGE_HYDRATION.groups({}));
+
+      assert.lengthOf(answered.generations, 1);
+      assert.deepStrictEqual(seededValues(seeded), seededValues(groupsQuery.seed({}, answered)));
     });
   });
 

@@ -7,15 +7,7 @@ import { render, type RenderResult } from 'remix/component/test';
 
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/shared/ui/page-frame/page-frame.tsx';
-
-/**
- * The top line of a page in the library section.
- */
-const LIBRARY = PAGE_TOPLINE.Section({
-  privacy: 'Only visible to you',
-  section: 'Library',
-});
+import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 
 /**
  * The Studio failure a page's query ended with.
@@ -25,10 +17,10 @@ const MISSING = NotFoundError.make({
 });
 
 /**
- * Renders a library page frame with a fixed heading around a query of text, which it shows as the page content, and
+ * Renders a page frame with a fixed heading around a query of text, which it shows as the page content, and
  * the placeholder for an empty text, removed when the test finishes, also after a failed assertion.
  */
-const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, topline: PageTopline = LIBRARY) => {
+const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>) => {
   const view = render(
     createElement(PageFrame, {
       content: (text: string) => {
@@ -52,8 +44,6 @@ const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, top
       },
       heading: createElement('h1', {}, 'Your generations'),
       result,
-      topline,
-      width: 'library',
     }),
   );
 
@@ -63,14 +53,13 @@ const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, top
 };
 
 /**
- * What the frame shows: the notice, the content, the empty placeholder, and whether the footer closes the page.
+ * What the frame shows: the notice, the content and the empty placeholder.
  */
 const shown = (view: RenderResult) => {
   return {
     content: Option.map(Option.fromNullOr(view.$('#content')), (element) => {
       return element.textContent;
     }),
-    footer: view.$('footer') !== null,
     notice: view.$('#page-notice')?.textContent,
     placeholder: view.$('#placeholder') !== null,
   };
@@ -82,7 +71,6 @@ describe('Page frame', () => {
 
     assert.deepStrictEqual(shown(view), {
       content: Option.some('A saved group'),
-      footer: true,
       notice: '',
       placeholder: false,
     });
@@ -93,22 +81,20 @@ describe('Page frame', () => {
 
     assert.deepStrictEqual(shown(view), {
       content: Option.none(),
-      footer: true,
       notice: 'Loading…',
       placeholder: false,
     });
   });
 
-  it('reports why the query failed inside the page chrome', () => {
+  it('reports why the query failed inside the main landmark', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
 
     assert.deepStrictEqual(shown(view), {
       content: Option.none(),
-      footer: true,
       notice: MISSING.message,
       placeholder: false,
     });
-    assert.strictEqual(view.$('main span')?.textContent, 'Studio / Library');
+    assert.strictEqual(view.$('main#main #page-notice')?.textContent, MISSING.message);
   });
 
   it('keeps the fixed heading while the query has failed', () => {
@@ -126,7 +112,6 @@ describe('Page frame', () => {
 
     assert.deepStrictEqual(shown(view), {
       content: Option.some('A saved group'),
-      footer: true,
       notice: MISSING.message,
       placeholder: false,
     });
@@ -137,20 +122,8 @@ describe('Page frame', () => {
 
     assert.deepStrictEqual(shown(view), {
       content: Option.some(''),
-      footer: true,
       notice: '',
       placeholder: true,
     });
-  });
-
-  it('links back to the generations from a detail page', () => {
-    const view = renderFrame(
-      AsyncResult.success('A saved group'),
-      PAGE_TOPLINE.Back({
-        privacy: 'Private composition',
-      }),
-    );
-
-    assert.strictEqual(view.$('main a')?.getAttribute('href'), '/generations');
   });
 });

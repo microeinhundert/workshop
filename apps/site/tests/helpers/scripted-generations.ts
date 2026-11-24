@@ -33,6 +33,8 @@ export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations 
     },
     list: repository.list,
     listAll: repository.listAll,
+    listGroups: repository.listGroups,
+    listImages: repository.listImages,
     repository,
     save: saves.run,
     saves,

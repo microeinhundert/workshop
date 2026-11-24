@@ -5,14 +5,14 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Request routing', () => {
-  it.effect('opens the generations gallery at the Studio root', () => {
+  it.effect('opens the library at the Studio root', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const response = yield* fixture.get('/');
 
       const page = yield* responseText(response);
-      assert.match(page, /id="grid"/u);
+      assert.include(page, '<title>Library · FLUX Person Compose Studio</title>');
     });
   });
 

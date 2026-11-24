@@ -1,6 +1,7 @@
 import { Array, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
+import type { Fragment } from 'effect/sql/Statement';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
@@ -22,8 +23,9 @@ const DraftAfterSchema = Schema.Struct({
 });
 
 /**
- * Stores generation and group records in the `generations` table, scoped to one user. A request id names either a
- * generation or a group, never both, since both share the table's key. Favorites and group memberships live in their
+ * Stores generation and group records in the `generations` table, scoped to one user, and lists them newest first:
+ * the listed cards, every live individual generation and every listed group. A request id names either a generation
+ * or a group, never both, since both share the table's key. Favorites and group memberships live in their
  * own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups` keep.
  */
 export class SqlGenerations implements GenerationRepository {
@@ -33,9 +35,7 @@ export class SqlGenerations implements GenerationRepository {
    */
   readonly allRows = findAll({
     execute: (after: typeof ListingAfterSchema.Encoded) => {
-      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
-        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`is_listed = 1`, ...rowsAfter(this.sql, 'created', after)])}
-        ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
+      return this.newestRows([this.sql`is_listed = 1`], after);
     },
     Request: ListingAfterSchema,
     Result: ListingRowSchema,
@@ -86,6 +86,29 @@ export class SqlGenerations implements GenerationRepository {
   });
 
   /**
+   * Reads up to a page and one more of the cards of the listed groups, newest first, after the position.
+   */
+  readonly groupRows = findAll({
+    execute: (after: typeof ListingAfterSchema.Encoded) => {
+      return this.newestRows([this.sql`kind = 'group'`, this.sql`is_listed = 1`], after);
+    },
+    Request: ListingAfterSchema,
+    Result: ListingRowSchema,
+  });
+
+  /**
+   * Reads up to a page and one more of the cards of the live individual generations, group members included, newest
+   * first, after the position.
+   */
+  readonly imageRows = findAll({
+    execute: (after: typeof ListingAfterSchema.Encoded) => {
+      return this.newestRows([this.sql`kind = 'generation'`, this.sql`status <> 'Deleted'`], after);
+    },
+    Request: ListingAfterSchema,
+    Result: ListingRowSchema,
+  });
+
+  /**
    * Lists the cards of one draft's listed records from the position, newest first.
    */
   readonly list = Effect.fn('SqlGenerations.list')(
@@ -115,6 +138,39 @@ export class SqlGenerations implements GenerationRepository {
     function* (position: GalleryPosition) {
       const after = yield* listingAfter(position);
       const rows = yield* this.allRows(after);
+
+      return yield* pageOf(rows);
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
+   * Lists the cards of the listed groups across all drafts from the position, newest first.
+   */
+  readonly listGroups = Effect.fn('SqlGenerations.listGroups')(
+    {
+      self: this,
+    },
+    function* (position: GalleryPosition) {
+      const after = yield* listingAfter(position);
+      const rows = yield* this.groupRows(after);
+
+      return yield* pageOf(rows);
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
+   * Lists the cards of every live individual generation across all drafts, group members included, from the
+   * position, newest first.
+   */
+  readonly listImages = Effect.fn('SqlGenerations.listImages')(
+    {
+      self: this,
+    },
+    function* (position: GalleryPosition) {
+      const after = yield* listingAfter(position);
+      const rows = yield* this.imageRows(after);
 
       return yield* pageOf(rows);
     },
@@ -168,6 +224,16 @@ export class SqlGenerations implements GenerationRepository {
         onSuccess: Option.map(Struct.get('body')),
       }),
     );
+  }
+
+  /**
+   * The statement that reads up to a page and one more of the cards of the user's rows the selection names, across
+   * all drafts, newest first and ties by key, after the position.
+   */
+  newestRows(selection: readonly Fragment[], after: typeof ListingAfterSchema.Encoded) {
+    return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
+      WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, ...selection, ...rowsAfter(this.sql, 'created', after)])}
+      ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
   }
 
   /**

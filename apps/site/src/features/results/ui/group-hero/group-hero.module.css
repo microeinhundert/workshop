@@ -1,0 +1,45 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--space-3);
+  padding: calc(var(--space-safe-top) + var(--space-4)) var(--space-gutter-right) var(--space-5) var(--space-gutter-left);
+}
+
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-20)) calc(-1 * var(--space-16)) auto;
+  width: calc(100% + 2 * var(--space-16));
+  height: calc(100% + 2 * var(--space-20));
+  object-fit: cover;
+  filter: var(--blur-hero);
+  opacity: var(--opacity-backdrop);
+  mask-image: linear-gradient(black 35%, transparent);
+}
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.hero h1 {
+  display: -webkit-box;
+  max-width: 24ch;
+  overflow: hidden;
+  font-size: var(--font-size-title);
+  letter-spacing: var(--tracking-title);
+  text-shadow: var(--shadow-text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.summary {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+}

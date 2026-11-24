@@ -39,8 +39,11 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   ListFavorites: (position) => {
     return asViewer(view(LINKED_VIEWS.listFavorites, position));
   },
-  ListGenerations: (position) => {
-    return asViewer(view(LINKED_VIEWS.listGenerations, position));
+  ListGroups: (position) => {
+    return asViewer(view(LINKED_VIEWS.listGroups, position));
+  },
+  ListImages: (position) => {
+    return asViewer(view(LINKED_VIEWS.listImages, position));
   },
   Repeat: (request) => {
     return asViewer(view(LINKED_VIEWS.repeat, request));

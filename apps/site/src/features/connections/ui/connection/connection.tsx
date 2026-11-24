@@ -1,4 +1,3 @@
-import { PageHeading } from '@studio/ui/components/page-heading/page-heading.tsx';
 import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -7,7 +6,8 @@ import { ConnectionCard } from '#src/features/connections/ui/connection-card/con
 import { useConnectionChanges } from '#src/features/connections/ui/connection-changes.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.tsx';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrameLayout } from '#src/shared/ui/page-frame/page-frame.tsx';
+import { PageFrameLayout } from '#src/shared/ui/page-frame/page-frame.tsx';
+import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 import styles from '#src/features/connections/ui/connection/connection.module.css';
 
@@ -24,15 +24,7 @@ const ConnectionPage = (
 
   return () => {
     return (
-      <PageFrameLayout
-        heading={<PageHeading eyebrow="THE ENGINE BEHIND YOUR IMAGES" intro="Connect Black Forest Labs. Keep creating in chat." title="A direct connection" />}
-        notice={Option.none()}
-        topline={PAGE_TOPLINE.Section({
-          privacy: 'Private setup',
-          section: 'Connection',
-        })}
-        width="connection"
-      >
+      <PageFrameLayout heading={<PageTopbar facts="Connect Black Forest Labs. Keep creating in chat." title="Connection" />} notice={Option.none()}>
         <div class={styles.layout}>
           <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />
           <SetupGuide />

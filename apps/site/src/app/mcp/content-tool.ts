@@ -3,7 +3,7 @@ import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { respond } from '#src/app/mcp/mcp-caller.ts';
-import type { LinkedView } from '#src/app/views/linked-views.ts';
+import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**

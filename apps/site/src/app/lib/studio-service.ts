@@ -47,6 +47,8 @@ const makeGenerationOperations = Effect.gen(function* () {
     history: generations.history,
     listFavorites: generations.listFavorites,
     listGenerations: generations.list,
+    listGroups: generations.listGroups,
+    listImages: generations.listImages,
     poll: generations.poll,
     pollGroup: generations.pollGroup,
     repeat: generations.repeat,

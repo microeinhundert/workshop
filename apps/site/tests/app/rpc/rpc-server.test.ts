@@ -30,7 +30,7 @@ describe('Studio RPCs over HTTP', () => {
       const { fixture, generation } = yield* completedGeneration;
       const client = yield* fixture.rpc();
 
-      const page = yield* client.ListGenerations({});
+      const page = yield* client.ListImages({});
 
       const views = Array.map(page.generations, (card) => {
         return card.viewUrl;
@@ -161,7 +161,7 @@ describe('Studio RPCs over HTTP', () => {
       const fixture = yield* studio();
       const client = yield* fixture.rpc(caller);
 
-      const failure = yield* Effect.flip(client.ListGenerations({}));
+      const failure = yield* Effect.flip(client.ListImages({}));
 
       const response = yield* fixture.request('/rpc', {
         body: {},

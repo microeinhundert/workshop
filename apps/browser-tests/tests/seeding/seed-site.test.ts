@@ -16,7 +16,7 @@ import { standInOrigin, standInServerLayer } from '#src/site/stand-in-server.ts'
 const PORT = 5187;
 
 /**
- * How long one case may take: a dev server start, a seeding run and two page loads.
+ * How long one case may take: a dev server start, a seeding run and three page loads.
  */
 const CASE_LIMIT = Duration.toMillis(Duration.minutes(2));
 
@@ -41,7 +41,7 @@ const pageText = Effect.fnUntraced(function* (siteOrigin: string, path: string) 
 });
 
 /**
- * Seeds a scenario on an empty Site and loads the gallery and the connection page through the app.
+ * Seeds a scenario on an empty Site and loads the library, the groups and the connection page through the app.
  */
 const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   const standIn = yield* standInOrigin;
@@ -62,7 +62,8 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
 
   return {
     connection: yield* pageText(site.origin, '/connect'),
-    gallery: yield* pageText(site.origin, '/generations'),
+    groups: yield* pageText(site.origin, '/groups'),
+    library: yield* pageText(site.origin, '/'),
   };
 }, Effect.scoped);
 
@@ -70,7 +71,7 @@ layer(seedingLayer, {
   excludeTestServices: true,
 })('Seeding a site', (it) => {
   it.effect(
-    'leaves an empty gallery and no key for an empty scenario',
+    'leaves an empty library and no key for an empty scenario',
     () => {
       return Effect.gen(function* () {
         const pages = yield* seeded([
@@ -79,7 +80,7 @@ layer(seedingLayer, {
           },
         ]);
 
-        assert.include(pages.gallery, 'Your collection starts here.');
+        assert.include(pages.library, 'Your library starts here');
         assert.include(pages.connection, 'Not connected');
       });
     },
@@ -97,14 +98,14 @@ layer(seedingLayer, {
         ]);
 
         assert.notInclude(pages.connection, 'Not connected');
-        assert.include(pages.gallery, 'Your collection starts here.');
+        assert.include(pages.library, 'Your library starts here');
       });
     },
     CASE_LIMIT,
   );
 
   it.effect(
-    'shows as many ready generations as were completed',
+    'shows as many ready images as were completed',
     () => {
       return Effect.gen(function* () {
         const pages = yield* seeded([
@@ -114,8 +115,8 @@ layer(seedingLayer, {
           },
         ]);
 
-        assert.include(pages.gallery, '2 generations shown');
-        assert.lengthOf(String.split(pages.gallery, 'data-state="ready"'), 3);
+        assert.include(pages.library, '2 images');
+        assert.lengthOf(String.split(pages.library, 'data-state="ready"'), 3);
       });
     },
     CASE_LIMIT,
@@ -132,16 +133,16 @@ layer(seedingLayer, {
           },
         ]);
 
-        assert.include(pages.gallery, 'Generation group');
-        assert.include(pages.gallery, '3 images');
-        assert.include(pages.gallery, '0 of 3 ready');
+        assert.include(pages.groups, '1 group');
+        assert.include(pages.groups, '0 of 3 ready');
+        assert.lengthOf(String.split(pages.library, 'data-state="generating"'), 4);
       });
     },
     CASE_LIMIT,
   );
 
   it.effect(
-    'shows the failed generation as an error',
+    'shows the failed generation as an image that did not finish',
     () => {
       return Effect.gen(function* () {
         const pages = yield* seeded([
@@ -150,8 +151,8 @@ layer(seedingLayer, {
           },
         ]);
 
-        assert.include(pages.gallery, '1 generation shown');
-        assert.include(pages.gallery, 'data-state="error"');
+        assert.include(pages.library, '1 image');
+        assert.include(pages.library, 'data-state="failed"');
       });
     },
     CASE_LIMIT,
@@ -175,10 +176,10 @@ layer(seedingLayer, {
           },
         ]);
 
-        assert.include(pages.gallery, '3 generations shown');
-        assert.include(pages.gallery, 'data-state="ready"');
-        assert.include(pages.gallery, 'data-state="error"');
-        assert.include(pages.gallery, 'Generation group');
+        assert.include(pages.library, '4 images');
+        assert.include(pages.library, 'data-state="ready"');
+        assert.include(pages.library, 'data-state="failed"');
+        assert.include(pages.groups, '1 group');
       });
     },
     CASE_LIMIT,

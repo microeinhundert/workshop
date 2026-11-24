@@ -1,0 +1,48 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  background: var(--color-viewer);
+}
+
+.strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip:focus-visible {
+  outline: none;
+}
+
+.close {
+  position: absolute;
+  top: calc(var(--space-safe-top) + var(--space-4));
+  left: var(--space-gutter-left);
+}
+
+.close > * {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-ink);
+  background: var(--control-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--control-shadow);
+  transition: transform var(--duration-base) var(--easing-spring);
+}
+
+.close > *:active {
+  transform: scale(var(--scale-pressed));
+}

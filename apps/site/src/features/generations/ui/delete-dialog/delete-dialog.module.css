@@ -3,29 +3,30 @@
 .dialog {
   width: min(var(--size-dialog), calc(100% - var(--space-8)));
   padding: var(--space-8);
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
+  border: var(--glass-border);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
   color: var(--color-ink);
-  box-shadow: var(--shadow-dialog);
+  box-shadow: var(--lens-shadow);
 }
 
 .dialog::backdrop {
-  background: var(--color-backdrop);
-  backdrop-filter: blur(var(--blur-backdrop));
+  background: var(--color-scrim);
+  backdrop-filter: var(--blur-veil);
 }
 
 .icon {
   display: grid;
   place-items: center;
-  width: var(--size-badge);
-  height: var(--size-badge);
+  width: var(--size-round);
+  height: var(--size-round);
   border: var(--size-border) solid var(--color-danger-line);
   border-radius: var(--radius-round);
   background: var(--color-danger-surface);
   color: var(--color-danger);
   margin-bottom: var(--space-7);
-  font-size: var(--font-size-glyph-large);
+  font-size: var(--font-size-heading);
 }
 
 .eyebrow {
@@ -33,14 +34,14 @@
 }
 
 .title {
-  font-size: var(--font-size-heading-md);
+  font-size: var(--font-size-heading);
   margin-bottom: var(--space-4);
 }
 
 .text {
   color: var(--color-muted);
   font-size: var(--font-size-small);
-  line-height: var(--line-height-loose);
+  line-height: var(--line-height-body);
 }
 
 .error:not(:empty) {

@@ -6,7 +6,7 @@ import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { deleteGroupOperation, deleteOperation } from '#src/features/generations/lib/generation-deletion.ts';
 import { favoriteOperations } from '#src/features/generations/lib/generation-favorites.ts';
 import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
-import { list } from '#src/features/generations/lib/generation-listing.ts';
+import { listingOperations } from '#src/features/generations/lib/generation-listing.ts';
 import { observeOperation } from '#src/features/generations/lib/generation-observation.ts';
 import { generationProgressOperation } from '#src/features/generations/lib/generation-progress.ts';
 import { repeatOperation } from '#src/features/generations/lib/generation-repeat.ts';
@@ -99,9 +99,9 @@ const generationOperations = (steps: Steps) => {
   return {
     ...checkOperations(steps),
     ...favoriteOperations(steps.records),
+    ...listingOperations,
     delete: deleteOperation(steps.records),
     history: historyOperation(steps.records.draftAccess),
-    list,
     repeat: repeatOperation({
       ...steps.records,
       random: steps.random,

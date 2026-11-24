@@ -3,122 +3,140 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
+import { Array, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
 
-import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
-import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { GroupHeader } from '#src/features/generations/ui/group-header.tsx';
-import { Group } from '#src/features/generations/ui/group.tsx';
+import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
+import { cardImage } from '#src/features/results/model/viewer-image.ts';
+import { Group } from '#src/features/results/ui/group/group.tsx';
+import { Library } from '#src/features/results/ui/library/library.tsx';
+import { Result } from '#src/features/results/ui/result.tsx';
+import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { galleryQuery, groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { imageCard } from '#tests/helpers/gallery-cards.ts';
 import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';
-import { finishedGroup } from '#tests/helpers/page-views.ts';
+import { finishedGroup, finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
-import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
-
 /**
- * The navigation of the page, which records where the page goes instead of loading it.
+ * The page navigation the deletion flow leaves a page through.
  */
 const NAVIGATION = stubPageNavigation();
 
 /**
- * The Worker behind the page's Studio RPCs.
+ * The Worker behind the deletion's Studio RPCs.
  */
 const WORKER = stubStudioWorker();
 
 /**
- * The Studio failure the Worker answers a deletion with when the generation is already gone.
+ * The Studio failure the Worker answers with when the generation no longer exists.
  */
 const GONE = NotFoundError.make({
   message: 'This generation no longer exists.',
 });
 
 /**
- * The newest gallery page with one saved generation.
+ * The saved image the library shows.
  */
-const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
-  generations: [
-    {
-      created: DateTime.makeUnsafe('2026-11-18'),
-      draftId: DraftIdSchema.make('draft'),
-      input: {
-        prompt: 'A saved composition',
-      },
-      kind: 'single',
-      requestId: RequestIdSchema.make('job'),
-      resolution: '2k',
-      status: 'Ready',
-    },
-  ],
-  nextCursor: Option.none(),
-};
+const IMAGE = imageCard('job', {
+  prompt: 'A saved composition',
+});
 
 /**
- * The address of the group on the group page.
+ * The address of the group the group page shows.
  */
 const GROUP_ADDRESS = generationRef('draft', 'group');
 
 /**
- * The message the dialog shows when the deletion ended without a Studio failure.
+ * The message shown for a defect.
  */
 const UNEXPECTED = 'Studio ran into an unexpected problem. Reload the page to try again.';
 
 /**
- * Renders the newest gallery page as the server seeded it, for the rest of the test.
+ * The confirmed deletion of the library's image.
  */
-const renderGallery = () => {
+const DELETED = Exit.succeed(
+  GenerationDeletionSchema.make({
+    deleted: true,
+    draftId: DraftIdSchema.make('draft'),
+    requestId: RequestIdSchema.make('job'),
+    status: 'Deleted',
+  }),
+);
+
+/**
+ * Renders the library with its one image.
+ */
+const renderLibrary = () => {
   return renderScoped(
-    createElement(Gallery, {
-      hydration: galleryQuery.seed({}, GALLERY_PAGE),
+    createElement(Library, {
+      hydration: imagesQuery.seed(
+        {},
+        {
+          generations: [IMAGE],
+          nextCursor: Option.none(),
+        },
+      ),
       query: {},
     }),
   );
 };
 
 /**
- * Whether the deletion dialog is shown.
+ * Whether the delete dialog is open.
  */
 const dialogOpen = (view: ComponentView) => {
   return view.$('#delete-dialog')?.hasAttribute('open') === true;
 };
 
 /**
- * Whether the deletion dialog is closed.
+ * Whether the delete dialog is closed.
  */
 const dialogClosed = (view: ComponentView) => {
   return !dialogOpen(view);
 };
 
 /**
- * The reason the dialog gives for a failed deletion, empty while it reports none.
+ * The failure the delete dialog reports.
  */
 const failureText = (view: ComponentView) => {
   return view.$('#delete-error')?.textContent ?? '';
 };
 
 /**
- * Whether the dialog reports why the deletion failed.
+ * Whether the delete dialog reports a failure.
  */
 const showsFailure = (view: ComponentView) => {
   return failureText(view) !== '';
 };
 
 /**
- * Presses the delete button of the gallery card and waits for the deletion dialog.
+ * Whether the page navigated somewhere.
+ */
+const navigated = () => {
+  return recordedCalls(NAVIGATION).length > 0;
+};
+
+/**
+ * Opens the viewer at the library's image and presses its delete button.
  */
 const openDialog = (view: ComponentView) => {
-  return click(view, `article .${actions.delete}`, dialogOpen);
+  return Effect.gen(function* () {
+    yield* click(view, 'a[href="/results/draft/job"]', (shown) => {
+      return shown.$('dialog#viewer[open]') !== null;
+    });
+    yield* click(view, 'dialog#viewer button[aria-label="Delete"]', dialogOpen);
+  });
 };
 
 describe('Deletion flow', () => {
-  it.live('asks to confirm the deletion of the card whose delete button was pressed', () => {
+  it.live('asks to confirm the deletion of the image whose delete button was pressed', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
-      const view = yield* renderGallery();
+      const view = yield* renderLibrary();
 
       yield* openDialog(view);
 
@@ -130,18 +148,13 @@ describe('Deletion flow', () => {
   it.live('closes the dialog once the confirmed deletion succeeds', () => {
     return Effect.gen(function* () {
       WORKER.serve({
-        DeleteGeneration: Exit.succeed({
-          deleted: true,
-          draftId: DraftIdSchema.make('draft'),
-          requestId: RequestIdSchema.make('job'),
-          status: 'Deleted',
-        }),
-        ListGenerations: Exit.succeed({
+        DeleteGeneration: DELETED,
+        ListImages: Exit.succeed({
           generations: [],
           nextCursor: Option.none(),
         }),
       });
-      const view = yield* renderGallery();
+      const view = yield* renderLibrary();
 
       yield* openDialog(view);
       yield* click(view, '#confirm', dialogClosed);
@@ -156,7 +169,7 @@ describe('Deletion flow', () => {
       WORKER.serve({
         DeleteGeneration: Exit.fail(GONE),
       });
-      const view = yield* renderGallery();
+      const view = yield* renderLibrary();
 
       yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
@@ -171,7 +184,7 @@ describe('Deletion flow', () => {
       WORKER.serve({
         DeleteGeneration: Exit.die('The Worker broke.'),
       });
-      const view = yield* renderGallery();
+      const view = yield* renderLibrary();
 
       yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
@@ -188,19 +201,40 @@ describe('Deletion flow', () => {
       WORKER.serve({
         DeleteGeneration: Exit.fail(GONE),
       });
-      const view = yield* renderGallery();
+      const view = yield* renderLibrary();
 
       yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
       yield* click(view, '#cancel', dialogClosed);
-      yield* openDialog(view);
+      yield* click(view, 'dialog#viewer button[aria-label="Delete"]', dialogOpen);
 
       assert.isTrue(dialogOpen(view));
       assert.strictEqual(failureText(view), '');
     });
   });
 
-  it.live('returns to the gallery once the group of the group page is deleted', () => {
+  it.live('returns to the library once the image of the image page is deleted', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({
+        DeleteGeneration: DELETED,
+      });
+      const address = generationRef('draft', 'job');
+
+      const view = yield* renderScoped(
+        createElement(Result, {
+          address,
+          hydration: resultInfoQuery.seed(address, finishedResult(address)),
+        }),
+      );
+
+      yield* click(view, 'button[aria-label="Delete"]', dialogOpen);
+      yield* click(view, '#confirm', navigated);
+
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/generations']]);
+    });
+  });
+
+  it.live('returns to the library once the group of the group page is deleted', () => {
     return Effect.gen(function* () {
       WORKER.serve({
         DeleteGroup: Exit.succeed({
@@ -222,9 +256,7 @@ describe('Deletion flow', () => {
       );
 
       yield* click(view, '#delete-group', dialogOpen);
-      yield* click(view, '#confirm', () => {
-        return recordedCalls(NAVIGATION).length > 0;
-      });
+      yield* click(view, '#confirm', navigated);
 
       assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/generations']]);
     });
@@ -239,8 +271,8 @@ describe('Deletion flow', () => {
       });
 
       view.root.render(
-        createElement(GroupHeader, {
-          group: finishedGroup(GROUP_ADDRESS),
+        createElement(ViewerActions, {
+          image: cardImage(IMAGE),
         }),
       );
       view.root.flush();

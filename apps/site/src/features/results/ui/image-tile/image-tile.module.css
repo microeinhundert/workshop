@@ -1,0 +1,89 @@
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-tile);
+}
+
+.picture {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--easing-standard);
+}
+
+@media (hover: hover) {
+  .tile:hover .picture {
+    transform: scale(var(--scale-hover));
+  }
+}
+
+.tile:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+
+.tile[data-state='ready']:not(:has(img))::before,
+.tile[data-state='generating']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--color-tile-highlight) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: shimmer var(--duration-shimmer) linear infinite;
+}
+
+.tile[data-state='failed'] {
+  background: linear-gradient(160deg, var(--color-tile), var(--color-canvas));
+}
+
+.star {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  color: var(--color-ink);
+  filter: drop-shadow(0 1px 3px var(--color-shadow));
+}
+
+.star svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  fill: currentColor;
+}
+
+.badge,
+.failed {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  max-width: calc(100% - var(--space-4));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.failed {
+  padding-left: var(--space-3);
+  color: var(--color-danger);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -120% 0;
+  }
+}

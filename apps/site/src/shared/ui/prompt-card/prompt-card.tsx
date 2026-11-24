@@ -6,37 +6,49 @@ import { textOr } from '#src/shared/lib/present-text.ts';
 import styles from '#src/shared/ui/prompt-card/prompt-card.module.css';
 
 /**
- * Props of {@link PromptCard}: the label above its title, the note on where the prompt comes from, the prompt text,
- * if one was saved, the id of the text when other elements refer to it, whether it starts expanded, and whether it
- * stands as a card of its own or as a section of a surrounding panel.
+ * Props of {@link PromptCard} and {@link PromptCardSection}: the label above the prompt, the note on where the prompt
+ * comes from, the prompt text, if one was saved, and the id of the text when other elements refer to it.
  */
 interface PromptCardProps {
   readonly label: string;
   readonly note: string;
-  readonly open?: boolean;
   readonly text: null | string | undefined;
   readonly textId?: string;
-  readonly variant: 'card' | 'section';
 }
 
 /**
- * The class of each variant: a card draws its own border and surface, a section takes them from its panel.
+ * Props of {@link PromptCardText}: the prompt text, if one was saved, and its id, if other elements refer to it.
  */
-const VARIANT_CLASSES = {
-  card: classNames(styles.prompt, styles.card),
-  section: styles.prompt,
+interface PromptCardTextProps {
+  readonly text: null | string | undefined;
+  readonly textId: string | undefined;
+}
+
+/**
+ * The prompt text, or a placeholder when none was saved.
+ */
+export const PromptCardText = (handle: Handle<PromptCardTextProps>) => {
+  return () => {
+    const { text, textId } = handle.props;
+
+    return (
+      <pre class={styles.text} id={textId}>
+        {textOr(text, 'No prompt available.')}
+      </pre>
+    );
+  };
 };
 
 /**
- * The expandable prompt an image was generated from, with a note on where the text comes from, as a card or as a
- * section of a panel.
+ * The prompt an image was generated from as a card of its own that expands to show the text, with a note on where the
+ * text comes from.
  */
 export const PromptCard = (handle: Handle<PromptCardProps>) => {
   return () => {
     const { props } = handle;
 
     return (
-      <details class={VARIANT_CLASSES[props.variant]} open={props.open}>
+      <details class={classNames(styles.prompt, styles.card)}>
         <summary class={styles.summary}>
           <span>
             <span class={styles.label}>{props.label}</span>
@@ -48,11 +60,29 @@ export const PromptCard = (handle: Handle<PromptCardProps>) => {
         </summary>
         <div class={styles.body}>
           <p class={styles.note}>{props.note}</p>
-          <pre class={styles.text} id={props.textId}>
-            {textOr(props.text, 'No prompt available.')}
-          </pre>
+          <PromptCardText text={props.text} textId={props.textId} />
         </div>
       </details>
+    );
+  };
+};
+
+/**
+ * The prompt an image was generated from as a section of a panel, always shown: its label as the heading, the note on
+ * where the text comes from and the text itself.
+ */
+export const PromptCardSection = (handle: Handle<PromptCardProps>) => {
+  return () => {
+    const { props } = handle;
+
+    return (
+      <section aria-labelledby="prompt-title" class={styles.section}>
+        <h3 class={styles.label} id="prompt-title">
+          {props.label}
+        </h3>
+        <p class={styles.note}>{props.note}</p>
+        <PromptCardText text={props.text} textId={props.textId} />
+      </section>
     );
   };
 };

@@ -5,7 +5,7 @@ import type { GalleryPositionSchema } from '#src/features/generations/model/gall
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
 import { FAVORITE_KEYS, GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { GroupStatus, ListFavorites, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
+import { GroupStatus, ListFavorites, ListGroups, ListImages, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
@@ -18,20 +18,30 @@ export type GalleryPosition = typeof GalleryPositionSchema.Type;
 const SAVED_GENERATION_KEYS = Array.appendAll(GENERATION_KEYS, FAVORITE_KEYS);
 
 /**
- * The gallery page at a position; favorite changes and deletions refresh it.
- */
-export const galleryQuery = pageQuery(ListGenerations, (position) => {
-  return StudioClient.query(ListGenerations._tag, position, {
-    reactivityKeys: SAVED_GENERATION_KEYS,
-  });
-});
-
-/**
  * The favorites page at a position; favorite changes and deletions refresh it.
  */
 export const favoritesQuery = pageQuery(ListFavorites, (position) => {
   return StudioClient.query(ListFavorites._tag, position, {
     reactivityKeys: SAVED_GENERATION_KEYS,
+  });
+});
+
+/**
+ * The page of every image at a position; favorite changes and deletions refresh it.
+ */
+export const imagesQuery = pageQuery(ListImages, (position) => {
+  return StudioClient.query(ListImages._tag, position, {
+    reactivityKeys: SAVED_GENERATION_KEYS,
+  });
+});
+
+/**
+ * The page of the groups at a position; deletions refresh it. A group card shows no favorite, so favorite changes
+ * leave it alone.
+ */
+export const groupsQuery = pageQuery(ListGroups, (position) => {
+  return StudioClient.query(ListGroups._tag, position, {
+    reactivityKeys: GENERATION_KEYS,
   });
 });
 

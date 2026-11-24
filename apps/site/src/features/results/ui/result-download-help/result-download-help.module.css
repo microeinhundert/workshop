@@ -1,17 +1,19 @@
 .help {
-  padding: 0 var(--space-1);
-  color: var(--color-muted);
-  max-width: var(--size-measure);
-  font-size: var(--font-size-note);
+  color: var(--color-faint);
+  font-size: var(--font-size-label);
 }
 
 .summary {
   cursor: pointer;
-  min-height: var(--size-touch);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  min-height: var(--size-touch);
   list-style: none;
+}
+
+.summary:hover {
+  color: var(--color-muted);
 }
 
 .summary::-webkit-details-marker {
@@ -19,7 +21,7 @@
 }
 
 .text {
-  font-size: var(--font-size-note);
-  line-height: var(--line-height-loose);
+  color: var(--color-muted);
+  line-height: var(--line-height-body);
   padding-bottom: var(--space-3);
 }

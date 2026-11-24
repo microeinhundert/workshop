@@ -5,8 +5,8 @@ import type { RenderFunction } from 'remix/middleware/render';
 
 import { bootHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
+import type { ActivePage } from '#src/shared/ui/studio-dock/studio-dock.tsx';
 import { StudioDocument } from '#src/shared/ui/studio-document.tsx';
-import type { ActivePage } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 /**
  * The request a page or form program answers: its URL, the renderer and CSP nonce of its document, the assets
@@ -22,7 +22,7 @@ export interface PageRequest {
 }
 
 /**
- * What a page renders inside the shared Studio document, and the sidebar entry it belongs to.
+ * What a page renders inside the shared Studio document, and the dock entry it belongs to.
  */
 interface PageView {
   readonly active: ActivePage;

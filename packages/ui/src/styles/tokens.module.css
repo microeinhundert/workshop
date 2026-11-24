@@ -1,10 +1,11 @@
-@value laptop from '#breakpoints';
-
 /**
- * Studio design tokens: every color, type, spacing, size, radius, elevation and motion value the component modules use,
- * declared on the document root (`.tokens` is the class of `<html>`) and inherited by every element. Modules reference
- * these custom properties only; media query breakpoints are the one exception, because custom properties cannot appear
- * in media conditions.
+ * Studio design tokens: every color, type, spacing, size, radius, elevation, material and motion value the component
+ * modules use, declared on the document root (`.tokens` is the class of `<html>`) and inherited by every element.
+ * Modules reference these custom properties only; media query breakpoints are the one exception, because custom
+ * properties cannot appear in media conditions.
+ *
+ * The look is dark and image-first: images run edge to edge, and every control floats above them on frosted glass, a
+ * translucent surface that blurs and saturates what lies behind it, lit by a soft top sheen and a specular edge.
  *
  * Cascade layers: `tokens` and `base` are declared here, lowest first. Component modules stay unlayered, so they
  * outrank both layers regardless of the order in which the bundle concatenates them.
@@ -13,132 +14,124 @@
 
 @layer tokens {
   .tokens {
-    color-scheme: light;
+    color-scheme: dark;
 
     /**
-     * Color: surfaces
+     * Color: grounds behind the images
      */
-    --color-canvas: #f8f9f6;
-    --color-surface: #fff;
-    --color-soft: #eef1eb;
-    --color-field: #fdfefb;
-    --color-media: #e9ede5;
-    --color-empty: #fbfcf9;
-    --color-code-surface: #f8faf5;
-    --color-shimmer: #edf0e9;
-    --color-shimmer-highlight: #f4f6f0;
+    --color-canvas: #09080a;
+    --color-tile: #19171b;
+    --color-tile-highlight: #ffffff12;
+    --color-field: #ffffff0f;
 
     /**
      * Color: text and icons
      */
-    --color-ink: #202723;
-    --color-ink-hover: #38443b;
-    --color-on-ink: #fff;
-    --color-muted: #69716b;
-    --color-icon: #7e857d;
-    --color-placeholder: #91978d;
-    --color-symbol: #8e9c84;
-    --color-separator: #c2c9bd;
-    --color-code: #465140;
+    --color-ink: #f5f2ee;
+    --color-muted: #f5f2eeab;
+    --color-faint: #f5f2ee70;
+    --color-on-light: #141216;
 
     /**
      * Color: lines
      */
-    --color-line: #e1e5de;
-    --color-line-strong: #cbd2c6;
-    --color-line-field: #d5dcd0;
-    --color-line-code: #e8ece3;
+    --color-line: #ffffff1a;
+    --color-line-strong: #ffffff2e;
+    --color-divider: #ffffff12;
 
     /**
-     * Color: accent, success and danger
+     * Color: glass, the frosted material of every floating control
      */
-    --color-accent: #6f8069;
-    --color-accent-line: #dbe2d5;
-    --color-selection: #dce7d5;
-    --color-success: #4a6543;
-    --color-success-surface: #f0f5ec;
-    --color-success-line: #dce6d5;
-    --color-success-mark: #648258;
-    --color-danger: #a54136;
-    --color-danger-hover: #87362c;
-    --color-danger-surface: #fff5f2;
-    --color-danger-surface-hover: #fcf0ed;
-    --color-danger-line: #ecd6d1;
+    --color-glass: #18161b66;
+    --color-glass-dense: #141217b8;
+    --color-glass-edge: #ffffff1a;
+    --color-glass-sheen: #ffffff0f;
+    --color-glass-sheen-clear: #ffffff00;
+    --color-glass-highlight: #ffffff1f;
+    --color-glass-shade: #00000038;
+    --color-lens: #ffffff26;
+    --color-control: #ffffff24;
+    --color-hover: #ffffff14;
+    --color-pressed: #ffffff24;
 
     /**
-     * Color: overlays
+     * Color: scrims that keep floating text legible over images
      */
-    --color-badge: #202723df;
-    --color-backdrop: #16231d55;
+    --color-scrim: #09080ad1;
+    --color-scrim-soft: #09080a66;
+    --color-scrim-clear: #09080a00;
+    --color-veil: #05040659;
+    --color-viewer: #050406;
+    --color-shadow: #000000b3;
+    --color-shadow-soft: #00000059;
+
+    /**
+     * Color: light surfaces for the one primary action of a view
+     */
+    --color-light: #fffaf3;
+    --color-light-low: #e9e2d8;
+
+    /**
+     * Color: accent, favorite, success and danger
+     */
+    --color-accent: #f3e7d3;
+    --color-favorite: #ffc861;
+    --color-success: #7be3a6;
+    --color-danger: #ff7d6e;
+    --color-danger-low: #e9584a;
+    --color-danger-surface: #ff7d6e1f;
+    --color-danger-line: #ff7d6e47;
+    --color-selection: #f3e7d34d;
 
     /**
      * Typography: families
      */
-    --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-family-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --font-family-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --font-family-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
     /**
      * Typography: sizes
      */
-    --font-size-micro: 8px;
-    --font-size-caption: 9px;
-    --font-size-label: 10px;
-    --font-size-note: 11px;
-    --font-size-small: 12px;
-    --font-size-body-small: 13px;
-    --font-size-body: 14px;
-    --font-size-body-large: 16px;
-    --font-size-glyph-small: 19px;
-    --font-size-glyph: 21px;
-    --font-size-glyph-large: 22px;
-    --font-size-heading-xs: 23px;
-    --font-size-heading-sm: 24px;
-    --font-size-heading-md: 25px;
-    --font-size-heading-lg: 26px;
-    --font-size-symbol: 30px;
-    --font-size-brand: 32px;
-    --font-size-symbol-large: 52px;
-    --font-size-display: clamp(32px, 3.3vw, 48px);
+    --font-size-micro: 10.5px;
+    --font-size-caption: 11.5px;
+    --font-size-label: 12.5px;
+    --font-size-small: 13.5px;
+    --font-size-body: 15px;
+    --font-size-body-large: 17px;
+    --font-size-heading: 21px;
+    --font-size-title: clamp(30px, 4.2vw, 42px);
+    --font-size-display: clamp(34px, 5.4vw, 56px);
 
     /**
      * Typography: weights
      */
-    --font-weight-light: 300;
     --font-weight-regular: 400;
-    --font-weight-medium: 500;
+    --font-weight-medium: 550;
     --font-weight-semibold: 600;
-    --font-weight-heavy: 750;
-    --font-weight-black: 800;
+    --font-weight-bold: 680;
 
     /**
      * Typography: line heights
      */
     --line-height-none: 1;
-    --line-height-display: 1.12;
-    --line-height-brand: 1.15;
-    --line-height-heading: 1.25;
-    --line-height-control: 1.5;
-    --line-height-body: 1.6;
-    --line-height-snug: 1.65;
-    --line-height-relaxed: 1.7;
-    --line-height-loose: 1.8;
+    --line-height-heading: 1.15;
+    --line-height-control: 1.35;
+    --line-height-body: 1.55;
 
     /**
      * Typography: letter spacing
      */
-    --tracking-brand: -0.075em;
-    --tracking-display: -0.055em;
-    --tracking-monogram: -0.04em;
-    --tracking-heading: -0.035em;
-    --tracking-title: -0.02em;
-    --tracking-summary: -0.015em;
-    --tracking-note: 0.03em;
-    --tracking-caption: 0.035em;
-    --tracking-label: 0.14em;
+    --tracking-display: -0.04em;
+    --tracking-title: -0.032em;
+    --tracking-heading: -0.022em;
+    --tracking-tight: -0.01em;
+    --tracking-label: 0.1em;
 
     /**
-     * Spacing: a 4px grid, each step named by its multiple of 4px
+     * Spacing: a 4px grid, each step named by its multiple of 4px, and the gap between grid tiles
      */
+    --space-hairline: 2px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -147,97 +140,139 @@
     --space-6: 24px;
     --space-7: 28px;
     --space-8: 32px;
-    --space-9: 36px;
     --space-10: 40px;
-    --space-11: 44px;
-    --space-13: 52px;
-    --space-15: 60px;
-    --space-17: 68px;
-    --space-19: 76px;
+    --space-12: 48px;
+    --space-16: 64px;
     --space-20: 80px;
-    --space-22: 88px;
 
     /**
-     * Spacing: fluid steps that grow with the viewport between two grid steps
+     * Spacing: the side gutter, which also clears a phone's rounded corners and side bars
      */
-    --space-page-gutter: clamp(var(--space-7), 4.2vw, var(--space-17));
-    --space-layout-gap: clamp(var(--space-9), 5vw, var(--space-20));
+    --space-gutter-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+    --space-gutter-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+    --space-safe-top: env(safe-area-inset-top, 0px);
+    --space-safe-bottom: env(safe-area-inset-bottom, 0px);
 
     /**
      * Sizes
      */
     --size-border: 1px;
     --size-focus-ring: 2px;
-    --size-mark: 4px;
-    --size-dot: 5px;
-    --size-icon-small: 15px;
-    --size-icon: 18px;
-    --size-step: 26px;
-    --size-badge: 37px;
+    --size-dot: 6px;
+    --size-spinner: 13px;
+    --size-spinner-large: 22px;
+    --size-icon-small: 16px;
+    --size-icon: 20px;
+    --size-icon-large: 22px;
+    --size-control: 36px;
     --size-touch: 44px;
-    --size-field: 48px;
+    --size-round: 48px;
+    --size-round-large: 56px;
+    --size-thumbnail: 44px;
+    --size-tile-min: 112px;
+    --size-folder-min: 150px;
+    --size-folder-peek: 14px;
+    --size-sheet: 420px;
+    --size-panel: 360px;
+    --size-dialog: 440px;
     --size-count-field: 96px;
-    --size-rail: 224px;
-    --size-preview-compact: 220px;
-    --size-preview-placeholder: 230px;
-    --size-preview: 300px;
-    --size-detail-aside: 320px;
-    --size-measure-narrow: 350px;
-    --size-dialog: 460px;
-    --size-form: 560px;
-    --size-measure: 650px;
-    --size-page-connection: 1310px;
-    --size-page-detail: 1320px;
-    --size-page: 1456px;
-    --size-prompt-text: 28rem;
-    --size-prompt-preview: 40px;
-    --size-mobile-chrome: 147px;
+    --size-prompt-text: 320px;
+    --size-sheet-height: 64dvh;
+    --size-sheet-handle: 36px;
+    --size-empty-state: 56dvh;
+    --size-slide-placeholder: min(76vw, 62dvh);
+    --size-measure: 64ch;
+    --size-page: 1440px;
+    --size-viewport: 100dvh;
 
     /**
-     * Sizes: shares of the viewport height
+     * Sizes: the floating chrome a page's content scrolls under
      */
-    --size-viewport: 100svh;
-    --size-result-viewport: 75vh;
-    --size-result-viewport-compact: 65vh;
+    --size-topbar: calc(var(--space-safe-top) + 112px);
+    --size-dock: calc(var(--space-safe-bottom) + 132px);
+    --size-viewer-scrim: calc(var(--space-safe-top) + 168px);
 
     /**
      * Radius
      */
-    --radius-small: 6px;
-    --radius-medium: 10px;
-    --radius-large: 12px;
-    --radius-pill: 20px;
+    --radius-small: 10px;
+    --radius-medium: 16px;
+    --radius-large: 22px;
+    --radius-sheet: 30px;
+    --radius-pill: 999px;
     --radius-round: 50%;
 
     /**
-     * Elevation
+     * Material: frosted glass with subtle depth: a translucent fill over a backdrop blur, a faint sheen fading down from
+     * a one-pixel top highlight, a hairline edge and, for surfaces that float over the page, a soft drop shadow
      */
-    --shadow-image: 0 3px 18px #1b231a0d;
-    --shadow-card: 0 5px 22px #20272307;
-    --shadow-dialog: 0 24px 80px #14201826;
-    --blur-backdrop: 4px;
-    --blur-media: 24px;
-    --layer-sidebar: 5;
-    --layer-skip-link: 10;
+    --glass-sheen: linear-gradient(180deg, var(--color-glass-sheen), var(--color-glass-sheen-clear) 60%);
+    --glass-background: var(--glass-sheen), var(--color-glass);
+    --glass-background-dense: var(--glass-sheen), var(--color-glass-dense);
+    --glass-filter: blur(26px) saturate(185%);
+    --glass-filter-soft: blur(18px) saturate(150%);
+    --glass-border: var(--size-border) solid var(--color-glass-edge);
+    --glass-shadow: inset 0 1px 0 var(--color-glass-highlight), 0 12px 32px -16px var(--color-shadow);
+    --lens-shadow: inset 0 1px 0 var(--color-glass-highlight);
+
+    /**
+     * Material: a round control over an image, a lighter glass with the same sheen and highlight
+     */
+    --control-background: var(--glass-sheen), var(--color-control);
+    --control-shadow: inset 0 1px 0 var(--color-glass-highlight), 0 4px 12px -6px var(--color-shadow-soft);
+
+    /**
+     * Material: the light primary surface, a soft vertical shade with a short shadow beneath
+     */
+    --light-background: linear-gradient(180deg, var(--color-light), var(--color-light-low));
+    --light-shadow: 0 4px 12px -6px var(--color-shadow);
+
+    /**
+     * Elevation: image shadows and blurs
+     */
+    --shadow-text: 0 2px 30px var(--color-shadow-soft);
+    --shadow-image: 0 22px 40px -20px var(--color-shadow);
+    --blur-ambient: blur(70px) saturate(160%) brightness(55%);
+    --blur-hero: blur(60px) saturate(150%) brightness(80%);
+    --blur-veil: blur(6px);
+    --filter-folder-back: brightness(55%) saturate(80%);
+    --filter-folder-middle: brightness(75%);
+    --filter-folder-back-raised: brightness(70%);
+    --filter-folder-middle-raised: brightness(85%);
+
+    /**
+     * Elevation: stacking order
+     */
+    --layer-content: 1;
+    --layer-label: 5;
+    --layer-topbar: 20;
+    --layer-scrim: 30;
+    --layer-dock: 40;
+    --layer-viewer: 60;
+    --layer-skip-link: 100;
 
     /**
      * Motion
      */
     --duration-fast: 150ms;
-    --duration-base: 200ms;
-    --duration-slow: 350ms;
-    --duration-shimmer: 2s;
-    --easing-standard: ease-in-out;
+    --duration-base: 250ms;
+    --duration-slow: 500ms;
+    --duration-spin: 900ms;
+    --duration-shimmer: 1.5s;
+    --duration-drift: 4s;
+    --easing-standard: cubic-bezier(0.2, 0.85, 0.25, 1);
+    --easing-spring: cubic-bezier(0.32, 1.32, 0.42, 1);
 
     /**
      * State
      */
-    --opacity-disabled: 0.55;
-  }
-
-  @media laptop {
-    .tokens {
-      --size-rail: 195px;
-    }
+    --opacity-disabled: 0.4;
+    --opacity-backdrop: 0.7;
+    --scale-pressed: 0.94;
+    --scale-hover: 1.045;
+    --scale-enter: 0.98;
+    --brightness-hover: 0.94;
+    --scale-folder-back: 0.84;
+    --scale-folder-middle: 0.92;
   }
 }

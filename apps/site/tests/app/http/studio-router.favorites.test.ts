@@ -7,10 +7,10 @@ import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 import toggle from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';
-import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
+import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
- * The favorites page of the gallery.
+ * The favorites page of the library.
  */
 const FAVORITES_PATH = studioRoutes.pages.generations.href(null, {
   searchParams: {
@@ -28,10 +28,17 @@ const capturesOf = (page: string, pattern: RegExp) => {
 };
 
 /**
- * The result links of the cards a page renders, in order.
+ * The result links of the image tiles a page renders, in order.
  */
-const cardLinks = (page: string) => {
-  return capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${actions.view}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'));
+const tileLinks = (page: string) => {
+  return capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${tile.tile}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'));
+};
+
+/**
+ * How many image tiles of a page carry the favorite star.
+ */
+const starredTiles = (page: string) => {
+  return capturesOf(page, new RegExp(`<span\\b[^>]*\\bclass="(${tile.star})"`, 'gu')).length;
 };
 
 /**
@@ -51,9 +58,9 @@ describe('Favorites across reloads', () => {
 
       yield* client.Favorite(address);
 
-      const gallery = yield* html(fixture);
+      const library = yield* html(fixture);
       const result = yield* html(fixture, generationPath('results', generation.ref));
-      assert.deepStrictEqual([starStates(gallery), starStates(result)], [['true'], ['true']]);
+      assert.deepStrictEqual([starredTiles(library), starStates(result)], [1, ['true']]);
     });
   });
 
@@ -67,10 +74,11 @@ describe('Favorites across reloads', () => {
 
       yield* client.Unfavorite(address);
 
-      const gallery = yield* html(fixture);
+      const library = yield* html(fixture);
+      const result = yield* html(fixture, generationPath('results', generation.ref));
       const favorites = yield* html(fixture, FAVORITES_PATH);
-      assert.deepStrictEqual(starStates(gallery), ['false']);
-      assert.include(favorites, 'No favorites yet.');
+      assert.deepStrictEqual([starredTiles(library), starStates(result)], [0, ['false']]);
+      assert.include(favorites, 'No favorites yet');
     });
   });
 
@@ -88,7 +96,7 @@ describe('Favorites across reloads', () => {
 
       const page = yield* html(fixture, FAVORITES_PATH);
 
-      assert.sameMembers(cardLinks(page), [viewUrl(first.ref), viewUrl(second.ref)]);
+      assert.sameMembers(tileLinks(page), [viewUrl(first.ref), viewUrl(second.ref)]);
     });
   });
 
@@ -104,12 +112,12 @@ describe('Favorites across reloads', () => {
 
       const page = yield* html(fixture, FAVORITES_PATH);
       const failure = yield* Effect.flip(client.Favorite(address));
-      assert.deepStrictEqual(cardLinks(page), []);
+      assert.deepStrictEqual(tileLinks(page), []);
       assert.strictEqual(failure._tag, 'NotFoundError');
     });
   });
 
-  it.effect('marks the favorites entry of the sidebar as the current page', () => {
+  it.effect('marks the favorites choice of the library filter as the current page', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 

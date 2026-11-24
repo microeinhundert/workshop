@@ -25,9 +25,10 @@ export const RPC_DEFECT = Schema.Defect({
 });
 
 /**
- * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.
+ * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
+ * the payload has none.
  */
-export const ListGenerations = Rpc.make('ListGenerations', {
+export const ListFavorites = Rpc.make('ListFavorites', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
   payload: GalleryPositionSchema,
@@ -35,10 +36,21 @@ export const ListGenerations = Rpc.make('ListGenerations', {
 });
 
 /**
- * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
- * the payload has none.
+ * One page of every live image, group members included and group records left out, newest first, from the cursor of
+ * its payload or from the newest image when the payload has none.
  */
-export const ListFavorites = Rpc.make('ListFavorites', {
+export const ListImages = Rpc.make('ListImages', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GalleryPositionSchema,
+  success: GalleryPageSchema,
+});
+
+/**
+ * One page of the groups, newest first, from the cursor of its payload or from the newest group when the payload has
+ * none.
+ */
+export const ListGroups = Rpc.make('ListGroups', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
   payload: GalleryPositionSchema,
@@ -121,8 +133,9 @@ export const Disconnect = Rpc.make('Disconnect', {
  * schemas the pages render; failures are Studio's tagged errors.
  */
 export class StudioRpcs extends RpcGroup.make(
-  ListGenerations,
   ListFavorites,
+  ListImages,
+  ListGroups,
   GroupStatus,
   Rpc.make('GroupProgress', {
     defect: RPC_DEFECT,

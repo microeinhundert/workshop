@@ -60,15 +60,19 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 The complete frontend uses Remix 3.3.0, its own component runtime rather than
 React or React Router. `#src/shared/routes/studio-routes.ts` is the typed URL contract;
 `src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
-Effect use cases. Gallery, group, connection and result pages arrive with their
-saved data already rendered.
+Effect use cases. Library, groups, group, connection and result pages arrive with
+their saved data already rendered.
 
 The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
 `Disconnect` RPCs with it. Deletions, stars (`Favorite`, `Unfavorite`) and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
-forms. Pagination uses ordinary cursor URLs, so Next generations works without
+forms. Links between pages navigate in place through Remix frame navigation, and
+`resolveStudioFrame` (`#src/app/ui/page-transitions.ts`) wraps each page change in a
+same-document view transition: the page cross-fades while the dock and the top bar,
+which carry their own `view-transition-name`, stay put; readers who prefer reduced
+motion get no animation. Pagination uses ordinary cursor URLs, so Older works without
 JavaScript. Dates use UTC consistently across server and browser.
 
 The group component follows its group over RPC: a seeded status query and a
@@ -89,8 +93,8 @@ per user in D1. Records (drafts, generations, groups, preview dimensions, sealed
 `/admin/migrate` and `/admin/migrations`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
 
 Completed results include a private `result.viewUrl` pointing to
-`/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image
-preview and explicit download link. `/image/:draftId/:requestId` serves a private, optimized
+`/results/:draftId/:requestId`, a full-screen Studio page that shows the image in the
+viewer, with its star, its details (download link, facts and prompt) and deletion. `/image/:draftId/:requestId` serves a private, optimized
 preview inline; `/download/:draftId/:requestId` remains the binary download. All
 three routes enforce the signed-in user's draft ownership. Opening a result page
 uses stored metadata and never submits or polls a BFL generation.
@@ -115,23 +119,32 @@ carries HEVC/H.265 content that may be subject to third-party patent rights. The
 first frame, page or primary image is checked against the 256×256 to 16 megapixel
 size limits and stored as an upright JPEG (`#src/features/drafts/api/upload-normalization.ts`).
 
-`/generations` is the private generations gallery, linked from setup and result
-pages. It loads all of the signed-in user's job records in pages of 50, independent
-of the draft-list limit. Ready images link to their detail pages; pending and failed
-jobs remain visible with their statuses. Delete opens a confirmation dialog.
+`/` (also `/generations`) is the private library: an edge-to-edge grid of every
+image, group members included, sectioned by day, in pages of 50 (`ListImages`).
+Pressing a tile opens the viewer over the grid, where a swipe moves through the
+page's images; without JavaScript a tile links to its result page. Generating and
+failed images keep their tiles, marked with their state. `/groups` shows a folder
+per generation group (`ListGroups`); a folder opens the group page, whose images
+open in the same viewer. Deleting from the viewer or a group page opens a
+confirmation dialog.
 
-Any generation, group members included, can be starred as a favorite from its gallery card, its result page or its
-group member tile; the star shows the choice at once and reverts with the reason when the `Favorite` or `Unfavorite`
-RPC fails. `/generations?filter=favorites` (the sidebar's Favorites entry) lists only favorites, newest favorite
-first, in pages of 50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
+Any generation, group members included, can be starred as a favorite from the
+viewer's action bar; the star shows the choice at once and reverts with the reason
+when the `Favorite` or `Unfavorite` RPC fails. `/generations?filter=favorites` (the
+library's Favorites switch) lists only favorites, newest favorite first, in pages of
+50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
 tool reads or changes them.
+
+`ListImages` lists every live generation on its own, group members included and group records left out, each with
+its favorite state; `ListGroups` lists only the groups, each with the projection of its members. Both are site-only
+and page newest first.
 
 MCP operations:
 
 - `compose_generations({cursor?})`: paginated generation summaries and private
   preview links, with `nextCursor` for subsequent pages (absent on the last page).
 - `compose_delete_generation({draftId,requestId})`: deletes that generation's
-  saved result and removes it from gallery/history. It preserves drafts, reference
+  saved result and removes it from the library and history. It preserves drafts, reference
   photos and existing follow-up drafts. It does not cancel a provider job or refund
   a charge. The operation is idempotent and scoped to the authenticated owner.
 
@@ -212,12 +225,14 @@ attachment downloader and image validation. Combined inputs are limited to
 before reserving a paid request. Native uploads and reference removal never submit
 to BFL. Reference metadata includes `size` in bytes.
 
-The Studio opens on the private gallery at `/` and `/generations`; connection setup
-remains at `/connect`. All views share the document shell (`#src/shared/ui/studio-document.tsx`), its navigation
-(`#src/shared/ui/studio-sidebar/studio-sidebar.tsx`) and the design tokens in `@studio/ui/styles/tokens.module.css`; component styles
-live in CSS modules, not in a global stylesheet. The responsive navigation rail becomes a compact header
-on mobile. The gallery retains pagination and confirmed deletion; result details
-retain the image download and full prompt. Connection status is read from Studio
+The Studio opens on the private library at `/` and `/generations`; the groups are at
+`/groups` and connection setup at `/connect`. All views share the document shell
+(`#src/shared/ui/studio-document.tsx`), its floating glass dock
+(`#src/shared/ui/studio-dock/studio-dock.tsx`: Library, Groups and Connection) and the
+dark glass design tokens in `@studio/ui/styles/tokens.module.css`; component styles
+live in CSS modules, not in a global stylesheet. The layout is mobile-first: the grid
+grows from three columns on a phone to eight on a wide screen, and the viewer's
+details open as a bottom sheet on a phone and a side panel on a desktop. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.
 
 Output resolution is a saved draft setting, not prompt prose. User requests such as
@@ -237,8 +252,8 @@ Provider result downloads accept up to 48 MiB for larger-resolution images. The
 adapter checks declared size and counts streamed bytes, cancelling as soon as the
 limit is exceeded before assembling the result. Upload limits remain unchanged.
 
-Preview delivery is separate from original downloads. Gallery images use centered
-4:5 crops and responsive widths of 320–1280 px. Detail pages use uncropped,
+Preview delivery is separate from original downloads. Library tiles and group
+covers use centered 4:5 crops and responsive widths of 320–1280 px. The viewer uses uncropped,
 aspect-correct previews with responsive widths up to 2048 px, selected for the
 rendered size and screen density. Images are never upscaled; opaque previews use
 JPEG, while alpha-bearing previews preserve transparency as PNG. An already-small

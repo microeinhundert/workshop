@@ -320,10 +320,13 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         name: 'Connection',
       },
       {
-        name: 'Gallery',
+        name: 'Group',
       },
       {
-        name: 'Group',
+        name: 'Groups',
+      },
+      {
+        name: 'Library',
       },
       {
         name: 'Result',

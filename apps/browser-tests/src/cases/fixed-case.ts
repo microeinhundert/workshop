@@ -4,12 +4,12 @@ import { CaseIdSchema } from '#src/plan/case-id.ts';
 import type { PlannedCase } from '#src/plan/plan.ts';
 
 /**
- * The hand-written case a run without a pull request executes: a user with a finished generation finds it in the
- * gallery and opens it.
+ * The hand-written case a run without a pull request executes: a user with a finished generation finds its image in
+ * the library and opens it in the viewer.
  */
 export const FIXED_CASE: PlannedCase = {
   bflBehaviour: 'success',
-  id: CaseIdSchema.make('completed-generation-in-gallery'),
+  id: CaseIdSchema.make('completed-image-in-library'),
   scenario: [
     {
       builder: 'completed-generations',
@@ -19,20 +19,20 @@ export const FIXED_CASE: PlannedCase = {
   seededState: 'A signed-in user with a connected BFL key and one completed generation.',
   steps: [
     {
-      action: 'Open the gallery.',
-      expected: 'It shows one generation, marked Ready, with its image.',
+      action: 'Open the library.',
+      expected: 'It counts one image and shows its tile with the preview.',
     },
     {
-      action: 'Open the generation.',
-      expected: 'The result page shows the full image.',
+      action: 'Open the image.',
+      expected: 'The viewer shows the full image over the library.',
     },
   ],
   testPlanItem: Option.none(),
-  userStory: 'As a user with a finished generation, I find it in my gallery and open it to see the full image.',
+  userStory: 'As a user with a finished generation, I find its image in my library and open it to see the full image.',
   usesOneOffBuilder: false,
 };
 
 /**
  * The hand-written spec of the fixed case, in this package.
  */
-export const FIXED_SPEC = 'src/specs/completed-generation-in-gallery.spec.ts';
+export const FIXED_SPEC = 'src/specs/completed-image-in-library.spec.ts';

@@ -1,15 +1,13 @@
 .lineage {
-  padding: var(--space-2) var(--space-6);
+  display: grid;
 }
 
 .list {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.list li + li {
-  border-top: var(--size-border) solid var(--color-line);
 }
 
 .link {
@@ -18,13 +16,22 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: var(--size-touch);
-  font-size: var(--font-size-body-small);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
   color: var(--color-ink);
   text-decoration: none;
+  transition: background var(--duration-fast);
 }
 
-.link:hover .label {
-  text-decoration: underline;
+.link:hover {
+  background: var(--color-hover);
+}
+
+.label {
+  overflow-wrap: anywhere;
 }
 
 .arrow {

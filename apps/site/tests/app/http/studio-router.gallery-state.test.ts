@@ -8,7 +8,7 @@ import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { storedGenerationEncoded, storeGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
-import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
+import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
  * Generation record of the shared test draft; it is pending unless a status is given.
@@ -106,7 +106,7 @@ describe('Server-owned Remix library state', () => {
         }),
       );
 
-      assert.match(page, /5 generations shown/u);
+      assert.match(page, /5 images/u);
     });
   });
 
@@ -146,7 +146,7 @@ describe('Server-owned Remix library state', () => {
       yield* client.DeleteGeneration(address);
 
       const page = yield* html(fixture);
-      assert.deepStrictEqual(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${actions.view}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu')), [viewUrl(second.ref)]);
+      assert.deepStrictEqual(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${tile.tile}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu')), [viewUrl(second.ref)]);
     });
   });
 });

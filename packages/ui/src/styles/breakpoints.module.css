@@ -1,11 +1,11 @@
 /**
- * The viewport widths the Studio layout adapts at, named once for every module's media queries and for the preview
- * image `sizes` that `preview-sizes.ts` builds from these exported values.
+ * The viewport widths the Studio layout adapts at, named once for every module's media queries and for the image
+ * `sizes` that `grid-sizes.ts` builds from these exported values. Layouts are written for phones first and grow at the
+ * `from-*` widths; the `max-width` names narrow a rule to small screens.
  */
 @value phone: (max-width: 480px);
 @value tablet: (max-width: 760px);
-@value small-laptop: (max-width: 1000px);
-@value laptop: (max-width: 1100px);
-@value small-desktop: (max-width: 1200px);
+@value from-tablet: (min-width: 761px);
+@value from-laptop: (min-width: 1001px);
+@value from-desktop: (min-width: 1201px);
 @value wide-desktop: (min-width: 1600px);
-@value extra-wide-desktop: (min-width: 1700px);

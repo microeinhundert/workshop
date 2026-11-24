@@ -11,12 +11,12 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { type GalleryFilterSchema, galleryPosition, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
-import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { Group } from '#src/features/generations/ui/group.tsx';
+import { type GalleryFilterSchema, galleryPosition, GalleryPositionSchema, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
+import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
+import { Group } from '#src/features/results/ui/group/group.tsx';
+import { Library } from '#src/features/results/ui/library/library.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import type { ActivePage } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -26,60 +26,80 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * Decodes the gallery position and filter a gallery URL's query names.
+ * Decodes the gallery position and filter a library URL's query names.
  */
 const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query');
 
 /**
- * How a gallery page is rendered for its filter: its sidebar entry and title, and the hydration of its listing at a
- * position.
+ * Decodes the position a groups URL's query names.
+ */
+const groupsQuery = decodeQuery(GalleryPositionSchema, 'Invalid groups query');
+
+/**
+ * How a library page is rendered for its filter: its title, and the hydration of its listing at a position.
  */
 interface GalleryListing {
-  readonly active: ActivePage;
-  readonly hydration: typeof PAGE_HYDRATION.gallery;
+  readonly hydration: typeof PAGE_HYDRATION.images;
   readonly title: string;
 }
 
 /**
- * How a gallery page is rendered for its filter.
+ * How a library page is rendered for its filter.
  */
 const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
   return Match.value(filter).pipe(
     Match.when('favorites', (): GalleryListing => {
       return {
-        active: 'favorites',
         hydration: PAGE_HYDRATION.favorites,
-        title: 'Your favorites',
+        title: 'Favorites',
       };
     }),
     Match.orElse((): GalleryListing => {
       return {
-        active: 'library',
-        hydration: PAGE_HYDRATION.gallery,
-        title: 'Your generations',
+        hydration: PAGE_HYDRATION.images,
+        title: 'Library',
       };
     }),
   );
 };
 
 /**
- * The gallery page at the requested cursor, showing all generations or only the favorites, seeded with the page the
+ * The library page at the requested cursor, showing every image or only the favorites, seeded with the page the
  * server loaded.
  */
-const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
+const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const query = yield* galleryQuery(page.url);
   const listing = galleryListing(query.filter);
   const hydration = yield* listing.hydration(galleryPosition(query));
 
-  const node = createElement(Gallery, {
+  const node = createElement(Library, {
     hydration,
     query,
   });
 
   return yield* renderDocument(page, {
-    active: listing.active,
+    active: 'library',
     node,
     title: listing.title,
+  });
+});
+
+/**
+ * The groups page at the requested cursor, seeded with the page the server loaded.
+ */
+const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
+  const position = yield* groupsQuery(page.url);
+  const hydration = yield* PAGE_HYDRATION.groups(position);
+
+  const node = createElement(Groups, {
+    hydration,
+    position,
+  });
+
+  return yield* renderDocument(page, {
+    active: 'groups',
+    node,
+    title: 'Groups',
   });
 });
 
@@ -119,9 +139,9 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
   });
 
   return yield* renderDocument(page, {
-    active: 'library',
+    active: 'groups',
     node,
-    title: 'Generation group',
+    title: 'Group',
   });
 });
 
@@ -140,7 +160,7 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
   return yield* renderDocument(page, {
     active: 'library',
     node,
-    title: 'Your composition',
+    title: 'Image',
   });
 });
 
@@ -160,9 +180,10 @@ export const pagesController = (options: FrontendOptions) => {
   return createController(pages, {
     actions: {
       connection: userAction(options, pages.connection, noticedConnectionPage),
-      generations: userAction(options, pages.generations, galleryPage),
+      generations: userAction(options, pages.generations, libraryPage),
       group: userAction(options, pages.group, groupPage),
-      home: userAction(options, pages.home, galleryPage),
+      groups: userAction(options, pages.groups, groupsPage),
+      home: userAction(options, pages.home, libraryPage),
       result: userAction(options, pages.result, resultPage),
     },
     middleware: [requireChatGptUser],

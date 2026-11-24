@@ -47,7 +47,7 @@ export const ResultFacts = (handle: Handle<ResultFactsProps>) => {
           <ResultFactsRow term="Model">
             <span class={styles.model}>
               <PrivacyDot />
-              BFL FLUX 3 Image
+              <span>BFL FLUX 3 Image</span>
             </span>
           </ResultFactsRow>
           <ResultFactsRow term="Format">{props.format}</ResultFactsRow>

@@ -1,0 +1,54 @@
+/**
+ * The bar carries its glass on a pseudo-element: a backdrop filter on the bar itself would become the containing block
+ * of the details sheet, which is fixed to the screen.
+ */
+.actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-safe-bottom) + var(--space-4));
+  width: max-content;
+  margin-inline: auto;
+  isolation: isolate;
+  display: flex;
+  gap: var(--space-hairline);
+  padding: var(--space-1);
+}
+
+.actions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.delete {
+  display: grid;
+  place-items: center;
+  min-width: var(--size-round);
+  min-height: var(--size-touch);
+  border-radius: var(--radius-pill);
+  transition:
+    color var(--duration-fast),
+    background var(--duration-fast),
+    transform var(--duration-base) var(--easing-spring);
+}
+
+.delete svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.delete:hover {
+  color: var(--color-danger);
+  background: var(--color-hover);
+}
+
+.delete:active {
+  transform: scale(var(--scale-pressed));
+}

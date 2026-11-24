@@ -2,16 +2,16 @@ import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 
-import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
+import { decodeRef, generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { reviseGeneration, storedGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
-import promptStyles from '#src/shared/ui/prompt-card/prompt-card.module.css';
+import slideStyles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
 
 /**
- * HTML entities the detail page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
+ * HTML entities the result page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
  * never forms another.
  */
 const HTML_ENTITIES: readonly (readonly [string, string])[] = [
@@ -23,7 +23,7 @@ const HTML_ENTITIES: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * Detail page HTML of a generation.
+ * Result page HTML of a generation.
  */
 const page = Effect.fn('page')(function* (fixture: Studio, ref: WireRef) {
   const response = yield* fixture.get(generationPath('results', ref));
@@ -32,7 +32,7 @@ const page = Effect.fn('page')(function* (fixture: Studio, ref: WireRef) {
 });
 
 /**
- * Replaces every escaped entity in detail page text with its character.
+ * Replaces every escaped entity in result page text with its character.
  */
 const unescapeHtml = (text: string) => {
   return Array.reduce(HTML_ENTITIES, text, (unescaped, [entity, character]) => {
@@ -41,12 +41,23 @@ const unescapeHtml = (text: string) => {
 };
 
 /**
- * Prompt text the detail page displays, unescaped.
+ * The prompt the result details of a generation answer with.
  */
-const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio, ref: WireRef) {
+const resultPrompt = Effect.fn('resultPrompt')(function* (fixture: Studio, ref: WireRef) {
+  const address = yield* decodeRef(ref);
+  const client = yield* fixture.rpc();
+  const info = yield* client.ResultInfo(address);
+
+  return info.prompt;
+});
+
+/**
+ * Caption the result page's slide title displays, unescaped.
+ */
+const displayedCaption = Effect.fn('displayedCaption')(function* (fixture: Studio, ref: WireRef) {
   const html = yield* page(fixture, ref);
 
-  const match = Option.fromNullishOr(new RegExp(`<pre class="${promptStyles.text}">([\\s\\S]*?)</pre>`, 'u').exec(html));
+  const match = Option.fromNullishOr(new RegExp(`<header class="${slideStyles.title}"><strong>([\\s\\S]*?)</strong>`, 'u').exec(html));
 
   const content = yield* Effect.fromOption(Option.flatMap(match, Array.get(1)));
 
@@ -86,26 +97,26 @@ describe('Version generation prompts', () => {
     });
   });
 
-  it.effect('shows the complete submitted prompt in the version detail view', () => {
+  it.effect('answers the complete submitted prompt in the result details', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
 
-      const displayed = yield* displayedPrompt(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.strictEqual(displayed, sent.prompt);
+      assert.strictEqual(prompt.text, sent.prompt);
     });
   });
 
-  it.effect('labels an exact saved prompt as submitted text', () => {
+  it.effect('marks an exact saved prompt as submitted text', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
 
-      const html = yield* page(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
 
-      assert.match(html, /The exact prompt submitted for this version/u);
+      assert.strictEqual(prompt.source, 'submitted');
     });
   });
 
@@ -118,10 +129,10 @@ describe('Version generation prompts', () => {
         prompt: 'An entirely different caption for a future generation in this same draft.',
       });
 
-      const displayed = yield* displayedPrompt(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.strictEqual(displayed, sent.prompt);
+      assert.strictEqual(prompt.text, sent.prompt);
     });
   });
 
@@ -138,25 +149,26 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const before = yield* displayedPrompt(fixture, ref);
-      assert.notStrictEqual(before, prompt);
       yield* storePrompt(fixture, ref, prompt);
 
-      const after = yield* displayedPrompt(fixture, ref);
+      const caption = yield* displayedCaption(fixture, ref);
 
-      assert.strictEqual(after, prompt);
+      assert.strictEqual(caption, prompt);
     });
   });
 
-  it.effect('shows a clear unavailable state for versions with no saved prompt', () => {
+  it.effect('answers an unavailable prompt for versions with no saved prompt', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       yield* withoutSavedPrompt(fixture, ref);
 
-      const html = yield* page(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
 
-      assert.match(html, /does not include a saved generation prompt/u);
+      assert.deepStrictEqual(prompt, {
+        source: 'unavailable',
+        text: '',
+      });
     });
   });
 

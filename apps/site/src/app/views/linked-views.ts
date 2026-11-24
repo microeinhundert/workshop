@@ -1,7 +1,6 @@
-import { Effect, flow, type Schema } from 'effect';
+import { Effect } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
-import type { UserPorts } from '#src/app/lib/user-data.ts';
 import {
   ComposeCreate,
   ComposeDeleteGeneration,
@@ -25,56 +24,12 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
-import type { StudioLinks } from '#src/app/views/studio-links.ts';
+import { linkedView, plainView } from '#src/app/views/linked-view.ts';
 import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
-import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
-
-/**
- * A Studio query or command and the view it answers with: the schema of its input, as the contract it is called
- * through declares it, its use case on the signed-in user's Studio, and how its result is presented on the viewer's
- * origin.
- */
-export interface LinkedView<Input, Value, View> {
-  readonly input: Schema.Decoder<Input>;
-  readonly present: (value: Value, links: StudioLinks) => Effect.Effect<View, StudioFailure>;
-  readonly run: (studio: Studio, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>;
-}
-
-/**
- * A use case and the schema of its input.
- */
-type ViewSpec<Input, Value> = Pick<LinkedView<Input, Value, Value>, 'input' | 'run'>;
-
-/**
- * A view whose presentation only adds links on the viewer's origin, which needs no effect.
- */
-interface LinkSpec<Input, Value, View> extends Pick<LinkedView<Input, Value, View>, 'input' | 'run'> {
-  readonly link: (value: Value, links: StudioLinks) => View;
-}
-
-/**
- * The view of a use case whose result needs no presentation.
- */
-const plainView = <Input, Value>(spec: ViewSpec<Input, Value>): LinkedView<Input, Value, Value> => {
-  return {
-    ...spec,
-    present: Effect.succeed<Value>,
-  };
-};
-
-/**
- * The view of a use case whose result is presented by adding the links of the viewer's origin.
- */
-const linkedView = <Input, Value, View>({ link, ...spec }: LinkSpec<Input, Value, View>): LinkedView<Input, Value, View> => {
-  return {
-    ...spec,
-    present: flow(link, Effect.succeed),
-  };
-};
+import { AddToGroup, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * Every Studio query and command an inbound adapter answers, by facade operation, with the view it answers with.
@@ -182,6 +137,20 @@ export const LINKED_VIEWS = {
     link: linkGallery,
     run: (studio, input) => {
       return studio.listGenerations(input);
+    },
+  }),
+  listGroups: linkedView({
+    input: ListGroups.payloadSchema,
+    link: linkGallery,
+    run: (studio, input) => {
+      return studio.listGroups(input);
+    },
+  }),
+  listImages: linkedView({
+    input: ListImages.payloadSchema,
+    link: linkGallery,
+    run: (studio, input) => {
+      return studio.listImages(input);
     },
   }),
   pollGroup: linkedView({

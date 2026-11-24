@@ -1,0 +1,72 @@
+import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
+import { Function, Option } from 'effect';
+import type { Handle } from 'remix/component';
+
+import type { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { folderSummary, isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
+import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
+import { FOLDER_COVER_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
+
+import styles from '#src/features/generations/ui/group-folder/group-folder.module.css';
+
+/**
+ * Props of {@link GroupFolder}: the group it opens.
+ */
+interface GroupFolderProps {
+  readonly card: typeof GroupCardSchema.Type;
+}
+
+/**
+ * One card of a folder's stack, showing the group's cover once one of its images is ready.
+ */
+export const GroupFolderCard = (
+  handle: Handle<{
+    readonly cover: Option.Option<string>;
+    readonly layer: 'back' | 'front' | 'middle';
+  }>,
+) => {
+  return () => {
+    const { cover, layer } = handle.props;
+
+    return (
+      <div class={styles[layer]}>
+        {Option.match(cover, {
+          onNone: Function.constNull,
+          onSome: (url) => {
+            return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="gallery" whenUnavailable="blank" />;
+          },
+        })}
+      </div>
+    );
+  };
+};
+
+/**
+ * A group as a folder: its cover on a stack of three cards that fans out under the pointer, with a glass label over
+ * the front card naming the group and how many of its images are ready. The folder opens the group's page.
+ */
+export const GroupFolder = (handle: Handle<GroupFolderProps>) => {
+  return () => {
+    const { card } = handle.props;
+    const cover = Option.fromUndefinedOr(card.imageUrl);
+    const caption = captionOf(card.input?.prompt);
+
+    return (
+      <a aria-label={`${caption}, ${folderSummary(card)}`} class={styles.folder} data-rmx-prefetch="intent" href={card.viewUrl}>
+        <span aria-hidden="true">
+          <GroupFolderCard cover={cover} layer="back" />
+          <GroupFolderCard cover={cover} layer="middle" />
+          <GroupFolderCard cover={cover} layer="front" />
+        </span>
+        <span class={styles.label}>
+          <strong>{caption}</strong>
+          <span class={styles.summary}>
+            {isFolderGenerating(card) && <Spinner />}
+            {folderSummary(card)}
+          </span>
+        </span>
+      </a>
+    );
+  };
+};

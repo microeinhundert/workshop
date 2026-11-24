@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
-import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
+import { decodeRef, generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { NARROW_PREVIEW } from '#tests/helpers/preview-requests.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -80,11 +80,16 @@ describe('Result pages and files', () => {
     });
   });
 
-  it.effect('offers a separate file download on the detail page', () => {
+  it.effect('answers a separate file download in the result details', () => {
     return Effect.gen(function* () {
-      const { html, ref } = yield* completedResultPage;
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const address = yield* decodeRef(ref);
+      const client = yield* fixture.rpc();
 
-      assert.include(html, `href="${ORIGIN}${generationPath('download', ref)}"`);
+      const info = yield* client.ResultInfo(address);
+
+      assert.strictEqual(info.downloadUrl, ORIGIN + generationPath('download', ref));
     });
   });
 

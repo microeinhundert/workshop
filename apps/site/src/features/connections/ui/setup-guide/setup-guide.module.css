@@ -1,35 +1,20 @@
-@value tablet, small-laptop from '#breakpoints';
-
 .guide {
-  padding: var(--space-5) 0 0;
+  padding-top: var(--space-2);
 }
 
 .eyebrow {
-  margin-bottom: var(--space-4);
-}
-
-.title {
-  font-size: var(--font-size-heading-lg);
+  margin-bottom: var(--space-3);
 }
 
 .returnLink {
   display: inline-flex;
-  gap: var(--space-5);
   align-items: center;
   min-height: var(--size-touch);
-  font-size: var(--font-size-note);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
   text-decoration: none;
-  margin-left: var(--space-11);
 }
 
-@media small-laptop {
-  .guide {
-    padding: var(--space-2) var(--space-2) 0;
-  }
-}
-
-@media tablet {
-  .guide {
-    padding-inline: var(--space-1);
-  }
+.returnLink:hover {
+  color: var(--color-ink);
 }

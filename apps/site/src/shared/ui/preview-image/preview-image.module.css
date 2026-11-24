@@ -1,95 +1,10 @@
-@value phone, tablet from '#breakpoints';
-
-/**
- * Every preview is a frame that centres its image or note on the media color and clips what overhangs it.
- */
-.frame {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--color-media);
-  color: var(--color-muted);
-}
-
-.tile {
-  aspect-ratio: 4/5;
-}
-
-.stage {
-  padding: var(--space-8);
-  min-height: var(--size-preview);
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-medium);
-}
-
-/**
- * The blurred copy of the image fills the frame around it; it overhangs by twice its blur radius so no soft edge shows.
- */
-.backdrop {
-  position: absolute;
-  inset: calc(-2 * var(--blur-media));
-  width: calc(100% + 4 * var(--blur-media));
-  height: calc(100% + 4 * var(--blur-media));
-  object-fit: cover;
-  filter: blur(var(--blur-media));
-  transition: transform var(--duration-slow);
-}
-
-.contained {
+.unavailable {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: transform var(--duration-slow);
-}
-
-.result {
-  position: relative;
-  display: block;
-  max-width: 100%;
-  max-height: var(--size-result-viewport);
-  width: min(100%, calc(var(--size-result-viewport) * var(--image-aspect)), var(--image-width));
-  height: auto;
-  box-shadow: var(--shadow-image);
-}
-
-.note {
-  padding: var(--space-6);
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  color: var(--color-faint);
+  font-size: var(--font-size-caption);
   text-align: center;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-loose);
-}
-
-.symbolNote {
-  text-align: center;
-  padding: var(--space-5);
-  font-size: var(--font-size-small);
-}
-
-.symbolNote::before {
-  content: '✳';
-  display: block;
-  font-size: var(--font-size-symbol);
-  margin-bottom: var(--space-3);
-  color: var(--color-symbol);
-}
-
-@media tablet {
-  .stage {
-    padding: var(--space-3);
-    min-height: var(--size-preview-compact);
-  }
-
-  .result {
-    width: min(100%, calc(var(--size-result-viewport-compact) * var(--image-aspect)), var(--image-width));
-    max-height: var(--size-result-viewport-compact);
-  }
-}
-
-@media phone {
-  .tile {
-    aspect-ratio: 1;
-  }
 }

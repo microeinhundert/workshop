@@ -1,0 +1,92 @@
+.scrim {
+  position: fixed;
+  z-index: var(--layer-scrim);
+  inset: auto 0 0;
+  height: var(--size-dock);
+  pointer-events: none;
+  background: linear-gradient(to top, var(--color-scrim-soft), var(--color-scrim-clear));
+  backdrop-filter: var(--glass-filter-soft);
+  mask-image: linear-gradient(to top, black 35%, transparent);
+}
+
+.dock {
+  position: fixed;
+  view-transition-name: studio-dock;
+  z-index: var(--layer-dock);
+  left: 50%;
+  bottom: calc(var(--space-safe-bottom) + var(--space-4));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition:
+    transform var(--duration-slow) var(--easing-standard),
+    opacity var(--duration-base);
+}
+
+.tabs {
+  display: flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition:
+    color var(--duration-fast),
+    background var(--duration-base);
+}
+
+.tab:hover {
+  color: var(--color-ink);
+}
+
+.tab[aria-current] {
+  color: var(--color-ink);
+  background: var(--color-lens);
+  box-shadow: var(--lens-shadow);
+}
+
+.connection {
+  width: var(--size-round-large);
+  height: var(--size-round-large);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-muted);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  transition:
+    color var(--duration-fast),
+    transform var(--duration-base) var(--easing-spring);
+}
+
+.connection:hover,
+.connection[aria-current] {
+  color: var(--color-ink);
+}
+
+.connection:active,
+.tab:active {
+  transform: scale(var(--scale-pressed));
+}
+
+:global(html:has(dialog[open], [aria-roledescription='carousel'])) .dock {
+  transform: translate(-50%, 160%);
+  opacity: 0;
+}

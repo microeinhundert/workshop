@@ -20,9 +20,9 @@ export const DeletionTargetSchema = Schema.TaggedUnion({
 export type DeletionTarget = typeof DeletionTargetSchema.Type;
 
 /**
- * The page a deletion is confirmed on: the gallery, or the page of one group.
+ * The page a deletion is confirmed on: the library, the page of one group, or the page of one result.
  */
-export type DeletionPage = 'gallery' | 'group';
+export type DeletionPage = 'gallery' | 'group' | 'result';
 
 /**
  * The deletion of one generation, addressed by its draft and request.
@@ -54,9 +54,9 @@ export const deletionRef = (target: DeletionTarget) => {
 };
 
 /**
- * Whether deleting the target removes what the page shows, so the page returns to the gallery: only deleting a group
- * from its own page does.
+ * Whether deleting the target removes what the page shows, so the page returns to the library: deleting anything from
+ * a result page, or a group from its own page, does.
  */
 export const leavesPage = (target: DeletionTarget, page: DeletionPage) => {
-  return page === 'group' && DeletionTargetSchema.guards.Group(target);
+  return page === 'result' || (page === 'group' && DeletionTargetSchema.guards.Group(target));
 };

@@ -1,6 +1,11 @@
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
-  margin-top: var(--space-7);
+  padding: var(--space-8) var(--space-gutter-right) 0 var(--space-gutter-left);
+}
+
+.pagination:empty {
+  display: none;
 }

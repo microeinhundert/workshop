@@ -1,24 +1,17 @@
-@value tablet, small-laptop from '#breakpoints';
+@value from-laptop from '#breakpoints';
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: var(--space-layout-gap);
-  align-items: start;
-  padding-top: var(--space-2);
+  gap: var(--space-8);
+  max-width: var(--size-page);
+  margin: 0 auto;
+  padding: calc(var(--size-topbar) + var(--space-2)) var(--space-gutter-right) 0 var(--space-gutter-left);
 }
 
-@media small-laptop {
+@media from-laptop {
   .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
-    max-width: var(--size-form);
-  }
-}
-
-@media tablet {
-  .layout {
-    max-width: none;
-    padding-top: 0;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: start;
   }
 }

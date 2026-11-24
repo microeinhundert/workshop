@@ -3,11 +3,15 @@ import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
-import { ResultContent } from '#src/features/results/ui/result-content/result-content.tsx';
+import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
+import { infoImage } from '#src/features/results/model/viewer-image.ts';
+import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.tsx';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
+import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
+import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 /**
  * Props of {@link ResultPage}: the generation it shows and the query results the server loaded for it.
@@ -25,23 +29,22 @@ const infoQuery = (props: ResultProps) => {
 };
 
 /**
- * The detail page of one finished generation: preview, download, prompt and saving help.
+ * The page of one finished generation: the image full screen in the viewer, with its favorite star, details and
+ * deletion, and the way back to the library. Deleting it returns to the library.
  */
 const ResultPage = (handle: Handle<ResultProps>) => {
   const info = useQuery(handle, infoQuery, Struct.get('hydration'));
 
   return () => {
     return (
-      <PageFrame
-        content={(loaded) => {
-          return <ResultContent info={loaded} />;
-        }}
-        result={info()}
-        topline={PAGE_TOPLINE.Back({
-          privacy: 'Private composition',
-        })}
-        width="detail"
-      />
+      <DeletionFlow page="result">
+        <PageFrame
+          content={(loaded) => {
+            return <ViewerStage close={<PageTopbarBack href={studioRoutes.pages.home.href()} />} images={[infoImage(loaded)]} start={0} />;
+          }}
+          result={info()}
+        />
+      </DeletionFlow>
     );
   };
 };

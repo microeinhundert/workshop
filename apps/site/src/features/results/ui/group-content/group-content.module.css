@@ -1,0 +1,14 @@
+@value from-laptop from '#breakpoints';
+
+.panels {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-gutter-right) 0 var(--space-gutter-left);
+}
+
+@media from-laptop {
+  .panels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

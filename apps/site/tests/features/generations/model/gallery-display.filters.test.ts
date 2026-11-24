@@ -8,13 +8,13 @@ describe('Gallery display by filter', () => {
     Tuple.make(
       {
         filter: undefined,
-        label: 'ALL GENERATIONS',
-        title: 'Your collection starts here.',
+        label: 'Library',
+        title: 'Your library starts here',
       },
       {
         filter: 'favorites',
-        label: 'FAVORITES',
-        title: 'No favorites yet.',
+        label: 'Favorites',
+        title: 'No favorites yet',
       },
     ),
   )('labels the $label page and invites "$title" while it is empty', ({ filter, label, title }) => {

@@ -1,0 +1,88 @@
+import { assert, describe, it } from '@effect/vitest';
+import { assertNone, assertSome } from '@effect/vitest/utils';
+import { Array, Option } from 'effect';
+
+import { cardImage, imageState, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { finishedResult } from '#tests/helpers/page-views.ts';
+
+describe('Viewer image', () => {
+  it('shows a ready card under its prompt with its preview, its day and its page', () => {
+    const image = cardImage(
+      imageCard('job', {
+        created: '2026-11-18T20:00:00Z',
+      }),
+    );
+
+    assert.strictEqual(image.caption, 'A composition called job');
+    assertSome(image.imageUrl, '/image/draft/job');
+    assertSome(image.day, 'Nov 18, 2026');
+    assertSome(image.viewUrl, '/results/draft/job');
+  });
+
+  it('shows no preview of a card that is not ready yet', () => {
+    assertNone(
+      cardImage(
+        imageCard('job', {
+          status: 'Generating',
+        }),
+      ).imageUrl,
+    );
+  });
+
+  it('shows a group member under the group prompt without a day or a page of its own', () => {
+    const image = memberImage(
+      {
+        draftId: DraftIdSchema.make('draft'),
+        error: Option.none(),
+        imageUrl: '/image/draft/member',
+        index: 1,
+        requestId: RequestIdSchema.make('member'),
+        status: 'Ready',
+      },
+      'A group prompt',
+    );
+
+    assert.strictEqual(image.caption, 'A group prompt');
+    assertSome(image.imageUrl, '/image/draft/member');
+    assertNone(image.day);
+    assertNone(image.viewUrl);
+  });
+
+  it('shows a result page image as ready at its preview', () => {
+    const info = finishedResult(generationRef('draft', 'job'));
+    const image = infoImage(info);
+
+    assert.strictEqual(imageState(image), 'ready');
+    assertSome(image.imageUrl, info.previewUrl);
+  });
+
+  it('tells a ready, a generating and a failed image apart', () => {
+    const states = Array.map(
+      [
+        imageCard('a'),
+        imageCard('b', {
+          status: 'Submitting',
+        }),
+        imageCard('c', {
+          status: 'Generating',
+        }),
+        imageCard('d', {
+          status: 'Failed',
+        }),
+      ],
+      (card) => {
+        return imageState(cardImage(card));
+      },
+    );
+
+    assert.deepStrictEqual(states, ['ready', 'generating', 'generating', 'failed']);
+  });
+
+  it('names each slide by its image and counts its place among the slides from one', () => {
+    assert.strictEqual(slideId(cardImage(imageCard('job'))), 'slide-job');
+    assert.strictEqual(slidePosition(0, 3), '1 of 3');
+  });
+});

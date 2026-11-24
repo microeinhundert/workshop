@@ -1,0 +1,117 @@
+import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
+import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
+import { Effect, Function, Match, Option } from 'effect';
+import type { Handle, RemixNode } from 'remix/component';
+
+import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
+import { StarIcon } from '#src/shared/ui/star-icon.tsx';
+
+import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
+
+/**
+ * Props of {@link ImageTile}: the image it shows and what pressing it does.
+ */
+interface ImageTileProps {
+  readonly image: ViewerImage;
+  readonly onOpen: ComponentProgram;
+}
+
+/**
+ * The badge of a tile whose image is not ready: that it is generating, or that it did not finish.
+ */
+export const ImageTileBadge = (
+  handle: Handle<{
+    readonly image: ViewerImage;
+  }>,
+) => {
+  return () => {
+    return Match.value(imageState(handle.props.image)).pipe(
+      Match.when('ready', Function.constNull),
+      Match.when('generating', () => {
+        return (
+          <span class={styles.badge}>
+            <Spinner />
+            Generating
+          </span>
+        );
+      }),
+      Match.when('failed', () => {
+        return <span class={styles.failed}>Didn't finish</span>;
+      }),
+      Match.exhaustive,
+    );
+  };
+};
+
+/**
+ * Props of {@link ImageTileTarget}: the tile's content and label, its image's own page if it has one, the state of
+ * its image, and the behaviour that opens the viewer.
+ */
+interface ImageTileTargetProps {
+  readonly children: RemixNode;
+  readonly href: Option.Option<string>;
+  readonly label: string;
+  readonly onOpen: ComponentProgram;
+  readonly state: string;
+}
+
+/**
+ * What a tile is pressed through: a link to its image's own page, which the viewer opens over in place once the page
+ * runs, or a button where the image has no page.
+ */
+export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
+  const open = onEvent(handle, 'click', (event) => {
+    return Effect.andThen(preventDefault(event), handle.props.onOpen);
+  });
+
+  return () => {
+    const { children, href, label, state } = handle.props;
+
+    return Option.match(href, {
+      onNone: () => {
+        return (
+          <button aria-label={label} class={styles.tile} data-state={state} mix={open} type="button">
+            {children}
+          </button>
+        );
+      },
+      onSome: (url) => {
+        return (
+          <a aria-label={label} class={styles.tile} data-state={state} href={url} mix={open}>
+            {children}
+          </a>
+        );
+      },
+    });
+  };
+};
+
+/**
+ * One square tile of an image grid: the image cropped to fill it, a star on favorites and a badge while it is not
+ * ready. Pressing it opens the viewer at this image.
+ */
+export const ImageTile = (handle: Handle<ImageTileProps>) => {
+  return () => {
+    const { image, onOpen } = handle.props;
+
+    return (
+      <ImageTileTarget href={image.viewUrl} label={`Open ${image.caption}`} onOpen={onOpen} state={imageState(image)}>
+        {Option.match(image.imageUrl, {
+          onNone: Function.constNull,
+          onSome: (url) => {
+            return <PreviewImage alt="" class={styles.picture} sizes={IMAGE_TILE_SIZES} src={url} view="gallery" whenUnavailable="labelled" />;
+          },
+        })}
+        {isFavorite(image.favorite) && (
+          <span class={styles.star}>
+            <StarIcon />
+          </span>
+        )}
+        <ImageTileBadge image={image} />
+      </ImageTileTarget>
+    );
+  };
+};

@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { Array, Option } from 'effect';
+import { createElement } from 'remix/component';
+import { render, type RenderResult } from 'remix/component/test';
+
+import type { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupCard } from '#tests/helpers/gallery-cards.ts';
+
+/**
+ * Renders the groups page at the given position as the server seeded it, removed when the test finishes.
+ */
+const renderGroups = (page: typeof GalleryPageSchema.Type, position: typeof GalleryPositionSchema.Type = {}) => {
+  const view = render(
+    createElement(Groups, {
+      hydration: groupsQuery.seed(position, page),
+      position,
+    }),
+  );
+
+  onTestFinished(view.cleanup);
+
+  return view;
+};
+
+/**
+ * The accessible name and address of every folder.
+ */
+const folders = (view: RenderResult) => {
+  return Array.map(Array.fromIterable(view.$$('main a[aria-label]')), (folder) => {
+    return [folder.getAttribute('aria-label'), folder.getAttribute('href')];
+  });
+};
+
+describe('Groups page', () => {
+  it('shows a folder per group, named by its prompt and its images, opening the group', () => {
+    const view = renderGroups({
+      generations: [groupCard('finished'), groupCard('running', 1)],
+      nextCursor: Option.none(),
+    });
+
+    assert.deepStrictEqual(folders(view), [
+      ['A person in the scene, 4 images', '/generations/draft/finished'],
+      ['A person in the scene, 1 of 4 ready', '/generations/draft/running'],
+    ]);
+  });
+
+  it('names the page, counts its groups and links to older ones through its cursor', () => {
+    const view = renderGroups({
+      generations: [groupCard('group')],
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
+    });
+
+    assert.strictEqual(view.$('h1')?.textContent, 'Groups');
+    assert.include(view.$('header')?.textContent, '1 group · more below');
+    assert.strictEqual(view.$('#more')?.getAttribute('href'), '/groups?cursor=next');
+  });
+
+  it('explains groups while there are none', () => {
+    const view = renderGroups({
+      generations: [],
+      nextCursor: Option.none(),
+    });
+
+    assert.strictEqual(view.$('#empty-state h2')?.textContent, 'No groups yet');
+  });
+});
