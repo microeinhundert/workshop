@@ -19,13 +19,15 @@ interface PageEmptyState<Value> {
 
 /**
  * Props of {@link PageFrame}: the page's content for its query's value, what it shows while that value is empty,
- * the head of a page whose head does not depend on the value, and the query's result.
+ * the head of a page whose head does not depend on the value, the query's result, and the skeleton it shows while
+ * the query loads.
  */
 interface PageFrameProps<Value> {
   readonly content: (value: Value) => RemixNode;
   readonly empty?: PageEmptyState<Value>;
   readonly heading?: RemixNode;
   readonly result: AsyncResult.AsyncResult<Value, StreamFailure>;
+  readonly skeleton?: RemixNode;
 }
 
 /**
@@ -42,12 +44,32 @@ const placeholderFor = <Value,>(empty: PageEmptyState<Value> | undefined, value:
 };
 
 /**
- * The page's content for its query's value, followed by the empty placeholder when the value is empty; nothing
- * while the query has no value.
+ * Whether the page shows its skeleton: it has one and its query is loading, with no value and no failure yet.
+ */
+const showsSkeleton = <Value,>(props: PageFrameProps<Value>) => {
+  return props.skeleton !== undefined && Option.isNone(AsyncResult.value(props.result)) && !AsyncResult.isFailure(props.result);
+};
+
+/**
+ * The skeleton the page shows while its query loads, or nothing.
+ */
+const skeletonFor = <Value,>(props: PageFrameProps<Value>) => {
+  if (!showsSkeleton(props)) {
+    return null;
+  }
+
+  return props.skeleton;
+};
+
+/**
+ * The page's content for its query's value, followed by the empty placeholder when the value is empty; its skeleton,
+ * if any, while the query loads, and nothing once it failed without a value.
  */
 const contentFor = <Value,>(props: PageFrameProps<Value>) => {
   return Option.match(AsyncResult.value(props.result), {
-    onNone: Function.constNull,
+    onNone: () => {
+      return skeletonFor(props);
+    },
     onSome: (value) => {
       return [props.content(value), placeholderFor(props.empty, value)];
     },
@@ -57,21 +79,23 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
 /**
  * The live notice about a page's query, floating as a glass pill under the page's head and hidden while there is
  * nothing to report. The status region stays rendered while empty, so screen readers announce the text that later
- * appears in it.
+ * appears in it; a quiet notice is read by screen readers only, while a skeleton shows the state to everyone else.
  */
 export const PageFrameNotice = (
   handle: Handle<{
     readonly notice: Option.Option<PageNotice>;
+    readonly quiet?: boolean | undefined;
   }>,
 ) => {
   return () => {
-    const { notice } = handle.props;
+    const { notice, quiet } = handle.props;
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
       <output
         class={classNames(styles.notice, {
           [styles.failed]: isFailure,
+          [styles.quiet]: quiet,
         })}
         id="page-notice"
       >
@@ -85,12 +109,14 @@ export const PageFrameNotice = (
 };
 
 /**
- * Props of {@link PageFrameLayout}: the page's content, its head and the notice about its query.
+ * Props of {@link PageFrameLayout}: the page's content, its head, the notice about its query and whether that notice
+ * is for screen readers only.
  */
 interface PageFrameLayoutProps {
   readonly children?: RemixNode;
   readonly heading?: RemixNode;
   readonly notice: Option.Option<PageNotice>;
+  readonly quiet?: boolean;
 }
 
 /**
@@ -104,7 +130,7 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
     return (
       <main class={styles.page} id="main">
         {props.heading}
-        <PageFrameNotice notice={props.notice} />
+        <PageFrameNotice notice={props.notice} quiet={props.quiet} />
         {props.children}
       </main>
     );
@@ -113,7 +139,8 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
 
 /**
  * A Studio page that shows a query: the {@link PageFrameLayout} with the notice about the query (why it failed, or
- * that it is loading), its fixed head in every state, and its content once the query has a value. A failure is
+ * that it is loading), its fixed head in every state, its skeleton while the query loads, if it has one, and its
+ * content once the query has a value. A failure is
  * reported the same way on every page, above the last known content if there is one.
  */
 export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
@@ -121,7 +148,7 @@ export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
     const { props } = handle;
 
     return (
-      <PageFrameLayout heading={props.heading} notice={queryNotice(props.result)}>
+      <PageFrameLayout heading={props.heading} notice={queryNotice(props.result)} quiet={showsSkeleton(props)}>
         {contentFor(props)}
       </PageFrameLayout>
     );

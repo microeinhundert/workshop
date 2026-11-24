@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { type ComponentView, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { click, type ComponentView, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
 import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
 
@@ -141,6 +141,50 @@ describe('Image details', () => {
 
       assert.strictEqual(view.$('output')?.textContent, GONE.message);
       assert.isNull(view.$('#download'));
+    });
+  });
+
+  it.live('shows a skeleton of the details while they load', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({});
+
+      const view = yield* renderScoped(
+        createElement(ResultDetails, {
+          address: generationRef('draft', 'loading-result'),
+          hydration: [],
+        }),
+      );
+
+      assert.strictEqual(view.$('[aria-busy="true"] output')?.textContent, 'Loading…');
+      assert.strictEqual(view.$('h2')?.textContent, 'Details');
+    });
+  });
+
+  it.live('loads the details again when trying again after they could not load', () => {
+    return Effect.gen(function* () {
+      const address = generationRef('draft', 'flaky-result');
+      WORKER.serve({
+        ResultInfo: Exit.fail(GONE),
+      });
+
+      const view = yield* renderScoped(
+        createElement(ResultDetails, {
+          address,
+          hydration: [],
+        }),
+      );
+
+      yield* settled(() => {
+        return view.$('#details-retry') !== null;
+      });
+      WORKER.serve({
+        ResultInfo: Exit.succeed(finishedResult(address)),
+      });
+      yield* click(view, '#details-retry', (current) => {
+        return current.$('#download') !== null;
+      });
+
+      assert.isNull(view.$('#details-retry'));
     });
   });
 });

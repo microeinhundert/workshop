@@ -4,6 +4,7 @@ import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
+import { AlertIcon } from '#src/shared/ui/alert-icon.tsx';
 import { IMAGE_TILE_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
@@ -66,6 +67,39 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
 };
 
 /**
+ * What fills the slide of an image that is still generated: a spinner over a soft glow drifting inside a glass card.
+ */
+export const ViewerSlideForming = () => {
+  return () => {
+    return (
+      <div class={styles.forming}>
+        <span aria-hidden="true" class={styles.aurora} />
+        <Spinner large />
+        <p>Generating</p>
+        <span>It appears here the moment it is ready.</span>
+      </div>
+    );
+  };
+};
+
+/**
+ * What fills the slide of an image that did not finish: an alert icon in a danger-tinted lens over why and what to do.
+ */
+export const ViewerSlideUnfinished = () => {
+  return () => {
+    return (
+      <div class={styles.unfinished}>
+        <span class={styles.alert}>
+          <AlertIcon />
+        </span>
+        <p>This image didn't finish</p>
+        <span>The image service returned no picture. You can delete it.</span>
+      </div>
+    );
+  };
+};
+
+/**
  * What fills a slide: the image itself, contained in the screen, or the state of a generation that has none.
  */
 export const ViewerSlidePicture = (
@@ -82,20 +116,10 @@ export const ViewerSlidePicture = (
 
     return Match.value(imageState(image)).pipe(
       Match.when('generating', () => {
-        return (
-          <div class={styles.forming}>
-            <Spinner large />
-            <p>Generating</p>
-          </div>
-        );
+        return <ViewerSlideForming />;
       }),
       Match.orElse(() => {
-        return (
-          <div class={styles.unfinished}>
-            <p>This image didn't finish</p>
-            <span>The image service returned no picture. You can delete it.</span>
-          </div>
-        );
+        return <ViewerSlideUnfinished />;
       }),
     );
   };

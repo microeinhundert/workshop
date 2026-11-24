@@ -22,6 +22,7 @@
     --color-canvas: #09080a;
     --color-tile: #19171b;
     --color-tile-highlight: #ffffff12;
+    --color-tile-highlight-clear: #ffffff00;
     --color-field: #ffffff0f;
 
     /**
@@ -82,6 +83,8 @@
     --color-danger-surface: #ff7d6e1f;
     --color-danger-line: #ff7d6e47;
     --color-selection: #f3e7d34d;
+    --color-accent-glow: #f3e7d324;
+    --color-accent-glow-clear: #f3e7d300;
 
     /**
      * Typography: families
@@ -180,6 +183,10 @@
     --size-sheet-height: 64dvh;
     --size-sheet-handle: 36px;
     --size-empty-state: 56dvh;
+    --size-empty-ghosts: 240px;
+    --size-skeleton-text: 12px;
+    --size-skeleton-heading: 20px;
+    --size-shimmer: 300%;
     --size-slide-placeholder: min(76vw, 62dvh);
     --size-measure: 64ch;
     --size-page: 1440px;
@@ -220,6 +227,13 @@
      */
     --control-background: var(--glass-sheen), var(--color-control);
     --control-shadow: inset 0 1px 0 var(--color-glass-highlight), 0 4px 12px -6px var(--color-shadow-soft);
+
+    /**
+     * Material: the sheen that sweeps across a placeholder while its content loads, and the soft glow behind the lens
+     * of an empty state
+     */
+    --shimmer-sheen: linear-gradient(100deg, var(--color-tile-highlight-clear) 40%, var(--color-tile-highlight) 50%, var(--color-tile-highlight-clear) 60%);
+    --accent-glow: radial-gradient(closest-side, var(--color-accent-glow), var(--color-accent-glow-clear));
 
     /**
      * Material: the light primary surface, a soft vertical shade with a short shadow beneath
@@ -271,6 +285,8 @@
     --scale-pressed: 0.94;
     --scale-hover: 1.045;
     --scale-enter: 0.98;
+    --scale-drift: 1.2;
+    --shift-drift: 12%;
     --brightness-hover: 0.94;
     --scale-folder-back: 0.84;
     --scale-folder-middle: 0.92;

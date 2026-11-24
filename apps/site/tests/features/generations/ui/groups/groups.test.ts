@@ -60,12 +60,13 @@ describe('Groups page', () => {
     assert.strictEqual(view.$('#more')?.getAttribute('href'), '/groups?cursor=next');
   });
 
-  it('explains groups while there are none', () => {
+  it('explains groups while there are none, with a link to the library', () => {
     const view = renderGroups({
       generations: [],
       nextCursor: Option.none(),
     });
 
     assert.strictEqual(view.$('#empty-state h2')?.textContent, 'No groups yet');
+    assert.strictEqual(view.$('#empty-state a')?.getAttribute('href'), '/library');
   });
 });

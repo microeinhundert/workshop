@@ -30,8 +30,9 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, var(--color-tile-highlight) 50%, transparent 70%);
-  background-size: 220% 100%;
+  background: var(--shimmer-sheen);
+  background-size: var(--size-shimmer) 100%;
+  background-attachment: fixed;
   animation: shimmer var(--duration-shimmer) linear infinite;
 }
 
@@ -80,10 +81,10 @@
 
 @keyframes shimmer {
   from {
-    background-position: 120% 0;
+    background-position: 100% 0;
   }
 
   to {
-    background-position: -120% 0;
+    background-position: 0 0;
   }
 }

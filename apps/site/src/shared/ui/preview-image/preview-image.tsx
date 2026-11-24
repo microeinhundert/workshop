@@ -22,7 +22,7 @@ interface PreviewImageProps {
 
 /**
  * A preview image picked from the renderings of its view. A preview that fails to load is tried again after a growing
- * pause, while nothing is drawn, and once the retries are spent reads "Preview unavailable" or draws nothing, as its
+ * pause, while nothing is drawn, and once the retries are spent reads "Preview unavailable" under a crossed-out picture or draws nothing, as its
  * props ask.
  */
 export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
@@ -32,7 +32,16 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
     const { props } = handle;
 
     if (failed() && props.whenUnavailable === 'labelled') {
-      return <span class={styles.unavailable}>Preview unavailable</span>;
+      return (
+        <span class={styles.unavailable}>
+          <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24">
+            <rect height="15" rx="3" width="17" x="3.5" y="4.5" />
+            <path d="m3.5 16 4.5-4.5 4 4 2.5-2.5 6 6" />
+            <path d="M4 4 20 20" />
+          </svg>
+          Preview unavailable
+        </span>
+      );
     }
 
     if (failed() || retrying()) {

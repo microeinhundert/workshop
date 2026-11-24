@@ -1,3 +1,4 @@
+import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
@@ -8,8 +9,11 @@ import { isEmptyListing } from '#src/features/generations/model/listing-display.
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { GroupsContent } from '#src/features/generations/ui/groups-content/groups-content.tsx';
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
+import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
+import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/listing-skeleton.tsx';
 import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
+import { GroupsIcon } from '#src/shared/ui/groups-icon.tsx';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
@@ -43,11 +47,22 @@ const GroupsPage = (handle: Handle<GroupsProps>) => {
           return <GroupsContent page={page} start={handle.props.start} />;
         }}
         empty={{
-          placeholder: <ListingEmptyState copy={EMPTY_GROUPS_COPY} />,
+          placeholder: (
+            <ListingEmptyState
+              action={
+                <ButtonLink href={libraryPageHref(undefined)} variant="secondary">
+                  Open library
+                </ButtonLink>
+              }
+              copy={EMPTY_GROUPS_COPY}
+              icon={<GroupsIcon />}
+            />
+          ),
           when: isEmptyListing,
         }}
         heading={<PageTopbar facts={Option.getOrNull(Option.map(AsyncResult.value(result), groupsCount))} title="Groups" />}
         result={result}
+        skeleton={<ListingSkeleton kind="folders" />}
       />
     );
   };

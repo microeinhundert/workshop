@@ -88,12 +88,13 @@ describe('Library favorites page', () => {
     assert.deepStrictEqual(attributesOf(view, `.${pagination.pagination} a`, 'href'), ['/library?filter=favorites', '/library?cursor=next&filter=favorites']);
   });
 
-  it('invites a first favorite when nothing is starred', () => {
+  it('invites a first favorite when nothing is starred, with a link back to every image', () => {
     const view = renderFavorites({
       generations: [],
       nextCursor: Option.none(),
     });
 
     assert.strictEqual(view.$('#empty-state h2')?.textContent, 'No favorites yet');
+    assert.strictEqual(view.$('#empty-state a')?.getAttribute('href'), '/library');
   });
 });

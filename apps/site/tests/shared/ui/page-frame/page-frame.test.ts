@@ -17,8 +17,8 @@ const MISSING = NotFoundError.make({
 });
 
 /**
- * Renders a page frame with a fixed heading around a query of text, which it shows as the page content, and
- * the placeholder for an empty text, removed when the test finishes, also after a failed assertion.
+ * Renders a page frame with a fixed heading around a query of text, which it shows as the page content, the
+ * placeholder for an empty text and a skeleton for the loading query, removed when the test finishes, also after a failed assertion.
  */
 const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>) => {
   const view = render(
@@ -44,6 +44,9 @@ const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>) => 
       },
       heading: createElement('h1', {}, 'Your generations'),
       result,
+      skeleton: createElement('div', {
+        id: 'skeleton',
+      }),
     }),
   );
 
@@ -84,6 +87,20 @@ describe('Page frame', () => {
       notice: 'Loading…',
       placeholder: false,
     });
+  });
+
+  it('shows the skeleton while its query loads, leaving the loading notice to screen readers', () => {
+    const view = renderFrame(AsyncResult.initial(true));
+
+    assert.isNotNull(view.$('#skeleton'));
+    assert.include(view.$('#page-notice')?.className, 'quiet');
+  });
+
+  it('shows no skeleton once the query has failed or has a value', () => {
+    const failed = renderFrame(AsyncResult.fail(MISSING));
+    const loaded = renderFrame(AsyncResult.success('A saved group'));
+
+    assert.deepStrictEqual([failed.$('#skeleton'), loaded.$('#skeleton')], [null, null]);
   });
 
   it('reports why the query failed inside the main landmark', () => {

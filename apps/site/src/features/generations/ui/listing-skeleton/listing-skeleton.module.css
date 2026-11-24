@@ -1,0 +1,30 @@
+.skeleton {
+  padding-top: var(--size-topbar);
+}
+
+.images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-tile-min), 1fr));
+  gap: var(--space-hairline);
+}
+
+.image {
+  border-radius: 0;
+}
+
+.folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-folder-min), 1fr));
+  gap: var(--space-6) var(--space-4);
+  padding: var(--space-4) var(--space-gutter-right) 0 var(--space-gutter-left);
+}
+
+.folder {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cover {
+  margin-top: var(--size-folder-peek);
+  border-radius: var(--radius-large);
+}
