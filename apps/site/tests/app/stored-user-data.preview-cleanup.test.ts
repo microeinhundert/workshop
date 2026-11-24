@@ -74,7 +74,7 @@ describe('Scoped preview storage cleanup', () => {
   it.effect('preserves another owner’s variants', () => {
     return Effect.gen(function* () {
       const bucket = scriptedBucket();
-      const other = `${previewPrefix(WIRE_REF, UserIdSchema.make('bob'))}v1/gallery-480`;
+      const other = `${previewPrefix(WIRE_REF, UserIdSchema.make('bob'))}v1/tile-480`;
       yield* storeObject(bucket, other, 'preview');
 
       yield* (yield* ownerResults(bucket)).removePreviews(REF);
@@ -87,7 +87,7 @@ describe('Scoped preview storage cleanup', () => {
     return Effect.gen(function* () {
       const bucket = scriptedBucket();
       yield* storeObject(bucket, resultKey(WIRE_REF), 'original');
-      yield* storeObject(bucket, `${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
+      yield* storeObject(bucket, `${previewPrefix(WIRE_REF)}v1/tile-480`, 'preview');
 
       yield* (yield* ownerResults(bucket)).removePreviews(REF);
 

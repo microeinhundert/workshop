@@ -56,7 +56,7 @@ describe('Individual generation deletion', () => {
     });
   });
 
-  it.effect('removes the generation from gallery listings', () => {
+  it.effect('removes the generation from listings', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* deletedCompletion;
 

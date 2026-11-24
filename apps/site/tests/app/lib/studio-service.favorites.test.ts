@@ -14,19 +14,19 @@ const FAVORITED = DateTime.makeUnsafe(0);
 layer(applicationLayer, {
   buildPerTest: true,
 })('Favorites', (it) => {
-  it.effect('marks a finished generation a favorite, which its gallery card and result show', () => {
+  it.effect('marks a finished generation a favorite, which its listing card and result show', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
       const state = yield* app.favorite(ref);
 
-      const gallery = yield* app.listGenerations({});
+      const listing = yield* app.listGenerations({});
       const info = yield* app.resultInfo(ref);
       assert.deepStrictEqual(state, {
         ...ref,
         favoritedAt: FAVORITED,
       });
-      const card = yield* Effect.fromOption(Array.head(gallery.generations));
+      const card = yield* Effect.fromOption(Array.head(listing.generations));
       assert.deepInclude(card, {
         favoritedAt: FAVORITED,
       });

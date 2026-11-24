@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Tuple } from 'effect';
 
-import { collectionLabel, emptyCollectionCopy } from '#src/features/generations/model/gallery-display.ts';
+import { emptyLibraryCopy, libraryLabel } from '#src/features/generations/model/library-display.ts';
 
-describe('Gallery display by filter', () => {
+describe('Library display by filter', () => {
   it.each(
     Tuple.make(
       {
@@ -18,6 +18,6 @@ describe('Gallery display by filter', () => {
       },
     ),
   )('labels the $label page and invites "$title" while it is empty', ({ filter, label, title }) => {
-    assert.deepStrictEqual([collectionLabel(filter), emptyCollectionCopy(filter).title], [label, title]);
+    assert.deepStrictEqual([libraryLabel(filter), emptyLibraryCopy(filter).title], [label, title]);
   });
 });

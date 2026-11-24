@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { folderSummary, isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
-import { groupCard } from '#tests/helpers/gallery-cards.ts';
+import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 describe('Group folder', () => {
   it('counts the images of a finished group', () => {

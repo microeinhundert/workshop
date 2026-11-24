@@ -7,9 +7,9 @@ import { Array, Function, Match, String } from 'effect';
 export const PREVIEW_WIDTHS: readonly number[] = [320, 480, 640, 960, 1280, 1600, 2048];
 
 /**
- * Preview widths offered in the gallery, capped at 1280 pixels because gallery cards are smaller than detail views.
+ * Preview widths offered for tiles, capped at 1280 pixels because library tiles and folder covers are smaller than detail views.
  */
-export const GALLERY_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WIDTHS, (width) => {
+export const TILE_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WIDTHS, (width) => {
   return width <= 1280;
 });
 
@@ -19,9 +19,9 @@ export const GALLERY_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WI
 export const DETAIL_PREVIEW_WIDTH = 960;
 
 /**
- * Preview width a gallery card requests when it names none, since cards render as small tiles.
+ * Preview width a tile requests when it names none, since tiles render small.
  */
-export const GALLERY_PREVIEW_WIDTH = 480;
+export const TILE_PREVIEW_WIDTH = 480;
 
 /**
  * Version prefix of stored previews and their saved dimensions, also named by every preview URL.
@@ -30,10 +30,10 @@ export const GALLERY_PREVIEW_WIDTH = 480;
 export const PREVIEW_VERSION = 'v1';
 
 /**
- * The preview widths offered for a view: the gallery's smaller set, or every width for detail views.
+ * The preview widths offered for a view: the tiles' smaller set, or every width for detail views.
  */
 const previewWidthsFor = (view: string) => {
-  return Match.value(view).pipe(Match.when('gallery', Function.constant(GALLERY_PREVIEW_WIDTHS)), Match.orElse(Function.constant(PREVIEW_WIDTHS)));
+  return Match.value(view).pipe(Match.when('tile', Function.constant(TILE_PREVIEW_WIDTHS)), Match.orElse(Function.constant(PREVIEW_WIDTHS)));
 };
 
 /**

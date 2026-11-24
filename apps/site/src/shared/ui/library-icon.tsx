@@ -1,7 +1,7 @@
 /**
- * Four-tile grid icon of the generations library link.
+ * Four-tile grid icon of the Library tab.
  */
-export const GenerationsIcon = () => {
+export const LibraryIcon = () => {
   return () => {
     return (
       <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">

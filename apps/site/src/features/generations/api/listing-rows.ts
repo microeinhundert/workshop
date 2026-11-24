@@ -2,13 +2,13 @@ import { Array, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
-import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
+import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**
- * Records listed per page, matching the gallery and history page size.
+ * Records listed per page, matching the listing and history page size.
  */
 const PAGE_LIMIT = 50;
 
@@ -95,9 +95,9 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) 
 });
 
 /**
- * The stored position a listing continues after: the decoded cursor of the gallery position, or none at the start.
+ * The stored position a listing continues after: the decoded cursor of the page position, or none at the start.
  */
-export const listingAfter = (position: GalleryPosition) => {
+export const listingAfter = (position: PagePosition) => {
   return domain(() => {
     return requireListingPosition(position.cursor);
   });

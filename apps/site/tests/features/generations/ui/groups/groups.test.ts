@@ -4,16 +4,16 @@ import { Array, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { ListingPageSchema, PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
 import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
-import { groupCard } from '#tests/helpers/gallery-cards.ts';
+import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * Renders the groups page at the given position as the server seeded it, removed when the test finishes.
  */
-const renderGroups = (page: typeof GalleryPageSchema.Type, position: typeof GalleryPositionSchema.Type = {}) => {
+const renderGroups = (page: typeof ListingPageSchema.Type, position: typeof PagePositionSchema.Type = {}) => {
   const view = render(
     createElement(Groups, {
       hydration: groupsQuery.seed(position, page),

@@ -6,6 +6,7 @@ import type { Handle } from 'remix/component';
 
 import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
 
@@ -112,7 +113,7 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
         {Array.map(sectionsOf(handle.props), (section) => {
           return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} openAt={openAt} section={section} />;
         })}
-        {Option.match(opened.read(), {
+        {Option.match(viewerStart(opened.read(), images.length), {
           onNone: Function.constNull,
           onSome: (start) => {
             return <ImageViewer images={images} onClose={close} start={start} />;

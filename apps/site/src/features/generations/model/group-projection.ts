@@ -31,7 +31,7 @@ interface ProjectedMember {
 }
 
 /**
- * The first ready member, whose image represents the group in the gallery, or none while none is ready.
+ * The first ready member, whose image represents the group in listings, or none while none is ready.
  */
 const firstReadyRequestId = (members: readonly ProjectedMember[]) => {
   return Array.findFirst(members, (member) => {

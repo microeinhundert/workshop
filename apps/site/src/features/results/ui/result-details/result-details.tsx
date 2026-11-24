@@ -92,7 +92,7 @@ export const ResultDetailsContent = (
         </div>
         <ResultFacts dimensions={dimensions} format={format} size={formatSize(info.size)} />
         <ResultLineage lineage={info.lineage} />
-        <PromptCardSection label="PROMPT" note={PROMPT_NOTES[info.prompt.source]} text={info.prompt.text} />
+        <PromptCardSection label="Prompt" note={PROMPT_NOTES[info.prompt.source]} text={info.prompt.text} />
         <ResultDownloadHelp />
       </div>
     );

@@ -3,11 +3,11 @@ import { Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
-import { isEmptyCollection } from '#src/features/generations/model/gallery-display.ts';
-import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import { EMPTY_GROUPS_COPY, groupsCount } from '#src/features/generations/model/group-folders.ts';
-import { GalleryEmptyState } from '#src/features/generations/ui/gallery-empty-state/gallery-empty-state.tsx';
+import { isEmptyListing } from '#src/features/generations/model/library-display.ts';
+import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
 import { GroupsContent } from '#src/features/generations/ui/groups-content/groups-content.tsx';
+import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
 import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
@@ -18,7 +18,7 @@ import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
  */
 interface GroupsProps {
   readonly hydration: readonly Hydration.DehydratedAtom[];
-  readonly position: GalleryPosition;
+  readonly position: PagePosition;
 }
 
 /**
@@ -43,8 +43,8 @@ const GroupsPage = (handle: Handle<GroupsProps>) => {
           return <GroupsContent page={page} position={handle.props.position} />;
         }}
         empty={{
-          placeholder: <GalleryEmptyState copy={EMPTY_GROUPS_COPY} />,
-          when: isEmptyCollection,
+          placeholder: <ListingEmptyState copy={EMPTY_GROUPS_COPY} />,
+          when: isEmptyListing,
         }}
         heading={<PageTopbar facts={Option.getOrNull(Option.map(AsyncResult.value(result), groupsCount))} title="Groups" />}
         result={result}

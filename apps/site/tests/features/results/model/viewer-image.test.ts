@@ -5,7 +5,7 @@ import { Array, Option } from 'effect';
 import { cardImage, imageState, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 
 describe('Viewer image', () => {

@@ -6,11 +6,11 @@ import { Array, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { imagesQuery } from '#src/shared/rpc/studio-queries.ts';
-import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import grid from '#src/features/results/ui/image-grid/image-grid.module.css';
@@ -24,7 +24,7 @@ const WORKER = stubStudioWorker();
 /**
  * One page of the library.
  */
-type LibraryPage = typeof GalleryPageSchema.Type;
+type LibraryPage = typeof ListingPageSchema.Type;
 
 /**
  * Renders the newest library page as the server seeded it, removed when the test finishes, also after a failed

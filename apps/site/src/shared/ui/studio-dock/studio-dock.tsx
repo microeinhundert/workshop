@@ -2,8 +2,8 @@ import type { Handle, RemixNode } from 'remix/component';
 
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { ConnectionIcon } from '#src/shared/ui/connection-icon.tsx';
-import { GenerationsIcon } from '#src/shared/ui/generations-icon.tsx';
 import { GroupsIcon } from '#src/shared/ui/groups-icon.tsx';
+import { LibraryIcon } from '#src/shared/ui/library-icon.tsx';
 
 import styles from '#src/shared/ui/studio-dock/studio-dock.module.css';
 
@@ -58,7 +58,7 @@ export const StudioDock = (handle: Handle<StudioDockProps>) => {
       <nav aria-label="Studio" class={styles.dock}>
         <div class={styles.tabs}>
           <StudioDockTab current={active === 'library'} href={studioRoutes.pages.home.href()}>
-            <GenerationsIcon />
+            <LibraryIcon />
             Library
           </StudioDockTab>
           <StudioDockTab current={active === 'groups'} href={studioRoutes.pages.groups.href()}>

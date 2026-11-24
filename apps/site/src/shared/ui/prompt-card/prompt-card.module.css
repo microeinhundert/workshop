@@ -29,6 +29,7 @@
   display: block;
   font-size: var(--font-size-micro);
   letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
   color: var(--color-muted);
   margin-bottom: var(--space-1);

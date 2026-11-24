@@ -11,26 +11,26 @@ import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
 
 /**
- * Number of jobs the pagination test stores, more than one gallery page holds.
+ * Number of jobs the pagination test stores, more than one listing page holds.
  */
 const PAGINATED_JOBS = 55;
 
 /**
- * One entry of a gallery page.
+ * One entry of a listing page.
  */
-type GalleryEntry = ToolSuccess<'compose_generations'>['generations'][number];
+type ListingEntry = ToolSuccess<'compose_generations'>['generations'][number];
 
 /**
- * Draft ID of a gallery entry.
+ * Draft ID of a listing entry.
  */
-const draftIdOf = (item: GalleryEntry) => {
+const draftIdOf = (item: ListingEntry) => {
   return item.draftId;
 };
 
 /**
- * Distinct draft IDs of gallery entries, sorted.
+ * Distinct draft IDs of listing entries, sorted.
  */
-const distinctDraftIds = (items: readonly GalleryEntry[]) => {
+const distinctDraftIds = (items: readonly ListingEntry[]) => {
   return Array.sort(Array.dedupe(Array.map(items, draftIdOf)), String.Order);
 };
 
@@ -49,7 +49,7 @@ const storePendingJob = (fixture: Studio, index: number) => {
   });
 };
 
-describe('Generation gallery', () => {
+describe('Generation listing', () => {
   it.effect('lists generations from multiple drafts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -97,7 +97,7 @@ describe('Generation gallery', () => {
     });
   });
 
-  it.effect('isolates gallery entries by signed-in owner', () => {
+  it.effect('isolates listing entries by signed-in owner', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* completedGeneration;
 

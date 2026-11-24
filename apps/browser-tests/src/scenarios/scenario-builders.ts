@@ -19,7 +19,7 @@ const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void
       'connected-key': () => {
         return studio.connect;
       },
-      'empty-gallery': Function.constant(Effect.void),
+      'empty-library': Function.constant(Effect.void),
       'failed-generation': () => {
         return failedGeneration(studio);
       },

@@ -7,7 +7,7 @@ import styles from '#src/shared/ui/preview-image/preview-image.module.css';
 
 /**
  * Props of {@link PreviewImage}: the preview's address and text, the widths it is drawn at, the rendering it is
- * picked from (`gallery` for tiles and covers, `detail` for the viewer), its class, and what it shows once it could
+ * picked from (`tile` for tiles and covers, `detail` for the viewer), its class, and what it shows once it could
  * not be loaded (`labelled` for an image a person looks at, `blank` for a backdrop). It loads lazily, as it comes near
  * the screen.
  */
@@ -16,7 +16,7 @@ interface PreviewImageProps {
   readonly class: string;
   readonly sizes: string;
   readonly src: string;
-  readonly view: 'detail' | 'gallery';
+  readonly view: 'detail' | 'tile';
   readonly whenUnavailable: 'blank' | 'labelled';
 }
 

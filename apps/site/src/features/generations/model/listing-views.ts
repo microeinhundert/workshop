@@ -10,7 +10,7 @@ import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
- * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus
+ * Fields every listing and history card shows: the generation, when and how it was made, its status and prompt, plus
  * its preview image and page once available. Cards narrow these fields; their order is the order of the hydrated page
  * props.
  */
@@ -22,7 +22,7 @@ const CARD_FIELDS = {
 };
 
 /**
- * Gallery card of a generation group, with its member counts, cover image and group page.
+ * Listing card of a generation group, with its member counts, cover image and group page.
  */
 export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
@@ -32,7 +32,7 @@ export const GroupCardSchema = Schema.Struct({
 });
 
 /**
- * Gallery card of a single generation, with its favorite time when it is a favorite; finished generations link to
+ * Listing card of a single generation, with its favorite time when it is a favorite; finished generations link to
  * their result page.
  */
 export const SingleCardSchema = Schema.Struct({
@@ -42,57 +42,57 @@ export const SingleCardSchema = Schema.Struct({
 });
 
 /**
- * Any gallery card: a group or a single generation, told apart by its `kind`.
+ * Any listing card: a group or a single generation, told apart by its `kind`.
  */
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]).pipe(Schema.toTaggedUnion('kind'));
 
 /**
- * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
+ * Where a listing or a draft's history starts: after the cursor it names, or at the newest generation when it names
  * none.
  */
-export const GalleryPositionSchema = Schema.Struct({
+export const PagePositionSchema = Schema.Struct({
   cursor: Schema.optionalKey(ListingCursorSchema),
 });
 
 /**
- * Where the gallery or a draft's history starts.
+ * Where a listing or a draft's history starts.
  */
-export type GalleryPosition = typeof GalleryPositionSchema.Type;
+export type PagePosition = typeof PagePositionSchema.Type;
 
 /**
  * Where a draft's history starts: the draft, and the position of its first entry.
  */
-export const HistoryPositionSchema = GalleryPositionSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
+export const HistoryPositionSchema = PagePositionSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
 
 /**
- * Which generations the gallery shows besides all of them: only the favorites.
+ * Which generations the library shows besides all of them: only the favorites.
  */
-export const GalleryFilterSchema = Schema.Literal('favorites');
+export const LibraryFilterSchema = Schema.Literal('favorites');
 
 /**
- * What a gallery URL's query names: the page's position and, optionally, the filter of the generations it shows.
+ * What a library URL's query names: the page's position and, optionally, the filter of the generations it shows.
  */
-export const GalleryQuerySchema = Schema.Struct({
-  ...GalleryPositionSchema.fields,
-  filter: Schema.optionalKey(GalleryFilterSchema),
+export const LibraryQuerySchema = Schema.Struct({
+  ...PagePositionSchema.fields,
+  filter: Schema.optionalKey(LibraryFilterSchema),
 });
 
 /**
- * What a gallery URL's query names.
+ * What a library URL's query names.
  */
-export type GalleryQuery = typeof GalleryQuerySchema.Type;
+export type LibraryQuery = typeof LibraryQuerySchema.Type;
 
 /**
- * Where the page a gallery query names starts, whichever generations it shows.
+ * Where the page a library query names starts, whichever generations it shows.
  */
-export const galleryPosition = (query: GalleryQuery): GalleryPosition => {
+export const libraryPosition = (query: LibraryQuery): PagePosition => {
   return Struct.omit(query, ['filter']);
 };
 
 /**
- * One page of the gallery and the cursor of the next page.
+ * One page of a listing and the cursor of the next page.
  */
-export const GalleryPageSchema = Schema.Struct({
+export const ListingPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
   nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
 });

@@ -1,11 +1,11 @@
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { GalleryPageSchema, GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import { pageGroups } from '#src/features/generations/model/group-folders.ts';
-import { GalleryPagination } from '#src/features/generations/ui/gallery-pagination/gallery-pagination.tsx';
+import type { ListingPageSchema, PagePosition } from '#src/features/generations/model/listing-views.ts';
 import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.tsx';
 import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
+import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
 
 import styles from '#src/features/generations/ui/groups-content/groups-content.module.css';
 
@@ -13,8 +13,8 @@ import styles from '#src/features/generations/ui/groups-content/groups-content.m
  * Props of {@link GroupsContent}: the page of groups it shows and where that page starts.
  */
 interface GroupsContentProps {
-  readonly page: typeof GalleryPageSchema.Type;
-  readonly position: GalleryPosition;
+  readonly page: typeof ListingPageSchema.Type;
+  readonly position: PagePosition;
 }
 
 /**
@@ -32,7 +32,7 @@ export const GroupsContent = (handle: Handle<GroupsContentProps>) => {
             return <GroupFolder card={card} key={card.requestId} />;
           })}
         </div>
-        <GalleryPagination hrefAfter={groupsPageHref} next={page.nextCursor} position={position} />
+        <ListingPagination hrefAfter={groupsPageHref} next={page.nextCursor} position={position} />
       </div>
     );
   };

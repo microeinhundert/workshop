@@ -4,13 +4,13 @@ import { Array, DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import { type GalleryPageSchema, type GalleryPositionSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type ListingPageSchema, type PagePositionSchema, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { favoritesQuery } from '#src/shared/rpc/studio-queries.ts';
 
-import pagination from '#src/features/generations/ui/gallery-pagination/gallery-pagination.module.css';
+import pagination from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
@@ -36,7 +36,7 @@ const favorite = (requestId: string, favoritedAt: string) => {
 /**
  * Renders the favorites page at the given position as the server seeded it, removed when the test finishes.
  */
-const renderFavorites = (page: typeof GalleryPageSchema.Type, position: typeof GalleryPositionSchema.Type = {}) => {
+const renderFavorites = (page: typeof ListingPageSchema.Type, position: typeof PagePositionSchema.Type = {}) => {
   const view = render(
     createElement(Library, {
       hydration: favoritesQuery.seed(position, page),

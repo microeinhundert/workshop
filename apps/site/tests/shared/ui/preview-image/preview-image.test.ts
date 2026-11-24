@@ -10,9 +10,9 @@ import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 /**
- * A gallery preview link as the server presents it.
+ * A tile preview link as the server presents it.
  */
-const GALLERY_PREVIEW = 'https://studio.example/image/draft/job?view=gallery&width=480';
+const TILE_PREVIEW = 'https://studio.example/image/draft/job?view=tile&width=480';
 
 /**
  * The attributes of the rendered image that select, size and load its rendition.
@@ -30,15 +30,15 @@ describe('Preview image', () => {
         alt: 'Preview',
         class: 'tile',
         sizes: IMAGE_TILE_SIZES,
-        src: GALLERY_PREVIEW,
-        view: 'gallery',
+        src: TILE_PREVIEW,
+        view: 'tile',
         whenUnavailable: 'labelled',
       }),
     );
 
     onTestFinished(view.cleanup);
 
-    assert.deepStrictEqual(imageSources(view), ['Preview', GALLERY_PREVIEW, previewSourceSet(GALLERY_PREVIEW, 'gallery'), IMAGE_TILE_SIZES, 'lazy']);
+    assert.deepStrictEqual(imageSources(view), ['Preview', TILE_PREVIEW, previewSourceSet(TILE_PREVIEW, 'tile'), IMAGE_TILE_SIZES, 'lazy']);
   });
 
   it('picks the detail renditions for the viewer', () => {

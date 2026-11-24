@@ -1,7 +1,7 @@
 import { DateTime, Option } from 'effect';
 
-import { GroupCardSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { GroupCardSchema, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**

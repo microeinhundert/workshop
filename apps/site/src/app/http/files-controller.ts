@@ -33,7 +33,7 @@ const DOWNLOAD_DELIVERY: FileDelivery = {
 /**
  * Decodes the version, view and width a preview URL's query names.
  */
-const previewRequest = decodeQuery(PreviewRequestSchema, 'Use the current preview version with a gallery or detail view and a numeric width');
+const previewRequest = decodeQuery(PreviewRequestSchema, 'Use the current preview version with a tile or detail view and a numeric width');
 
 /**
  * Serves a cached or freshly rendered preview of a finished generation.

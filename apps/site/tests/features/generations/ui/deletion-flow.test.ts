@@ -16,7 +16,7 @@ import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';
 import { finishedGroup, finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -141,7 +141,7 @@ describe('Deletion flow', () => {
       yield* openDialog(view);
 
       assert.isTrue(dialogOpen(view));
-      assert.strictEqual(view.$('#delete-title')?.textContent, 'Delete this generation?');
+      assert.strictEqual(view.$('#delete-title')?.textContent, 'Delete this image?');
     });
   });
 

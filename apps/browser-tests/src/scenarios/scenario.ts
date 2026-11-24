@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 /**
- * Most generations one builder seeds, which keeps a seeding short and a gallery on one page.
+ * Most generations one builder seeds, which keeps a seeding short and the library on one page.
  */
 const MAX_GENERATIONS = 6;
 
@@ -28,9 +28,9 @@ const ScenarioStepSchema = Schema.Union([
     description: 'The user has a connected BFL key and nothing else.',
   }),
   Schema.Struct({
-    builder: Schema.Literal('empty-gallery'),
+    builder: Schema.Literal('empty-library'),
   }).annotate({
-    description: 'The user has no generations: the gallery shows its empty state. Seeds nothing; names the state.',
+    description: 'The user has no generations: the library shows its empty state. Seeds nothing; names the state.',
   }),
   Schema.Struct({
     builder: Schema.Literal('completed-generations'),

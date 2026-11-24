@@ -1,9 +1,9 @@
 import { DateTime, Option, Struct } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import type { SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
+import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
@@ -46,7 +46,7 @@ export const dayOf = (created: DateTime.Utc) => {
 };
 
 /**
- * The image a single gallery card shows.
+ * The image a single listing card shows.
  */
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {

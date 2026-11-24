@@ -105,7 +105,7 @@ export const memberRef = <Member>(
 };
 
 /**
- * The cover member of the first group in the gallery, read from the group's saved summary without touching its
+ * The cover member of the first group in the listing, read from the group's saved summary without touching its
  * members.
  */
 export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {

@@ -13,14 +13,14 @@ type GenerationParams = Parameters<typeof studioRoutes.files.image.href>[0];
 export interface StudioLinks {
   readonly connection: string;
   readonly download: (generation: GenerationParams) => string;
-  readonly gallery: string;
   readonly group: (group: GenerationParams) => string;
   readonly image: (generation: GenerationParams) => string;
+  readonly library: string;
   readonly result: (generation: GenerationParams) => string;
 }
 
 /**
- * The links of the Studio on a public origin: the connection and gallery pages, a generation's stored image, its
+ * The links of the Studio on a public origin: the connection and listing pages, a generation's stored image, its
  * download and result page, and a group's page.
  */
 export const studioLinks = (origin: string): StudioLinks => {
@@ -36,13 +36,13 @@ export const studioLinks = (origin: string): StudioLinks => {
     download: (generation) => {
       return absolute(studioRoutes.files.download.href(generation));
     },
-    gallery: absolute(studioRoutes.pages.generations.href()),
     group: (group) => {
       return absolute(studioRoutes.pages.group.href(group));
     },
     image: (generation) => {
       return absolute(studioRoutes.files.image.href(generation));
     },
+    library: absolute(studioRoutes.pages.generations.href()),
     result: (generation) => {
       return absolute(studioRoutes.pages.result.href(generation));
     },

@@ -5,7 +5,7 @@ import { indexNames } from '#tests/helpers/index-names.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 
 describe('Newest-first listings migration', () => {
-  it.effect('indexes the generations for the gallery and a draft’s history, newest first', () => {
+  it.effect('indexes the generations for the listing and a draft’s history, newest first', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
 

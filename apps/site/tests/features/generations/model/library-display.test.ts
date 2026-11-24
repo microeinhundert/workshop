@@ -1,13 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { isEmptyCollection } from '#src/features/generations/model/gallery-display.ts';
-import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { isEmptyListing } from '#src/features/generations/model/library-display.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
-describe('Gallery display', () => {
+describe('Library display', () => {
   it('shows the placeholder of a page that lists nothing', () => {
     assert.isTrue(
-      isEmptyCollection({
+      isEmptyListing({
         generations: [],
         nextCursor: Option.none(),
       }),
@@ -16,7 +16,7 @@ describe('Gallery display', () => {
 
   it('shows the listing of a page with an image', () => {
     assert.isFalse(
-      isEmptyCollection({
+      isEmptyListing({
         generations: [imageCard('job')],
         nextCursor: Option.none(),
       }),

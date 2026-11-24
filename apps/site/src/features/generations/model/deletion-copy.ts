@@ -8,7 +8,7 @@ import { DeletionTargetSchema } from '#src/features/generations/model/deletion-t
 const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and stops further images from joining it. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
 
 /**
- * Explains what deleting a single generation removes and what it leaves alone.
+ * Explains what deleting a single image removes and what it leaves alone.
  */
 const GENERATION_DESCRIPTION = 'This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.';
 
@@ -16,7 +16,7 @@ const GENERATION_DESCRIPTION = 'This permanently removes its saved image and his
  * The confirmation heading, naming the group size when a group is being deleted.
  */
 export const deletionTitle = DeletionTargetSchema.match({
-  Generation: Function.constant('Delete this generation?'),
+  Generation: Function.constant('Delete this image?'),
   Group: (group) => {
     return `Delete this ${group.count}-image group?`;
   },
@@ -35,8 +35,8 @@ export const deletionDescription = DeletionTargetSchema.match({
  */
 export const deletionChoices = DeletionTargetSchema.match({
   Generation: Function.constant({
-    confirm: 'Delete generation',
-    keep: 'Keep generation',
+    confirm: 'Delete image',
+    keep: 'Keep image',
   }),
   Group: Function.constant({
     confirm: 'Delete group',

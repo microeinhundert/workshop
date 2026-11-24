@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
-import type { HistoryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import type { HistoryPositionSchema } from '#src/features/generations/model/listing-views.ts';
 
 /**
  * Builds the operation that lists one draft's generation history from the given position, newest first, one entry per

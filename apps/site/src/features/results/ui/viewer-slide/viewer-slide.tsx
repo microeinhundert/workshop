@@ -117,7 +117,7 @@ export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
           onSome: (url) => {
             return (
               <span aria-hidden="true" class={styles.backdrop}>
-                <PreviewImage alt="" class={styles.ambient} sizes={IMAGE_TILE_SIZES} src={url} view="gallery" whenUnavailable="blank" />
+                <PreviewImage alt="" class={styles.ambient} sizes={IMAGE_TILE_SIZES} src={url} view="tile" whenUnavailable="blank" />
               </span>
             );
           },

@@ -2,14 +2,14 @@ import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 
 import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import type { StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
-import type { GalleryPageSchema, GroupCardSchema, HistoryPageSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { Lineage } from '#src/features/generations/model/generation-lineage.ts';
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import type { GroupCardSchema, HistoryPageSchema, ListingPageSchema, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTH, previewImageUrl, TILE_PREVIEW_WIDTH } from '#src/shared/lib/preview-images.ts';
 import type { DraftId, RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -23,7 +23,7 @@ type Unlinked<View, Links extends PropertyKey> = View extends unknown ? Omit<Vie
 type SingleCard = Pick<typeof SingleCardSchema.Type, 'draftId' | 'kind' | 'requestId' | 'status'>;
 
 /**
- * A generation group's card, as the gallery and the history list it.
+ * A generation group's card, as the listing and the history list it.
  */
 type GroupCard = Unlinked<typeof GroupCardSchema.Type, 'imageUrl' | 'viewUrl'>;
 
@@ -57,7 +57,7 @@ interface PreviewContext {
  * The preview image link of a generation in a view, when it has an image.
  */
 const previewLink = (coverId: Option.Option<RequestId>, { draftId, links, view }: PreviewContext) => {
-  const width = Match.value(view).pipe(Match.when('detail', Function.constant(DETAIL_PREVIEW_WIDTH)), Match.when('gallery', Function.constant(GALLERY_PREVIEW_WIDTH)), Match.exhaustive);
+  const width = Match.value(view).pipe(Match.when('detail', Function.constant(DETAIL_PREVIEW_WIDTH)), Match.when('tile', Function.constant(TILE_PREVIEW_WIDTH)), Match.exhaustive);
 
   return Option.match(coverId, {
     onNone: Function.constant({}),
@@ -100,7 +100,7 @@ const linkGroupCard = (card: GroupCard, links: StudioLinks): typeof GroupCardSch
   const context: PreviewContext = {
     draftId: card.draftId,
     links,
-    view: 'gallery',
+    view: 'tile',
   };
 
   return {
@@ -133,24 +133,24 @@ const linkSingleCard = <Card extends SingleCard>(card: Card, links: StudioLinks)
     ...previewLink(readyImageId(card), {
       draftId: card.draftId,
       links,
-      view: 'gallery',
+      view: 'tile',
     }),
   };
 };
 
 /**
- * Adds the gallery and connection page links to the Studio overview.
+ * Adds the library and connection page links to the Studio overview.
  */
 export const linkOverview = (overview: Unlinked<typeof StudioOverviewSchema.Type, 'galleryUrl' | 'setupUrl'>, links: StudioLinks): typeof StudioOverviewSchema.Type => {
   return {
     ...overview,
-    galleryUrl: links.gallery,
+    galleryUrl: links.library,
     setupUrl: links.connection,
   };
 };
 
 /**
- * Links every card of a list of generations, as the gallery and a draft's history show them.
+ * Links every card of a list of generations, as the listing and a draft's history show them.
  */
 const linkCards = <Card extends SingleCard>(cards: readonly (Card | GroupCard)[], links: StudioLinks) => {
   return Array.map(cards, (card) => {
@@ -163,9 +163,9 @@ const linkCards = <Card extends SingleCard>(cards: readonly (Card | GroupCard)[]
 };
 
 /**
- * Links every card of a gallery page.
+ * Links every card of a listing page.
  */
-export const linkGallery = (page: UnlinkedPage<typeof GalleryPageSchema.Type>, links: StudioLinks): typeof GalleryPageSchema.Type => {
+export const linkListing = (page: UnlinkedPage<typeof ListingPageSchema.Type>, links: StudioLinks): typeof ListingPageSchema.Type => {
   return {
     ...page,
     generations: linkCards(page.generations, links),

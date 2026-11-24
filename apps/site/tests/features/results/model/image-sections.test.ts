@@ -3,7 +3,7 @@ import { Array, Option } from 'effect';
 
 import { daySections } from '#src/features/results/model/image-sections.ts';
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
-import { imageCard } from '#tests/helpers/gallery-cards.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 describe('Image sections', () => {
   it('sections consecutive images made on the same day, keeping each image at its place in the grid', () => {

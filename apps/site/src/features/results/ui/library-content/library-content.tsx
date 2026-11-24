@@ -1,19 +1,19 @@
 import type { Handle } from 'remix/component';
 
-import { type GalleryPageSchema, galleryPosition, type GalleryQuery } from '#src/features/generations/model/gallery-views.ts';
-import { GalleryPagination } from '#src/features/generations/ui/gallery-pagination/gallery-pagination.tsx';
+import { libraryPosition, type LibraryQuery, type ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { pageImages } from '#src/features/results/model/gallery-images.ts';
+import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
+import { pageImages } from '#src/features/results/model/library-images.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.tsx';
 
 import styles from '#src/features/results/ui/library-content/library-content.module.css';
 
 /**
- * Props of {@link LibraryContent}: the page of images it shows and the gallery query that names it.
+ * Props of {@link LibraryContent}: the page of images it shows and the library query that names it.
  */
 interface LibraryContentProps {
-  readonly page: typeof GalleryPageSchema.Type;
-  readonly query: GalleryQuery;
+  readonly page: typeof ListingPageSchema.Type;
+  readonly query: LibraryQuery;
 }
 
 /**
@@ -27,12 +27,12 @@ export const LibraryContent = (handle: Handle<LibraryContentProps>) => {
     return (
       <div class={styles.content}>
         <ImageGrid byDay images={pageImages(page)} />
-        <GalleryPagination
+        <ListingPagination
           hrefAfter={(cursor) => {
             return libraryPageHref(query.filter, cursor);
           }}
           next={page.nextCursor}
-          position={galleryPosition(query)}
+          position={libraryPosition(query)}
         />
       </div>
     );

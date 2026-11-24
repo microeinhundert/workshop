@@ -2,8 +2,8 @@ import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
 import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { folderSummary, isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
+import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
 import { FOLDER_COVER_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
@@ -34,7 +34,7 @@ export const GroupFolderCard = (
         {Option.match(cover, {
           onNone: Function.constNull,
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="gallery" whenUnavailable="blank" />;
+            return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="tile" whenUnavailable="blank" />;
           },
         })}
       </div>

@@ -1,5 +1,6 @@
 import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
+import { isPlainClick } from '@studio/ui/lib/plain-click.ts';
 import { Effect, Function, Match, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
@@ -60,10 +61,15 @@ interface ImageTileTargetProps {
 
 /**
  * What a tile is pressed through: a link to its image's own page, which the viewer opens over in place once the page
- * runs, or a button where the image has no page.
+ * runs, or a button where the image has no page. A click with a modifier key or another button opens the link as the
+ * browser does, in a new tab or window.
  */
 export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
   const open = onEvent(handle, 'click', (event) => {
+    if (!isPlainClick(event)) {
+      return Effect.void;
+    }
+
     return Effect.andThen(preventDefault(event), handle.props.onOpen);
   });
 
@@ -102,7 +108,7 @@ export const ImageTile = (handle: Handle<ImageTileProps>) => {
         {Option.match(image.imageUrl, {
           onNone: Function.constNull,
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.picture} sizes={IMAGE_TILE_SIZES} src={url} view="gallery" whenUnavailable="labelled" />;
+            return <PreviewImage alt="" class={styles.picture} sizes={IMAGE_TILE_SIZES} src={url} view="tile" whenUnavailable="labelled" />;
           },
         })}
         {isFavorite(image.favorite) && (

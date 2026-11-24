@@ -71,9 +71,9 @@ const openOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
 });
 
 /**
- * The centered 4:5 region gallery previews are cropped to.
+ * The centered 4:5 region tile previews are cropped to.
  */
-const galleryCrop = (size: Dimensions) => {
+const tileCrop = (size: Dimensions) => {
   const width = Number.min(size.width, Math.floor((size.height * 4) / 5));
   const height = Number.min(size.height, Math.floor((width * 5) / 4));
 
@@ -86,7 +86,7 @@ const galleryCrop = (size: Dimensions) => {
 };
 
 /**
- * Crops gallery previews to their 4:5 frame and reports the width left to scale from.
+ * Crops tile previews to their 4:5 frame and reports the width left to scale from.
  */
 const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
   return Match.value(spec.view).pipe(
@@ -96,8 +96,8 @@ const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
         framed: image,
       };
     }),
-    Match.when('gallery', () => {
-      const region = galleryCrop(size);
+    Match.when('tile', () => {
+      const region = tileCrop(size);
 
       return {
         availableWidth: region.width,
@@ -136,7 +136,7 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
     return false;
   }
 
-  return spec.view !== 'gallery' || size.height <= (spec.width * 5) / 4;
+  return spec.view !== 'tile' || size.height <= (spec.width * 5) / 4;
 };
 
 /**

@@ -76,7 +76,7 @@ layer(seedingLayer, {
       return Effect.gen(function* () {
         const pages = yield* seeded([
           {
-            builder: 'empty-gallery',
+            builder: 'empty-library',
           },
         ]);
 

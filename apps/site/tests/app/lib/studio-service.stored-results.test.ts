@@ -12,11 +12,11 @@ import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**
- * A request for the 320-pixel gallery preview.
+ * A request for the 320-pixel tile preview.
  */
-const GALLERY_320: PreviewRequest = {
+const TILE_320: PreviewRequest = {
   version: PREVIEW_VERSION,
-  view: 'gallery',
+  view: 'tile',
   width: 320,
 };
 
@@ -107,7 +107,7 @@ layer(applicationLayer, {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
-      const preview = yield* app.image(ref, GALLERY_320);
+      const preview = yield* app.image(ref, TILE_320);
 
       const bytes = yield* preview.readBytes;
       assert.deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
@@ -118,8 +118,8 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      yield* app.image(ref, GALLERY_320);
-      yield* app.image(ref, GALLERY_320);
+      yield* app.image(ref, TILE_320);
+      yield* app.image(ref, TILE_320);
 
       const rendered = yield* renders;
       assert.strictEqual(rendered, 1);
@@ -159,11 +159,11 @@ layer(applicationLayer, {
   it.effect('does not serve a cached preview of a deleted generation', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      yield* app.image(ref, GALLERY_320);
+      yield* app.image(ref, TILE_320);
 
       yield* app.deleteGeneration(ref);
 
-      const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
+      const failure = yield* Effect.flip(app.image(ref, TILE_320));
       assert.strictEqual(failure._tag, 'NotFoundError');
     });
   });
@@ -175,7 +175,7 @@ layer(applicationLayer, {
       const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
 
-      const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
+      const failure = yield* Effect.flip(app.image(ref, TILE_320));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
       assert.deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);

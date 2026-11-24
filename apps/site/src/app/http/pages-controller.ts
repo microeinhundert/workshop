@@ -11,7 +11,7 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { type GalleryFilterSchema, galleryPosition, GalleryPositionSchema, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
+import { type LibraryFilterSchema, libraryPosition, LibraryQuerySchema, PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
 import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { Library } from '#src/features/results/ui/library/library.tsx';
@@ -26,19 +26,19 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * Decodes the gallery position and filter a library URL's query names.
+ * Decodes the page position and filter a library URL's query names.
  */
-const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query');
+const libraryQuery = decodeQuery(LibraryQuerySchema, 'Invalid generations query');
 
 /**
  * Decodes the position a groups URL's query names.
  */
-const groupsQuery = decodeQuery(GalleryPositionSchema, 'Invalid groups query');
+const groupsQuery = decodeQuery(PagePositionSchema, 'Invalid groups query');
 
 /**
  * How a library page is rendered for its filter: its title, and the hydration of its listing at a position.
  */
-interface GalleryListing {
+interface LibraryListing {
   readonly hydration: typeof PAGE_HYDRATION.images;
   readonly title: string;
 }
@@ -46,15 +46,15 @@ interface GalleryListing {
 /**
  * How a library page is rendered for its filter.
  */
-const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
+const libraryListing = (filter: typeof LibraryFilterSchema.Type | undefined) => {
   return Match.value(filter).pipe(
-    Match.when('favorites', (): GalleryListing => {
+    Match.when('favorites', (): LibraryListing => {
       return {
         hydration: PAGE_HYDRATION.favorites,
         title: 'Favorites',
       };
     }),
-    Match.orElse((): GalleryListing => {
+    Match.orElse((): LibraryListing => {
       return {
         hydration: PAGE_HYDRATION.images,
         title: 'Library',
@@ -68,9 +68,9 @@ const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => 
  * server loaded.
  */
 const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const query = yield* galleryQuery(page.url);
-  const listing = galleryListing(query.filter);
-  const hydration = yield* listing.hydration(galleryPosition(query));
+  const query = yield* libraryQuery(page.url);
+  const listing = libraryListing(query.filter);
+  const hydration = yield* listing.hydration(libraryPosition(query));
 
   const node = createElement(Library, {
     hydration,

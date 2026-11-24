@@ -1,4 +1,4 @@
-import type { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 
 /**

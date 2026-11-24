@@ -4,9 +4,9 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { ListingPageSchema, PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -31,8 +31,8 @@ export const RPC_DEFECT = Schema.Defect({
 export const ListFavorites = Rpc.make('ListFavorites', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: GalleryPositionSchema,
-  success: GalleryPageSchema,
+  payload: PagePositionSchema,
+  success: ListingPageSchema,
 });
 
 /**
@@ -42,8 +42,8 @@ export const ListFavorites = Rpc.make('ListFavorites', {
 export const ListImages = Rpc.make('ListImages', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: GalleryPositionSchema,
-  success: GalleryPageSchema,
+  payload: PagePositionSchema,
+  success: ListingPageSchema,
 });
 
 /**
@@ -53,8 +53,8 @@ export const ListImages = Rpc.make('ListImages', {
 export const ListGroups = Rpc.make('ListGroups', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: GalleryPositionSchema,
-  success: GalleryPageSchema,
+  payload: PagePositionSchema,
+  success: ListingPageSchema,
 });
 
 /**

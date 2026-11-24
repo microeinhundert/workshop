@@ -83,7 +83,7 @@ describe('Studio RPCs over HTTP', () => {
     });
   });
 
-  it.effect('marks and unmarks a favorite, which the gallery lists', () => {
+  it.effect('marks and unmarks a favorite, which the library lists', () => {
     return Effect.gen(function* () {
       const { address, fixture } = yield* completedGeneration;
       const client = yield* fixture.rpc();

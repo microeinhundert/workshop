@@ -6,9 +6,9 @@ import type { Fragment } from 'effect/sql/Statement';
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
-import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
+import type { PagePosition } from '#src/features/generations/model/listing-views.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -115,7 +115,7 @@ export class SqlGenerations implements GenerationRepository {
     {
       self: this,
     },
-    function* (draftId: DraftId, position: GalleryPosition) {
+    function* (draftId: DraftId, position: PagePosition) {
       const after = yield* listingAfter(position);
 
       const rows = yield* this.draftRows({
@@ -135,7 +135,7 @@ export class SqlGenerations implements GenerationRepository {
     {
       self: this,
     },
-    function* (position: GalleryPosition) {
+    function* (position: PagePosition) {
       const after = yield* listingAfter(position);
       const rows = yield* this.allRows(after);
 
@@ -151,7 +151,7 @@ export class SqlGenerations implements GenerationRepository {
     {
       self: this,
     },
-    function* (position: GalleryPosition) {
+    function* (position: PagePosition) {
       const after = yield* listingAfter(position);
       const rows = yield* this.groupRows(after);
 
@@ -168,7 +168,7 @@ export class SqlGenerations implements GenerationRepository {
     {
       self: this,
     },
-    function* (position: GalleryPosition) {
+    function* (position: PagePosition) {
       const after = yield* listingAfter(position);
       const rows = yield* this.imageRows(after);
 

@@ -3,7 +3,7 @@ import { Array, Option } from 'effect';
 
 import { groupsCount, pageGroups } from '#src/features/generations/model/group-folders.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
-import { groupCard, imageCard } from '#tests/helpers/gallery-cards.ts';
+import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
 
 describe('Group folders', () => {
   it('shows the group cards of a page in its order, leaving out single images', () => {

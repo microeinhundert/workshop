@@ -1,16 +1,16 @@
 import { Array, Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import type { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { PagePositionSchema } from '#src/features/generations/model/listing-views.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
 import { FAVORITE_KEYS, GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { GroupStatus, ListFavorites, ListGroups, ListImages, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
- * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
+ * Where a listing starts: after the cursor it names, or at the newest generation when it names none.
  */
-export type GalleryPosition = typeof GalleryPositionSchema.Type;
+export type PagePosition = typeof PagePositionSchema.Type;
 
 /**
  * Reactivity keys of the saved queries that show generations with their favorite state.

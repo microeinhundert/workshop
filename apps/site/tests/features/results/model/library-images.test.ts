@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { pageCount, pageImages } from '#src/features/results/model/gallery-images.ts';
+import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
-import { groupCard, imageCard } from '#tests/helpers/gallery-cards.ts';
+import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
 
-describe('Gallery images', () => {
+describe('Library images', () => {
   it('shows the single images of a page in its order, leaving out group cards', () => {
     const images = pageImages({
       generations: [imageCard('later'), groupCard('group'), imageCard('earlier')],

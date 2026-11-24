@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import type { GalleryFilterSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { LibraryFilterSchema } from '#src/features/generations/model/listing-views.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 
@@ -19,7 +19,7 @@ const FAVORITES_HREF = studioRoutes.pages.generations.href(null, {
  * Props of {@link LibraryFilter}: the filter the library shows, if any.
  */
 interface LibraryFilterProps {
-  readonly filter: typeof GalleryFilterSchema.Type | undefined;
+  readonly filter: typeof LibraryFilterSchema.Type | undefined;
 }
 
 /**

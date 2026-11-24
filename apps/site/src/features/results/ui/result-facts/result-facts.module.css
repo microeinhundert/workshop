@@ -6,6 +6,7 @@
 .label {
   font-size: var(--font-size-micro);
   letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
   color: var(--color-faint);
 }

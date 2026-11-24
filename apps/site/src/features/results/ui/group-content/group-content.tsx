@@ -34,7 +34,7 @@ export const GroupContent = (handle: Handle<GroupContentProps>) => {
         <ImageGrid byDay={false} images={groupImages(group)} />
         <div class={styles.panels}>
           <GroupToolbar busy={busy} group={group} onRefresh={onRefresh} />
-          <PromptCard label="SHARED PROMPT" note="Every image of this group uses this prompt, its references and its resolution." text={group.promptDetails.text} textId="group-prompt" />
+          <PromptCard label="Shared prompt" note="Every image of this group uses this prompt, its references and its resolution." text={group.promptDetails.text} textId="group-prompt" />
         </div>
       </>
     );
