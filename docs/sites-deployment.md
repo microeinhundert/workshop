@@ -24,8 +24,13 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    for packaging. Pass credentials through hidden stdin, never files or command
    arguments.
 3. Export `git archive <revision>:apps/site` into the Sites checkout. Retain its
-   `.git`, helper state and hosting manifest with the selected project ID. Do not
-   copy the monorepo's `.git` directory.
+   `.git` and helper state. Do not copy the monorepo's `.git` directory.
+
+   The archive's `.openai/hosting.json` names the configured Studio's project ID.
+   When deploying a separate installation, set its `project_id` to the selected
+   Site's ID before running any Sites helper; otherwise the build and publication
+   target the configured Studio.
+
 4. From the **monorepo root**, install dependencies, validate the source and prepare
    the standalone checkout:
 
