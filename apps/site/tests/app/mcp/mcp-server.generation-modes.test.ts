@@ -197,7 +197,10 @@ describe('Generation modes', () => {
         draftId: ref.draftId,
       });
 
-      const child = yield* fixture.tool('compose_edit', editArguments(ref));
+      const child = yield* fixture.tool('compose_edit', {
+        ...editArguments(ref),
+        purpose: 'correction',
+      });
 
       assert.strictEqual(child.answers.generationMode?.id, 'walk_through_and_verify');
     });

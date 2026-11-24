@@ -197,7 +197,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,

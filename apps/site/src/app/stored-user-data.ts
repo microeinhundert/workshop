@@ -10,9 +10,11 @@ import { R2Images } from '#src/features/drafts/api/r2-images.ts';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
+import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
+import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
@@ -42,6 +44,7 @@ export const storageAdapters = (stores: UserStores) => {
 
   return {
     compositions: new SqlCompositions(stores),
+    correctionBudgets: new SqlCorrectionBudgets(stores),
     favorites: new SqlGenerationFavorites(stores),
     generations: new SqlGenerations(stores),
     groupMemberships: new SqlGenerationGroups(stores),
@@ -57,6 +60,7 @@ const userRepositories = (stores: UserStores) => {
   const adapters = storageAdapters(stores);
 
   return Context.make(Compositions, adapters.compositions).pipe(
+    Context.add(CorrectionBudgets, adapters.correctionBudgets),
     Context.add(Favorites, adapters.favorites),
     Context.add(Generations, adapters.generations),
     Context.add(GroupMemberships, adapters.groupMemberships),

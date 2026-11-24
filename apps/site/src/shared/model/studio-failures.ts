@@ -35,6 +35,16 @@ export class GenerationNotReadyError extends Schema.TaggedError<
 >()('GenerationNotReadyError', FAILURE_FIELDS) {}
 
 /**
+ * A Walk through and verify composition already spent its paid correction budget.
+ */
+export class CorrectionBudgetSpentError extends Schema.TaggedError<
+  CorrectionBudgetSpentError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CorrectionBudgetSpentError', FAILURE_FIELDS) {}
+
+/**
  * A requested draft, generation or image does not exist for this user.
  */
 export class NotFoundError extends Schema.TaggedError<
@@ -131,6 +141,7 @@ export const StudioFailureSchema = Schema.Union([
   AttachmentError,
   BflError,
   ConnectionRequiredError,
+  CorrectionBudgetSpentError,
   CredentialConfigurationError,
   GenerationNotReadyError,
   MigrationConfigurationError,
