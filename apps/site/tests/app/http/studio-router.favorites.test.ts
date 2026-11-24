@@ -136,7 +136,7 @@ describe('Favorites across reloads', () => {
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {
         body: {
-          error: 'Invalid generations query',
+          error: 'Invalid library query',
         },
         status: 400,
       });

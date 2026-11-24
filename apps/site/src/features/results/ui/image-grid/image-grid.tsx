@@ -6,7 +6,7 @@ import type { Handle } from 'remix/component';
 
 import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { viewerStart } from '#src/features/results/model/viewer-start.ts';
+import { type OpenedViewer, openViewer, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
 
@@ -91,13 +91,13 @@ export const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
  * through the grid's other images.
  */
 export const ImageGrid = (handle: Handle<ImageGridProps>) => {
-  const opened = useState(handle, Option.none<number>());
+  const opened = useState(handle, Option.none<OpenedViewer>());
 
   /**
    * Opens the viewer at the image at a position of the grid.
    */
   const openAt: OpenAt = (index) => {
-    return Atom.set(opened.atom, Option.some(index));
+    return Atom.set(opened.atom, Option.some(openViewer(handle.props.images, index)));
   };
 
   /**
@@ -113,7 +113,7 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
         {Array.map(sectionsOf(handle.props), (section) => {
           return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} openAt={openAt} section={section} />;
         })}
-        {Option.match(viewerStart(opened.read(), images.length), {
+        {Option.match(viewerStart(opened.read(), images), {
           onNone: Function.constNull,
           onSome: (start) => {
             return <ImageViewer images={images} onClose={close} start={start} />;

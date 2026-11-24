@@ -128,7 +128,7 @@ describe('Server-owned Remix library state', () => {
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {
         body: {
-          error: 'Invalid generations query',
+          error: 'Invalid library query',
         },
         status: 400,
       });

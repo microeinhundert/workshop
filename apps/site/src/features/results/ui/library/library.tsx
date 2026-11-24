@@ -10,7 +10,7 @@ import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
 import { pageCount } from '#src/features/results/model/library-images.ts';
 import { LibraryContent } from '#src/features/results/ui/library-content/library-content.tsx';
-import { LibraryFilter } from '#src/features/results/ui/library-filter/library-filter.tsx';
+import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.tsx';
 import { favoritesQuery, imagesQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
@@ -64,7 +64,7 @@ const LibraryPage = (handle: Handle<LibraryProps>) => {
           }}
           heading={
             <PageTopbar facts={Option.getOrNull(Option.map(AsyncResult.value(result), pageCount))} title={libraryLabel(filter)}>
-              <LibraryFilter filter={filter} />
+              <LibraryFilterSwitch filter={filter} />
             </PageTopbar>
           }
           result={result}

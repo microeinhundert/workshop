@@ -23,7 +23,7 @@ type Unlinked<View, Links extends PropertyKey> = View extends unknown ? Omit<Vie
 type SingleCard = Pick<typeof SingleCardSchema.Type, 'draftId' | 'kind' | 'requestId' | 'status'>;
 
 /**
- * A generation group's card, as the listing and the history list it.
+ * A generation group's card, as a listing and a draft's history show it.
  */
 type GroupCard = Unlinked<typeof GroupCardSchema.Type, 'imageUrl' | 'viewUrl'>;
 
@@ -150,7 +150,7 @@ export const linkOverview = (overview: Unlinked<typeof StudioOverviewSchema.Type
 };
 
 /**
- * Links every card of a list of generations, as the listing and a draft's history show them.
+ * Links every card of a list of generations, as a listing and a draft's history show them.
  */
 const linkCards = <Card extends SingleCard>(cards: readonly (Card | GroupCard)[], links: StudioLinks) => {
   return Array.map(cards, (card) => {

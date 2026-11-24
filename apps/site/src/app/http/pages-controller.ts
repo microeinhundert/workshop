@@ -30,7 +30,7 @@ const requestedNotice = (url: URL) => {
 /**
  * Decodes where the page a library URL's query names starts, and its filter.
  */
-const libraryQuery = decodeQuery(LibraryQuerySchema, 'Invalid generations query');
+const libraryQuery = decodeQuery(LibraryQuerySchema, 'Invalid library query');
 
 /**
  * Decodes where the page a groups URL's query names starts.

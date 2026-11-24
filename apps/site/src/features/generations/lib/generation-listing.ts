@@ -4,7 +4,7 @@ import { Generations } from '#src/features/generations/model/generation-reposito
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 
 /**
- * Lists generations across all drafts for the listing from where the page starts, newest first, one card per group.
+ * Lists generations across all drafts for the generation listing from where the page starts, newest first, one card per group.
  */
 const list = Effect.fn('Generations.list')(function* (start: ListingStart) {
   const generations = yield* Generations;
@@ -44,7 +44,7 @@ const listGroups = Effect.fn('Generations.listGroups')(function* (start: Listing
 });
 
 /**
- * The listing operations: the listing's cards, every image and every group, each newest first from where a page starts.
+ * The listing operations: the generation listing's cards, one per group, every image and every group, each newest first from where a page starts.
  */
 export const listingOperations = {
   list,

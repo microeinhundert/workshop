@@ -61,12 +61,13 @@ interface ImageTileTargetProps {
 
 /**
  * What a tile is pressed through: a link to its image's own page, which the viewer opens over in place once the page
- * runs, or a button where the image has no page. A click with a modifier key or another button opens the link as the
- * browser does, in a new tab or window.
+ * runs, or a button where the image has no page. A click on the link with a modifier key or another button opens it as
+ * the browser does, in a new tab or window; the button, which has nothing for the browser to open, opens the viewer on
+ * any click.
  */
 export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
   const open = onEvent(handle, 'click', (event) => {
-    if (!isPlainClick(event)) {
+    if (Option.isSome(handle.props.href) && !isPlainClick(event)) {
       return Effect.void;
     }
 

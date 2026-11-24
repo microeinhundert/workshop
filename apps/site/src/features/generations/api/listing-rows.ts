@@ -8,7 +8,7 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**
- * Records listed per page, matching the listing and history page size.
+ * Records listed per page, the same for every listing and a draft's history.
  */
 const PAGE_LIMIT = 50;
 

@@ -20,7 +20,7 @@ export interface StudioLinks {
 }
 
 /**
- * The links of the Studio on a public origin: the connection and listing pages, a generation's stored image, its
+ * The links of the Studio on a public origin: the connection and library pages, a generation's stored image, its
  * download and result page, and a group's page.
  */
 export const studioLinks = (origin: string): StudioLinks => {
