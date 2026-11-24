@@ -97,6 +97,8 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 
 ## Route callbacks through saved state
 
+Every FLUX choice/action/ui callback and voluntary text/voice answer stays in the active Studio conversation scope. Reload this skill if needed before routing a later turn; apply the main skill's session/provider lock and recover its pending context. A missing or stale menu needs a current Studio clarification, never ChatGPT image generation.
+
 A visible default does not save an answer. Continue is the user action; it requests only the displayed stage selection. On receipt, validate the immutable menu mapping and bound draft context as specified in [presentation-contract.md](presentation-contract.md), then read the current draft and validate the named stage and original option meaning, and save the resolved answer. The callback text is not backend state or a direct tool invocation.
 
 If a callback names a different draft, resolve that saved draft only when the conversation still targets it; otherwise present a single selectable draft clarification. If its stage has already been answered identically, resume the saved nextStage or existing job. If the stage is stale or no longer applicable, explain that the choices changed and render the current decision rather than rewriting earlier answers. Only an explicit request to change an earlier choice permits that change. Duplicate Continue cannot authorize a second paid output, reset verification budget or bypass preflight.
