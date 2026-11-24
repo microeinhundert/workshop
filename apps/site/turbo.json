@@ -12,7 +12,7 @@
     },
     "test": {
       "description": "Runs every suite, including the one that loads the built Worker from dist/.",
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/plugin/skills/flux-person-compose-studio/references/image-inspection.md"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/plugin/skills/flux-person-compose-studio/references/image-inspection.md"],
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test:artifact": {

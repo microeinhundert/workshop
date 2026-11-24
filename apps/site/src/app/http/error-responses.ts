@@ -24,6 +24,7 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   AuthenticationError: 401,
   BflError: 502,
   ConnectionRequiredError: 409,
+  CorrectionBudgetSpentError: 409,
   CredentialConfigurationError: 500,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
