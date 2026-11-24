@@ -18,7 +18,23 @@ Never print `result`, `payload`, the image block or base64. Metadata and pixels 
 
 After the code call, verify that an actual image item reached the model before making visual judgments or paid corrections. If only metadata arrives, state that inspection is unavailable and stop the verification loop. A successful byte retrieval, a browser-rendered preview, or a test of the server's content array does not prove that the ChatGPT iOS host forwarded an image into this conversation. Device-host behavior must be checked in the affected host.
 
-For `compose_read`, forward each native image block through the image helper before summarizing the reference metadata. Do not discard image blocks by returning only `structuredContent`. Compare the generated image with those actual reference pixels and the confirmed brief.
+## Saved reference pixels
+
+compose_read preserves typed image blocks at imageContents, keyed exactly like its metadata-only images object. Use this block in the same code cell as that read. It accepts both full MCP and structured-only results and forwards every saved reference once, with imageSlots recording the exact emitted image order in the metadata. Do not also forward the native content array and duplicate the same images.
+
+```javascript
+const payload = result.structuredContent ?? result;
+const slots = Object.keys(payload.images ?? {});
+const blocks = payload.imageContents ?? {};
+if (!payload.id || !payload.images || Object.keys(blocks).length !== slots.length || slots.some(slot => !blocks[slot] || blocks[slot].type !== 'image' || !blocks[slot].data)) {
+  text({ referenceInspection: 'unavailable', reason: 'Saved reference pixels are missing. Stop preparation and automatic corrections; refresh the Studio connection.' });
+} else {
+  for (const slot of slots) image(blocks[slot]);
+  text({ draftId: payload.id, imageSlots: slots, images: payload.images, referenceMap: payload.referenceMap, nextStage: payload.nextStage });
+}
+```
+
+Do not print imageContents, the full read response, or base64. Empty saved images means the draft still needs its native upload step; never claim those references were inspected. For a read with saved images, missing/incomplete typed blocks is a connection/version failure, not a reason to ask for unchanged uploads. Compare the generated image with the actual reference pixels and the confirmed brief before judging identity or geometry.
 
 ## User-visible inline preview
 

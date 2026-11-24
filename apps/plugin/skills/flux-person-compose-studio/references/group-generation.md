@@ -15,8 +15,10 @@ Without a request for several images, use one ordinary generation. Follow-up cha
 1. Verify saved scene/person and optional references, confirmed choices, complete prompt/layout, resolution and BFL connection.
 2. Choose one stable group `requestId`. Call `compose_generate_group({draftId,requestId,count})` without a final approval or Generate button.
 3. Each call starts at most three images. While `submissionRemaining` is true, automatically call it again with the SAME IDs and count; it submits only the images not yet started. Do not call single-generation tools for its images.
-4. Lost/interrupted responses resume the same group with the same IDs; the same request ID never pays twice. Use `compose_group_status` to recover its member IDs and progress without provider calls.
+4. Lost/interrupted responses recover the same group with the same IDs; the same request ID never pays twice. Use `compose_group_status` to recover its member IDs and progress without provider calls.
 5. Later draft edits never affect the group's images. A new user-requested output set from the draft needs a new group ID. Never replace an ID to recover failure, uncertainty, a duplicate final choice or an old callback.
+
+After interruption, keep Resume waiting read-only. When the original operation/count and genuinely unsubmitted remainder can be established, offer the explicit paid continue_group action from next-actions-and-results.md; it resumes the original IDs and total count, not a new group or replacement run. Unknown outcomes or unrecoverable request membership/count use read-only recovery/help, without guessed arithmetic or paid work.
 
 Failed or Unknown submissions keep their place and are never retried automatically. Report actual failures while preserving successful images. Only a new explicit request can authorize replacement runs.
 

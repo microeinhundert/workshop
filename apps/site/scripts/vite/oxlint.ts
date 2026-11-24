@@ -10,7 +10,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The forwarding contract test executes the shipped plugin snippet in an isolated Node context.
     // Effect has no JavaScript VM primitive; production Worker code never imports this test helper.
-    files: ['tests/helpers/inspection-forwarding.ts'],
+    files: ['tests/helpers/image-forwarding.ts'],
     rules: {
       'import/no-nodejs-modules': [
         'error',

@@ -37,6 +37,9 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
+- Ask for the scene photo and person photo on separate screens, one current-photo card each; verify the scene save before asking for the person. Reuse already supplied files without redundant uploads.
+- Saved reference pixels and generated inspection pixels must reach the host image sink through structured-only tool projections, retaining private ownership controls and metadata without placing bytes in textual summaries. Verification edits require an exposed purpose-capable tool; never bypass a missing capability with an omitted or fabricated argument.
+
 - After saving scene and person images, ask the generation mode using exactly Surprise me, Walk through, and Walk through and verify. Surprise me delegates creative answers; Walk through keeps the staged questionnaire. Verification mode automatically inspects and corrects the output with at most five additional paid attempts per requested composition, stopping earlier when it meets the prompt. Show the paid retry limit before selection, preserve versions, and reuse existing job IDs on uncertain responses.
 
 ## Frontend requirements
