@@ -113,6 +113,10 @@ describe('Follow-up editing', () => {
       const { draft, ref } = yield* fixture.prepared;
 
       const answers: StageAnswers = {
+        generationMode: {
+          id: 'walk_through',
+          label: 'Walk through',
+        },
         operation: {
           id: 'replace',
           label: 'Replace',

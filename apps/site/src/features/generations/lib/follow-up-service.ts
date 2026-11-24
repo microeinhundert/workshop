@@ -4,6 +4,7 @@ import { SecureRandom } from 'effect/crypto';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
+import { branchCorrection } from '#src/features/generations/model/correction-branch.ts';
 import type { EditRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { DraftIdSchema, newId } from '#src/shared/model/identifiers.ts';
@@ -24,7 +25,7 @@ const make = Effect.gen(function* () {
   /**
    * Branches a new child draft that applies the request's instruction to its completed generation. The child starts from
    * the generation's saved input, whose references are always the originally uploaded photos, so edits never
-   * compound artefacts from generated images.
+   * compound artefacts from generated images. An automatic correction keeps the budget of the output it corrects.
    */
   const edit = Effect.fn('FollowUps.edit')(function* (request: typeof EditRequestSchema.Type) {
     const generation = yield* generationAccess.generation(request, SELECT_COMPLETED);
@@ -33,11 +34,16 @@ const make = Effect.gen(function* () {
       return generation.requireReadyInput(SELECT_COMPLETED);
     });
 
+    const correction = yield* domain(() => {
+      return branchCorrection(generation, source, request.purpose);
+    });
+
     const id = yield* newId(DraftIdSchema, random);
     const now = yield* DateTime.now;
 
     const child = yield* domain(() => {
       return Composition.branch({
+        correction,
         id,
         instruction: request.instruction,
         now,

@@ -8,6 +8,7 @@ import { FollowUpService } from '#src/features/generations/lib/follow-up-service
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
+import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
@@ -23,7 +24,9 @@ const generationLayer = () => {
   const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
   const previews = PreviewService.layerNoDeps.pipe(Layer.provide(storedResult));
 
-  return Layer.mergeAll(generations, results, previews);
+  const inspection = InspectionService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(storedResult, previews)));
+
+  return Layer.mergeAll(generations, results, previews, inspection);
 };
 
 /**

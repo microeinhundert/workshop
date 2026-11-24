@@ -10,7 +10,7 @@ import { requireGeneration, requireVisibleGeneration } from '#src/features/gener
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
-import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUncorrectedGroupDraft, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -52,10 +52,13 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
 };
 
 /**
- * Creates and claims a new group after the same pre-claim checks a single submission makes. A concurrent claim of the
- * same request ID wins silently.
+ * Creates and claims a new group after the same pre-claim checks a single submission makes; a correction draft
+ * starts no group. A concurrent claim of the same request ID wins silently.
  */
 const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, composition: Composition, ref: GenerationRef) {
+  yield* domain(() => {
+    return requireUncorrectedGroupDraft(composition);
+  });
   yield* prepareSubmission(services.drafts, composition);
   const now = yield* DateTime.now;
 

@@ -30,6 +30,8 @@ After submission, call `compose_poll_group({draftId,requestId,pollCursor:0})`. C
 
 Polling and browser viewing never submit images. Continue submission only through the original group request, within the requested count and while the user still wants it. The assistant must stay in an active chat turn to submit the rest of a request; do not promise background submission after chat interruption.
 
+Inspect every Ready member through `compose_inspect_image` using its own draft/request IDs from `compose_group_status`. Inspection does not submit or authorize a replacement. Report inspection failures accurately and retain successful members.
+
 At the terminal state, report ready/failed/uncertain counts and deliver one **View generation group** link to the top-level `viewUrl`. Its single detail page shows previews in the order the images joined, progress, the shared prompt and individual full-resolution original downloads. Do not list an individual detail-page link per member, embed image bytes in chat or expose provider signed URLs. Do not call `compose_result` or single-job `compose_poll` using a group ID.
 
 ## Manage
@@ -37,3 +39,7 @@ At the terminal state, report ready/failed/uncertain counts and deliver one **Vi
 Library/history entries have `kind:"group"`, count, progress and one group link. Use `compose_group_status` to identify a member for a requested edit or repeat; each member lists its `origin` (`bulk` or `repeat`) and, for a repeat, `repeatOf`. Pass that member request ID to `compose_edit` or `compose_repeat`. If ambiguous, ask one selectable image-number question. Additional requested sets from the draft receive new group IDs while earlier groups remain saved. The group page also lets the user add more images after a confirmation that states how many paid images it submits.
 
 For explicit deletions, `compose_delete_generation` removes one member and keeps the group; `compose_delete_group` removes the group and all members, repeats included, and nothing can join it afterwards. Both preserve drafts/references. Deletion does not cancel or refund running BFL jobs. Never automatically replace deleted images.
+
+## Generation-mode verification
+
+Surprise me resolves creative answers but never chooses a billable group count. Walk-through modes ask the existing creative stages. Walk through and verify shares at most five additional paid correction attempts across the whole user-requested group, not five per member. Inspect each Ready member and correct only identified visual failures through `compose_edit` child drafts with `purpose:"correction"`, which the backend counts against the group's shared budget, preserving the originals and group page. Track corrected-version links separately when they belong to child drafts. Stop when all inspected outputs fit the confirmed brief, the shared budget is exhausted, the user stops, or a tool/provider outcome prevents reliable verification. Mode selection and child branching never authorize resubmitting an uncertain request under a new ID.

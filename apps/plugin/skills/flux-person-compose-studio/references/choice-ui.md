@@ -5,7 +5,7 @@ Use this exact structure for **every choice stage of the Studio's stage catalog*
 ## Shared visual and interaction schema
 
 - One short question heading plus, if valuable, one sentence of scene-specific context.
-- One `radio-group direction="col"` containing 2–7 mutually exclusive descriptive `radio` options (the `pose` stage may use up to 8 for four recommendations plus source-pose/helper choices; `hairDrape` may use up to 9 for six recommendations plus a reference fall, Choose for me and optional Custom). Each radio has a stable **lowercase snake_case option ID** (letters, digits and underscores, starting with a letter, at most 64 characters) and a label of at most 120 characters; the server rejects any other option shape. First option is the recommended, preselected default unless an explicit prior user answer indicates otherwise. For each label, use **Title** — short description. Include **Choose for me** at any choice that is not self-evident.
+- One `radio-group direction="col"` containing 2–7 mutually exclusive descriptive `radio` options (the `pose` stage may use up to 8 for four recommendations plus source-pose/helper choices; `hairDrape` may use up to 9 for six recommendations plus a reference fall, Choose for me and optional Custom). Each radio has a stable **lowercase snake_case option ID** (letters, digits and underscores, starting with a letter, at most 64 characters) and a label of at most 120 characters; the server rejects any other option shape. Use the catalog's `defaultOptionId` when supplied; otherwise the first option is the recommended, preselected default unless an explicit prior user answer indicates otherwise. For each label, use **Title** — short description. Include **Choose for me** at creative choices where useful. The generation-mode stage has exactly its three fixed catalog options, with no Choose for me or Custom.
 - One primary button, visually and textually **Continue**; use `onClick={() => GenUI.issueNewTurn(...)}` to submit a stable, unambiguous selection string including stage and option ID. Never use a decorative/inert button or a button that merely repeats a question. Never make the user type "continue", "yes", option labels or any other answer.
 - A conditional _optional_ `textarea` only for an `other_optional` choice, with `value`/`onChange` and explicit "Optional details" placeholder. Never make it required or disable Continue when empty; if blank, resolve to "choose for me" or the closest named preset. Do not use unsupported upload controls. Prefer multiple concrete presets so people do not need to type.
 - At most one selectable question per turn, no giant form and no multi-step questionnaire all at once. Don't use badges, colorful boxes, or unrelated decorative widgets.
@@ -41,7 +41,7 @@ Option IDs are examples, not a forced menu: operation `replace`, `add` (the only
 
 The catalog's final stage, `reviewAndGenerate`, is not a confirmation screen. Once the draft's `nextStage` is `reviewAndGenerate`, save the complete prompt, measured boxes and resolution, verify the draft and BFL connection, and call Studio `compose_generate` once for one image, or use the main skill's `compose_generate_group` loop for the user-specified count, in the same turn. Provide a concise submission summary without waiting for a reply. Do not render a mandatory Generate/Approve button or ask whether to start. The composition request plus completed choices requests one paid BFL job by default, or the explicit group count; a clear image-change request requests one fresh version unless a new count is supplied. Honor an explicit hold or draft-only request. Settings-only updates, uploads, resumes and viewing results alone do not request a job.
 
-Every creative stage retains the same radio-group + Continue UI and one-question-per-turn contract. The final Continue saves that answer and, when all requirements are met, proceeds directly to generation; it does not add a confirmation stage. Never skip a genuinely missing choice or requested reference. Follow the main skill's preflight, stable request ID, history check and automatic polling rules. Never submit twice for a duplicate Continue, uncertain tool response or repeated old callback.
+In walk-through modes, every creative stage retains the same radio-group + Continue UI and one-question-per-turn contract. Surprise me delegates creative stages to the assistant: save concrete answers in catalog order without showing those questions. The final Continue saves that answer and, when all requirements are met, proceeds directly to generation; it does not add a confirmation stage. Never skip a genuinely missing choice or requested reference. Follow the main skill's preflight, stable request ID, history check and automatic polling rules. Never submit twice for a duplicate Continue, uncertain tool response or repeated old callback.
 
 Only Studio's connected `compose_generate`, `compose_generate_group` and `compose_repeat` may submit paid jobs. Never route to GPT Image, `image_gen` or another provider. Older `FLUX_STUDIO_GENERATE_V1` callbacks remain valid for compatibility: preflight the named draft and reuse any matching request, without introducing another approval step. Do not create new Generate-button callbacks.
 
@@ -58,3 +58,22 @@ At `hairDrape`, read references/hair-fall-recommendations.md and generate a shor
 ## Group count
 
 Ask the optional `groupCount` stage only if the user requested several images without a number. Offer numeric choices such as 2, 4, 6, 8 and 10, plus optional Custom. Continue selects the visible count, which the confirmed answer records as its `count`; do not include Choose for me for a billable quantity. A blank Custom uses the numeric fallback stated in its label. Validate whole-number counts from 1 to 50 and never clamp. Preserve an already explicit count. This resolves quantity and does not add a final confirmation. See `group-generation.md`.
+
+## Generation-mode selection
+
+After both required photos are saved, present the catalog's `generationMode` choice before creative questions. Use exactly its fixed `options`, in their published order, and preselect its `defaultOptionId`. Save the complete selected option under `answers.generationMode`; only IDs `surprise_me`, `walk_through` and `walk_through_and_verify` are accepted. Show the verification option's paid-attempt limit in the visible description before Continue. Selection authorizes at most five additional paid corrections for the whole composition request, not a fresh budget per child or group member. Follow the main skill's mode-specific execution and resume rules.
+
+Use this mode-specific rendering of the shared pattern, keeping the catalog's current descriptions and paid limit:
+
+```jsx
+{@body const [choice,setChoice] = DIL.useState("walk_through")}
+<box gap={3}>
+  <text>How would you like to generate your composition?</text>
+  <radio-group direction="col" value={choice} onChange={setChoice}>
+    <radio value="surprise_me">**Surprise me** — I choose the creative details from your photos and preferences, then generate once.</radio>
+    <radio value="walk_through">**Walk through** — Choose the creative details step by step, then generate once.</radio>
+    <radio value="walk_through_and_verify">**Walk through and verify** — Choose the details, then I judge and correct the image until it looks good and fits the prompt, with up to five additional paid attempts. Each attempt can incur a BFL charge.</radio>
+  </radio-group>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX choice: stage=generationMode; option="+choice)}>Continue</button>
+</box>
+```

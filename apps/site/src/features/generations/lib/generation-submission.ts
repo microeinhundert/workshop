@@ -4,8 +4,10 @@ import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
 import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
+import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { isSingleGeneration, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -18,6 +20,7 @@ import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { CorrectionBudgetSpentError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
@@ -38,6 +41,11 @@ export interface MemberSubmission {
   readonly composition: Composition;
   readonly membership: GroupMembership;
 }
+
+/**
+ * Shown when an automatic correction would exceed the verification budget of the output it corrects.
+ */
+const BUDGET_SPENT = `This composition already used its ${MAX_VERIFICATION_RETRIES} paid verification corrections; deliver the best inspected version`;
 
 /**
  * A generation to submit: its reference, the composition it renders and, for a group member, its group context.
@@ -96,6 +104,42 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
       resolution: input.snapshot.resolution,
     },
   };
+});
+
+/**
+ * Fails when an automatic correction found no free slot in the verification budget of the output it corrects.
+ */
+const requireReserved = (isReserved: boolean): Result.Result<void, CorrectionBudgetSpentError> => {
+  if (!isReserved) {
+    return Result.fail(
+      CorrectionBudgetSpentError.make({
+        message: BUDGET_SPENT,
+      }),
+    );
+  }
+
+  return Result.void;
+};
+
+/**
+ * Takes a slot of an automatic correction's verification budget before it is paid for, failing once the budget is
+ * spent. Group members and drafts that are not corrections spend none.
+ */
+const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* ({ composition, member, ref }: SubmissionRequest) {
+  if (Predicate.isNotUndefined(member) || Option.isNone(composition.correction)) {
+    return;
+  }
+
+  const budgets = yield* CorrectionBudgets;
+
+  const isReserved = yield* budgets.reserve({
+    ref,
+    root: composition.correction.value.root,
+  });
+
+  yield* domain(() => {
+    return requireReserved(isReserved);
+  });
 });
 
 /**
@@ -190,7 +234,8 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services
 
 /**
  * Submits a generation once per request ID; repeated calls return the existing record instead of paying for a second
- * submission. A claimed paid submission is never automatically retried, including after interruption.
+ * submission. An automatic correction reserves its verification budget slot before it is claimed. A claimed paid
+ * submission is never automatically retried, including after interruption.
  */
 const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: SubmissionServices, request: SubmissionRequest) {
   const generations = yield* Generations;
@@ -203,6 +248,7 @@ const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: Subm
   }
 
   const prepared = yield* prepare(services, request);
+  yield* reserveCorrection(request);
 
   return yield* Effect.uninterruptibleMask((restore) => {
     return submitClaimed(services, prepared, restore);

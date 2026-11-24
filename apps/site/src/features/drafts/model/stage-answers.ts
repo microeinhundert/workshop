@@ -1,5 +1,6 @@
 import { Schema, Struct } from 'effect';
 
+import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
 import { StageOptionSchema } from '#src/features/drafts/model/stage-option.ts';
 
@@ -51,6 +52,7 @@ export const STAGE_ANSWER_FIELDS = {
   expression: StageOptionSchema,
   framing: StageOptionSchema,
   gaze: StageOptionSchema,
+  generationMode: GenerationModeAnswerSchema,
   groupCount: GroupCountAnswerSchema,
   hairDrape: StageOptionSchema,
   hairstyle: HairstyleAnswerSchema,

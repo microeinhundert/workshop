@@ -2,6 +2,7 @@ import { Context, Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
+import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
@@ -17,6 +18,7 @@ import {
   SubmittedGenerationSummarySchema,
 } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { InspectionRequestSchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -174,7 +176,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
@@ -195,7 +197,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,
@@ -215,10 +217,22 @@ export const ComposeGenerate = Tool.make('compose_generate', {
  * Links the private preview page of a finished generation.
  */
 export const ComposeResult = Tool.make('compose_result', {
-  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. No new generation',
+  description:
+    'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. Then call compose_inspect_image to inspect actual pixels. No new generation',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Gives the model actual pixels of a ready image for visual inspection.
+ */
+export const ComposeInspectImage = Tool.make('compose_inspect_image', {
+  description:
+    'Visually inspect a completed generation: returns metadata and a typed image block in result.image, also emitted as native MCP image content. In code, forward image(result.image), or image(result.structuredContent.image) for a full MCP envelope; text(metadata) alone is not visual inspection. Never print the whole result or image data. Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
+  failure: ToolFailureSchema,
+  parameters: InspectionRequestSchema,
+  success: InspectionOutputSchema,
 }).annotateMerge(READING_TOOL);
 
 /**
@@ -236,7 +250,7 @@ export const ComposeResultChunk = Tool.make('compose_result_chunk', {
  */
 export const ComposePoll = Tool.make('compose_poll', {
   description:
-    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its viewUrl.',
+    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result, then compose_inspect_image and deliver the viewUrl.',
   failure: ToolFailureSchema,
   parameters: PollRequestSchema,
   success: PollOutcomeSchema,

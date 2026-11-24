@@ -18,7 +18,17 @@ const REPLACE = STAGE_ANSWER_FIELDS.operation.make({
  */
 const attachedDraft = Effect.gen(function* () {
   const fixture = yield* studio();
-  const draft = yield* fixture.draftWithImages;
+  const attached = yield* fixture.draftWithImages;
+
+  const draft = yield* fixture.tool('compose_update', {
+    answers: {
+      generationMode: {
+        id: 'walk_through',
+        label: 'Walk through',
+      },
+    },
+    draftId: attached.id,
+  });
 
   return {
     draft,
@@ -37,7 +47,25 @@ describe('Questionnaire stage answers', () => {
         Array.map(catalog.stages, (stage) => {
           return stage.id;
         }),
-        ['scene', 'person', 'operation', 'target', 'placement', 'pose', 'clothing', 'hairstyle', 'hairDrape', 'expression', 'gaze', 'accessories', 'framing', 'lighting', 'groupCount', 'reviewAndGenerate'],
+        [
+          'scene',
+          'person',
+          'generationMode',
+          'operation',
+          'target',
+          'placement',
+          'pose',
+          'clothing',
+          'hairstyle',
+          'hairDrape',
+          'expression',
+          'gaze',
+          'accessories',
+          'framing',
+          'lighting',
+          'groupCount',
+          'reviewAndGenerate',
+        ],
       );
     });
   });
@@ -72,6 +100,10 @@ describe('Questionnaire stage answers', () => {
       });
 
       assert.deepStrictEqual(read.answers, {
+        generationMode: {
+          id: 'walk_through',
+          label: 'Walk through',
+        },
         operation: REPLACE,
       });
       assert.strictEqual(read.nextStage, 'target');

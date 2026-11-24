@@ -1,6 +1,6 @@
 import { Effect, flow, type Schema } from 'effect';
 
-import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
+import type { Studio } from '#src/app/lib/studio-service.ts';
 import type { UserPorts } from '#src/app/lib/user-data.ts';
 import {
   ComposeCreate,
@@ -12,6 +12,7 @@ import {
   ComposeGenerations,
   ComposeGroupStatus,
   ComposeHistory,
+  ComposeInspectImage,
   ComposeOpen,
   ComposePoll,
   ComposePollGroup,
@@ -26,7 +27,6 @@ import {
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
 import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
-import { viewerLinks } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
@@ -164,6 +164,12 @@ export const LINKED_VIEWS = {
       return studio.history(input);
     },
   }),
+  inspectImage: plainView({
+    input: ComposeInspectImage.parametersSchema,
+    run: (studio, input) => {
+      return studio.inspectImage(input);
+    },
+  }),
   listFavorites: linkedView({
     input: ListFavorites.payloadSchema,
     link: linkGallery,
@@ -266,15 +272,3 @@ export const LINKED_VIEWS = {
     },
   }),
 };
-
-/**
- * Answers a Studio query or command for the viewer: its use case runs on the viewer's Studio and its result is
- * presented on the viewer's origin. The program runs within `asViewer`, which opens the viewer's repositories.
- */
-export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
-  const links = yield* viewerLinks;
-  const studio = yield* StudioService;
-  const value = yield* linked.run(studio, input);
-
-  return yield* linked.present(value, links);
-});

@@ -2,6 +2,7 @@ import { Record } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { DraftReadSchema } from '#src/features/drafts/model/draft-views.ts';
+import type { InspectionImageSchema } from '#src/features/results/model/inspection-image.ts';
 
 /**
  * A resource link to the private page of a generation group.
@@ -45,4 +46,16 @@ export const referenceImages = (draft: typeof DraftReadSchema.Type) => {
       mimeType: image.mime,
     });
   });
+};
+
+/**
+ * Actual pixels of a generated image, delivered to the model without embedding bytes in text.
+ */
+export const inspectionImage = (image: typeof InspectionImageSchema.Type) => {
+  return [
+    McpSchema.ImageContent.make({
+      data: image.data,
+      mimeType: image.mime,
+    }),
+  ];
 };

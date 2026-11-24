@@ -3,6 +3,7 @@ import { Array, type DateTime, Option, Predicate, Result, Schema, String, Struct
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
 import { type Outfit, requireOutfits } from '#src/features/drafts/model/composition-outfits.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
+import type { Correction } from '#src/features/drafts/model/correction.ts';
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { type ImageRole, requireImageRole } from '#src/features/drafts/model/image-role.ts';
 import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
@@ -38,9 +39,11 @@ export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FI
 export type CompositionChanges = typeof CompositionChangesSchema.Type;
 
 /**
- * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.
+ * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction, and the
+ * budget an automatic correction spends (none for a change the user asked for).
  */
 interface BranchInput {
+  readonly correction: Option.Option<Correction>;
   readonly id: DraftId;
   readonly instruction: string;
   readonly now: DateTime.Utc;
@@ -217,10 +220,11 @@ export class Composition extends Schema.Class<
    * Creates a new draft that revises a completed generation, copying its saved input and requiring a fresh
    * prompt before it can generate.
    */
-  static branch({ id, instruction, now, parent, source }: BranchInput) {
+  static branch({ correction, id, instruction, now, parent, source }: BranchInput) {
     return Result.gen(function* () {
       return Composition.make({
         ...source,
+        correction,
         id,
         parent: Option.some(parent),
         revisionInstruction: yield* requireEditInstruction(instruction),
