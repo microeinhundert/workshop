@@ -4,6 +4,8 @@ Read [presentation-contract.md](presentation-contract.md) before rendering. Its 
 
 Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
+The complete examples below already include their correct stepper; do not add it twice. For other composition choices, prepend the display-only stepper fragment from [rich-chat-ui.md](rich-chat-ui.md) inside the existing outer box, before the heading. Never add a second decision or a new navigation callback.
+
 ## Shared visual and interaction schema
 
 - One short question heading plus, if valuable, one sentence of scene-specific context.
@@ -21,6 +23,10 @@ For pose choices, read `pose-recommendations.md`; build the options from the act
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
+  <box gap={1}>
+    <text>Photos (done) · Mode (done) · **Details** · Generate · Result</text>
+    <text>Details · Choose expression</text>
+  </box>
   <text>Choose expression</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="neutral">**Neutral** — A relaxed, natural expression</radio>
@@ -75,6 +81,10 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
+  <box gap={1}>
+    <text>Photos (done) · **Mode** · Details · Generate · Result</text>
+    <text>Mode · Choose generation mode</text>
+  </box>
   <text>How would you like to generate your composition?</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="surprise_me">**Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.</radio>
