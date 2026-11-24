@@ -15,7 +15,7 @@ Use the complete inspected-result layout below; substitute actual values before 
 {@body const formatSummary = "<actual format, dimensions and size; omit unknown fields>"}
 <box gap={3}>
   <box gap={1}>
-    <text>Photos (done) · Mode (done) · Details (done) · Generate (done) · Result (done)</text>
+    <text>Scene photo (done) · Person photo (done) · Mode (done) · Details (done) · Generate (done) · Result (done)</text>
     <text>Result · Inspected</text>
   </box>
   <text>Composition ready</text>

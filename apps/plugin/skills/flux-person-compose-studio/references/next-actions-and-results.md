@@ -10,7 +10,7 @@ Use at most three contextual actions per card (the group header and each member 
 
 | State | Primary action | Secondary actions and boundaries |
 | --- | --- | --- |
-| Missing photo | **Photo upload help** → explain where the actual native attachment picker is and show the current missing slot | **Show saved choices** only if a saved draft exists. The real attachment button remains the file selector; help does not pretend to open it. |
+| Missing photo | **Photo upload help** → explain where the actual native attachment picker is and show the current missing photo | **Show saved choices** only if a saved draft exists. The real attachment button remains the file selector; help does not pretend to open it. |
 | Choice / role clarification | **Continue** with current selection and menu ID | **Show help** preserves the pending menu/context when still current. A fresh shortlist creates a fresh menu. |
 | Disconnected | **Connect account** link to exact returned setupUrl | **Show help**. If no setup URL/tool exists, show help on enabling the plugin, not a fabricated Connect link. |
 | Draft intentionally held | **Continue editing** when choices are missing, otherwise **Review saved choices** | **View saved compositions** when galleryUrl exists. Hold remains active. A complete held draft with recoverable original generation intent/count may additionally offer **Generate {count} image(s) — paid** with mode/correction-charge disclosure; see submit_held below. Never show it as a mandatory final confirmation during normal automatic flow. |

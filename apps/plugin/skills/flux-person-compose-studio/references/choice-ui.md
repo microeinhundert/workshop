@@ -24,7 +24,7 @@ For pose choices, read `pose-recommendations.md`; build the options from the act
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
   <box gap={1}>
-    <text>Photos (done) · Mode (done) · **Details** · Generate · Result</text>
+    <text>Scene photo (done) · Person photo (done) · Mode (done) · **Details** · Generate · Result</text>
     <text>Details · Choose expression</text>
   </box>
   <text>Choose expression</text>
@@ -82,7 +82,7 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
   <box gap={1}>
-    <text>Photos (done) · **Mode** · Details · Generate · Result</text>
+    <text>Scene photo (done) · Person photo (done) · **Mode** · Details · Generate · Result</text>
     <text>Mode · Choose generation mode</text>
   </box>
   <text>How would you like to generate your composition?</text>
