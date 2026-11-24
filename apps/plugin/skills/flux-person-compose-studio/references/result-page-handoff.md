@@ -6,9 +6,19 @@ After `compose_result`, call `compose_inspect_image` with the same draft and req
 
 When `GenUI.copy` is available, include the standard **Copy page link** button. It uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
 
+Use the complete inspected-result layout below; substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Omit the Copy button when GenUI.copy is unavailable. Corrected group rows use their separate template and have no Copy button.
+
 ```jsx
-<text><Link url="<actual returned result.viewUrl>" title="View composition"/></text>
-<button variant="outline" onClick={() => GenUI.copy("<actual returned result.viewUrl>")}>Copy page link</button>
+{@body const viewUrl = "<actual returned result.viewUrl>"}
+{@body const observedSummary = "<actual observed fit or remaining mismatch>"}
+{@body const formatSummary = "<actual format, dimensions and size; omit unknown fields>"}
+<box gap={3}>
+  <text>Composition ready</text>
+  <text>{observedSummary}</text>
+  <text>{formatSummary}</text>
+  <text><Link url={viewUrl} title="View composition"/></text>
+  <button variant="outline" onClick={() => GenUI.copy(viewUrl)}>Copy page link</button>
+</box>
 ```
 
 Do not link the main chat action directly to the binary `downloadUrl` or expose the signed provider `fetch_url`. If the response omits `viewUrl`, obtain a fresh descriptor and report an outdated tool/backend mismatch if it remains absent; never manufacture a result URL.
