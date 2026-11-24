@@ -160,10 +160,10 @@ export const pagesController = (options: FrontendOptions) => {
   return createController(pages, {
     actions: {
       connection: userAction(options, pages.connection, noticedConnectionPage),
-      generations: userAction(options, pages.generations, libraryPage),
       group: userAction(options, pages.group, groupPage),
       groups: userAction(options, pages.groups, groupsPage),
       home: userAction(options, pages.home, libraryPage),
+      library: userAction(options, pages.library, libraryPage),
       result: userAction(options, pages.result, resultPage),
     },
     middleware: [requireChatGptUser],

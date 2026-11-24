@@ -9,7 +9,7 @@ import styles from '#src/features/results/ui/library-filter/library-filter.modul
 /**
  * The library filtered to the favorites.
  */
-const FAVORITES_HREF = studioRoutes.pages.generations.href(null, {
+const FAVORITES_HREF = studioRoutes.pages.library.href(null, {
   searchParams: {
     filter: 'favorites',
   },

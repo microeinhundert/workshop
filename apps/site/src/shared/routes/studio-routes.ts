@@ -30,10 +30,10 @@ export const studioRoutes = route({
   },
   pages: {
     connection: get('/connect'),
-    generations: get('/generations'),
     group: get('/groups/:draftId/:requestId'),
     groups: get('/groups'),
     home: get('/'),
+    library: get('/library'),
     result: get('/results/:draftId/:requestId'),
   },
   platform: {

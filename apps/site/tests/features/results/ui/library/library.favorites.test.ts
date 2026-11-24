@@ -70,7 +70,7 @@ describe('Library favorites page', () => {
     });
 
     assert.strictEqual(view.$('h1')?.textContent, 'Favorites');
-    assert.deepStrictEqual(attributesOf(view, 'nav[aria-label="Show"] a[aria-current="page"]', 'href'), ['/generations?filter=favorites']);
+    assert.deepStrictEqual(attributesOf(view, 'nav[aria-label="Show"] a[aria-current="page"]', 'href'), ['/library?filter=favorites']);
     assert.lengthOf(view.$$(`.${tile.star}`), 2);
   });
 
@@ -85,7 +85,7 @@ describe('Library favorites page', () => {
       },
     );
 
-    assert.deepStrictEqual(attributesOf(view, `.${pagination.pagination} a`, 'href'), ['/generations?filter=favorites', '/generations?cursor=next&filter=favorites']);
+    assert.deepStrictEqual(attributesOf(view, `.${pagination.pagination} a`, 'href'), ['/library?filter=favorites', '/library?cursor=next&filter=favorites']);
   });
 
   it('invites a first favorite when nothing is starred', () => {

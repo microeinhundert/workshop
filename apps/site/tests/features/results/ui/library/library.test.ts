@@ -126,7 +126,7 @@ describe('Library page', () => {
     });
 
     assert.include(view.$('header')?.textContent, '1 image · more below');
-    assertSome(Option.fromNullOr(view.$('#more')?.getAttribute('href')), '/generations?cursor=next');
+    assertSome(Option.fromNullOr(view.$('#more')?.getAttribute('href')), '/library?cursor=next');
   });
 
   it('invites a first composition when nothing is saved', () => {

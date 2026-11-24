@@ -53,7 +53,7 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
     },
     resolution: '2k',
     status: 'Ready',
-    viewUrl: `/generations/${address.draftId}/${address.requestId}`,
+    viewUrl: `/results/${address.draftId}/${address.requestId}`,
   };
 };
 

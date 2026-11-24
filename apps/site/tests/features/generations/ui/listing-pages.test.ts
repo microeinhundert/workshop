@@ -10,7 +10,7 @@ const NEXT = ListingCursorSchema.make('next');
 
 describe('Listing pages', () => {
   it('addresses the library pages by their filter and cursor', () => {
-    assert.deepStrictEqual([libraryPageHref(undefined), libraryPageHref('favorites', NEXT)], ['/generations', '/generations?cursor=next&filter=favorites']);
+    assert.deepStrictEqual([libraryPageHref(undefined), libraryPageHref('favorites', NEXT)], ['/library', '/library?cursor=next&filter=favorites']);
   });
 
   it('addresses the groups pages by their cursor', () => {

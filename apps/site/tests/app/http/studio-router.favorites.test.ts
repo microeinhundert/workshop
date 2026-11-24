@@ -12,7 +12,7 @@ import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 /**
  * The favorites page of the library.
  */
-const FAVORITES_PATH = studioRoutes.pages.generations.href(null, {
+const FAVORITES_PATH = studioRoutes.pages.library.href(null, {
   searchParams: {
     filter: 'favorites',
   },
@@ -123,7 +123,7 @@ describe('Favorites across reloads', () => {
 
       const page = yield* html(fixture, FAVORITES_PATH);
 
-      assert.match(page, /<a aria-current="page"[^>]*href="\/generations\?filter=favorites"/u);
+      assert.match(page, /<a aria-current="page"[^>]*href="\/library\?filter=favorites"/u);
     });
   });
 
@@ -131,7 +131,7 @@ describe('Favorites across reloads', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations?filter=everything');
+      const response = yield* fixture.get('/library?filter=everything');
 
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {

@@ -42,7 +42,7 @@ export const studioLinks = (origin: string): StudioLinks => {
     image: (generation) => {
       return absolute(studioRoutes.files.image.href(generation));
     },
-    library: absolute(studioRoutes.pages.generations.href()),
+    library: absolute(studioRoutes.pages.library.href()),
     result: (generation) => {
       return absolute(studioRoutes.pages.result.href(generation));
     },

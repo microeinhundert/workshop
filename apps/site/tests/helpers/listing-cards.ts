@@ -56,6 +56,6 @@ export const groupCard = (requestId: string, ready = 4) => {
     requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: ready === 4 ? 'Ready' : 'Generating',
-    viewUrl: `/generations/draft/${requestId}`,
+    viewUrl: `/groups/draft/${requestId}`,
   });
 };

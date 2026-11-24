@@ -44,7 +44,7 @@ const CASE = {
   seededState: 'One failed generation.',
   steps: [
     {
-      action: 'Open /generations.',
+      action: 'Open /library.',
       expected: 'Its tile shows "Didn\'t finish".',
     },
   ],

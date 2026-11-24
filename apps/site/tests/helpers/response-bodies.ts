@@ -16,7 +16,7 @@ export const responseText = (response: Response) => {
  * HTML of a Studio page, the library unless another path is given.
  */
 export const html = Effect.fn('html')(function* (fixture: Studio, path?: string) {
-  const response = yield* fixture.get(path ?? '/generations');
+  const response = yield* fixture.get(path ?? '/library');
 
   return yield* responseText(response);
 });

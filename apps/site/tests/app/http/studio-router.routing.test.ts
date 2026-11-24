@@ -31,7 +31,7 @@ describe('Request routing', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations', {
+      const response = yield* fixture.get('/library', {
         user: '../alice',
       });
 

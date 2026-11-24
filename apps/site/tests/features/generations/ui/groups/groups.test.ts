@@ -44,8 +44,8 @@ describe('Groups page', () => {
     });
 
     assert.deepStrictEqual(folders(view), [
-      ['A person in the scene, 4 images', '/generations/draft/finished'],
-      ['A person in the scene, 1 of 4 ready', '/generations/draft/running'],
+      ['A person in the scene, 4 images', '/groups/draft/finished'],
+      ['A person in the scene, 1 of 4 ready', '/groups/draft/running'],
     ]);
   });
 

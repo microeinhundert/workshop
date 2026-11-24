@@ -59,7 +59,7 @@ type Selection = Atom.Writable<Option.Option<DeletionTarget>>;
  */
 const afterDeletion = (selected: Selection, target: DeletionTarget, page: DeletionPage) => {
   if (leavesPage(target, page)) {
-    return mutate(navigateTo, studioRoutes.pages.generations.href());
+    return mutate(navigateTo, studioRoutes.pages.library.href());
   }
 
   return Atom.set(selected, Option.none());

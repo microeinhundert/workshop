@@ -230,7 +230,7 @@ describe('Deletion flow', () => {
       yield* click(view, 'button[aria-label="Delete"]', dialogOpen);
       yield* click(view, '#confirm', navigated);
 
-      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/generations']]);
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/library']]);
     });
   });
 
@@ -244,7 +244,7 @@ describe('Deletion flow', () => {
           kind: 'group',
           requestId: RequestIdSchema.make('group'),
           status: 'Deleted',
-          viewUrl: '/generations',
+          viewUrl: '/library',
         }),
       });
 
@@ -258,7 +258,7 @@ describe('Deletion flow', () => {
       yield* click(view, '#delete-group', dialogOpen);
       yield* click(view, '#confirm', navigated);
 
-      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/generations']]);
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/library']]);
     });
   });
 

@@ -99,7 +99,7 @@ describe('Server-owned Remix library state', () => {
 
       const page = yield* html(
         fixture,
-        studioRoutes.pages.generations.href(null, {
+        studioRoutes.pages.library.href(null, {
           searchParams: {
             cursor: nextCursor,
           },
@@ -123,7 +123,7 @@ describe('Server-owned Remix library state', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get(`/generations?cursor=${cursor}`);
+      const response = yield* fixture.get(`/library?cursor=${cursor}`);
 
       const answer = yield* errorAnswer(response);
       assert.deepStrictEqual(answer, {

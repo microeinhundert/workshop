@@ -55,7 +55,7 @@ describe('Server rendering on the Workers runtime', () => {
       const fixture = yield* studio();
       const generation = yield* fixture.completed;
 
-      const page = yield* fixture.get('/generations');
+      const page = yield* fixture.get('/library');
 
       const text = yield* responseText(page);
       assert.include(text, `href="${viewUrl(generation.ref)}"`);
@@ -66,7 +66,7 @@ describe('Server rendering on the Workers runtime', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const page = yield* fixture.get('/generations');
+      const page = yield* fixture.get('/library');
 
       const text = yield* responseText(page);
       assert.match(text, /^<!doctype html>/iu);

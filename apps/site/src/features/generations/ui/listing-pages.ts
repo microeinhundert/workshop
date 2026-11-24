@@ -6,7 +6,7 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
  * The library page that starts after a cursor, or at the newest image, showing all images or only the favorites.
  */
 export const libraryPageHref = (filter: LibraryFilter, cursor?: ListingCursor) => {
-  return studioRoutes.pages.generations.href(null, {
+  return studioRoutes.pages.library.href(null, {
     searchParams: {
       cursor,
       filter,

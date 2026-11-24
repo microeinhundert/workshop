@@ -119,7 +119,7 @@ carries HEVC/H.265 content that may be subject to third-party patent rights. The
 first frame, page or primary image is checked against the 256×256 to 16 megapixel
 size limits and stored as an upright JPEG (`#src/features/drafts/api/upload-normalization.ts`).
 
-`/` (also `/generations`) is the private library: an edge-to-edge grid of every
+`/` (also `/library`) is the private library: an edge-to-edge grid of every
 image, group members included, sectioned by day, in pages of 50 (`ListImages`).
 Pressing a tile opens the viewer over the grid, where a swipe moves through the
 page's images; without JavaScript a tile links to its result page. Generating and
@@ -130,7 +130,7 @@ confirmation dialog.
 
 Any generation, group members included, can be starred as a favorite from the
 viewer's action bar; the star shows the choice at once and reverts with the reason
-when the `Favorite` or `Unfavorite` RPC fails. `/generations?filter=favorites` (the
+when the `Favorite` or `Unfavorite` RPC fails. `/library?filter=favorites` (the
 library's Favorites switch) lists only favorites, newest favorite first, in pages of
 50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
 tool reads or changes them.
@@ -225,7 +225,7 @@ attachment downloader and image validation. Combined inputs are limited to
 before reserving a paid request. Native uploads and reference removal never submit
 to BFL. Reference metadata includes `size` in bytes.
 
-The Studio opens on the private library at `/` and `/generations`; the groups are at
+The Studio opens on the private library at `/` and `/library`; the groups are at
 `/groups` and connection setup at `/connect`. All views share the document shell
 (`#src/shared/ui/studio-document.tsx`), its floating glass dock
 (`#src/shared/ui/studio-dock/studio-dock.tsx`: Library, Groups and Connection) and the

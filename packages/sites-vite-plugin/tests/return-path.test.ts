@@ -6,8 +6,8 @@ import { returnPath } from '#src/return-path.ts';
 describe('Return path', () => {
   it.each([
     {
-      expected: '/generations?filter=favorites#top',
-      requested: '/generations?filter=favorites#top',
+      expected: '/library?filter=favorites#top',
+      requested: '/library?filter=favorites#top',
     },
     {
       expected: '/',
@@ -25,7 +25,7 @@ describe('Return path', () => {
       requested: '//example.com/',
     },
     {
-      requested: 'generations',
+      requested: 'library',
     },
     {
       requested: '/signin-with-chatgpt',

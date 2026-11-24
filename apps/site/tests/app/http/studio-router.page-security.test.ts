@@ -49,7 +49,7 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations');
+      const response = yield* fixture.get('/library');
 
       const page = yield* responseText(response);
       const nonce = scriptNonce(page);
@@ -62,7 +62,7 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations');
+      const response = yield* fixture.get('/library');
 
       assert.strictEqual(response.headers.get('cache-control'), 'private, no-store');
     });
@@ -72,7 +72,7 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations', {
+      const response = yield* fixture.get('/library', {
         user: null,
       });
 
@@ -84,7 +84,7 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations');
+      const response = yield* fixture.get('/library');
 
       const policy = response.headers.get('content-security-policy');
       const script = nonceOf(policy, 'script-src');

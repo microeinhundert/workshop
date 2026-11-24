@@ -275,7 +275,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         path: '/connect',
       },
       {
-        path: '/generations',
+        path: '/library',
       },
     ])('renders the Remix page and compiled asset link for $path', ({ path }) => {
       return Effect.gen(function* () {
