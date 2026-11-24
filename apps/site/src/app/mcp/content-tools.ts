@@ -5,6 +5,7 @@ import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } fr
 import { groupLink, inspectionImage, referenceImages, resultLink } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
+import { referenceOutput } from '#src/app/mcp/reference-output.ts';
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
@@ -18,6 +19,7 @@ import {
 } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
+import { DraftReadSummarySchema } from '#src/features/drafts/model/draft-views.ts';
 import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
 
@@ -70,9 +72,10 @@ export const contentTools = Layer.mergeAll(
     },
   }),
   contentTool({
-    ...outputs(ComposeRead.successSchema),
     blocks: referenceImages,
     failure: failureResult,
+    structured: flow(referenceOutput, encodeWith(ComposeRead.successSchema)),
+    summary: encodeJsonWith(DraftReadSummarySchema),
     tool: ComposeRead,
     view: LINKED_VIEWS.read,
   }),

@@ -103,5 +103,5 @@ export const mcpRoutes = McpServer.layerHttpRequestScoped({
   path: '/mcp',
   protocols: [McpProtocol.v2026_07_28],
   registrations: Layer.mergeAll(studioTools, callerMiddleware),
-  version: '1.0.0',
+  version: '1.0.1',
 });

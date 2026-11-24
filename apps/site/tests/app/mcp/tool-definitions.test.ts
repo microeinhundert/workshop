@@ -85,6 +85,15 @@ const contractOf = (name: ToolName) => {
 };
 
 describe('Public tool contracts', () => {
+  it.effect('exposes correction and user-edit purposes on the connected edit contract', () => {
+    return Effect.gen(function* () {
+      const edit = yield* contractOf('compose_edit');
+      const purpose = yield* decodeEnumProperty(edit.inputSchema.properties?.purpose);
+
+      assert.deepStrictEqual(purpose.enum, ['correction', 'user_edit']);
+    });
+  });
+
   it.effect('declares the attachment parameter as a native ChatGPT file', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');

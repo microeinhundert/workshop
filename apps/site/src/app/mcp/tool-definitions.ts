@@ -3,8 +3,9 @@ import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
+import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
-import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
+import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema, HistoryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
@@ -118,10 +119,11 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
  * Reads a draft with its reference images, which reach the model as image content.
  */
 export const ComposeRead = Tool.make('compose_read', {
-  description: 'Read a composition including all saved reference images and referenceMap, mapping each key/purpose to its exact prompt tag and image number',
+  description:
+    'Read a composition with saved reference metadata, referenceMap and typed image blocks in imageContents keyed by the same slots as images. Forward each block through image(...), including on structured-only hosts; do not print imageContents or the whole result. Native MCP image content is also returned. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
-  success: DraftReadSummarySchema,
+  success: ReferenceOutputSchema,
 }).annotateMerge(READING_TOOL);
 
 /**
