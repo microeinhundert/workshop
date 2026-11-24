@@ -19,3 +19,7 @@ Never print `result`, `payload`, the image block or base64. Metadata and pixels 
 After the code call, verify that an actual image item reached the model before making visual judgments or paid corrections. If only metadata arrives, state that inspection is unavailable and stop the verification loop. A successful byte retrieval, a browser-rendered preview, or a test of the server's content array does not prove that the ChatGPT iOS host forwarded an image into this conversation. Device-host behavior must be checked in the affected host.
 
 For `compose_read`, forward each native image block through the image helper before summarizing the reference metadata. Do not discard image blocks by returning only `structuredContent`. Compare the generated image with those actual reference pixels and the confirmed brief.
+
+## User-visible inline preview
+
+The forwarded native image may also be rendered as the inline preview under [next-actions-and-results.md](next-actions-and-results.md). Show actual returned media rather than printing base64 or inventing a private URL. Keep model-visible inspection and user-visible rendering distinct; if the host cannot display the image, retain the full-image link and recovery/help actions. A display failure never triggers paid generation.

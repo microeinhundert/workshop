@@ -6,7 +6,7 @@ Read with [presentation-contract.md](presentation-contract.md) before compositio
 
 Use five fixed display phases in this order: **Photos · Mode · Details · Generate · Result**. Render a compact stepper at the top of the existing outer `<box gap={3}>`, before its current heading, using the already used `<box>` and `<text>` primitives. Mark completed labels with `(done)`, bold the current phase, and leave upcoming labels plain. A second short text line names the current task, for example **Details · Choose pose**. Let the line wrap on mobile; do not invent an unsupported `<stepper>` component, fixed pixel width or a horizontally scrolling control.
 
-Stepper labels are display-only: no clicks, backward navigation, hidden callbacks or mandatory Continue on an informational phase. Existing choice menus remain the only decision controls. Derive progress from verified saved images/answers, the backend's nextStage and actual generation/inspection results; never persist a guessed phase or use it to decide which backend stage is valid.
+Stepper labels are display-only: no clicks, backward navigation, hidden callbacks or mandatory Continue on an informational phase. Catalog choice menus remain the only creative stage controls; contextual help/recovery/result buttons follow next-actions-and-results.md and cannot alter saved stages by themselves. Derive progress from verified saved images/answers, the backend's nextStage and actual generation/inspection results; never persist a guessed phase or use it to decide which backend stage is valid.
 
 | Actual state | Current phase and completed phases |
 | --- | --- |
@@ -47,6 +47,7 @@ These are live GenUI layout examples, not source listings to show the user. Subs
 Scene-upload screen, when neither photo is saved:
 
 ```jsx
+{@body const menuId = "<actual immutable upload-help menu ID>"}
 <box gap={3}>
   <box gap={1}>
     <text>**Photos** · Mode · Details · Generate · Result</text>
@@ -63,6 +64,7 @@ Scene-upload screen, when neither photo is saved:
   </box>
   <text>Use ChatGPT’s attachment button to choose your scene photo.</text>
   <text>At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.</text>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=upload_help; menu="+menuId)}>Photo upload help</button>
 </box>
 ```
 
@@ -81,4 +83,4 @@ This example is a fragment inside the one existing choice shell, not a second ca
 
 ## Host boundary
 
-The documented window.openai.uploadFile/selectFiles APIs belong to embedded MCP App views; they are not automatically callable from DIL/GenUI issueNewTurn buttons. This skill update does not create such a view, a server upload endpoint or a file-picker extension. Use the supported native attachment flow here. If GenUI is unavailable, fall back to the current question plus a plain-text phase/slot summary without claiming interactive cards exist.
+The documented window.openai.uploadFile/selectFiles APIs belong to embedded MCP App views; they are not automatically callable from DIL/GenUI issueNewTurn buttons. Contextual Photo upload help buttons may explain the real picker; they never pretend to open it. This skill update does not create such a view, a server upload endpoint or a file-picker extension. Use the supported native attachment flow here. If GenUI is unavailable, fall back to the current question plus a plain-text phase/slot summary without claiming interactive cards exist.

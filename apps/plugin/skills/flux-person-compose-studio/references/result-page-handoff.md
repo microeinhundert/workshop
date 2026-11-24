@@ -2,14 +2,15 @@
 
 ## Primary action in chat
 
-After `compose_result`, call `compose_inspect_image` with the same draft and request IDs for model-visible image content, then use the exact returned `result.viewUrl` for a **View composition** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Keep inline chat image previews disabled.
+After `compose_result`, call `compose_inspect_image` with the same draft and request IDs for model-visible image content, then use the exact returned `result.viewUrl` for a **View full image** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Show the authorized native preview directly in chat using [next-actions-and-results.md](next-actions-and-results.md) alongside the rich result card; retain this private page as the full-image fallback.
 
-When `GenUI.copy` is available, include the standard **Copy page link** button. It uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
+Use the deterministic result action order: **View full image**, **Make changes**, then **Copy page link** when GenUI.copy is available, otherwise **Start new draft**. It uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
 
-Use the complete inspected-result layout below; substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Omit the Copy button when GenUI.copy is unavailable. Corrected group rows use their separate template and have no Copy button.
+Use the complete inspected-result layout below; substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Replace Copy with the bound Start new draft action when GenUI.copy is unavailable. Render actual returned native image content adjacent to this text/action shell; do not add a placeholder image URL or invent an image component. Corrected group rows use their separate template and have no Copy button.
 
 ```jsx
 {@body const viewUrl = "<actual returned result.viewUrl>"}
+{@body const menuId = "<actual immutable result action menu ID>"}
 {@body const observedSummary = "<actual observed fit or remaining mismatch>"}
 {@body const formatSummary = "<actual format, dimensions and size; omit unknown fields>"}
 <box gap={3}>
@@ -20,7 +21,8 @@ Use the complete inspected-result layout below; substitute actual values before 
   <text>Composition ready</text>
   <text>{observedSummary}</text>
   <text>{formatSummary}</text>
-  <text><Link url={viewUrl} title="View composition"/></text>
+  <text><Link url={viewUrl} title="View full image"/></text>
+  <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=choose_revision; menu="+menuId)}>Make changes</button>
   <button variant="outline" onClick={() => GenUI.copy(viewUrl)}>Copy page link</button>
 </box>
 ```
