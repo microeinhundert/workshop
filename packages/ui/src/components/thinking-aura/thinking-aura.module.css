@@ -1,0 +1,109 @@
+/**
+ * The aura is a size container, so the orbs' blur scales with the preview it fills: a soft wash on a small tile and
+ * on a full-screen card alike.
+ */
+.aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  container-type: size;
+  background: var(--color-tile);
+  pointer-events: none;
+}
+
+.aura span {
+  position: absolute;
+  width: var(--size-orb);
+  aspect-ratio: 1;
+  border-radius: var(--radius-orb-from);
+  filter: blur(var(--blur-orb));
+  opacity: var(--opacity-orb);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+}
+
+.first {
+  top: var(--offset-orb-near);
+  left: var(--offset-orb-near);
+  background: var(--color-orb-first);
+  animation-name: drift-first, morph;
+  animation-duration: var(--duration-orb-slow), var(--duration-orb-morph);
+}
+
+.second {
+  top: var(--offset-orb-near);
+  right: var(--offset-orb-near);
+  background: var(--color-orb-second);
+  animation-name: drift-second, morph;
+  animation-duration: var(--duration-orb), var(--duration-orb-slow);
+}
+
+.third {
+  bottom: var(--offset-orb-near);
+  left: var(--offset-orb-far);
+  background: var(--color-orb-third);
+  animation-name: drift-third, morph;
+  animation-duration: var(--duration-orb-fast), var(--duration-orb);
+}
+
+.fourth {
+  bottom: var(--offset-orb-near);
+  right: var(--offset-orb-far);
+  background: var(--color-orb-fourth);
+  animation-name: drift-fourth, morph;
+  animation-duration: var(--duration-orb-slow), var(--duration-orb-fast);
+}
+
+.aura[data-tone='failed'] .first {
+  background: var(--color-orb-failed-first);
+}
+
+.aura[data-tone='failed'] .second {
+  background: var(--color-orb-failed-second);
+}
+
+.aura[data-tone='failed'] .third {
+  background: var(--color-orb-failed-third);
+}
+
+.aura[data-tone='failed'] .fourth {
+  background: var(--color-orb-failed-fourth);
+}
+
+/**
+ * Each orb wanders its own loop across the preview while it swells and shrinks.
+ */
+@keyframes drift-first {
+  to {
+    transform: translate(var(--shift-orb), var(--shift-orb-half)) scale(var(--scale-orb-swell));
+  }
+}
+
+@keyframes drift-second {
+  to {
+    transform: translate(calc(-1 * var(--shift-orb)), var(--shift-orb)) scale(var(--scale-orb-shrink));
+  }
+}
+
+@keyframes drift-third {
+  to {
+    transform: translate(var(--shift-orb-half), calc(-1 * var(--shift-orb))) scale(var(--scale-orb-swell));
+  }
+}
+
+@keyframes drift-fourth {
+  to {
+    transform: translate(calc(-1 * var(--shift-orb)), calc(-1 * var(--shift-orb-half))) scale(var(--scale-orb-shrink));
+  }
+}
+
+/**
+ * Every orb morphs between two irregular blob outlines.
+ */
+@keyframes morph {
+  to {
+    border-radius: var(--radius-orb-to);
+  }
+}

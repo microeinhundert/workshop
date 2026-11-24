@@ -25,8 +25,7 @@
   outline-offset: calc(-1 * var(--size-focus-ring));
 }
 
-.tile[data-state='ready']:not(:has(img))::before,
-.tile[data-state='generating']::before {
+.tile[data-state='ready']:not(:has(img))::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -34,10 +33,6 @@
   background-size: var(--size-shimmer) 100%;
   background-attachment: fixed;
   animation: shimmer var(--duration-shimmer) linear infinite;
-}
-
-.tile[data-state='failed'] {
-  background: linear-gradient(160deg, var(--color-tile), var(--color-canvas));
 }
 
 .star {
@@ -54,29 +49,26 @@
   fill: currentColor;
 }
 
-.badge,
-.failed {
+/**
+ * A tile that is not ready: its state in short, centered over the aura that fills it.
+ */
+.state {
   position: absolute;
-  left: var(--space-2);
-  bottom: var(--space-2);
-  max-width: calc(100% - var(--space-4));
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
 }
 
-.failed {
-  padding-left: var(--space-3);
-  color: var(--color-danger);
+.stateText {
+  position: relative;
+  z-index: var(--layer-content);
+  color: var(--color-ink);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  text-align: center;
+  text-shadow: 0 1px 6px var(--color-shadow);
 }
 
 @keyframes shimmer {

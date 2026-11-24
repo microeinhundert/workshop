@@ -54,8 +54,10 @@
   user-select: none;
 }
 
-.forming,
-.unfinished {
+/**
+ * The 4:5 card of an image without a picture: its state, centered over the thinking aura that fills the card.
+ */
+.placeholder {
   position: relative;
   width: var(--size-slide-placeholder);
   aspect-ratio: 4 / 5;
@@ -68,66 +70,27 @@
   overflow: hidden;
   isolation: isolate;
   text-align: center;
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
-.forming p,
-.unfinished p {
+.placeholder > p,
+.placeholder > span:last-child {
+  position: relative;
+  z-index: var(--layer-content);
+  text-shadow: 0 1px 8px var(--color-shadow);
+}
+
+.placeholder > p {
   font-size: var(--font-size-body-large);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
 
-.forming > span:last-child,
-.unfinished > span:last-child {
+.placeholder > span:last-child {
   max-width: 28ch;
-  color: var(--color-muted);
+  color: var(--color-ink);
   font-size: var(--font-size-small);
-}
-
-/**
- * A soft accent glow that drifts slowly inside the card while the image is generated.
- */
-.aurora {
-  position: absolute;
-  inset: -25%;
-  z-index: -1;
-  background: var(--accent-glow);
-  animation: drift var(--duration-drift) var(--easing-standard) infinite alternate;
-}
-
-.forming p {
-  margin-top: var(--space-2);
-}
-
-.alert {
-  width: var(--size-round-large);
-  height: var(--size-round-large);
-  display: grid;
-  place-items: center;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-round);
-  color: var(--color-danger);
-  background: var(--color-danger-surface);
-  box-shadow: inset 0 0 0 var(--size-border) var(--color-danger-line);
-}
-
-.alert svg {
-  width: var(--size-icon-large);
-  height: var(--size-icon-large);
-}
-
-@keyframes drift {
-  from {
-    transform: translate(calc(-1 * var(--shift-drift)), calc(-1 * var(--shift-drift)));
-  }
-
-  to {
-    transform: translate(var(--shift-drift), var(--shift-drift)) scale(var(--scale-drift));
-  }
 }
 
 .title {

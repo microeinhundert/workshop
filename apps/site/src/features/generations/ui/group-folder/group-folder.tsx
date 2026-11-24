@@ -1,5 +1,6 @@
 import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
-import { Function, Option } from 'effect';
+import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
+import { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { folderSummary, isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
@@ -18,21 +19,25 @@ interface GroupFolderProps {
 }
 
 /**
- * One card of a folder's stack, showing the group's cover once one of its images is ready.
+ * One card of a folder's stack, showing the group's cover once one of its images is ready, and a thinking aura while
+ * the group generates without one.
  */
 export const GroupFolderCard = (
   handle: Handle<{
     readonly cover: Option.Option<string>;
+    readonly generating?: boolean;
     readonly layer: 'back' | 'front' | 'middle';
   }>,
 ) => {
   return () => {
-    const { cover, layer } = handle.props;
+    const { cover, generating, layer } = handle.props;
 
     return (
       <div class={styles[layer]}>
         {Option.match(cover, {
-          onNone: Function.constNull,
+          onNone: () => {
+            return generating === true && <ThinkingAura tone="thinking" />;
+          },
           onSome: (url) => {
             return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="tile" whenUnavailable="blank" />;
           },
@@ -57,7 +62,7 @@ export const GroupFolder = (handle: Handle<GroupFolderProps>) => {
         <span aria-hidden="true">
           <GroupFolderCard cover={cover} layer="back" />
           <GroupFolderCard cover={cover} layer="middle" />
-          <GroupFolderCard cover={cover} layer="front" />
+          <GroupFolderCard cover={cover} generating={isFolderGenerating(card)} layer="front" />
         </span>
         <span class={styles.label}>
           <strong>{caption}</strong>

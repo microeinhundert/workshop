@@ -97,7 +97,7 @@ describe('Library page', () => {
     assert.deepStrictEqual(textsOf(view, `.${grid.label}`), ['Nov 18, 2026', 'Nov 15, 2026']);
   });
 
-  it('marks the images still generating and those that did not finish', () => {
+  it('names the images still generating and those that did not finish over a thinking and a failed aura', () => {
     const view = renderLibrary({
       generations: [
         imageCard('running', {
@@ -112,7 +112,10 @@ describe('Library page', () => {
       nextCursor: Option.none(),
     });
 
-    assert.deepStrictEqual(textsOf(view, `.${tile.badge}, .${tile.failed}`), ['Generating', "Didn't finish"]);
+    assert.deepStrictEqual(
+      [textsOf(view, `.${tile.state}:has([data-tone='thinking']) .${tile.stateText}`), textsOf(view, `.${tile.state}:has([data-tone='failed']) .${tile.stateText}`)],
+      [['Generating'], ["Didn't finish"]],
+    );
   });
 
   it('counts its images and links to older ones through its cursor', () => {

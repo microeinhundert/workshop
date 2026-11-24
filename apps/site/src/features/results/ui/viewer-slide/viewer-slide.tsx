@@ -1,10 +1,9 @@
-import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
+import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { Function, Match, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
-import { AlertIcon } from '#src/shared/ui/alert-icon.tsx';
 import { IMAGE_TILE_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
@@ -67,14 +66,13 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
 };
 
 /**
- * What fills the slide of an image that is still generated: a spinner over a soft glow drifting inside a glass card.
+ * What fills the slide of an image that is still generated: its state, centered over a many-colored thinking aura.
  */
 export const ViewerSlideForming = () => {
   return () => {
     return (
-      <div class={styles.forming}>
-        <span aria-hidden="true" class={styles.aurora} />
-        <Spinner large />
+      <div class={styles.placeholder}>
+        <ThinkingAura tone="thinking" />
         <p>Generating</p>
         <span>It appears here the moment it is ready.</span>
       </div>
@@ -83,15 +81,13 @@ export const ViewerSlideForming = () => {
 };
 
 /**
- * What fills the slide of an image that did not finish: an alert icon in a danger-tinted lens over why and what to do.
+ * What fills the slide of an image that did not finish: why and what to do, centered over a red thinking aura.
  */
 export const ViewerSlideUnfinished = () => {
   return () => {
     return (
-      <div class={styles.unfinished}>
-        <span class={styles.alert}>
-          <AlertIcon />
-        </span>
+      <div class={styles.placeholder}>
+        <ThinkingAura tone="failed" />
         <p>This image didn't finish</p>
         <span>The image service returned no picture. You can delete it.</span>
       </div>

@@ -87,6 +87,18 @@
     --color-accent-glow-clear: #f3e7d300;
 
     /**
+     * Color: the blurred orbs of a preview that is thinking, cool and many-colored, or warm and red once it failed
+     */
+    --color-orb-first: #6a4cff;
+    --color-orb-second: #d9479a;
+    --color-orb-third: #1f9fe0;
+    --color-orb-fourth: #e0833c;
+    --color-orb-failed-first: #d93636;
+    --color-orb-failed-second: #e8703f;
+    --color-orb-failed-third: #9e1f3d;
+    --color-orb-failed-fourth: #5c1a2a;
+
+    /**
      * Typography: families
      */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -187,6 +199,9 @@
     --size-skeleton-text: 12px;
     --size-skeleton-heading: 20px;
     --size-shimmer: 300%;
+    --size-orb: 70%;
+    --offset-orb-near: -15%;
+    --offset-orb-far: 10%;
     --size-slide-placeholder: min(76vw, 62dvh);
     --size-measure: 64ch;
     --size-page: 1440px;
@@ -208,6 +223,8 @@
     --radius-sheet: 30px;
     --radius-pill: 999px;
     --radius-round: 50%;
+    --radius-orb-from: 42% 58% 63% 37% / 44% 38% 62% 56%;
+    --radius-orb-to: 61% 39% 36% 64% / 57% 61% 39% 43%;
 
     /**
      * Material: frosted glass with subtle depth: a translucent fill over a backdrop blur, a faint sheen fading down from
@@ -249,6 +266,7 @@
     --blur-ambient: blur(70px) saturate(160%) brightness(55%);
     --blur-hero: blur(60px) saturate(150%) brightness(80%);
     --blur-veil: blur(6px);
+    --blur-orb: 14cqmax;
     --filter-folder-back: brightness(55%) saturate(80%);
     --filter-folder-middle: brightness(75%);
     --filter-folder-back-raised: brightness(70%);
@@ -274,6 +292,10 @@
     --duration-spin: 900ms;
     --duration-shimmer: 1.5s;
     --duration-drift: 4s;
+    --duration-orb-fast: 5s;
+    --duration-orb: 7s;
+    --duration-orb-slow: 9s;
+    --duration-orb-morph: 6s;
     --easing-standard: cubic-bezier(0.2, 0.85, 0.25, 1);
     --easing-spring: cubic-bezier(0.32, 1.32, 0.42, 1);
 
@@ -285,8 +307,11 @@
     --scale-pressed: 0.94;
     --scale-hover: 1.045;
     --scale-enter: 0.98;
-    --scale-drift: 1.2;
-    --shift-drift: 12%;
+    --shift-orb: 35%;
+    --shift-orb-half: 18%;
+    --scale-orb-swell: 1.25;
+    --scale-orb-shrink: 0.8;
+    --opacity-orb: 0.8;
     --brightness-hover: 0.94;
     --scale-folder-back: 0.84;
     --scale-folder-middle: 0.92;

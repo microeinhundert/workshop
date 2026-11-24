@@ -2,16 +2,16 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-2);
+  place-items: center;
   padding: var(--space-2);
-  color: var(--color-faint);
-  font-size: var(--font-size-caption);
   text-align: center;
 }
 
-.unavailable svg {
-  width: var(--size-icon);
-  height: var(--size-icon);
+.label {
+  position: relative;
+  z-index: var(--layer-content);
+  color: var(--color-ink);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  text-shadow: 0 1px 6px var(--color-shadow);
 }
