@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Predicate, Schema } from 'effect';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { InspectionImageSchema, type InspectionRequestSchema, MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
-import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTH, PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
@@ -15,8 +15,9 @@ const decodeInspectionImage = Schema.decodeUnknownEffect(Schema.toType(Inspectio
 /**
  * Rejects an inspection preview that cannot safely be delivered in one tool response.
  */
-const unavailable = () => {
+const unavailable = (cause?: unknown) => {
   return PreviewUnavailableError.make({
+    cause,
     message: 'Inspection preview unavailable. Use the private result page; do not upload the image again or generate a replacement.',
   });
 };
@@ -80,7 +81,7 @@ const make = Effect.gen(function* () {
    */
   const inspectImage = Effect.fn('Inspection.inspectImage')(function* (request: typeof InspectionRequestSchema.Type) {
     yield* storedResult.ready(request);
-    const previewWidth = request.width ?? 960;
+    const previewWidth = request.width ?? DETAIL_PREVIEW_WIDTH;
 
     const preview = yield* Effect.acquireUseRelease(
       previews.image(request, {
