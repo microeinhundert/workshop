@@ -55,15 +55,13 @@ const scriptedClaude = Effect.fnUntraced(function* () {
   /**
    * Records the task's prompt and answers it with the next scripted answer.
    */
-  const runTask = <Answer>(task: ClaudeTask<Answer>) => {
-    return Effect.gen(function* () {
-      const asked = yield* Ref.getAndUpdate(prompts, (previous) => {
-        return [...previous, task.prompt];
-      });
-
-      return yield* Effect.orDie(Schema.decodeUnknownEffect(task.answer)(ANSWERS[asked.length]));
+  const runTask = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
+    const asked = yield* Ref.getAndUpdate(prompts, (previous) => {
+      return [...previous, task.prompt];
     });
-  };
+
+    return yield* Effect.orDie(Schema.decodeUnknownEffect(task.answer)(ANSWERS[asked.length]));
+  });
 
   return {
     claude: Claude.of({

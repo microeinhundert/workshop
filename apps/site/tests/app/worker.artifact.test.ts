@@ -204,24 +204,25 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 /**
  * Follows relative browser module imports depth first from the pending URLs, recording each response once.
  */
-const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> => {
-  return Effect.gen(function* () {
-    if (!Array.isReadonlyArrayNonEmpty(pending)) {
-      return visited;
-    }
+const crawlFrom = Effect.fnUntraced(function* (
+  pending: readonly string[],
+  visited: HashMap.HashMap<string, BrowserModule>,
+): Effect.fn.Return<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> {
+  if (!Array.isReadonlyArrayNonEmpty(pending)) {
+    return visited;
+  }
 
-    const url = Array.lastNonEmpty(pending);
-    const rest = Array.initNonEmpty(pending);
+  const url = Array.lastNonEmpty(pending);
+  const rest = Array.initNonEmpty(pending);
 
-    if (HashMap.has(visited, url)) {
-      return yield* crawlFrom(rest, visited);
-    }
+  if (HashMap.has(visited, url)) {
+    return yield* crawlFrom(rest, visited);
+  }
 
-    const { imports, module } = yield* loadBrowserModule(url);
+  const { imports, module } = yield* loadBrowserModule(url);
 
-    return yield* crawlFrom(Array.appendAll(rest, imports), HashMap.set(visited, url, module));
-  });
-};
+  return yield* crawlFrom(Array.appendAll(rest, imports), HashMap.set(visited, url, module));
+});
 
 /**
  * Every browser module reachable from the entry modules.

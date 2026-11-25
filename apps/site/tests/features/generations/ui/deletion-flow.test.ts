@@ -123,14 +123,12 @@ const navigated = () => {
 /**
  * Opens the viewer at the library's image and presses its delete button.
  */
-const openDialog = (view: ComponentView) => {
-  return Effect.gen(function* () {
-    yield* click(view, 'a[href="/results/draft/job"]', (shown) => {
-      return shown.$('dialog#viewer[open]') !== null;
-    });
-    yield* click(view, 'dialog#viewer button[aria-label="Delete"]', dialogOpen);
+const openDialog = Effect.fnUntraced(function* (view: ComponentView) {
+  yield* click(view, 'a[href="/results/draft/job"]', (shown) => {
+    return shown.$('dialog#viewer[open]') !== null;
   });
-};
+  yield* click(view, 'dialog#viewer button[aria-label="Delete"]', dialogOpen);
+});
 
 describe('Deletion flow', () => {
   it.live('asks to confirm the deletion of the image whose delete button was pressed', () => {

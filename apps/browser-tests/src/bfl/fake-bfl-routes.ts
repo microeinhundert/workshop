@@ -78,17 +78,15 @@ const refuse = (status: number, detail: string) => {
 /**
  * Runs a handler for a request with an accepted key; the designated invalid key and a missing key are refused.
  */
-const withAcceptedKey = <Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Requirements>) => {
-  return Effect.gen(function* () {
-    const headers = yield* Effect.option(HttpServerRequest.schemaHeaders(KeyHeaderSchema));
+const withAcceptedKey = Effect.fnUntraced(function* <Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Requirements>) {
+  const headers = yield* Effect.option(HttpServerRequest.schemaHeaders(KeyHeaderSchema));
 
-    if (Option.isNone(headers) || headers.value['x-key'] === INVALID_BFL_KEY) {
-      return yield* refuse(403, 'Not authenticated - Invalid Authentication');
-    }
+  if (Option.isNone(headers) || headers.value['x-key'] === INVALID_BFL_KEY) {
+    return yield* refuse(403, 'Not authenticated - Invalid Authentication');
+  }
 
-    return yield* handler;
-  });
-};
+  return yield* handler;
+});
 
 /**
  * The credits read the Site verifies a key with.

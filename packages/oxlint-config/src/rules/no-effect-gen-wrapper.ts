@@ -1,0 +1,111 @@
+import { Array, Match, Option } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { isQualifiedMember } from '../shared/qualified-member.ts';
+
+/**
+ * A function the rule inspects: an arrow, a function expression or a function declaration.
+ */
+type InspectedFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
+
+/**
+ * Whether an expression is a call of `Effect.gen` itself, not of a method of its result such as `.pipe`.
+ */
+const isEffectGen = (node: ESTree.Node | null): boolean => {
+  return node?.type === 'CallExpression' && isQualifiedMember(node.callee, ['Effect.gen']);
+};
+
+/**
+ * Whether a function is handed straight to a call, as `it.effect('…', () => Effect.gen(…))` is: the callee decides
+ * the callback's shape, so it is not a wrapper of its own.
+ */
+const isCallArgument = (node: InspectedFunction): boolean => {
+  const { parent } = node;
+
+  return (
+    parent?.type === 'CallExpression' &&
+    Array.some(parent.arguments, (argument) => {
+      return argument === node;
+    })
+  );
+};
+
+/**
+ * The argument of a block body's only statement, when that statement returns it.
+ */
+const onlyReturned = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
+  return Option.flatMap(Array.get(block.body, 0), (statement) => {
+    if (block.body.length !== 1 || statement.type !== 'ReturnStatement') {
+      return Option.none();
+    }
+
+    return Option.some(statement.argument);
+  });
+};
+
+/**
+ * The expression a function body is alone: an arrow's expression body, or the argument of a block body's only
+ * statement when that statement returns it.
+ */
+const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | null> => {
+  if (body === null || body === undefined) {
+    return Option.none();
+  }
+
+  return Match.value(body).pipe(
+    Match.when(
+      {
+        type: 'BlockStatement',
+      },
+      onlyReturned,
+    ),
+    Match.orElse((expression) => {
+      return Option.some<ESTree.Node | null>(expression);
+    }),
+  );
+};
+
+/**
+ * Reports a function whose body is nothing but `Effect.gen(…)`, which `Effect.fnUntraced` writes directly.
+ */
+const reportWrapper = (context: Context, node: InspectedFunction) => {
+  if (isCallArgument(node) || !Option.exists(soleResult(node), isEffectGen)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'effectGenWrapper',
+    node,
+  });
+};
+
+/**
+ * Rejects a function that only wraps and returns `Effect.gen(…)`; Effect's guidance writes it with
+ * `Effect.fnUntraced(function* (…) { … })` (or `Effect.fn` with a span name), which also takes its parameters. A
+ * function that adds to the effect, such as `.pipe(…)`, or does anything before returning it, is not a wrapper, and
+ * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`.
+ */
+export const noEffectGenWrapper = defineRule({
+  create: (context) => {
+    return {
+      ArrowFunctionExpression: (node) => {
+        reportWrapper(context, node);
+      },
+      FunctionDeclaration: (node) => {
+        reportWrapper(context, node);
+      },
+      FunctionExpression: (node) => {
+        reportWrapper(context, node);
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Disallow a function that only wraps and returns Effect.gen; write it with Effect.fnUntraced or Effect.fn.',
+    },
+    messages: {
+      effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
+    },
+    type: 'suggestion',
+  },
+});

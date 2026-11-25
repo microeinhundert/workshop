@@ -50,38 +50,36 @@ export interface ClaudeTask<Answer> {
  * The conversation of a task: Claude explores with the file tools for up to `MAX_TURNS` rounds, then gives its
  * answer in the task's structure, decoded through the task's schema.
  */
-const converse = <Answer>(task: ClaudeTask<Answer>) => {
-  return Effect.gen(function* () {
-    const tools = yield* FileTools;
+const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
+  const tools = yield* FileTools;
 
-    const chat = yield* Chat.fromPrompt([
-      {
-        content: task.instructions,
-        role: 'system',
-      },
-      {
-        content: task.prompt,
-        role: 'user',
-      },
-    ]);
+  const chat = yield* Chat.fromPrompt([
+    {
+      content: task.instructions,
+      role: 'system',
+    },
+    {
+      content: task.prompt,
+      role: 'user',
+    },
+  ]);
 
-    yield* Stream.runDrain(
-      chat.streamText({
-        maxSteps: MAX_TURNS,
-        prompt: [],
-        toolkit: tools,
-      }),
-    );
+  yield* Stream.runDrain(
+    chat.streamText({
+      maxSteps: MAX_TURNS,
+      prompt: [],
+      toolkit: tools,
+    }),
+  );
 
-    const answer = yield* chat.generateObject({
-      objectName: 'answer',
-      prompt: ANSWER_REQUEST,
-      schema: task.answer,
-    });
-
-    return answer.value;
+  const answer = yield* chat.generateObject({
+    objectName: 'answer',
+    prompt: ANSWER_REQUEST,
+    schema: task.answer,
   });
-};
+
+  return answer.value;
+});
 
 /**
  * Answers a task with the language model in context, reading only what the task's access allows.
