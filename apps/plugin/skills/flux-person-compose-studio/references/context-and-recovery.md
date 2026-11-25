@@ -2,9 +2,9 @@
 
 ## State reads
 
-Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, lastJob and lineage without image bytes. Use compose_read only for first/changed/missing visual reference context and its [pixel adapter](image-inspection.md#saved-reference-pixels). Reuse available inspected image IDs with the latest map; metadata is not visual inspection.
+Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, awaiting, lastJob and lineage without image bytes. Use compose_read only for first/changed/missing visual reference context and its [pixel adapter](image-inspection.md#saved-reference-pixels). Reuse available inspected image IDs with the latest map; metadata is not visual inspection.
 
-If the connector lacks compose_draft_state, use its supported compose_read fallback with compact output; do not invent parameters, loop on the missing optimization or block work. Apply [reference loading](../SKILL.md#reference-ownership-and-loading). Keep raw values in code cells and emit only fields needed for the next decision, not whole rules, prompts/layouts or history pages. Retain the current immutable menu and consumed-operation identities needed for safe replay, not obsolete cards/transcripts. Paginate only until the relevant operation/lineage is established. Saved-choice review follows its [action](next-actions-and-results.md#free-actions).
+If the connector lacks compose_draft_state, use its supported compose_read fallback with compact output; do not invent parameters, loop on the missing optimization or block work. The stage catalog is fixed: read it once per chat and reuse it. Read each [reference](../SKILL.md#references) once, section by section, when its step comes up. Keep raw values in code cells and emit only fields needed for the next decision, not whole rules, prompts/layouts or history pages. Retain the current immutable menu and consumed-operation identities needed for safe replay, not obsolete cards/transcripts. Paginate only until the relevant operation/lineage is established. Saved-choice review follows its [action](next-actions-and-results.md#free-actions).
 
 ## Failures
 

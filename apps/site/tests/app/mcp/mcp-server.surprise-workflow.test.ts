@@ -10,6 +10,7 @@ describe('Surprise me execution', () => {
       const submissions = yield* fixture.submissions;
 
       assert.strictEqual(saved.nextStage, 'reviewAndGenerate');
+      assert.strictEqual(saved.awaiting, 'assistant');
       assert.strictEqual(saved.answers.generationMode?.id, 'surprise_me');
       assert.strictEqual(saved.prompt, SURPRISE_CAPTION);
       assert.strictEqual(saved.revisionPending, false);

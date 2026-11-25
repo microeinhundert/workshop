@@ -7,10 +7,12 @@ import { editArguments } from '#tests/helpers/follow-up-edits.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * The saved choice made by one generation-mode option.
+ * The saved choice made by one generation-mode option, and who its first creative stage waits for: the assistant under
+ * Surprise me, the user in both walk-through modes.
  */
-const MODE_CASES = Array.map(GENERATION_MODE_OPTIONS, (mode) => {
+const MODE_CASES = Array.zipWith(GENERATION_MODE_OPTIONS, ['assistant', 'user', 'user'], (mode, awaiting) => {
   return {
+    awaiting,
     mode,
   };
 });
@@ -23,6 +25,7 @@ describe('Generation modes', () => {
       const draft = yield* fixture.draftWithImages;
 
       assert.strictEqual(draft.nextStage, 'generationMode');
+      assert.strictEqual(draft.awaiting, 'user');
       assert.deepStrictEqual(draft.answers, {});
     });
   });
@@ -50,7 +53,7 @@ describe('Generation modes', () => {
     });
   });
 
-  it.effect.each(MODE_CASES)('persists $mode.label and advances to creative choices', ({ mode }) => {
+  it.effect.each(MODE_CASES)('persists $mode.label and advances to creative choices awaiting the $awaiting', ({ awaiting, mode }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
@@ -68,6 +71,7 @@ describe('Generation modes', () => {
 
       assert.deepStrictEqual(read.answers.generationMode, mode);
       assert.strictEqual(read.nextStage, 'operation');
+      assert.strictEqual(read.awaiting, awaiting);
       const submissions = yield* fixture.submissions;
       assert.lengthOf(submissions, 0);
     });

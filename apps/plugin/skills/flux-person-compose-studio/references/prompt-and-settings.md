@@ -1,6 +1,6 @@
 # Output resolution
 
-Prompt construction belongs to [FLUX caption rules](flux3-image-prompting.md); geometry to [measured boxes](bounding-box-edits.md); configuration to [grounding](grounding-configuration.md); provider/credential boundaries to [global invariants](../SKILL.md#global-invariants).
+Prompt construction belongs to [FLUX caption rules](flux3-image-prompting.md); geometry to [measured boxes](bounding-box-edits.md); configuration to [grounding](grounding-configuration.md); provider/credential boundaries to [invariants](../SKILL.md#invariants).
 
 ## Supported settings
 
