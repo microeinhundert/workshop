@@ -23,7 +23,7 @@ const referencePath = (route: 'download' | 'image', ref: WireRef, imageNumber: n
  * The id of the first image the fixture user uploaded, the scene of the completed generation.
  */
 const sceneImageId = (keys: readonly string[]) => {
-  return Effect.fromOption(Option.map(Array.head(keys), String.replace(imageKey(''), '')));
+  return Array.head(keys).pipe(Option.map(String.replace(imageKey(''), '')), Effect.fromOption);
 };
 
 describe('Reference image files', () => {

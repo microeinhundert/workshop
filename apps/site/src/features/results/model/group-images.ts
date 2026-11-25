@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, pipe } from 'effect';
 
 import { isLiveMember } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -9,5 +9,5 @@ import { memberImage, type ViewerImage } from '#src/features/results/model/viewe
  * an addition submits join at the head of the grid.
  */
 export const groupImages = (group: typeof GroupStateSchema.Type): readonly ViewerImage[] => {
-  return Array.reverse(Array.map(Array.filter(group.items, isLiveMember), memberImage));
+  return pipe(group.items, Array.filter(isLiveMember), Array.map(memberImage), Array.reverse);
 };

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertUndefined } from '@effect/vitest/utils';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, String, Struct } from 'effect';
+import { Array, Effect, pipe, String, Struct } from 'effect';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
@@ -31,7 +31,7 @@ const draftIdOf = (item: ListingEntry) => {
  * Distinct draft IDs of listing entries, sorted.
  */
 const distinctDraftIds = (items: readonly ListingEntry[]) => {
-  return Array.sort(Array.dedupe(Array.map(items, draftIdOf)), String.Order);
+  return Array.sort(pipe(items, Array.map(draftIdOf), Array.dedupe), String.Order);
 };
 
 /**

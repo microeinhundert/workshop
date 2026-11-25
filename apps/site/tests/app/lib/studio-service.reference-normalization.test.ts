@@ -53,8 +53,10 @@ const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: Dr
   yield* Effect.forEach(
     Record.toEntries(images),
     ([role, image]) => {
-      return Effect.flatMap(Effect.fromOption(Record.get(read.images, role)), (reference) => {
-        return fixture.ports.images.put(reference.id, image);
+      return Effect.gen(function* () {
+        const reference = yield* Effect.fromOption(Record.get(read.images, role));
+
+        yield* fixture.ports.images.put(reference.id, image);
       });
     },
     {

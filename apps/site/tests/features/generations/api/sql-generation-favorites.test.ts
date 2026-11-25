@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Duration, Effect, Option, Schema, Tuple } from 'effect';
+import { Array, DateTime, Duration, Effect, Option, pipe, Schema, Tuple } from 'effect';
 
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
@@ -222,9 +222,13 @@ describe('SQL generation favorites', () => {
       assert.isTrue(Option.isSome(first.nextCursor));
       assert.deepStrictEqual(
         keysOf(second.items),
-        Array.map(Array.reverse(Array.range(100, 110)), (index) => {
-          return `draft/request-${index}`;
-        }),
+        pipe(
+          Array.range(100, 110),
+          Array.reverse,
+          Array.map((index) => {
+            return `draft/request-${index}`;
+          }),
+        ),
       );
       assertNone(second.nextCursor);
     });

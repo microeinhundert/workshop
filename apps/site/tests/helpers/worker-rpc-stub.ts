@@ -1,4 +1,4 @@
-import { Array, Effect, Exit, Layer, MutableRef, Option, Record, Schema, String, Struct } from 'effect';
+import { Array, Effect, Exit, Layer, MutableRef, Option, pipe, Record, Schema, String, Struct } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { Atom } from 'effect/reactivity';
 
@@ -134,8 +134,10 @@ const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: 
     return request.text();
   });
 
+  const requested = pipe(body, String.split('\n'), Array.filter(String.isNonEmpty));
+
   const lines = yield* Effect.forEach(
-    Array.filter(String.split(body, '\n'), String.isNonEmpty),
+    requested,
     (line) => {
       return answerLine(answers, called, line);
     },

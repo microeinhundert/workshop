@@ -1,4 +1,4 @@
-import { Array, Option, Schema } from 'effect';
+import { Array, Option, pipe, Schema } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { type GenerationRef, GenerationRefSchema, type RequestId } from '#src/shared/model/identifiers.ts';
@@ -42,16 +42,18 @@ const sameDraft = (generation: Generation, relation: LineageRelation, requestId:
  * generation it repeats and its group, each only when it has one.
  */
 export const generationLineage = (generation: Generation): readonly Lineage[] => {
-  const parent = Option.map(
-    Option.flatMap(Option.fromUndefinedOr(generation.input), (input) => {
+  const parent = pipe(
+    generation.input,
+    Option.fromUndefinedOr,
+    Option.flatMap((input) => {
       return input.parent;
     }),
-    (ref): Lineage => {
+    Option.map((ref): Lineage => {
       return {
         ref,
         relation: 'parent',
       };
-    },
+    }),
   );
 
   return Array.getSomes([parent, sameDraft(generation, 'repeatOf', generation.repeatOf), sameDraft(generation, 'group', generation.groupId)]);

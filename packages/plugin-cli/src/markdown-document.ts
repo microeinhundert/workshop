@@ -1,4 +1,4 @@
-import { Array, Option, Record, String } from 'effect';
+import { Array, Option, pipe, Record, String } from 'effect';
 
 /**
  * The local Markdown structure needed by reference validation, excluding fenced examples.
@@ -23,10 +23,14 @@ const headingSlug = (title: string) => {
  * Extracts one capture from each regular-expression match without unsafe indexed access.
  */
 const captures = (source: string, pattern: RegExp) => {
-  return Array.getSomes(
-    Array.map(Array.fromIterable(String.matchAll(pattern)(source)), (match) => {
+  return pipe(
+    source,
+    String.matchAll(pattern),
+    Array.fromIterable,
+    Array.map((match) => {
       return Array.get(match, 1);
     }),
+    Array.getSomes,
   );
 };
 

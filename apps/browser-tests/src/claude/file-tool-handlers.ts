@@ -1,4 +1,4 @@
-import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, Record, String } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, Record, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/claude/file-access.ts';
@@ -188,9 +188,14 @@ const searchArguments = (pattern: string, folder: string, ignoresGitIgnored: boo
  * when more were found.
  */
 const matchList = (stdout: string, pathPrefix: string) => {
-  const lines = Array.map(String.split(String.trimEnd(stdout), '\n'), (line) => {
-    return String.concat(pathPrefix, line);
-  });
+  const lines = pipe(
+    stdout,
+    String.trimEnd,
+    String.split('\n'),
+    Array.map((line) => {
+      return String.concat(pathPrefix, line);
+    }),
+  );
 
   if (lines.length <= MATCH_LIMIT) {
     return Array.join(lines, '\n');
