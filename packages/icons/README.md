@@ -4,7 +4,7 @@ The Studio Site's icons, one Remix component per icon. Each draws a decorative 2
 
 ## Icons
 
-An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star-icon.tsx'`. Each file in `src/` holds one icon. The file is named `<name>-icon.tsx` and exports `<Name>Icon`, a component that takes no props:
+An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props:
 
 | Icon               | Shape                                              |
 | ------------------ | -------------------------------------------------- |

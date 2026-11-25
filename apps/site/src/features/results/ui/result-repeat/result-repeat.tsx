@@ -1,4 +1,4 @@
-import { RepeatIcon } from '@studio/icons/repeat-icon.tsx';
+import { RepeatIcon } from '@studio/icons/repeat.tsx';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { isBusy } from '@studio/ui/lib/mutation-progress.ts';

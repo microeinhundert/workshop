@@ -1,5 +1,5 @@
-import { LibraryIcon } from '@studio/icons/library-icon.tsx';
-import { StarIcon } from '@studio/icons/star-icon.tsx';
+import { LibraryIcon } from '@studio/icons/library.tsx';
+import { StarIcon } from '@studio/icons/star.tsx';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Match, Option, Struct } from 'effect';

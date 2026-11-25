@@ -1,5 +1,5 @@
-import { ChevronLeftIcon } from '@studio/icons/chevron-left-icon.tsx';
-import { ChevronRightIcon } from '@studio/icons/chevron-right-icon.tsx';
+import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
+import { ChevronRightIcon } from '@studio/icons/chevron-right.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';

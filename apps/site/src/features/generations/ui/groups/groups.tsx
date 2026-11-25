@@ -1,4 +1,4 @@
-import { GroupsIcon } from '@studio/icons/groups-icon.tsx';
+import { GroupsIcon } from '@studio/icons/groups.tsx';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Option, Struct } from 'effect';

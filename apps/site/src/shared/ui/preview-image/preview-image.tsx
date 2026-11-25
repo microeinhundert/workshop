@@ -1,4 +1,4 @@
-import { ImageOffIcon } from '@studio/icons/image-off-icon.tsx';
+import { ImageOffIcon } from '@studio/icons/image-off.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import { fadeIn } from '@studio/ui/lib/motion.ts';

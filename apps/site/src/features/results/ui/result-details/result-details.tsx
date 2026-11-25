@@ -1,5 +1,5 @@
-import { AlertIcon } from '@studio/icons/alert-icon.tsx';
-import { DownloadIcon } from '@studio/icons/download-icon.tsx';
+import { AlertIcon } from '@studio/icons/alert.tsx';
+import { DownloadIcon } from '@studio/icons/download.tsx';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { Skeleton, type SkeletonWidth } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';

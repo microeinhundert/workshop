@@ -1,4 +1,4 @@
-import { StarIcon } from '@studio/icons/star-icon.tsx';
+import { StarIcon } from '@studio/icons/star.tsx';
 import type { Handle } from 'remix/component';
 
 import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';

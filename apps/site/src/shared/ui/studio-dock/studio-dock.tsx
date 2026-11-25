@@ -1,6 +1,6 @@
-import { ConnectionIcon } from '@studio/icons/connection-icon.tsx';
-import { GroupsIcon } from '@studio/icons/groups-icon.tsx';
-import { LibraryIcon } from '@studio/icons/library-icon.tsx';
+import { ConnectionIcon } from '@studio/icons/connection.tsx';
+import { GroupsIcon } from '@studio/icons/groups.tsx';
+import { LibraryIcon } from '@studio/icons/library.tsx';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';

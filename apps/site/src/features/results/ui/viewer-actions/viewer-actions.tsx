@@ -1,4 +1,4 @@
-import { TrashIcon } from '@studio/icons/trash-icon.tsx';
+import { TrashIcon } from '@studio/icons/trash.tsx';
 import type { Handle } from 'remix/component';
 
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';

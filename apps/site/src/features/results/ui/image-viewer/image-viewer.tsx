@@ -1,4 +1,4 @@
-import { ChevronLeftIcon } from '@studio/icons/chevron-left-icon.tsx';
+import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
 import { modal } from '@studio/ui/lib/modal.ts';
 import { Effect } from 'effect';

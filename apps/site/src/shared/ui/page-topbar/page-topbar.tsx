@@ -1,4 +1,4 @@
-import { ChevronLeftIcon } from '@studio/icons/chevron-left-icon.tsx';
+import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
 import { Function, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 

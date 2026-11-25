@@ -1,4 +1,4 @@
-import { StarIcon } from '@studio/icons/star-icon.tsx';
+import { StarIcon } from '@studio/icons/star.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { progressFailure } from '@studio/ui/lib/mutation-progress.ts';

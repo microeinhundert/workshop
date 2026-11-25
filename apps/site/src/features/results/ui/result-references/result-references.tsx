@@ -1,4 +1,4 @@
-import { DownloadIcon } from '@studio/icons/download-icon.tsx';
+import { DownloadIcon } from '@studio/icons/download.tsx';
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 

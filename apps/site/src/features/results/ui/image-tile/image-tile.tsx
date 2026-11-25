@@ -1,4 +1,4 @@
-import { StarIcon } from '@studio/icons/star-icon.tsx';
+import { StarIcon } from '@studio/icons/star.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';

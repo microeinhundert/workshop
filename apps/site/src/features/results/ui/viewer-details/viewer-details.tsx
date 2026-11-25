@@ -1,4 +1,4 @@
-import { InfoIcon } from '@studio/icons/info-icon.tsx';
+import { InfoIcon } from '@studio/icons/info.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { Atom, type Hydration } from 'effect/reactivity';
