@@ -8,8 +8,7 @@
 }
 
 /**
- * The day label takes no room: it sticks under the page's head and floats over the section's first row. Its chip
- * rises by a third of the head's bottom padding, so it sits that much closer to the page title.
+ * The day label takes no room: it sticks under the page's head and floats over the section's first row.
  */
 .label {
   position: sticky;
@@ -23,7 +22,7 @@
 
 .label span {
   display: inline-flex;
-  transform: translateY(calc(var(--space-2) - var(--space-8) / 3));
+  transform: translateY(var(--space-2));
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-label);
