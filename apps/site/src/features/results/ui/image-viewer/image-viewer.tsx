@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from '@studio/icons/chevron-left-icon.tsx';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
 import { modal } from '@studio/ui/lib/modal.ts';
 import { Effect } from 'effect';
@@ -39,9 +40,7 @@ export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
         <ViewerStage
           close={
             <button aria-label="Close viewer" id="viewer-close" mix={close} type="button">
-              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
+              <ChevronLeftIcon />
             </button>
           }
           images={images}

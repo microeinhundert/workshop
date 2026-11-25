@@ -1,5 +1,5 @@
 /**
- * Stacked-folder icon of the groups link.
+ * Stacked-folder icon of groups.
  */
 export const GroupsIcon = () => {
   return () => {

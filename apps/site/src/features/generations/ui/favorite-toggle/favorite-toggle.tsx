@@ -1,3 +1,4 @@
+import { StarIcon } from '@studio/icons/star-icon.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { progressFailure } from '@studio/ui/lib/mutation-progress.ts';
@@ -9,7 +10,6 @@ import { favoriteLabel, isFavorite, shownFavorite } from '#src/features/generati
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
 import { FAVORITE_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 import { useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 import styles from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';

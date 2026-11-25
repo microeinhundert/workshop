@@ -1,3 +1,4 @@
+import { GroupsIcon } from '@studio/icons/groups-icon.tsx';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Option, Struct } from 'effect';
@@ -13,7 +14,6 @@ import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/listing-skeleton.tsx';
 import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { GroupsIcon } from '#src/shared/ui/groups-icon.tsx';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 

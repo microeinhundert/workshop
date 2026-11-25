@@ -1,5 +1,5 @@
 /**
- * Circling-arrows icon of the repeat button.
+ * Circling-arrows icon of a repeat.
  */
 export const RepeatIcon = () => {
   return () => {

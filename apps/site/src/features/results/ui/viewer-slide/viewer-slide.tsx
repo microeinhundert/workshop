@@ -1,3 +1,5 @@
+import { ChevronLeftIcon } from '@studio/icons/chevron-left-icon.tsx';
+import { ChevronRightIcon } from '@studio/icons/chevron-right-icon.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
@@ -30,11 +32,11 @@ interface ViewerSlideArrowProps {
 }
 
 /**
- * The paths of the arrows' chevrons, by direction.
+ * The chevron icons of the arrows, by direction.
  */
 const CHEVRONS = {
-  next: 'M9 5l7 7-7 7',
-  previous: 'M15 5l-7 7 7 7',
+  next: ChevronRightIcon,
+  previous: ChevronLeftIcon,
 };
 
 /**
@@ -87,15 +89,14 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
 
   return () => {
     const { direction, target } = handle.props;
+    const Chevron = CHEVRONS[direction];
 
     return Option.match(target, {
       onNone: Function.constNull,
       onSome: (image) => {
         return (
           <a aria-label={ARROW_LABELS[direction]} class={styles[direction]} href={`#${slideId(image)}`} mix={scroll}>
-            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
-              <path d={CHEVRONS[direction]} />
-            </svg>
+            <Chevron />
           </a>
         );
       },

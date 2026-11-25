@@ -1,8 +1,8 @@
+import { DownloadIcon } from '@studio/icons/download-icon.tsx';
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
-import { DownloadIcon } from '#src/features/results/ui/download-icon.tsx';
 import { REFERENCE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 

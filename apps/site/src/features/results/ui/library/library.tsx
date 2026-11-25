@@ -1,3 +1,5 @@
+import { LibraryIcon } from '@studio/icons/library-icon.tsx';
+import { StarIcon } from '@studio/icons/star-icon.tsx';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Match, Option, Struct } from 'effect';
@@ -16,10 +18,8 @@ import { LibraryContent } from '#src/features/results/ui/library-content/library
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.tsx';
 import { favoritesQuery, imagesQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { LibraryIcon } from '#src/shared/ui/library-icon.tsx';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
-import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 
 /**
  * Props of {@link LibraryPage}: the query results the server loaded for it and the library query its URL names, the

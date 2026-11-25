@@ -1,5 +1,5 @@
 /**
- * Slider icon of the connection settings link.
+ * Slider icon of connection settings.
  */
 export const ConnectionIcon = () => {
   return () => {

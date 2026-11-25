@@ -1,8 +1,8 @@
+import { StarIcon } from '@studio/icons/star-icon.tsx';
 import type { Handle } from 'remix/component';
 
 import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 
 import styles from '#src/features/results/ui/library-filter-switch/library-filter-switch.module.css';
 

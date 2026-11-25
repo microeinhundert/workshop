@@ -21,7 +21,10 @@ const isSourceModule = (path: string) => {
  * Source folders of the workspace packages the Worker bundles, relative to the Site, with their package names. The
  * import graph names their modules by these paths; the architecture names them by package specifier.
  */
-const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [['@studio/ui', '../../packages/ui/src']];
+const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [
+  ['@studio/icons', '../../packages/icons/src'],
+  ['@studio/ui', '../../packages/ui/src'],
+];
 
 /**
  * Folders below the Site's `src` and the packages' source folders that hold production modules.

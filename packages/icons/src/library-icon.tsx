@@ -1,5 +1,5 @@
 /**
- * Four-tile grid icon of the Library tab.
+ * Four-tile grid icon of an image library.
  */
 export const LibraryIcon = () => {
   return () => {

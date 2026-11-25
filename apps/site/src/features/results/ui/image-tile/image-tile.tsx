@@ -1,3 +1,4 @@
+import { StarIcon } from '@studio/icons/star-icon.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
@@ -10,7 +11,6 @@ import { isFavorite } from '#src/features/generations/model/favorite-display.ts'
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
-import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
