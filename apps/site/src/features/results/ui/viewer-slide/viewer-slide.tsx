@@ -1,5 +1,6 @@
 import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
 import { ChevronRightIcon } from '@studio/icons/chevron-right.tsx';
+import { IconButtonLink } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
@@ -99,9 +100,9 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
       onNone: Function.constNull,
       onSome: (image) => {
         return (
-          <a aria-label={ARROW_LABELS[direction]} class={styles[direction]} href={`#${slideId(image)}`} mix={scroll}>
+          <IconButtonLink class={styles[direction]} href={`#${slideId(image)}`} label={ARROW_LABELS[direction]} mix={scroll} size="large">
             <Chevron />
-          </a>
+          </IconButtonLink>
         );
       },
     });

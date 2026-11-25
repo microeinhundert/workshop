@@ -173,16 +173,7 @@
 .next {
   position: absolute;
   top: 50%;
-  width: var(--size-round);
-  height: var(--size-round);
   margin-top: calc(-1 * var(--size-round) / 2);
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-round);
-  color: var(--color-ink);
-  background: var(--control-background);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: var(--control-shadow);
 }
 
 .previous {

@@ -1,0 +1,46 @@
+/**
+ * A round lens of glass, as tall as it is wide, with its icon in the middle; it gives a little when pressed.
+ */
+.button {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-ink);
+  background: var(--control-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--control-shadow);
+  transition:
+    transform var(--spring-bouncy),
+    color var(--spring-snappy);
+}
+
+.button svg {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(var(--scale-pressed));
+}
+
+.button:disabled {
+  color: var(--color-muted);
+}
+
+/**
+ * The larger lens of controls that sit over an image on their own, like the viewer's arrows.
+ */
+.large {
+  width: var(--size-round);
+  height: var(--size-round);
+}
+
+/**
+ * A control that destroys something turns red under the pointer.
+ */
+.danger:hover:not(:disabled) {
+  color: var(--color-danger);
+}

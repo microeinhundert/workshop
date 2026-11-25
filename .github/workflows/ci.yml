@@ -38,23 +38,20 @@ jobs:
           cache-dependency-path: package-lock.json
       # Turborepo's local cache travels between runs through the Actions cache: every run saves its own entry and
       # restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge` in turbo.json
-      # evicts task results that no run has written for two weeks, so the entry does not grow without bound.
+      # evicts task results that no run has written for two weeks, so the entry does not grow without bound. The
+      # test shards keep entries of their own, so each job restores the results it runs.
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
-          restore-keys: turbo-${{ runner.os }}-
+          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-tasks-
       - name: Install dependencies
         run: npm ci
       # Pull requests run only the tasks whose inputs their changes touch; every other event runs every task, which
       # the restored cache answers for unchanged inputs.
       - name: Format check, lint, type check, build and validate the plugin
         run: npx turbo run fmt:check lint build ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
-      # One suite at a time: the Site's Vitest workers each hold the whole module graph (`isolate: false`) and the
-      # browser tests start the Site's dev server, so both suites beside type-aware lint exhaust the runner's memory.
-      - name: Test
-        run: npx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # Restores dist/ from the cache when the tasks above built it.
       - name: Build the Site
         run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream
@@ -65,7 +62,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
       - name: Upload the run summary
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,6 +80,48 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+  # The test suites, beside the tasks above and split across runners: every shard runs its share of each package's
+  # test files (Vitest's `--shard`). Within a shard one package runs at a time: the Site's Vitest workers each hold
+  # the whole module graph (`isolate: false`) and the browser tests start the Site's dev server, so two suites at once
+  # exhaust a runner's memory. A package with fewer test files than shards has none in some, which passes.
+  test:
+    name: Test (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Restore the Turborepo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
+      - name: Save the Turborepo cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
 
   # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @studio/sites-checkout.
   sites-checkout:
@@ -132,7 +171,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [tasks, sites-checkout, workflows]
+    needs: [tasks, test, sites-checkout, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
