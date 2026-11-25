@@ -57,43 +57,45 @@ export const previewUrl = (item: GroupItem) => {
 };
 
 /**
- * Progress text for a group that has settled, reporting failures, uncertain submissions or deletion.
+ * The note of a group that has settled, when its outcome needs one: uncertain submissions, failures or deletion; a
+ * group whose images are all ready needs none, since its summary says so.
  */
-const settledProgress = (group: GroupState) => {
+const settledNotice = (group: GroupState): Option.Option<string> => {
   const { counts } = group;
 
   if (counts.unknown > 0) {
-    return 'Some submissions need attention. Their outcome is uncertain; do not submit them again.';
+    return Option.some('Some submissions need attention. Their outcome is uncertain; do not submit them again.');
   }
 
   if (counts.failed > 0) {
-    return `${counts.ready} ready · ${counts.failed} unsuccessful. No failed items are retried automatically.`;
+    return Option.some(`${counts.failed} unsuccessful. Failed images are not retried automatically.`);
   }
 
   if (counts.deleted === group.count) {
-    return 'All images in this group have been deleted.';
+    return Option.some('All images in this group have been deleted.');
   }
 
-  return 'Your group is ready.';
+  return Option.none();
 };
 
 /**
- * Progress text for a group: an empty group, failed checks and active polling come before the settled outcome.
+ * The short note on where a group stands, when it has one: an empty group, failed checks and active generation come
+ * before the settled outcome.
  */
-export const groupProgressText = (group: GroupState) => {
+export const groupNotice = (group: GroupState): Option.Option<string> => {
   if (group.count === 0) {
-    return 'This group has no images yet.';
+    return Option.some('This group has no images yet.');
   }
 
   if (Option.exists(Option.fromUndefinedOr(group.pollErrors), Array.isReadonlyArrayNonEmpty)) {
-    return 'Some status checks could not complete. Saved images remain available; checking again…';
+    return Option.some('Some status checks failed. Checking again…');
   }
 
   if (group.polling.continuePolling) {
-    return `${group.counts.ready} of ${group.count} ready. Updating automatically…`;
+    return Option.some(`${group.counts.ready} of ${group.count} ready`);
   }
 
-  return settledProgress(group);
+  return settledNotice(group);
 };
 
 /**

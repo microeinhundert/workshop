@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Option } from 'effect';
 
-import { groupProgressText, groupSummary } from '#src/features/generations/model/group-display.ts';
+import { groupNotice, groupSummary } from '#src/features/generations/model/group-display.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 
 describe('Group progress display', () => {
@@ -35,7 +36,7 @@ describe('Group progress display', () => {
           },
         ],
       }),
-      text: 'This group has no images yet.',
+      text: Option.some('This group has no images yet.'),
     },
     {
       case: 'failed status checks next',
@@ -51,7 +52,7 @@ describe('Group progress display', () => {
           retryAfterSeconds: 2,
         },
       }),
-      text: 'Some status checks could not complete. Saved images remain available; checking again…',
+      text: Option.some('Some status checks failed. Checking again…'),
     },
     {
       case: 'active generation next',
@@ -66,7 +67,7 @@ describe('Group progress display', () => {
           retryAfterSeconds: 2,
         },
       }),
-      text: '1 of 4 ready. Updating automatically…',
+      text: Option.some('1 of 4 ready'),
     },
     {
       case: 'uncertain submissions before failures',
@@ -77,7 +78,7 @@ describe('Group progress display', () => {
           unknown: 1,
         }),
       }),
-      text: 'Some submissions need attention. Their outcome is uncertain; do not submit them again.',
+      text: Option.some('Some submissions need attention. Their outcome is uncertain; do not submit them again.'),
     },
     {
       case: 'failures before deletion',
@@ -87,7 +88,7 @@ describe('Group progress display', () => {
           ready: 3,
         }),
       }),
-      text: '3 ready · 1 unsuccessful. No failed items are retried automatically.',
+      text: Option.some('1 unsuccessful. Failed images are not retried automatically.'),
     },
     {
       case: 'a fully deleted group',
@@ -96,14 +97,14 @@ describe('Group progress display', () => {
           deleted: 4,
         }),
       }),
-      text: 'All images in this group have been deleted.',
+      text: Option.some('All images in this group have been deleted.'),
     },
     {
-      case: 'a ready group',
+      case: 'a ready group, which needs no note',
       state: group(),
-      text: 'Your group is ready.',
+      text: Option.none(),
     },
-  ])('reports the progress of $case', ({ state, text }) => {
-    assert.strictEqual(groupProgressText(state), text);
+  ])('notes where the group stands for $case', ({ state, text }) => {
+    assert.deepStrictEqual(groupNotice(state), text);
   });
 });

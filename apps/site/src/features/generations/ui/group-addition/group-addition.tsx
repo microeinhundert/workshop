@@ -1,5 +1,4 @@
 import { PlusIcon } from '@studio/icons/plus.tsx';
-import { Button } from '@studio/ui/components/button/button.tsx';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
@@ -10,8 +9,8 @@ import { type GroupAdditionProps, useGroupAddition } from '#src/features/generat
 import styles from '#src/features/generations/ui/group-addition/group-addition.module.css';
 
 /**
- * The group page's addition: the action that adds images, with the note beside it that every image is paid, and the
- * dialog it opens, which chooses how many and states how many paid images that submits; nothing is submitted before
+ * The group page's addition: a round glass button with a plus in the head of the page, named for screen readers, and
+ * the dialog it opens, which chooses how many paid images to add and states their cost; nothing is submitted before
  * the dialog is confirmed.
  */
 export const GroupAddition = (handle: Handle<GroupAdditionProps>) => {
@@ -23,16 +22,12 @@ export const GroupAddition = (handle: Handle<GroupAdditionProps>) => {
 
   return () => {
     return (
-      <div class={styles.addition}>
-        <Button aria-describedby="add-images-cost" id="add-images" mix={open} type="button" variant="primary">
+      <>
+        <button aria-label={ADDITION_COPY.action} class={styles.add} id="add-images" mix={open} title={ADDITION_COPY.action} type="button">
           <PlusIcon />
-          {ADDITION_COPY.action}
-        </Button>
-        <p class={styles.cost} id="add-images-cost">
-          {ADDITION_COPY.cost}
-        </p>
+        </button>
         <GroupAdditionDialog onClose={addition.dismiss} onConfirm={addition.confirm} onEnter={addition.enter} onStep={addition.step} prepared={addition.prepared()} progress={addition.progress()} />
-      </div>
+      </>
     );
   };
 };

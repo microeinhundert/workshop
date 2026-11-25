@@ -24,7 +24,6 @@ const MIN_ADDITION_COUNT = 1;
  */
 export const ADDITION_COPY = {
   action: 'Add images',
-  cost: 'Paid · every image is a new BFL generation',
   countLabel: 'Images to add',
   decrease: 'One image fewer',
   increase: 'One image more',

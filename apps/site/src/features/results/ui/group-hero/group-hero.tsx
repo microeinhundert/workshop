@@ -28,31 +28,36 @@ interface GroupHeroProps {
 }
 
 /**
- * The bar across the top of a group's hero: the way back to the groups, and a round glass button of a waste bin that deletes the
- * whole group, named for screen readers.
+ * The bar across the top of a group's hero: the way back to the groups, and on the right the round glass buttons that
+ * add images to the group, unless it was deleted, and delete the whole group, each named for screen readers.
  */
-const GroupHeroBar = (handle: Handle<Pick<GroupHeroProps, 'group'>>) => {
+const GroupHeroBar = (handle: Handle<Pick<GroupHeroProps, 'group' | 'onRefresh'>>) => {
   const requestDeletion = deletionRequest(handle, () => {
     return groupDeletion(handle.props.group);
   });
 
   return () => {
+    const { group, onRefresh } = handle.props;
+
     return (
       <div class={styles.bar}>
         <PageTopbarBack href={studioRoutes.pages.groups.href()} />
-        <button aria-label="Delete group" class={styles.delete} id="delete-group" mix={requestDeletion} title="Delete group" type="button">
-          <TrashIcon />
-        </button>
+        <div class={styles.controls}>
+          {acceptsAdditions(group) && <GroupAddition group={group} onAdded={onRefresh} />}
+          <button aria-label="Delete group" class={styles.delete} id="delete-group" mix={requestDeletion} title="Delete group" type="button">
+            <TrashIcon />
+          </button>
+        </div>
       </div>
     );
   };
 };
 
 /**
- * The head of a group's page: a cover of the group's newest images that fades into the page, with the way back to the
- * groups and deleting the whole group over its top and the group's title, which counts its images, and its summary over
- * its foot, the cover shrinking to the heading while no image is finished; below it, the action that adds paid images to the group, unless the group was deleted, and where the group
- * stands.
+ * The head of a group's page: a cover of the group's newest images that fades into the page, with the way back, adding
+ * images and deleting the group over its top, and at its foot the group's title, which counts its images, its summary
+ * and, while there is something to say, where the group stands; the cover shrinks to the heading while no image is
+ * finished.
  */
 export const GroupHero = (handle: Handle<GroupHeroProps>) => {
   return () => {
@@ -65,18 +70,15 @@ export const GroupHero = (handle: Handle<GroupHeroProps>) => {
           <div class={styles.backdrop}>
             <GroupCover images={images} />
           </div>
-          <GroupHeroBar group={group} />
+          <GroupHeroBar group={group} onRefresh={onRefresh} />
           <div class={styles.heading}>
             <Eyebrow text="Group" />
             <h1>{groupTitle(group)}</h1>
             <p class={styles.summary} id="group-summary">
               {groupSummary(group)}
             </p>
+            <GroupStatus busy={busy} group={group} onRefresh={onRefresh} />
           </div>
-        </div>
-        <div class={styles.actions}>
-          {acceptsAdditions(group) && <GroupAddition group={group} onAdded={onRefresh} />}
-          <GroupStatus busy={busy} group={group} onRefresh={onRefresh} />
         </div>
       </header>
     );
