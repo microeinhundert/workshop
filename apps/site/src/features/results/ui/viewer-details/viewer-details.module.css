@@ -49,7 +49,7 @@
   --sheet-away: calc(100% + var(--space-gutter-right)) 0;
   transform: translateY(var(--sheet-drag, 0));
   transition:
-    translate var(--motion-sheet-enter),
+    translate var(--spring-smooth),
     transform var(--spring-bouncy);
 }
 
@@ -58,16 +58,16 @@
  * wide screens, below the bottom edge as a phone's drawer. Opening slides it in from there and closing slides it back
  * out. A browser hides the content of a disclosure the moment it closes, so the details stay open while they close and
  * carry `data-closing` (`closingMotion`); the sheet slides away under it and the details close when it has. A sheet
- * dragged down and let go to close continues from where the finger left it, on the same curve. The sheet arrives on
- * the sheet's entering motion and leaves on its shorter exiting one.
+ * dragged down and let go to close continues from where the finger left it, on the same spring. The sheet arrives on
+ * a smooth spring and leaves on a snappy one.
  */
 .details[data-closing] .sheet,
 .details:not([open]) .sheet {
   translate: var(--sheet-away);
   pointer-events: none;
   transition:
-    translate var(--motion-sheet-exit),
-    transform var(--motion-sheet-exit);
+    translate var(--spring-snappy),
+    transform var(--spring-snappy);
 }
 
 @starting-style {
