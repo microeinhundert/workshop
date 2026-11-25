@@ -11,6 +11,15 @@
   gap: var(--space-3);
 }
 
+/**
+ * The caption under a folder: its title and its summary, inset like a loaded folder's.
+ */
+.caption {
+  display: grid;
+  gap: var(--space-hairline);
+  padding: 0 var(--space-1);
+}
+
 .cover {
   margin-top: var(--size-folder-peek);
   border-radius: var(--radius-large);

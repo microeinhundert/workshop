@@ -1,10 +1,6 @@
-import breakpoints from '@studio/ui/styles/breakpoints.module.css';
+import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.tsx';
 
-/**
- * The layouts of the shared tile grid: image tiles as wide as the screen, image tiles in a page's centered column, and
- * group folders.
- */
-export type TileGridLayout = 'column' | 'folders' | 'images';
+import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
 /**
  * The width a tile of each tile grid layout is drawn at, by viewport, matching its columns: an edge-to-edge image tile
@@ -17,6 +13,12 @@ export const TILE_GRID_SIZES = {
   folders: `${breakpoints['wide-desktop']} 20vw, ${breakpoints['from-laptop']} 25vw, ${breakpoints['from-tablet']} 33vw, 50vw`,
   images: `${breakpoints['wide-desktop']} 13vw, ${breakpoints['from-desktop']} 17vw, ${breakpoints['from-laptop']} 20vw, ${breakpoints['from-tablet']} 25vw, 34vw`,
 } satisfies Record<TileGridLayout, string>;
+
+/**
+ * The width a viewer slide's ambient backdrop is drawn at: an edge-to-edge grid tile's width, so the blurred backdrop
+ * reuses the preview the grid already loaded for that image instead of fetching another.
+ */
+export const SLIDE_BACKDROP_SIZES = TILE_GRID_SIZES.images;
 
 /**
  * The width an image of a group page's cover is drawn at: the whole screen for a single image, which the images that

@@ -38,7 +38,8 @@ const ListingSkeletonImages = () => {
 };
 
 /**
- * The skeleton of the groups: shimmering folders, each over a title line, in the grid the loaded folders take.
+ * The skeleton of the groups: shimmering folders, each over a title line and a shorter summary line, in the grid the
+ * loaded folders take.
  */
 const ListingSkeletonFolders = () => {
   return () => {
@@ -49,7 +50,10 @@ const ListingSkeletonFolders = () => {
             return (
               <div class={styles.folder} key={index}>
                 <Skeleton class={styles.cover} form="block" />
-                <Skeleton form="line" width="wide" />
+                <span class={styles.caption}>
+                  <Skeleton form="line" width="wide" />
+                  <Skeleton form="line" width="half" />
+                </span>
               </div>
             );
           })}
