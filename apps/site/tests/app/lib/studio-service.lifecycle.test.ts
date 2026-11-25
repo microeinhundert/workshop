@@ -6,7 +6,7 @@ import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
@@ -148,6 +148,53 @@ layer(applicationLayer, {
 
         const status = yield* storedStatus(ref);
         assertSome(status, 'Unknown');
+      });
+    });
+
+    it.effect('lets a new request replace one the provider failed on the same draft', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* ApplicationFixture;
+        const { app, ref } = yield* submitted;
+        answerNext(
+          fixture.generator.poll,
+          Function.constant(
+            Effect.succeed(
+              ProviderObservationSchema.make({
+                status: 'Failed',
+              }),
+            ),
+          ),
+        );
+        yield* app.waitForGeneration({
+          ...ref,
+          waitSeconds: 0,
+        });
+
+        yield* app.generate({
+          ...ref,
+          requestId: RequestIdSchema.make('second-attempt'),
+        });
+
+        yield* expectSubmissions(2);
+      });
+    });
+
+    it.effect('refuses a new request while the outcome of the one on its draft is uncertain', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* ApplicationFixture;
+        answerAlways(fixture.generator.submit, unavailableProvider);
+        const { app, ref } = yield* prepared;
+        yield* app.generate(ref);
+
+        const failure = yield* Effect.flip(
+          app.generate({
+            ...ref,
+            requestId: RequestIdSchema.make('second-attempt'),
+          }),
+        );
+
+        assert.strictEqual(failure._tag, 'ValidationError');
+        yield* expectSubmissions(1);
       });
     });
 

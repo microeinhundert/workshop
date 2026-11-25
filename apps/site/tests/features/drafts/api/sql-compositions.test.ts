@@ -28,6 +28,22 @@ const DRAFT = DraftIdSchema.make('draft');
 const REQUEST = RequestIdSchema.make('request');
 
 /**
+ * The claim of that request on a draft, superseding none.
+ */
+const CLAIM = {
+  requestId: REQUEST,
+  supersedes: Option.none(),
+};
+
+/**
+ * The claim of another request on a draft, superseding none.
+ */
+const ANOTHER_CLAIM = {
+  requestId: RequestIdSchema.make('another-request'),
+  supersedes: Option.none(),
+};
+
+/**
  * The count of update attempts the attempt log recorded.
  */
 const AttemptCountSchema = Schema.Struct({
@@ -120,8 +136,8 @@ describe('SQL composition repository', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
 
-      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
-      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
 
       const stored = yield* compositions.get(DRAFT);
 
@@ -137,9 +153,9 @@ describe('SQL composition repository', () => {
   it.effect('refuses to claim a draft that another request already claimed and keeps that request', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
-      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
 
-      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, RequestIdSchema.make('another-request'), SUBMITTED));
+      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, ANOTHER_CLAIM, SUBMITTED));
 
       const stored = yield* compositions.get(DRAFT);
 
@@ -149,6 +165,31 @@ describe('SQL composition repository', () => {
           return composition.lastJob;
         }),
         REQUEST,
+      );
+    });
+  });
+
+  it.effect('lets a claim replace the request it supersedes on the stored draft', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+
+      yield* compositions.claimSubmission(
+        DRAFT,
+        {
+          ...ANOTHER_CLAIM,
+          supersedes: Option.some(REQUEST),
+        },
+        SUBMITTED,
+      );
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        ANOTHER_CLAIM.requestId,
       );
     });
   });

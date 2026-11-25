@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
+import { Array, DateTime, Effect, HashSet, Option, Predicate, Result } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -53,6 +53,15 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
 };
 
 /**
+ * Records a group on its draft as the submitted request.
+ */
+const markDraftSubmitted = Effect.fn('Generations.markDraftSubmitted')(function* (ref: GenerationRef) {
+  const compositions = yield* Compositions;
+  const now = yield* DateTime.now;
+  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
+});
+
+/**
  * Creates and claims a new group after the same pre-claim checks a single submission makes, and records it on its
  * draft as the submitted request; a correction draft starts no group. A concurrent claim of the same request ID
  * wins silently.
@@ -74,12 +83,12 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
 
   const generations = yield* Generations;
   yield* generations.claim(candidate);
-  const compositions = yield* Compositions;
-  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
+  yield* markDraftSubmitted(ref);
 });
 
 /**
- * Returns the live group under the request ID, claiming a new group from its draft first when none exists.
+ * Returns the live group under the request ID, claiming a new group from its draft first when none exists. A group
+ * whose draft names no submitted request yet, because recording it failed after the claim, is recorded now.
  */
 const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, ref: GenerationRef) {
   const composition = yield* services.draftAccess.composition(ref.draftId);
@@ -88,6 +97,10 @@ const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Req
 
   if (Option.isNone(existing)) {
     yield* claimGroup(services, composition, ref);
+  }
+
+  if (Option.isSome(existing) && Predicate.isUndefined(composition.lastJob)) {
+    yield* markDraftSubmitted(ref);
   }
 
   const found = yield* generations.get(ref);

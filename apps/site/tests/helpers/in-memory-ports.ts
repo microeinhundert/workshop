@@ -156,14 +156,14 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
  * unknown draft is left alone.
  */
 const claimStored = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository['claimSubmission'] => {
-  return (id, requestId, now) => {
+  return (id, claim, now) => {
     return Effect.suspend(() => {
       return Option.match(MutableHashMap.get(drafts, id), {
         onNone: () => {
           return Effect.void;
         },
         onSome: (draft) => {
-          return Effect.map(Effect.fromResult(claimSubmission(draft, requestId, now)), (claimed) => {
+          return Effect.map(Effect.fromResult(claimSubmission(draft, claim, now)), (claimed) => {
             MutableHashMap.set(drafts, id, claimed);
           });
         },

@@ -47,6 +47,25 @@ describe('Generation group tools and pages', () => {
     });
   });
 
+  it.effect('submits an individual generation from a draft that started a group', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* setup(2);
+
+      const single = {
+        draftId: ref.draftId,
+        requestId: 'single-after-group',
+      };
+
+      yield* fixture.tool('compose_generate', single);
+
+      const draft = yield* fixture.tool('compose_draft_state', {
+        draftId: ref.draftId,
+      });
+
+      assert.strictEqual(draft.lastJob, single.requestId);
+    });
+  });
+
   it.effect('gives the group one detail page URL', () => {
     return Effect.gen(function* () {
       const { group, ref } = yield* setup(4);

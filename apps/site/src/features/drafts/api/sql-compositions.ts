@@ -4,7 +4,7 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
-import { claimSubmission } from '#src/features/drafts/model/submission-claim.ts';
+import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -220,12 +220,12 @@ export class SqlCompositions implements CompositionRepository {
   }
 
   /**
-   * Claims the stored draft for the individual generation submitted from it; a draft that another request already
-   * claimed is refused.
+   * Claims the stored draft for the individual generation submitted from it; a draft that another standing request
+   * already claimed is refused.
    */
-  readonly claimSubmission = (draftId: DraftId, requestId: RequestId, now: DateTime.Utc) => {
+  readonly claimSubmission = (draftId: DraftId, claim: SubmissionClaim, now: DateTime.Utc) => {
     return this.swap(draftId, (draft) => {
-      return claimSubmission(draft, requestId, now);
+      return claimSubmission(draft, claim, now);
     });
   };
 

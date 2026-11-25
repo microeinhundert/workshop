@@ -61,10 +61,42 @@ describe('Surprise me execution', () => {
         requestId: 'another-request',
       });
 
+      const unclaimed = yield* fixture.toolError('compose_poll', {
+        draftId: ref.draftId,
+        requestId: 'another-request',
+      });
+
       const submissions = yield* fixture.submissions;
 
       assert.include(failure.message, `already submitted request ${ref.requestId}`);
+      assert.include(unclaimed.message, 'not found');
       assert.lengthOf(submissions, 1);
+    });
+  });
+
+  it.effect('submits a new request from a draft whose generation was deleted', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* preparedSurprise;
+      yield* fixture.tool('compose_generate', ref);
+      MutableRef.set(fixture.state.ready, true);
+      yield* fixture.tool('compose_poll', ref);
+      yield* fixture.tool('compose_delete_generation', ref);
+
+      const next = {
+        draftId: ref.draftId,
+        requestId: 'after-deletion',
+      };
+
+      yield* fixture.tool('compose_generate', next);
+
+      const draft = yield* fixture.tool('compose_draft_state', {
+        draftId: ref.draftId,
+      });
+
+      const submissions = yield* fixture.submissions;
+
+      assert.strictEqual(draft.lastJob, next.requestId);
+      assert.lengthOf(submissions, 2);
     });
   });
 

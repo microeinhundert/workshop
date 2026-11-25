@@ -1,15 +1,32 @@
-import { type DateTime, Predicate, Result } from 'effect';
+import { type DateTime, Option, Predicate, Result } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { RequestId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Fails when a different request was already submitted from the draft: one draft renders one individual generation,
- * so a second request ID can never pay for the same composition twice.
+ * The claim an individual generation lays on its draft: the request about to be submitted and, if the draft names
+ * another request that may be replaced, that request.
  */
-export const requireUnclaimed = (draft: Composition, requestId: RequestId): Result.Result<void, ValidationError> => {
-  if (Predicate.isNotUndefined(draft.lastJob) && draft.lastJob !== requestId) {
+export interface SubmissionClaim {
+  readonly requestId: RequestId;
+  readonly supersedes: Option.Option<RequestId>;
+}
+
+/**
+ * Whether the draft is free for the claim: it names no request, the claiming request itself or the request the claim
+ * supersedes.
+ */
+const isFreeFor = ({ lastJob }: Composition, { requestId, supersedes }: SubmissionClaim) => {
+  return Predicate.isUndefined(lastJob) || lastJob === requestId || Option.contains(supersedes, lastJob);
+};
+
+/**
+ * Fails when another request that still stands was submitted from the draft: one draft renders one individual
+ * generation at a time, so a second request ID can never pay for the same composition twice.
+ */
+export const requireUnclaimed = (draft: Composition, claim: SubmissionClaim): Result.Result<void, ValidationError> => {
+  if (!isFreeFor(draft, claim)) {
     return Result.fail(
       ValidationError.make({
         message: `This draft already submitted request ${draft.lastJob}: poll that request, change its image with compose_edit or render it again with compose_repeat`,
@@ -22,10 +39,10 @@ export const requireUnclaimed = (draft: Composition, requestId: RequestId): Resu
 
 /**
  * Claims the draft for the individual generation about to be submitted from it, recording the request as its
- * submitted one; a draft another request already claimed is refused.
+ * submitted one; a draft another standing request already claimed is refused.
  */
-export const claimSubmission = (draft: Composition, requestId: RequestId, now: DateTime.Utc): Result.Result<Composition, ValidationError> => {
-  return Result.map(requireUnclaimed(draft, requestId), () => {
-    return draft.markSubmitted(requestId, now);
+export const claimSubmission = (draft: Composition, claim: SubmissionClaim, now: DateTime.Utc): Result.Result<Composition, ValidationError> => {
+  return Result.map(requireUnclaimed(draft, claim), () => {
+    return draft.markSubmitted(claim.requestId, now);
   });
 };

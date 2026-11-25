@@ -5,7 +5,8 @@ import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
-import { requireUnclaimed } from '#src/features/drafts/model/submission-claim.ts';
+import { requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { submissionClaim } from '#src/features/generations/lib/draft-claim.ts';
 import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
@@ -61,6 +62,7 @@ interface SubmissionRequest {
  * A validated generation ready to be claimed and sent to BFL.
  */
 interface PreparedSubmission {
+  readonly claim: Option.Option<SubmissionClaim>;
   readonly generation: Generation;
   readonly key: Redacted.Redacted;
   readonly member: MemberSubmission | undefined;
@@ -73,16 +75,30 @@ interface PreparedSubmission {
 type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
 
 /**
- * Validates a new submission, blurs the replaced face in its scene when the layout records it and creates its
- * generation record. An individual request may not use an ID reserved for group members.
+ * The claim an individual request lays on its draft, checked before anything is prepared: the request may not use an
+ * ID reserved for group members, and its draft must be free for it. A group member lays none.
  */
-const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, { composition, member, ref }: SubmissionRequest) {
-  if (Predicate.isUndefined(member)) {
-    yield* domain(() => {
-      return Result.andThen(requireUnreservedRequestId(ref), requireUnclaimed(composition, ref.requestId));
-    });
+const requireClaim = Effect.fn('Generations.requireClaim')(function* ({ composition, member, ref }: SubmissionRequest) {
+  if (Predicate.isNotUndefined(member)) {
+    return Option.none<SubmissionClaim>();
   }
 
+  const claim = yield* submissionClaim(composition, ref);
+
+  yield* domain(() => {
+    return Result.andThen(requireUnreservedRequestId(ref), requireUnclaimed(composition, claim));
+  });
+
+  return Option.some(claim);
+});
+
+/**
+ * Validates a new submission, blurs the replaced face in its scene when the layout records it and creates its
+ * generation record.
+ */
+const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, request: SubmissionRequest) {
+  const { composition, member, ref } = request;
+  const claim = yield* requireClaim(request);
   const { images, input, key } = yield* prepareSubmission(services.drafts, composition);
   const sent = yield* maskedSubmission(services.faceMask, images, input.layout);
   const now = yield* DateTime.now;
@@ -96,6 +112,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
   });
 
   return {
+    claim,
     generation,
     key,
     member,
@@ -144,13 +161,17 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
 });
 
 /**
- * Claims an individual generation's draft for the request before it is paid for, so the draft names the request from
- * then on and no other request can be submitted from it.
+ * Claims an individual generation's draft for the request before the generation itself is claimed, so the draft names
+ * the request from then on, no other request can be submitted from it, and a failed claim leaves nothing behind.
  */
-const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef) {
+const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, claim: Option.Option<SubmissionClaim>) {
+  if (Option.isNone(claim)) {
+    return;
+  }
+
   const compositions = yield* Compositions;
   const now = yield* DateTime.now;
-  yield* compositions.claimSubmission(ref.draftId, ref.requestId, now);
+  yield* compositions.claimSubmission(ref.draftId, claim.value, now);
 });
 
 /**
@@ -207,23 +228,29 @@ const discardClaim = Effect.fn('Generations.discardClaim')(function* (generation
 });
 
 /**
- * Confirms a claimed generation may be paid for: an individual one claims its draft, a member needs its group alive.
+ * Fails a claimed member whose group was deleted before it was paid for, and tombstones it so it does not stay listed
+ * as submitting; an individual generation has no group to lose.
  */
-const confirmClaim = Effect.fn('Generations.confirmClaim')(function* (ref: GenerationRef, member: MemberSubmission | undefined) {
+const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(function* (generation: Generation, member: MemberSubmission | undefined) {
   if (Predicate.isUndefined(member)) {
-    return yield* claimDraft(ref);
+    return;
   }
 
-  return yield* requireLiveGroup(ref, member);
+  yield* requireLiveGroup(generation.ref, member).pipe(
+    Effect.tapErrorTag('NotFoundError', () => {
+      return Effect.ignore(discardClaim(generation));
+    }),
+  );
 });
 
 /**
- * Claims the generation and submits it to BFL. Only the BFL call is interruptible; any submission failure marks the
- * outcome uncertain instead of retrying, because a retry could be charged twice. A lost claim returns the winner's
- * record. A claimed generation that may not be paid for is tombstoned: an individual one whose draft another request
- * already claimed, or a member whose group was deleted.
+ * Claims the generation and submits it to BFL. An individual generation claims its draft first, so a draft another
+ * standing request holds refuses it before any record exists. Only the BFL call is interruptible; any submission
+ * failure marks the outcome uncertain instead of retrying, because a retry could be charged twice. A lost claim
+ * returns the winner's record, and a member whose group was deleted before it was paid for is tombstoned.
  */
-const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services: SubmissionServices, { generation, key, member, submission }: PreparedSubmission, restore: Restore) {
+const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services: SubmissionServices, { claim, generation, key, member, submission }: PreparedSubmission, restore: Restore) {
+  yield* claimDraft(generation.ref, claim);
   const generations = yield* Generations;
   const isClaimed = yield* generations.claim(generation);
 
@@ -233,11 +260,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services
     return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
   }
 
-  yield* confirmClaim(generation.ref, member).pipe(
-    Effect.tapError(() => {
-      return Effect.ignore(discardClaim(generation));
-    }),
-  );
+  yield* requireStandingGroup(generation, member);
 
   const outcome = yield* restore(services.generator.submit(submission, key)).pipe(
     Effect.matchCause({

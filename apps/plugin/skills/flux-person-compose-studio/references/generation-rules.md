@@ -30,9 +30,9 @@ Initial composition does not require compose_edit; an unrelated edit-purpose cap
 
 Choices and saves keep the active render request; a hold, save-only, prompt-only or stop request overrides it.
 
-Before a fresh composition or revision is submitted, check: BFL connected; the draft awaits the assistant at `reviewAndGenerate` with `revisionPending:false` (a draft that awaits its `result` is tracked, never submitted again); scene, person and requested references attached; complete caption and measured layout; requested resolution; required [products](product-references.md) resolved. A repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat).
+Before a fresh composition or revision is submitted, check: BFL connected; the draft awaits the assistant at `reviewAndGenerate` with `revisionPending:false` (a draft that awaits its `result` is tracked first); scene, person and requested references attached; complete caption and measured layout; requested resolution; required [products](product-references.md) resolved. A repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat).
 
-Stable IDs: a submitted or attempted request keeps its ID for good. Reconcile a lost or unclear response from the draft's `awaiting` and `lastJob`; never replace an ID to escape uncertainty, a replayed callback or a failed or deleted job. The backend refuses a second individual request ID on a submitted draft; group and repeat IDs have no such guard, so the same care applies to them.
+Stable IDs: a submitted or attempted request keeps its ID for good. Reconcile a lost or unclear response from the draft's `awaiting` and `lastJob`; never replace an ID to escape uncertainty, a replayed callback or a failed or deleted job. The backend refuses a second individual request ID on a draft whose generation is running, finished or of uncertain outcome; after a failed or deleted one, a new ID on the same draft is a fresh attempt the user asks for, never an automatic retry. Group and repeat IDs have no such guard, so the same care applies to them.
 
 ## Single submission
 
