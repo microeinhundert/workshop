@@ -7,9 +7,9 @@ export const ConnectionIcon = () => {
   return () => {
     return (
       <OutlineIcon>
-        <path d="M3.5 7h6.5m4 0h6.5M3.5 17h11m4 0h2" />
-        <circle cx="12" cy="7" r="2.5" />
-        <circle cx="16" cy="17" r="2.5" />
+        <path d="M3.5 7H6M12 7h8.5M3.5 17H12M18 17h2.5" />
+        <circle cx="9" cy="7" r="3" />
+        <circle cx="15" cy="17" r="3" />
       </OutlineIcon>
     );
   };
