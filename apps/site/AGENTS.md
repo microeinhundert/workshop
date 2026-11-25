@@ -37,6 +37,10 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
+- Chat progress uses only six unlabeled bar segments, never phase labels or a phase/task caption; ordinary task headings and status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
+
+- Continue available Studio work after every answer/tool result in the active turn; end only at a real user decision, completed task, explicit hold/stop, observed blocker or host boundary. Internal saves and unsubmitted statuses are not terminal replies. Preserve original render intent and stable IDs without creating new paid authorization.
+
 - Retain a saved generation mode across reads/resumes and reference changes; ask it only while genuinely unanswered. Surprise me uses catalog-valid batched creative answers and a complete saved plan, followed by the already-authorized submission; actual tool/decision blockers are reported precisely.
 
 - Ask for the scene photo and person photo on separate screens, one current-photo card each; verify the scene save before asking for the person. Reuse already supplied files without redundant uploads.

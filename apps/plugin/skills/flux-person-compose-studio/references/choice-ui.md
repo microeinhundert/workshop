@@ -2,9 +2,9 @@
 
 Read [presentation-contract.md](presentation-contract.md) and [next-actions-and-results.md](next-actions-and-results.md) before rendering. Its response-state templates control heading, field order and action labels; this file controls choice mechanics.
 
-Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
+Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One genuine question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Saving an answer does not consume the turn: run automatic transitions first, then ask the next actually missing decision or complete the requested work. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
-The complete examples below already include their correct stepper; do not add it twice. For other composition choices, prepend the display-only stepper fragment from [rich-chat-ui.md](rich-chat-ui.md) inside the existing outer box, before the heading. Never add a second decision or a new navigation callback.
+The complete examples below already include their correct stepper; do not add it twice. For other composition choices, prepend the unlabeled six-segment strip from [rich-chat-ui.md](rich-chat-ui.md) inside the existing outer box, before the heading. Never add a second decision or a new navigation callback.
 
 ## Shared visual and interaction schema
 
@@ -23,10 +23,7 @@ For pose choices, read `pose-recommendations.md`; build the options from the act
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
-  <box gap={1}>
-    <text>Scene photo (done) · Person photo (done) · Mode (done) · **Details** · Generate · Result</text>
-    <text>Details · Choose expression</text>
-  </box>
+  <text>▰ ▰ ▰ ▱ ▱ ▱</text>
   <text>Choose expression</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="neutral">**Neutral** — A relaxed, natural expression</radio>
@@ -72,7 +69,7 @@ Ask the optional `groupCount` stage only if the user requested several images wi
 
 ## Generation-mode selection
 
-Use generation-rules.md’s saved-state mode guard. Present generationMode only when the current draft genuinely needs it; save a valid pending selection once, or retain a saved mode and advance without asking again. Use exactly its fixed `options`, in their published order, and preselect its `defaultOptionId`. Save the complete selected option once under `answers.generationMode` (Surprise me may include it in the complete-plan batch); only IDs `surprise_me`, `walk_through` and `walk_through_and_verify` are accepted. Show the verification option's paid-attempt limit in the visible description before Continue. Selection authorizes at most five additional paid corrections for the whole composition request, not a fresh budget per child or group member. Follow generation-rules.md’s mode guard and execution sequence; a saved mode or valid recovered selection is never presented as another mode question.
+Use generation-rules.md’s saved-state mode guard. Present generationMode only when the current draft genuinely needs it; save a valid pending selection once, or retain a saved mode and advance without asking again. Use exactly its fixed `options`, in their published order, and preselect its `defaultOptionId`. Save the complete selected option once under `answers.generationMode` (Surprise me may include it in the complete-plan batch); only IDs `surprise_me`, `walk_through` and `walk_through_and_verify` are accepted. Show the verification option's paid-attempt limit in the visible description before Continue. Only selecting Walk through and verify authorizes at most five additional paid corrections for the whole composition request, not a fresh budget per child or group member. Follow generation-rules.md’s mode guard and execution sequence; a saved mode or valid recovered selection is never presented as another mode question. After the mode save, dispatch immediately: Surprise me executes delegated preparation; either walk-through mode saves explicit preferences and presents its next genuine question, or prepares/submits if complete. No mode-acknowledgment or unsubmitted-status final reply.
 
 The rendering below illustrates the shared structure. Before rendering, replace every example label, description and initial selected value with the current catalog's exact labels, descriptions and `defaultOptionId` (or the user's already explicit mode). Keep the published order and paid-limit disclosure. The example copy is not a substitute for reading the catalog:
 
@@ -81,10 +78,7 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
-  <box gap={1}>
-    <text>Scene photo (done) · Person photo (done) · **Mode** · Details · Generate · Result</text>
-    <text>Mode · Choose generation mode</text>
-  </box>
+  <text>▰ ▰ ▱ ▱ ▱ ▱</text>
   <text>How would you like to generate your composition?</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="surprise_me">**Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.</radio>
@@ -99,7 +93,7 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 
 Every FLUX choice/action/ui callback and voluntary text/voice answer stays in the active Studio conversation scope. Reload this skill if needed before routing a later turn; apply the main skill's session/provider lock and recover its pending context. A missing or stale menu needs a current Studio clarification, never ChatGPT image generation.
 
-A visible default does not save an answer. Continue is the user action; it requests only the displayed stage selection. On receipt, validate the immutable menu mapping and bound draft context as specified in [presentation-contract.md](presentation-contract.md), then read the current draft and validate the named stage and original option meaning, and save the resolved answer. The callback text is not backend state or a direct tool invocation.
+A visible default does not save an answer. Continue is the user action; it selects the displayed stage within its original operation. It retains an existing active composition request through subsequent preparation/submission; it neither releases a hold nor requests another output. On receipt, validate the immutable menu mapping and bound draft context as specified in [presentation-contract.md](presentation-contract.md), then read the current draft and validate the named stage and original option meaning, and save the resolved answer. The callback text is not backend state or a direct tool invocation.
 
 If a callback names a different draft, resolve that saved draft only when the conversation still targets it; otherwise present a single selectable draft clarification. If its stage has already been answered identically, resume the saved nextStage or existing job. If the stage is stale or no longer applicable, explain that the choices changed and render the current decision rather than rewriting earlier answers. Only an explicit request to change an earlier choice permits that change. Duplicate Continue cannot authorize a second paid output, reset verification budget or bypass preflight.
 
@@ -109,4 +103,4 @@ If intelligent UI is unavailable in the current host, retain the draft and state
 
 For non-catalog product, capacity or version clarifications, use the exact `FLUX action` payload and allowed kinds in [presentation-contract.md](presentation-contract.md), never a fabricated backend stage. For catalog choices retain `FLUX choice`.
 
-When the user asks for another shortlist at the same stage, create a new menu ID and retire the previous menu; never interpret its Choose for me or Custom option against the new shortlist. If its mapping is unavailable after resume, render a fresh current menu instead of guessing. Legacy choice callbacks without a recoverable menu/context mapping require a fresh menu; they cannot save an answer or authorize fresh paid work. Already consumed callbacks may only resume their recorded saved state or existing job.
+When the user asks for another shortlist at the same stage, create a new menu ID and retire the previous menu; never interpret its Choose for me or Custom option against the new shortlist. If its mapping is unavailable after resume, render a fresh current menu instead of guessing. Legacy choice callbacks without a recoverable menu/context mapping require a fresh menu; they cannot save an answer or authorize fresh paid work. Already consumed callbacks resume their recorded saved state or existing job, then dispatch remaining work under the main continuation contract without repeating the consumed mutation or creating another output.

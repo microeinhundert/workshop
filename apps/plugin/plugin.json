@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dev-da90856a4abc8191b548c9aedf569f40",
-  "version": "1.0.51",
+  "version": "1.0.52",
   "description": "Guided person composition with scene/reference uploads and FLUX 3 Image generation.",
   "author": {
     "name": "App developer"
