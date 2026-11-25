@@ -13,6 +13,12 @@ export const IMAGE_TILE_SIZES = `${breakpoints['wide-desktop']} 13vw, ${breakpoi
 export const FOLDER_COVER_SIZES = `${breakpoints['wide-desktop']} 20vw, ${breakpoints['from-laptop']} 25vw, ${breakpoints['from-tablet']} 33vw, 50vw`;
 
 /**
+ * The width an image of a group page's cover is drawn at: the whole screen for a single image, which the images that
+ * share the cover never exceed.
+ */
+export const GROUP_COVER_SIZES = '100vw';
+
+/**
  * The width a viewer slide's image is drawn at: the whole screen.
  */
 export const SLIDE_SIZES = '100vw';

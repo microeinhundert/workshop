@@ -1,32 +1,59 @@
 .hero {
+  display: grid;
+  gap: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+/**
+ * The cover across the top of the page, under the status bar, with the bar over its top and the heading at its foot,
+ * where the cover fades into the canvas so the title reads on any image. Without a finished image it is only as tall
+ * as the bar and the heading.
+ */
+.stage {
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: var(--space-3);
-  padding: calc(var(--space-safe-top) + var(--space-4)) var(--space-gutter-right) var(--space-5) var(--space-gutter-left);
+  align-content: end;
+  gap: var(--space-2);
+  padding: calc(var(--space-safe-top) + var(--space-4) + var(--size-touch) + var(--space-6)) var(--space-gutter-right) 0 var(--space-gutter-left);
+}
+
+.stage[data-covered] {
+  min-height: var(--size-group-cover);
 }
 
 .backdrop {
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--space-20)) calc(-1 * var(--space-16)) auto;
-  width: calc(100% + 2 * var(--space-16));
-  height: calc(100% + 2 * var(--space-20));
-  object-fit: cover;
-  filter: var(--blur-hero);
-  opacity: var(--opacity-backdrop);
-  mask-image: linear-gradient(black 35%, transparent);
+  inset: 0;
+}
+
+.stage[data-covered] .backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--color-scrim-soft), var(--color-scrim-clear) 30%), linear-gradient(var(--color-scrim-clear) 40%, var(--color-scrim) 80%, var(--color-canvas));
+}
+
+.stage:not([data-covered]) .backdrop {
+  display: none;
 }
 
 .bar {
+  position: absolute;
+  inset: calc(var(--space-safe-top) + var(--space-4)) var(--space-gutter-right) auto var(--space-gutter-left);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-6);
 }
 
-.hero h1 {
+.heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading h1 {
   font-size: var(--font-size-title);
   letter-spacing: var(--tracking-title);
   text-shadow: var(--shadow-text);
@@ -71,10 +98,10 @@
 }
 
 /**
- * The action that adds images over where the group stands, set off from the summary.
+ * The action that adds images over where the group stands, in the page's gutters under the cover.
  */
 .actions {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  padding: 0 var(--space-gutter-right) 0 var(--space-gutter-left);
 }

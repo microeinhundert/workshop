@@ -209,6 +209,7 @@
     --offset-orb-near: -15%;
     --offset-orb-far: 10%;
     --size-slide-placeholder: min(76vw, 62dvh);
+    --size-group-cover: clamp(300px, 75vw, 60dvh);
     --size-measure: 64ch;
     --size-page: 1440px;
     --size-viewport: 100dvh;
