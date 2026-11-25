@@ -4,11 +4,12 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type DraftId, DraftIdSchema, type RequestId, type UserId } from '#src/shared/model/identifiers.ts';
-import { NotFoundError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
+import { NotFoundError, StorageConflictError, type ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Most drafts returned by a listing.
@@ -16,9 +17,14 @@ import { NotFoundError, StorageConflictError } from '#src/shared/model/studio-fa
 const LISTED_DRAFTS_LIMIT = 30;
 
 /**
- * How often marking a draft as submitted retries after a concurrent write.
+ * How often a change to a stored draft retries after a concurrent write.
  */
 const CONFLICT_RETRIES = 3;
+
+/**
+ * A domain change to a stored draft, which may refuse the draft as it is.
+ */
+type DraftChange = (draft: Composition) => Result.Result<Composition, ValidationError>;
 
 /**
  * A draft encoded as the JSON text of its row.
@@ -140,36 +146,6 @@ export class SqlCompositions implements CompositionRepository {
   });
 
   /**
-   * Records a submitted generation on the stored draft: it applies the domain change to the draft as read and swaps
-   * the row only while it still holds that body, retrying when another request changed the draft meanwhile.
-   */
-  readonly markSubmitted = Effect.fn('SqlCompositions.markSubmitted')(
-    {
-      self: this,
-    },
-    function* (draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
-      const stored = yield* this.findRow(draftId).pipe(Effect.mapError(failure));
-
-      const row = yield* domain(() => {
-        return requireStoredDraft(stored);
-      });
-
-      const current = yield* decodeBody(row.body).pipe(Effect.mapError(failure));
-      const body = yield* encodeBody(current.markSubmitted(requestId, now)).pipe(Effect.mapError(failure));
-
-      const updated = yield* this.sql`UPDATE drafts SET body = ${body} WHERE user_id = ${this.userId} AND id = ${draftId} AND body = ${row.body} RETURNING id`.pipe(Effect.mapError(failure));
-
-      yield* domain(() => {
-        return requireSwapped(updated);
-      });
-    },
-    Effect.retry({
-      times: CONFLICT_RETRIES,
-      while: Predicate.isTagged('StorageConflictError'),
-    }),
-  );
-
-  /**
    * Writes the draft, replacing any stored version.
    */
   readonly save = Effect.fn('SqlCompositions.save')(
@@ -201,10 +177,64 @@ export class SqlCompositions implements CompositionRepository {
   }
 
   /**
+   * Applies a domain change to the stored draft as read and swaps the row only while it still holds that body,
+   * retrying when another request changed the draft meanwhile.
+   */
+  private readonly swap = Effect.fn('SqlCompositions.swap')(
+    {
+      self: this,
+    },
+    function* (draftId: DraftId, change: DraftChange) {
+      const stored = yield* this.findRow(draftId).pipe(Effect.mapError(failure));
+
+      const row = yield* domain(() => {
+        return requireStoredDraft(stored);
+      });
+
+      const current = yield* decodeBody(row.body).pipe(Effect.mapError(failure));
+
+      const changed = yield* domain(() => {
+        return change(current);
+      });
+
+      const body = yield* encodeBody(changed).pipe(Effect.mapError(failure));
+
+      const updated = yield* this.sql`UPDATE drafts SET body = ${body} WHERE user_id = ${this.userId} AND id = ${draftId} AND body = ${row.body} RETURNING id`.pipe(Effect.mapError(failure));
+
+      yield* domain(() => {
+        return requireSwapped(updated);
+      });
+    },
+    Effect.retry({
+      times: CONFLICT_RETRIES,
+      while: Predicate.isTagged('StorageConflictError'),
+    }),
+  );
+
+  /**
    * Stores the drafts of the given user's database.
    */
   constructor({ database, userId }: UserDatabase) {
     this.sql = database.sql;
     this.userId = userId;
+  }
+
+  /**
+   * Claims the stored draft for the individual generation submitted from it; a draft that another standing request
+   * already claimed is refused.
+   */
+  claimSubmission(draftId: DraftId, claim: SubmissionClaim, now: DateTime.Utc) {
+    return this.swap(draftId, (draft) => {
+      return claimSubmission(draft, claim, now);
+    });
+  }
+
+  /**
+   * Records a generation group submitted from the stored draft as its submitted request.
+   */
+  markSubmitted(draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
+    return this.swap(draftId, (draft) => {
+      return Result.succeed(draft.markSubmitted(requestId, now));
+    });
   }
 }

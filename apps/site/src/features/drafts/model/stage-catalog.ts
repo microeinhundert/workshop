@@ -46,8 +46,9 @@ export const StageConditionSchema = Schema.TaggedUnion({
 });
 
 /**
- * One stage of the questionnaire: an image upload, a choice the user selects (optional ones are asked only when
- * the user wants them, conditional ones only when their condition holds) or the final preparation and submission.
+ * One stage of the questionnaire: an image upload, a choice (optional ones are asked only when the user wants them,
+ * conditional ones only when their condition holds; Surprise me leaves the creative ones to the assistant) or the
+ * final preparation and submission.
  * Its guidance says what the stage settles and what its options cover; fixed options and their default are
  * published when the stage has them, while creative options are written for the user's images.
  */
@@ -91,13 +92,13 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
   StageDefinitionSchema.cases.Choice.make({
     defaultOptionId: 'walk_through',
     guidance:
-      'Ask only when both images are saved and generationMode is still unanswered. Retain an already saved mode on reads/resumes; save a valid pending selection once instead of asking again. Use exactly these three options and their descriptions. Do not add Choose for me or Custom. Selecting verification authorizes up to five additional paid correction attempts for this composition request.',
+      'Use exactly these three options and their descriptions, without Choose for me or Custom. A typed answer that names an option, misspelt or not, selects it. Selecting a mode requests the image; selecting verification also authorizes up to five additional paid correction attempts for this composition request.',
     id: 'generationMode',
     isOptional: false,
     options: GENERATION_MODE_OPTIONS,
   }),
   StageDefinitionSchema.cases.Choice.make({
-    guidance: 'Replace a person in the scene, or add the person to it. Ask the user in walk-through modes; in Surprise me choose from the actual scene and stated preferences.',
+    guidance: 'Replace a person in the scene, or add the person to it.',
     id: 'operation',
     isOptional: false,
   }),
@@ -169,7 +170,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
     isOptional: true,
   }),
   StageDefinitionSchema.cases.Final.make({
-    guidance: 'Save the complete prompt and measured boxes, verify the draft and the BFL connection, then submit in the same turn without asking for confirmation.',
+    guidance: 'Save the complete prompt and measured boxes, verify the draft and the BFL connection, then submit in the same turn without asking for confirmation, unless the user asked to hold.',
     id: FINAL_STAGE,
   }),
 ];

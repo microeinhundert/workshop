@@ -113,7 +113,7 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
  */
 export const ComposeDraftState = Tool.make('compose_draft_state', {
   description:
-    'Read one owned draft’s saved answers, prompt, layout, resolution, reference metadata, referenceMap, nextStage and lineage without image bytes. Prefer for routine callbacks and preflight when the same references are already inspected. Use compose_read only for missing or changed reference pixels. Does not modify, generate or charge.',
+    'Read one owned draft’s saved answers, prompt, layout, resolution, reference metadata, referenceMap, nextStage, awaiting and lineage without image bytes. Prefer for routine callbacks and preflight when the same references are already inspected. Use compose_read only for missing or changed reference pixels. Does not modify, generate or charge.',
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftViewSchema,
@@ -171,7 +171,7 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
  */
 export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
   description:
-    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage. Option content is yours to write from the images.',
+    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. It is fixed: read it once per chat. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage and what it waits for as awaiting (user, assistant, or the result of its submitted lastJob). Option content is yours to write from the images.',
   failure: ToolFailureSchema,
   success: StageCatalogSchema,
 }).annotateMerge(READING_TOOL);
@@ -181,7 +181,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate by itself. For an active requested image revision, a successful full-plan save is intermediate: preflight the same child and submit its authorized output once, then poll and inspect; do not end at prepared/saved status. Holds, prepare-only requests and uncertain submissions retain their guards. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. The returned draft's awaiting says what comes next: assistant means keep working in this turn (answer the remaining Surprise me choices, or at reviewAndGenerate verify and submit), user means ask nextStage, result means lastJob is already submitted and is only tracked. A save is never the end of the turn while awaiting is assistant, unless the user asked to hold. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
@@ -202,7 +202,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. This is an intermediate child draft, not a finished image revision. For an active explicit image-change request, immediately revise the complete prompt and boxes with compose_update on the returned child ID, verify revisionPending:false, submit once with compose_generate, then poll and inspect that child. Honor holds, prepare-only intent, missing decisions and uncertain existing submissions. The parent Ready result is not fulfillment of the requested child. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. The child awaits the assistant: save its complete prompt and boxes with compose_update, then submit it once with compose_generate, poll and inspect it, unless the user asked to hold. The parent Ready result is not the requested child. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,
@@ -212,7 +212,8 @@ export const ComposeEdit = Tool.make('compose_edit', {
  * Submits one paid generation.
  */
 export const ComposeGenerate = Tool.make('compose_generate', {
-  description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different requestId after an uncertain response.',
+  description:
+    'Submit one paid FLUX 3 Image generation for this draft. A draft renders one individual generation at a time: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused while that generation is running, finished or of uncertain outcome. Poll lastJob instead; change the image with compose_edit or render it again with compose_repeat. Only after it failed or was deleted does a new requestId submit a fresh attempt.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,

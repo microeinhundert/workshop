@@ -50,11 +50,11 @@ Before rendering retain an assistant-side immutable record: unique opaque menu I
 
 On receipt:
 
-1. If consumed, reconcile recorded returned IDs/outcome/job and dispatch remaining authorized work under the [continuation contract](../SKILL.md#continuation-contract); never repeat that mutation/charge.
-2. Otherwise require recoverable mapping, matching pending question/current conversation target, applicable current saved context and permitted selection. Read relevant state using [state reads](context-and-recovery.md#state-reads). Missing/stale/contradictory mapping means a fresh current clarification without mutation/spending; legacy callbacks are not exempt. The narrow recoverable fixed-mode case is in [mode guard](generation-rules.md#mode-guard).
-3. Resolve original meaning, not a newer menu's matching label. Save through [persistence](draft-rules.md#persistence); mark consumed with returned IDs. An identical already-saved answer advances saved nextStage/job. A stale/inapplicable stage cannot rewrite prior answers without an explicit change request. A different draft requires a target clarification unless still the actual conversation target.
+1. If consumed, reconcile recorded returned IDs/outcome/job and continue the [run loop](../SKILL.md#run-loop) from there; never repeat that mutation/charge.
+2. Otherwise resolve the selection against the pending question: its recorded mapping, or for a fixed catalog stage such as `generationMode` the catalog's own options. A different draft requires a target clarification unless still the actual conversation target. Only a mapping that cannot be recovered at all, or that contradicts saved state, needs a fresh clarification without mutation/spending.
+3. Resolve original meaning, not a newer menu's matching label. Save through [persistence](draft-rules.md#persistence); mark consumed with returned IDs. An identical already-saved answer advances saved nextStage/job. A stale/inapplicable stage cannot rewrite prior answers without an explicit change request.
 
-Bare yes/voluntary text is usable only against recoverable pending context. A choice retains its original active render intent; it never releases a hold, increases count/budget or requests a second output. New paid callback intent is limited to the [three guarded actions](next-actions-and-results.md#paid-callbacks). All later callbacks retain the [session/provider scope](../SKILL.md#global-invariants).
+Typed or spoken text answers the pending question like a callback: it selects the option it names, misspelt or abbreviated, and any extra preference in it is kept for the plan. A bare yes answers a yes-or-no question only; it never selects a preselected option. Ask again when the text fits several options or none. A choice retains its original active render intent; it never releases a hold, increases count/budget or requests a second output. New paid callback intent is limited to the [three guarded actions](next-actions-and-results.md#paid-callbacks).
 
 ## Clarification kinds
 

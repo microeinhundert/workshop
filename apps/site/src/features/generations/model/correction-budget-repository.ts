@@ -14,9 +14,11 @@ export interface CorrectionAttempt {
 /**
  * Port that keeps the signed-in user's verification budgets: reserving an attempt takes one of the root's
  * `MAX_VERIFICATION_RETRIES` slots in one atomic step, answering whether the attempt holds one. An attempt that
- * already holds its slot keeps it, so a repeated submission of one request spends a single slot.
+ * already holds its slot keeps it, so a repeated submission of one request spends a single slot. Releasing gives back
+ * the slot of an attempt that was refused before anything was submitted for it.
  */
 export interface CorrectionBudgetRepository {
+  readonly release: (ref: GenerationRef) => Operation<void>;
   readonly reserve: (attempt: CorrectionAttempt) => Operation<boolean>;
 }
 

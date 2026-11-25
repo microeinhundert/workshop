@@ -2,7 +2,7 @@
 
 ## Stages
 
-Recover the same draft with compose_open/status and focused state/history; create a draft only for a genuinely new composition, never merely to view saved work. Load compose_stage_catalog at composition start and on new-chat recovery. Its order, conditions, options/defaults, guidance and answer shapes govern the returned nextStage; never calculate/store another nextStage. Ask a conditional stage only when applicable and an optional stage only when its guidance calls for it. A precise existing preference already answers its stage. Apply the [mode guard](generation-rules.md#mode-guard) and [mode execution](generation-rules.md#mode-execution); reviewAndGenerate is internal preparation/submission.
+Recover the same draft with compose_open/status and focused state/history; create a draft only for a genuinely new composition, never merely to view saved work. Read compose_stage_catalog once per chat. Its order, conditions, options/defaults, guidance and answer shapes govern the returned nextStage and awaiting; never calculate/store another. Ask a conditional stage only when applicable and an optional stage only when its guidance calls for it. A precise existing preference already answers its stage. Apply the [mode guard](generation-rules.md#mode-guard) and [mode execution](generation-rules.md#mode-execution); reviewAndGenerate always awaits the assistant.
 
 Render user decisions with [choice UI](choice-ui.md), including contextual refinements. Pose/hair recommendations have their [pose](pose-recommendations.md) and [hair](hair-fall-recommendations.md) owners. Uncatalogued refinements go into the nearest applicable answer's details and the complete caption, never fabricated answer keys.
 

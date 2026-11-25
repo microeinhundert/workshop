@@ -1,31 +1,20 @@
 # Modes, generation and verification
 
-The [global invariants and continuation contract](../SKILL.md#global-invariants) apply throughout. Presentation is owned by [response states](presentation-contract.md#response-states), not this procedure.
+The [invariants and run loop](../SKILL.md#run-loop) apply throughout. Presentation is owned by [response states](presentation-contract.md#response-states), not this procedure.
 
 ## Mode guard
 
-After both required images are verified:
-
-- Retain a valid saved answers.generationMode and advance nextStage. Ask again only for a genuinely new unanswered draft or an explicit mode change.
-- Persist a valid pending selection once; an identical saved selection resumes its operation, while a conflicting stale menu cannot overwrite it. For this fixed stage, missing assistant-side registry alone is not a failure when the actual rendered options/disclosures and bound draft/operation recover the original mapping. Otherwise use [stale-menu recovery](choice-ui.md#immutable-menus).
-- Ask only when nextStage is generationMode and no saved/recoverable confirmed answer exists. A preselection is not confirmation. Re-read inconsistent saved state once, then report the specific persistent inconsistency.
-
-Use exactly the catalog's three options in its published order with its default preselected: **Surprise me** (`surprise_me`), **Walk through** (`walk_through`) and **Walk through and verify** (`walk_through_and_verify`), without Custom or Choose for me. Their radios are fixed in [choice body](choice-ui.md#choice-body). Before selection show its full verification disclosure: model-judged quality, at most five additional paid attempts, each potentially charged by BFL. Preserve the allowance actually disclosed and any lower user limit; never silently enlarge it. Save the exact option under answers.generationMode.
+Ask the mode only while the draft awaits the user at `generationMode`; a saved mode stays saved across reads, resumes and reference changes, and changes only on an explicit request. Use exactly the catalog's three options in its order with its default preselected: **Surprise me** (`surprise_me`), **Walk through** (`walk_through`) and **Walk through and verify** (`walk_through_and_verify`), without Custom or Choose for me. Their radios are fixed in [choice body](choice-ui.md#choice-body). Before selection show the full verification disclosure: model-judged quality, at most five additional paid attempts, each potentially charged by BFL. Preserve the allowance actually disclosed and any lower user limit; never silently enlarge it.
 
 ## Mode execution
 
-| Saved mode              | Creative decisions                                                                                             | After initial output                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| surprise_me             | Resolve applicable missing creative choices concretely from actual references, retaining explicit preferences. | Inspect/deliver; no automatic paid corrections.                        |
-| walk_through            | Ask only the next genuinely missing decision.                                                                  | Inspect/deliver; no automatic paid corrections.                        |
-| walk_through_and_verify | Same questionnaire as walk_through.                                                                            | Apply [verification](#verification) within the disclosed shared limit. |
+| Saved mode              | Creative decisions                                                                                     | After the initial output                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| surprise_me             | The draft awaits the assistant: decide every remaining creative stage in one plan (below).             | Inspect and deliver; no automatic paid corrections.                    |
+| walk_through            | The draft awaits the user at each creative stage: ask it.                                              | Inspect and deliver; no automatic paid corrections.                    |
+| walk_through_and_verify | Same questionnaire as walk_through.                                                                    | Apply [verification](#verification) within the disclosed shared limit. |
 
-Surprise me executes this preparation sequence without a creative questionnaire:
-
-1. Recover current catalog, state, [reference pixels](image-inspection.md#saved-reference-pixels) and original operation intent. Save its selected mode before pausing for a real product/count clarification; it never delegates a billable count to the model ([count rules](group-generation.md#count)).
-2. Resolve only applicable missing creative answers as one coherent plan; preserve confirmed choices and use [product research](product-references.md) when needed. Use actual returned reference tags, not assumed property order.
-3. Save the delegated answer batch, selected mode if unsaved, complete [caption](flux3-image-prompting.md), [layout](bounding-box-edits.md) and resolution in one compose_update where possible. The backend validates catalog order. Attach/verify changed references first. Repair only named validation failures on this draft; never restart mode selection.
-4. Verify the complete saved plan once using [state reads](context-and-recovery.md#state-reads), then run [preflight](#intent-and-preflight). Do not rewrite/read an identical verified plan repeatedly.
+A Surprise me plan answers every creative stage that applies, in catalog order, from the actual reference pixels and the user's stated preferences, which stay binding. Each answer records a concrete meaning in its label and details (the actual outfit, pose and hair route), never "best choice". Use the returned reference tags, not assumed order, and resolve named [products](product-references.md) first. Surprise me never chooses a billable count: a request for several images without a number needs the user's [count](group-generation.md#count).
 
 Initial composition does not require compose_edit; an unrelated edit-purpose capability limitation cannot block it.
 
@@ -33,23 +22,23 @@ Initial composition does not require compose_edit; an unrelated edit-purpose cap
 
 | Current request                                                                     | Paid intent                                                                                                |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Create a composition and complete its required decisions                            | One output, or the user's [explicit count](group-generation.md#count).                                     |
+| Create a composition and answer its mode or remaining decisions in this chat        | One output, or the user's [explicit count](group-generation.md#count).                                     |
 | Clearly change a completed image                                                    | One [new child version](saved-work.md#revision-execution), unless a fresh count is requested.              |
 | Repeat a completed image unchanged                                                  | A distinct [repeat operation](group-generation.md#repeat).                                                 |
 | Eligible concrete revision_change, submit_held or continue_group callback           | Only the visibly disclosed operation under its [action guard](next-actions-and-results.md#paid-callbacks). |
 | Invocation, upload, setting-only change, view/advice, bare resume or copied handoff | No new paid output.                                                                                        |
 
-The active render request survives its choices and internal saves; a mode answer only adds its disclosed correction allowance. Respect user hold/draft-only/prompt-only/stop and host approvals. Resume-only work follows [recovery](context-and-recovery.md#recovery); an explicit new edit remains its own intent.
+Choices and saves keep the active render request; a hold, save-only, prompt-only or stop request overrides it.
 
-For a fresh composition or revision, verify: BFL connected; exact original scene/person and requested references; latest referenceMap; confirmed applicable answers; complete caption and measured layout; requested resolution; reviewAndGenerate and revisionPending:false; resolved required [products](product-references.md). Use [minimal reads](context-and-recovery.md#state-reads). Repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat), not the mutable draft's former settings.
+Before a fresh composition or revision is submitted, check: BFL connected; the draft awaits the assistant at `reviewAndGenerate` with `revisionPending:false` (a draft that awaits its `result` is tracked first); scene, person and requested references attached; complete caption and measured layout; requested resolution; required [products](product-references.md) resolved. A repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat).
 
-Check relevant history for the **current operation identity**, not equal prompt text or a source's Ready result. Existing matching jobs are tracked/delivered. Record stable draft/request IDs before submission. Reconcile lost/uncertain responses on those IDs; never replace them to escape uncertainty, replayed callbacks or deleted/failed work. Missing history/result alone cannot prove no attempt. A confirmed unattempted planned ID remains usable for its original first submission.
+Stable IDs: a submitted or attempted request keeps its ID for good. Reconcile a lost or unclear response from the draft's `awaiting` and `lastJob`; never replace an ID to escape uncertainty, a replayed callback or a failed or deleted job. The backend refuses a second individual request ID on a draft whose generation is running, finished or of uncertain outcome; after a failed or deleted one, a new ID on the same draft is a fresh attempt the user asks for, never an automatic retry. Group and repeat IDs have no such guard, so the same care applies to them.
 
 ## Single submission
 
 After eligible preflight, call compose_generate({draftId,requestId}) once, then [poll](#polling). Groups and repeats use their [own submission procedures](group-generation.md), not single-member submissions. Claim submission only after backend confirmation.
 
-A legacy FLUX_STUDIO_GENERATE_V1 or explicit Generate/Yes message routes through this same preflight and existing operation; it creates no separate confirmation gate. Duplicate old callbacks reconcile their recorded outcome; distinct new requested outputs get distinct stable IDs.
+An explicit Generate or Yes message routes through this same preflight and existing operation; it creates no separate confirmation gate. Duplicate callbacks reconcile their recorded outcome; distinct new requested outputs get distinct stable IDs.
 
 ## Polling
 

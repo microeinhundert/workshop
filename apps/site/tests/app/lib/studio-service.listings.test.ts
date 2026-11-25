@@ -147,7 +147,10 @@ layer(applicationLayer, {
   it.effect('continues the images after their cursor, one page of fifty at a time', () => {
     return Effect.gen(function* () {
       const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
-        return studio.generate(ref);
+        return studio.submitGroup({
+          ...ref,
+          count: 1,
+        });
       });
 
       const { first, second } = yield* twoPages(app.listImages);

@@ -14,6 +14,12 @@ export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.l
 export const isGenerationReady = Schema.is(Schema.Literal('Ready'));
 
 /**
+ * Whether a status shows a generation that ended without an image and with a known outcome: the provider failed,
+ * moderated or lost it, or Studio could not submit it.
+ */
+export const isGenerationFailed = Schema.is(Schema.Literals(['Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found', 'Rejected']));
+
+/**
  * Whether a status can still progress on its own, without a new paid submission.
  */
 export const isGenerationPending = Schema.is(Schema.Literals(['Pending', 'Reasoning', 'Generating']));

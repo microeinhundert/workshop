@@ -50,6 +50,22 @@ describe('Correction budgets in SQL', () => {
     });
   });
 
+  it.effect('frees the slot of a released attempt for another attempt', () => {
+    return Effect.gen(function* () {
+      const budgets = yield* ownerBudgets;
+      const spent = Array.take(OVER_BUDGET, MAX_VERIFICATION_RETRIES);
+      yield* Effect.forEach(spent, budgets.reserve, {
+        concurrency: 1,
+      });
+
+      yield* budgets.release(attempt('correction-0').ref);
+
+      const reserved = yield* budgets.reserve(attempt('after-release'));
+
+      assert.isTrue(reserved);
+    });
+  });
+
   it.effect('never exceeds the budget under concurrent reservations', () => {
     return Effect.gen(function* () {
       const budgets = yield* ownerBudgets;

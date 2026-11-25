@@ -98,6 +98,7 @@ describe('Requested revision execution', () => {
 
       assert.isFalse(saved.revisionPending);
       assert.strictEqual(saved.nextStage, 'reviewAndGenerate');
+      assert.strictEqual(saved.awaiting, 'assistant');
       assert.deepStrictEqual(saved.answers.generationMode, mode);
       yield* fixture.tool('compose_generate', childRef);
       yield* fixture.tool('compose_generate', childRef);

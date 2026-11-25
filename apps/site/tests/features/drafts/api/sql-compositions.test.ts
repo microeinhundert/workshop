@@ -6,7 +6,7 @@ import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
+import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -26,6 +26,22 @@ const DRAFT = DraftIdSchema.make('draft');
  * The request submitted from the stored draft.
  */
 const REQUEST = RequestIdSchema.make('request');
+
+/**
+ * The claim of that request on a draft, superseding none.
+ */
+const CLAIM = {
+  requestId: REQUEST,
+  supersedes: Option.none(),
+};
+
+/**
+ * The claim of another request on a draft, superseding none.
+ */
+const ANOTHER_CLAIM = {
+  requestId: RequestIdSchema.make('another-request'),
+  supersedes: Option.none(),
+};
 
 /**
  * The count of update attempts the attempt log recorded.
@@ -99,7 +115,7 @@ describe('SQL composition repository', () => {
     });
   });
 
-  it.effect('records the submitted request on the stored draft', () => {
+  it.effect('records a submitted generation group on the stored draft', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
 
@@ -112,6 +128,68 @@ describe('SQL composition repository', () => {
           return composition.lastJob;
         }),
         REQUEST,
+      );
+    });
+  });
+
+  it.effect('claims the stored draft for the request submitted from it, also when that request claims it again', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        REQUEST,
+      );
+    });
+  });
+
+  it.effect('refuses to claim a draft that another request already claimed and keeps that request', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+
+      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, ANOTHER_CLAIM, SUBMITTED));
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertInstanceOf(failure, ValidationError);
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        REQUEST,
+      );
+    });
+  });
+
+  it.effect('lets a claim replace the request it supersedes on the stored draft', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+
+      yield* compositions.claimSubmission(
+        DRAFT,
+        {
+          ...ANOTHER_CLAIM,
+          supersedes: Option.some(REQUEST),
+        },
+        SUBMITTED,
+      );
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        ANOTHER_CLAIM.requestId,
       );
     });
   });

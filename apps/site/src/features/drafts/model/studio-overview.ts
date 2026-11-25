@@ -2,12 +2,14 @@ import { Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 
 /**
- * Compact listing entry of a draft, with the questionnaire stage it asks next.
+ * Compact listing entry of a draft, with the questionnaire stage it asks next and what the draft waits for.
  */
 const DraftSummarySchema = Schema.Struct({
   ...Struct.pick(Composition.fields, ['id', 'updated']),
+  awaiting: AwaitingSchema,
   hasPerson: Schema.Boolean,
   hasScene: Schema.Boolean,
   nextStage: StageIdSchema,
