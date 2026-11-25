@@ -5,6 +5,7 @@ import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { REPEAT_COPY, repeatNotice, repeatResultUrl } from '#src/features/results/model/repeat-display.ts';
+import { RepeatIcon } from '#src/features/results/ui/repeat-icon.tsx';
 import { type ResultRepeatProps, useResultRepeat } from '#src/features/results/ui/use-result-repeat.ts';
 
 import styles from '#src/features/results/ui/result-repeat/result-repeat.module.css';
@@ -27,6 +28,7 @@ export const ResultRepeat = (handle: Handle<ResultRepeatProps>) => {
     return (
       <section aria-label="Repeat this image" class={styles.repeat}>
         <Button disabled={isBusy(repeat.submission())} id="repeat" mix={press} type="button" variant="secondary">
+          <RepeatIcon />
           {REPEAT_COPY.action}
         </Button>
         <output class={styles.notice} id="repeat-notice">

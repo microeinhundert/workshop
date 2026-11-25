@@ -1,0 +1,147 @@
+.layout {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/**
+ * The section label, flush with the prompt's label above it.
+ */
+.heading {
+  margin: 0;
+  font-size: var(--font-size-micro);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-faint);
+}
+
+/**
+ * The image with the boxes on it. The drawing of the boxes, sized by the image's own aspect ratio, sets the height;
+ * the preview fills the frame beneath it.
+ */
+.overview {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  background: var(--color-tile);
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.marks {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/**
+ * A box reads as a faint wash with viewfinder brackets at its corners, light on any image thanks to a soft shadow.
+ */
+.area {
+  fill: var(--color-tile-highlight);
+}
+
+.brackets {
+  fill: none;
+  stroke: var(--color-light);
+  stroke-width: var(--size-focus-ring);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow));
+}
+
+.marker {
+  fill: var(--color-light);
+  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow-soft));
+}
+
+.number {
+  fill: var(--color-on-light);
+  font-family: var(--font-family-sans);
+  font-weight: var(--font-weight-bold);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/**
+ * One box: its numbered pin, then its description over a quiet line of its id and source, on the panel's field fill.
+ */
+.row {
+  scroll-margin-block: var(--space-6);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+}
+
+.pin {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-on-light);
+  background: var(--color-light);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.description {
+  color: var(--color-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+/**
+ * The row's id, whether it removes its element and where it takes it from, separated by middle dots.
+ */
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-faint);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-body);
+}
+
+.meta > * + *::before {
+  content: '·';
+  margin-right: var(--space-2);
+}
+
+.id {
+  font-family: var(--font-family-mono);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

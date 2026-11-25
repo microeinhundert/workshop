@@ -1,54 +1,64 @@
 .button {
   min-height: var(--size-touch);
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-medium);
   border: var(--size-border) solid transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   font-size: var(--font-size-small);
   line-height: var(--line-height-control);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background var(--duration-fast),
-    border-color var(--duration-fast);
+    transform var(--spring-bouncy),
+    background var(--spring-snappy);
+}
+
+.button svg {
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(var(--scale-pressed));
 }
 
 .primary {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-}
-
-.primary:hover {
-  background: var(--color-ink-hover);
+  background: var(--light-background);
+  box-shadow: var(--light-shadow);
+  color: var(--color-on-light);
 }
 
 .secondary {
-  background: var(--color-surface);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
   color: var(--color-ink);
-  border-color: var(--color-line);
 }
 
 .secondary:hover {
-  background: var(--color-soft);
-  border-color: var(--color-line-strong);
+  background: var(--color-hover);
+}
+
+.primary:hover,
+.danger:hover {
+  filter: brightness(var(--brightness-hover));
 }
 
 .danger {
-  background: var(--color-danger);
-  color: var(--color-on-ink);
-}
-
-.danger:hover {
-  background: var(--color-danger-hover);
+  background: linear-gradient(180deg, var(--color-danger), var(--color-danger-low));
+  box-shadow: var(--light-shadow);
+  color: var(--color-on-light);
 }
 
 .wide {
   width: 100%;
-  justify-content: space-between;
 }
 
 .text {

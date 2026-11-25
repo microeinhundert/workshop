@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { withFreshMetrics } from '@studio/test-kit/metric-registry.ts';
 import { counted } from '@studio/test-kit/metrics.ts';
 import { structuredLogs } from '@studio/test-kit/structured-logs.ts';
-import { Array, Effect, Fiber } from 'effect';
+import { Array, Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { measureProviderCall, measureToolCall } from '#src/shared/lib/call-metrics.ts';
@@ -40,8 +40,8 @@ layer(structuredLogs)('Call metrics', (it) => {
 
   it.effect('logs a finished tool call with its tool, outcome and duration', () => {
     return Effect.gen(function* () {
-      const call = yield* Effect.forkScoped(measureToolCall('compose_create', Effect.sleep('250 millis')));
-      yield* TestClock.adjust('250 millis');
+      const call = yield* Effect.forkScoped(measureToolCall('compose_create', Effect.sleep(Duration.millis(250))));
+      yield* TestClock.adjust(Duration.millis(250));
       yield* Fiber.join(call);
 
       const lines = yield* TestConsole.logLines;
@@ -75,7 +75,7 @@ layer(structuredLogs)('Call metrics', (it) => {
   it.effect('logs an interrupted call as interrupted', () => {
     return Effect.gen(function* () {
       const call = yield* Effect.forkScoped(measureProviderCall('poll', Effect.never));
-      yield* TestClock.adjust('40 millis');
+      yield* TestClock.adjust(Duration.millis(40));
       yield* Fiber.interrupt(call);
 
       const lines = yield* TestConsole.logLines;

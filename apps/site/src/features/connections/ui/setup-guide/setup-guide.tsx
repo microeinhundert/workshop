@@ -12,13 +12,11 @@ export const SetupGuide = () => {
   return () => {
     return (
       <section aria-labelledby="guide-title" class={styles.guide}>
-        <Eyebrow class={styles.eyebrow} compact text="A MOMENT TO SET UP" />
-        <h2 class={styles.title} id="guide-title">
-          Then, back to the ideas.
-        </h2>
+        <Eyebrow class={styles.eyebrow} text="A moment to set up" />
+        <h2 id="guide-title">Then, back to the ideas.</h2>
         <SetupSteps />
-        <a class={styles.returnLink} data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
-          Explore your generations ↗
+        <a class={styles.returnLink} data-rmx-prefetch="intent" href={studioRoutes.pages.library.href()}>
+          Back to your library
         </a>
       </section>
     );

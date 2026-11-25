@@ -83,6 +83,27 @@ layer(handlersLayer, {
     });
   });
 
+  it.effect('lists a group’s images and the group itself, linked on the caller’s origin', () => {
+    return Effect.gen(function* () {
+      const address = yield* requestedGroup(2);
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* Stream.runDrain(client.GroupProgress(address));
+
+      const images = yield* client.ListImages({});
+      const groups = yield* client.ListGroups({});
+
+      const cards = Array.map(Array.appendAll(images.generations, groups.generations), (card) => {
+        return [card.kind, Option.exists(Option.fromUndefinedOr(card.viewUrl), String.startsWith(ORIGIN))];
+      });
+
+      assert.deepStrictEqual(cards, [
+        ['single', true],
+        ['single', true],
+        ['group', true],
+      ]);
+    });
+  });
+
   it.effect('reports a rejected key as a typed failure', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);

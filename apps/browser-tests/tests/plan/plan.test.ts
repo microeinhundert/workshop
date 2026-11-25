@@ -35,7 +35,7 @@ const answerBranchKeys = Effect.map(Schema.decodeUnknownEffect(AnswerBranchesSch
  */
 const CASE = {
   bflBehaviour: 'failed',
-  id: 'failed-generation-in-gallery',
+  id: 'failed-image-in-library',
   scenario: [
     {
       builder: 'failed-generation',
@@ -44,11 +44,11 @@ const CASE = {
   seededState: 'One failed generation.',
   steps: [
     {
-      action: 'Open /generations.',
-      expected: 'The card shows Error.',
+      action: 'Open /library.',
+      expected: 'Its tile shows "Didn\'t finish".',
     },
   ],
-  userStory: 'As a user, I see that my generation failed.',
+  userStory: 'As a user, I see that my image did not finish.',
   usesOneOffBuilder: false,
 };
 

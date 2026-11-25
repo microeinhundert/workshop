@@ -10,9 +10,9 @@ import { errorAnswer, responseBytes, responseText } from '#tests/helpers/respons
 import { reviseGeneration } from '#tests/helpers/stored-records.ts';
 
 /**
- * Query of a gallery thumbnail at the smallest supported width.
+ * Query of a tile thumbnail at the smallest supported width.
  */
-const GALLERY_THUMBNAIL = `?view=gallery&width=320&${CURRENT_VERSION}`;
+const TILE_THUMBNAIL = `?view=tile&width=320&${CURRENT_VERSION}`;
 
 /**
  * A large uncompressed result, for tests about resizing and the bytes a preview saves.
@@ -29,13 +29,13 @@ const LARGE_RESULT = png({
 const UNDECODABLE_RESULT = new Uint8Array([1, 2, 3]);
 
 describe('Resized private image previews', () => {
-  it.effect('serves a genuinely resized gallery thumbnail', () => {
+  it.effect('serves a genuinely resized tile thumbnail', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedStudio({
         result: LARGE_RESULT,
       });
 
-      const response = yield* fixture.get(previewPath(ref, GALLERY_THUMBNAIL));
+      const response = yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
 
       const bytes = yield* responseBytes(response);
       assert.deepStrictEqual(dimensionsOf(bytes), [320, 400]);
@@ -61,7 +61,7 @@ describe('Resized private image previews', () => {
         result: LARGE_RESULT,
       });
 
-      const response = yield* fixture.get(previewPath(ref, GALLERY_THUMBNAIL));
+      const response = yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
 
       const bytes = yield* responseBytes(response);
       assert.isBelow(bytes.byteLength, fixture.state.result.byteLength / 10);
@@ -71,7 +71,7 @@ describe('Resized private image previews', () => {
   it.effect('keeps explicit downloads byte-for-byte identical to the original', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedStudio();
-      yield* fixture.get(previewPath(ref, GALLERY_THUMBNAIL));
+      yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
 
       const response = yield* fixture.get(generationPath('download', ref));
 
@@ -140,31 +140,31 @@ describe('Resized private image previews', () => {
 
   it.effect.each([
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: `?width=&${CURRENT_VERSION}`,
     },
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: `?width=0x1E0&${CURRENT_VERSION}`,
     },
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: `?width=320px&${CURRENT_VERSION}`,
     },
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: `?view=untrusted&${CURRENT_VERSION}`,
     },
     {
       message: 'Unsupported preview width',
-      query: `?view=gallery&width=1536&${CURRENT_VERSION}`,
+      query: `?view=tile&width=1536&${CURRENT_VERSION}`,
     },
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: '?width=320',
     },
     {
-      message: 'Use the current preview version with a gallery or detail view and a numeric width',
+      message: 'Use the current preview version with a tile or detail view and a numeric width',
       query: '?width=320&version=v0',
     },
   ])('answers the preview query $query with a 400 and its JSON error body', ({ message, query }) => {
@@ -232,14 +232,14 @@ describe('Resized private image previews', () => {
     });
   });
 
-  it.effect('uses gallery-sized links in the generation descriptor', () => {
+  it.effect('uses tile-sized links in the generation descriptor', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedStudio();
 
       const { generations } = yield* fixture.tool('compose_generations');
 
       const card = yield* Effect.fromOption(Array.head(generations));
-      assert.strictEqual(card.imageUrl, `${ORIGIN}${previewPath(ref)}?view=gallery&width=480&${CURRENT_VERSION}`);
+      assert.strictEqual(card.imageUrl, `${ORIGIN}${previewPath(ref)}?view=tile&width=480&${CURRENT_VERSION}`);
     });
   });
 });

@@ -8,6 +8,13 @@ export const imageKey = (imageId: string, owner = OWNER) => {
 };
 
 /**
+ * Storage prefix shared by every cached preview of an uploaded reference image.
+ */
+export const imagePreviewPrefix = (imageId: string, owner = OWNER) => {
+  return `users/${owner}/image-previews/${imageId}/`;
+};
+
+/**
  * Storage key of a generation's original result image.
  */
 export const resultKey = (ref: WireRef, owner = OWNER) => {

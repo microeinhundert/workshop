@@ -1,11 +1,11 @@
-import { Effect, Function, Schedule } from 'effect';
+import { Duration, Effect, Function, Schedule } from 'effect';
 import type { RemixNode } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
 /**
  * How often a test looks at the page again while it waits for the outcome of an interaction.
  */
-const SETTLE_SCHEDULE = Schedule.spaced('5 millis');
+const SETTLE_SCHEDULE = Schedule.spaced(Duration.millis(5));
 
 /**
  * How many times a test looks again before it gives up waiting and lets its assertions report the page as it is.

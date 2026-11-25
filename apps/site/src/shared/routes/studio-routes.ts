@@ -2,7 +2,7 @@ import { get, post, route } from 'remix/routes';
 
 /**
  * The shared URL contract of every path the Worker serves, grouped by the controller that owns it: browser scripts
- * and the stylesheet, the operator's schema migrations, the pages' data calls, result files, native form actions, pages and the platform endpoints. Links, forms,
+ * and the stylesheet, the operator's schema migrations, the pages' data calls, result files and the reference images they were generated from, native form actions, pages and the platform endpoints. Links, forms,
  * redirects, the RPC client and the router all build on it.
  */
 export const studioRoutes = route({
@@ -23,6 +23,8 @@ export const studioRoutes = route({
   files: {
     download: get('/download/:draftId/:requestId'),
     image: get('/image/:draftId/:requestId'),
+    referenceDownload: get('/download/:draftId/:requestId/references/:imageNumber'),
+    referenceImage: get('/image/:draftId/:requestId/references/:imageNumber'),
   },
   forms: {
     connect: post('/actions/connection'),
@@ -30,9 +32,10 @@ export const studioRoutes = route({
   },
   pages: {
     connection: get('/connect'),
-    generations: get('/generations'),
     group: get('/groups/:draftId/:requestId'),
+    groups: get('/groups'),
     home: get('/'),
+    library: get('/library'),
     result: get('/results/:draftId/:requestId'),
   },
   platform: {

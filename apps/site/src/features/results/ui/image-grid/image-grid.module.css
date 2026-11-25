@@ -1,0 +1,67 @@
+@value from-tablet, from-laptop, from-desktop, wide-desktop from '#breakpoints';
+
+.sections {
+  display: grid;
+  gap: var(--space-hairline);
+}
+
+.section {
+  position: relative;
+}
+
+/**
+ * The day label takes no room: it sticks under the page's head and floats over the section's first row.
+ */
+.label {
+  position: sticky;
+  z-index: var(--layer-label);
+  top: calc(var(--size-topbar) - var(--space-8));
+  height: 0;
+  padding: 0 var(--space-gutter-right) 0 var(--space-gutter-left);
+  pointer-events: none;
+  font: inherit;
+}
+
+.label span {
+  display: inline-flex;
+  transform: translateY(var(--space-2));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-hairline);
+}
+
+@media from-tablet {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media from-laptop {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media from-desktop {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media wide-desktop {
+  .grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}

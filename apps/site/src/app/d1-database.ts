@@ -12,21 +12,19 @@ import { SqlSchemaMigrator } from '#src/shared/api/database/sql-schema-migrator.
  * D1 runs no transactions, and the schema migrator that applies each migration through it. `D1Client.make` registers no finalizer (it only
  * declares a scope), so the client stays usable after the scope that built it closes.
  */
-export const openD1Database = (binding: D1Database) => {
-  return Effect.gen(function* () {
-    const client = yield* D1Client.make({
-      ...SQL_NAMING,
-      db: binding,
-    }).pipe(Effect.scoped, Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make));
+export const openD1Database = Effect.fnUntraced(function* (binding: D1Database) {
+  const client = yield* D1Client.make({
+    ...SQL_NAMING,
+    db: binding,
+  }).pipe(Effect.scoped, Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make));
 
-    return {
+  return {
+    atomically: client.batch,
+    migrator: new SqlSchemaMigrator({
       atomically: client.batch,
-      migrator: new SqlSchemaMigrator({
-        atomically: client.batch,
-        migrations: SCHEMA_MIGRATIONS,
-        sql: client,
-      }),
+      migrations: SCHEMA_MIGRATIONS,
       sql: client,
-    };
-  });
-};
+    }),
+    sql: client,
+  };
+});

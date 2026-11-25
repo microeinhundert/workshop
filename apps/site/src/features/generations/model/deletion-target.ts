@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect';
 
-import { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { GenerationCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -20,9 +20,9 @@ export const DeletionTargetSchema = Schema.TaggedUnion({
 export type DeletionTarget = typeof DeletionTargetSchema.Type;
 
 /**
- * The page a deletion is confirmed on: the gallery, or the page of one group.
+ * The page a deletion is confirmed on: the library, the page of one group, or the page of one result.
  */
-export type DeletionPage = 'gallery' | 'group';
+export type DeletionPage = 'group' | 'library' | 'result';
 
 /**
  * The deletion of one generation, addressed by its draft and request.
@@ -39,7 +39,7 @@ export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Grou
 };
 
 /**
- * The deletion a gallery card asks for: its group for a group card, otherwise its generation.
+ * The deletion a listing card asks for: its group for a group card, otherwise its generation.
  */
 export const cardDeletion = GenerationCardSchema.match({
   group: groupDeletion,
@@ -54,9 +54,9 @@ export const deletionRef = (target: DeletionTarget) => {
 };
 
 /**
- * Whether deleting the target removes what the page shows, so the page returns to the gallery: only deleting a group
- * from its own page does.
+ * Whether deleting the target removes what the page shows, so the page returns to the library: deleting anything from
+ * a result page, or a group from its own page, does.
  */
 export const leavesPage = (target: DeletionTarget, page: DeletionPage) => {
-  return page === 'group' && DeletionTargetSchema.guards.Group(target);
+  return page === 'result' || (page === 'group' && DeletionTargetSchema.guards.Group(target));
 };

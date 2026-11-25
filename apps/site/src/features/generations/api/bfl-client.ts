@@ -1,4 +1,4 @@
-import { Effect, Schedule } from 'effect';
+import { Duration, Effect, Schedule } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { unexpectedRedirect } from '#src/features/generations/api/bfl-url-guard.ts';
@@ -12,7 +12,7 @@ import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
  * whole attempt. Paid submissions are never retried, and status polls are repeated by the polling schedule.
  */
 const TRANSIENT_RETRY = {
-  schedule: Schedule.exponential('100 millis'),
+  schedule: Schedule.exponential(Duration.millis(100)),
   times: 2,
 };
 

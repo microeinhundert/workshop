@@ -1,11 +1,18 @@
+/**
+ * The repeat's parts take their places in the surrounding actions grid: the button beside the download, the notice
+ * and the result link on full-width rows below.
+ */
 .repeat {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-6);
+  display: contents;
 }
 
 .notice:empty {
   display: none;
+}
+
+.notice,
+.repeat > a {
+  grid-column: 1 / -1;
 }
 
 .notice {

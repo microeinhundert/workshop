@@ -4,7 +4,7 @@ import { Duration } from 'effect';
  * Longest a single status call may wait for a generation to settle, so one request stays well inside
  * client and Worker time limits.
  */
-export const MAX_POLL_WAIT_SECONDS = 20;
+export const MAX_POLL_WAIT = Duration.seconds(20);
 
 /**
  * Pause between provider checks while waiting, which is also the retry delay suggested to clients.

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Effect, Struct } from 'effect';
+import { Array, DateTime, Duration, Effect, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -14,19 +14,19 @@ const FAVORITED = DateTime.makeUnsafe(0);
 layer(applicationLayer, {
   buildPerTest: true,
 })('Favorites', (it) => {
-  it.effect('marks a finished generation a favorite, which its gallery card and result show', () => {
+  it.effect('marks a finished generation a favorite, which its listing card and result show', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
       const state = yield* app.favorite(ref);
 
-      const gallery = yield* app.listGenerations({});
+      const listing = yield* app.listGenerations({});
       const info = yield* app.resultInfo(ref);
       assert.deepStrictEqual(state, {
         ...ref,
         favoritedAt: FAVORITED,
       });
-      const card = yield* Effect.fromOption(Array.head(gallery.generations));
+      const card = yield* Effect.fromOption(Array.head(listing.generations));
       assert.deepInclude(card, {
         favoritedAt: FAVORITED,
       });
@@ -52,7 +52,7 @@ layer(applicationLayer, {
       const first = yield* completed;
       const second = yield* completed;
       yield* first.app.favorite(second.ref);
-      yield* TestClock.adjust('1 minute');
+      yield* TestClock.adjust(Duration.minutes(1));
       yield* first.app.favorite(first.ref);
 
       const favorites = yield* first.app.listFavorites({});

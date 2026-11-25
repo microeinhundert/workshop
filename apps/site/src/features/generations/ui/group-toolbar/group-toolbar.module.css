@@ -7,7 +7,7 @@
   gap: var(--space-6);
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
-  background: var(--color-surface);
+  background: var(--color-field);
   padding: var(--space-5) var(--space-6);
   margin-bottom: var(--space-6);
 }
@@ -33,25 +33,25 @@
 .bar {
   appearance: none;
   width: 100%;
-  height: var(--size-mark);
+  height: var(--size-dot);
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-soft);
+  background: var(--color-field);
   overflow: hidden;
 }
 
 .bar::-webkit-progress-bar {
-  background: var(--color-soft);
+  background: var(--color-field);
 }
 
 .bar::-webkit-progress-value {
-  background: var(--color-success-mark);
+  background: var(--color-success);
   border-radius: var(--radius-pill);
-  transition: width var(--duration-slow) var(--easing-standard);
+  transition: width var(--spring-smooth);
 }
 
 .bar::-moz-progress-bar {
-  background: var(--color-success-mark);
+  background: var(--color-success);
   border-radius: var(--radius-pill);
 }
 

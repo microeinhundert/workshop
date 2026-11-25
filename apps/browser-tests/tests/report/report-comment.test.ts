@@ -15,12 +15,12 @@ const result = (id: string, verdict: CaseResult['verdict'], explanation: Option.
     seededState: `State of ${id}.`,
     steps: [
       {
-        action: 'Open the gallery.',
-        expected: 'It shows one generation.',
+        action: 'Open the library.',
+        expected: 'It shows one image.',
       },
       {
-        action: 'Open the generation.',
-        expected: 'The result page shows the image.',
+        action: 'Open the image.',
+        expected: 'The viewer shows the image.',
       },
     ],
     userStory: `Story of ${id}`,
@@ -93,11 +93,11 @@ describe('Report comment', () => {
   });
 
   it('gives each case its seeded state, its numbered steps and its verdict with the explanation', () => {
-    const body = reportComment(manifest(result('two', 'failed', Option.some('The gallery is empty although a generation exists.'))), NO_VIDEOS);
+    const body = reportComment(manifest(result('two', 'failed', Option.some('The library is empty although an image exists.'))), NO_VIDEOS);
 
     assert.include(
       sectionOf(body, 'Story of two'),
-      '**Seeded state:** State of two.\n\n**Steps**\n\n1. Open the gallery. → It shows one generation.\n2. Open the generation. → The result page shows the image.\n\n**Verdict:** ❌ failed\n\nThe gallery is empty although a generation exists.',
+      '**Seeded state:** State of two.\n\n**Steps**\n\n1. Open the library. → It shows one image.\n2. Open the image. → The viewer shows the image.\n\n**Verdict:** ❌ failed\n\nThe library is empty although an image exists.',
     );
   });
 

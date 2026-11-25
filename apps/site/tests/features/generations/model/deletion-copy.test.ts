@@ -26,10 +26,10 @@ describe('Deletion copy', () => {
       requestId: RequestIdSchema.make('job'),
     });
 
-    assert.strictEqual(deletionTitle(target), 'Delete this generation?');
+    assert.strictEqual(deletionTitle(target), 'Delete this image?');
     assert.deepStrictEqual(deletionChoices(target), {
-      confirm: 'Delete generation',
-      keep: 'Keep generation',
+      confirm: 'Delete image',
+      keep: 'Keep image',
     });
     assert.include(deletionDescription(target), 'does not cancel a BFL job or refund its charge');
   });

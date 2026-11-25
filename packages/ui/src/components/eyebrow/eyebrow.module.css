@@ -1,18 +1,12 @@
-@value tablet from '#breakpoints';
-
 .eyebrow {
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-micro);
   letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
-  color: var(--color-muted);
+  color: var(--color-faint);
 }
 
 .compact {
-  font-size: var(--font-size-caption);
-}
-
-@media tablet {
-  .eyebrow {
-    font-size: var(--font-size-caption);
-  }
+  letter-spacing: var(--tracking-tight);
+  text-transform: none;
 }

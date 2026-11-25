@@ -7,7 +7,7 @@
 .card {
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
-  background: var(--color-surface);
+  background: var(--color-field);
   overflow: hidden;
 }
 
@@ -29,6 +29,7 @@
   display: block;
   font-size: var(--font-size-micro);
   letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
   color: var(--color-muted);
   margin-bottom: var(--space-1);
@@ -38,13 +39,13 @@
   display: block;
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-summary);
+  letter-spacing: var(--tracking-tight);
 }
 
 .disclosure {
   color: var(--color-muted);
-  font-size: var(--font-size-glyph);
-  font-weight: var(--font-weight-light);
+  font-size: var(--font-size-body-large);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-none);
 }
 
@@ -58,10 +59,10 @@
 }
 
 .note {
-  font-size: var(--font-size-note);
+  font-size: var(--font-size-label);
   color: var(--color-muted);
   max-width: var(--size-measure);
-  line-height: var(--line-height-loose);
+  line-height: var(--line-height-body);
 }
 
 .text {
@@ -71,11 +72,35 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border: var(--size-border) solid var(--color-line-code);
+  border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-small);
-  background: var(--color-code-surface);
-  color: var(--color-code);
-  font: var(--font-size-body-small) / var(--line-height-loose) var(--font-family-mono);
+  background: var(--color-glass-shade);
+  color: var(--color-muted);
+  font: var(--font-size-small) / var(--line-height-body) var(--font-family-mono);
+}
+
+/**
+ * The prompt as a section of a panel, always shown: its label flush with the panel's other section labels, and its
+ * text in a quiet block of the panel's tile fill.
+ */
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.section .label {
+  margin: 0;
+  font-size: var(--font-size-micro);
+  color: var(--color-faint);
+}
+
+.section .text {
+  margin: var(--space-1) 0 0;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+  color: var(--color-ink);
+  font: var(--font-size-small) / var(--line-height-body) var(--font-family-sans);
 }
 
 @media tablet {

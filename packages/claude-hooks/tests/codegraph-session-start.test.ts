@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Fiber } from 'effect';
+import { Array, Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { startCodeGraphSession } from '#src/codegraph-session-start.ts';
@@ -67,7 +67,7 @@ layer(NodeServices.layer, {
       const root = yield* hangingCodeGraphRoot;
 
       const session = yield* Effect.forkScoped(startCodeGraphSession(root));
-      yield* TestClock.adjust('45 seconds');
+      yield* TestClock.adjust(Duration.seconds(45));
       yield* Fiber.join(session);
 
       const context = yield* printed;

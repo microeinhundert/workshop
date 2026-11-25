@@ -9,7 +9,7 @@ describe('Architecture dependency rules', () => {
   it.each([
     {
       source: 'src/shared/rpc/studio-rpcs.ts',
-      specifier: '#src/features/generations/model/gallery-views.ts',
+      specifier: '#src/features/generations/model/listing-views.ts',
     },
     {
       source: 'src/shared/rpc/studio-rpcs.ts',
@@ -51,11 +51,11 @@ describe('Architecture dependency rules', () => {
       specifier: 'remix/component',
     },
     {
-      source: 'src/features/generations/model/gallery-views.ts',
+      source: 'src/features/generations/model/listing-views.ts',
       specifier: '#src/shared/api/r2-user-storage.ts',
     },
     {
-      source: 'src/features/generations/model/gallery-views.ts',
+      source: 'src/features/generations/model/listing-views.ts',
       specifier: '#src/shared/rpc/studio-rpcs.ts',
     },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {

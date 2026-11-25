@@ -4,7 +4,7 @@ import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { view } from '#src/app/views/view.ts';
 import type { PageQuery } from '#src/shared/rpc/page-query.ts';
-import { favoritesQuery, galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, groupsQuery, groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 
 /**
  * Seeds a page query for the viewer: runs the linked view its RPC answers with for the payload, and dehydrates the
@@ -23,7 +23,8 @@ const seeding = <Payload, Success, Value, View extends Success>(query: PageQuery
  */
 export const PAGE_HYDRATION = {
   favorites: seeding(favoritesQuery, LINKED_VIEWS.listFavorites),
-  gallery: seeding(galleryQuery, LINKED_VIEWS.listGenerations),
   group: seeding(groupStatusQuery, LINKED_VIEWS.groupStatus),
+  groups: seeding(groupsQuery, LINKED_VIEWS.listGroups),
+  images: seeding(imagesQuery, LINKED_VIEWS.listImages),
   result: seeding(resultInfoQuery, LINKED_VIEWS.resultInfo),
 };

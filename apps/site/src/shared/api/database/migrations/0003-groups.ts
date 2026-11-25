@@ -44,7 +44,7 @@ const renameGroupedGenerations = (sql: SqlClient) => {
 };
 
 /**
- * The index the gallery listing reads listed generations in key order through.
+ * The index the generation listing reads listed generations in key order through.
  */
 const generationsListedIndex = (sql: SqlClient) => {
   return sql`CREATE INDEX generations_listed ON generations (user_id, is_listed, draft_id, request_id)`;

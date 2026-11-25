@@ -122,7 +122,7 @@ describe('Schema migrations', () => {
         isMigrated: false,
       });
 
-      const response = yield* fixture.get(studioRoutes.pages.generations.href());
+      const response = yield* fixture.get(studioRoutes.pages.library.href());
 
       assert.strictEqual(response.status, 503);
     });
@@ -148,7 +148,7 @@ describe('Schema migrations', () => {
 
       yield* migrate(fixture);
 
-      const response = yield* fixture.get(studioRoutes.pages.generations.href());
+      const response = yield* fixture.get(studioRoutes.pages.library.href());
 
       assert.strictEqual(response.status, 200);
     });

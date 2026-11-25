@@ -1,10 +1,11 @@
-import { Effect } from 'effect';
+import { Effect, String } from 'effect';
 
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { asset } from '#src/shared/api/r2-asset.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
+import type { PreviewKey } from '#src/shared/model/preview-key.ts';
 
 /**
  * Storage path of an uploaded image, which its id keeps inside the images prefix.
@@ -14,7 +15,15 @@ const imagePath = (imageId: ImageId) => {
 };
 
 /**
- * Image store backed by the user's R2 storage.
+ * Storage path of a preview rendered from an uploaded image, under the image's own prefix of previews.
+ */
+const imagePreviewPath = (imageId: ImageId, key: PreviewKey) => {
+  return String.concat(`image-previews/${imageId}/`, key);
+};
+
+/**
+ * Image store backed by the user's R2 storage: uploads under `images/` and the previews rendered from them under
+ * `image-previews/`.
  */
 export class R2Images implements ImageStore {
   readonly storage: UserStorage;
@@ -28,6 +37,20 @@ export class R2Images implements ImageStore {
     },
     function* (id: ImageId) {
       const object = yield* this.storage.blob(imagePath(id));
+
+      return yield* asset(object);
+    },
+  );
+
+  /**
+   * Loads a cached preview of an image by its versioned key.
+   */
+  readonly getPreview = Effect.fn('R2Images.getPreview')(
+    {
+      self: this,
+    },
+    function* (id: ImageId, key: PreviewKey) {
+      const object = yield* this.storage.blob(imagePreviewPath(id, key));
 
       return yield* asset(object);
     },
@@ -50,5 +73,12 @@ export class R2Images implements ImageStore {
    */
   constructor(storage: UserStorage) {
     this.storage = storage;
+  }
+
+  /**
+   * Caches a preview rendered from an image under its versioned key.
+   */
+  putPreview(id: ImageId, key: PreviewKey, image: ImageBytes) {
+    return this.storage.putBlob(imagePreviewPath(id, key), image);
   }
 }

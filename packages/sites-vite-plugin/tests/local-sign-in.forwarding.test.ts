@@ -18,7 +18,7 @@ const LOCAL_IDENTITY_EDITS: readonly HeaderEdit[] = [
 
 describe('Local sign-in', () => {
   it('forwards a signed-out request from this machine unchanged', () => {
-    const outcome = localSignIn(siteRequest('/gallery'), HTTP);
+    const outcome = localSignIn(siteRequest('/library'), HTTP);
 
     assert.deepStrictEqual(
       outcome,
@@ -29,7 +29,7 @@ describe('Local sign-in', () => {
   });
 
   it('forwards a signed-in browser as the local account, without the sign-in cookie', () => {
-    const request = siteRequest('/gallery', {
+    const request = siteRequest('/library', {
       headers: {
         cookie: 'theme=dark; __sites_local_auth=1',
       },
@@ -46,7 +46,7 @@ describe('Local sign-in', () => {
   });
 
   it('drops the Cookie header when the sign-in cookie was its only cookie', () => {
-    const request = siteRequest('/gallery', {
+    const request = siteRequest('/library', {
       headers: {
         cookie: '__sites_local_auth=',
       },
@@ -63,7 +63,7 @@ describe('Local sign-in', () => {
   });
 
   it('drops identity headers a client sends itself', () => {
-    const request = siteRequest('/gallery', {
+    const request = siteRequest('/library', {
       headers: {
         'oai-authenticated-user-id': 'someone-else',
       },
@@ -80,7 +80,7 @@ describe('Local sign-in', () => {
   });
 
   it('forwards a signed-in request from another machine without any identity', () => {
-    const request = siteRequest('/gallery', {
+    const request = siteRequest('/library', {
       headers: {
         cookie: '__sites_local_auth=1',
         'oai-authenticated-user-id': 'someone-else',

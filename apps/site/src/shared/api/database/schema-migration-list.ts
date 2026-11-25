@@ -9,6 +9,7 @@ import { r2CopyProgressMigration } from '#src/shared/api/database/migrations/000
 import { dropR2CopyProgressMigration } from '#src/shared/api/database/migrations/0005-drop-r2-copy-progress.ts';
 import { newestFirstListingsMigration } from '#src/shared/api/database/migrations/0006-newest-first-listings.ts';
 import { correctionAttemptsMigration } from '#src/shared/api/database/migrations/0007-correction-attempts.ts';
+import { imageAndGroupListingsMigration } from '#src/shared/api/database/migrations/0008-image-and-group-listings.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -57,5 +58,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 7,
     name: 'correction-attempts',
     statements: correctionAttemptsMigration,
+  },
+  {
+    id: 8,
+    name: 'image-and-group-listings',
+    statements: imageAndGroupListingsMigration,
   },
 ];

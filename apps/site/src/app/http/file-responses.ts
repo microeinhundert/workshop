@@ -1,6 +1,6 @@
 import { type Context, Effect, Function, Option, Predicate, Stream } from 'effect';
 import { HttpServerResponse, Mime } from 'effect/http';
-import { ContentDisposition } from 'remix/headers';
+import { CacheControl, type CacheControlInit, ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
 
 import { presentText } from '#src/shared/lib/present-text.ts';
@@ -13,7 +13,7 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
  */
 export interface FileDelivery {
   readonly baseName: string;
-  readonly cacheControl: string;
+  readonly cacheControl: CacheControlInit;
   readonly disposition: 'attachment' | 'inline';
 }
 
@@ -162,7 +162,7 @@ export const storedFileResponse = Effect.fnUntraced(function* (asset: StoredAsse
     try: () => {
       return createFileResponse(file, request, {
         ...storedValidator(asset),
-        cacheControl: delivery.cacheControl,
+        cacheControl: new CacheControl(delivery.cacheControl).toString(),
         lastModified: false,
       });
     },

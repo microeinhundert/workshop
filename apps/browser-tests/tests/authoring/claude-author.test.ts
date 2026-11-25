@@ -14,7 +14,7 @@ import type { PlannedCase } from '#src/plan/plan.ts';
  */
 const PLANNED: PlannedCase = {
   bflBehaviour: 'success',
-  id: CaseIdSchema.make('open-gallery'),
+  id: CaseIdSchema.make('open-library'),
   scenario: [
     {
       builder: 'completed-generations',
@@ -24,12 +24,12 @@ const PLANNED: PlannedCase = {
   seededState: 'One completed generation.',
   steps: [
     {
-      action: 'Open the gallery.',
-      expected: 'It shows one generation.',
+      action: 'Open the library.',
+      expected: 'It shows one image.',
     },
   ],
   testPlanItem: Option.none(),
-  userStory: 'As a user, I open the gallery, so that I see my generations.',
+  userStory: 'As a user, I open the library, so that I see my images.',
   usesOneOffBuilder: false,
 };
 
@@ -38,10 +38,10 @@ const PLANNED: PlannedCase = {
  */
 const ANSWERS: readonly unknown[] = [
   {
-    spec: 'test("gallery", () => {});',
+    spec: 'test("library", () => {});',
   },
   {
-    explanation: 'The gallery is empty.',
+    explanation: 'The library is empty.',
     fault: 'app',
   },
 ];
@@ -55,15 +55,13 @@ const scriptedClaude = Effect.fnUntraced(function* () {
   /**
    * Records the task's prompt and answers it with the next scripted answer.
    */
-  const runTask = <Answer>(task: ClaudeTask<Answer>) => {
-    return Effect.gen(function* () {
-      const asked = yield* Ref.getAndUpdate(prompts, (previous) => {
-        return [...previous, task.prompt];
-      });
-
-      return yield* Effect.orDie(Schema.decodeUnknownEffect(task.answer)(ANSWERS[asked.length]));
+  const runTask = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
+    const asked = yield* Ref.getAndUpdate(prompts, (previous) => {
+      return [...previous, task.prompt];
     });
-  };
+
+    return yield* Effect.orDie(Schema.decodeUnknownEffect(task.answer)(ANSWERS[asked.length]));
+  });
 
   return {
     claude: Claude.of({

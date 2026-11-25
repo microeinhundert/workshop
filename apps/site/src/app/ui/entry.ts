@@ -3,6 +3,7 @@ import { Console, Effect } from 'effect';
 import { run } from 'remix/component';
 
 import { createStudioModuleLoader } from '#src/app/ui/module-loader.ts';
+import { resolveStudioFrame } from '#src/app/ui/page-transitions.ts';
 
 /**
  * Logged when a hydrated component fails to update, so the console tells the user how to recover.
@@ -17,10 +18,12 @@ const importStudioModule = (url: string) => {
 };
 
 /**
- * The running Remix client that hydrates the server-rendered Studio components on this page.
+ * The running Remix client that hydrates the server-rendered Studio components on this page and moves between pages
+ * in place, with a view transition.
  */
 const app = run({
   loadModule: createStudioModuleLoader(location.origin, importStudioModule),
+  resolveFrame: resolveStudioFrame,
 });
 
 app.addEventListener('error', () => {

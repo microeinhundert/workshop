@@ -4,9 +4,10 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -25,24 +26,36 @@ export const RPC_DEFECT = Schema.Defect({
 });
 
 /**
- * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.
- */
-export const ListGenerations = Rpc.make('ListGenerations', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
-  payload: GalleryPositionSchema,
-  success: GalleryPageSchema,
-});
-
-/**
  * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
  * the payload has none.
  */
 export const ListFavorites = Rpc.make('ListFavorites', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: GalleryPositionSchema,
-  success: GalleryPageSchema,
+  payload: ListingStartSchema,
+  success: ListingPageSchema,
+});
+
+/**
+ * One page of every live image, group members included and group records left out, newest first, from the cursor of
+ * its payload or from the newest image when the payload has none.
+ */
+export const ListImages = Rpc.make('ListImages', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: ListingStartSchema,
+  success: ListingPageSchema,
+});
+
+/**
+ * One page of the groups, newest first, from the cursor of its payload or from the newest group when the payload has
+ * none.
+ */
+export const ListGroups = Rpc.make('ListGroups', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: ListingStartSchema,
+  success: ListingPageSchema,
 });
 
 /**
@@ -121,8 +134,9 @@ export const Disconnect = Rpc.make('Disconnect', {
  * schemas the pages render; failures are Studio's tagged errors.
  */
 export class StudioRpcs extends RpcGroup.make(
-  ListGenerations,
   ListFavorites,
+  ListImages,
+  ListGroups,
   GroupStatus,
   Rpc.make('GroupProgress', {
     defect: RPC_DEFECT,

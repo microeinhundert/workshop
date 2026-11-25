@@ -2,10 +2,10 @@ import { Effect, Schema, Struct } from 'effect';
 
 import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
-import { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
+import { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
 import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 

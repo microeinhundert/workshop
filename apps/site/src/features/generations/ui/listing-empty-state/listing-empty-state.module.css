@@ -1,0 +1,75 @@
+.empty {
+  min-height: var(--size-empty-state);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--size-topbar) var(--space-gutter-right) 0 var(--space-gutter-left);
+  text-align: center;
+}
+
+/**
+ * The lens sits on the middle tile of the faded grid, over a soft accent glow; the grid fades out toward its edges.
+ */
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent-glow);
+}
+
+.ghosts {
+  width: var(--size-empty-ghosts);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  mask-image: radial-gradient(closest-side, var(--color-ink), var(--color-scrim-clear));
+}
+
+.ghost {
+  aspect-ratio: 1;
+  border-radius: var(--radius-small);
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 var(--size-border) var(--color-divider);
+}
+
+.lens {
+  position: absolute;
+  width: var(--size-round-large);
+  height: var(--size-round-large);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-accent);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.lens svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.note {
+  color: var(--color-accent);
+}
+
+.title {
+  font-size: var(--font-size-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.text {
+  max-width: 34ch;
+  margin-bottom: var(--space-3);
+  color: var(--color-muted);
+}

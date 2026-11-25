@@ -9,10 +9,17 @@
 
   .document body {
     margin: 0;
+    min-height: var(--size-viewport);
     background: var(--color-canvas);
     color: var(--color-ink);
     font: var(--font-size-body) / var(--line-height-body) var(--font-family-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  .document:has(dialog[open]) {
+    overflow: hidden;
   }
 
   .document a {
@@ -23,6 +30,14 @@
   .document button,
   .document input {
     font: inherit;
+    color: inherit;
+  }
+
+  .document button {
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
   }
 
   .document button,
@@ -32,43 +47,46 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .document button {
-    cursor: pointer;
-  }
-
   .document button:disabled {
     opacity: var(--opacity-disabled);
-    cursor: wait;
+    cursor: default;
   }
 
   .document a:focus-visible,
   .document button:focus-visible,
   .document input:focus-visible,
-  .document summary:focus-visible {
-    outline: var(--size-focus-ring) solid var(--color-accent);
-    outline-offset: var(--space-1);
+  .document summary:focus-visible,
+  .document [tabindex]:focus-visible {
+    outline: var(--size-focus-ring) solid var(--color-ink);
+    outline-offset: var(--space-hairline);
   }
 
   .document p,
   .document h1,
   .document h2,
   .document h3,
-  .document figure {
+  .document figure,
+  .document dl,
+  .document dd {
     margin: 0;
   }
 
   .document h1 {
-    font-size: var(--font-size-display);
-    line-height: var(--line-height-display);
-    letter-spacing: var(--tracking-display);
-    font-weight: var(--font-weight-medium);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-none);
+    letter-spacing: var(--tracking-title);
+    font-weight: var(--font-weight-bold);
+    text-wrap: balance;
   }
 
   .document h2 {
-    font-size: var(--font-size-heading-sm);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-heading);
     line-height: var(--line-height-heading);
     letter-spacing: var(--tracking-heading);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-bold);
+    text-wrap: balance;
   }
 
   .document h3 {
@@ -90,6 +108,10 @@
     background: var(--color-selection);
   }
 
+  .document dialog {
+    color: inherit;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .document *,
     .document *::before,
@@ -98,5 +120,30 @@
       transition: none !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/**
+ * Page transitions: when a navigation changes the page in place, the old page fades out and the new one rises into
+ * place, while elements with a transition name of their own (the dock, the top bar) stay put and only cross-fade.
+ */
+.document::view-transition-old(root) {
+  animation: page-leave var(--spring-snappy) both;
+}
+
+.document::view-transition-new(root) {
+  animation: page-enter var(--spring-smooth) both;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
   }
 }

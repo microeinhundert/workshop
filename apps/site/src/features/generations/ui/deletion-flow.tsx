@@ -54,12 +54,12 @@ const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted:
 type Selection = Atom.Writable<Option.Option<DeletionTarget>>;
 
 /**
- * What follows the target's deletion on the page: the page returns to the gallery when the deletion removed what
+ * What follows the target's deletion on the page: the page returns to the library when the deletion removed what
  * it shows, otherwise the dialog closes.
  */
 const afterDeletion = (selected: Selection, target: DeletionTarget, page: DeletionPage) => {
   if (leavesPage(target, page)) {
-    return mutate(navigateTo, studioRoutes.pages.generations.href());
+    return mutate(navigateTo, studioRoutes.pages.library.href());
   }
 
   return Atom.set(selected, Option.none());
@@ -82,7 +82,7 @@ const confirmSelected = (selected: Selection, deletion: StudioMutation, page: De
 
 /**
  * The deletion flow of a page: item actions inside it request a deletion with {@link deletionRequest}, the flow asks
- * for confirmation in its dialog, deletes the target and then closes the dialog, or returns to the gallery when the
+ * for confirmation in its dialog, deletes the target and then closes the dialog, or returns to the library when the
  * deletion removed what the page shows. A failed deletion keeps the dialog open with the reason until it is closed.
  */
 export const DeletionFlow = (handle: Handle<DeletionFlowProps, DeletionRequests>) => {

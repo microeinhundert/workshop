@@ -3,7 +3,7 @@ import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { PREVIEW_VERSION, PREVIEW_WIDTHS, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
 /**
@@ -113,7 +113,7 @@ describe('Preview spec', () => {
       );
     });
 
-    assert.lengthOf(Array.dedupe(keys), PREVIEW_WIDTHS.length + GALLERY_PREVIEW_WIDTHS.length);
+    assert.lengthOf(Array.dedupe(keys), PREVIEW_WIDTHS.length + TILE_PREVIEW_WIDTHS.length);
   });
 
   it.each(
@@ -123,7 +123,7 @@ describe('Preview spec', () => {
         width: 960,
       },
       {
-        view: 'gallery',
+        view: 'tile',
         width: 480,
       },
     ),
@@ -138,7 +138,7 @@ describe('Preview spec', () => {
   });
 
   it('ignores parameters the request does not name, bracketed or not', () => {
-    const request = decodeQuery(queryParams(`view[]=gallery&width=320&version=${PREVIEW_VERSION}`));
+    const request = decodeQuery(queryParams(`view[]=tile&width=320&version=${PREVIEW_VERSION}`));
 
     assert.deepStrictEqual(
       Result.getSuccess(request),

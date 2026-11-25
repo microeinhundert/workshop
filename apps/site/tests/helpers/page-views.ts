@@ -53,7 +53,7 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
     },
     resolution: '2k',
     status: 'Ready',
-    viewUrl: `/generations/${address.draftId}/${address.requestId}`,
+    viewUrl: `/results/${address.draftId}/${address.requestId}`,
   };
 };
 
@@ -65,6 +65,7 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
     ...address,
     downloadUrl: `https://studio.example/download/${address.draftId}/${address.requestId}`,
     height: 1024,
+    layout: [],
     lineage: [],
     mime: 'image/png',
     previewUrl: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960&version=v1`,
@@ -72,6 +73,7 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
       source: 'submitted',
       text: 'A saved composition',
     },
+    references: [],
     size: 2_097_152,
     width: 768,
   };

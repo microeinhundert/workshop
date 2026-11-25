@@ -60,7 +60,7 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
       return Match.value(fault).pipe(
         Match.when('app', (app) => {
           return Effect.succeed<Judgement>({
-            explanation: 'The gallery is empty although a generation exists.',
+            explanation: 'The library is empty although an image exists.',
             fault: app,
           });
         }),
@@ -106,7 +106,7 @@ describe('Case settlement', () => {
       const settlement = yield* settleCase(author('app'), run);
 
       assert.strictEqual(settlement.verdict, 'failed');
-      assertSome(settlement.explanation, 'The gallery is empty although a generation exists.');
+      assertSome(settlement.explanation, 'The library is empty although an image exists.');
       const specs = yield* ran;
       assert.deepStrictEqual(specs, ['spec']);
     });

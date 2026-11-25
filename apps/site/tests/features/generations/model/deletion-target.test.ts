@@ -26,7 +26,7 @@ describe('Deletion targets', () => {
     Tuple.make(
       {
         leaves: false,
-        page: 'gallery',
+        page: 'library',
         target: GROUP,
       },
       {

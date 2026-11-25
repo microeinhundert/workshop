@@ -184,18 +184,28 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
 };
 
 /**
- * In-memory reference image store.
+ * In-memory reference image store, with its previews kept apart from the uploads under `<image id>/<preview key>`.
  */
-const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
+const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>, previews: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
   return {
     get: (id) => {
       return Effect.sync(() => {
         return Option.map(MutableHashMap.get(images, id), storedAsset);
       });
     },
+    getPreview: (id, key) => {
+      return Effect.sync(() => {
+        return Option.map(MutableHashMap.get(previews, `${id}/${key}`), storedAsset);
+      });
+    },
     put: (id, image) => {
       return Effect.sync(() => {
         MutableHashMap.set(images, id, image);
+      });
+    },
+    putPreview: (id, key, image) => {
+      return Effect.sync(() => {
+        MutableHashMap.set(previews, `${id}/${key}`, image);
       });
     },
   };
@@ -299,7 +309,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     generations: scriptedGenerations(records),
     generator: createGenerator(bytes),
     groupMemberships: new SqlGenerationGroups(records),
-    images: createImages(MutableHashMap.empty()),
+    images: createImages(MutableHashMap.empty(), MutableHashMap.empty()),
     keyVerifier: {
       verify: Function.constant(Effect.void),
     },

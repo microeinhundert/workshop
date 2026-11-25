@@ -55,7 +55,7 @@ Standing requirements from the repository owner. They apply to every change. Lin
 ## Frontend requirements
 
 - A thin, Effect-based frontend framework on top of Remix lives in the workspace package [`@studio/ui`](../../packages/ui/README.md) (`packages/ui/`) and is the only way components integrate the two libraries. It binds Effect to the Remix component lifecycle (`Handle`): component state lives in atoms or Effect containers and re-renders through `handle.update()`; event handlers are Effect programs run by the framework on the component's runtime and interrupted with the component (`handle.signal`); remote data comes from the `effect/rpc` + `effect/reactivity` data layer. Components never call `Effect.run*`, `addEventListener` or `fetch` themselves.
-- Components: one component per file; a file may hold several components only when they share the same name prefix (for example `GroupHeader` and `GroupHeaderActions`). UI modules (`ui/`) render and wire events; business logic (deriving labels, counts, states, URLs, validation) belongs in the feature's `lib/` or `model/` and is unit-tested there.
+- Components: one component per file; a file may hold several components only when they share the same name prefix (for example `ViewerSlide` and `ViewerSlideArrow`). UI modules (`ui/`) render and wire events; business logic (deriving labels, counts, states, URLs, validation) belongs in the feature's `lib/` or `model/` and is unit-tested there.
 - Styling: a design system of CSS custom properties (design tokens for color, typography, spacing, radius, elevation, motion) in one shared tokens stylesheet; each component styles itself with a real CSS module (`<component>/<component>.module.css`) in the component's own directory that uses only token variables, never raw values. Class names are type-checked without casts or hand-written declarations (generated typings), and the same scoped names apply to the server render and the browser bundle. Stylesheets reach the page through the platform and Remix (`<link rel="stylesheet">` with the CSP nonce, asset URLs from the build), not hand-written style plumbing.
 
 ## Testing requirements
@@ -79,9 +79,10 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 The Site is a package of the repository's npm workspace, so its dependencies install into the repository root's `node_modules/` (`../../node_modules/` from here); every `node_modules/…` path below is in that folder.
 
-The agent harness (skills, agents, the vendored Cloudflare Workers rule, MCP servers and their Claude Code symlinks) lives at the repository root and is described in its [`AGENTS.md`](../../AGENTS.md) ("Agent resources"); this package keeps only this file and the `CLAUDE.md` symlink to it. Before changing code, read:
+The agent harness (skills, agents, the rules in `.agents/rules/`, MCP servers and their Claude Code symlinks) lives at the repository root and is described in its [`AGENTS.md`](../../AGENTS.md) ("Agent resources"); this package keeps only this file and the `CLAUDE.md` symlink to it. Before changing code, read:
 
 - **The rules shipped with the installed packages** (they match the installed versions): `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/remix/INDEX.md` and `node_modules/remix/guides/`, `node_modules/vite-plus/docs/` (summarized in the Vite+ section below, maintained by `vp config --agent`), and the vendored Cloudflare Workers rule [`cloudflare-workers.md`](../../.agents/rules/cloudflare-workers.md).
+- **The Remix UI kit rule** [`remix-ui.md`](../../.agents/rules/remix-ui.md), before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion: which `@remix-run/ui` module to build on, and which Studio helpers stay.
 - **The Studio's playbooks** for the libraries the Site uses: [`effect`](../../.agents/skills/effect/SKILL.md) and [`remix-playbook`](../../.agents/skills/remix-playbook/SKILL.md).
 
 <!--VITE PLUS START-->

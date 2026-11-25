@@ -8,6 +8,8 @@ import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
 import { noDetachedEffectRun } from './rules/no-detached-effect-run.ts';
+import { noDurationString } from './rules/no-duration-string.ts';
+import { noEffectGenWrapper } from './rules/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './rules/no-effect-promise.ts';
 import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
@@ -67,6 +69,8 @@ export default definePlugin({
     'no-chained-type-assertions': noChainedTypeAssertions,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
     'no-detached-effect-run': noDetachedEffectRun,
+    'no-duration-string': noDurationString,
+    'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
     'no-encoded-failure-cause': noEncodedFailureCause,
     'no-fork-in-layer': noForkInLayer,

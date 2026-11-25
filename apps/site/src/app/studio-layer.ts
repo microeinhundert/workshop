@@ -10,10 +10,11 @@ import { GenerationService } from '#src/features/generations/lib/generation-serv
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
+import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
 /**
- * Stacks the draft, generation, stored result, result and preview services; each service sees the services wired below it.
+ * Stacks the draft, generation, stored result, result, preview and reference image services; each service sees the services wired below it.
  */
 const generationLayer = () => {
   const generationAccess = GenerationAccess.layerNoDeps.pipe(Layer.provideMerge(DraftAccess.layer));
@@ -23,10 +24,11 @@ const generationLayer = () => {
   const generations = GenerationService.layerNoDeps.pipe(Layer.provideMerge(followUps));
   const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
   const previews = PreviewService.layerNoDeps.pipe(Layer.provide(storedResult));
+  const references = ReferenceService.layerNoDeps.pipe(Layer.provide(generationAccess));
 
   const inspection = InspectionService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(storedResult, previews)));
 
-  return Layer.mergeAll(generations, results, previews, inspection);
+  return Layer.mergeAll(generations, results, previews, references, inspection);
 };
 
 /**

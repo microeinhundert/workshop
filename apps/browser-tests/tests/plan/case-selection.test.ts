@@ -22,8 +22,8 @@ const planned = (id: string, testPlanItem: Option.Option<string> = Option.none()
     seededState: 'One completed generation.',
     steps: [
       {
-        action: 'Open the gallery.',
-        expected: 'It shows one generation.',
+        action: 'Open the library.',
+        expected: 'It shows one image.',
       },
     ],
     testPlanItem,

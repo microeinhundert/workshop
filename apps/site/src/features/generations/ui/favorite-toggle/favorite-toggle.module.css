@@ -1,28 +1,31 @@
 .toggle {
   display: grid;
   place-items: center;
-  min-width: var(--size-touch);
+  min-width: var(--size-round);
   min-height: var(--size-touch);
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: var(--color-icon);
-  transition: color var(--duration-fast);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  transition:
+    color var(--spring-snappy),
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .toggle svg {
-  width: var(--size-icon);
-  height: var(--size-icon);
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
 }
 
 .toggle:hover {
-  color: var(--color-ink);
-  background: var(--color-soft);
+  background: var(--color-hover);
+}
+
+.toggle:active {
+  transform: scale(var(--scale-pressed));
 }
 
 .toggle[aria-pressed='true'] {
-  color: var(--color-accent);
+  color: var(--color-favorite);
 }
 
 .toggle[aria-pressed='true'] svg {

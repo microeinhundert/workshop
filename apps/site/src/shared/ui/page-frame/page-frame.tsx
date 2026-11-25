@@ -1,38 +1,12 @@
-import { PrivacyDot } from '@studio/ui/components/privacy-dot/privacy-dot.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
-import { Data, Function, Match, Option, Struct } from 'effect';
+import { Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { queryNotice, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/shared/ui/page-frame/page-frame.module.css';
-
-/**
- * How wide a page's content column grows: the full library width, or the narrower connection and detail columns.
- */
-type PageWidth = 'connection' | 'detail' | 'library';
-
-/**
- * The line above a page's content: the Studio section the page belongs to, or the link back to the generations a
- * detail page was opened from, and who can see the page.
- */
-export type PageTopline = Data.TaggedEnum<{
-  readonly Back: {
-    readonly privacy: string;
-  };
-  readonly Section: {
-    readonly privacy: string;
-    readonly section: string;
-  };
-}>;
-
-/**
- * Constructors and matchers of the {@link PageTopline} variants.
- */
-export const PAGE_TOPLINE = Data.taggedEnum<PageTopline>();
 
 /**
  * What a page shows after its content while its result holds nothing to show: the placeholder, and when the result
@@ -45,16 +19,15 @@ interface PageEmptyState<Value> {
 
 /**
  * Props of {@link PageFrame}: the page's content for its query's value, what it shows while that value is empty,
- * the heading of a page whose heading does not depend on the value, the query's result, the page's top line and its
- * width.
+ * the head of a page whose head does not depend on the value, the query's result, and the skeleton it shows while
+ * the query loads.
  */
 interface PageFrameProps<Value> {
   readonly content: (value: Value) => RemixNode;
   readonly empty?: PageEmptyState<Value>;
   readonly heading?: RemixNode;
   readonly result: AsyncResult.AsyncResult<Value, StreamFailure>;
-  readonly topline: PageTopline;
-  readonly width: PageWidth;
+  readonly skeleton?: RemixNode;
 }
 
 /**
@@ -71,12 +44,32 @@ const placeholderFor = <Value,>(empty: PageEmptyState<Value> | undefined, value:
 };
 
 /**
- * The page's content for its query's value, followed by the empty placeholder when the value is empty; nothing
- * while the query has no value.
+ * Whether the page shows its skeleton: it has one and its query is loading, with no value and no failure yet.
+ */
+const showsSkeleton = <Value,>(props: PageFrameProps<Value>) => {
+  return props.skeleton !== undefined && Option.isNone(AsyncResult.value(props.result)) && !AsyncResult.isFailure(props.result);
+};
+
+/**
+ * The skeleton the page shows while its query loads, or nothing.
+ */
+const skeletonFor = <Value,>(props: PageFrameProps<Value>) => {
+  if (!showsSkeleton(props)) {
+    return null;
+  }
+
+  return props.skeleton;
+};
+
+/**
+ * The page's content for its query's value, followed by the empty placeholder when the value is empty; its skeleton,
+ * if any, while the query loads, and nothing once it failed without a value.
  */
 const contentFor = <Value,>(props: PageFrameProps<Value>) => {
   return Option.match(AsyncResult.value(props.result), {
-    onNone: Function.constNull,
+    onNone: () => {
+      return skeletonFor(props);
+    },
     onSome: (value) => {
       return [props.content(value), placeholderFor(props.empty, value)];
     },
@@ -84,77 +77,25 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
 };
 
 /**
- * The class that narrows a page's column to its width; the library's full width needs none.
- */
-const widthClass = (width: PageWidth) => {
-  return Match.value(width).pipe(
-    Match.when('library', Function.constUndefined),
-    Match.orElse((narrow) => {
-      return styles[narrow];
-    }),
-  );
-};
-
-/**
- * Props of {@link PageFrameTopline}: the line's variant, and whether it sits closer to the content, as on detail
- * pages.
- */
-interface PageFrameToplineProps {
-  readonly compact: boolean;
-  readonly topline: PageTopline;
-}
-
-/**
- * The line above a page's content: where the page sits on the left, its privacy on the right.
- */
-export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
-  return () => {
-    const { compact, topline } = handle.props;
-
-    return (
-      <div
-        class={classNames(styles.topline, {
-          [styles.compact]: compact,
-        })}
-      >
-        {Match.valueTags(topline, {
-          Back: () => {
-            return (
-              <a data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
-                <span aria-hidden="true">←</span> Back to generations
-              </a>
-            );
-          },
-          Section: ({ section }) => {
-            return <span>Studio / {section}</span>;
-          },
-        })}
-        <span class={styles.privacy}>
-          <PrivacyDot />
-          {topline.privacy}
-        </span>
-      </div>
-    );
-  };
-};
-
-/**
- * The live notice about a page's query, empty while there is nothing to report. The status region stays rendered
- * while empty, so screen readers announce the text that later appears in it.
+ * The live notice about a page's query, floating as a glass pill under the page's head and hidden while there is
+ * nothing to report. The status region stays rendered while empty, so screen readers announce the text that later
+ * appears in it; a quiet notice is read by screen readers only, while a skeleton shows the state to everyone else.
  */
 export const PageFrameNotice = (
   handle: Handle<{
     readonly notice: Option.Option<PageNotice>;
+    readonly quiet?: boolean | undefined;
   }>,
 ) => {
   return () => {
-    const { notice } = handle.props;
+    const { notice, quiet } = handle.props;
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
       <output
         class={classNames(styles.notice, {
           [styles.failed]: isFailure,
+          [styles.quiet]: quiet,
         })}
         id="page-notice"
       >
@@ -168,51 +109,29 @@ export const PageFrameNotice = (
 };
 
 /**
- * The footer linking back to the generations collection.
- */
-export const PageFrameFooter = () => {
-  return () => {
-    return (
-      <footer class={styles.footer}>
-        <span>FLUX Person Compose Studio</span>
-        <a data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
-          Back to your collection ↑
-        </a>
-      </footer>
-    );
-  };
-};
-
-/**
- * Props of {@link PageFrameLayout}: the page's content, its fixed heading, the notice about its query, its top line
- * and its width.
+ * Props of {@link PageFrameLayout}: the page's content, its head, the notice about its query and whether that notice
+ * is for screen readers only.
  */
 interface PageFrameLayoutProps {
   readonly children?: RemixNode;
   readonly heading?: RemixNode;
   readonly notice: Option.Option<PageNotice>;
-  readonly topline: PageTopline;
-  readonly width: PageWidth;
+  readonly quiet?: boolean;
 }
 
 /**
- * Every Studio page: the main landmark beside the sidebar with the page's column, its top line, the notice about
- * its query, its fixed heading, its content and the footer. A page without a query renders it directly with no
- * notice.
+ * Every Studio page: the main landmark with the page's floating head, the notice about its query and its content,
+ * which runs edge to edge beneath the head and the dock. A page without a query renders it directly with no notice.
  */
 export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
   return () => {
     const { props } = handle;
 
     return (
-      <main class={styles.workspace} id="main">
-        <div class={classNames(styles.page, widthClass(props.width))}>
-          <PageFrameTopline compact={props.width === 'detail'} topline={props.topline} />
-          <PageFrameNotice notice={props.notice} />
-          {props.heading}
-          {props.children}
-          <PageFrameFooter />
-        </div>
+      <main class={styles.page} id="main">
+        {props.heading}
+        <PageFrameNotice notice={props.notice} quiet={props.quiet} />
+        {props.children}
       </main>
     );
   };
@@ -220,7 +139,8 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
 
 /**
  * A Studio page that shows a query: the {@link PageFrameLayout} with the notice about the query (why it failed, or
- * that it is loading), its fixed heading in every state, and its content once the query has a value. A failure is
+ * that it is loading), its fixed head in every state, its skeleton while the query loads, if it has one, and its
+ * content once the query has a value. A failure is
  * reported the same way on every page, above the last known content if there is one.
  */
 export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
@@ -228,7 +148,7 @@ export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
     const { props } = handle;
 
     return (
-      <PageFrameLayout heading={props.heading} notice={queryNotice(props.result)} topline={props.topline} width={props.width}>
+      <PageFrameLayout heading={props.heading} notice={queryNotice(props.result)} quiet={showsSkeleton(props)}>
         {contentFor(props)}
       </PageFrameLayout>
     );

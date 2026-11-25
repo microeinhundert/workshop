@@ -1,5 +1,5 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { Array, Config, Context, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
+import { Array, Config, Context, Duration, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
 import { type AiError, Chat, LanguageModel } from 'effect/ai';
 import { HttpClient, type HttpClientError } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
@@ -50,38 +50,36 @@ export interface ClaudeTask<Answer> {
  * The conversation of a task: Claude explores with the file tools for up to `MAX_TURNS` rounds, then gives its
  * answer in the task's structure, decoded through the task's schema.
  */
-const converse = <Answer>(task: ClaudeTask<Answer>) => {
-  return Effect.gen(function* () {
-    const tools = yield* FileTools;
+const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
+  const tools = yield* FileTools;
 
-    const chat = yield* Chat.fromPrompt([
-      {
-        content: task.instructions,
-        role: 'system',
-      },
-      {
-        content: task.prompt,
-        role: 'user',
-      },
-    ]);
+  const chat = yield* Chat.fromPrompt([
+    {
+      content: task.instructions,
+      role: 'system',
+    },
+    {
+      content: task.prompt,
+      role: 'user',
+    },
+  ]);
 
-    yield* Stream.runDrain(
-      chat.streamText({
-        maxSteps: MAX_TURNS,
-        prompt: [],
-        toolkit: tools,
-      }),
-    );
+  yield* Stream.runDrain(
+    chat.streamText({
+      maxSteps: MAX_TURNS,
+      prompt: [],
+      toolkit: tools,
+    }),
+  );
 
-    const answer = yield* chat.generateObject({
-      objectName: 'answer',
-      prompt: ANSWER_REQUEST,
-      schema: task.answer,
-    });
-
-    return answer.value;
+  const answer = yield* chat.generateObject({
+    objectName: 'answer',
+    prompt: ANSWER_REQUEST,
+    schema: task.answer,
   });
-};
+
+  return answer.value;
+});
 
 /**
  * Answers a task with the language model in context, reading only what the task's access allows.
@@ -133,7 +131,7 @@ const MAX_RETRIES = 4;
 /**
  * Pause before the first retry, doubled for each one after it; a `Retry-After` header sets the minimum.
  */
-const RETRY_SCHEDULE = Schedule.exponential('2 seconds');
+const RETRY_SCHEDULE = Schedule.exponential(Duration.seconds(2));
 
 /**
  * Whether a request failed because the Anthropic API was overloaded.

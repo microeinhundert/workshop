@@ -1,16 +1,16 @@
-import { Effect, MutableRef, Option, Pull, Schedule } from 'effect';
+import { Duration, Effect, MutableRef, Option, Pull, Schedule } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import { type ComponentHandle, useState } from '#src/lib/component-atoms.ts';
 import { onEvent } from '#src/lib/component-programs.ts';
 
 /**
- * The pauses before a failed load is tried again, and how many tries there are: two seconds longer each time, so a
- * busy server gets room to catch up.
+ * The pauses before a failed load is tried again, and how many tries there are: eight, each half again as long as the
+ * last from one second, so a server busy with a screenful of previews gets about fifty seconds to catch up.
  */
-const RETRY_SCHEDULE = Schedule.exponential('2 seconds').pipe(
+const RETRY_SCHEDULE = Schedule.exponential(Duration.seconds(1), 1.5).pipe(
   Schedule.upTo({
-    times: 3,
+    times: 8,
   }),
 );
 

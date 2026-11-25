@@ -76,7 +76,7 @@ const toolResultTexts = (prompt: Prompt.Prompt) => {
 };
 
 /**
- * A model that reads the gallery page in its first round, stops exploring in its second, and answers "passed";
+ * A model that reads the library page in its first round, stops exploring in its second, and answers "passed";
  * `seen` receives the tool results the answer was asked with.
  */
 const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
@@ -103,7 +103,7 @@ const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
           id: 'read-1',
           name: 'read_file',
           params: {
-            path: 'site/gallery.tsx',
+            path: 'site/library.tsx',
           },
           type: 'tool-call',
         },
@@ -126,7 +126,7 @@ layer(NodeServices.layer)('Claude tasks', (it) => {
       const seen = yield* Ref.make<readonly string[]>([]);
 
       yield* fileSystem.makeDirectory(path.join(checkout, 'site'));
-      yield* fileSystem.writeFileString(path.join(checkout, 'site/gallery.tsx'), 'Your collection starts here.');
+      yield* fileSystem.writeFileString(path.join(checkout, 'site/library.tsx'), 'Your library starts here.');
 
       const task = {
         access: {
@@ -147,7 +147,7 @@ layer(NodeServices.layer)('Claude tasks', (it) => {
       assert.deepStrictEqual(answer, {
         verdict: 'passed',
       });
-      assert.deepStrictEqual(shown, ['Your collection starts here.']);
+      assert.deepStrictEqual(shown, ['Your library starts here.']);
     });
   });
 });

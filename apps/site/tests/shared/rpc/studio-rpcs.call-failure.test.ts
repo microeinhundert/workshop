@@ -20,7 +20,7 @@ describe('Studio RPC call failure', () => {
     return Effect.gen(function* () {
       const client = yield* rpcClients(failingWorker)();
 
-      const failure = yield* Effect.flip(client.ListGenerations({}));
+      const failure = yield* Effect.flip(client.ListImages({}));
 
       assert.strictEqual(callFailureMessage(failure), 'Could not update Studio. Check your connection and try again.');
     });

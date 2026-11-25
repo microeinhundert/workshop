@@ -1,22 +1,14 @@
 import { Option, Record } from 'effect';
+import { CacheControl, type CacheControlInit } from 'remix/headers';
 import { detectMimeType } from 'remix/mime';
 import { createFileResponse } from 'remix/response/file';
 import { createController } from 'remix/router';
 
+import { PUBLIC_IMMUTABLE, UNCACHED } from '#src/app/http/cache-policies.ts';
 import { notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { nonEmptySearchParam } from '#src/app/http/search-params.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-
-/**
- * Cache policy of versioned scripts and content-hashed files, whose URL changes whenever their content does.
- */
-const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
-
-/**
- * Cache policy of unversioned script URLs, which always serve the deployed script.
- */
-const UNCACHED = 'no-store';
 
 /**
  * Built browser code as a file of the media type its name implies.
@@ -30,9 +22,9 @@ const builtFile = (name: string, source: string) => {
 /**
  * Serves a built file: content type, length, `nosniff` and `HEAD` handling come from Remix.
  */
-const assetResponse = (request: Request, file: File, cacheControl: string) => {
+const assetResponse = (request: Request, file: File, cacheControl: CacheControlInit) => {
   return createFileResponse(file, request, {
-    cacheControl,
+    cacheControl: new CacheControl(cacheControl).toString(),
     etag: false,
     lastModified: false,
   });
@@ -60,7 +52,7 @@ const serveScript = (
     return notFoundResponse();
   }
 
-  return assetResponse(context.request, builtFile(context.url.pathname, source), IMMUTABLE_CACHE);
+  return assetResponse(context.request, builtFile(context.url.pathname, source), PUBLIC_IMMUTABLE);
 };
 
 /**
@@ -70,7 +62,7 @@ const serveBuiltFile = (assets: FrontendAssets, request: Request, name: string) 
   return Option.match(Record.get(assets.files, name), {
     onNone: notFoundResponse,
     onSome: (source) => {
-      return assetResponse(request, builtFile(name, source), IMMUTABLE_CACHE);
+      return assetResponse(request, builtFile(name, source), PUBLIC_IMMUTABLE);
     },
   });
 };

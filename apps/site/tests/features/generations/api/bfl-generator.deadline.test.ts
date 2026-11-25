@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { type Fetcher, stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
-import { Deferred, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
@@ -80,7 +80,7 @@ layer(applicationLayer, {
 
       const fiber = yield* Effect.forkScoped(app.generate(ref));
       yield* Deferred.await(started);
-      yield* TestClock.adjust('30 seconds');
+      yield* TestClock.adjust(Duration.seconds(30));
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
       const fetched = yield* Ref.get(calls);
@@ -112,7 +112,7 @@ layer(applicationLayer, {
       );
 
       yield* Deferred.await(reading);
-      yield* TestClock.adjust('30 seconds');
+      yield* TestClock.adjust(Duration.seconds(30));
       yield* Fiber.join(fiber);
       const isAborted = yield* Ref.get(aborted);
 

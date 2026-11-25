@@ -6,6 +6,7 @@ import { FollowUpService } from '#src/features/generations/lib/follow-up-service
 import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
 import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
+import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
 /**
@@ -48,6 +49,8 @@ const makeGenerationOperations = Effect.gen(function* () {
     history: generations.history,
     listFavorites: generations.listFavorites,
     listGenerations: generations.list,
+    listGroups: generations.listGroups,
+    listImages: generations.listImages,
     poll: generations.poll,
     pollGroup: generations.pollGroup,
     repeat: generations.repeat,
@@ -58,17 +61,20 @@ const makeGenerationOperations = Effect.gen(function* () {
 });
 
 /**
- * Result and preview use cases of the facade.
+ * Result, preview and reference image use cases of the facade.
  */
 const makeResultOperations = Effect.gen(function* () {
   const inspection = yield* InspectionService;
   const previews = yield* PreviewService;
+  const references = yield* ReferenceService;
   const results = yield* ResultService;
 
   return {
     download: results.download,
     image: previews.image,
     inspectImage: inspection.inspectImage,
+    referenceDownload: references.download,
+    referenceImage: references.image,
     result: results.result,
     resultChunk: results.resultChunk,
     resultInfo: previews.resultInfo,

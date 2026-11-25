@@ -8,7 +8,6 @@ import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/dra
 import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
-import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema, HistoryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import {
   EditRequestSchema,
   GenerationDeletionSchema,
@@ -19,6 +18,8 @@ import {
   SubmittedGenerationSummarySchema,
 } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { HistoryPageSchema, HistoryStartSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { InspectionRequestSchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -100,8 +101,8 @@ export const ComposeCreate = Tool.make('compose_create', {
 export const ComposeGenerations = Tool.make('compose_generations', {
   description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: GalleryPositionSchema,
-  success: GalleryPageSchema,
+  parameters: ListingStartSchema,
+  success: ListingPageSchema,
 }).annotateMerge(READING_TOOL);
 
 /**
@@ -201,7 +202,7 @@ export const ComposeUpdate = Tool.make('compose_update', {
 export const ComposeHistory = Tool.make('compose_history', {
   description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
   failure: ToolFailureSchema,
-  parameters: HistoryPositionSchema,
+  parameters: HistoryStartSchema,
   success: HistoryPageSchema,
 }).annotateMerge(READING_TOOL);
 

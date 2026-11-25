@@ -26,11 +26,11 @@ import {
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
 import { linkedView, plainView } from '#src/app/views/linked-view.ts';
-import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
+import { linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkListing, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
-import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
+import { AddToGroup, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * Every Studio query and command an inbound adapter answers, by facade operation, with the view it answers with.
@@ -134,16 +134,30 @@ export const LINKED_VIEWS = {
   }),
   listFavorites: linkedView({
     input: ListFavorites.payloadSchema,
-    link: linkGallery,
+    link: linkListing,
     run: (studio, input) => {
       return studio.listFavorites(input);
     },
   }),
   listGenerations: linkedView({
     input: ComposeGenerations.parametersSchema,
-    link: linkGallery,
+    link: linkListing,
     run: (studio, input) => {
       return studio.listGenerations(input);
+    },
+  }),
+  listGroups: linkedView({
+    input: ListGroups.payloadSchema,
+    link: linkListing,
+    run: (studio, input) => {
+      return studio.listGroups(input);
+    },
+  }),
+  listImages: linkedView({
+    input: ListImages.payloadSchema,
+    link: linkListing,
+    run: (studio, input) => {
+      return studio.listImages(input);
     },
   }),
   pollGroup: linkedView({

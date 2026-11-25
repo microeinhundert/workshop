@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Fiber, Function } from 'effect';
+import { Duration, Effect, Fiber, Function } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
@@ -24,7 +24,7 @@ describe('Image codec permit', () => {
       yield* Effect.yieldNow;
 
       const waiting = yield* Effect.forkScoped(Effect.flip(underPermit(Effect.succeed('decoded'))));
-      yield* TestClock.adjust('10 seconds');
+      yield* TestClock.adjust(Duration.seconds(10));
       const failure = yield* Fiber.join(waiting);
 
       assert.strictEqual(failure, 'busy');

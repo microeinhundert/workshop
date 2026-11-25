@@ -14,14 +14,14 @@ const HTTPS = Result.getOrThrow(signInServer(true));
 
 describe('Local sign-in', () => {
   it('signs the browser in and returns it to the requested path', () => {
-    const outcome = localSignIn(siteRequest('/signin-with-chatgpt?return_to=/gallery%3Fpage%3D2'), HTTP);
+    const outcome = localSignIn(siteRequest('/signin-with-chatgpt?return_to=/library%3Ffilter%3Dfavorites'), HTTP);
 
     assert.deepStrictEqual(
       outcome,
       SIGN_IN_OUTCOME.Respond({
         headers: {
           ...NO_STORE,
-          location: '/gallery?page=2',
+          location: '/library?filter=favorites',
           'set-cookie': '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax',
         },
         status: 302,

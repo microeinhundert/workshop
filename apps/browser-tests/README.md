@@ -59,7 +59,7 @@ A scenario (`ScenarioSchema` in `src/scenarios/scenario.ts`) is a list of catalo
 | Builder                 | Parameters      | State                                                                                    |
 | ----------------------- | --------------- | ---------------------------------------------------------------------------------------- |
 | `connected-key`         | none            | a connected BFL key and nothing else                                                     |
-| `empty-gallery`         | none            | no generations; seeds nothing and names the state                                        |
+| `empty-library`         | none            | no generations; seeds nothing and names the state                                        |
 | `completed-generations` | `count`, 1 to 6 | a connected key and `count` completed generations, each a draft of its own               |
 | `group-in-progress`     | `size`, 2 to 6  | a connected key and one generation group whose members BFL accepted and has not finished |
 | `failed-generation`     | none            | a connected key and one generation BFL accepted and then failed                          |

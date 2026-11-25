@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, type Cause, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
@@ -143,7 +143,7 @@ const builtWorkerLayer = Layer.effect(
  * How long the suite waits for the built Worker. Loading the bundle and composing its application take a fraction of
  * a second alone, but more than a case's 5 seconds on a two-core CI runner that is running other suites.
  */
-const WORKER_LOAD_TIMEOUT = '2 minutes';
+const WORKER_LOAD_TIMEOUT = Duration.minutes(2);
 
 /**
  * Fetches a URL from the built Worker over the suite's database and fresh in-memory blob storage.
@@ -204,24 +204,25 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 /**
  * Follows relative browser module imports depth first from the pending URLs, recording each response once.
  */
-const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> => {
-  return Effect.gen(function* () {
-    if (!Array.isReadonlyArrayNonEmpty(pending)) {
-      return visited;
-    }
+const crawlFrom = Effect.fnUntraced(function* (
+  pending: readonly string[],
+  visited: HashMap.HashMap<string, BrowserModule>,
+): Effect.fn.Return<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> {
+  if (!Array.isReadonlyArrayNonEmpty(pending)) {
+    return visited;
+  }
 
-    const url = Array.lastNonEmpty(pending);
-    const rest = Array.initNonEmpty(pending);
+  const url = Array.lastNonEmpty(pending);
+  const rest = Array.initNonEmpty(pending);
 
-    if (HashMap.has(visited, url)) {
-      return yield* crawlFrom(rest, visited);
-    }
+  if (HashMap.has(visited, url)) {
+    return yield* crawlFrom(rest, visited);
+  }
 
-    const { imports, module } = yield* loadBrowserModule(url);
+  const { imports, module } = yield* loadBrowserModule(url);
 
-    return yield* crawlFrom(Array.appendAll(rest, imports), HashMap.set(visited, url, module));
-  });
-};
+  return yield* crawlFrom(Array.appendAll(rest, imports), HashMap.set(visited, url, module));
+});
 
 /**
  * Every browser module reachable from the entry modules.
@@ -275,7 +276,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         path: '/connect',
       },
       {
-        path: '/generations',
+        path: '/library',
       },
     ])('renders the Remix page and compiled asset link for $path', ({ path }) => {
       return Effect.gen(function* () {
@@ -320,10 +321,13 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         name: 'Connection',
       },
       {
-        name: 'Gallery',
+        name: 'Group',
       },
       {
-        name: 'Group',
+        name: 'Groups',
+      },
+      {
+        name: 'Library',
       },
       {
         name: 'Result',

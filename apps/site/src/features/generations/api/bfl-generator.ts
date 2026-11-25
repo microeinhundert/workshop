@@ -27,7 +27,7 @@ const DEFAULT_POLL_TIMEOUT = Duration.seconds(15);
  * Time limit for downloading a result image.
  */
 const DOWNLOAD_DEADLINE: Deadline = {
-  duration: '20 seconds',
+  duration: Duration.seconds(20),
   message: 'Result download timed out; resume this job',
 };
 
@@ -36,7 +36,7 @@ const DOWNLOAD_DEADLINE: Deadline = {
  * resubmitted.
  */
 const SUBMISSION_DEADLINE: Deadline = {
-  duration: '30 seconds',
+  duration: Duration.seconds(30),
   message: 'BFL submission timed out; outcome is uncertain. Resume the same request.',
 };
 
@@ -44,7 +44,7 @@ const SUBMISSION_DEADLINE: Deadline = {
  * Time limit for verifying a BFL key.
  */
 const VERIFICATION_DEADLINE: Deadline = {
-  duration: '10 seconds',
+  duration: Duration.seconds(10),
   message: 'BFL connection verification timed out',
 };
 

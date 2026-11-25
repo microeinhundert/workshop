@@ -91,31 +91,29 @@ const settledBy = (judgement: Judgement, outcome: SpecOutcome): Settlement => {
  * on the app is `failed`; a failure of the spec is `inconclusive` once no repair is left. Otherwise the repaired spec
  * runs with one repair less.
  */
-const attempt = <Failure, Requirements>(parties: Parties<Failure, Requirements>, spec: string, repairsLeft: number): Effect.Effect<Settlement, Failure | ToolFailed, Requirements> => {
-  return Effect.gen(function* () {
-    const outcome = yield* parties.run(spec);
+const attempt = Effect.fnUntraced(function* <Failure, Requirements>(parties: Parties<Failure, Requirements>, spec: string, repairsLeft: number): Effect.fn.Return<Settlement, Failure | ToolFailed, Requirements> {
+  const outcome = yield* parties.run(spec);
 
-    if (Option.isNone(outcome.failure)) {
-      return {
-        explanation: Option.none(),
-        outcome,
-        verdict: 'passed',
-      };
-    }
+  if (Option.isNone(outcome.failure)) {
+    return {
+      explanation: Option.none(),
+      outcome,
+      verdict: 'passed',
+    };
+  }
 
-    const judged = yield* Effect.result(parties.author.judge(spec, outcome, outcome.failure.value));
+  const judged = yield* Effect.result(parties.author.judge(spec, outcome, outcome.failure.value));
 
-    if (Result.isFailure(judged)) {
-      return yield* authorFailed('The failed run could not be judged', outcome)(judged.failure);
-    }
+  if (Result.isFailure(judged)) {
+    return yield* authorFailed('The failed run could not be judged', outcome)(judged.failure);
+  }
 
-    if (judged.success.fault === 'app' || repairsLeft === 0) {
-      return settledBy(judged.success, outcome);
-    }
+  if (judged.success.fault === 'app' || repairsLeft === 0) {
+    return settledBy(judged.success, outcome);
+  }
 
-    return yield* attempt(parties, judged.success.repairedSpec, repairsLeft - 1);
-  });
-};
+  return yield* attempt(parties, judged.success.repairedSpec, repairsLeft - 1);
+});
 
 /**
  * Settles one case: its author's first spec runs, and every failure is judged by the author. The app's fault ends

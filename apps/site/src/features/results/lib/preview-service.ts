@@ -7,6 +7,8 @@ import { generationLineage } from '#src/features/generations/model/generation-li
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
+import { resultPrompt } from '#src/features/results/model/result-prompt.ts';
+import { resultReferences } from '#src/features/results/model/result-references.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
@@ -71,7 +73,8 @@ const renderAndCachePreview = Effect.fnUntraced(function* ({ renderer, results, 
 
 /**
  * Builds the operation that describes a finished generation for its detail page: its stored image's type, size and
- * dimensions, the prompt it was generated from and where it comes from and belongs.
+ * dimensions, the prompt it was generated from with its layout rows apart, the reference images it was submitted with
+ * and where it comes from and belongs.
  */
 const resultInfoOperation = (dependencies: PreviewDependencies) => {
   return Effect.fn('Previews.resultInfo')(function* (ref: GenerationRef) {
@@ -83,8 +86,9 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
       ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS),
       ...Struct.pick(ready.generation, ['favoritedAt']),
       ...dimensions,
+      ...resultPrompt(ready.generation.promptDetails()),
       lineage: generationLineage(ready.generation),
-      prompt: ready.generation.promptDetails(),
+      references: resultReferences(ready.generation.referenceImages),
     };
   });
 };

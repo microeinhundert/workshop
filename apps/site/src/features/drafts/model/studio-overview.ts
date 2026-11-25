@@ -27,13 +27,13 @@ export type StudioFocus = typeof StudioFocusSchema.Type;
 
 /**
  * The Studio overview: the draft asked about, if any, whether BFL is connected, the recent drafts and the private
- * pages for the gallery and the connection.
+ * pages for the library and the connection.
  */
 export const StudioOverviewSchema = StudioFocusSchema.mapFields(
   Struct.assign({
     connected: Schema.Boolean,
     drafts: Schema.Array(DraftSummarySchema),
-    galleryUrl: Schema.String,
+    libraryUrl: Schema.String,
     setupUrl: Schema.String,
   }),
 );

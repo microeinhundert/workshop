@@ -35,9 +35,7 @@ export const ConnectionCard = (handle: Handle<ConnectionCardProps>) => {
             {connectionLabel(view)}
           </StatePill>
         </div>
-        <h2 class={styles.title} id="connection-title">
-          Black Forest Labs
-        </h2>
+        <h2 id="connection-title">Black Forest Labs</h2>
         <p class={styles.description}>Your API key connects Studio to FLUX 3 Image.</p>
         <ConnectionKeyForm onConnect={handle.props.onConnect} view={view} />
         <output class={styles.notice} data-state={noticeTone(view)} id="status">

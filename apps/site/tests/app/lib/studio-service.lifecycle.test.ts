@@ -1,7 +1,7 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerAlways, answerNext } from '@studio/test-kit/scripted-operation.ts';
-import { Deferred, Effect, Fiber, Function, Option, Struct } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Function, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -75,7 +75,7 @@ layer(applicationLayer, {
           }),
         );
 
-        yield* TestClock.adjust('2500 millis');
+        yield* TestClock.adjust(Duration.millis(2500));
         const response = yield* Fiber.join(fiber);
 
         assert.strictEqual(response.status, 'Ready');
@@ -94,9 +94,9 @@ layer(applicationLayer, {
           }),
         );
 
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust(Duration.seconds(1));
         yield* Fiber.interrupt(fiber);
-        yield* TestClock.adjust('30 seconds');
+        yield* TestClock.adjust(Duration.seconds(30));
 
         const checks = yield* statusChecks;
         assert.strictEqual(checks, 1);
@@ -115,7 +115,7 @@ layer(applicationLayer, {
           }),
         );
 
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust(Duration.seconds(1));
         yield* Fiber.join(fiber);
 
         const checks = yield* statusChecks;

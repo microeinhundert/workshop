@@ -41,13 +41,13 @@ export const ResultFacts = (handle: Handle<ResultFactsProps>) => {
     return (
       <section aria-labelledby="result-facts-title" class={styles.facts}>
         <h2 class={styles.label} id="result-facts-title">
-          THE DETAILS
+          About the file
         </h2>
         <dl class={styles.list}>
           <ResultFactsRow term="Model">
             <span class={styles.model}>
               <PrivacyDot />
-              BFL FLUX 3 Image
+              <span>BFL FLUX 3 Image</span>
             </span>
           </ResultFactsRow>
           <ResultFactsRow term="Format">{props.format}</ResultFactsRow>

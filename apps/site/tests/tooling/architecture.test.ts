@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
-import { Array, Effect, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
+import { Array, Duration, Effect, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 
 import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
@@ -40,7 +40,7 @@ const CHECKER_DIRECTIVE = /^\s*@ts-(?:ignore|nocheck)/u;
  * How long the suite waits for the project to load. Bundling every production module takes a couple of seconds
  * alone, but well past Vitest's 10-second hook default on a two-core CI runner that is importing other suites.
  */
-const PROJECT_LOAD_TIMEOUT = '2 minutes';
+const PROJECT_LOAD_TIMEOUT = Duration.minutes(2);
 
 /**
  * Package name in a resolved `node_modules` path, from its innermost `node_modules` folder.

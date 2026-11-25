@@ -88,7 +88,7 @@ describe('Case result', () => {
     ),
   )('carries the explanation and the saved screenshot of a $verdict case', ({ verdict }) => {
     const settlement: Settlement = {
-      explanation: Option.some('The gallery was empty.'),
+      explanation: Option.some('The library was empty.'),
       outcome: OUTCOME,
       verdict,
     };
@@ -105,7 +105,7 @@ describe('Case result', () => {
         verdict: result.verdict,
       },
       {
-        explanation: Option.some('The gallery was empty.'),
+        explanation: Option.some('The library was empty.'),
         screenshot: Option.some('case.png'),
         verdict,
       },

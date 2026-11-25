@@ -1,6 +1,7 @@
 import { assert, describe, it, vi } from '@effect/vitest';
 import { Effect, Predicate } from 'effect';
 
+import { viewUrl } from '#tests/helpers/addresses.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -45,19 +46,19 @@ describe('Server rendering on the Workers runtime', () => {
 
       const text = yield* responseText(response);
       assert.strictEqual(response.status, 200);
-      assert.include(text, 'A direct connection');
+      assert.include(text, '<h2 id="connection-title">Black Forest Labs</h2>');
     });
   });
 
   it.effect('server-renders saved generations before browser hydration', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      yield* fixture.completed;
+      const generation = yield* fixture.completed;
 
-      const page = yield* fixture.get('/generations');
+      const page = yield* fixture.get('/library');
 
       const text = yield* responseText(page);
-      assert.match(text, /Person composition/u);
+      assert.include(text, `href="${viewUrl(generation.ref)}"`);
     });
   });
 
@@ -65,7 +66,7 @@ describe('Server rendering on the Workers runtime', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const page = yield* fixture.get('/generations');
+      const page = yield* fixture.get('/library');
 
       const text = yield* responseText(page);
       assert.match(text, /^<!doctype html>/iu);

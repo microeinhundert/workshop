@@ -21,7 +21,7 @@ const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
     });
   })();
 
-  return yield* client.ListGenerations({});
+  return yield* client.ListImages({});
 }, Effect.scoped);
 
 describe('Worker credential configuration', () => {
