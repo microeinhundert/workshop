@@ -1,5 +1,5 @@
 /**
- * An inline pill in running text, as tall as the characters around it: the row's number on a light pin, then the
+ * An inline pill in running text, as tall as the characters around it: the row's number on a pin in its box's hue, then the
  * row's id.
  */
 .chip {
@@ -27,7 +27,7 @@
 }
 
 /**
- * The light pin, sized in the chip's own font like a reference's thumbnail, so only the digit inside it is smaller.
+ * The pin, in its box's hue and sized in the chip's own font like a reference's thumbnail, so only the digit inside it is smaller.
  */
 .number {
   flex: none;
@@ -37,7 +37,7 @@
   height: var(--size-text-chip-media);
   border-radius: var(--radius-round);
   color: var(--color-on-light);
-  background: var(--color-light);
+  background: var(--layout-tone);
   font-family: var(--font-family-sans);
 }
 

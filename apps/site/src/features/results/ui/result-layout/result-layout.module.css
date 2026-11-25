@@ -43,25 +43,21 @@
 }
 
 /**
- * A box reads as a faint wash with viewfinder brackets at its corners, light on any image thanks to a soft shadow.
+ * Each box is a thin rounded outline over a faint tint, both in the box's own hue, so overlapping boxes stay apart;
+ * a soft shadow keeps the outline legible on light and dark images alike.
  */
-.area {
-  fill: var(--color-tile-highlight);
-}
-
-.brackets {
-  fill: none;
-  stroke: var(--color-light);
-  stroke-width: var(--size-focus-ring);
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.box {
+  fill: var(--layout-tone);
+  fill-opacity: var(--opacity-layout-tint);
+  stroke: var(--layout-tone);
+  stroke-width: var(--size-layout-stroke);
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow));
+  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow-soft));
 }
 
 .marker {
-  fill: var(--color-light);
-  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow-soft));
+  fill: var(--layout-tone);
+  filter: drop-shadow(0 1px var(--space-1) var(--color-shadow));
 }
 
 .number {
@@ -99,7 +95,7 @@
   place-items: center;
   border-radius: var(--radius-round);
   color: var(--color-on-light);
-  background: var(--color-light);
+  background: var(--layout-tone);
   font-size: var(--font-size-micro);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;

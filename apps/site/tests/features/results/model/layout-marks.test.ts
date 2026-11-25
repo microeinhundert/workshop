@@ -3,7 +3,7 @@ import { Array, Option } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
-import { layoutMarks, numberedRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
+import { layoutMarks, layoutTone, numberedRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 
 /**
  * A layout row with the given id that places its element in the given box, or removes it without one.
@@ -57,18 +57,18 @@ describe('Layout marks', () => {
     assert.isTrue(Option.isNone(numberedRow(LAYOUT, 'cat_1')));
   });
 
-  it('places each box in the pixels of the image with brackets at its corners and its marker tucked into its top-left corner', () => {
+  it('places each box in the pixels of the image with rounded corners and its marker, sized by the width, tucked into its top-left corner', () => {
     const marks = layoutMarks(LAYOUT, IMAGE);
 
     assert.deepStrictEqual(
       Array.head(marks),
       Option.some({
-        brackets: 'M100,602.4V500H202.4M497.6,500H600V602.4M600,1397.6V1500H497.6M202.4,1500H100V1397.6',
+        corner: 15.6,
         id: LayoutElementIdSchema.make('person_1'),
         marker: {
-          cx: 196,
-          cy: 596,
-          radius: 64,
+          cx: 139,
+          cy: 539,
+          radius: 26,
         },
         number: 1,
         rect: {
@@ -90,7 +90,7 @@ describe('Layout marks', () => {
   });
 
   it('moves the marker of a box along its top edge when it would cover the marker of a box before it', () => {
-    const nested = [layoutRow('person_1', [100, 300, 900, 700]), layoutRow('hair_1', [150, 330, 850, 680])];
+    const nested = [layoutRow('person_1', [100, 300, 900, 700]), layoutRow('hair_1', [110, 320, 850, 680])];
 
     const markers = Array.map(layoutMarks(nested, IMAGE), ({ marker }) => {
       return marker;
@@ -98,14 +98,39 @@ describe('Layout marks', () => {
 
     assert.deepStrictEqual(markers, [
       {
-        cx: 396,
-        cy: 296,
-        radius: 64,
+        cx: 339,
+        cy: 239,
+        radius: 26,
       },
       {
-        cx: 579.6,
-        cy: 396,
-        radius: 64,
+        cx: 424,
+        cy: 259,
+        radius: 26,
+      },
+    ]);
+  });
+
+  it('rounds the corners of a small box by no more than a quarter of its shorter side', () => {
+    const corners = Array.map(layoutMarks([layoutRow('ring_1', [500, 500, 510, 600])], IMAGE), ({ corner }) => {
+      return corner;
+    });
+
+    assert.deepStrictEqual(corners, [5]);
+  });
+
+  it('gives each number a hue of its own and repeats the hues once every one is taken', () => {
+    assert.deepStrictEqual(Array.map([1, 2, 5, 6], layoutTone), [
+      {
+        '--layout-tone': 'var(--color-layout-first)',
+      },
+      {
+        '--layout-tone': 'var(--color-layout-second)',
+      },
+      {
+        '--layout-tone': 'var(--color-layout-fifth)',
+      },
+      {
+        '--layout-tone': 'var(--color-layout-first)',
       },
     ]);
   });

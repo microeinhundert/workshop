@@ -4,7 +4,7 @@ import type { Handle } from 'remix/component';
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
 import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
-import { type LayoutMark, layoutMarks, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
+import { type LayoutMark, layoutMarks, layoutTone, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.tsx';
 import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
@@ -21,30 +21,25 @@ interface ResultLayoutMarkProps {
 }
 
 /**
- * One box on the overview: a faint wash over its area and brackets at its corners.
+ * One box on the overview: a thin rounded outline in its hue over a faint tint of it.
  */
 const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
-    const { brackets, rect } = handle.props.mark;
+    const { corner, number, rect } = handle.props.mark;
 
-    return (
-      <g>
-        <rect class={styles.area} height={rect.height} width={rect.width} x={rect.x} y={rect.y} />
-        <path class={styles.brackets} d={brackets} />
-      </g>
-    );
+    return <rect class={styles.box} height={rect.height} rx={corner} style={layoutTone(number)} width={rect.width} x={rect.x} y={rect.y} />;
   };
 };
 
 /**
- * The number of one box on the overview, on a light pin near its top-left corner.
+ * The number of one box on the overview, on a pin in the box's hue tucked into its top-left corner.
  */
 const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
     const { marker, number } = handle.props.mark;
 
     return (
-      <g>
+      <g style={layoutTone(number)}>
         <circle class={styles.marker} cx={marker.cx} cy={marker.cy} r={marker.radius} />
         <text class={styles.number} dominant-baseline="central" font-size={marker.radius * 1.15} text-anchor="middle" x={marker.cx} y={marker.cy}>
           {number}
@@ -131,7 +126,7 @@ interface ResultLayoutBoxProps {
 }
 
 /**
- * One layout row: its number on a pin like the one on the image, its description with its citations as chips, and
+ * One layout row: its number on a pin in its box's hue, like the one on the image, its description with its citations as chips, and
  * below it the row's id, the reference it takes its element from, or that it removes its element.
  */
 const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
@@ -141,7 +136,7 @@ const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
 
     return (
       <li class={styles.row} id={scopedId(scope, layoutRowAnchor(row.id))}>
-        <span aria-hidden="true" class={styles.pin}>
+        <span aria-hidden="true" class={styles.pin} style={layoutTone(number)}>
           {number}
         </span>
         <div class={styles.details}>
