@@ -1,6 +1,6 @@
 import { type Record, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
-import { CacheControl } from 'remix/headers';
+import { SuperHeaders } from 'remix/headers';
 
 import { UNCACHED } from '#src/app/http/cache-policies.ts';
 import type { InboundFailure } from '#src/app/http/inbound-failures.ts';
@@ -12,9 +12,9 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
  * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
 export const UNCACHED_RESPONSE_OPTIONS = {
-  headers: {
-    'cache-control': new CacheControl(UNCACHED).toString(),
-  },
+  headers: new SuperHeaders({
+    cacheControl: UNCACHED,
+  }),
 };
 
 /**
