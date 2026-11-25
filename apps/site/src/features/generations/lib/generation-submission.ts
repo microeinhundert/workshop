@@ -226,7 +226,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services
   if (Predicate.isNotUndefined(member)) {
     yield* requireLiveGroup(generation.ref, member).pipe(
       Effect.tapErrorTag('NotFoundError', () => {
-        return discardClaim(generation);
+        return Effect.ignore(discardClaim(generation));
       }),
     );
   }
