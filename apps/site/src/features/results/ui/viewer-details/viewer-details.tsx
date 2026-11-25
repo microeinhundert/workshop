@@ -43,7 +43,7 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
         </summary>
         <div class={styles.sheet}>
           <span aria-hidden="true" class={styles.handle} mix={dragToClose()} />
-          {opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}
+          <div class={styles.body}>{opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}</div>
         </div>
       </details>
     );

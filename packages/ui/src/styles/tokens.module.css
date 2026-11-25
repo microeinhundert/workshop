@@ -38,6 +38,8 @@
      */
     --color-line: #ffffff1a;
     --color-line-strong: #ffffff2e;
+    --color-sheet-handle: #ffffff52;
+    --color-sheet-handle-pressed: #ffffff8c;
     --color-divider: #ffffff12;
 
     /**
@@ -199,7 +201,9 @@
     --size-count-field: 96px;
     --size-prompt-text: 320px;
     --size-sheet-height: 64dvh;
-    --size-sheet-handle: 36px;
+    --size-sheet-handle: 40px;
+    --size-sheet-handle-pressed: 52px;
+    --size-sheet-handle-thickness: 5px;
     --size-empty-state: 56dvh;
     --size-empty-ghosts: 240px;
     --size-skeleton-text: 12px;
