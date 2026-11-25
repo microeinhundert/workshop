@@ -61,6 +61,20 @@ export const riseIn = () => {
 };
 
 /**
+ * Mixin that fades its host in and lowers it into place on a smooth spring whenever it is inserted, for a notice that
+ * arrives at the top of the screen.
+ */
+export const dropIn = () => {
+  return animateEntrance(
+    unlessReducedMotion({
+      ...springTiming('smooth'),
+      opacity: 0,
+      transform: `translateY(-${RISE_DISTANCE}px)`,
+    }),
+  );
+};
+
+/**
  * Mixin that fades its host in on a smooth spring whenever it is inserted after the first render, for content that
  * takes the place of other content in the same frame, such as a preview's fallback or a preview tried again.
  */

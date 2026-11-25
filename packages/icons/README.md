@@ -11,6 +11,7 @@ An icon is imported by path, with its file's extension: `import { StarIcon } fro
 | `AlertIcon`        | Exclamation mark in a circle                       |
 | `ChevronLeftIcon`  | Left-pointing chevron                              |
 | `ChevronRightIcon` | Right-pointing chevron                             |
+| `CloseIcon`        | Diagonal cross                                     |
 | `ConnectionIcon`   | Two sliders                                        |
 | `DownloadIcon`     | Arrow into a tray                                  |
 | `GroupsIcon`       | Stacked folders                                    |

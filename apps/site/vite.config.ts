@@ -92,6 +92,8 @@ export default defineConfig({
     // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file (CONVENTIONS.md, "Tests").
     isolate: false,
     restoreMocks: true,
+    // happy-dom cannot parse the cascade layers of the styles Remix's UI kit inserts (the toasts' announcer).
+    setupFiles: ['@studio/test-kit/css-layers.ts'],
     unstubGlobals: true,
   },
 });

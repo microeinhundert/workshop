@@ -81,7 +81,7 @@ describe('Group page', () => {
     });
   });
 
-  it.live('reports why the group could not be loaded inside the page', () => {
+  it.live('reports why the group could not be loaded in a failure toast', () => {
     return Effect.gen(function* () {
       WORKER.serve({
         GroupStatus: Exit.fail(GONE),
@@ -96,10 +96,10 @@ describe('Group page', () => {
       );
 
       yield* settled(() => {
-        return view.$('#page-notice')?.textContent === GONE.message;
+        return view.$('[data-tone="failure"]')?.textContent === GONE.message;
       });
 
-      assert.strictEqual(view.$('#page-notice')?.textContent, GONE.message);
+      assert.strictEqual(view.$('[data-tone="failure"]')?.textContent, GONE.message);
       assert.isNull(view.$('#group-summary'));
     });
   });

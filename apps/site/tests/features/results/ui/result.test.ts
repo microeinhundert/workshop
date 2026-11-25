@@ -61,7 +61,7 @@ describe('Result page', () => {
     });
   });
 
-  it.live('reports why the generation could not be loaded inside the page', () => {
+  it.live('reports why the generation could not be loaded in a failure toast', () => {
     return Effect.gen(function* () {
       WORKER.serve({
         ResultInfo: Exit.fail(GONE),
@@ -75,10 +75,10 @@ describe('Result page', () => {
       );
 
       yield* settled(() => {
-        return view.$('#page-notice')?.textContent === GONE.message;
+        return view.$('[data-tone="failure"]')?.textContent === GONE.message;
       });
 
-      assert.strictEqual(view.$('#page-notice')?.textContent, GONE.message);
+      assert.strictEqual(view.$('[data-tone="failure"]')?.textContent, GONE.message);
       assert.isNull(view.$('[aria-roledescription="slide"]'));
     });
   });

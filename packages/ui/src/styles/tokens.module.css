@@ -288,6 +288,7 @@
     --layer-topbar: 20;
     --layer-scrim: 30;
     --layer-dock: 40;
+    --layer-toast: 50;
     --layer-viewer: 60;
     --layer-skip-link: 100;
 

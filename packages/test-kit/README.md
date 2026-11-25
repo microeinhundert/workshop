@@ -25,6 +25,7 @@ Modules are imported by path with their extension: `@studio/test-kit/<module>.ts
 | `icc-profiles.ts`       | `iccProfile`: a valid ICC v2 RGB display profile of a given gamma, optionally padded past one JPEG APP2 segment.                                             |
 | `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                                |
 | `component-views.ts`    | `renderScoped`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                                           |
+| `css-layers.ts`         | A setup file (`test.setupFiles`) that lets happy-dom insert the cascade-layered rules of Remix's UI kit by unwrapping a layer it cannot parse.               |
 | `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                                             |
 | `unused-crypto.ts`      | `unusedCrypto`: real Web Crypto `Aead` and `SecureRandom` services for a test that never reaches encryption.                                                 |
 

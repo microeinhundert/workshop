@@ -1,10 +1,11 @@
-import { classNames } from '@studio/ui/lib/class-names.ts';
+import { syncedToast, type ToastMessage } from '@studio/ui/lib/toasts.ts';
 import { Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { queryNotice, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
+import { StudioToasts } from '#src/shared/ui/studio-toasts/studio-toasts.tsx';
 
 import styles from '#src/shared/ui/page-frame/page-frame.module.css';
 
@@ -77,9 +78,19 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
 };
 
 /**
- * The live notice about a page's query, floating as a glass pill under the page's head and hidden while there is
- * nothing to report. The status region stays rendered while empty, so screen readers announce the text that later
- * appears in it; a quiet notice is read by screen readers only, while a skeleton shows the state to everyone else.
+ * The toast of a page's notice: a failure, or work under way.
+ */
+const noticeToast = (notice: PageNotice): ToastMessage => {
+  return {
+    message: notice.message,
+    tone: notice.failed ? 'failure' : 'progress',
+  };
+};
+
+/**
+ * The notice about a page's query, shown as a toast at the top of the screen while there is something to report. A
+ * quiet notice is read by screen readers only, from a status region, while a skeleton shows the state to everyone
+ * else.
  */
 const PageFrameNotice = (
   handle: Handle<{
@@ -87,24 +98,27 @@ const PageFrameNotice = (
     readonly quiet?: boolean;
   }>,
 ) => {
+  const showToast = syncedToast(handle);
+
   return () => {
     const { notice, quiet } = handle.props;
-    const isFailure = Option.exists(notice, Struct.get('failed'));
 
-    return (
-      <output
-        class={classNames(styles.notice, {
-          [styles.failed]: isFailure,
-          [styles.quiet]: quiet,
-        })}
-        id="page-notice"
-      >
-        {Option.match(notice, {
-          onNone: Function.constNull,
-          onSome: Struct.get('message'),
-        })}
-      </output>
-    );
+    if (quiet === true) {
+      showToast(Option.none());
+
+      return (
+        <output class={styles.quiet} id="page-notice">
+          {Option.match(notice, {
+            onNone: Function.constNull,
+            onSome: Struct.get('message'),
+          })}
+        </output>
+      );
+    }
+
+    showToast(Option.map(notice, noticeToast));
+
+    return null;
   };
 };
 
@@ -121,7 +135,8 @@ interface PageFrameLayoutProps {
 
 /**
  * Every Studio page: the main landmark with the page's floating head, the notice about its query and its content,
- * which runs edge to edge beneath the head and the dock. A page without a query renders it directly with no notice.
+ * which runs edge to edge beneath the head and the dock, and the page's toasts at the top of the screen. A page
+ * without a query renders it directly with no notice.
  */
 export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
   return () => {
@@ -132,6 +147,7 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
         {props.heading}
         <PageFrameNotice notice={props.notice} {...Struct.pick(props, ['quiet'])} />
         {props.children}
+        <StudioToasts />
       </main>
     );
   };
