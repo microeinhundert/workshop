@@ -64,6 +64,16 @@
 }
 
 /**
+ * The close button in the sheet's top right corner, standing still while the details scroll beneath it.
+ */
+.close {
+  position: absolute;
+  z-index: var(--layer-content);
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/**
  * While its handle is dragged, the sheet follows the finger at once.
  */
 .sheet[data-dragging] {
@@ -95,6 +105,13 @@
 
   .body {
     padding-top: calc(var(--size-touch) + var(--space-1));
+  }
+
+  /**
+   * A phone's sheet is a drawer: its handle drags it closed, so it has no close button.
+   */
+  .close {
+    display: none;
   }
 
   /**
