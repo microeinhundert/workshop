@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Effect, Struct } from 'effect';
+import { Array, DateTime, Duration, Effect, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -52,7 +52,7 @@ layer(applicationLayer, {
       const first = yield* completed;
       const second = yield* completed;
       yield* first.app.favorite(second.ref);
-      yield* TestClock.adjust('1 minute');
+      yield* TestClock.adjust(Duration.minutes(1));
       yield* first.app.favorite(first.ref);
 
       const favorites = yield* first.app.listFavorites({});

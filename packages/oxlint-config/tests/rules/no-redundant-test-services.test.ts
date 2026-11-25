@@ -19,5 +19,5 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [ERROR],
     },
   ],
-  valid: ['const lines = TestConsole.logLines;', "const adjusted = TestClock.adjust('1 second');", 'const registry = AtomRegistry.layer;'],
+  valid: ['const lines = TestConsole.logLines;', 'const adjusted = TestClock.adjust(Duration.seconds(1));', 'const registry = AtomRegistry.layer;'],
 });

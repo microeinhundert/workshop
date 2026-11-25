@@ -1,9 +1,10 @@
 import { test as base } from '@playwright/test';
+import { Duration } from 'effect';
 
 /**
  * How long a state stays on screen, so a viewer of the recording can read it.
  */
-const REST_MILLIS = 1200;
+const REST_TIME = Duration.millis(1200);
 
 /**
  * Version of the Model Context Protocol the Site's tools are called with.
@@ -58,7 +59,7 @@ export const test = base.extend<RecordedCase>({
      * Holds the page as it is for the rest time.
      */
     const rest = async () => {
-      await page.waitForTimeout(REST_MILLIS);
+      await page.waitForTimeout(Duration.toMillis(REST_TIME));
     };
 
     await use(rest);

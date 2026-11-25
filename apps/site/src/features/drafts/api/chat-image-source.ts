@@ -1,4 +1,4 @@
-import { Effect, flow, Layer, Result, type Scope } from 'effect';
+import { Duration, Effect, flow, Layer, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { ATTACHMENT_LIMIT, downloadFailed } from '#src/features/drafts/api/attachment-download-limit.ts';
@@ -19,7 +19,7 @@ import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 /**
  * Longest time an attachment download may take before it counts as failed.
  */
-const DOWNLOAD_TIMEOUT = '20 seconds';
+const DOWNLOAD_TIMEOUT = Duration.seconds(20);
 
 /**
  * An image host's HTTP client: transport failures become download failures, and any status the given test refuses

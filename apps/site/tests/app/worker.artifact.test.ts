@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, type Cause, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
@@ -143,7 +143,7 @@ const builtWorkerLayer = Layer.effect(
  * How long the suite waits for the built Worker. Loading the bundle and composing its application take a fraction of
  * a second alone, but more than a case's 5 seconds on a two-core CI runner that is running other suites.
  */
-const WORKER_LOAD_TIMEOUT = '2 minutes';
+const WORKER_LOAD_TIMEOUT = Duration.minutes(2);
 
 /**
  * Fetches a URL from the built Worker over the suite's database and fresh in-memory blob storage.

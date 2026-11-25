@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Clock, Duration, Effect, Option, Ref } from 'effect';
 
-import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
+import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { submitted } from '#tests/helpers/application-scenarios.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
@@ -38,7 +38,7 @@ const waitWakingAt = Effect.fn('waitWakingAt')(function* (wakeAt: number) {
   return yield* app
     .waitForGeneration({
       ...ref,
-      waitSeconds: MAX_POLL_WAIT_SECONDS,
+      waitSeconds: Duration.toSeconds(MAX_POLL_WAIT),
     })
     .pipe(Effect.provideService(Clock.Clock, clock));
 });

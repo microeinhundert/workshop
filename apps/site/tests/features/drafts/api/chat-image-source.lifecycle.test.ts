@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { Deferred, Effect, Fiber, MutableRef } from 'effect';
+import { Deferred, Duration, Effect, Fiber, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
@@ -71,7 +71,7 @@ describe('Chat image source lifecycle', () => {
       const body = cancellableBody(cancelled);
       const fiber = yield* streamedDownload(body).pipe(Effect.result, Effect.forkScoped);
 
-      yield* TestClock.adjust('20 seconds');
+      yield* TestClock.adjust(Duration.seconds(20));
       yield* Fiber.join(fiber);
 
       assert.strictEqual(MutableRef.get(cancelled), 1);

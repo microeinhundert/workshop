@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Fiber, Stream } from 'effect';
+import { Array, Duration, Effect, Fiber, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -29,9 +29,9 @@ layer(applicationLayer, {
       yield* keepPending;
 
       yield* Effect.forkScoped(Stream.runDrain(app.generationProgress(ref)));
-      yield* TestClock.adjust('1 second');
+      yield* TestClock.adjust(Duration.seconds(1));
       const first = yield* statusChecks;
-      yield* TestClock.adjust('2 seconds');
+      yield* TestClock.adjust(Duration.seconds(2));
       const second = yield* statusChecks;
 
       assert.deepStrictEqual([first, second], [1, 2]);
@@ -43,10 +43,10 @@ layer(applicationLayer, {
       const { app, ref } = yield* submitted;
       yield* keepPending;
       const following = yield* Effect.forkScoped(Stream.runDrain(app.generationProgress(ref)));
-      yield* TestClock.adjust('1 second');
+      yield* TestClock.adjust(Duration.seconds(1));
 
       yield* Fiber.interrupt(following);
-      yield* TestClock.adjust('5 seconds');
+      yield* TestClock.adjust(Duration.seconds(5));
 
       const checks = yield* statusChecks;
       assert.strictEqual(checks, 1);

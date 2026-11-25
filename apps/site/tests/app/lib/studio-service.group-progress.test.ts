@@ -1,7 +1,7 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -216,9 +216,9 @@ layer(applicationLayer, {
         yield* keepPending;
 
         yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust(Duration.seconds(1));
         const first = yield* statusChecks;
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust(Duration.seconds(1));
         const second = yield* statusChecks;
 
         assert.deepStrictEqual([first, second], [2, 4]);
@@ -230,7 +230,7 @@ layer(applicationLayer, {
         const { app, ref } = yield* pendingSixMembers;
 
         yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
-        yield* TestClock.adjust('2 seconds');
+        yield* TestClock.adjust(Duration.seconds(2));
 
         const checked = yield* checkedUrlsAfter(3);
         assert.deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
@@ -246,7 +246,7 @@ layer(applicationLayer, {
         });
 
         const following = yield* Effect.forkScoped(Stream.runCollect(app.groupProgress(ref)));
-        yield* TestClock.adjust('2 seconds');
+        yield* TestClock.adjust(Duration.seconds(2));
         const states = yield* Fiber.join(following);
 
         const progress = Array.map(states, (state) => {
@@ -276,9 +276,9 @@ layer(applicationLayer, {
         yield* keepPending;
 
         const following = yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust(Duration.seconds(1));
         yield* Fiber.interrupt(following);
-        yield* TestClock.adjust('30 seconds');
+        yield* TestClock.adjust(Duration.seconds(30));
 
         const checks = yield* statusChecks;
         assert.strictEqual(checks, 2);

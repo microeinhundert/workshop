@@ -1,5 +1,5 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { Array, Config, Context, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
+import { Array, Config, Context, Duration, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
 import { type AiError, Chat, LanguageModel } from 'effect/ai';
 import { HttpClient, type HttpClientError } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
@@ -131,7 +131,7 @@ const MAX_RETRIES = 4;
 /**
  * Pause before the first retry, doubled for each one after it; a `Retry-After` header sets the minimum.
  */
-const RETRY_SCHEDULE = Schedule.exponential('2 seconds');
+const RETRY_SCHEDULE = Schedule.exponential(Duration.seconds(2));
 
 /**
  * Whether a request failed because the Anthropic API was overloaded.

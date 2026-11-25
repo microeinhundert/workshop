@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { Array, DateTime, Effect, Match, Order, Predicate, Struct } from 'effect';
+import { Array, DateTime, Duration, Effect, Match, Order, Predicate, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
@@ -92,9 +92,9 @@ layer(applicationLayer, {
   it.effect('lists every image newest first, group members included and group records left out', () => {
     return Effect.gen(function* () {
       const oldest = yield* completed;
-      yield* TestClock.adjust('1 minute');
+      yield* TestClock.adjust(Duration.minutes(1));
       const { group, ref } = yield* startedGroup(2);
-      yield* TestClock.adjust('1 minute');
+      yield* TestClock.adjust(Duration.minutes(1));
       const newest = yield* completed;
 
       const images = yield* oldest.app.listImages({});
@@ -163,7 +163,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const standalone = yield* completed;
       const older = yield* startedGroup(1);
-      yield* TestClock.adjust('1 minute');
+      yield* TestClock.adjust(Duration.minutes(1));
       const newer = yield* startedGroup(2);
 
       const groups = yield* standalone.app.listGroups({});
