@@ -22,6 +22,8 @@ interface ImageViewerProps {
 
 /**
  * The full-screen viewer a grid opens over itself, as a modal dialog: its back button and the Escape key close it.
+ * Opening it focuses the dialog itself, not its first control, so no control shows a focus ring until the person moves
+ * focus.
  */
 export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
   const escape = onEvent<HTMLDialogElement, 'cancel'>(handle, 'cancel', (event) => {
@@ -36,7 +38,7 @@ export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
     const { images, onShow, start } = handle.props;
 
     return (
-      <dialog aria-label="Image viewer" class={styles.viewer} id="viewer" mix={[modal(true), escape]}>
+      <dialog aria-label="Image viewer" autofocus class={styles.viewer} id="viewer" mix={[modal(true), escape]}>
         <ViewerStage
           close={
             <button aria-label="Close viewer" id="viewer-close" mix={close} type="button">
