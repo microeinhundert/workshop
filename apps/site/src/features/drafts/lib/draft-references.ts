@@ -111,7 +111,7 @@ interface PreviewServices {
 
 /**
  * Renders the bounded preview of a stored reference and caches it beside its image. A preview that cannot be cached
- * is still delivered; the next read renders it again.
+ * is still delivered and the failure logged as a warning; the next read renders it again.
  */
 const renderPreview = Effect.fnUntraced(function* ({ images, previews }: PreviewServices, { asset, id }: LoadedReference) {
   const data = yield* asset.readBytes;
@@ -121,7 +121,10 @@ const renderPreview = Effect.fnUntraced(function* ({ images, previews }: Preview
     mime: asset.mime,
   });
 
-  yield* Effect.ignore(images.putPreview(id, REFERENCE_PREVIEW_KEY, preview));
+  yield* Effect.ignore(images.putPreview(id, REFERENCE_PREVIEW_KEY, preview), {
+    log: 'Warn',
+    message: 'Reference preview could not be cached',
+  });
 
   return assetOfBytes(preview.data, preview.mime);
 });
