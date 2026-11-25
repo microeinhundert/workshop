@@ -4,7 +4,7 @@ import { SecureRandom } from 'effect/crypto';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { attachDraftImage } from '#src/features/drafts/lib/draft-attachment.ts';
-import { loadDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
+import { loadDraftReferences, previewDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
 import { saveDraft } from '#src/features/drafts/lib/draft-save.ts';
 import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
@@ -13,6 +13,7 @@ import { Composition } from '#src/features/drafts/model/composition.ts';
 import { type DraftAddressSchema, type DraftRevisionSchema, draftView, type ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
+import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import type { StudioFocus } from '#src/features/drafts/model/studio-overview.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
@@ -26,6 +27,7 @@ const DRAFT_SERVICES = Effect.gen(function* () {
     access: yield* DraftAccess,
     attachments: yield* Attachments,
     normalizer: yield* ImageNormalizer,
+    previews: yield* ReferencePreviews,
     random: yield* SecureRandom.SecureRandom,
   };
 });
@@ -91,10 +93,11 @@ const readDraftState = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Builds the operation that reads the addressed draft together with its loaded reference images.
+ * Builds the operation that reads the addressed draft together with a bounded preview of each reference image.
  */
 const readDraft = (dependencies: DraftDependencies) => {
   const loadReferences = loadDraftReferences(dependencies);
+  const previewReferences = previewDraftReferences(dependencies);
 
   return Effect.fn('Drafts.read')(function* (address: typeof DraftAddressSchema.Type) {
     const composition = yield* dependencies.access.composition(address.draftId);
@@ -102,7 +105,7 @@ const readDraft = (dependencies: DraftDependencies) => {
 
     return {
       ...draftView(composition),
-      images: loadedImages,
+      images: yield* previewReferences(loadedImages),
     };
   });
 };

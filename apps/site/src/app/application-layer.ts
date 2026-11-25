@@ -7,6 +7,7 @@ import { studioLayer } from '#src/app/studio-layer.ts';
 import { measuredKeyVerifier } from '#src/features/connections/lib/measured-key-verifier.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
+import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
@@ -28,10 +29,10 @@ const MEASURED_PROVIDER = Layer.mergeAll(Layer.effect(Generator, Generator.useSy
 const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAll(BflImageGenerator.layerNoDeps, BflImageGenerator.keyVerificationLayerNoDeps)));
 
 /**
- * The application-wide adapters: the BFL provider, chat image downloads, image normalization, scene face blurring and
- * preview rendering.
+ * The application-wide adapters: the BFL provider, chat image downloads, image normalization, reference previews,
+ * scene face blurring and preview rendering.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layerNoDeps, UprightJpegNormalizer.layer, SceneFaceBlur.layer, ImagePreviewRenderer.layer);
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layerNoDeps, UprightJpegNormalizer.layer, BoundedReferencePreview.layer, SceneFaceBlur.layer, ImagePreviewRenderer.layer);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

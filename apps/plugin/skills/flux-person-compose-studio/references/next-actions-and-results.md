@@ -1,6 +1,6 @@
 # Contextual action handlers
 
-The [response-state matrix](presentation-contract.md#response-states) is the sole source of visible copy/action ordering. Use [choice payloads](choice-ui.md#payloads) and [immutable validation/bindings](choice-ui.md#immutable-menus) for every action below.
+The [response states](presentation-contract.md#response-states) are the sole source of visible copy/action ordering. Use [choice payloads](choice-ui.md#payloads) and [immutable validation/bindings](choice-ui.md#immutable-menus) for every action below.
 
 ## Free actions
 

@@ -1,0 +1,70 @@
+import { assert, describe, it } from '@effect/vitest';
+import { png } from '@studio/test-kit/png-images.ts';
+import { Effect } from 'effect';
+
+import { BoundedReferencePreview, MAX_PREVIEW_SIDE } from '#src/features/drafts/api/bounded-reference-preview.ts';
+import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
+
+/**
+ * A stored landscape reference larger than a preview.
+ */
+const LANDSCAPE = png({
+  height: 1600,
+  width: 3200,
+});
+
+/**
+ * A stored portrait reference larger than a preview.
+ */
+const PORTRAIT = png({
+  height: 3200,
+  width: 1600,
+});
+
+/**
+ * A stored reference that already fits a preview.
+ */
+const SMALL = png({
+  height: 384,
+  width: 512,
+});
+
+/**
+ * Renders the preview of a stored PNG reference.
+ */
+const previewOf = (data: Uint8Array) => {
+  return new BoundedReferencePreview().render({
+    data,
+    mime: 'image/png',
+  });
+};
+
+describe('Bounded reference preview', () => {
+  it.effect('scales a landscape reference down to the preview bound on its width', () => {
+    return Effect.gen(function* () {
+      const preview = yield* previewOf(LANDSCAPE);
+
+      assert.strictEqual(preview.mime, 'image/jpeg');
+      assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE, MAX_PREVIEW_SIDE / 2]);
+    });
+  });
+
+  it.effect('scales a portrait reference down to the preview bound on its height', () => {
+    return Effect.gen(function* () {
+      const preview = yield* previewOf(PORTRAIT);
+
+      assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE / 2, MAX_PREVIEW_SIDE]);
+    });
+  });
+
+  it.effect('delivers a reference that already fits unchanged', () => {
+    return Effect.gen(function* () {
+      const preview = yield* previewOf(SMALL);
+
+      assert.deepStrictEqual(preview, {
+        data: SMALL,
+        mime: 'image/png',
+      });
+    });
+  });
+});

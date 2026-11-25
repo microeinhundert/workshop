@@ -24,7 +24,7 @@ After the code call require an actual model-visible image item before judging pi
 
 ## Saved reference pixels
 
-compose_read preserves typed image blocks at imageContents: an object keyed by slot exactly like its metadata-only images object, not an array, so iterate its keys rather than indexing or mapping it. Select pixel reads using [state-read rules](context-and-recovery.md#state-reads). For a necessary pixel read, use this block in the same code cell as that read. It accepts both full MCP and structured-only results and forwards every saved reference once, with imageSlots recording the exact emitted image order in the metadata. Do not also forward the native content array and duplicate the same images.
+compose_read delivers each saved reference as a preview of at most 1280 pixels on its longer side, while `images` reports the stored width and height. It preserves the typed image blocks at imageContents: an object keyed by slot exactly like its metadata-only images object, not an array, so iterate its keys rather than indexing or mapping it. Select pixel reads using [state-read rules](context-and-recovery.md#state-reads). For a necessary pixel read, use this block in the same code cell as that read. It accepts both full MCP and structured-only results and forwards every saved reference once, with imageSlots recording the exact emitted image order in the metadata. Do not also forward the native content array and duplicate the same images.
 
 ```javascript
 const payload = result.structuredContent ?? result;
