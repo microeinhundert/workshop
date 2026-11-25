@@ -1,4 +1,4 @@
-import { Data, Option, Result } from 'effect';
+import { Data, Result } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -27,24 +27,6 @@ export const SAVE_OUTCOME = Data.taggedEnum<SaveOutcome>();
  * The outcome of a save that replaced the stored record.
  */
 export const WRITTEN = SAVE_OUTCOME.Written();
-
-/**
- * The outcome that refuses replacing the stored record with a candidate, or none when the candidate may replace it.
- * A deleted record is never overwritten by a live one; another tombstone may replace it.
- */
-export const refusedSave = (stored: Option.Option<GenerationRecord>, candidate: GenerationRecord): Option.Option<SaveOutcome> => {
-  return Option.flatMap(stored, (current) => {
-    if (!current.isDeleted || candidate.isDeleted) {
-      return Option.none();
-    }
-
-    return Option.some(
-      SAVE_OUTCOME.Deleted({
-        tombstone: current,
-      }),
-    );
-  });
-};
 
 /**
  * Fails with a not-found error unless the save was written, so a record deleted meanwhile ends the operation.

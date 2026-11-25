@@ -5,7 +5,7 @@ import { StageOptionSchema } from '#src/features/drafts/model/stage-option.ts';
 /**
  * The three ways a user delegates creative decisions and paid visual corrections.
  */
-export const GenerationModeSchema = Schema.Literals(['surprise_me', 'walk_through', 'walk_through_and_verify']);
+const GenerationModeSchema = Schema.Literals(['surprise_me', 'walk_through', 'walk_through_and_verify']);
 
 /**
  * A confirmed generation mode, saved with the composition and its generation snapshots.

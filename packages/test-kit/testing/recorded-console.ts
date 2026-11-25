@@ -9,7 +9,7 @@ const LOG_LEVELS: readonly LogLevel[] = ['error', 'info', 'warn'];
 /**
  * A console level the Worker's JSON logger writes to.
  */
-export type LogLevel = 'error' | 'info' | 'warn';
+type LogLevel = 'error' | 'info' | 'warn';
 
 /**
  * One console call of the JSON logger: its level and the text it wrote.

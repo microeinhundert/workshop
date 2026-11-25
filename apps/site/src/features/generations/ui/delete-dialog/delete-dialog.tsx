@@ -34,7 +34,7 @@ interface DeleteDialogContentProps extends Omit<DeleteDialogProps, 'selected'> {
  * The keep and delete choices for the selected target; both are disabled while a deletion is in flight, and the
  * keep choice has focus when the dialog opens.
  */
-export const DeleteDialogActions = (handle: Handle<DeleteDialogContentProps>) => {
+const DeleteDialogActions = (handle: Handle<DeleteDialogContentProps>) => {
   const keep = onEvent(handle, 'click', () => {
     return handle.props.onClose;
   });
@@ -63,7 +63,7 @@ export const DeleteDialogActions = (handle: Handle<DeleteDialogContentProps>) =>
 /**
  * The explanation, the failure of the last attempt and the choices for the selected target.
  */
-export const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) => {
+const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) => {
   return () => {
     const { progress, target } = handle.props;
 

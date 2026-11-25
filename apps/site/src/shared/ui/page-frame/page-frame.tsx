@@ -81,7 +81,7 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
  * nothing to report. The status region stays rendered while empty, so screen readers announce the text that later
  * appears in it; a quiet notice is read by screen readers only, while a skeleton shows the state to everyone else.
  */
-export const PageFrameNotice = (
+const PageFrameNotice = (
   handle: Handle<{
     readonly notice: Option.Option<PageNotice>;
     readonly quiet?: boolean | undefined;

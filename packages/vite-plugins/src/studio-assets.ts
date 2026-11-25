@@ -28,7 +28,7 @@ const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Sche
 /**
  * Options of {@link studioAssets}: the browser entries the Worker embeds.
  */
-export interface StudioAssetsOptions {
+interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
 }
 

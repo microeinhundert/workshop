@@ -11,11 +11,6 @@ export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Ge
 export const BflJobIdSchema = Schema.String.pipe(Schema.brand('BflJobId'));
 
 /**
- * The id BFL gave a submitted job.
- */
-export type BflJobId = typeof BflJobIdSchema.Type;
-
-/**
  * The URL a submitted job's status is polled at, as BFL reported it. The brand marks where the URL came from, not that
  * it was checked: the BFL adapter's `requirePollingUrl` checks it is an HTTPS URL on a BFL host without embedded
  * credentials before every request that carries the API key, including for a URL read back from storage.

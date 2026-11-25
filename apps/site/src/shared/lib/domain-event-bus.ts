@@ -40,13 +40,6 @@ const makeEventBus = Effect.fnUntraced(function* <Event extends DomainEvent>() {
 });
 
 /**
- * The in-memory event bus of one application runtime, shut down with the runtime.
- */
-export const domainEventBus = <Identifier, Event extends DomainEvent>(bus: Context.Key<Identifier, EventBus<Event>>) => {
-  return Layer.effect(bus, makeEventBus<Event>());
-};
-
-/**
  * A slice's event bus that also logs every event it publishes. The log line is written by the request that
  * publishes the event, before subscribers receive it, so it carries that request's log annotations and the runtime
  * keeps no background fiber alive between requests.

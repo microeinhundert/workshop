@@ -145,6 +145,22 @@ describe('SQL generation repository', () => {
     });
   });
 
+  it.effect('replaces a tombstone with another tombstone', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.save(generation('Pending').delete(DELETED));
+      const replacement = generation('Ready').delete(DELETED);
+
+      const outcome = yield* generations.save(replacement);
+
+      assert.deepStrictEqual(outcome, WRITTEN);
+
+      const stored = yield* generations.get(replacement.ref);
+
+      assertSome(stored, replacement);
+    });
+  });
+
   it.effect('reads nothing for a request id that was never claimed', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;

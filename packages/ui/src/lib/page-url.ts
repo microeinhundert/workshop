@@ -5,7 +5,7 @@ import { updateUrl, type UpdateUrlOptions } from 'remix/component';
 /**
  * An address update the browser did not apply, with the cause it rejected with.
  */
-export class AddressError extends Schema.TaggedError<
+class AddressError extends Schema.TaggedError<
   AddressError,
   {
     readonly brand: unique symbol;

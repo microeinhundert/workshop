@@ -17,7 +17,7 @@ export interface BrowserEntries {
 /**
  * One browser build: the project root it resolves from and its entries.
  */
-export interface BrowserBuild {
+interface BrowserBuild {
   readonly entries: BrowserEntries;
   readonly root: string;
 }

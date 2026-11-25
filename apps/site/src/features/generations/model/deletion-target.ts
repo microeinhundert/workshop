@@ -1,6 +1,5 @@
 import { Schema, Struct } from 'effect';
 
-import { GenerationCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -37,14 +36,6 @@ export const generationDeletion = (generation: Omit<typeof DeletionTargetSchema.
 export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Group.Type, '_tag'>) => {
   return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', ...GENERATION_REF_KEYS]));
 };
-
-/**
- * The deletion a listing card asks for: its group for a group card, otherwise its generation.
- */
-export const cardDeletion = GenerationCardSchema.match({
-  group: groupDeletion,
-  single: generationDeletion,
-});
 
 /**
  * The generation reference a deletion target addresses, which its RPC deletes.

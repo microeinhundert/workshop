@@ -33,7 +33,7 @@ interface GroupAdditionDialogContentProps extends Omit<GroupAdditionDialogProps,
  * The cancel and confirm choices of an addition; both are disabled while the addition is submitted, and cancel has
  * focus when the dialog opens.
  */
-export const GroupAdditionDialogActions = (handle: Handle<GroupAdditionDialogContentProps>) => {
+const GroupAdditionDialogActions = (handle: Handle<GroupAdditionDialogContentProps>) => {
   const keep = onEvent(handle, 'click', () => {
     return handle.props.onClose;
   });
@@ -62,7 +62,7 @@ export const GroupAdditionDialogActions = (handle: Handle<GroupAdditionDialogCon
 /**
  * The number of paid images the addition submits, why the last attempt failed, and the choices.
  */
-export const GroupAdditionDialogContent = (handle: Handle<GroupAdditionDialogContentProps>) => {
+const GroupAdditionDialogContent = (handle: Handle<GroupAdditionDialogContentProps>) => {
   return () => {
     const { count, progress } = handle.props;
 
@@ -86,7 +86,7 @@ export const GroupAdditionDialogContent = (handle: Handle<GroupAdditionDialogCon
 /**
  * The confirmation of an addition, modal while a count awaits confirmation; Escape closes it like cancel.
  */
-export const GroupAdditionDialog = (handle: Handle<GroupAdditionDialogProps>) => {
+const GroupAdditionDialog = (handle: Handle<GroupAdditionDialogProps>) => {
   const escape = onEvent<HTMLDialogElement, 'cancel'>(handle, 'cancel', (event) => {
     return Effect.andThen(preventDefault(event), handle.props.onClose);
   });

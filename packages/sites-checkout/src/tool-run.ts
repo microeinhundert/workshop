@@ -18,7 +18,7 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 /**
  * A tool's command line and the directory it runs in.
  */
-export interface ToolInvocation {
+interface ToolInvocation {
   readonly args: readonly string[];
   readonly cwd: string;
   readonly tool: string;

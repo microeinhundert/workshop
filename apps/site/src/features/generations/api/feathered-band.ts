@@ -7,7 +7,7 @@ import type { FaceMaskRegion } from '#src/features/generations/model/face-mask-r
 /**
  * A scene with the blurred planes of its face region, ready to be blended back.
  */
-export interface BlurredScene {
+interface BlurredScene {
   readonly pixels: ScenePixels;
   readonly planes: readonly Plane[];
   readonly region: FaceMaskRegion;

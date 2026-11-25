@@ -14,7 +14,7 @@ export const ConnectionEventSchema = Schema.TaggedUnion({
 /**
  * One event of the connections slice.
  */
-export type ConnectionEvent = typeof ConnectionEventSchema.Type;
+type ConnectionEvent = typeof ConnectionEventSchema.Type;
 
 /**
  * The bus the connection use cases publish their events on.

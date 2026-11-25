@@ -28,7 +28,7 @@ const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
 /**
  * A rejection reason and the test that triggers it.
  */
-export type UrlRejection = readonly [string, (url: URL) => boolean];
+type UrlRejection = readonly [string, (url: URL) => boolean];
 
 /**
  * The rules Studio checks a download URL against, and what the model should do when one rejects it.

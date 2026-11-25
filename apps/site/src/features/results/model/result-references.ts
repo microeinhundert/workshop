@@ -7,7 +7,7 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 /**
  * The role a reference image of a generation fills: the scene, the person or an additional reference.
  */
-export const ResultReferenceRoleSchema = Schema.Literals(['scene', 'person', 'reference']);
+const ResultReferenceRoleSchema = Schema.Literals(['scene', 'person', 'reference']);
 
 /**
  * The role a reference image of a generation fills.
