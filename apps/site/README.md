@@ -303,7 +303,8 @@ user and generation. Preview widths/view types are allowlisted, and every previe
 URL names the preview version (`version`), which the route requires to be current. A
 saved preview is served after the ownership/deletion check without reading the
 original, as `private, max-age=31536000, immutable`; ETags still answer a
-revalidation with a 304.
+revalidation with a 304. Every `Cache-Control` header is built from the named
+policies in `src/app/http/cache-policies.ts` through `remix/headers`.
 Deleting a generation purges all preview variants and metadata; late writes are
 removed if deletion races a transform. Preview failures do not fall back to sending
 the full original, and never block the separate original download route.

@@ -4,6 +4,7 @@ import { formData } from 'remix/middleware/form-data';
 import { createRedirectResponse } from 'remix/response/redirect';
 import { createController } from 'remix/router';
 
+import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { errorResponse } from '#src/app/http/error-responses.ts';
 import { formDecoder } from '#src/app/http/form-bodies.ts';
@@ -21,10 +22,7 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 const redirect = (location: string) => {
   return createRedirectResponse(location, {
     headers: new SuperHeaders({
-      cacheControl: {
-        noStore: true,
-        private: true,
-      },
+      cacheControl: PRIVATE_UNCACHED,
     }),
     status: 303,
   });

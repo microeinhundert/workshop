@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { createController } from 'remix/router';
 
+import { PRIVATE_IMMUTABLE, PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { type FileDelivery, storedFileResponse } from '#src/app/http/file-responses.ts';
 import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
@@ -18,7 +19,7 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
  */
 const PREVIEW_DELIVERY: FileDelivery = {
   baseName: 'flux-preview',
-  cacheControl: 'private, max-age=31536000, immutable',
+  cacheControl: PRIVATE_IMMUTABLE,
   disposition: 'inline',
 };
 
@@ -27,7 +28,7 @@ const PREVIEW_DELIVERY: FileDelivery = {
  */
 const DOWNLOAD_DELIVERY: FileDelivery = {
   baseName: 'flux-composition',
-  cacheControl: 'private, no-store',
+  cacheControl: PRIVATE_UNCACHED,
   disposition: 'attachment',
 };
 
@@ -36,7 +37,7 @@ const DOWNLOAD_DELIVERY: FileDelivery = {
  */
 const REFERENCE_DOWNLOAD_DELIVERY: FileDelivery = {
   baseName: 'flux-reference',
-  cacheControl: 'private, no-store',
+  cacheControl: PRIVATE_UNCACHED,
   disposition: 'attachment',
 };
 

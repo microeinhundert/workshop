@@ -4,6 +4,7 @@ import { SuperHeaders, type SuperHeadersInit } from 'remix/headers';
 import type { RenderFunction } from 'remix/middleware/render';
 
 import { bootHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
+import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import type { ActivePage } from '#src/shared/ui/studio-dock/studio-dock.tsx';
 import { StudioDocument } from '#src/shared/ui/studio-document.tsx';
@@ -35,10 +36,7 @@ interface PageView {
  * Headers of every Studio page: private and uncached, because pages carry user data and a per-request nonce.
  */
 const PAGE_HEADERS: SuperHeadersInit = {
-  cacheControl: {
-    noStore: true,
-    private: true,
-  },
+  cacheControl: PRIVATE_UNCACHED,
   referrerPolicy: 'no-referrer',
   xContentTypeOptions: 'nosniff',
 };

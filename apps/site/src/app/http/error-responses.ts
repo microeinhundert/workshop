@@ -1,6 +1,8 @@
 import { type Record, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
+import { CacheControl } from 'remix/headers';
 
+import { UNCACHED } from '#src/app/http/cache-policies.ts';
 import type { InboundFailure } from '#src/app/http/inbound-failures.ts';
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
@@ -11,7 +13,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
  */
 export const UNCACHED_RESPONSE_OPTIONS = {
   headers: {
-    'cache-control': 'no-store',
+    'cache-control': new CacheControl(UNCACHED).toString(),
   },
 };
 
