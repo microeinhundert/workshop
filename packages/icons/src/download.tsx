@@ -1,12 +1,14 @@
+import { OutlineIcon } from '#src/outline-icon.tsx';
+
 /**
  * Arrow-into-tray icon of a download.
  */
 export const DownloadIcon = () => {
   return () => {
     return (
-      <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
-        <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
-      </svg>
+      <OutlineIcon>
+        <path d="M12 3.5v12.25M6.75 10.5 12 15.75l5.25-5.25M4.5 20.5h15" />
+      </OutlineIcon>
     );
   };
 };

@@ -4,7 +4,7 @@ The Studio Site's icons, one Remix component per icon. Each draws a decorative 2
 
 ## Icons
 
-An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props:
+An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` but the frame (`outline-icon.tsx`) holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props:
 
 | Icon               | Shape                                              |
 | ------------------ | -------------------------------------------------- |
@@ -20,6 +20,8 @@ An icon is imported by path, with its file's extension: `import { StarIcon } fro
 | `RepeatIcon`       | Circling arrows                                    |
 | `StarIcon`         | Outlined five-pointed star (a stylesheet fills it) |
 | `TrashIcon`        | Waste bin                                          |
+
+Every icon draws inside `OutlineIcon` (`src/outline-icon.tsx`), which holds the one style they share: strokes 1.75 units wide with round ends and corners, no fill, and strokes kept inside 3.5–20.5 on both axes. A dot (the point of `!` or `i`, the light in `ImageOffIcon`) is `OutlineIconDot`, a heavier 2.5-unit round point. A new icon passes its shapes to `OutlineIcon` and sets no stroke attributes of its own.
 
 An icon has no accessible name. The control that holds it carries the label (`aria-label`, or visible text).
 
