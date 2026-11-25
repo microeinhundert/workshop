@@ -1,4 +1,5 @@
-import { Predicate } from 'effect';
+import { Skeleton, type SkeletonWidth } from '@studio/ui/components/skeleton/skeleton.tsx';
+import { Array, Predicate } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { textOr } from '#src/shared/lib/present-text.ts';
@@ -38,6 +39,35 @@ const PromptCardText = (handle: Handle<PromptCardTextProps>) => {
     }
 
     return <pre class={styles.text}>{textOr(text, 'No prompt available.')}</pre>;
+  };
+};
+
+/**
+ * How wide each line of the prompt is while it loads: a paragraph that ends on a short line.
+ */
+const PENDING_LINE_WIDTHS: readonly SkeletonWidth[] = ['full', 'full', 'wide', 'full', 'half'];
+
+/**
+ * The prompt section while its prompt loads: its label, the line its note will stand on and its text block holding
+ * placeholder lines.
+ */
+export const PromptCardPending = (
+  handle: Handle<{
+    readonly label: string;
+  }>,
+) => {
+  return () => {
+    return (
+      <section class={styles.section}>
+        <h3 class={styles.label}>{handle.props.label}</h3>
+        <Skeleton class={styles.pendingNote} form="line" width="wide" />
+        <div class={styles.pendingText}>
+          {Array.map(PENDING_LINE_WIDTHS, (width, index) => {
+            return <Skeleton form="line" key={index} width={width} />;
+          })}
+        </div>
+      </section>
+    );
   };
 };
 

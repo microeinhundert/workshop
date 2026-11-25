@@ -1,4 +1,5 @@
 import { DownloadIcon } from '@studio/icons/download.tsx';
+import { Skeleton } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { Array, Struct } from 'effect';
 import type { Handle } from 'remix/component';
 
@@ -38,6 +39,38 @@ const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
           <figcaption class={styles.caption}>{label}</figcaption>
         </figure>
       </li>
+    );
+  };
+};
+
+/**
+ * How many reference tiles stand in while the references load: the scene, the person and one further reference, one
+ * row of the grid.
+ */
+const PENDING_TILES = 3;
+
+/**
+ * The reference images while they load: their heading over one row of placeholder tiles, each with the line its name
+ * will stand on.
+ */
+export const ResultReferencesPending = () => {
+  return () => {
+    return (
+      <section class={styles.references}>
+        <h3 class={styles.heading}>References</h3>
+        <ul class={styles.grid}>
+          {Array.makeBy(PENDING_TILES, (index) => {
+            return (
+              <li class={styles.item} key={index}>
+                <span class={styles.figure}>
+                  <Skeleton form="block" />
+                  <Skeleton class={styles.pendingCaption} form="line" width="half" />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     );
   };
 };

@@ -2,6 +2,7 @@ import { CloseIcon } from '@studio/icons/close.tsx';
 import { InfoIcon } from '@studio/icons/info.tsx';
 import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { ProgressiveBlur } from '@studio/ui/components/progressive-blur/progressive-blur.tsx';
+import { closeDisclosure, closingMotion } from '@studio/ui/lib/closing-motion.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { dragToClose } from '@studio/ui/lib/drag-to-close.tsx';
@@ -24,15 +25,18 @@ interface ViewerDetailsProps {
 }
 
 /**
- * The close button of the sheet on wide screens: it closes the details and hands focus back to the details button.
+ * The close button of the sheet on wide screens: it closes the details with their closing motion and hands focus
+ * back to the details button.
  */
 const ViewerDetailsClose = (handle: Handle) => {
   const close = onEvent<HTMLButtonElement, 'click'>(handle, 'click', (event) => {
     const details = event.currentTarget.closest('details');
 
     return Effect.sync(() => {
-      details?.removeAttribute('open');
-      details?.querySelector('summary')?.focus();
+      if (details !== null) {
+        closeDisclosure(details);
+        details.querySelector('summary')?.focus();
+      }
     });
   });
 
@@ -64,7 +68,7 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
     const { address, hydration } = handle.props;
 
     return (
-      <details class={styles.details} mix={toggle}>
+      <details class={styles.details} mix={[toggle, closingMotion()]}>
         <summary aria-label="Details" class={styles.summary}>
           <InfoIcon />
         </summary>
