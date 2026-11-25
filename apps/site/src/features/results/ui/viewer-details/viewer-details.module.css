@@ -1,4 +1,4 @@
-@value tablet from '#breakpoints';
+@value tablet, from-tablet from '#breakpoints';
 
 .summary {
   display: grid;
@@ -46,7 +46,6 @@
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
   text-align: left;
-  animation: rise var(--spring-smooth);
   transform: translateY(var(--sheet-drag, 0));
   transition: transform var(--spring-bouncy);
 }
@@ -64,13 +63,28 @@
 }
 
 /**
- * The close button in the sheet's top right corner, standing still while the details scroll beneath it.
+ * The close button in the sheet's top right corner, standing still while the details scroll beneath it: a bare, muted
+ * icon on the sheet's own glass rather than a lens of its own, which brightens and takes a faint tint under the
+ * pointer. The sheet qualifies it so it wins over the lens it is built on.
  */
-.close {
+.sheet .close {
   position: absolute;
   z-index: var(--layer-content);
   top: var(--space-3);
   right: var(--space-3);
+  color: var(--color-muted);
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition:
+    transform var(--spring-bouncy),
+    color var(--spring-snappy),
+    background var(--spring-snappy);
+}
+
+.sheet .close:hover {
+  color: var(--color-ink);
+  background: var(--color-hover);
 }
 
 /**
@@ -94,6 +108,35 @@
   }
 }
 
+/**
+ * On wide screens the docked panel slides in from the right and fades in as it opens, and back out as it closes; the
+ * details keep their content shown until the close has played out.
+ */
+@media from-tablet {
+  .details::details-content {
+    transition: content-visibility var(--spring-smooth) allow-discrete;
+  }
+
+  .sheet {
+    transition:
+      opacity var(--spring-smooth),
+      translate var(--spring-bouncy);
+  }
+
+  .details:not([open]) .sheet {
+    opacity: 0;
+    translate: var(--space-6) 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .details[open] .sheet {
+      opacity: 0;
+      translate: var(--space-6) 0;
+    }
+  }
+}
+
 @media tablet {
   .sheet {
     top: auto;
@@ -101,6 +144,7 @@
     right: var(--space-2);
     width: auto;
     max-height: var(--size-sheet-height);
+    animation: rise var(--spring-smooth);
   }
 
   .body {

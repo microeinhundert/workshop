@@ -9,3 +9,12 @@
 .pagination:empty {
   display: none;
 }
+
+/**
+ * Each link is a pill like the dock and the filter switch beside the listing, its chevron set close to the label.
+ */
+.link {
+  border-radius: var(--radius-pill);
+  gap: var(--space-1);
+  padding-inline: var(--space-4);
+}

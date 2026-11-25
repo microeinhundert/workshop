@@ -11,6 +11,22 @@
   pointer-events: none;
 }
 
+/**
+ * The top bar keeps its place and size through a page change and swaps its title, facts and controls at once, so the
+ * old and new ones are never drawn over each other.
+ */
+:global(html::view-transition-old(page-topbar)) {
+  display: none;
+}
+
+:global(html::view-transition-new(page-topbar)) {
+  animation: none;
+}
+
+:global(html::view-transition-group(page-topbar)) {
+  animation: none;
+}
+
 .topbar::before {
   content: '';
   position: absolute;
@@ -69,7 +85,13 @@
   display: none;
 }
 
+/**
+ * The page's controls sit in the top right corner, as far from the top as from the right edge, like the viewer's
+ * position counter: the bar's top padding less the step that brings it to `--space-4` below the safe area.
+ */
 .controls {
+  align-self: flex-start;
+  margin-top: calc(-1 * var(--space-1));
   display: flex;
   align-items: center;
   gap: var(--space-2);

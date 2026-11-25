@@ -70,9 +70,9 @@ const settleTransition = (transition: ViewTransition) => {
 };
 
 /**
- * Renders a page change inside a same-document view transition, so the old page fades into the new one while the
- * dock, which carries its own transition name, stays in place. The navigation waits only for the new page to render,
- * not for the animation.
+ * Renders a page change inside a same-document view transition, so the old page gives way to the new one rising into
+ * place while the dock and the top bar, which carry their own transition names, stay in place. The navigation waits
+ * only for the new page to render, not for the animation.
  */
 const commitWithTransition: FrameCommit = (commitFrame, { signal }) => {
   if (!canAnimate(signal)) {

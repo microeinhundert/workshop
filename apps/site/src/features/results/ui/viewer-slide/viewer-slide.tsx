@@ -1,11 +1,7 @@
-import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
-import { ChevronRightIcon } from '@studio/icons/chevron-right.tsx';
-import { IconButtonLink } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
-import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
 import { panZoom } from '@studio/ui/lib/pan-zoom.tsx';
-import { Effect, Function, Match, Option } from 'effect';
+import { Function, Match, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -17,97 +13,14 @@ import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.cs
 
 /**
  * Props of {@link ViewerSlide}: the image it shows, whether it is the slide on screen, where it sits among the
- * viewer's images, the images beside it and how soon its picture is wanted.
+ * viewer's images and how soon its picture is wanted.
  */
 interface ViewerSlideProps {
   readonly image: ViewerImage;
   readonly isShown: boolean;
-  readonly next: Option.Option<ViewerImage>;
   readonly position: string;
-  readonly previous: Option.Option<ViewerImage>;
   readonly priority: PreviewPriority;
 }
-
-/**
- * Props of {@link ViewerSlideArrow}: the image the arrow leads to, if any, and which way it points.
- */
-interface ViewerSlideArrowProps {
-  readonly direction: 'next' | 'previous';
-  readonly target: Option.Option<ViewerImage>;
-}
-
-/**
- * The chevron icons of the arrows, by direction.
- */
-const CHEVRONS = {
-  next: ChevronRightIcon,
-  previous: ChevronLeftIcon,
-};
-
-/**
- * The labels of the arrows, by direction.
- */
-const ARROW_LABELS = {
-  next: 'Next image',
-  previous: 'Previous image',
-};
-
-/**
- * How an arrow brings its neighbour into view: gliding the strip sideways only.
- */
-const NEIGHBOUR_SCROLL: ScrollIntoViewOptions = {
-  behavior: 'smooth',
-  block: 'nearest',
-  inline: 'start',
-};
-
-/**
- * Scrolls the viewer to an arrow's neighbour in place of following the arrow's link, so stepping through the images
- * leaves the history and the address the viewer shows untouched.
- */
-const neighbourScroll = (handle: Handle<ViewerSlideArrowProps>) => {
-  return onEvent<HTMLAnchorElement, 'click'>(handle, 'click', (event) => {
-    const page = event.currentTarget.ownerDocument;
-
-    return Effect.andThen(
-      preventDefault(event),
-      Option.match(handle.props.target, {
-        onNone: () => {
-          return Effect.void;
-        },
-        onSome: (image) => {
-          return Effect.sync(() => {
-            page.querySelector(`#${slideId(image)}`)?.scrollIntoView(NEIGHBOUR_SCROLL);
-          });
-        },
-      }),
-    );
-  });
-};
-
-/**
- * The round glass arrow beside a slide that scrolls the viewer to its neighbour, shown on screens with a pointer: a
- * link to the neighbour's slide that, once the page runs, scrolls there in place.
- */
-export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
-  const scroll = neighbourScroll(handle);
-
-  return () => {
-    const { direction, target } = handle.props;
-    const Chevron = CHEVRONS[direction];
-
-    return Option.match(target, {
-      onNone: Function.constNull,
-      onSome: (image) => {
-        return (
-          <IconButtonLink class={styles[direction]} href={`#${slideId(image)}`} label={ARROW_LABELS[direction]} mix={scroll} size="large">
-            <Chevron />
-          </IconButtonLink>
-        );
-      },
-    });
-  };
-};
 
 /**
  * What fills the slide of an image that is still generated: its state, centered over a many-colored thinking aura
@@ -231,12 +144,12 @@ const ViewerSlideTitle = (
 
 /**
  * One full-screen slide of the viewer: the image over a blurred, darkened copy of itself that fills the space around
- * it, its title above it, its position in the top right corner, and arrows to its neighbours. The viewer's stage
- * holds the actions of the slide on screen, so they stay in place while the slides move.
+ * it, its title above it and its position in the top right corner. The viewer's stage holds the arrows to the
+ * neighbouring images and the actions of the slide on screen, so they stay in place while the slides move.
  */
 export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
   return () => {
-    const { image, isShown, next, position, previous, priority } = handle.props;
+    const { image, isShown, position, priority } = handle.props;
 
     return (
       <section aria-label={`${image.label}, ${position}`} aria-roledescription="slide" class={styles.slide} id={slideId(image)}>
@@ -244,8 +157,6 @@ export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
         <ViewerSlidePicture image={image} isShown={isShown} priority={priority} />
         <ViewerSlideTitle image={image} />
         <span class={styles.position}>{position}</span>
-        <ViewerSlideArrow direction="previous" target={previous} />
-        <ViewerSlideArrow direction="next" target={next} />
       </section>
     );
   };

@@ -70,8 +70,8 @@ mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
 forms. Links between pages navigate in place through Remix frame navigation, and
 `resolveStudioFrame` (`#src/app/ui/page-transitions.ts`) wraps each page change in a
-same-document view transition: the page cross-fades while the dock and the top bar,
-which carry their own `view-transition-name`, stay put; readers who prefer reduced
+same-document view transition: the old page gives way at once and the new one rises into place, while the dock and the top bar,
+which carry their own `view-transition-name`, stay put and swap without cross-fading; readers who prefer reduced
 motion get no animation. Tiles and folders glide into place as a filter or a deletion changes the
 grid, and leave by shrinking away (`reflow`, `riseIn` and `shrinkOut` of `@studio/ui`'s
 `motion.ts`, on Remix's animation helpers); transitions run on Remix's spring timings. Pagination uses ordinary cursor URLs, so Older works without

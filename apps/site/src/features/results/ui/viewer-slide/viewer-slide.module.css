@@ -169,28 +169,6 @@
   text-shadow: var(--shadow-text);
 }
 
-.previous,
-.next {
-  position: absolute;
-  top: 50%;
-  margin-top: calc(-1 * var(--size-round) / 2);
-}
-
-.previous {
-  left: var(--space-gutter-left);
-}
-
-.next {
-  right: var(--space-gutter-right);
-}
-
-@media (hover: none) {
-  .previous,
-  .next {
-    display: none;
-  }
-}
-
 /**
  * On a phone the title starts beside the close control and ends before the position in the corner.
  */
