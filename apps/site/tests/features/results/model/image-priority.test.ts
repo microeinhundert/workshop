@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Tuple } from 'effect';
 
-import { slidePriority, tilePriority } from '#src/features/results/model/image-priority.ts';
+import { coverPriority, slidePriority, tilePriority } from '#src/features/results/model/image-priority.ts';
 
 describe('Image priority', () => {
   it.each(
@@ -44,5 +44,20 @@ describe('Image priority', () => {
     ),
   )('wants the slide at position $index as $priority while the viewer shows position 4', ({ index, priority }) => {
     assert.strictEqual(slidePriority(index, 4), priority);
+  });
+
+  it.each(
+    Tuple.make(
+      {
+        index: 0,
+        priority: 'main',
+      },
+      {
+        index: 3,
+        priority: 'visible',
+      },
+    ),
+  )('wants the cover image at position $index as $priority', ({ index, priority }) => {
+    assert.strictEqual(coverPriority(index), priority);
   });
 });

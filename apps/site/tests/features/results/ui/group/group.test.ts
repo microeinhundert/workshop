@@ -75,7 +75,8 @@ describe('Group page', () => {
 
       assert.strictEqual(view.$('h1')?.textContent, '1 image');
       assert.strictEqual(view.$('#group-summary')?.textContent, 'Nov 18, 2026 · 1 ready · 2k resolution');
-      assert.isNull(view.$('#notice'));
+      assert.strictEqual(view.$('#notice')?.textContent, '');
+      assert.isNotNull(view.$('#refresh'));
       assertSome(Option.fromNullishOr(view.$('main a')?.getAttribute('href')), '/groups');
       assert.deepStrictEqual(WORKER.called(), ['ResultInfo']);
     });

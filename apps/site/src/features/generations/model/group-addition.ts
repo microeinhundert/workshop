@@ -18,9 +18,9 @@ export interface AdditionDraft {
 const MIN_ADDITION_COUNT = 1;
 
 /**
- * The fixed texts of the group page's addition: its action and the note beside it that it is paid, the labels of the
- * count field and its two steps, why a count is refused, and what the confirmation reads before a count is chosen and
- * while the addition is submitted.
+ * The fixed texts of the group page's addition: the name of its round button in the header, the labels of the count
+ * field and its two steps, why a count is refused, and what the confirmation reads before a count is chosen and while
+ * the addition is submitted.
  */
 export const ADDITION_COPY = {
   action: 'Add images',

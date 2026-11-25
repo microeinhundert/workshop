@@ -78,7 +78,7 @@
 
 /**
  * What fills the screen of an image without a picture: its state, centered over the aura behind it, or on a red
- * ground when its preview could not be loaded.
+ * ground when its preview could not be loaded, between the header's scrim and the viewer's action bar.
  */
 .placeholder {
   position: absolute;
@@ -87,7 +87,7 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-3);
-  padding: var(--size-viewer-scrim) var(--space-gutter-right) var(--size-dock) var(--space-gutter-left);
+  padding: var(--size-viewer-scrim) var(--space-gutter-right) calc(var(--space-safe-bottom) + var(--space-20)) var(--space-gutter-left);
   overflow: hidden;
   isolation: isolate;
   text-align: center;

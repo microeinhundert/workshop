@@ -31,3 +31,15 @@ export const slidePriority = (index: number, shown: number): PreviewPriority => 
 
   return 'deferred';
 };
+
+/**
+ * How soon the image at a position of a group's cover is wanted: first of all for the newest, which leads the cover,
+ * and at once for the others beside it.
+ */
+export const coverPriority = (index: number): PreviewPriority => {
+  if (index === 0) {
+    return 'main';
+  }
+
+  return 'visible';
+};

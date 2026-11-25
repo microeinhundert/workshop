@@ -105,6 +105,7 @@
    */
   .handle {
     position: absolute;
+    z-index: var(--layer-content);
     inset: 0 0 auto;
     display: grid;
     place-items: center;
@@ -114,7 +115,8 @@
   }
 
   /**
-   * The blur sits in the sheet's own paint order, above the details, so it has them to blur; the pill stands above it.
+   * The blur stands above every part of the details, positioned ones included, and blurs them; the pill stands above
+   * it. It keeps the default stacking level: one below its handle would leave it nothing to blur.
    */
   .handle::after {
     content: '';

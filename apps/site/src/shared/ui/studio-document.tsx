@@ -33,7 +33,7 @@ export const StudioDocument = (handle: Handle<StudioDocumentProps>) => {
       <html class={classNames(tokens.tokens, base.document)} lang="en" style={SPRING_PROPERTIES}>
         <head>
           <meta charset="utf-8" />
-          <meta content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" name="viewport" />
+          <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
           <meta content="#09080a" name="theme-color" />
           <meta content="dark" name="color-scheme" />
           <title>{props.title} · FLUX Person Compose Studio</title>

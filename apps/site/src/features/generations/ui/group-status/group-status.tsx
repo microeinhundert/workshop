@@ -19,9 +19,10 @@ interface GroupStatusProps {
 }
 
 /**
- * Where a group stands, only while there is something to say: one quiet line with a spinner while its members
- * generate, the short note and a small refresh, over a hairline of how many images are ready while they generate.
- * A group whose images are all ready shows nothing, since its summary already says so.
+ * Where a group stands, on one quiet line: a spinner while its members generate, the short note while there is
+ * something to say and a small refresh that is always there, over a hairline of how many images are ready while they
+ * generate. The note is a live region that stays in the page, empty once all images are ready, so screen readers
+ * announce each change of it.
  */
 export const GroupStatus = (handle: Handle<GroupStatusProps>) => {
   const refresh = onEvent(handle, 'click', () => {
@@ -31,24 +32,19 @@ export const GroupStatus = (handle: Handle<GroupStatusProps>) => {
   return () => {
     const { busy, group } = handle.props;
 
-    return Option.match(groupNotice(group), {
-      onNone: Function.constNull,
-      onSome: (notice) => {
-        return (
-          <section aria-label="Group progress" class={styles.status}>
-            <div class={styles.line}>
-              {isGenerating(group) && <Spinner />}
-              <output class={styles.notice} id="notice">
-                {notice}
-              </output>
-              <button aria-label="Refresh status" class={styles.refresh} disabled={busy} id="refresh" mix={refresh} title="Refresh status" type="button">
-                <RepeatIcon />
-              </button>
-            </div>
-            {isGenerating(group) && <progress aria-label="Images ready" class={styles.bar} max={group.count} value={group.counts.ready} />}
-          </section>
-        );
-      },
-    });
+    return (
+      <section aria-label="Group progress" class={styles.status}>
+        <div class={styles.line}>
+          {isGenerating(group) && <Spinner />}
+          <output class={styles.notice} id="notice">
+            {Option.getOrElse(groupNotice(group), Function.constant(''))}
+          </output>
+          <button aria-label="Refresh status" class={styles.refresh} disabled={busy} id="refresh" mix={refresh} title="Refresh status" type="button">
+            <RepeatIcon />
+          </button>
+        </div>
+        {isGenerating(group) && <progress aria-label="Images ready" class={styles.bar} max={group.count} value={group.counts.ready} />}
+      </section>
+    );
   };
 };

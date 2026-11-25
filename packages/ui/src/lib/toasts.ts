@@ -77,7 +77,8 @@ const showSynced = (synced: MutableRef.MutableRef<SyncedToast>, shown: ToastMess
 /**
  * Keeps one toast in step with a component's state for as long as the component lives: the returned function, called
  * on each render, shows the message after the render when it changed and closes the toast when there is none. The
- * toast closes with the component.
+ * toast closes with the component, and a task that runs after the component or its render was torn down shows
+ * nothing.
  */
 export const syncedToast = (handle: Pick<Handle<unknown>, 'queueTask' | 'signal'>) => {
   const synced = MutableRef.make<SyncedToast>({
@@ -90,7 +91,11 @@ export const syncedToast = (handle: Pick<Handle<unknown>, 'queueTask' | 'signal'
   });
 
   return (shown: Option.Option<ToastMessage>) => {
-    handle.queueTask(() => {
+    handle.queueTask((signal) => {
+      if (signal.aborted || handle.signal.aborted) {
+        return;
+      }
+
       Option.match(shown, {
         onNone: () => {
           closeSynced(synced);
