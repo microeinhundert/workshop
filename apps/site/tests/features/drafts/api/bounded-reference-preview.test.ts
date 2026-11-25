@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/png-images.ts';
 import { Effect } from 'effect';
 
-import { BoundedReferencePreview, MAX_PREVIEW_SIDE } from '#src/features/drafts/api/bounded-reference-preview.ts';
+import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
+import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 
 /**

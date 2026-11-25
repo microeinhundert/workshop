@@ -1,17 +1,11 @@
 import { Effect, Layer, Number } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
-import { type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
+import { MAX_PREVIEW_SIDE, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * Longest side of a reference preview, in pixels: enough to judge identity, clothing and placement and to measure
- * boxes on the 0–1000 grid, at a fraction of the bytes of a stored original.
- */
-export const MAX_PREVIEW_SIDE = 1280;
 
 /**
  * JPEG quality of a reference preview.
@@ -69,14 +63,27 @@ const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes) => {
 };
 
 /**
+ * The image's pipeline with its EXIF orientation applied, keeping the ICC profile the source embeds when its codec can
+ * preserve one, so the preview shows the colors of the stored reference.
+ */
+const uprightPipeline = ({ image, keepsMetadata }: OpenedImage) => {
+  const upright = image.autoOrient();
+
+  if (!keepsMetadata) {
+    return upright;
+  }
+
+  return upright.keepIcc();
+};
+
+/**
  * Encodes an opened reference scaled down to the preview bound as a JPEG on white.
  */
-const encodeBounded = ({ image, size }: OpenedImage) => {
-  const encoded = image
-    .autoOrient()
+const encodeBounded = (opened: OpenedImage) => {
+  const encoded = uprightPipeline(opened)
     .resize({
       kernel: 'lanczos3',
-      width: boundedWidth(size),
+      width: boundedWidth(opened.size),
       withoutEnlargement: true,
     })
     .jpeg({

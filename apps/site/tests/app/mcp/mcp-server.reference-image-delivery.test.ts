@@ -3,11 +3,13 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Record, Schema, String } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { MAX_PREVIEW_SIDE } from '#src/features/drafts/api/bounded-reference-preview.ts';
+import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
+import { keysUnder } from '#tests/helpers/bucket.ts';
 import { forwardImages } from '#tests/helpers/image-forwarding.ts';
 import { dimensionsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
 import { prepared } from '#tests/helpers/reference-scenarios.ts';
+import { imagePreviewPrefix } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { summaryText } from '#tests/helpers/tool-content.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
@@ -103,6 +105,20 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
     },
     NOISY_PHOTO_TIMEOUT,
   );
+
+  it.effect('caches the preview of each saved reference beside its image', () => {
+    return Effect.gen(function* () {
+      const { draft, fixture } = yield* prepared;
+
+      const read = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
+      const scene = yield* Effect.fromNullishOr(read.images.scene);
+
+      assert.deepStrictEqual(keysUnder(fixture.bucket, imagePreviewPrefix(scene.id)), [`${imagePreviewPrefix(scene.id)}v1/agent-${MAX_PREVIEW_SIDE}`]);
+    });
+  });
 
   it.effect('binds projected image slots to their saved metadata and reference map', () => {
     return Effect.gen(function* () {
