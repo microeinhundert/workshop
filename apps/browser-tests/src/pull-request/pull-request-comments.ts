@@ -85,10 +85,7 @@ const reporterLogin = Effect.map(gh(['api', 'user', '--jq', '.login']), String.t
  * resolves the repository from the checkout.
  */
 const make = Effect.gen(function* () {
-  const platform = yield* Effect.map(
-    Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(),
-    Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path),
-  );
+  const platform = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));
 
   return {
     create: (pullRequest: number, body: string) => {

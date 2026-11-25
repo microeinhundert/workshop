@@ -1,3 +1,4 @@
+import { TrashIcon } from '@studio/icons/trash.tsx';
 import { Button } from '@studio/ui/components/button/button.tsx';
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
@@ -61,7 +62,8 @@ const DeleteDialogActions = (handle: Handle<DeleteDialogContentProps>) => {
 };
 
 /**
- * The explanation, the failure of the last attempt and the choices for the selected target.
+ * The waste bin that marks a deletion, the explanation, the failure of the last attempt and the choices for the
+ * selected target.
  */
 const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) => {
   return () => {
@@ -70,7 +72,7 @@ const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) => {
     return (
       <>
         <span aria-hidden="true" class={styles.icon}>
-          −
+          <TrashIcon />
         </span>
         <Eyebrow class={styles.eyebrow} compact text="MANAGE GENERATION" />
         <h2 class={styles.title} id="delete-title">

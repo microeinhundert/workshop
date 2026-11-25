@@ -11,7 +11,7 @@ const linkedReference = (role: ResultReferenceRole, key: string, imageNumber: nu
     downloadUrl: `https://studio.example/download/${path}`,
     imageNumber,
     key,
-    previewUrl: `https://studio.example/image/${path}?view=tile&width=480&version=v1`,
+    previewUrl: `https://studio.example/image/${path}?view=tile&width=640&version=v1`,
     role,
     tag: `ref_image_${imageNumber - 1}`,
   };

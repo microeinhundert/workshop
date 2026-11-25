@@ -2,7 +2,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
 
@@ -213,6 +213,7 @@ describe('Deletion flow', () => {
 
   it.live('returns to the library once the image of the image page is deleted', () => {
     return Effect.gen(function* () {
+      forgetCalls(NAVIGATION);
       WORKER.serve({
         DeleteGeneration: DELETED,
       });
@@ -232,8 +233,9 @@ describe('Deletion flow', () => {
     });
   });
 
-  it.live('returns to the library once the group of the group page is deleted', () => {
+  it.live('returns to the groups once the group of the group page is deleted', () => {
     return Effect.gen(function* () {
+      forgetCalls(NAVIGATION);
       WORKER.serve({
         DeleteGroup: Exit.succeed({
           count: 1,
@@ -256,7 +258,7 @@ describe('Deletion flow', () => {
       yield* click(view, '#delete-group', dialogOpen);
       yield* click(view, '#confirm', navigated);
 
-      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/library']]);
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/groups']]);
     });
   });
 
@@ -276,6 +278,36 @@ describe('Deletion flow', () => {
       view.root.flush();
 
       assert.deepStrictEqual(MutableRef.get(failures), ['A deletion request must render inside a DeletionFlow']);
+    });
+  });
+
+  it.live('returns to the groups once the last image of the group page is deleted with its group', () => {
+    return Effect.gen(function* () {
+      forgetCalls(NAVIGATION);
+      WORKER.serve({
+        DeleteGeneration: Exit.succeed({
+          deleted: true,
+          draftId: DraftIdSchema.make('draft'),
+          emptiedGroup: GROUP_ADDRESS,
+          requestId: RequestIdSchema.make('member'),
+          status: 'Deleted',
+        }),
+      });
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address: GROUP_ADDRESS,
+          hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)),
+        }),
+      );
+
+      yield* click(view, 'main button[aria-label^="Open"]', (shown) => {
+        return shown.$('dialog#viewer[open]') !== null;
+      });
+      yield* click(view, 'dialog#viewer button[aria-label="Delete"]', dialogOpen);
+      yield* click(view, '#confirm', navigated);
+
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/groups']]);
     });
   });
 });

@@ -14,16 +14,17 @@ import { ReferenceService } from '#src/features/results/lib/reference-service.ts
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
 /**
- * Stacks the draft, generation, stored result, result, preview and reference image services; each service sees the services wired below it.
+ * Stacks the draft, generation, stored result, result, preview and reference image services; each service sees the
+ * services wired below it, and the generation checks reach the previews only through their preparation port.
  */
 const generationLayer = () => {
   const generationAccess = GenerationAccess.layerNoDeps.pipe(Layer.provideMerge(DraftAccess.layer));
   const storedResult = StoredResult.layerNoDeps.pipe(Layer.provideMerge(generationAccess));
   const drafts = DraftService.layerNoDeps.pipe(Layer.provideMerge(storedResult));
   const followUps = FollowUpService.layerNoDeps.pipe(Layer.provideMerge(drafts));
-  const generations = GenerationService.layerNoDeps.pipe(Layer.provideMerge(followUps));
-  const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
   const previews = PreviewService.layerNoDeps.pipe(Layer.provide(storedResult));
+  const generations = GenerationService.layerNoDeps.pipe(Layer.provide(PreviewService.preparationLayerNoDeps.pipe(Layer.provide(previews))), Layer.provideMerge(followUps));
+  const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
   const references = ReferenceService.layerNoDeps.pipe(Layer.provide(generationAccess));
 
   const inspection = InspectionService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(storedResult, previews)));

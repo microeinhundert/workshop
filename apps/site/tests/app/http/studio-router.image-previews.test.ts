@@ -42,16 +42,32 @@ describe('Resized private image previews', () => {
     });
   });
 
+  it.effect('crops and resizes the tile of an original wider than its working copy', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* completedStudio({
+        result: png({
+          height: 1500,
+          width: 2000,
+        }),
+      });
+
+      const response = yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
+
+      const bytes = yield* responseBytes(response);
+      assert.deepStrictEqual(dimensionsOf(bytes), [320, 400]);
+    });
+  });
+
   it.effect('preserves the complete image aspect ratio in detail previews', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedStudio({
         result: LARGE_RESULT,
       });
 
-      const response = yield* fixture.get(previewPath(ref, `?view=detail&width=640&${CURRENT_VERSION}`));
+      const response = yield* fixture.get(previewPath(ref, `?view=detail&width=960&${CURRENT_VERSION}`));
 
       const bytes = yield* responseBytes(response);
-      assert.deepStrictEqual(dimensionsOf(bytes), [640, 480]);
+      assert.deepStrictEqual(dimensionsOf(bytes), [960, 720]);
     });
   });
 
@@ -118,7 +134,7 @@ describe('Resized private image previews', () => {
         result: data,
       });
 
-      const response = yield* fixture.get(previewPath(ref, `?view=detail&width=640&${CURRENT_VERSION}`));
+      const response = yield* fixture.get(previewPath(ref, `?view=detail&width=960&${CURRENT_VERSION}`));
 
       const bytes = yield* responseBytes(response);
       assert.isAtMost(bytes.byteLength, data.length);
@@ -228,7 +244,7 @@ describe('Resized private image previews', () => {
       const response = yield* fixture.get(generationPath('results', ref));
 
       const html = yield* responseText(response);
-      assert.match(html, /srcset="[^"]*width=320&amp;version=v1 320w[^"]*width=2048&amp;version=v1 2048w/u);
+      assert.match(html, /srcset="[^"]*width=960&amp;version=v1 960w[^"]*width=2048&amp;version=v1 2048w/u);
     });
   });
 
@@ -239,7 +255,7 @@ describe('Resized private image previews', () => {
       const { generations } = yield* fixture.tool('compose_generations');
 
       const card = yield* Effect.fromOption(Array.head(generations));
-      assert.strictEqual(card.imageUrl, `${ORIGIN}${previewPath(ref)}?view=tile&width=480&${CURRENT_VERSION}`);
+      assert.strictEqual(card.imageUrl, `${ORIGIN}${previewPath(ref)}?view=tile&width=640&${CURRENT_VERSION}`);
     });
   });
 });

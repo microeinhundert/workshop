@@ -22,7 +22,7 @@ interface RequestOptions {
   readonly headers?: Record.ReadonlyRecord<string, string>;
   readonly method?: string;
   readonly requestOrigin?: null | string;
-  readonly user?: null | string | undefined;
+  readonly user?: null | string;
 }
 
 /**

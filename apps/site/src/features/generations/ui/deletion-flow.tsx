@@ -2,11 +2,11 @@ import { mutate } from '@studio/ui/lib/atom-mutation.ts';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { type ComponentProgram, onEvent } from '@studio/ui/lib/component-programs.ts';
 import { navigateTo } from '@studio/ui/lib/page-navigation.ts';
-import { Effect, Function, Option } from 'effect';
+import { Effect, Function, Option, type Record } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '#src/features/generations/model/deletion-target.ts';
+import { type DeletionExit, deletionExit, type DeletionOutcome, type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema } from '#src/features/generations/model/deletion-target.ts';
 import { DeleteDialog } from '#src/features/generations/ui/delete-dialog/delete-dialog.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
@@ -36,16 +36,11 @@ const deletionRpc = DeletionTargetSchema.match({
 });
 
 /**
- * Deletes the target through its Studio RPC, refreshing every query that shows generations, and continues with
- * what follows its deletion.
+ * The address of each listing a page returns to after a deletion.
  */
-const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted: ComponentProgram) => {
-  const input = {
-    payload: deletionRef(target),
-    reactivityKeys: GENERATION_KEYS,
-  };
-
-  return deletion.run(StudioClient.mutation(deletionRpc(target)), input, Function.constant(deleted));
+const EXIT_HREFS: Record.ReadonlyRecord<DeletionExit, string> = {
+  groups: studioRoutes.pages.groups.href(),
+  library: studioRoutes.pages.library.href(),
 };
 
 /**
@@ -54,15 +49,33 @@ const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted:
 type Selection = Atom.Writable<Option.Option<DeletionTarget>>;
 
 /**
- * What follows the target's deletion on the page: the page returns to the library when the deletion removed what
- * it shows, otherwise the dialog closes.
+ * What follows the target's deletion on the page: the page returns to its listing when the deletion removed what it
+ * shows, otherwise the dialog closes.
  */
 const afterDeletion = (selected: Selection, target: DeletionTarget, page: DeletionPage) => {
-  if (leavesPage(target, page)) {
-    return mutate(navigateTo, studioRoutes.pages.library.href());
-  }
+  return (outcome: DeletionOutcome): ComponentProgram => {
+    return Option.match(deletionExit(target, page, outcome), {
+      onNone: () => {
+        return Atom.set(selected, Option.none());
+      },
+      onSome: (exit) => {
+        return mutate(navigateTo, EXIT_HREFS[exit]);
+      },
+    });
+  };
+};
 
-  return Atom.set(selected, Option.none());
+/**
+ * Deletes the target through its Studio RPC, refreshing every query that shows generations, and continues with
+ * what follows its deletion, given what the deletion answered.
+ */
+const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted: (outcome: DeletionOutcome) => ComponentProgram) => {
+  const input = {
+    payload: deletionRef(target),
+    reactivityKeys: GENERATION_KEYS,
+  };
+
+  return deletion.run(StudioClient.mutation(deletionRpc(target)), input, deleted);
 };
 
 /**
@@ -82,8 +95,8 @@ const confirmSelected = (selected: Selection, deletion: StudioMutation, page: De
 
 /**
  * The deletion flow of a page: item actions inside it request a deletion with {@link deletionRequest}, the flow asks
- * for confirmation in its dialog, deletes the target and then closes the dialog, or returns to the library when the
- * deletion removed what the page shows. A failed deletion keeps the dialog open with the reason until it is closed.
+ * for confirmation in its dialog, deletes the target and then closes the dialog, or returns to the page's listing when
+ * the deletion removed what the page shows: the library from a result, the groups from a group that is gone. A failed deletion keeps the dialog open with the reason until it is closed.
  */
 export const DeletionFlow = (handle: Handle<DeletionFlowProps, DeletionRequests>) => {
   const selected = useState(handle, Option.none<DeletionTarget>());

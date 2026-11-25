@@ -283,6 +283,7 @@
      */
     --layer-content: 1;
     --layer-label: 5;
+    --layer-sheet: 10;
     --layer-topbar: 20;
     --layer-scrim: 30;
     --layer-dock: 40;
@@ -315,7 +316,7 @@
     --opacity-orb: 0.18;
     --fade-aura: 30%;
     --brightness-hover: 0.94;
-    --scale-folder-back: 0.84;
-    --scale-folder-middle: 0.92;
+    --scale-folder-back: 0.95;
+    --scale-folder-middle: 0.98;
   }
 }

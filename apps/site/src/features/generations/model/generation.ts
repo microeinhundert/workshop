@@ -58,7 +58,7 @@ const observedError = (result: ProviderObservation) => {
  */
 interface GenerationStart {
   readonly input: GenerationInput;
-  readonly membership?: GroupMembership | undefined;
+  readonly membership: GroupMembership | undefined;
   readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
   readonly submittedPrompt: string;

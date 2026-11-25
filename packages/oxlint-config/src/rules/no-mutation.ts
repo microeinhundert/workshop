@@ -11,16 +11,7 @@ const MUTATING_METHODS = HashSet.make('copyWithin', 'fill', 'pop', 'push', 'reve
 /**
  * Global functions that write to the object passed as their first argument.
  */
-const MUTATING_FUNCTIONS = HashSet.make(
-  'Object.assign',
-  'Object.defineProperties',
-  'Object.defineProperty',
-  'Object.setPrototypeOf',
-  'Reflect.defineProperty',
-  'Reflect.deleteProperty',
-  'Reflect.set',
-  'Reflect.setPrototypeOf',
-);
+const MUTATING_FUNCTIONS = HashSet.make('Object.assign', 'Object.defineProperties', 'Object.defineProperty', 'Object.setPrototypeOf', 'Reflect.defineProperty', 'Reflect.deleteProperty', 'Reflect.set', 'Reflect.setPrototypeOf');
 
 /**
  * Expressions that always evaluate to a new object, which no other reference can observe yet.

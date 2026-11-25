@@ -21,11 +21,5 @@ ruleTester.run('studio/no-reflect-get', noReflectGet, {
       name: 'computed access',
     },
   ],
-  valid: [
-    'const value = owner.property;',
-    'const value = owner[key];',
-    'Reflect.set(owner, key, value);',
-    'const Reflect = { get() { return 1; } }; Reflect.get();',
-    'function read(Reflect: { get(): number }) { return Reflect.get(); }',
-  ],
+  valid: ['const value = owner.property;', 'const value = owner[key];', 'Reflect.set(owner, key, value);', 'const Reflect = { get() { return 1; } }; Reflect.get();', 'function read(Reflect: { get(): number }) { return Reflect.get(); }'],
 });

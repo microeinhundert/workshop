@@ -13,11 +13,11 @@ const PNG_SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
  * Pixel and encoding parameters of a generated PNG.
  */
 interface PngOptions {
-  readonly alpha?: number | undefined;
+  readonly alpha?: number;
   readonly color?: number;
   readonly compression?: number;
   readonly height?: number;
-  readonly icc?: Uint8Array | undefined;
+  readonly icc?: Uint8Array;
   readonly noise?: boolean;
   readonly width?: number;
 }
@@ -54,7 +54,14 @@ const colorProfileChunks = (icc: Uint8Array | undefined) => {
  * Unfiltered scanlines of a single-color image, with an optional uniform alpha channel.
  * Every row starts with filter byte 0 followed by the pixels.
  */
-const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & Required<Omit<PngOptions, 'alpha' | 'compression' | 'icc' | 'noise'>>) => {
+const scanlines = ({
+  alpha,
+  color,
+  height,
+  width,
+}: Required<Omit<PngOptions, 'alpha' | 'compression' | 'icc' | 'noise'>> & {
+  readonly alpha: number | undefined;
+}) => {
   const pixel = alpha === undefined ? [color, color, color] : [color, color, color, alpha];
   const row = Uint8Array.of(0, ...Array.flatten(Array.replicate(pixel, width)));
 

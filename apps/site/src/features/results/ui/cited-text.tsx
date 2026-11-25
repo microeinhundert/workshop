@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Struct } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { PROMPT_SEGMENT, type PromptCitations, promptSegments } from '#src/features/results/model/prompt-segments.ts';
@@ -13,10 +13,12 @@ import type { Dimensions } from '#src/shared/model/images.ts';
 export interface CitationDetails extends Dimensions, PromptCitations {}
 
 /**
- * Props of {@link CitedText}: the text, and the details whose references and layout rows its tags may cite.
+ * Props of {@link CitedText}: the text, the details whose references and layout rows its tags may cite, and the
+ * scope of the layout section its row chips link into, if the section stands in one.
  */
 interface CitedTextProps {
   readonly details: CitationDetails;
+  readonly scope?: string;
   readonly text: string;
 }
 
@@ -31,7 +33,7 @@ export const CitedText = (handle: Handle<CitedTextProps>) => {
     return Array.map(promptSegments(text, details), (segment, index) => {
       return PROMPT_SEGMENT.$match(segment, {
         Box: ({ numbered }) => {
-          return <LayoutChip key={index} numbered={numbered} />;
+          return <LayoutChip key={index} numbered={numbered} {...Struct.pick(handle.props, ['scope'])} />;
         },
         Reference: ({ reference }) => {
           return <ReferenceChip key={index} reference={reference} />;

@@ -1,9 +1,11 @@
 /**
  * The bar carries its glass on a pseudo-element: a backdrop filter on the bar itself would become the containing block
- * of the details sheet, which is fixed to the screen.
+ * of the details sheet, which is fixed to the screen. The bar stacks above the slide's title, position and arrows and
+ * the close control, so the open details sheet covers the header.
  */
 .actions {
   position: absolute;
+  z-index: var(--layer-sheet);
   left: 0;
   right: 0;
   bottom: calc(var(--space-safe-bottom) + var(--space-4));

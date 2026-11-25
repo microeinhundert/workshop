@@ -204,10 +204,7 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 /**
  * Follows relative browser module imports depth first from the pending URLs, recording each response once.
  */
-const crawlFrom = Effect.fnUntraced(function* (
-  pending: readonly string[],
-  visited: HashMap.HashMap<string, BrowserModule>,
-): Effect.fn.Return<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> {
+const crawlFrom = Effect.fnUntraced(function* (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.fn.Return<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> {
   if (!Array.isReadonlyArrayNonEmpty(pending)) {
     return visited;
   }

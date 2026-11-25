@@ -1,6 +1,6 @@
-import { Schema, Struct } from 'effect';
+import { Function, Match, Option, Predicate, Schema, Struct } from 'effect';
 
-import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.
@@ -45,9 +45,34 @@ export const deletionRef = (target: DeletionTarget) => {
 };
 
 /**
- * Whether deleting the target removes what the page shows, so the page returns to the library: deleting anything from
- * a result page, or a group from its own page, does.
+ * The listing a page returns to once a deletion removed what it shows: the library, or the groups.
  */
-export const leavesPage = (target: DeletionTarget, page: DeletionPage) => {
-  return page === 'result' || (page === 'group' && DeletionTargetSchema.guards.Group(target));
+export type DeletionExit = 'groups' | 'library';
+
+/**
+ * What a deletion answered that decides where its page goes: the group it emptied, and so deleted along with its
+ * last image, if any.
+ */
+export interface DeletionOutcome {
+  readonly emptiedGroup?: GenerationRef;
+}
+
+/**
+ * Where a page goes once a deletion is done: a result page returns to the library, and a group page to the groups
+ * once its group is gone, deleted itself or along with its last image; a page whose content remains stays, as none.
+ */
+export const deletionExit = (target: DeletionTarget, page: DeletionPage, outcome: DeletionOutcome): Option.Option<DeletionExit> => {
+  const isGroupGone = DeletionTargetSchema.guards.Group(target) || Predicate.isNotUndefined(outcome.emptiedGroup);
+
+  return Match.value(page).pipe(
+    Match.when('result', () => {
+      return Option.some<DeletionExit>('library');
+    }),
+    Match.when('group', () => {
+      return Option.liftPredicate<DeletionExit>('groups', Function.constant(isGroupGone));
+    }),
+    Match.orElse(() => {
+      return Option.none<DeletionExit>();
+    }),
+  );
 };

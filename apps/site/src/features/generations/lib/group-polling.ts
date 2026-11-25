@@ -102,9 +102,10 @@ const pollMembers = <Failure extends MemberFailure, Requirements>(observe: Obser
 
 /**
  * Builds the operation that checks the next slice of pending members, projects the group once and returns it with a
- * cursor for the following poll. Polling never submits anything.
+ * cursor for the following poll. Each poll checks its members with a fresh check from `observeForPoll`, so a check
+ * can keep state for one poll only. Polling never submits anything.
  */
-export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(services: RecordServices, observe: Observe<Failure, Requirements>) => {
+export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(services: RecordServices, observeForPoll: () => Observe<Failure, Requirements>) => {
   return Effect.fn('Generations.pollGroup')(function* (poll: typeof GroupPollRequestSchema.Type) {
     const cursor = yield* domain(() => {
       return requirePollCursor(poll.pollCursor);
@@ -114,7 +115,7 @@ export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(
     const members = yield* loadMembers(group);
     const selected = pendingSlice(members, cursor);
 
-    const outcomes = yield* pollMembers(observe, selected);
+    const outcomes = yield* pollMembers(observeForPoll(), selected);
 
     const detail = yield* projectGroup(services.events, group);
 

@@ -84,7 +84,7 @@ const contentFor = <Value,>(props: PageFrameProps<Value>) => {
 const PageFrameNotice = (
   handle: Handle<{
     readonly notice: Option.Option<PageNotice>;
-    readonly quiet?: boolean | undefined;
+    readonly quiet?: boolean;
   }>,
 ) => {
   return () => {
@@ -130,7 +130,7 @@ export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
     return (
       <main class={styles.page} id="main">
         {props.heading}
-        <PageFrameNotice notice={props.notice} quiet={props.quiet} />
+        <PageFrameNotice notice={props.notice} {...Struct.pick(props, ['quiet'])} />
         {props.children}
       </main>
     );

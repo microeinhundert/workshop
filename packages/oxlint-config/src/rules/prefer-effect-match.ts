@@ -105,8 +105,7 @@ export const preferEffectMatch = defineRule({
       description: 'Use Match from Effect for branching that compares a value against string literals.',
     },
     messages: {
-      preferMatch:
-        'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
+      preferMatch: 'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
       preferMatchStatement:
         'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
     },

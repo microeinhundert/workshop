@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, DateTime, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -14,6 +14,24 @@ type GroupState = typeof GroupStateSchema.Type;
  * A member of a generation group.
  */
 type GroupItem = typeof GroupItemSchema.Type;
+
+/**
+ * What a group's title and day read from: its creation time and the counts of its members, as its page and its
+ * folder both carry them.
+ */
+type GroupFacts = Pick<GroupState, 'count' | 'counts' | 'created'>;
+
+/**
+ * How the day a group was made reads: the day of the month, the short month and the year.
+ */
+const DAY_FORMAT = {
+  day: 'numeric',
+  locale: 'en-US',
+  month: 'short',
+  year: 'numeric',
+} satisfies Intl.DateTimeFormatOptions & {
+  readonly locale: string;
+};
 
 /**
  * Whether more images can be added to a group: every group but a deleted one.
@@ -79,10 +97,25 @@ export const groupProgressText = (group: GroupState) => {
 };
 
 /**
- * The one-line summary of a group: its size, how many images are ready and its resolution.
+ * The title of a group on its page and its folder: how many images it holds, the deleted ones left out. A group is
+ * never titled by its prompt, which its page shows as the shared composition.
+ */
+export const groupTitle = (group: Pick<GroupFacts, 'count' | 'counts'>) => {
+  return countedNoun(group.count - group.counts.deleted, 'image');
+};
+
+/**
+ * The day a group was made, as its page and its folder read it.
+ */
+export const groupDay = (group: Pick<GroupFacts, 'created'>) => {
+  return DateTime.formatUtc(group.created, DAY_FORMAT);
+};
+
+/**
+ * The one-line summary under a group's title: the day it was made, how many images are ready and its resolution.
  */
 export const groupSummary = (group: GroupState) => {
-  return `${countedNoun(group.count, 'image')} · ${group.counts.ready} ready · ${group.resolution} resolution`;
+  return `${groupDay(group)} · ${group.counts.ready} ready · ${group.resolution} resolution`;
 };
 
 /**

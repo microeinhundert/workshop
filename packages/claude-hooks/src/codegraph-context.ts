@@ -27,12 +27,5 @@ export const syncedContext = (root: string) => {
  * The session context when the index of the repository at `root` could not be synced.
  */
 export const unsyncedContext = (root: string, failure: CodeGraphSyncFailed) => {
-  return Array.join(
-    [
-      `CodeGraph could not sync its index of ${root} at session start (${failure.message}).`,
-      `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`,
-      howToAsk(root),
-    ],
-    ' ',
-  );
+  return Array.join([`CodeGraph could not sync its index of ${root} at session start (${failure.message}).`, `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`, howToAsk(root)], ' ');
 };

@@ -28,9 +28,5 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
       ],
     },
   ],
-  valid: [
-    "const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });",
-    "const command = ChildProcess.make('gh', { forceKillAfter: grace });",
-    "const command = Command.make('serve');",
-  ],
+  valid: ["const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });", "const command = ChildProcess.make('gh', { forceKillAfter: grace });", "const command = Command.make('serve');"],
 });

@@ -26,11 +26,5 @@ ruleTester.run('studio/no-instanceof', noInstanceof, {
       name: 'member expression',
     },
   ],
-  valid: [
-    'const isError = value instanceof Error;',
-    'const isTypeError = value instanceof TypeError;',
-    'const isAbort = value instanceof DOMException;',
-    'const isDate = Predicate.isDate(value);',
-    "const inOwner = 'key' in owner;",
-  ],
+  valid: ['const isError = value instanceof Error;', 'const isTypeError = value instanceof TypeError;', 'const isAbort = value instanceof DOMException;', 'const isDate = Predicate.isDate(value);', "const inOwner = 'key' in owner;"],
 });

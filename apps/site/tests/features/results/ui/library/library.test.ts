@@ -216,7 +216,7 @@ describe('Library page', () => {
         Array.map(Array.fromIterable(view.$$('[aria-roledescription="slide"]')), (slide) => {
           return slide.getAttribute('aria-label');
         }),
-        ['A composition called later, 1 of 2', 'A composition called earlier, 2 of 2'],
+        ['Image from Nov 18, 2026, 12:00 AM UTC, 1 of 2', 'Image from Nov 15, 2026, 12:00 AM UTC, 2 of 2'],
       );
     });
   });

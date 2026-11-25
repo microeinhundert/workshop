@@ -1,61 +1,23 @@
 @value tablet from '#breakpoints';
 
-.prompt {
+/**
+ * The prompt as a section of a panel, always shown: its label flush with the panel's other section labels, the note
+ * on where it comes from, and its text in a quiet block of the panel's tile fill.
+ */
+.section {
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
-}
-
-.card {
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-medium);
-  background: var(--color-field);
-  overflow: hidden;
-}
-
-.summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  cursor: pointer;
-  padding: var(--space-5) var(--space-6);
-  list-style: none;
-}
-
-.summary::-webkit-details-marker {
-  display: none;
 }
 
 .label {
   display: block;
+  margin: 0;
   font-size: var(--font-size-micro);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
-  color: var(--color-muted);
-  margin-bottom: var(--space-1);
-}
-
-.title {
-  display: block;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-tight);
-}
-
-.disclosure {
-  color: var(--color-muted);
-  font-size: var(--font-size-body-large);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-none);
-}
-
-.prompt[open] .disclosure {
-  transform: rotate(45deg);
-}
-
-.body {
-  border-top: var(--size-border) solid var(--color-line);
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  color: var(--color-faint);
 }
 
 .note {
@@ -66,36 +28,12 @@
 }
 
 .text {
-  margin: var(--space-5) 0 0;
+  margin: var(--space-1) 0 0;
   padding: var(--space-5);
   max-height: var(--size-prompt-text);
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-small);
-  background: var(--color-glass-shade);
-  color: var(--color-muted);
-  font: var(--font-size-small) / var(--line-height-body) var(--font-family-mono);
-}
-
-/**
- * The prompt as a section of a panel, always shown: its label flush with the panel's other section labels, and its
- * text in a quiet block of the panel's tile fill.
- */
-.section {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.section .label {
-  margin: 0;
-  font-size: var(--font-size-micro);
-  color: var(--color-faint);
-}
-
-.section .text {
-  margin: var(--space-1) 0 0;
   border: 0;
   border-radius: var(--radius-medium);
   background: var(--color-field);
@@ -104,16 +42,7 @@
 }
 
 @media tablet {
-  .summary {
-    padding: var(--space-5);
-  }
-
-  .body {
-    padding: var(--space-5);
-  }
-
   .text {
     padding: var(--space-4);
-    font-size: var(--font-size-small);
   }
 }

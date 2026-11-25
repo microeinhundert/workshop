@@ -2,13 +2,10 @@ import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { GroupToolbar } from '#src/features/generations/ui/group-toolbar/group-toolbar.tsx';
 import { groupImages } from '#src/features/results/model/group-images.ts';
+import { GroupComposition } from '#src/features/results/ui/group-composition/group-composition.tsx';
 import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.tsx';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.tsx';
-import { PromptCard } from '#src/shared/ui/prompt-card/prompt-card.tsx';
-
-import styles from '#src/features/results/ui/group-content/group-content.module.css';
 
 /**
  * Props of {@link GroupContent}: the group it shows, whether its status is being refreshed, and what refreshing it
@@ -21,8 +18,8 @@ interface GroupContentProps {
 }
 
 /**
- * A loaded group: its hero, its progress with adding more images, its shared prompt, and its images in a grid that
- * opens the viewer.
+ * A loaded group: its hero with the action that adds images and where the group stands, its images, newest first, in
+ * a grid that opens the viewer, and the composition they share.
  */
 export const GroupContent = (handle: Handle<GroupContentProps>) => {
   return () => {
@@ -30,12 +27,9 @@ export const GroupContent = (handle: Handle<GroupContentProps>) => {
 
     return (
       <>
-        <GroupHero group={group} />
+        <GroupHero busy={busy} group={group} onRefresh={onRefresh} />
         <ImageGrid byDay={false} images={groupImages(group)} />
-        <div class={styles.panels}>
-          <GroupToolbar busy={busy} group={group} onRefresh={onRefresh} />
-          <PromptCard label="Shared prompt" note="Every image of this group uses this prompt, its references and its resolution." text={group.promptDetails.text} textId="group-prompt" />
-        </div>
+        <GroupComposition group={group} />
       </>
     );
   };

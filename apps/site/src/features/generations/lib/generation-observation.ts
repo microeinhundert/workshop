@@ -8,6 +8,7 @@ import { type GenerationEvents, GenerationEventSchema } from '#src/features/gene
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { Generator } from '#src/features/generations/model/image-generator.ts';
 import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
+import type { PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -18,12 +19,13 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 const RECONNECT_BFL = 'Reconnect BFL to resume';
 
 /**
- * The collaborators an observation uses: the provider it asks, the stored result it fills and domain events to
- * announce completion.
+ * The collaborators an observation uses: the provider it asks, the stored result it fills, the preparation of that
+ * result's previews and domain events to announce completion.
  */
-interface ObservationServices {
+export interface ObservationServices {
   readonly events: (typeof GenerationEvents)['Service'];
   readonly generator: (typeof Generator)['Service'];
+  readonly previews: (typeof PreviewPreparation)['Service'];
   readonly storedResult: (typeof StoredResult)['Service'];
 }
 
@@ -70,8 +72,8 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
 });
 
 /**
- * Polls BFL for a generation without a stored result and saves the outcome, announcing and describing the stored
- * result once it is ready.
+ * Polls BFL for a generation without a stored result and saves the outcome; once the result is ready it is announced,
+ * its previews are prepared and it is described.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
   const { pollingUrl } = generation;
@@ -94,20 +96,23 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
       ref: observed.ref,
     }),
   );
+  yield* services.previews.prepare(observed.ref);
   const ready = yield* services.storedResult.ready(observed.ref);
 
   return resultDescriptor(ready);
 });
 
 /**
- * Builds the check of one generation: a stored result is described immediately, otherwise BFL is polled and the
- * outcome saved. It leaves the generation's group alone, so a group poll can check several members and project once.
+ * Builds the check of one generation: a stored result is described once its previews are prepared, which costs one
+ * cache lookup when they already are; otherwise BFL is polled and the outcome saved. It leaves the generation's group alone, so a group poll can check several members and project once.
  */
 export const observeOperation = (services: ObservationServices) => {
   return Effect.fn('Generations.observe')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {
     const { generation, result } = yield* services.storedResult.lookup(ref);
 
     if (Option.isSome(result)) {
+      yield* services.previews.prepare(ref);
+
       return resultDescriptor(result.value);
     }
 

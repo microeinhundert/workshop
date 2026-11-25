@@ -3,24 +3,28 @@ import { ChevronRightIcon } from '@studio/icons/chevron-right.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
+import { panZoom } from '@studio/ui/lib/pan-zoom.tsx';
 import { Effect, Function, Match, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
+import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 import { IMAGE_TILE_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
 
 /**
- * Props of {@link ViewerSlide}: the image it shows, where it sits among the viewer's images and the images beside it.
+ * Props of {@link ViewerSlide}: the image it shows, whether it is the slide on screen, where it sits among the
+ * viewer's images, the images beside it and how soon its picture is wanted.
  */
 interface ViewerSlideProps {
   readonly image: ViewerImage;
+  readonly isShown: boolean;
   readonly next: Option.Option<ViewerImage>;
   readonly position: string;
   readonly previous: Option.Option<ViewerImage>;
+  readonly priority: PreviewPriority;
 }
 
 /**
@@ -134,21 +138,15 @@ const ViewerSlideUnfinished = () => {
 };
 
 /**
- * What fills a slide: the image itself, contained in the screen, or the state of a generation that has none.
+ * What fills the slide of an image that has no picture: that it is still generated, or that it did not finish.
  */
-const ViewerSlidePicture = (
+const ViewerSlideState = (
   handle: Handle<{
     readonly image: ViewerImage;
   }>,
 ) => {
   return () => {
-    const { image } = handle.props;
-
-    if (Option.isSome(image.imageUrl)) {
-      return <PreviewImage alt={image.caption} class={styles.picture} fallback="labelled" fallbackClass={classNames(styles.placeholder, styles.failed)} sizes={SLIDE_SIZES} src={image.imageUrl.value} view="detail" />;
-    }
-
-    return Match.value(imageState(image)).pipe(
+    return Match.value(imageState(handle.props.image)).pipe(
       Match.when('generating', () => {
         return <ViewerSlideForming />;
       }),
@@ -160,35 +158,92 @@ const ViewerSlidePicture = (
 };
 
 /**
+ * What fills a slide: the image itself, contained in the screen, loaded as soon as its slide is wanted and zoomed and
+ * panned in place, drawn as it is again once its slide leaves the screen; or the state of a generation that has none.
+ */
+const ViewerSlidePicture = (handle: Handle<Pick<ViewerSlideProps, 'image' | 'isShown' | 'priority'>>) => {
+  return () => {
+    const { image, isShown, priority } = handle.props;
+
+    if (Option.isNone(image.imageUrl)) {
+      return <ViewerSlideState image={image} />;
+    }
+
+    return (
+      <span class={styles.zoom} mix={panZoom(isShown)}>
+        <PreviewImage alt={image.label} class={styles.picture} fallback="labelled" fallbackClass={classNames(styles.placeholder, styles.failed)} priority={priority} sizes={SLIDE_SIZES} src={image.imageUrl.value} view="detail" />
+      </span>
+    );
+  };
+};
+
+/**
+ * The blurred, darkened copy of a slide's image that fills the space around it: the tile's rendering, which the grid
+ * already loaded.
+ */
+const ViewerSlideBackdrop = (
+  handle: Handle<{
+    readonly image: ViewerImage;
+  }>,
+) => {
+  return () => {
+    return Option.match(handle.props.image.imageUrl, {
+      onNone: Function.constNull,
+      onSome: (url) => {
+        return (
+          <span aria-hidden="true" class={styles.backdrop}>
+            <PreviewImage alt="" class={styles.ambient} fallback="blank" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />
+          </span>
+        );
+      },
+    });
+  };
+};
+
+/**
+ * The title of a slide: the day its image was made, when that is known, and beside it, on screens wide enough to
+ * leave the corner free, its position. It never quotes the prompt; screen readers name the slide by its label.
+ */
+const ViewerSlideTitle = (
+  handle: Handle<{
+    readonly image: ViewerImage;
+    readonly position: string;
+  }>,
+) => {
+  return () => {
+    const { image, position } = handle.props;
+
+    return (
+      <header class={styles.title}>
+        {Option.match(image.day, {
+          onNone: Function.constNull,
+          onSome: (day) => {
+            return <strong>{day}</strong>;
+          },
+        })}
+        <span>{position}</span>
+      </header>
+    );
+  };
+};
+
+/**
  * One full-screen slide of the viewer: the image over a blurred, darkened copy of itself that fills the space around
- * it (the tile's rendering, which the grid already loaded), its caption and position on a glass pill above, its
- * actions on a glass bar below, and arrows to its neighbours.
+ * it, its title above it, its position in the corner on a phone, and arrows to its neighbours. The viewer's stage
+ * holds the actions of the slide on screen, so they stay in place while the slides move.
  */
 export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
   return () => {
-    const { image, next, position, previous } = handle.props;
+    const { image, isShown, next, position, previous, priority } = handle.props;
 
     return (
-      <section aria-label={`${image.caption}, ${position}`} aria-roledescription="slide" class={styles.slide} id={slideId(image)}>
-        {Option.match(image.imageUrl, {
-          onNone: Function.constNull,
-          onSome: (url) => {
-            return (
-              <span aria-hidden="true" class={styles.backdrop}>
-                <PreviewImage alt="" class={styles.ambient} fallback="blank" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />
-              </span>
-            );
-          },
-        })}
-        <ViewerSlidePicture image={image} />
-        <header class={styles.title}>
-          <strong>{image.caption}</strong>
-          <span>{Option.getOrElse(image.day, Function.constant(position))}</span>
-        </header>
+      <section aria-label={`${image.label}, ${position}`} aria-roledescription="slide" class={styles.slide} id={slideId(image)}>
+        <ViewerSlideBackdrop image={image} />
+        <ViewerSlidePicture image={image} isShown={isShown} priority={priority} />
+        <ViewerSlideTitle image={image} position={position} />
         <span class={styles.position}>{position}</span>
         <ViewerSlideArrow direction="previous" target={previous} />
         <ViewerSlideArrow direction="next" target={next} />
-        <ViewerActions image={image} />
       </section>
     );
   };

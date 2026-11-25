@@ -11,8 +11,7 @@ import { ScenarioSchema } from '#src/scenarios/scenario.ts';
  */
 export const PlannedCaseSchema = Schema.Struct({
   bflBehaviour: BflBehaviourSchema.annotate({
-    description:
-      'How the fake BFL treats generations while the steps run: success, pending, failed, moderated, insufficient-credits (submissions are refused), or invalid-key (the case enters the key "invalid-bfl-test-key", which BFL rejects).',
+    description: 'How the fake BFL treats generations while the steps run: success, pending, failed, moderated, insufficient-credits (submissions are refused), or invalid-key (the case enters the key "invalid-bfl-test-key", which BFL rejects).',
   }),
   id: CaseIdSchema.annotate({
     description: 'A short kebab-case name of the case, unique in the plan, used as a file name.',

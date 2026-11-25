@@ -1,7 +1,8 @@
 import { DownloadIcon } from '@studio/icons/download.tsx';
-import { Array } from 'effect';
+import { Array, Struct } from 'effect';
 import type { Handle } from 'remix/component';
 
+import { scopedId } from '#src/features/results/model/details-scope.ts';
 import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { REFERENCE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
@@ -9,10 +10,11 @@ import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 import styles from '#src/features/results/ui/result-references/result-references.module.css';
 
 /**
- * Props of {@link ResultReferencesTile}: the reference image it shows.
+ * Props of {@link ResultReferencesTile}: the reference image it shows, and the scope its section stands in, if any.
  */
 interface ResultReferencesTileProps {
   readonly reference: ResultReference;
+  readonly scope?: string;
 }
 
 /**
@@ -21,7 +23,7 @@ interface ResultReferencesTileProps {
  */
 const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
   return () => {
-    const { reference } = handle.props;
+    const { reference, scope } = handle.props;
     const label = referenceLabel(reference);
 
     return (
@@ -29,7 +31,7 @@ const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
         <figure class={styles.figure}>
           <span class={styles.tile}>
             <PreviewImage alt={label} class={styles.picture} fallback="labelled" sizes={REFERENCE_TILE_SIZES} src={reference.previewUrl} view="tile" />
-            <a aria-label={`Download the original ${label} image`} class={styles.download} download href={reference.downloadUrl} id={`reference-download-${reference.imageNumber}`}>
+            <a aria-label={`Download the original ${label} image`} class={styles.download} download href={reference.downloadUrl} id={scopedId(scope, `reference-download-${reference.imageNumber}`)}>
               <DownloadIcon />
             </a>
           </span>
@@ -41,10 +43,12 @@ const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
 };
 
 /**
- * Props of {@link ResultReferences}: the reference images the generation was submitted with.
+ * Props of {@link ResultReferences}: the reference images the generation was submitted with, and the scope the
+ * section stands in, if any.
  */
 interface ResultReferencesProps {
   readonly references: readonly ResultReference[];
+  readonly scope?: string;
 }
 
 /**
@@ -53,20 +57,21 @@ interface ResultReferencesProps {
  */
 export const ResultReferences = (handle: Handle<ResultReferencesProps>) => {
   return () => {
-    const { references } = handle.props;
+    const { references, scope } = handle.props;
+    const titleId = scopedId(scope, 'references-title');
 
     if (!Array.isReadonlyArrayNonEmpty(references)) {
       return null;
     }
 
     return (
-      <section aria-labelledby="references-title" class={styles.references}>
-        <h3 class={styles.heading} id="references-title">
+      <section aria-labelledby={titleId} class={styles.references}>
+        <h3 class={styles.heading} id={titleId}>
           References
         </h3>
         <ul class={styles.grid}>
           {Array.map(references, (reference) => {
-            return <ResultReferencesTile key={reference.tag} reference={reference} />;
+            return <ResultReferencesTile key={reference.tag} reference={reference} {...Struct.pick(handle.props, ['scope'])} />;
           })}
         </ul>
       </section>

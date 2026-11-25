@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import type { ComponentView } from '@studio/test-kit/component-views.ts';
-import { Array } from 'effect';
+import { Array, Tuple } from 'effect';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 
@@ -12,7 +12,7 @@ import { PreviewImage, PreviewImageFallback } from '#src/shared/ui/preview-image
 /**
  * A tile preview link as the server presents it.
  */
-const TILE_PREVIEW = 'https://studio.example/image/draft/job?view=tile&width=480';
+const TILE_PREVIEW = 'https://studio.example/image/draft/job?view=tile&width=640';
 
 /**
  * The attributes of the rendered image that select, size and load its rendition.
@@ -39,6 +39,39 @@ describe('Preview image', () => {
     onTestFinished(view.cleanup);
 
     assert.deepStrictEqual(imageSources(view), ['Preview', TILE_PREVIEW, previewSourceSet(TILE_PREVIEW, 'tile'), IMAGE_TILE_SIZES, 'lazy']);
+  });
+
+  it.each(
+    Tuple.make(
+      {
+        loading: 'eager high',
+        priority: 'main',
+      },
+      {
+        loading: 'eager auto',
+        priority: 'visible',
+      },
+      {
+        loading: 'lazy auto',
+        priority: 'deferred',
+      },
+    ),
+  )('loads a $priority image with the loading and fetch priority $loading', ({ loading, priority }) => {
+    const view = render(
+      createElement(PreviewImage, {
+        alt: 'Preview',
+        class: 'tile',
+        fallback: 'labelled',
+        priority,
+        sizes: IMAGE_TILE_SIZES,
+        src: TILE_PREVIEW,
+        view: 'tile',
+      }),
+    );
+
+    onTestFinished(view.cleanup);
+
+    assert.strictEqual(`${view.$('img')?.getAttribute('loading')} ${view.$('img')?.getAttribute('fetchpriority')}`, loading);
   });
 
   it('picks the detail renditions for the viewer', () => {

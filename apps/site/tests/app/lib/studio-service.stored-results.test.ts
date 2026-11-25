@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Schema, String } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
@@ -18,6 +18,15 @@ const TILE_320: PreviewRequest = {
   version: PREVIEW_VERSION,
   view: 'tile',
   width: 320,
+};
+
+/**
+ * A request for the 960-pixel detail preview, which is rendered when it is first requested.
+ */
+const DETAIL_960: PreviewRequest = {
+  version: PREVIEW_VERSION,
+  view: 'detail',
+  width: 960,
 };
 
 /**
@@ -49,6 +58,13 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
  */
 const renders = ApplicationFixture.useSync((fixture) => {
   return recordedCalls(fixture.ports.previewRenderer.render).length;
+});
+
+/**
+ * Forgets the previews rendered so far, so a case counts only the renders of its act phase.
+ */
+const forgetRenders = ApplicationFixture.useSync((fixture) => {
+  forgetCalls(fixture.ports.previewRenderer.render);
 });
 
 layer(applicationLayer, {
@@ -114,12 +130,13 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('renders each preview variant once', () => {
+  it.effect('renders a preview once, when it is first requested', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
+      yield* forgetRenders;
 
-      yield* app.image(ref, TILE_320);
-      yield* app.image(ref, TILE_320);
+      yield* app.image(ref, DETAIL_960);
+      yield* app.image(ref, DETAIL_960);
 
       const rendered = yield* renders;
       assert.strictEqual(rendered, 1);
@@ -141,6 +158,7 @@ layer(applicationLayer, {
   it.effect('rejects an unsupported preview width before rendering', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
+      yield* forgetRenders;
 
       const failure = yield* Effect.flip(
         app.image(ref, {
@@ -175,7 +193,7 @@ layer(applicationLayer, {
       const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
 
-      const failure = yield* Effect.flip(app.image(ref, TILE_320));
+      const failure = yield* Effect.flip(app.image(ref, DETAIL_960));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
       assert.deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);

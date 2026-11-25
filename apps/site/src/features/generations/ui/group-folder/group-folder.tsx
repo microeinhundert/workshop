@@ -4,9 +4,9 @@ import { reflow, riseIn, shrinkOut } from '@studio/ui/lib/motion.ts';
 import { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { folderSummary, isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
+import { groupTitle } from '#src/features/generations/model/group-display.ts';
+import { folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
-import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
 import { FOLDER_COVER_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
@@ -20,7 +20,7 @@ interface GroupFolderProps {
 }
 
 /**
- * One card of a folder's stack, showing the group's cover once one of its images is ready, and a thinking aura while
+ * One image of a folder's stack, showing the group's cover once one of its images is ready, and a thinking aura while
  * the group generates without one.
  */
 const GroupFolderCard = (
@@ -49,24 +49,39 @@ const GroupFolderCard = (
 };
 
 /**
- * A group as a folder: its cover on a stack of three cards that fans out under the pointer, with a glass label over
- * the front card naming the group and how many of its images are ready. The folder opens the group's page.
+ * The stack of a folder: the group's cover on top of up to two more images of it, each turned a little so its edges
+ * show, as many as the group holds; the pile spreads under the pointer.
+ */
+const GroupFolderStack = (handle: Handle<GroupFolderProps>) => {
+  return () => {
+    const { card } = handle.props;
+    const cover = Option.fromUndefinedOr(card.imageUrl);
+    const depth = stackDepth(card);
+
+    return (
+      <span aria-hidden="true" class={styles.stack}>
+        {depth > 2 && <GroupFolderCard cover={cover} layer="back" />}
+        {depth > 1 && <GroupFolderCard cover={cover} layer="middle" />}
+        <GroupFolderCard cover={cover} generating={isFolderGenerating(card)} layer="front" />
+      </span>
+    );
+  };
+};
+
+/**
+ * A group as a stack of its images: the cover on a pile that spreads under the pointer, over a caption that counts
+ * the group's images and gives the day it was made, or how many are ready while it generates. The folder opens the
+ * group's page and is named for screen readers by what it holds, never by a prompt.
  */
 export const GroupFolder = (handle: Handle<GroupFolderProps>) => {
   return () => {
     const { card } = handle.props;
-    const cover = Option.fromUndefinedOr(card.imageUrl);
-    const caption = captionOf(card.input?.prompt);
 
     return (
-      <a aria-label={`${caption}, ${folderSummary(card)}`} class={styles.folder} data-rmx-prefetch="intent" href={card.viewUrl} mix={[reflow(), riseIn(), shrinkOut()]}>
-        <span aria-hidden="true">
-          <GroupFolderCard cover={cover} layer="back" />
-          <GroupFolderCard cover={cover} layer="middle" />
-          <GroupFolderCard cover={cover} generating={isFolderGenerating(card)} layer="front" />
-        </span>
+      <a aria-label={folderName(card)} class={styles.folder} data-rmx-prefetch="intent" href={card.viewUrl} mix={[reflow(), riseIn(), shrinkOut()]}>
+        <GroupFolderStack card={card} />
         <span class={styles.label}>
-          <strong>{caption}</strong>
+          <strong>{groupTitle(card)}</strong>
           <span class={styles.summary}>
             {isFolderGenerating(card) && <Spinner />}
             {folderSummary(card)}

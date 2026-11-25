@@ -46,9 +46,5 @@ const DOMAIN_EVENTS = Layer.mergeAll(loggedDomainEvents(ConnectionEvents, Connec
  * replacement takes the place of the service of the same key, and the shared memo map builds it once.
  */
 export const applicationLayer = (replacements: Layer.Layer<never> = Layer.empty) => {
-  return studioLayer.pipe(
-    Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)),
-    Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)),
-    Layer.provideMerge(Layer.mergeAll(platformLayer, Databases.layer, replacements)),
-  );
+  return studioLayer.pipe(Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)), Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)), Layer.provideMerge(Layer.mergeAll(platformLayer, Databases.layer, replacements)));
 };

@@ -27,19 +27,54 @@
 }
 
 .hero h1 {
-  display: -webkit-box;
-  max-width: 24ch;
-  overflow: hidden;
   font-size: var(--font-size-title);
   letter-spacing: var(--tracking-title);
   text-shadow: var(--shadow-text);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * The deletion of the group: a round lens of glass like the way back, with the waste bin.
+ */
+.delete {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-ink);
+  background: var(--control-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--control-shadow);
+  transition:
+    transform var(--spring-bouncy),
+    color var(--spring-snappy);
+}
+
+.delete svg {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+.delete:hover {
+  color: var(--color-danger);
+}
+
+.delete:active {
+  transform: scale(var(--scale-pressed));
 }
 
 .summary {
   color: var(--color-muted);
   font-size: var(--font-size-small);
   font-variant-numeric: tabular-nums;
+}
+
+/**
+ * The action that adds images over where the group stands, set off from the summary.
+ */
+.actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }

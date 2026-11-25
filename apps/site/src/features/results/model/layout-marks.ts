@@ -101,10 +101,7 @@ const bracketsOf = ({ height, width, x, y }: BoxRect, reach: number) => {
   const right = x + width;
   const bottom = y + height;
 
-  return Array.join(
-    [`M${x},${y + reach}V${y}H${x + reach}`, `M${right - reach},${y}H${right}V${y + reach}`, `M${right},${bottom - reach}V${bottom}H${right - reach}`, `M${x + reach},${bottom}H${x}V${bottom - reach}`],
-    '',
-  );
+  return Array.join([`M${x},${y + reach}V${y}H${x + reach}`, `M${right - reach},${y}H${right}V${y + reach}`, `M${right},${bottom - reach}V${bottom}H${right - reach}`, `M${x + reach},${bottom}H${x}V${bottom - reach}`], '');
 };
 
 /**

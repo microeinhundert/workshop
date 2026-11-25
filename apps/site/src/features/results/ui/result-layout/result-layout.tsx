@@ -1,7 +1,8 @@
-import { Array, Option } from 'effect';
+import { Array, Option, Struct } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { scopedId } from '#src/features/results/model/details-scope.ts';
 import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
 import { type LayoutMark, layoutMarks, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
@@ -120,12 +121,13 @@ const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
 };
 
 /**
- * Props of {@link ResultLayoutBox}: the numbered row, and the details whose references and rows its description may
- * cite.
+ * Props of {@link ResultLayoutBox}: the numbered row, the details whose references and rows its description may
+ * cite, and the scope its section stands in, if any.
  */
 interface ResultLayoutBoxProps {
   readonly details: CitationDetails;
   readonly numbered: NumberedLayoutRow;
+  readonly scope?: string;
 }
 
 /**
@@ -134,17 +136,17 @@ interface ResultLayoutBoxProps {
  */
 const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
   return () => {
-    const { details, numbered } = handle.props;
+    const { details, numbered, scope } = handle.props;
     const { number, row } = numbered;
 
     return (
-      <li class={styles.row} id={layoutRowAnchor(row.id)}>
+      <li class={styles.row} id={scopedId(scope, layoutRowAnchor(row.id))}>
         <span aria-hidden="true" class={styles.pin}>
           {number}
         </span>
         <div class={styles.details}>
           <p class={styles.description}>
-            <CitedText details={details} text={row.desc} />
+            <CitedText details={details} text={row.desc} {...Struct.pick(handle.props, ['scope'])} />
           </p>
           <p class={styles.meta}>
             <span class={styles.id}>{row.id}</span>
@@ -159,11 +161,13 @@ const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
 
 /**
  * Props of {@link ResultLayout}: the details with the layout rows of the prompt, the reference images they may cite
- * and the dimensions of the image they place elements in, and that image's preview.
+ * and the dimensions of the image they place elements in, that image's preview, and the scope the section stands in,
+ * if any.
  */
 interface ResultLayoutProps {
   readonly details: CitationDetails;
   readonly image: string;
+  readonly scope?: string;
 }
 
 /**
@@ -172,21 +176,22 @@ interface ResultLayoutProps {
  */
 export const ResultLayout = (handle: Handle<ResultLayoutProps>) => {
   return () => {
-    const { details, image } = handle.props;
+    const { details, image, scope } = handle.props;
+    const titleId = scopedId(scope, 'layout-title');
 
     if (!Array.isReadonlyArrayNonEmpty(details.layout)) {
       return null;
     }
 
     return (
-      <section aria-labelledby="layout-title" class={styles.layout}>
-        <h3 class={styles.heading} id="layout-title">
+      <section aria-labelledby={titleId} class={styles.layout}>
+        <h3 class={styles.heading} id={titleId}>
           Layout
         </h3>
         <ResultLayoutOverview details={details} image={image} />
         <ol class={styles.rows}>
           {Array.map(numberedRows(details.layout), (numbered) => {
-            return <ResultLayoutBox details={details} key={numbered.row.id} numbered={numbered} />;
+            return <ResultLayoutBox details={details} key={numbered.row.id} numbered={numbered} {...Struct.pick(handle.props, ['scope'])} />;
           })}
         </ol>
       </section>

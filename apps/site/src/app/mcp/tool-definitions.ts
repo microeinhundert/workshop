@@ -8,15 +8,7 @@ import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/dra
 import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
-import {
-  EditRequestSchema,
-  GenerationDeletionSchema,
-  PollOutcomeSchema,
-  PollRequestSchema,
-  RepeatRequestSchema,
-  StoredResultSchema,
-  SubmittedGenerationSummarySchema,
-} from '#src/features/generations/model/generation-views.ts';
+import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { HistoryPageSchema, HistoryStartSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
@@ -168,8 +160,7 @@ export const ComposeAttachImageUrl = Tool.make('compose_attach_image_url', {
  * Detaches one optional named reference from a draft.
  */
 export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
-  description:
-    'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned referenceMap before generation. Does not generate or charge.',
+  description: 'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned referenceMap before generation. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
@@ -231,8 +222,7 @@ export const ComposeGenerate = Tool.make('compose_generate', {
  * Links the private preview page of a finished generation.
  */
 export const ComposeResult = Tool.make('compose_result', {
-  description:
-    'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. Then call compose_inspect_image to inspect actual pixels. No new generation',
+  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. Then call compose_inspect_image to inspect actual pixels. No new generation',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
@@ -296,8 +286,7 @@ export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
  * Reads a saved generation group without contacting the provider.
  */
 export const ComposeGroupStatus = Tool.make('compose_group_status', {
-  description:
-    'Read one saved generation group: its members in creation order, each with its request ID, origin (bulk or repeat) and repeatOf, and progress counts, without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
+  description: 'Read one saved generation group: its members in creation order, each with its request ID, origin (bulk or repeat) and repeatOf, and progress counts, without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GroupProgressSchema,

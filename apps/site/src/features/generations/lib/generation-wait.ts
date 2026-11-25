@@ -123,11 +123,7 @@ const checkUntilDeadline = Effect.fn('Generations.checkUntilDeadline')(function*
  * Checks a generation and, when `seconds` is positive, keeps checking on the Effect clock within that window so
  * clients can wait for a result in one call instead of polling rapidly.
  */
-export const waitForGeneration = Effect.fn('Generations.waitForGeneration')(function* <Requirements>(
-  ref: GenerationRef,
-  seconds: number,
-  check: PollCheck<Requirements>,
-): Effect.fn.Return<UnlinkedPollOutcome, StudioFailure, Requirements> {
+export const waitForGeneration = Effect.fn('Generations.waitForGeneration')(function* <Requirements>(ref: GenerationRef, seconds: number, check: PollCheck<Requirements>): Effect.fn.Return<UnlinkedPollOutcome, StudioFailure, Requirements> {
   const wait = yield* domain(() => {
     return requirePollWait(seconds);
   });

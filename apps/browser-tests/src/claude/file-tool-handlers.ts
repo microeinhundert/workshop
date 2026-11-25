@@ -261,10 +261,7 @@ const asRefusal = <Success, Services>(
 export const fileToolHandlers = (access: FileAccess) => {
   return FileTools.toHandlers(
     Effect.gen(function* () {
-      const services = yield* Effect.map(
-        Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(),
-        Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path),
-      );
+      const services = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));
 
       return FileTools.of({
         list_files: ({ path }) => {

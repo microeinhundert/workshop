@@ -21,19 +21,7 @@ const VITEST_SPY_MEMBERS = HashSet.make('clearAllMocks', 'fn', 'mockObject', 'mo
 /**
  * Methods that only a Vitest mock has, whatever the variable holding it is called.
  */
-const MOCK_METHODS = HashSet.make(
-  'mockClear',
-  'mockImplementation',
-  'mockImplementationOnce',
-  'mockRejectedValue',
-  'mockRejectedValueOnce',
-  'mockReset',
-  'mockResolvedValue',
-  'mockResolvedValueOnce',
-  'mockRestore',
-  'mockReturnValue',
-  'mockReturnValueOnce',
-);
+const MOCK_METHODS = HashSet.make('mockClear', 'mockImplementation', 'mockImplementationOnce', 'mockRejectedValue', 'mockRejectedValueOnce', 'mockReset', 'mockResolvedValue', 'mockResolvedValueOnce', 'mockRestore', 'mockReturnValue', 'mockReturnValueOnce');
 
 /**
  * Names Vitest exports for mocking: `vi`, the alias `vitest`, and the types of a mock.
@@ -148,8 +136,7 @@ export const noVitestSpies = defineRule({
     messages: {
       mockImport: 'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
       mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',
-      vitestSpy:
-        'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`, `Atom.runtime.addGlobalLayer`).',
+      vitestSpy: 'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`, `Atom.runtime.addGlobalLayer`).',
     },
     type: 'problem',
   },

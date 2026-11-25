@@ -39,11 +39,5 @@ ruleTester.run('studio/no-module-mocking', noModuleMocking, {
       errors: [ERROR],
     },
   ],
-  valid: [
-    'const store = new InMemoryUserStore();',
-    "vi.spyOn(store, 'save');",
-    'const vi = { mock() {} }; vi.mock();',
-    'function test(jest: { mock(): void }) { jest.mock(); }',
-    "import { vi as localVi } from './helpers'; localVi.mock('./module');",
-  ],
+  valid: ['const store = new InMemoryUserStore();', "vi.spyOn(store, 'save');", 'const vi = { mock() {} }; vi.mock();', 'function test(jest: { mock(): void }) { jest.mock(); }', "import { vi as localVi } from './helpers'; localVi.mock('./module');"],
 });

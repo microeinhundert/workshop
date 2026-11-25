@@ -1,117 +1,14 @@
-@value phone from '#breakpoints';
-
-.form {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.label {
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-small);
-}
-
-.input {
-  width: var(--size-count-field);
-  min-height: var(--size-touch);
-  padding: var(--space-3) var(--space-4);
-  border: var(--size-border) solid var(--color-line-strong);
-  border-radius: var(--radius-small);
-  background: var(--color-field);
-  color: var(--color-ink);
-  font-size: var(--font-size-small);
-}
-
-.input:focus {
-  border-color: var(--color-accent);
-}
-
-.error:not(:empty) {
-  margin-top: var(--space-3);
-  color: var(--color-danger);
-  font-size: var(--font-size-small);
-}
-
-.dialog {
-  width: min(var(--size-dialog), calc(100% - var(--space-8)));
-  padding: var(--space-8);
-  border: var(--glass-border);
-  border-radius: var(--radius-sheet);
-  background: var(--glass-background-dense);
-  backdrop-filter: var(--glass-filter);
-  color: var(--color-ink);
-  box-shadow: var(--lens-shadow);
-}
-
-.dialog::backdrop {
-  background: var(--color-scrim);
-  backdrop-filter: var(--blur-veil);
-}
-
 /**
- * The dialog scales up and fades in as it opens and back out as it closes, its backdrop fading with it; both stay in
- * the top layer until the close has played out.
+ * The action with its cost note beside it, the note wrapping below the action where the row is narrow.
  */
-.dialog,
-.dialog::backdrop {
-  transition:
-    opacity var(--spring-smooth),
-    transform var(--spring-bouncy),
-    overlay var(--spring-smooth) allow-discrete,
-    display var(--spring-smooth) allow-discrete;
-}
-
-.dialog:not([open]),
-.dialog:not([open])::backdrop {
-  opacity: 0;
-}
-
-.dialog:not([open]) {
-  transform: scale(var(--scale-enter));
-}
-
-@starting-style {
-  .dialog[open],
-  .dialog[open]::backdrop {
-    opacity: 0;
-  }
-
-  .dialog[open] {
-    transform: scale(var(--scale-enter));
-  }
-}
-
-.title {
-  font-size: var(--font-size-heading);
-  margin-bottom: var(--space-4);
-}
-
-.text {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-body);
-}
-
-.actions {
+.addition {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-7);
+  gap: var(--space-2) var(--space-4);
 }
 
-@media phone {
-  .dialog {
-    padding: var(--space-6);
-  }
-
-  .actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
+.cost {
+  color: var(--color-muted);
+  font-size: var(--font-size-label);
 }

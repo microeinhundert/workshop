@@ -1,10 +1,18 @@
 .folder {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/**
+ * The square the pile sits in, with room above it for the images behind the cover to show.
+ */
+.stack {
   position: relative;
   display: block;
   aspect-ratio: 1;
   margin-top: var(--size-folder-peek);
-  color: var(--color-ink);
-  text-decoration: none;
 }
 
 .back,
@@ -15,7 +23,6 @@
   overflow: hidden;
   border-radius: var(--radius-large);
   background: var(--color-tile);
-  transform-origin: top;
   box-shadow:
     var(--shadow-image),
     inset 0 0 0 var(--size-border) var(--color-glass-edge);
@@ -24,22 +31,17 @@
     filter var(--spring-snappy);
 }
 
+/**
+ * The images behind the cover lie a little askew, one to each side, so their corners show like prints in a pile.
+ */
 .back {
-  transform: translateY(calc(-1 * var(--size-folder-peek))) scale(var(--scale-folder-back));
+  transform: translateY(calc(-1 * var(--size-folder-peek))) rotate(6deg) scale(var(--scale-folder-back));
   filter: var(--filter-folder-back);
 }
 
 .middle {
-  transform: translateY(calc(-1 * var(--size-folder-peek) / 2)) scale(var(--scale-folder-middle));
+  transform: translateY(calc(-1 * var(--size-folder-peek) / 2)) rotate(-4deg) scale(var(--scale-folder-middle));
   filter: var(--filter-folder-middle);
-}
-
-.front::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(to top, var(--color-scrim-soft), transparent 45%);
 }
 
 .cover {
@@ -51,12 +53,12 @@
 
 @media (hover: hover) {
   .folder:hover .back {
-    transform: translate(var(--space-3), calc(-1 * var(--space-5))) rotate(6deg) scale(0.86);
+    transform: translate(var(--space-4), calc(-1 * var(--space-5))) rotate(11deg) scale(var(--scale-folder-back));
     filter: var(--filter-folder-back-raised);
   }
 
   .folder:hover .middle {
-    transform: translate(calc(-1 * var(--space-3)), calc(-1 * var(--space-3))) rotate(-4deg) scale(0.93);
+    transform: translate(calc(-1 * var(--space-4)), calc(-1 * var(--space-3))) rotate(-8deg) scale(var(--scale-folder-middle));
     filter: var(--filter-folder-middle-raised);
   }
 }
@@ -65,28 +67,24 @@
   transform: scale(var(--scale-pressed));
 }
 
+.folder:focus-visible {
+  border-radius: var(--radius-large);
+}
+
+/**
+ * The caption under the pile: how many images, then the day or the progress, so the cover stays clear.
+ */
 .label {
-  position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
-  bottom: var(--space-2);
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-medium);
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  gap: var(--space-hairline);
+  padding: 0 var(--space-1);
 }
 
 .label strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
 }
 
 .summary {

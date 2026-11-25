@@ -40,7 +40,7 @@ const GENERATED_FILES = [
 export default defineConfig({
   fmt: {
     ignorePatterns: [...GENERATED_FILES, ...VENDORED_AGENT_FILES],
-    printWidth: 220,
+    printWidth: 260,
     singleQuote: true,
     sortImports: true,
     sortPackageJson: {

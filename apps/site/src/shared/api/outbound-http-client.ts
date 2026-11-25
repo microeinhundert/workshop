@@ -19,11 +19,7 @@ const REDACTED_HEADER_NAMES = [...Headers.CurrentRedactedNames.defaultValue(), '
  */
 export const outboundClient = (client: HttpClient.HttpClient) => {
   const configured = HttpClient.transformResponse(client, (response) => {
-    return response.pipe(
-      Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS),
-      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-      Effect.provideService(Headers.CurrentRedactedNames, REDACTED_HEADER_NAMES),
-    );
+    return response.pipe(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS), Effect.provideService(HttpClient.TracerPropagationEnabled, false), Effect.provideService(Headers.CurrentRedactedNames, REDACTED_HEADER_NAMES));
   });
 
   return HttpClient.withScope(configured);

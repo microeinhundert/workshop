@@ -112,10 +112,12 @@ export type UnlinkedPollOutcome =
     });
 
 /**
- * The tombstone answer of a deleted individual generation.
+ * The tombstone answer of a deleted individual generation, naming the group it emptied when it was its group's last
+ * image and the group was deleted with it.
  */
 export const GenerationDeletionSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
   deleted: Schema.Literal(true),
+  emptiedGroup: Schema.optionalKey(GenerationRefSchema),
   status: Schema.Literal('Deleted'),
 });

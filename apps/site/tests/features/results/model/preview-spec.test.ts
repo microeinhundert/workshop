@@ -3,7 +3,7 @@ import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
-import { PREVIEW_VERSION, PREVIEW_WIDTHS, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
 /**
@@ -113,7 +113,7 @@ describe('Preview spec', () => {
       );
     });
 
-    assert.lengthOf(Array.dedupe(keys), PREVIEW_WIDTHS.length + TILE_PREVIEW_WIDTHS.length);
+    assert.lengthOf(Array.dedupe(keys), DETAIL_PREVIEW_WIDTHS.length + TILE_PREVIEW_WIDTHS.length);
   });
 
   it.each(
@@ -124,7 +124,7 @@ describe('Preview spec', () => {
       },
       {
         view: 'tile',
-        width: 480,
+        width: 640,
       },
     ),
   )('serves the $view view at $width pixels when no width is given', ({ view, width }) => {

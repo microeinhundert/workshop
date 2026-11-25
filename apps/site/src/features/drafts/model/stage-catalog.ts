@@ -105,8 +105,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
     condition: StageConditionSchema.cases.OperationChosen.make({
       operation: 'replace',
     }),
-    guidance:
-      'The scene person to replace: one option per visible candidate, described by what tells them apart, with a crop of the scene around them. Once confirmed, measure the face of that person for faceBbox yourself.',
+    guidance: 'The scene person to replace: one option per visible candidate, described by what tells them apart, with a crop of the scene around them. Once confirmed, measure the face of that person for faceBbox yourself.',
     id: 'target',
     isOptional: false,
   }),

@@ -25,11 +25,7 @@ Sources: `ai-docs/src/50_http-client/10_basics.ts`, `dist/http/HttpClient.d.ts`
 const makeProviderClient = Effect.gen(function* () {
   const client = yield* HttpClient.HttpClient;
 
-  return client.pipe(
-    HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)),
-    HttpClient.filterStatusOk,
-    HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }),
-  );
+  return client.pipe(HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)), HttpClient.filterStatusOk, HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }));
 });
 ```
 
@@ -66,10 +62,7 @@ Sources: `dist/rpc/Rpc.d.ts`, `RpcGroup.d.ts`, `RpcServer.d.ts`, `RpcClient.d.ts
 Contract (shared, domain layer only needs `effect`):
 
 ```ts
-export class StudioRpcs extends RpcGroup.make(
-  Rpc.make('ReadDraft', { payload: { draftId: DraftId }, success: Draft, error: StudioFailure }),
-  Rpc.make('WatchGeneration', { payload: { ref: GenerationRef }, success: GenerationStatus, stream: true }),
-) {}
+export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: { draftId: DraftId }, success: Draft, error: StudioFailure }), Rpc.make('WatchGeneration', { payload: { ref: GenerationRef }, success: GenerationStatus, stream: true })) {}
 ```
 
 - `Rpc.make(tag, { payload, success, error, defect, stream, primaryKey })`; `payload` takes struct fields or a schema. Errors must be schemas, so they should be `Schema.TaggedError` classes (a reason to migrate off `Data.TaggedError`).

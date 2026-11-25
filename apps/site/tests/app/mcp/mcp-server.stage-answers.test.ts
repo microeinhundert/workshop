@@ -47,25 +47,7 @@ describe('Questionnaire stage answers', () => {
         Array.map(catalog.stages, (stage) => {
           return stage.id;
         }),
-        [
-          'scene',
-          'person',
-          'generationMode',
-          'operation',
-          'target',
-          'placement',
-          'pose',
-          'clothing',
-          'hairstyle',
-          'hairDrape',
-          'expression',
-          'gaze',
-          'accessories',
-          'framing',
-          'lighting',
-          'groupCount',
-          'reviewAndGenerate',
-        ],
+        ['scene', 'person', 'generationMode', 'operation', 'target', 'placement', 'pose', 'clothing', 'hairstyle', 'hairDrape', 'expression', 'gaze', 'accessories', 'framing', 'lighting', 'groupCount', 'reviewAndGenerate'],
       );
     });
   });

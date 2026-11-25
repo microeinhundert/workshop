@@ -18,20 +18,7 @@ export const ConnectionKeyField = (handle: Handle<ConnectionKeyFieldProps>) => {
       <>
         <label class={styles.field}>
           <span class={styles.label}>API key</span>
-          <input
-            aria-describedby="key-help"
-            autocomplete="off"
-            class={styles.input}
-            disabled={handle.props.disabled}
-            id="key"
-            maxlength={4096}
-            minlength={8}
-            name="key"
-            placeholder="Paste your BFL API key"
-            required
-            spellcheck="false"
-            type="password"
-          />
+          <input aria-describedby="key-help" autocomplete="off" class={styles.input} disabled={handle.props.disabled} id="key" maxlength={4096} minlength={8} name="key" placeholder="Paste your BFL API key" required spellcheck="false" type="password" />
         </label>
         <p class={styles.help} id="key-help">
           Encrypted on the server. Never shared in your conversation.

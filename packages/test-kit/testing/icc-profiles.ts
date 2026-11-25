@@ -126,19 +126,7 @@ const displayTags = ({ filler = 0, gamma = 2.2 }: ProfileOptions): readonly Prof
  * The fixed header of an RGB display profile of the given total size.
  */
 const profileHeader = (size: number) => {
-  return Bytes.concat([
-    uint32(size),
-    new Uint8Array(4),
-    uint32(0x02_10_00_00),
-    signature('mntr'),
-    signature('RGB '),
-    signature('XYZ '),
-    new Uint8Array(12),
-    signature('acsp'),
-    new Uint8Array(28),
-    xyzTag(D50).subarray(8),
-    new Uint8Array(HEADER_BYTES - 80),
-  ]);
+  return Bytes.concat([uint32(size), new Uint8Array(4), uint32(0x02_10_00_00), signature('mntr'), signature('RGB '), signature('XYZ '), new Uint8Array(12), signature('acsp'), new Uint8Array(28), xyzTag(D50).subarray(8), new Uint8Array(HEADER_BYTES - 80)]);
 };
 
 /**

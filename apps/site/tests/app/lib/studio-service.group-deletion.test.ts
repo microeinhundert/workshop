@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
-import { Effect, Exit, Function, Option } from 'effect';
+import { Effect, Exit, Function, Option, Predicate } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -224,6 +224,32 @@ layer(applicationLayer, {
 
       const { generations } = yield* app.listGenerations({});
       assert.lengthOf(generations, 1);
+    });
+  });
+
+  it.effect('deletes the group along with its last image and names it in the deletion', () => {
+    return Effect.gen(function* () {
+      const { app, group, ref } = yield* startedGroup(2);
+      const first = yield* memberRef(group, 0);
+      const last = yield* memberRef(group, 1);
+      yield* app.deleteGeneration(first);
+
+      const deletion = yield* app.deleteGeneration(last);
+
+      const isGroupDeleted = yield* isTombstone(ref);
+      assert.deepStrictEqual(deletion.emptiedGroup, ref);
+      assert.isTrue(isGroupDeleted);
+    });
+  });
+
+  it.effect('names no group when the deleted image leaves others in it', () => {
+    return Effect.gen(function* () {
+      const { app, group } = yield* startedGroup(2);
+      const member = yield* memberRef(group, 0);
+
+      const deletion = yield* app.deleteGeneration(member);
+
+      assert.isFalse(Predicate.hasProperty(deletion, 'emptiedGroup'));
     });
   });
 

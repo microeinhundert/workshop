@@ -2,7 +2,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Exit, Option, Schema, Struct } from 'effect';
+import { Array, Effect, Exit, Option, Predicate, Schema, String, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
 import { GroupProgressSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -70,13 +70,14 @@ describe('Group page', () => {
         return view.$('#group-summary') !== null;
       });
       yield* quiet(() => {
-        return Array.isReadonlyArrayNonEmpty(WORKER.called());
+        return Array.contains(WORKER.called(), 'GroupStatus');
       });
 
-      assert.strictEqual(view.$('#group-summary')?.textContent, '1 image · 1 ready · 2k resolution');
+      assert.strictEqual(view.$('h1')?.textContent, '1 image');
+      assert.strictEqual(view.$('#group-summary')?.textContent, 'Nov 18, 2026 · 1 ready · 2k resolution');
       assert.strictEqual(view.$('#notice')?.textContent, 'Your group is ready.');
       assertSome(Option.fromNullishOr(view.$('main a')?.getAttribute('href')), '/groups');
-      assert.deepStrictEqual(WORKER.called(), []);
+      assert.deepStrictEqual(WORKER.called(), ['ResultInfo']);
     });
   });
 
@@ -134,7 +135,7 @@ describe('Group page', () => {
         return callsOf('GroupProgress') > 1;
       });
 
-      assert.deepStrictEqual(WORKER.called(), ['GroupProgress', 'Favorite', 'GroupStatus']);
+      assert.deepStrictEqual(Array.filter(WORKER.called(), Predicate.not(String.startsWith('ResultInfo'))), ['GroupProgress', 'Favorite', 'GroupStatus']);
     });
   });
 });

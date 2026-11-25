@@ -88,8 +88,7 @@ export const noUrlConstructor = defineRule({
       description: 'Disallow the URL constructor; parse and build URLs with Url and UrlParams of effect/http.',
     },
     messages: {
-      urlConstructor:
-        'Replace `new URL(…)`, `URL.parse` and `URL.canParse` with `Url.fromString(url, base)` or `Url.make(url, params, hash)` of `effect/http`, which return a `Result` instead of throwing; build a query with `UrlParams`.',
+      urlConstructor: 'Replace `new URL(…)`, `URL.parse` and `URL.canParse` with `Url.fromString(url, base)` or `Url.make(url, params, hash)` of `effect/http`, which return a `Result` instead of throwing; build a query with `UrlParams`.',
     },
     type: 'problem',
   },

@@ -26,6 +26,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-module-mocking': 'error',
   'studio/no-mutation': 'error',
   'studio/no-object-parameters': 'error',
+  'studio/no-optional-undefined': 'error',
   'studio/no-reduce-accumulator-copy': 'error',
   'studio/no-redundant-test-services': 'error',
   'studio/no-reflect-apply': 'error',

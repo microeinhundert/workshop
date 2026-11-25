@@ -53,13 +53,7 @@ interface TestPlatform {
  * HTTP always goes through the test's `fetch` stub, and every request opens the test's migrated in-memory database.
  */
 const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<never>) => {
-  return Layer.mergeAll(
-    Layer.succeed(Console.Console, platform.console),
-    Layer.succeed(FetchHttpClient.Fetch, platform.fetch.run),
-    Layer.succeed(Metric.MetricRegistry, platform.metrics),
-    openingDatabase(platform.database),
-    replacements,
-  );
+  return Layer.mergeAll(Layer.succeed(Console.Console, platform.console), Layer.succeed(FetchHttpClient.Fetch, platform.fetch.run), Layer.succeed(Metric.MetricRegistry, platform.metrics), openingDatabase(platform.database), replacements);
 };
 
 /**
