@@ -1,7 +1,10 @@
+import { CloseIcon } from '@studio/icons/close.tsx';
 import { InfoIcon } from '@studio/icons/info.tsx';
+import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { dragToClose } from '@studio/ui/lib/drag-to-close.tsx';
+import { Effect } from 'effect';
 import { Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
@@ -20,9 +23,32 @@ interface ViewerDetailsProps {
 }
 
 /**
+ * The close button of the sheet on wide screens: it closes the details and hands focus back to the details button.
+ */
+const ViewerDetailsClose = (handle: Handle) => {
+  const close = onEvent<HTMLButtonElement, 'click'>(handle, 'click', (event) => {
+    const details = event.currentTarget.closest('details');
+
+    return Effect.sync(() => {
+      details?.removeAttribute('open');
+      details?.querySelector('summary')?.focus();
+    });
+  });
+
+  return () => {
+    return (
+      <IconButton class={styles.close} label="Close details" mix={close} type="button">
+        <CloseIcon />
+      </IconButton>
+    );
+  };
+};
+
+/**
  * The details button of the action bar and the glass sheet it opens: rising from the bottom on phones and docked to
  * the right on wide screens, over the image. The sheet loads the image's details the first time it opens; on a phone,
- * dragging its handle down closes it, as the details button does.
+ * dragging its handle down closes it, and on wide screens its close button does, handing focus back to the details
+ * button, as that button does itself.
  */
 export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
   const opened = useState(handle, false);
@@ -43,6 +69,7 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
         </summary>
         <div class={styles.sheet}>
           <span aria-hidden="true" class={styles.handle} mix={dragToClose()} />
+          <ViewerDetailsClose />
           <div class={styles.body}>{opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}</div>
         </div>
       </details>
