@@ -1,6 +1,7 @@
 import { CloseIcon } from '@studio/icons/close.tsx';
 import { InfoIcon } from '@studio/icons/info.tsx';
 import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
+import { ProgressiveBlur } from '@studio/ui/components/progressive-blur/progressive-blur.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { dragToClose } from '@studio/ui/lib/drag-to-close.tsx';
@@ -68,6 +69,7 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
           <InfoIcon />
         </summary>
         <div class={styles.sheet}>
+          <ProgressiveBlur class={styles.blur} />
           <span aria-hidden="true" class={styles.handle} mix={dragToClose()} />
           <ViewerDetailsClose />
           <div class={styles.body}>{opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}</div>

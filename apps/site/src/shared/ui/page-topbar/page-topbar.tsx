@@ -1,5 +1,6 @@
 import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
 import { IconButtonLink } from '@studio/ui/components/icon-button/icon-button.tsx';
+import { ProgressiveBlur } from '@studio/ui/components/progressive-blur/progressive-blur.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { Function, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
@@ -37,7 +38,8 @@ export const PageTopbarBack = (
 
 /**
  * The head of a page, floating above its content: the title and its facts on the left, the page's controls on the
- * right. It lies on a scrim that darkens and blurs what scrolls beneath it and fades out towards its bottom edge; a
+ * right. It lies on a progressive blur that darkens and blurs what scrolls beneath it and fades out towards its bottom
+ * edge; a
  * sticky head, for a page of text, takes its own room in the page so the text starts below it.
  */
 export const PageTopbar = (handle: Handle<PageTopbarProps>) => {
@@ -50,6 +52,7 @@ export const PageTopbar = (handle: Handle<PageTopbarProps>) => {
           [styles.sticky]: props.sticky,
         })}
       >
+        <ProgressiveBlur class={styles.blur} tone="dense" />
         {Option.match(Option.fromUndefinedOr(props.back), {
           onNone: Function.constNull,
           onSome: (href) => {

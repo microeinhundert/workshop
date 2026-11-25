@@ -19,17 +19,14 @@
 }
 
 /**
- * The gradient the slide's title and position sit on, darkening the top of the image so they read without a surface
- * of their own.
+ * The progressive blur the slide's title and position sit on, darkening and blurring the top of the image so they
+ * read without a surface of their own.
  */
-.slide::after {
-  content: '';
+.blur {
   position: absolute;
   z-index: var(--layer-content);
   inset: 0 0 auto;
   height: var(--size-viewer-scrim);
-  background: linear-gradient(var(--color-scrim), var(--color-scrim-soft) 45%, var(--color-scrim-clear));
-  pointer-events: none;
 }
 
 .backdrop {

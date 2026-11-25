@@ -124,9 +124,14 @@
 }
 
 /**
- * The grab handle across the top of the sheet on a phone, which drags it down to close it; elsewhere it is not drawn.
+ * The grab handle across the top of the sheet on a phone, which drags it down to close it; elsewhere neither it nor
+ * the blur beneath its pill is drawn.
  */
 .handle {
+  display: none;
+}
+
+.blur {
   display: none;
 }
 
@@ -169,17 +174,15 @@
   }
 
   /**
-   * The blur stands above every part of the details, positioned ones included, and blurs them; the pill stands above
-   * it. It keeps the default stacking level: one below its handle would leave it nothing to blur.
+   * The blur spans the handle's row and reaches a little below it, where it has faded out. It stands above every part
+   * of the details, positioned ones included, and blurs them; the handle comes after it and so stands above it.
    */
-  .handle::after {
-    content: '';
+  .blur {
     position: absolute;
-    inset: 0 0 calc(-1 * var(--space-6));
-    background: linear-gradient(var(--color-scrim-soft), var(--color-scrim-clear));
-    backdrop-filter: var(--glass-filter-soft);
-    mask-image: linear-gradient(black, transparent);
-    pointer-events: none;
+    z-index: var(--layer-content);
+    inset: 0 0 auto;
+    display: block;
+    height: calc(var(--size-touch) + var(--space-6));
   }
 
   .handle::before {

@@ -10,20 +10,17 @@
   z-index: var(--layer-scrim);
   inset: auto 0 0;
   height: var(--size-dock);
-  pointer-events: none;
-  background: linear-gradient(to top, var(--color-scrim-soft), var(--color-scrim-clear));
-  backdrop-filter: var(--glass-filter-soft);
-  mask-image: linear-gradient(to top, black, transparent);
 }
 
 /**
- * A selector list would lose this pseudo-element in the build, so the group restates the blur on its own.
+ * A selector list would lose this pseudo-element in the build, and a pseudo-element cannot be a `ProgressiveBlur`, so
+ * the group restates the soft blur from its tokens.
  */
 :global(html::view-transition-group(studio-dock-scrim)) {
   animation: none;
-  background: linear-gradient(to top, var(--color-scrim-soft), var(--color-scrim-clear));
-  backdrop-filter: var(--glass-filter-soft);
-  mask-image: linear-gradient(to top, black, transparent);
+  background: linear-gradient(to top, var(--progressive-blur-tint-soft));
+  backdrop-filter: var(--progressive-blur-filter);
+  mask-image: linear-gradient(to top, var(--progressive-blur-fade-soft));
 }
 
 :global(html::view-transition-old(studio-dock-scrim)),

@@ -1,6 +1,7 @@
 import { ConnectionIcon } from '@studio/icons/connection.tsx';
 import { GroupsIcon } from '@studio/icons/groups.tsx';
 import { LibraryIcon } from '@studio/icons/library.tsx';
+import { ProgressiveBlur } from '@studio/ui/components/progressive-blur/progressive-blur.tsx';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
@@ -54,7 +55,7 @@ export const StudioDock = (handle: Handle<StudioDockProps>) => {
     const isConnection = active === 'connection';
 
     return [
-      <div aria-hidden="true" class={styles.scrim} />,
+      <ProgressiveBlur class={styles.scrim} edge="bottom" />,
       <nav aria-label="Studio" class={styles.dock}>
         <div class={styles.tabs}>
           <StudioDockTab current={active === 'library'} href={studioRoutes.pages.library.href()}>
