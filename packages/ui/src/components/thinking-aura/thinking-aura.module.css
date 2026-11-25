@@ -59,6 +59,54 @@
 }
 
 /**
+ * Filling a screen, the aura reaches every edge and its orbs glow brighter while the whole wash slowly breathes, so the
+ * work reads as alive across the screen.
+ */
+.aura[data-screen] {
+  mask-image: none;
+  background: var(--color-viewer);
+  animation: breathe var(--duration-orb-fast) ease-in-out infinite alternate;
+}
+
+.aura[data-screen] span {
+  width: var(--size-orb-screen);
+  filter: blur(var(--blur-orb-screen));
+  opacity: var(--opacity-orb-screen);
+}
+
+/**
+ * Work that failed glows in reds on a dim red ground.
+ */
+.aura[data-tone='failed'] {
+  background: var(--color-failed-preview);
+}
+
+.aura[data-tone='failed'] .first {
+  background: var(--color-orb-failed-first);
+}
+
+.aura[data-tone='failed'] .second {
+  background: var(--color-orb-failed-second);
+}
+
+.aura[data-tone='failed'] .third {
+  background: var(--color-orb-failed-third);
+}
+
+.aura[data-tone='failed'] .fourth {
+  background: var(--color-orb-failed-fourth);
+}
+
+/**
+ * The whole wash brightens and dims as one.
+ */
+@keyframes breathe {
+  from {
+    opacity: var(--opacity-aura-dim);
+  }
+}
+
+/**
  * Each orb wanders its own loop across the preview while it swells and shrinks.
  */
 @keyframes drift-first {

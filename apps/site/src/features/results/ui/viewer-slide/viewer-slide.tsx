@@ -109,13 +109,14 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
 };
 
 /**
- * What fills the slide of an image that is still generated: its state, centered over a many-colored thinking aura.
+ * What fills the slide of an image that is still generated: its state, centered over a many-colored thinking aura
+ * that fills the screen.
  */
 const ViewerSlideForming = () => {
   return () => {
     return (
       <div class={styles.placeholder}>
-        <ThinkingAura />
+        <ThinkingAura screen />
         <p>Generating</p>
         <span>It appears here the moment it is ready.</span>
       </div>
@@ -124,12 +125,14 @@ const ViewerSlideForming = () => {
 };
 
 /**
- * What fills the slide of an image that did not finish: why and what to do, centered on a dim red ground.
+ * What fills the slide of an image that did not finish: why and what to do, centered over a red aura that fills the
+ * screen.
  */
 const ViewerSlideUnfinished = () => {
   return () => {
     return (
-      <div class={classNames(styles.placeholder, styles.failed)}>
+      <div class={styles.placeholder}>
+        <ThinkingAura screen tone="failed" />
         <p>This image didn't finish</p>
         <span>The image service returned no picture. You can delete it.</span>
       </div>

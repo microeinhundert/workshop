@@ -77,24 +77,20 @@
 }
 
 /**
- * The 4:5 card of an image without a picture: its state, centered over the thinking aura that fills the card, or on a
- * dim red ground once it failed.
+ * What fills the screen of an image without a picture: its state, centered over the aura behind it, or on a red
+ * ground when its preview could not be loaded.
  */
 .placeholder {
-  position: relative;
-  width: var(--size-slide-placeholder);
-  aspect-ratio: 4 / 5;
-  border-radius: var(--radius-sheet);
+  position: absolute;
+  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
+  gap: var(--space-3);
+  padding: var(--size-viewer-scrim) var(--space-gutter-right) var(--size-dock) var(--space-gutter-left);
   overflow: hidden;
   isolation: isolate;
   text-align: center;
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
 }
 
 .failed {
@@ -105,19 +101,23 @@
 .placeholder > span:last-child {
   position: relative;
   z-index: var(--layer-content);
-  text-shadow: 0 1px 8px var(--color-shadow);
+  text-shadow: var(--shadow-text);
+  text-wrap: balance;
 }
 
 .placeholder > p {
-  font-size: var(--font-size-body-large);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-heading);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-state);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--line-height-heading);
 }
 
 .placeholder > span:last-child {
-  max-width: 28ch;
-  color: var(--color-ink);
-  font-size: var(--font-size-small);
+  max-width: var(--size-state-note);
+  color: var(--color-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
 }
 
 .title {

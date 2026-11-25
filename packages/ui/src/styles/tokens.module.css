@@ -95,6 +95,10 @@
     --color-orb-second: #d9479a;
     --color-orb-third: #1f9fe0;
     --color-orb-fourth: #e0833c;
+    --color-orb-failed-first: #e0453a;
+    --color-orb-failed-second: #b81f3c;
+    --color-orb-failed-third: #ff7d6e;
+    --color-orb-failed-fourth: #8a1a2a;
     --color-failed-preview: #2e1214;
 
     /**
@@ -114,6 +118,7 @@
     --font-size-body: 15px;
     --font-size-body-large: 17px;
     --font-size-heading: 21px;
+    --font-size-display-state: clamp(26px, 7vw, 34px);
     --font-size-title: clamp(30px, 4.2vw, 42px);
     --font-size-display: clamp(34px, 5.4vw, 56px);
 
@@ -210,11 +215,12 @@
     --size-skeleton-heading: 20px;
     --size-shimmer: 300%;
     --size-orb: 70%;
+    --size-orb-screen: 70cqmax;
     --offset-orb-near: -15%;
     --offset-orb-far: 10%;
-    --size-slide-placeholder: min(76vw, 62dvh);
     --size-group-cover: clamp(300px, 75vw, 60dvh);
     --size-measure: 64ch;
+    --size-state-note: 30ch;
     --size-page: 1440px;
     --size-viewport: 100dvh;
 
@@ -278,6 +284,7 @@
     --blur-hero: blur(60px) saturate(150%) brightness(80%);
     --blur-veil: blur(6px);
     --blur-orb: 22cqmax;
+    --blur-orb-screen: 12cqmax;
     --filter-folder-back: brightness(55%) saturate(80%);
     --filter-folder-middle: brightness(75%);
     --filter-folder-back-raised: brightness(70%);
@@ -320,6 +327,8 @@
     --scale-orb-swell: 1.25;
     --scale-orb-shrink: 0.8;
     --opacity-orb: 0.18;
+    --opacity-orb-screen: 0.34;
+    --opacity-aura-dim: 0.7;
     --fade-aura: 30%;
     --brightness-hover: 0.94;
     --scale-folder-back: 0.95;
