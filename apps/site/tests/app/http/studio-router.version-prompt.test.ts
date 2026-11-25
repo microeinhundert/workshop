@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
+import { Array, Effect, Option, Predicate, Result, String, Struct } from 'effect';
 
+import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { decodeRef, generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
@@ -52,6 +53,20 @@ const resultPrompt = Effect.fn('resultPrompt')(function* (fixture: Studio, ref: 
 });
 
 /**
+ * The prompt the result details of a generation answer with, put back together with the layout rows they answer
+ * apart, as the line it ends with.
+ */
+const reassembledPrompt = Effect.fn('reassembledPrompt')(function* (fixture: Studio, ref: WireRef) {
+  const address = yield* decodeRef(ref);
+  const client = yield* fixture.rpc();
+  const info = yield* client.ResultInfo(address);
+
+  return Result.map(encodeFluxPromptLayout(info.layout), (layoutLine) => {
+    return `${info.prompt.text}\n${layoutLine}`;
+  });
+});
+
+/**
  * Caption the result page's slide title displays, unescaped.
  */
 const displayedCaption = Effect.fn('displayedCaption')(function* (fixture: Studio, ref: WireRef) {
@@ -97,15 +112,15 @@ describe('Version generation prompts', () => {
     });
   });
 
-  it.effect('answers the complete submitted prompt in the result details', () => {
+  it.effect('answers the submitted prompt in the result details, with its layout line as rows of their own', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
 
-      const prompt = yield* resultPrompt(fixture, ref);
+      const prompt = yield* reassembledPrompt(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.strictEqual(prompt.text, sent.prompt);
+      assert.deepStrictEqual(prompt, Result.succeed(sent.prompt));
     });
   });
 
@@ -129,10 +144,10 @@ describe('Version generation prompts', () => {
         prompt: 'An entirely different caption for a future generation in this same draft.',
       });
 
-      const prompt = yield* resultPrompt(fixture, ref);
+      const prompt = yield* reassembledPrompt(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.strictEqual(prompt.text, sent.prompt);
+      assert.deepStrictEqual(prompt, Result.succeed(sent.prompt));
     });
   });
 

@@ -7,19 +7,20 @@ import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
-import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { DownloadIcon } from '#src/features/results/ui/download-icon.tsx';
 import { ResultDownloadHelp } from '#src/features/results/ui/result-download-help/result-download-help.tsx';
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.tsx';
+import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.tsx';
 import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.tsx';
+import { ResultPrompt } from '#src/features/results/ui/result-prompt.tsx';
+import { ResultReferences } from '#src/features/results/ui/result-references/result-references.tsx';
 import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.tsx';
 import { queryNotice } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { AlertIcon } from '#src/shared/ui/alert-icon.tsx';
-import { PromptCardSection } from '#src/shared/ui/prompt-card/prompt-card.tsx';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
@@ -49,6 +50,12 @@ const PROMPT_LINE_WIDTHS: readonly SkeletonWidth[] = ['full', 'full', 'half'];
 const FACT_TILES = 4;
 
 /**
+ * How many reference tiles the skeleton of the details shows: the scene, the person and one further reference, one
+ * row of the reference grid.
+ */
+const REFERENCE_TILES = 3;
+
+/**
  * The head of the details: their title over the image's format and dimensions at a glance.
  */
 export const ResultDetailsHead = (
@@ -73,7 +80,8 @@ export const ResultDetailsHead = (
 
 /**
  * The details of a loaded image: its format and size at a glance, download and repeat side by side, its facts as
- * tiles, the related images, its prompt and the saving help.
+ * tiles, the related images, its prompt with its citations as reference chips, the reference images, the layout
+ * boxes and the saving help.
  */
 export const ResultDetailsContent = (
   handle: Handle<{
@@ -97,7 +105,9 @@ export const ResultDetailsContent = (
         </div>
         <ResultFacts dimensions={dimensions} format={format} size={formatSize(info.size)} />
         <ResultLineage lineage={info.lineage} />
-        <PromptCardSection label="Prompt" note={PROMPT_NOTES[info.prompt.source]} text={info.prompt.text} />
+        <ResultPrompt prompt={info.prompt} references={info.references} />
+        <ResultReferences references={info.references} />
+        <ResultLayout dimensions={info} layout={info.layout} references={info.references} />
         <ResultDownloadHelp />
       </div>
     );
@@ -105,7 +115,8 @@ export const ResultDetailsContent = (
 };
 
 /**
- * The lower part of the details while they load: the fact tiles and the lines of the prompt.
+ * The lower part of the details while they load: the fact tiles, the lines of the prompt and a row of reference
+ * tiles.
  */
 export const ResultDetailsSkeletonFacts = () => {
   return () => {
@@ -120,13 +131,18 @@ export const ResultDetailsSkeletonFacts = () => {
           return <Skeleton form="line" key={index} width={width} />;
         })}
       </div>,
+      <div class={styles.references} key="references">
+        {Array.makeBy(REFERENCE_TILES, (index) => {
+          return <Skeleton form="block" key={index} />;
+        })}
+      </div>,
     ];
   };
 };
 
 /**
- * The details while they load, drawn in their own form: the title, the format line, the two actions, the fact tiles
- * and the prompt as shimmering placeholders, with the loading notice for screen readers.
+ * The details while they load, drawn in their own form: the title, the format line, the two actions, the fact tiles,
+ * the prompt and the reference tiles as shimmering placeholders, with the loading notice for screen readers.
  */
 export const ResultDetailsSkeleton = (
   handle: Handle<{

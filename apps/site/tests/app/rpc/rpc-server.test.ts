@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
+import { decodeRef, generationPath, ORIGIN, viewUrl, type WireRef } from '#tests/helpers/addresses.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -23,6 +23,13 @@ const completedGeneration = Effect.gen(function* () {
     generation,
   };
 });
+
+/**
+ * The absolute URL of one file of a generation's reference image: its preview (`image`) or its original (`download`).
+ */
+const referenceFile = (route: string, ref: WireRef, imageNumber: number) => {
+  return `${ORIGIN}${generationPath(route, ref)}/references/${imageNumber}`;
+};
 
 describe('Studio RPCs over HTTP', () => {
   it.effect('lists the signed-in user’s generations with their result pages', () => {
@@ -48,6 +55,24 @@ describe('Studio RPCs over HTTP', () => {
       const info = yield* client.ResultInfo(address);
 
       assert.deepStrictEqual([info.mime, info.width, info.prompt.source], ['image/png', 640, 'submitted']);
+    });
+  });
+
+  it.effect('links each reference of a finished result to its tile preview and original download', () => {
+    return Effect.gen(function* () {
+      const { address, fixture } = yield* completedGeneration;
+      const client = yield* fixture.rpc();
+
+      const info = yield* client.ResultInfo(address);
+
+      const references = Array.map(info.references, (reference) => {
+        return [reference.role, reference.tag, reference.previewUrl, reference.downloadUrl];
+      });
+
+      assert.deepStrictEqual(references, [
+        ['scene', 'ref_image_0', `${referenceFile('image', address, 1)}?view=tile&width=480&version=v1`, referenceFile('download', address, 1)],
+        ['person', 'ref_image_1', `${referenceFile('image', address, 2)}?view=tile&width=480&version=v1`, referenceFile('download', address, 2)],
+      ]);
     });
   });
 

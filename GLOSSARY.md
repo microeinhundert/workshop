@@ -20,6 +20,10 @@ _Avoid_: Gallery, collection, generations page
 A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it.
 _Avoid_: Gallery, feed, collection
 
+**Reference image**:
+One image a generation is composed from: the scene, the person or an additional reference under its key, numbered in generation order and cited in the prompt by its tag (`ref_image_0` for the scene). A generation keeps the references it was submitted with, whatever its draft attaches later.
+_Avoid_: Input image, source photo, attachment
+
 **Repeat**:
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate

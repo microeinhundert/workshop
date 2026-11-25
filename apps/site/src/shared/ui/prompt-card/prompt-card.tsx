@@ -1,5 +1,6 @@
 import { classNames } from '@studio/ui/lib/class-names.ts';
-import type { Handle } from 'remix/component';
+import { Predicate } from 'effect';
+import type { Handle, RemixNode } from 'remix/component';
 
 import { textOr } from '#src/shared/lib/present-text.ts';
 
@@ -7,9 +8,11 @@ import styles from '#src/shared/ui/prompt-card/prompt-card.module.css';
 
 /**
  * Props of {@link PromptCard} and {@link PromptCardSection}: the label above the prompt, the note on where the prompt
- * comes from, the prompt text, if one was saved, and the id of the text when other elements refer to it.
+ * comes from, the prompt text, if one was saved, the content drawn in its place, such as the text with its citations
+ * marked, and the id of the text when other elements refer to it.
  */
 interface PromptCardProps {
+  readonly children?: RemixNode;
   readonly label: string;
   readonly note: string;
   readonly text: null | string | undefined;
@@ -17,19 +20,29 @@ interface PromptCardProps {
 }
 
 /**
- * Props of {@link PromptCardText}: the prompt text, if one was saved, and its id, if other elements refer to it.
+ * Props of {@link PromptCardText}: the prompt text, if one was saved, the content drawn in its place, if any, and its
+ * id, if other elements refer to it.
  */
 interface PromptCardTextProps {
+  readonly children?: RemixNode;
   readonly text: null | string | undefined;
   readonly textId: string | undefined;
 }
 
 /**
- * The prompt text, or a placeholder when none was saved.
+ * The content drawn in place of the prompt text, the prompt text, or a placeholder when none was saved.
  */
 export const PromptCardText = (handle: Handle<PromptCardTextProps>) => {
   return () => {
-    const { text, textId } = handle.props;
+    const { children, text, textId } = handle.props;
+
+    if (Predicate.isNotUndefined(children)) {
+      return (
+        <pre class={styles.text} id={textId}>
+          {children}
+        </pre>
+      );
+    }
 
     return (
       <pre class={styles.text} id={textId}>
@@ -81,7 +94,9 @@ export const PromptCardSection = (handle: Handle<PromptCardProps>) => {
           {props.label}
         </h3>
         <p class={styles.note}>{props.note}</p>
-        <PromptCardText text={props.text} textId={props.textId} />
+        <PromptCardText text={props.text} textId={props.textId}>
+          {props.children}
+        </PromptCardText>
       </section>
     );
   };

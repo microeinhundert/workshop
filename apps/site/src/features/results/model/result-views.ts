@@ -1,8 +1,10 @@
 import { Schema, Struct } from 'effect';
 
+import { PromptLayoutRowSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { LineageRelationSchema } from '#src/features/generations/model/generation-lineage.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
+import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
@@ -41,8 +43,9 @@ export const LineageLinkSchema = Schema.Struct({
 
 /**
  * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
- * was generated from, its favorite time when it is a favorite, its download, its detail-sized preview and the links
- * to where it comes from and belongs.
+ * was generated from without its layout line, the layout rows of that line, the reference images it was submitted
+ * with, its favorite time when it is a favorite, its download, its detail-sized preview and the links to where it
+ * comes from and belongs.
  */
 export const ResultInfoSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
@@ -50,8 +53,10 @@ export const ResultInfoSchema = Schema.Struct({
   ...ASSET_TYPE_AND_SIZE_FIELDS,
   downloadUrl: Schema.String,
   height: Schema.Int,
+  layout: Schema.Array(PromptLayoutRowSchema),
   lineage: Schema.Array(LineageLinkSchema),
   previewUrl: Schema.String,
   prompt: PromptDetailsSchema,
+  references: Schema.Array(ResultReferenceSchema),
   width: Schema.Int,
 });

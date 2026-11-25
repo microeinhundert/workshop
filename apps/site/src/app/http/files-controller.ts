@@ -5,6 +5,7 @@ import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { type FileDelivery, storedFileResponse } from '#src/app/http/file-responses.ts';
 import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
 import type { PageRequest } from '#src/app/http/page-render.ts';
+import { referenceFrom, type ReferenceParams } from '#src/app/http/reference-route-params.ts';
 import { decodeQuery } from '#src/app/http/search-params.ts';
 import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
@@ -26,6 +27,15 @@ const PREVIEW_DELIVERY: FileDelivery = {
  */
 const DOWNLOAD_DELIVERY: FileDelivery = {
   baseName: 'flux-composition',
+  cacheControl: 'private, no-store',
+  disposition: 'attachment',
+};
+
+/**
+ * Reference images are private downloads of what the user uploaded, which no cache keeps.
+ */
+const REFERENCE_DOWNLOAD_DELIVERY: FileDelivery = {
+  baseName: 'flux-reference',
   cacheControl: 'private, no-store',
   disposition: 'attachment',
 };
@@ -59,7 +69,31 @@ const originalDownload = Effect.fnUntraced(function* (page: PageRequest, params:
 });
 
 /**
- * The controller of the private image files of finished generations, served only to their signed-in owner.
+ * Serves a cached or freshly rendered preview of a reference image a generation was submitted with.
+ */
+const referencePreview = Effect.fnUntraced(function* (page: PageRequest, params: ReferenceParams) {
+  const address = yield* referenceFrom(params);
+  const request = yield* previewRequest(page.url);
+  const studio = yield* StudioService;
+  const asset = yield* studio.referenceImage(address, request);
+
+  return yield* storedFileResponse(asset, page.request, PREVIEW_DELIVERY);
+});
+
+/**
+ * Streams the original of a reference image a generation was submitted with as a download.
+ */
+const referenceDownload = Effect.fnUntraced(function* (page: PageRequest, params: ReferenceParams) {
+  const address = yield* referenceFrom(params);
+  const studio = yield* StudioService;
+  const asset = yield* studio.referenceDownload(address);
+
+  return yield* storedFileResponse(asset, page.request, REFERENCE_DOWNLOAD_DELIVERY);
+});
+
+/**
+ * The controller of the private image files of finished generations and of the reference images they were submitted
+ * with, served only to their signed-in owner.
  */
 export const filesController = (options: FrontendOptions) => {
   const { files } = studioRoutes;
@@ -68,6 +102,8 @@ export const filesController = (options: FrontendOptions) => {
     actions: {
       download: userAction(options, files.download, originalDownload),
       image: userAction(options, files.image, previewImage),
+      referenceDownload: userAction(options, files.referenceDownload, referenceDownload),
+      referenceImage: userAction(options, files.referenceImage, referencePreview),
     },
     middleware: [requireChatGptUser],
   });

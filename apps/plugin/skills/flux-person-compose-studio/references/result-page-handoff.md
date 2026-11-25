@@ -34,6 +34,7 @@ Do not link the main chat action directly to the binary `downloadUrl` or expose 
 - `GET /results/:draftId/:requestId`: authenticated HTML detail page with an image preview, actual format and size, and an explicit file-download button.
 - `GET /image/:draftId/:requestId?view=&width=&version=`: authenticated resized preview with inline content disposition, used by the page's image element; its URL names the preview version, so the browser keeps it without revalidating.
 - `GET /download/:draftId/:requestId`: existing authenticated file attachment with the actual image MIME and filename. Old download links remain valid. This is the button destination inside the detail page, not its main navigation target.
+- `GET /image/:draftId/:requestId/references/:imageNumber?view=&width=&version=` and `GET /download/:draftId/:requestId/references/:imageNumber`: authenticated preview and original attachment of one reference image (scene, person or additional reference) the generation was submitted with, numbered as in its prompt tags; the detail page shows them in its References grid and as chips in the prompt.
 
 Each route uses signed-in draft ownership. The HTML uses the same-origin stored-image endpoint rather than a temporary BFL URL. Refreshing or opening it does not submit or poll a generation. Do not imply the page is public or promise access for another account.
 

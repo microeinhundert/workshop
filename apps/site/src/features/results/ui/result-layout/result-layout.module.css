@@ -1,0 +1,104 @@
+.layout {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/**
+ * The section label, flush with the prompt's label above it.
+ */
+.heading {
+  margin: 0;
+  font-size: var(--font-size-micro);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-faint);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/**
+ * One box: its frame on the left, its id, description and coordinates beside it, on the panel's tile fill.
+ */
+.row {
+  display: grid;
+  grid-template-columns: var(--size-round-large) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.canvas {
+  fill: var(--color-glass-shade);
+  stroke: var(--color-line-strong);
+  stroke-width: var(--size-border);
+  vector-effect: non-scaling-stroke;
+}
+
+.box {
+  fill: var(--color-accent-glow);
+  stroke: var(--color-accent);
+  stroke-width: var(--size-border);
+  vector-effect: non-scaling-stroke;
+}
+
+.details {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.id {
+  color: var(--color-muted);
+  font: var(--font-size-caption) / var(--line-height-control) var(--font-family-mono);
+}
+
+.description {
+  color: var(--color-ink);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.term {
+  color: var(--color-faint);
+  font-size: var(--font-size-micro);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+}
+
+.value {
+  margin: 0;
+  color: var(--color-muted);
+  font: var(--font-size-caption) / var(--line-height-control) var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}

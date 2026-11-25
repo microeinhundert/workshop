@@ -16,3 +16,13 @@ export const FOLDER_COVER_SIZES = `${breakpoints['wide-desktop']} 20vw, ${breakp
  * The width a viewer slide's image is drawn at: the whole screen.
  */
 export const SLIDE_SIZES = '100vw';
+
+/**
+ * The width a reference image's thumbnail is drawn at inside a prompt chip: a few text lines high.
+ */
+export const REFERENCE_CHIP_SIZES = '32px';
+
+/**
+ * The width a reference image is drawn at in the details' reference grid: a third of the details panel.
+ */
+export const REFERENCE_TILE_SIZES = '160px';

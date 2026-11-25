@@ -8,9 +8,10 @@ import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, Unlink
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import type { GroupCardSchema, HistoryPageSchema, ListingPage, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
+import type { ResultReference, UnlinkedResultReference } from '#src/features/results/model/result-references.ts';
 import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { DETAIL_PREVIEW_WIDTH, previewImageUrl, TILE_PREVIEW_WIDTH } from '#src/shared/lib/preview-images.ts';
-import type { DraftId, RequestId } from '#src/shared/model/identifiers.ts';
+import { type DraftId, GENERATION_REF_KEYS, type GenerationRef, type RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
  * A view as a facade operation returns it: its wire shape without the links this module adds to it.
@@ -307,15 +308,34 @@ const lineageLink = (lineage: Lineage, links: StudioLinks): typeof LineageLinkSc
 };
 
 /**
- * Adds the download and the detail-sized preview of its stored image to a finished generation's details, and links
- * the generations and group it relates to.
+ * Adds the tile-sized preview and the download of its original to a reference image of a finished generation.
+ */
+const linkReference = (generation: GenerationRef, reference: UnlinkedResultReference, links: StudioLinks): ResultReference => {
+  const address = {
+    ...generation,
+    imageNumber: reference.imageNumber,
+  };
+
+  return {
+    ...reference,
+    downloadUrl: links.referenceDownload(address),
+    previewUrl: previewImageUrl(links.referenceImage(address), TILE_PREVIEW_WIDTH, 'tile'),
+  };
+};
+
+/**
+ * Adds the download and the detail-sized preview of its stored image to a finished generation's details, links the
+ * generations and group it relates to, and the previews and originals of its reference images.
  */
 export const linkResultInfo = (
-  info: Unlinked<typeof ResultInfoSchema.Type, 'downloadUrl' | 'lineage' | 'previewUrl'> & {
+  info: Unlinked<typeof ResultInfoSchema.Type, 'downloadUrl' | 'lineage' | 'previewUrl' | 'references'> & {
     readonly lineage: readonly Lineage[];
+    readonly references: readonly UnlinkedResultReference[];
   },
   links: StudioLinks,
 ): typeof ResultInfoSchema.Type => {
+  const generation = Struct.pick(info, GENERATION_REF_KEYS);
+
   return {
     ...info,
     downloadUrl: links.download(info),
@@ -323,5 +343,8 @@ export const linkResultInfo = (
       return lineageLink(lineage, links);
     }),
     previewUrl: previewImageUrl(links.image(info), DETAIL_PREVIEW_WIDTH),
+    references: Array.map(info.references, (reference) => {
+      return linkReference(generation, reference, links);
+    }),
   };
 };
