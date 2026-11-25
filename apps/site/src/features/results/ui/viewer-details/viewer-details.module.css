@@ -93,21 +93,19 @@
     max-height: var(--size-sheet-height);
   }
 
-  /**
-   * Details scrolled up fade out under the handle instead of ending at a hard edge; at rest they start below the fade.
-   */
   .body {
-    padding-top: var(--space-3);
-    mask-image: linear-gradient(transparent, black var(--space-3));
+    padding-top: calc(var(--size-touch) + var(--space-1));
   }
 
   /**
-   * The grab handle marks the sheet as a sheet on a phone: a touch-high row across its top, on the sheet's own glass,
-   * with a pill in its middle that takes the drag from the page. The details scroll beneath it, so it stays in reach.
-   * While the sheet is dragged the pill widens and brightens under the finger.
+   * The grab handle marks the sheet as a sheet on a phone: a touch-high row floating over the top of the details, with
+   * a pill in its middle that takes the drag from the page. The details scroll up beneath it through a progressive
+   * blur, strongest at the sheet's top edge and fading out below the handle. While the sheet is dragged the pill
+   * widens and brightens under the finger.
    */
   .handle {
-    flex: none;
+    position: absolute;
+    inset: 0 0 auto;
     display: grid;
     place-items: center;
     height: var(--size-touch);
@@ -115,8 +113,23 @@
     touch-action: none;
   }
 
+  /**
+   * The blur sits in the sheet's own paint order, above the details, so it has them to blur; the pill stands above it.
+   */
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--space-6));
+    background: linear-gradient(var(--color-scrim-soft), var(--color-scrim-clear));
+    backdrop-filter: var(--glass-filter-soft);
+    mask-image: linear-gradient(black, transparent);
+    pointer-events: none;
+  }
+
   .handle::before {
     content: '';
+    position: relative;
+    z-index: var(--layer-content);
     width: var(--size-sheet-handle);
     height: var(--size-sheet-handle-thickness);
     border-radius: var(--radius-pill);
