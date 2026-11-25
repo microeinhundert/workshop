@@ -1,4 +1,4 @@
-import { Array, Effect, Function, HashSet, Match, Option, Record, String, Tuple } from 'effect';
+import { Array, Effect, Function, HashSet, Match, Option, pipe, Record, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { BrowserEntry, BundleFile } from '#src/browser-bundle.ts';
@@ -71,10 +71,13 @@ const isServedFile = (file: BundleFile) => {
  * Contents of every shared chunk and the stylesheet keyed by file name, as the Worker serves them below `/assets/`.
  */
 export const servedFiles = (files: readonly BundleFile[]) => {
-  return Record.fromEntries(
-    Array.map(Array.filter(files, isServedFile), (file) => {
+  return pipe(
+    files,
+    Array.filter(isServedFile),
+    Array.map((file) => {
       return Tuple.make(file.fileName, contentsOf(file));
     }),
+    Record.fromEntries,
   );
 };
 

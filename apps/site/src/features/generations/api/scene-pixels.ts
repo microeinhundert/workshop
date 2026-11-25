@@ -139,7 +139,7 @@ const openScene = Effect.fnUntraced(function* <Failure>(source: MemorySource, fa
  * Decodes every block of an opened scene into one buffer of unpadded rows.
  */
 const readPixels = Effect.fnUntraced(function* <Failure>(decoder: ImageDecoder, failure: (cause?: unknown) => Failure) {
-  const channels = yield* Effect.mapError(Effect.fromOption(Record.get(CHANNELS, decoder.pixelFormat)), failure);
+  const channels = yield* Record.get(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
   const rowBytes = decoder.width * channels;
 
   const rows = yield* Stream.fromAsyncIterable(decoder.decode(), failure).pipe(

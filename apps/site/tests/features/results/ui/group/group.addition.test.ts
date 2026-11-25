@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { click, type ComponentView, quiet, renderScoped } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Exit, HashSet, Schema, String, Struct } from 'effect';
+import { Array, Effect, Exit, HashSet, pipe, Schema, String, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
 import { GroupAdditionRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
@@ -55,8 +55,10 @@ const dialogOpen = (view: ComponentView) => {
 const chooseCount = Effect.fn('chooseCount')(function* (view: ComponentView, count: number) {
   yield* click(view, '#add-images', dialogOpen);
 
+  const steps = pipe(Array.range(1, count), Array.drop(1));
+
   yield* Effect.forEach(
-    Array.drop(Array.range(1, count), 1),
+    steps,
     (stepped) => {
       return click(view, '#addition-more', (current) => {
         return String.includes(`Add ${stepped} images`)(current.$('#addition-title')?.textContent ?? '');

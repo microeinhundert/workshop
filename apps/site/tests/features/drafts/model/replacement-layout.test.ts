@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, Result, Schema, String } from 'effect';
+import { Array, Option, pipe, Result, Schema, String } from 'effect';
 
 import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
@@ -33,7 +33,7 @@ const promptOf = (boxes: readonly LayoutRow[], sceneFace: SceneFace = 'visible')
  * The layout rows on the last line of the default layout's provider prompt.
  */
 const promptedRows = (prompt: string) => {
-  return Option.flatMap(Array.last(String.split(prompt, '\n')), decodeLayoutLine);
+  return pipe(prompt, String.split('\n'), Array.last, Option.flatMap(decodeLayoutLine));
 };
 
 /**

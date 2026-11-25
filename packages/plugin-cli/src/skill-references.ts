@@ -82,7 +82,7 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
     return '';
   });
 
-  const target = Option.match(Option.filter(Option.some(file), String.isNonEmpty), {
+  const target = Option.match(Option.liftPredicate(file, String.isNonEmpty), {
     onNone: () => {
       return document.file;
     },

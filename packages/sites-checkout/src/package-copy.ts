@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { runTool } from '#src/tool-run.ts';
 
@@ -21,8 +21,10 @@ const packageFiles = Effect.fnUntraced(function* (source: string) {
     tool: 'git',
   });
 
+  const files = pipe(listing, String.split('\0'), Array.filter(String.isNonEmpty), Array.dedupe);
+
   return yield* Effect.filter(
-    Array.dedupe(Array.filter(String.split(listing, '\0'), String.isNonEmpty)),
+    files,
     (file) => {
       return fileSystem.exists(path.join(source, file));
     },

@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, Match, Option, Record, Result } from 'effect';
+import { Array, Function, HashMap, Match, Option, pipe, Record, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type Substitutions, type TypeResolution } from './alias-expansion.ts';
@@ -232,10 +232,13 @@ const namedDictionaryReferenceStep = (reference: ESTree.TSTypeReference, name: s
   }
 
   if (name === 'Record' && isBuiltIn(name, reference, environment)) {
-    return Result.fail(
-      Array.map(Option.toArray(typeArgument(reference, 1)), (type) => {
+    return pipe(
+      typeArgument(reference, 1),
+      Option.toArray,
+      Array.map((type) => {
         return dictionaryValue(substitutions, type);
       }),
+      Result.fail,
     );
   }
 
@@ -257,6 +260,20 @@ const dictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: 
 };
 
 /**
+ * Value type of the dictionary a mapped type declares, none when it leaves the value type out.
+ */
+const mappedValues = (mapped: ESTree.TSMappedType, substitutions: Substitutions): readonly DictionaryValue[] => {
+  return pipe(
+    mapped.typeAnnotation,
+    Option.fromNullOr,
+    Option.toArray,
+    Array.map((value) => {
+      return dictionaryValue(substitutions, value);
+    }),
+  );
+};
+
+/**
  * Value types of the dictionary a type describes, empty when it is not a dictionary.
  */
 const dictionaryValueTypes = (type: ESTree.TSType, resolution: TypeResolution): readonly DictionaryValue[] => {
@@ -265,9 +282,7 @@ const dictionaryValueTypes = (type: ESTree.TSType, resolution: TypeResolution): 
   return Match.value(unwrapped).pipe(
     Match.discriminators('type')({
       TSMappedType: (mapped) => {
-        return Array.map(Option.toArray(Option.fromNullOr(mapped.typeAnnotation)), (value) => {
-          return dictionaryValue(resolution.substitutions, value);
-        });
+        return mappedValues(mapped, resolution.substitutions);
       },
       TSTypeLiteral: (literal) => {
         return indexSignatureValues(literal, resolution.substitutions);
