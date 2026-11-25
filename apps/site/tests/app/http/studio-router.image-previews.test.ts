@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Struct } from 'effect';
+import { Effect, Struct } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
@@ -254,7 +255,7 @@ describe('Resized private image previews', () => {
 
       const { generations } = yield* fixture.tool('compose_generations');
 
-      const card = yield* Effect.fromOption(Array.head(generations));
+      const card = yield* firstOf(generations);
       assert.strictEqual(card.imageUrl, `${ORIGIN}${previewPath(ref)}?view=tile&width=640&${CURRENT_VERSION}`);
     });
   });

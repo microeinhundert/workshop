@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { type ComponentView, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Exit, Option } from 'effect';
+import { quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { attributeOf } from '@studio/test-kit/view-queries.ts';
+import { Array, Effect, Exit } from 'effect';
 import { createElement } from 'remix/component';
 
 import { Result } from '#src/features/results/ui/result.tsx';
@@ -23,13 +24,6 @@ const WORKER = stubStudioWorker();
 const GONE = NotFoundError.make({
   message: 'This generation no longer exists.',
 });
-
-/**
- * The value of an attribute of the first element matching a selector.
- */
-const attributeOf = (view: ComponentView, selector: string, name: string) => {
-  return Option.fromNullishOr(view.$(selector)?.getAttribute(name));
-};
 
 describe('Result page', () => {
   it.live('shows the image full screen with its actions and the way back to the library, without calling the Worker', () => {

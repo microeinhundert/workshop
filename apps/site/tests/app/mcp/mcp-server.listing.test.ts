@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertUndefined } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, pipe, String, Struct } from 'effect';
 
@@ -113,7 +114,7 @@ describe('Generation listing', () => {
 
       const page = yield* fixture.tool('compose_generations');
 
-      const card = yield* Effect.fromOption(Array.head(page.generations));
+      const card = yield* firstOf(page.generations);
       assert.strictEqual(card.viewUrl, viewUrl(ref));
     });
   });
@@ -143,7 +144,7 @@ describe('Generation listing', () => {
 
       const page = yield* fixture.tool('compose_generations');
 
-      const card = yield* Effect.fromOption(Array.head(page.generations));
+      const card = yield* firstOf(page.generations);
       assertUndefined(card.imageUrl);
     });
   });

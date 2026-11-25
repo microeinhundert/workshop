@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { Array, Effect, FileSystem, Order, Path } from 'effect';
 
 import { copyPackage } from '#src/package-copy.ts';
@@ -36,10 +37,9 @@ layer(NodeServices.layer, {
 })('Package copy', (it) => {
   it.effect('copies the tracked and the untracked, not ignored files and leaves ignored and deleted ones behind', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repository = yield* fakeWorkspace;
-      const target = yield* fileSystem.makeTempDirectoryScoped();
+      const target = yield* temporaryDirectory();
 
       yield* copyPackage(path.join(repository, 'packages/alpha'), target);
 
@@ -53,7 +53,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repository = yield* fakeWorkspace;
-      const target = yield* fileSystem.makeTempDirectoryScoped();
+      const target = yield* temporaryDirectory();
 
       yield* copyPackage(path.join(repository, 'packages/alpha'), target);
 

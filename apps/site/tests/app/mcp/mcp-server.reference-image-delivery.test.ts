@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { Array, Effect, Record, Schema, String } from 'effect';
 import { McpSchema } from 'effect/ai';
 
@@ -74,7 +75,7 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
       const emitted = yield* forwardImages(projection.structuredContent, 'references');
       const images = yield* decodeImages(emitted.images);
 
-      const summary = yield* Effect.fromOption(Array.head(emitted.texts));
+      const summary = yield* firstOf(emitted.texts);
       const { imageSlots } = yield* decodeSlots(summary);
       const submissions = yield* fixture.submissions;
 

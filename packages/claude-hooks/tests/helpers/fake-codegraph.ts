@@ -1,3 +1,4 @@
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { Effect, FileSystem, Path, String } from 'effect';
 
 /**
@@ -14,6 +15,11 @@ interface FakeCodeGraphRun {
 export const RECORDED_ARGUMENTS = 'codegraph-arguments';
 
 /**
+ * The stand-in's path relative to the repository root.
+ */
+const CODEGRAPH_BIN = 'node_modules/.bin/codegraph';
+
+/**
  * A shell script that records its arguments next to the repository root, prints the given line and exits with the
  * given code.
  */
@@ -27,16 +33,12 @@ const script = ({ exitCode, output }: FakeCodeGraphRun) => {
 const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fileSystem.makeTempDirectoryScoped();
-  const bin = path.join(root, 'node_modules', '.bin');
 
-  yield* fileSystem.makeDirectory(bin, {
-    recursive: true,
+  const root = yield* temporaryDirectory({
+    [CODEGRAPH_BIN]: codegraph,
   });
 
-  yield* fileSystem.writeFileString(path.join(bin, 'codegraph'), codegraph, {
-    mode: 0o755,
-  });
+  yield* fileSystem.chmod(path.join(root, CODEGRAPH_BIN), 0o755);
 
   return root;
 });
@@ -57,11 +59,7 @@ export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600
 /**
  * An empty temporary repository root, removed with the scope, with no CodeGraph installed.
  */
-export const bareRoot = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  return yield* fileSystem.makeTempDirectoryScoped();
-});
+export const bareRoot = temporaryDirectory();
 
 /**
  * The arguments the stand-in `codegraph` was run with in the given root.

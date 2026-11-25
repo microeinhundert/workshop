@@ -25,6 +25,7 @@
     "@playwright/test": "1.65.1",
     "@studio/oxlint-config": "*",
     "@studio/site": "*",
+    "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
     "eslint-plugin-perfectionist": "5.14.0",

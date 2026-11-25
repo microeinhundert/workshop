@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { readJson } from '@studio/test-kit/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { prepareSitesCheckout } from '#src/sites-checkout-preparation.ts';
-import { fakeCheckout, fakeWorkspace, readJson, unhostedCheckout } from '#tests/helpers/fake-workspace.ts';
+import { fakeCheckout, fakeWorkspace, unhostedCheckout } from '#tests/helpers/fake-workspace.ts';
 
 /**
  * A Site that depends on `@studio/alpha` and develops with `@studio/gamma`.

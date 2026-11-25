@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 
@@ -74,7 +75,7 @@ layer(applicationLayer, {
       });
 
       const { generations } = yield* app.listGenerations({});
-      const card = yield* Effect.fromOption(Array.head(generations));
+      const card = yield* firstOf(generations);
       assert.lengthOf(generations, 1);
       assert.deepInclude(card, {
         count: 2,
@@ -157,7 +158,7 @@ layer(applicationLayer, {
       );
 
       const { generations } = yield* app.listGenerations({});
-      const card = yield* Effect.fromOption(Array.head(generations));
+      const card = yield* firstOf(generations);
       assert.lengthOf(generations, 1);
       assert.deepInclude(card, {
         count: 3,

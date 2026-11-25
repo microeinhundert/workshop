@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { Array, Option } from 'effect';
 import { createElement } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
+import type { RenderResult } from 'remix/component/test';
 
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
@@ -15,14 +16,12 @@ import { groupCard } from '#tests/helpers/listing-cards.ts';
  * Renders the groups page at the given start as the server seeded it, removed when the test finishes.
  */
 const renderGroups = (page: ListingPage, start: ListingStart = {}) => {
-  const view = render(
+  const view = renderForTest(
     createElement(Groups, {
       hydration: groupsQuery.seed(start, page),
       start,
     }),
   );
-
-  onTestFinished(view.cleanup);
 
   return view;
 };

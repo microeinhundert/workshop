@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { capturesOf } from '@studio/test-kit/html-captures.ts';
 import { Array, Effect, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
@@ -56,15 +57,6 @@ const saveMany = (fixture: Studio, count: number) => {
       discard: true,
     },
   );
-};
-
-/**
- * Every capture of a pattern's first group in a page.
- */
-const capturesOf = (page: string, pattern: RegExp) => {
-  return Array.map(Array.fromIterable(String.matchAll(pattern)(page)), (match) => {
-    return match[1];
-  });
 };
 
 describe('Server-owned Remix library state', () => {

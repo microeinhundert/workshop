@@ -2,6 +2,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, type ComponentView, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { Array, DateTime, Effect, Exit, Option, Schema, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
@@ -161,7 +162,7 @@ describe('Repeating from the image details', () => {
         },
       );
 
-      const repeat = yield* Effect.fromOption(Array.head(repeats));
+      const repeat = yield* firstOf(repeats);
       assert.lengthOf(repeats, 1);
       assert.deepStrictEqual(Struct.pick(repeat, ['draftId', 'requestId']), ADDRESS);
       assert.notStrictEqual(repeat.repeatRequestId, ADDRESS.requestId);

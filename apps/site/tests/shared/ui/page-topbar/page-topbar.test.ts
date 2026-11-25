@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { createElement } from 'remix/component';
-import { render } from 'remix/component/test';
 
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
@@ -11,15 +11,13 @@ import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
  * Renders the head of a page titled "Connection", sticky or not, removed when the test finishes.
  */
 const renderTopbar = (sticky: boolean) => {
-  const view = render(
+  const view = renderForTest(
     createElement(PageTopbar, {
       facts: 'Keep creating in chat.',
       sticky,
       title: 'Connection',
     }),
   );
-
-  onTestFinished(view.cleanup);
 
   return view;
 };

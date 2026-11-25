@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { click, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { click, quiet, renderForTest, renderScoped, settled } from '@studio/test-kit/component-views.ts';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { textsOf } from '@studio/test-kit/view-queries.ts';
 import { Array, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
+import type { RenderResult } from 'remix/component/test';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { Library } from '#src/features/results/ui/library/library.tsx';
@@ -44,25 +45,14 @@ type LibraryPage = ListingPage;
  * assertion.
  */
 const renderLibrary = (page: LibraryPage) => {
-  const view = render(
+  const view = renderForTest(
     createElement(Library, {
       hydration: imagesQuery.seed({}, page),
       query: {},
     }),
   );
 
-  onTestFinished(view.cleanup);
-
   return view;
-};
-
-/**
- * Text of every element matching a selector.
- */
-const textsOf = (view: RenderResult, selector: string) => {
-  return Array.map(Array.fromIterable(view.$$(selector)), (element) => {
-    return element.textContent;
-  });
 };
 
 /**

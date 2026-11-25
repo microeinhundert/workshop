@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, String } from 'effect';
+import { capturesOf } from '@studio/test-kit/html-captures.ts';
+import { Effect } from 'effect';
 
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { decodeRef, generationPath, viewUrl } from '#tests/helpers/addresses.ts';
@@ -17,15 +18,6 @@ const FAVORITES_PATH = studioRoutes.pages.library.href(null, {
     filter: 'favorites',
   },
 });
-
-/**
- * Every capture of a pattern's first group in a page.
- */
-const capturesOf = (page: string, pattern: RegExp) => {
-  return Array.map(Array.fromIterable(String.matchAll(pattern)(page)), (match) => {
-    return match[1];
-  });
-};
 
 /**
  * The result links of the image tiles a page renders, in order.

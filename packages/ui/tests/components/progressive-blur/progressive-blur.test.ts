@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { createElement, type RemixElement } from 'remix/component';
-import { render } from 'remix/component/test';
 
 import { ProgressiveBlur } from '#src/components/progressive-blur/progressive-blur.tsx';
 
@@ -9,9 +9,7 @@ import { ProgressiveBlur } from '#src/components/progressive-blur/progressive-bl
  * Renders a progressive blur and answers its element, removed when the test finishes.
  */
 const rendered = (blur: RemixElement) => {
-  const view = render(blur);
-
-  onTestFinished(view.cleanup);
+  const view = renderForTest(blur);
 
   return view.$('div');
 };

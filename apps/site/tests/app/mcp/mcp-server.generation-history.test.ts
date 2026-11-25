@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { firstOf } from '@studio/test-kit/first-of.ts';
+import { Effect } from 'effect';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
@@ -13,7 +14,7 @@ describe('Generation history preview links', () => {
         draftId: ref.draftId,
       });
 
-      const entry = yield* Effect.fromOption(Array.head(history.generations));
+      const entry = yield* firstOf(history.generations);
       assert.strictEqual(entry.viewUrl, viewUrl(ref));
     });
   });

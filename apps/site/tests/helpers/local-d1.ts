@@ -1,42 +1,23 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { type FileTree, temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
+import { Effect, Path } from 'effect';
 import { getPlatformProxy } from 'wrangler';
 
 /**
- * The Wrangler configuration of a Worker that binds one local D1 database as `DB`.
+ * The test Worker: one unpersisted D1 database bound as `DB`, as the Wrangler configuration a file holds.
  */
-const LocalWorkerSchema = Schema.fromJsonString(
-  Schema.Struct({
-    compatibility_date: Schema.String,
-    d1_databases: Schema.Array(
-      Schema.Struct({
-        binding: Schema.String,
-        database_id: Schema.String,
-        database_name: Schema.String,
-      }),
-    ),
-    name: Schema.String,
-  }),
-);
-
-/**
- * Encodes a Wrangler configuration as the JSON text of its file.
- */
-const encodeLocalWorker = Schema.encodeEffect(LocalWorkerSchema);
-
-/**
- * The test Worker: one unpersisted D1 database bound as `DB`.
- */
-const LOCAL_WORKER: typeof LocalWorkerSchema.Type = {
-  compatibility_date: '2026-11-01',
-  d1_databases: [
-    {
-      binding: 'DB',
-      database_id: 'studio-test',
-      database_name: 'studio-test',
-    },
-  ],
-  name: 'studio-test',
+const LOCAL_WORKER: FileTree = {
+  'wrangler.json': {
+    compatibility_date: '2026-11-01',
+    d1_databases: [
+      {
+        binding: 'DB',
+        database_id: 'studio-test',
+        database_name: 'studio-test',
+      },
+    ],
+    name: 'studio-test',
+  },
 };
 
 /**
@@ -65,15 +46,9 @@ const platformProxy = (configPath: string) => {
  * scope. Tests use it only where the D1 runtime itself is under test, since starting workerd takes a moment.
  */
 export const localD1 = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = yield* fileSystem.makeTempDirectoryScoped();
-  const configPath = path.join(directory, 'wrangler.json');
-  const config = yield* encodeLocalWorker(LOCAL_WORKER);
-
-  yield* fileSystem.writeFileString(configPath, config);
-
-  const proxy = yield* platformProxy(configPath);
+  const directory = yield* temporaryDirectory(LOCAL_WORKER);
+  const proxy = yield* platformProxy(path.join(directory, 'wrangler.json'));
 
   return proxy.env.DB;
 });

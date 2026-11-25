@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import { Array, DateTime, Option } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
+import { attributesOf } from '@studio/test-kit/view-queries.ts';
+import { DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
 
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { type ListingPage, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
@@ -38,7 +39,7 @@ const favorite = (requestId: string, favoritedAt: string) => {
  * Renders the favorites page at the given start as the server seeded it, removed when the test finishes.
  */
 const renderFavorites = (page: ListingPage, start: ListingStart = {}) => {
-  const view = render(
+  const view = renderForTest(
     createElement(Library, {
       hydration: favoritesQuery.seed(start, page),
       query: {
@@ -48,18 +49,7 @@ const renderFavorites = (page: ListingPage, start: ListingStart = {}) => {
     }),
   );
 
-  onTestFinished(view.cleanup);
-
   return view;
-};
-
-/**
- * The value of an attribute on every element matching a selector.
- */
-const attributesOf = (view: RenderResult, selector: string, name: string) => {
-  return Array.map(Array.fromIterable(view.$$(selector)), (element) => {
-    return element.getAttribute(name);
-  });
 };
 
 describe('Library favorites page', () => {

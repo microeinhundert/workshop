@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, Record, Ref } from 'effect';
 
 import { placeVideos, type VideoSources } from '#src/report/report-videos.ts';
@@ -51,7 +52,7 @@ const manifestOf = (...cases: readonly CaseResult[]): Manifest => {
 const makeFolder = Effect.fnUntraced(function* (recordings: Readonly<Record<string, number>>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
+  const folder = yield* temporaryDirectory();
 
   for (const [id, bytes] of Record.toEntries(recordings)) {
     const file = path.join(folder, `${id}.mp4`);

@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { encodeJson, type WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, Function, Schema } from 'effect';
@@ -38,7 +39,7 @@ const decodeRejectedHost = Schema.decodeUnknownEffect(
 const firstWarning = Effect.fn('firstWarning')(function* (fixture: Studio) {
   const warnings = yield* Effect.flatMap(fixture.loggedLines('warn'), decodeLogs);
 
-  return yield* Effect.fromOption(Array.head(warnings));
+  return yield* firstOf(warnings);
 });
 
 /**

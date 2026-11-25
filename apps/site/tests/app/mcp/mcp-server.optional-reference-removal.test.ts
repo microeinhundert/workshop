@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { Array, Effect, Struct } from 'effect';
 
 import { completed, freshVersion, prepared, referenceKeys } from '#tests/helpers/reference-scenarios.ts';
@@ -70,7 +71,7 @@ describe('Removing an optional reference', () => {
 
       const version = yield* freshVersion(context);
 
-      const reference = yield* Effect.fromOption(Array.head(version.references));
+      const reference = yield* firstOf(version.references);
       assert.strictEqual(reference.key, 'outfit');
     });
   });

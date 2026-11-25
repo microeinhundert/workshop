@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Array, Effect, MutableRef, Struct } from 'effect';
+import { Effect, MutableRef, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
@@ -18,7 +19,7 @@ import { toolContract } from '#tests/helpers/tool-contracts.ts';
  * Reads the single inspection image block, failing loudly if no pixels are delivered.
  */
 const imageOf = (result: McpSchema.CallToolResult) => {
-  return Effect.fromOption(Array.head(blocksOf(result, McpSchema.ImageContent)));
+  return firstOf(blocksOf(result, McpSchema.ImageContent));
 };
 
 describe('Generated image inspection', () => {

@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, Tuple } from 'effect';
@@ -58,7 +59,7 @@ const outfitAttached = Effect.gen(function* () {
   const fixture = yield* studio();
   const draft = yield* fixture.draftWithImages;
   const saved = yield* fixture.attachReference(draft.id);
-  const outfit = yield* Effect.fromOption(Array.head(saved.references));
+  const outfit = yield* firstOf(saved.references);
 
   return {
     draft,
