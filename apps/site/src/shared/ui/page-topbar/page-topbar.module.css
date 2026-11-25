@@ -23,9 +23,12 @@
 
 /**
  * The head of a page of text: an opaque band of the canvas, which hides the text scrolling beneath it and fades out
- * below its bottom edge. Its solid color is also what a browser extends under its own controls above the page.
+ * below its bottom edge. Its solid color is also what a browser extends under its own controls above the page. It
+ * sticks instead of floating, so it takes its own height in the page, however its heading wraps, and the page's text
+ * starts below it.
  */
 .opaque {
+  position: sticky;
   background-color: var(--color-canvas);
 }
 
