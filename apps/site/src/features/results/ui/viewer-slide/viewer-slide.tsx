@@ -6,7 +6,7 @@ import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
-import { IMAGE_TILE_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { SLIDE_BACKDROP_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
@@ -109,7 +109,7 @@ const ViewerSlideBackdrop = (
       onSome: (url) => {
         return (
           <span aria-hidden="true" class={styles.backdrop}>
-            <PreviewImage alt="" class={styles.ambient} fallback="blank" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />
+            <PreviewImage alt="" class={styles.ambient} fallback="blank" sizes={SLIDE_BACKDROP_SIZES} src={url} view="tile" />
           </span>
         );
       },

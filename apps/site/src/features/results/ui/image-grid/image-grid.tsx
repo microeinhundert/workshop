@@ -12,31 +12,24 @@ import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
-import { COLUMN_TILE_SIZES, IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { TileGrid, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.tsx';
 
 import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 
 /**
- * How wide a grid runs: as wide as the screen, or in a page's centered column.
+ * How an image grid lays its tiles out: as wide as the screen, or in a page's centered column.
  */
-type ImageGridWidth = 'column' | 'full';
+type ImageGridLayout = Exclude<TileGridLayout, 'folders'>;
 
 /**
- * The width a tile is drawn at, by how wide its grid runs.
- */
-const TILE_SIZES = {
-  column: COLUMN_TILE_SIZES,
-  full: IMAGE_TILE_SIZES,
-} satisfies Record<ImageGridWidth, string>;
-
-/**
- * Props of {@link ImageGrid}: the images it lays out, newest first, whether it sections them by day, and how wide it
- * runs.
+ * Props of {@link ImageGrid}: the images it lays out, newest first, whether it sections them by day, and how it
+ * lays them out.
  */
 interface ImageGridProps {
   readonly byDay: boolean;
   readonly images: readonly ViewerImage[];
-  readonly width: ImageGridWidth;
+  readonly layout: ImageGridLayout;
 }
 
 /**
@@ -86,13 +79,13 @@ const showSome = (href: Option.Option<string>, history: PageAddress['history']):
 };
 
 /**
- * Props of {@link ImageGridSection}: the section it lays out, what pressing one of its tiles does, and how wide its
- * grid runs.
+ * Props of {@link ImageGridSection}: the section it lays out, what pressing one of its tiles does, and how its grid
+ * lays the tiles out.
  */
 interface ImageGridSectionProps {
+  readonly layout: ImageGridLayout;
   readonly openAt: AtImage;
   readonly section: ImageSection;
-  readonly width: ImageGridWidth;
 }
 
 /**
@@ -100,7 +93,7 @@ interface ImageGridSectionProps {
  */
 const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
   return () => {
-    const { openAt, section, width } = handle.props;
+    const { layout, openAt, section } = handle.props;
 
     return (
       <section class={styles.section}>
@@ -114,11 +107,11 @@ const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
             );
           },
         })}
-        <div class={styles[width]}>
+        <TileGrid layout={layout}>
           {Array.map(section.entries, (entry) => {
-            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} priority={tilePriority(entry.index)} sizes={TILE_SIZES[width]} />;
+            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} priority={tilePriority(entry.index)} sizes={TILE_GRID_SIZES[layout]} />;
           })}
-        </div>
+        </TileGrid>
       </section>
     );
   };
@@ -201,12 +194,12 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
   const close = closeViewer(viewer);
 
   return () => {
-    const { images, width } = handle.props;
+    const { images, layout } = handle.props;
 
     return (
       <div class={styles.sections}>
         {Array.map(sectionsOf(handle.props), (section) => {
-          return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} openAt={openAt} section={section} width={width} />;
+          return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} layout={layout} openAt={openAt} section={section} />;
         })}
         {Option.match(viewerStart(opened.read(), images), {
           onNone: Function.constNull,

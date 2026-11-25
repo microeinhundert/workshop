@@ -1,0 +1,59 @@
+@value from-tablet, from-laptop, from-desktop, wide-desktop from '#breakpoints';
+
+/**
+ * Image tiles a hairline apart, three across on a phone. A grid as wide as the screen gains columns as the screen
+ * widens; a grid in a page's centered column stays three across, so its tiles keep their size. Each width keeps a
+ * fixed number of equal columns, so a tile keeps its size however many tiles its row holds.
+ */
+.images,
+.column {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-hairline);
+}
+
+/**
+ * Group folders, two across on a phone, with room between them for the images that peek out behind each cover.
+ */
+.folders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+@media from-tablet {
+  .images {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .folders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+}
+
+@media from-laptop {
+  .images {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .folders {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media from-desktop {
+  .images {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media wide-desktop {
+  .images {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .folders {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

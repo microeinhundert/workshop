@@ -1,5 +1,3 @@
-@value from-tablet, from-laptop, from-desktop, wide-desktop from '#breakpoints';
-
 .sections {
   display: grid;
   gap: var(--space-hairline);
@@ -34,39 +32,4 @@
   backdrop-filter: var(--glass-filter);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-}
-
-/**
- * A grid as wide as the screen gains columns as the screen widens; a grid in a page's centered column stays three
- * across, so its tiles keep their size.
- */
-.full,
-.column {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-hairline);
-}
-
-@media from-tablet {
-  .full {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media from-laptop {
-  .full {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-@media from-desktop {
-  .full {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-@media wide-desktop {
-  .full {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
 }

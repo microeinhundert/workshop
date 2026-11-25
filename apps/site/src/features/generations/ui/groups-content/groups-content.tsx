@@ -8,6 +8,7 @@ import { GroupFolder } from '#src/features/generations/ui/group-folder/group-fol
 import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.tsx';
 
 import styles from '#src/features/generations/ui/groups-content/groups-content.module.css';
 
@@ -30,11 +31,11 @@ export const GroupsContent = (handle: Handle<GroupsContentProps>) => {
     return (
       <div class={styles.content}>
         <PageInset width="full">
-          <div class={styles.folders}>
+          <TileGrid layout="folders">
             {Array.map(pageGroups(page), (card) => {
               return <GroupFolder card={card} key={card.requestId} />;
             })}
-          </div>
+          </TileGrid>
         </PageInset>
         <ListingPagination hrefAfter={groupsPageHref} next={page.nextCursor} start={start} />
       </div>
