@@ -1,0 +1,61 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Effect, MutableRef } from 'effect';
+
+import { preparedSurprise, SURPRISE_CAPTION } from '#tests/helpers/surprise-scenario.ts';
+
+describe('Surprise me execution', () => {
+  it.effect('saves the selected mode and complete delegated plan in one update without charging', () => {
+    return Effect.gen(function* () {
+      const { fixture, saved } = yield* preparedSurprise;
+      const submissions = yield* fixture.submissions;
+
+      assert.strictEqual(saved.nextStage, 'reviewAndGenerate');
+      assert.strictEqual(saved.answers.generationMode?.id, 'surprise_me');
+      assert.strictEqual(saved.prompt, SURPRISE_CAPTION);
+      assert.strictEqual(saved.revisionPending, false);
+      assert.lengthOf(saved.boxes, 1);
+      assert.isEmpty(submissions);
+    });
+  });
+
+  it.effect('retains the saved mode and final stage after reads and reference attachment', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* preparedSurprise;
+      yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
+      yield* fixture.attachReference(ref.draftId);
+
+      const read = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
+
+      assert.strictEqual(read.answers.generationMode?.id, 'surprise_me');
+      assert.strictEqual(read.nextStage, 'reviewAndGenerate');
+      assert.strictEqual(read.revisionPending, true);
+    });
+  });
+
+  it.effect('submits the verified plan once and inspects its completed result under the same request', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* preparedSurprise;
+
+      const read = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
+
+      assert.strictEqual(read.nextStage, 'reviewAndGenerate');
+      yield* fixture.tool('compose_generate', ref);
+      yield* fixture.tool('compose_generate', ref);
+      MutableRef.set(fixture.state.ready, true);
+      const ready = yield* fixture.tool('compose_poll', ref);
+      const preview = yield* fixture.tool('compose_inspect_image', ref);
+      const submissions = yield* fixture.submissions;
+
+      assert.strictEqual(ready.status, 'Ready');
+      assert.strictEqual(preview.requestId, ref.requestId);
+      assert.isAbove(preview.image.data.length, 0);
+      assert.lengthOf(submissions, 1);
+    });
+  });
+});

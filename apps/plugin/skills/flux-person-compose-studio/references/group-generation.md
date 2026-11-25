@@ -30,7 +30,7 @@ When the user asks for another run of one specific finished image, unchanged, ca
 
 ## Poll and deliver
 
-After submission, call `compose_poll_group({draftId,requestId,pollCursor:0})`. Carry its `nextPollCursor` into subsequent calls, and continue while `polling.continuePolling` is true using the short returned retry interval. Each call checks at most three generating members. Poll errors do not discard other members; retry status checks with the same IDs, never replace an uncertain submission.
+After submission, call `compose_poll_group({draftId,requestId,pollCursor:0})`. Carry its `nextPollCursor` into subsequent calls, and continue while `polling.continuePolling` is true using the short returned retry interval. Each call checks at most three generating members. An active group or end of one polling batch is not a turn exit: keep the same IDs/cursor and poll again, without Continue waiting/Resume waiting/Check status. Only real interruption/user stop/observed blocking failure permits recovery UI; a resume request re-enters the loop immediately. Poll errors do not discard other members; retry status checks with the same IDs, never replace an uncertain submission.
 
 Polling and browser viewing never submit images. Continue submission only through the original group request, within the requested count and while the user still wants it. The assistant must stay in an active chat turn to submit the rest of a request; do not promise background submission after chat interruption.
 

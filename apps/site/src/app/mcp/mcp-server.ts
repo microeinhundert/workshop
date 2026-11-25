@@ -7,6 +7,7 @@ import {
   ComposeCreate,
   ComposeDeleteGeneration,
   ComposeDeleteGroup,
+  ComposeDraftState,
   ComposeEdit,
   ComposeGenerate,
   ComposeGenerations,
@@ -28,6 +29,7 @@ const JsonTools = Toolkit.make(
   ComposeOpen,
   ComposeStatus,
   ComposeCreate,
+  ComposeDraftState,
   ComposeGenerations,
   ComposeDeleteGeneration,
   ComposeRemoveReference,
@@ -53,6 +55,9 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_delete_group: (input) => {
     return respond(LINKED_VIEWS.deleteGroup, input);
+  },
+  compose_draft_state: (input) => {
+    return respond(LINKED_VIEWS.draftState, input);
   },
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);
@@ -103,5 +108,5 @@ export const mcpRoutes = McpServer.layerHttpRequestScoped({
   path: '/mcp',
   protocols: [McpProtocol.v2026_07_28],
   registrations: Layer.mergeAll(studioTools, callerMiddleware),
-  version: '1.0.1',
+  version: '1.0.3',
 });

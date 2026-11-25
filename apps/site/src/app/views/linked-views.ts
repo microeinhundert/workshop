@@ -5,6 +5,7 @@ import {
   ComposeCreate,
   ComposeDeleteGeneration,
   ComposeDeleteGroup,
+  ComposeDraftState,
   ComposeEdit,
   ComposeGenerate,
   ComposeGenerateGroup,
@@ -85,6 +86,12 @@ export const LINKED_VIEWS = {
     input: Disconnect.payloadSchema,
     run: (studio) => {
       return studio.disconnect();
+    },
+  }),
+  draftState: plainView({
+    input: ComposeDraftState.parametersSchema,
+    run: (studio, input) => {
+      return studio.draftState(input);
     },
   }),
   edit: plainView({
