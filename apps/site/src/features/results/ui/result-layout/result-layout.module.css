@@ -35,35 +35,58 @@
   object-fit: cover;
 }
 
+/**
+ * The drawing of the boxes, as tall as the image's own aspect ratio makes it.
+ */
 .marks {
   position: relative;
   display: block;
   width: 100%;
-  height: auto;
 }
 
 /**
  * Each box is a thin rounded outline over a faint tint, both in the box's own hue, so overlapping boxes stay apart;
- * a soft shadow keeps the outline legible on light and dark images alike.
+ * a soft shadow keeps the outline legible on light and dark images alike. Its corners keep their radius however
+ * wide the image is drawn.
  */
 .box {
-  fill: var(--layout-tone);
-  fill-opacity: var(--opacity-layout-tint);
-  stroke: var(--layout-tone);
-  stroke-width: var(--size-layout-stroke);
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow-soft));
+  position: absolute;
+  border: var(--size-layout-stroke) solid var(--layout-tone);
+  border-radius: var(--radius-small);
+  box-shadow: 0 0 var(--space-1) var(--color-shadow-soft);
 }
 
-.marker {
-  fill: var(--layout-tone);
-  filter: drop-shadow(0 1px var(--space-1) var(--color-shadow));
+.box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--layout-tone);
+  opacity: var(--opacity-layout-tint);
 }
 
-.number {
-  fill: var(--color-on-light);
-  font-family: var(--font-family-sans);
+/**
+ * A box's number on a tag of a fixed size, set into the box's top-left corner so it reads as part of the outline: its
+ * outer corner follows the box's, its inner one is rounded. A tag moved along the top edge, clear of an earlier
+ * box's tag, hangs from the edge instead, with both lower corners rounded.
+ */
+.tag {
+  --tag-moved: min(1, var(--tag-shift));
+
+  position: absolute;
+  translate: calc(var(--tag-shift) * (var(--size-icon) + var(--space-hairline))) 0;
+  display: grid;
+  place-items: center;
+  min-width: var(--size-icon);
+  height: var(--size-icon);
+  padding-inline: var(--space-1);
+  border-radius: calc((1 - var(--tag-moved)) * var(--radius-small)) 0 calc(var(--radius-small) / 2) calc(var(--tag-moved) * var(--radius-small) / 2);
+  color: var(--color-on-light);
+  background: var(--layout-tone);
+  font-size: var(--font-size-micro);
   font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .rows {

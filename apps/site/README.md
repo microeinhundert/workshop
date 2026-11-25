@@ -117,8 +117,9 @@ angle brackets, as a chip of that reference's thumbnail and label, and every `<i
 as a chip of the row's number and id that links to the row (`promptSegments`). Below it, a
 References grid shows the scene, the person and every additional reference the generation was
 submitted with, each with an icon button that downloads its original, and a Layout section draws
-every target box on the generated image as viewfinder brackets with a numbered pin, in the
-order of the prompt (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the
+every target box on the generated image as a thin rounded outline in its own hue, its number on
+a fixed-size tag set into the box's top-left corner and moved along its top edge when an earlier
+box's tag holds the corner, in the order of the prompt (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the
 rows with the same number, their description, and below it their id and the reference they take
 their element from. A
 preview that cannot be loaded shows a crossed-out picture on a dim red ground, labelled "Preview

@@ -132,10 +132,19 @@ describe('Image details references', () => {
     return Effect.gen(function* () {
       const view = yield* shownDetails(CITING_RESULT);
 
-      const overview = view.$('[aria-labelledby="layout-title"] figure svg');
+      const marks = Array.fromIterable(view.$$('[aria-labelledby="layout-title"] figure [aria-hidden] > span'));
 
-      assert.deepStrictEqual(attributesOf(overview?.querySelector('rect'), ['x', 'y', 'width', 'height']), ['100', '500', '500', '1000']);
-      assert.strictEqual(overview?.querySelector('text')?.textContent, '1');
+      const placements = Array.map(marks, (mark) => {
+        return Array.map(['left', 'top', 'width', 'height'], (side) => {
+          return mark.style.getPropertyValue(side);
+        });
+      });
+
+      assert.deepStrictEqual(placements, [
+        ['10%', '25%', '50%', '50%'],
+        ['10%', '25%', '', ''],
+      ]);
+      assert.deepStrictEqual(textsOf(marks), ['', '1']);
     });
   });
 
