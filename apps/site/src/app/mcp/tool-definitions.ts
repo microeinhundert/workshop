@@ -212,7 +212,8 @@ export const ComposeEdit = Tool.make('compose_edit', {
  * Submits one paid generation.
  */
 export const ComposeGenerate = Tool.make('compose_generate', {
-  description: 'Submit one paid FLUX 3 Image generation for this draft. A draft whose awaiting is result already has its generation: poll its lastJob instead. Never retry with a different requestId after an uncertain response.',
+  description:
+    'Submit one paid FLUX 3 Image generation for this draft. A draft renders one individual generation: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused. Poll lastJob instead; change the image with compose_edit or render it again with compose_repeat.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,

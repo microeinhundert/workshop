@@ -8,6 +8,7 @@ import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
+import { claimSubmission } from '#src/features/drafts/model/submission-claim.ts';
 import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -151,10 +152,32 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
 };
 
 /**
+ * Claims an in-memory draft for the individual generation submitted from it, as the stored repository does; an
+ * unknown draft is left alone.
+ */
+const claimStored = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository['claimSubmission'] => {
+  return (id, requestId, now) => {
+    return Effect.suspend(() => {
+      return Option.match(MutableHashMap.get(drafts, id), {
+        onNone: () => {
+          return Effect.void;
+        },
+        onSome: (draft) => {
+          return Effect.map(Effect.fromResult(claimSubmission(draft, requestId, now)), (claimed) => {
+            MutableHashMap.set(drafts, id, claimed);
+          });
+        },
+      });
+    });
+  };
+};
+
+/**
  * In-memory draft repository.
  */
 const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository => {
   return {
+    claimSubmission: claimStored(drafts),
     get: (id) => {
       return Effect.sync(() => {
         return MutableHashMap.get(drafts, id);

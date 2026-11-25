@@ -151,6 +151,22 @@ layer(applicationLayer, {
       });
     });
 
+    it.effect('names the request on its draft while the provider is still answering', () => {
+      return Effect.gen(function* () {
+        const entered = yield* Deferred.make<void>();
+        const cancelled = yield* Deferred.make<void>();
+        const fixture = yield* ApplicationFixture;
+        answerAlways(fixture.generator.submit, hangingProvider(entered, cancelled));
+        const { app, ref } = yield* prepared;
+
+        yield* Effect.forkScoped(app.generate(ref));
+        yield* Deferred.await(entered);
+        const draft = yield* fixture.ports.compositions.get(ref.draftId);
+
+        assertSome(Option.map(draft, Struct.get('lastJob')), ref.requestId);
+      });
+    });
+
     it.effect('records an interrupted submission before honoring cancellation', () => {
       return Effect.gen(function* () {
         const entered = yield* Deferred.make<void>();

@@ -5,9 +5,11 @@ import type { DraftId, RequestId } from '#src/shared/model/identifiers.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
- * Port that stores the signed-in user's drafts: reads, lists, saves and marks them as submitted.
+ * Port that stores the signed-in user's drafts: reads, lists and saves them, claims one for the individual generation
+ * submitted from it and marks one as submitted by its generation group.
  */
 export interface CompositionRepository {
+  readonly claimSubmission: (id: DraftId, requestId: RequestId, now: DateTime.Utc) => Operation<void>;
   readonly get: (id: DraftId) => Operation<Option.Option<Composition>>;
   readonly has: (id: DraftId) => Operation<boolean>;
   readonly list: Operation<readonly Composition[]>;

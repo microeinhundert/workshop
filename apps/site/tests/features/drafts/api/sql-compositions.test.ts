@@ -6,7 +6,7 @@ import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
+import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -99,7 +99,7 @@ describe('SQL composition repository', () => {
     });
   });
 
-  it.effect('records the submitted request on the stored draft', () => {
+  it.effect('records a submitted generation group on the stored draft', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
 
@@ -107,6 +107,43 @@ describe('SQL composition repository', () => {
 
       const stored = yield* compositions.get(DRAFT);
 
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        REQUEST,
+      );
+    });
+  });
+
+  it.effect('claims the stored draft for the request submitted from it, also when that request claims it again', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
+      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertSome(
+        Option.map(stored, (composition) => {
+          return composition.lastJob;
+        }),
+        REQUEST,
+      );
+    });
+  });
+
+  it.effect('refuses to claim a draft that another request already claimed and keeps that request', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+      yield* compositions.claimSubmission(DRAFT, REQUEST, SUBMITTED);
+
+      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, RequestIdSchema.make('another-request'), SUBMITTED));
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assertInstanceOf(failure, ValidationError);
       assertSome(
         Option.map(stored, (composition) => {
           return composition.lastJob;

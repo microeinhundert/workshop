@@ -51,6 +51,23 @@ describe('Surprise me execution', () => {
     });
   });
 
+  it.effect('refuses a second request from its submitted draft and pays for one image', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* preparedSurprise;
+      yield* fixture.tool('compose_generate', ref);
+
+      const failure = yield* fixture.toolError('compose_generate', {
+        draftId: ref.draftId,
+        requestId: 'another-request',
+      });
+
+      const submissions = yield* fixture.submissions;
+
+      assert.include(failure.message, `already submitted request ${ref.requestId}`);
+      assert.lengthOf(submissions, 1);
+    });
+  });
+
   it.effect('submits the verified plan once and inspects its completed result under the same request', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* preparedSurprise;
