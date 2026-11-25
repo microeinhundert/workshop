@@ -38,21 +38,11 @@
 }
 
 /**
- * The head of a page of text: an opaque band of the canvas, which hides the text scrolling beneath it and fades out
- * below its bottom edge. Its solid color is also what a browser extends under its own controls above the page. It
- * sticks instead of floating, so it takes its own height in the page, however its heading wraps, and the page's text
- * starts below it.
+ * The head of a page of text sticks instead of floating, so it takes its own height in the page, however its heading
+ * wraps, and the page's text starts below it; the text then scrolls beneath the same blurring scrim as images do.
  */
-.opaque {
+.sticky {
   position: sticky;
-  background-color: var(--color-canvas);
-}
-
-.opaque::before {
-  inset: 100% 0 calc(-1 * var(--space-6));
-  background: linear-gradient(to bottom, var(--color-canvas), var(--color-scrim-clear));
-  backdrop-filter: none;
-  mask-image: none;
 }
 
 .topbar > * {
