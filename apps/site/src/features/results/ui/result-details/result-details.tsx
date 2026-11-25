@@ -1,26 +1,27 @@
 import { AlertIcon } from '@studio/icons/alert.tsx';
 import { DownloadIcon } from '@studio/icons/download.tsx';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
-import { Skeleton, type SkeletonWidth } from '@studio/ui/components/skeleton/skeleton.tsx';
+import { Skeleton } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { type ComponentProgram, onEvent } from '@studio/ui/lib/component-programs.ts';
-import { Array, Effect, Function, Option, Struct } from 'effect';
+import { Effect, Function, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.tsx';
+import { ResultFacts, ResultFactsPending } from '#src/features/results/ui/result-facts/result-facts.tsx';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.tsx';
 import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.tsx';
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.tsx';
-import { ResultReferences } from '#src/features/results/ui/result-references/result-references.tsx';
+import { ResultReferences, ResultReferencesPending } from '#src/features/results/ui/result-references/result-references.tsx';
 import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.tsx';
 import { queryNotice } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
+import { PromptCardPending } from '#src/shared/ui/prompt-card/prompt-card.tsx';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
@@ -38,22 +39,6 @@ interface ResultDetailsProps {
 const infoQuery = (props: ResultDetailsProps) => {
   return resultInfoQuery.atom(props.address);
 };
-
-/**
- * How wide each line of the prompt is that the skeleton of the details shows: two full lines and a shorter last one.
- */
-const PROMPT_LINE_WIDTHS: readonly SkeletonWidth[] = ['full', 'full', 'half'];
-
-/**
- * How many fact tiles the skeleton of the details shows, two rows of two.
- */
-const FACT_TILES = 4;
-
-/**
- * How many reference tiles the skeleton of the details shows: the scene, the person and one further reference, one
- * row of the reference grid.
- */
-const REFERENCE_TILES = 3;
 
 /**
  * The head of the details: their title over the image's format and dimensions at a glance.
@@ -114,34 +99,10 @@ const ResultDetailsContent = (
 };
 
 /**
- * The lower part of the details while they load: the fact tiles, the lines of the prompt and a row of reference
- * tiles.
- */
-const ResultDetailsSkeletonFacts = () => {
-  return () => {
-    return [
-      <div class={styles.tiles} key="tiles">
-        {Array.makeBy(FACT_TILES, (index) => {
-          return <Skeleton class={styles.tile} form="block" key={index} />;
-        })}
-      </div>,
-      <div class={styles.lines} key="lines">
-        {Array.map(PROMPT_LINE_WIDTHS, (width, index) => {
-          return <Skeleton form="line" key={index} width={width} />;
-        })}
-      </div>,
-      <div class={styles.references} key="references">
-        {Array.makeBy(REFERENCE_TILES, (index) => {
-          return <Skeleton form="block" key={index} />;
-        })}
-      </div>,
-    ];
-  };
-};
-
-/**
- * The details while they load, drawn in their own form: the title, the format line, the two actions, the fact tiles,
- * the prompt and the reference tiles as shimmering placeholders, with the loading notice for screen readers.
+ * The details while they load, drawn in the form they will take: the title over the line the format will stand on,
+ * the two actions as placeholders, then the facts, the prompt and the references, each with its real heading and
+ * placeholders only where its content is not known yet, so nothing moves when the details arrive. The loading notice
+ * is for screen readers.
  */
 const ResultDetailsSkeleton = (
   handle: Handle<{
@@ -153,13 +114,15 @@ const ResultDetailsSkeleton = (
       <div aria-busy="true" class={styles.content}>
         <header class={styles.head}>
           <h2 class={styles.title}>Details</h2>
-          <Skeleton form="line" width="third" />
+          <Skeleton class={styles.pendingSubtitle} form="line" width="third" />
         </header>
         <div class={styles.actions}>
           <Skeleton form="pill" />
           <Skeleton form="pill" />
         </div>
-        <ResultDetailsSkeletonFacts />
+        <ResultFactsPending />
+        <PromptCardPending label="Prompt" />
+        <ResultReferencesPending />
         <output class={styles.status}>{handle.props.message}</output>
       </div>
     );

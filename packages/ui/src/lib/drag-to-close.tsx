@@ -1,6 +1,8 @@
 import { MutableRef, Number, Option } from 'effect';
 import { createMixin, on } from 'remix/component';
 
+import { closeDisclosure } from '#src/lib/closing-motion.tsx';
+
 /**
  * How far a sheet is dragged down before letting go closes it, in pixels.
  */
@@ -44,20 +46,21 @@ const dragged = (start: DragStart, event: PointerEvent) => {
 
 /**
  * The listeners that drag a sheet by its handle: pressing starts the drag and captures the pointer, moving draws the
- * sheet dragged, and letting go past the closing distance closes the disclosure; the sheet returns to its place when
- * the drag ends or is cancelled.
+ * sheet dragged, and letting go past the closing distance closes the disclosure with its closing motion, which runs
+ * on from where the sheet was let go; the sheet returns to its place when the drag ends short or is cancelled.
  */
 const dragListeners = (start: DragStart) => {
   /**
    * Ends a drag, closing the disclosure when the sheet was dragged far enough.
    */
   const finish = (host: HTMLElement, isClosing: boolean) => {
-    if (isClosing) {
-      host.closest('details')?.removeAttribute('open');
-    }
-
     MutableRef.set(start, Option.none());
     drawDrag(host, 0);
+    const details = host.closest('details');
+
+    if (isClosing && details !== null) {
+      closeDisclosure(details);
+    }
   };
 
   return [

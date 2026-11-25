@@ -26,7 +26,7 @@
   background: var(--color-hover);
 }
 
-.details[open] .summary {
+.details[open]:not([data-closing]) .summary {
   background: var(--color-pressed);
 }
 
@@ -54,17 +54,13 @@
 }
 
 /**
- * The details keep their content shown until the sheet has slid away.
- */
-.details::details-content {
-  transition: content-visibility var(--spring-smooth) allow-discrete;
-}
-
-/**
  * A closed sheet waits just outside the screen, on the side `--sheet-away` names: past the right edge when docked on
  * wide screens, below the bottom edge as a phone's drawer. Opening slides it in from there and closing slides it back
- * out. A sheet dragged down and let go to close continues from where the finger left it, on the same curve.
+ * out. A browser hides the content of a disclosure the moment it closes, so the details stay open while they close and
+ * carry `data-closing` (`closingMotion`); the sheet slides away under it and the details close when it has. A sheet
+ * dragged down and let go to close continues from where the finger left it, on the same curve.
  */
+.details[data-closing] .sheet,
 .details:not([open]) .sheet {
   translate: var(--sheet-away);
   pointer-events: none;

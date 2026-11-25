@@ -46,6 +46,13 @@
   white-space: nowrap;
 }
 
+/**
+ * The placeholder of a fact that still loads, centered on the line of text it stands for.
+ */
+.pending {
+  margin-block: calc((1lh - var(--size-skeleton-text)) / 2);
+}
+
 .model {
   display: flex;
   align-items: center;
