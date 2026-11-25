@@ -36,32 +36,37 @@
   box-shadow: var(--glass-shadow);
 }
 
-.grid {
+/**
+ * A grid as wide as the screen gains columns as the screen widens; a grid in a page's centered column stays three
+ * across, so its tiles keep their size.
+ */
+.full,
+.column {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-hairline);
 }
 
 @media from-tablet {
-  .grid {
+  .full {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media from-laptop {
-  .grid {
+  .full {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 @media from-desktop {
-  .grid {
+  .full {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
 @media wide-desktop {
-  .grid {
+  .full {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }

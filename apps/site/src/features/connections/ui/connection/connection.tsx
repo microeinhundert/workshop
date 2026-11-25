@@ -7,6 +7,7 @@ import { useConnectionChanges } from '#src/features/connections/ui/connection-ch
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.tsx';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrameLayout } from '#src/shared/ui/page-frame/page-frame.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 import styles from '#src/features/connections/ui/connection/connection.module.css';
@@ -25,10 +26,12 @@ const ConnectionPage = (
   return () => {
     return (
       <PageFrameLayout heading={<PageTopbar facts="Connect Black Forest Labs. Keep creating in chat." opaque title="Connection" />} notice={Option.none()}>
-        <div class={styles.layout}>
-          <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />
-          <SetupGuide />
-        </div>
+        <PageInset width="page">
+          <div class={styles.layout}>
+            <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />
+            <SetupGuide />
+          </div>
+        </PageInset>
       </PageFrameLayout>
     );
   };

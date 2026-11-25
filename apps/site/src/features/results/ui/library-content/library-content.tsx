@@ -27,7 +27,7 @@ export const LibraryContent = (handle: Handle<LibraryContentProps>) => {
 
     return (
       <div class={styles.content}>
-        <ImageGrid byDay images={pageImages(page)} />
+        <ImageGrid byDay images={pageImages(page)} width="full" />
         <ListingPagination
           hrefAfter={(cursor) => {
             return libraryPageHref(query.filter, cursor);

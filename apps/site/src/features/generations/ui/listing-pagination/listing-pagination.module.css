@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
-  padding: var(--space-8) var(--space-gutter-right) 0 var(--space-gutter-left);
+  padding-top: var(--space-8);
 }
 
 .pagination:empty {

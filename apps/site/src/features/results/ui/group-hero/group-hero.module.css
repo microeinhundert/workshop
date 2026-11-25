@@ -3,7 +3,7 @@
 }
 
 /**
- * The cover across the top of the page, under the status bar, with the bar over its top and the heading at its foot,
+ * The cover across the top of the page, under the status bar, with the bar at its top and the heading at its foot,
  * where the cover fades into the canvas so the title reads on any image. Without a finished image it is only as tall
  * as the bar and the heading.
  */
@@ -11,9 +11,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  align-content: end;
-  gap: var(--space-2);
-  padding: calc(var(--space-safe-top) + var(--space-4) + var(--size-touch) + var(--space-6)) var(--space-gutter-right) 0 var(--space-gutter-left);
+  padding-top: calc(var(--space-safe-top) + var(--space-4));
 }
 
 .stage[data-covered] {
@@ -37,9 +35,16 @@
   display: none;
 }
 
+/**
+ * The bar at the top and the heading at the foot of the stage, as far apart as the cover is tall.
+ */
+.frame {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-6);
+}
+
 .bar {
-  position: absolute;
-  inset: calc(var(--space-safe-top) + var(--space-4)) var(--space-gutter-right) auto var(--space-gutter-left);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -64,8 +69,10 @@
 }
 
 /**
- * The deletion of the group: a round lens of glass like the way back, with the waste bin.
+ * The deletion and the refresh of the group: round lenses of glass like the way back, with the waste bin and the
+ * circling arrows.
  */
+.refresh,
 .delete {
   width: var(--size-touch);
   height: var(--size-touch);
@@ -81,15 +88,21 @@
     color var(--spring-snappy);
 }
 
+.refresh svg,
 .delete svg {
   width: var(--size-icon);
   height: var(--size-icon);
+}
+
+.refresh:disabled {
+  color: var(--color-muted);
 }
 
 .delete:hover {
   color: var(--color-danger);
 }
 
+.refresh:active:not(:disabled),
 .delete:active {
   transform: scale(var(--scale-pressed));
 }

@@ -9,6 +9,7 @@ import { GroupProgressSchema, GroupStateSchema } from '#src/features/generations
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
+import { COLUMN_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -79,6 +80,62 @@ describe('Group page', () => {
       assert.isNotNull(view.$('#refresh'));
       assertSome(Option.fromNullishOr(view.$('main a')?.getAttribute('href')), '/groups');
       assert.deepStrictEqual(WORKER.called(), ['ResultInfo']);
+    });
+  });
+
+  it.live('refreshes the saved group from the refresh button right of the delete button in the header', () => {
+    return Effect.gen(function* () {
+      const address = generationRef('draft', 'refreshed-group');
+      const saved = yield* Schema.encodeEffect(GroupStateSchema)(finishedGroup(address));
+      WORKER.serve({
+        GroupStatus: Exit.succeed(saved),
+      });
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address,
+          hydration: groupStatusQuery.seed(address, finishedGroup(address)),
+        }),
+      );
+
+      yield* settled(() => {
+        return view.$('header #delete-group + #refresh') !== null;
+      });
+      yield* click(view, 'header #refresh', () => {
+        return callsOf('GroupStatus') === 1;
+      });
+
+      assert.strictEqual(callsOf('GroupStatus'), 1);
+    });
+  });
+
+  it.live('asks for its tiles at a third of the page column', () => {
+    return Effect.gen(function* () {
+      const address = generationRef('draft', 'column-group');
+      const saved = finishedGroup(address);
+
+      const pictured = {
+        ...saved,
+        items: Array.map(saved.items, (item) => {
+          return {
+            ...item,
+            imageUrl: `/image/${address.draftId}/member`,
+          };
+        }),
+      };
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address,
+          hydration: groupStatusQuery.seed(address, pictured),
+        }),
+      );
+
+      yield* settled(() => {
+        return view.$('main [aria-label^="Open"] img') !== null;
+      });
+
+      assertSome(Option.fromNullishOr(view.$('main [aria-label^="Open"] img')?.getAttribute('sizes')), COLUMN_TILE_SIZES);
     });
   });
 

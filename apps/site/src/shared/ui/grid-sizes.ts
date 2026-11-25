@@ -1,10 +1,16 @@
 import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
 /**
- * The width a square tile of an image grid is drawn at, by viewport: a third of a phone, then a quarter, a fifth, a
+ * The width a square tile of an edge-to-edge image grid is drawn at, by viewport: a third of a phone, then a quarter, a fifth, a
  * sixth and an eighth of the screen as the grid gains columns.
  */
 export const IMAGE_TILE_SIZES = `${breakpoints['wide-desktop']} 13vw, ${breakpoints['from-desktop']} 17vw, ${breakpoints['from-laptop']} 20vw, ${breakpoints['from-tablet']} 25vw, 34vw`;
+
+/**
+ * The width a square tile of a grid in a page's centered column is drawn at: a third of the column, which is the
+ * screen less its gutters on a phone and `--size-column` (760px) wide beyond that.
+ */
+export const COLUMN_TILE_SIZES = 'min(34vw, 254px)';
 
 /**
  * The width a group's folder cover is drawn at, by viewport: half a phone, then a third, a quarter and a fifth of the

@@ -12,15 +12,31 @@ import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
+import { COLUMN_TILE_SIZES, IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 
 import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 
 /**
- * Props of {@link ImageGrid}: the images it lays out, newest first, and whether it sections them by day.
+ * How wide a grid runs: as wide as the screen, or in a page's centered column.
+ */
+type ImageGridWidth = 'column' | 'full';
+
+/**
+ * The width a tile is drawn at, by how wide its grid runs.
+ */
+const TILE_SIZES = {
+  column: COLUMN_TILE_SIZES,
+  full: IMAGE_TILE_SIZES,
+} satisfies Record<ImageGridWidth, string>;
+
+/**
+ * Props of {@link ImageGrid}: the images it lays out, newest first, whether it sections them by day, and how wide it
+ * runs.
  */
 interface ImageGridProps {
   readonly byDay: boolean;
   readonly images: readonly ViewerImage[];
+  readonly width: ImageGridWidth;
 }
 
 /**
@@ -70,11 +86,13 @@ const showSome = (href: Option.Option<string>, history: PageAddress['history']):
 };
 
 /**
- * Props of {@link ImageGridSection}: the section it lays out and what pressing one of its tiles does.
+ * Props of {@link ImageGridSection}: the section it lays out, what pressing one of its tiles does, and how wide its
+ * grid runs.
  */
 interface ImageGridSectionProps {
   readonly openAt: AtImage;
   readonly section: ImageSection;
+  readonly width: ImageGridWidth;
 }
 
 /**
@@ -82,7 +100,7 @@ interface ImageGridSectionProps {
  */
 const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
   return () => {
-    const { openAt, section } = handle.props;
+    const { openAt, section, width } = handle.props;
 
     return (
       <section class={styles.section}>
@@ -96,9 +114,9 @@ const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
             );
           },
         })}
-        <div class={styles.grid}>
+        <div class={styles[width]}>
           {Array.map(section.entries, (entry) => {
-            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} priority={tilePriority(entry.index)} />;
+            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} priority={tilePriority(entry.index)} sizes={TILE_SIZES[width]} />;
           })}
         </div>
       </section>
@@ -168,8 +186,8 @@ const closeViewer = Effect.fnUntraced(function* (viewer: GridViewer) {
 });
 
 /**
- * An edge-to-edge grid of square image tiles, three across on a phone and more as the screen widens, optionally
- * sectioned by day. Pressing a tile opens the full-screen viewer over the grid at that image, where a swipe moves
+ * A grid of square image tiles, three across on a phone and, when it runs edge to edge, more as the screen widens,
+ * optionally sectioned by day. Pressing a tile opens the full-screen viewer over the grid at that image, where a swipe moves
  * through the grid's other images. The address names what is on screen without adding to the history: opening the
  * viewer and every swipe show the shown image's own page, so it can be shared or reloaded, and closing it shows the
  * grid's own address again; Back leaves the page as it would without the viewer.
@@ -183,12 +201,12 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
   const close = closeViewer(viewer);
 
   return () => {
-    const { images } = handle.props;
+    const { images, width } = handle.props;
 
     return (
       <div class={styles.sections}>
         {Array.map(sectionsOf(handle.props), (section) => {
-          return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} openAt={openAt} section={section} />;
+          return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} openAt={openAt} section={section} width={width} />;
         })}
         {Option.match(viewerStart(opened.read(), images), {
           onNone: Function.constNull,

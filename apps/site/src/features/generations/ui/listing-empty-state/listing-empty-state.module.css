@@ -4,7 +4,7 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-2);
-  padding: var(--size-topbar) var(--space-gutter-right) 0 var(--space-gutter-left);
+  padding-top: var(--size-topbar);
   text-align: center;
 }
 
