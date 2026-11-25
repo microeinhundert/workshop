@@ -1,45 +1,26 @@
-# Studio result detail page — iOS-friendly handoff
+# Result media and private-page handoff
 
-## Primary action in chat
+## Single result
 
-After `compose_result`, call `compose_inspect_image` with the same draft and request IDs for model-visible image content, then use the exact returned `result.viewUrl` for a **View full image** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Show the authorized native preview directly in chat using [next-actions-and-results.md](next-actions-and-results.md) alongside the rich result card; retain this private page as the full-image fallback.
+Use [result inspection](image-inspection.md#result-inspection) for model-visible pixels and [response states](presentation-contract.md#response-states) for headings/actions. Delivery order: supported composition stepper → status/title → actual authorized inline image → one concise observed-fit/mismatch summary → actual format/dimensions/size, omitting unknown fields → state actions. Bind all media/actions to the exact saved generation.
 
-Use the deterministic result action order: **View full image**, **Make changes**, then **Copy page link** when GenUI.copy is available, otherwise **Start new draft**. It uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
+Use returned native image content forwarded through `image(...)`, or a host-supported attachment/media reference actually returned by the tool. If GenUI cannot interleave it inside a box, place native media immediately adjacent to its text/action card in the same response. Never invent an image component, media ID or placeholder URL. Model-visible pixels and user-visible rendering are separate observations: lack of inline display retains inspected findings; missing model pixels means unverified. Apply those distinct states, not an inspection retry solely for display. Never force display with public/private asset exposure, base64, provider fetch URLs, re-upload, bulk chunking or a new generation.
 
-Use the inspected-result body below; prepend the actual native segmented stepper from rich-chat-ui.md with all six segments completed and visible labels disabled, using the host-provided schema. If unsupported, omit the stepper without substituting characters. Substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Replace Copy with the bound Start new draft action when GenUI.copy is unavailable. Render actual returned native image content adjacent to this text/action shell; do not add a placeholder image URL or invent an image component. Corrected group rows use their separate template and have no Copy button.
+Use exact `result.viewUrl`, obtained through `compose_result`, for **View full image**, not binary `downloadUrl` or signed provider `fetch_url`. If absent, refresh the descriptor and report an outdated tool/backend mismatch if still absent; never construct a URL. **Copy page link**, when the response state permits and `GenUI.copy` exists, copies that exact URL without a new turn or image-save claim. No Copy on groups/library/corrected-child links, connection/upload/error/product/progress/deletion screens, or where it displaces a required recovery action.
 
-```jsx
-{@body const viewUrl = "<actual returned result.viewUrl>"}
-{@body const menuId = "<actual immutable result action menu ID>"}
-{@body const observedSummary = "<actual observed fit or remaining mismatch>"}
-{@body const formatSummary = "<actual format, dimensions and size; omit unknown fields>"}
-<box gap={3}>
-  <text>Composition ready</text>
-  <text>{observedSummary}</text>
-  <text>{formatSummary}</text>
-  <text><Link url={viewUrl} title="View full image"/></text>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=choose_revision; menu="+menuId)}>Make changes</button>
-  <button variant="outline" onClick={() => GenUI.copy(viewUrl)}>Copy page link</button>
-</box>
-```
+## Groups
 
-Do not link the main chat action directly to the binary `downloadUrl` or expose the signed provider `fetch_url`. If the response omits `viewUrl`, obtain a fresh descriptor and report an outdated tool/backend mismatch if it remains absent; never manufacture a result URL.
+Show actual Ready-member images in original member order, at most four user-facing preview cards per page. **Show more previews** binds remaining saved-member cursor. Inspect all workflow-required members independently of this display limit. Failed/uncertain members have status/recovery only, never another member's image. Selecting a preview grants no repeat/paid intent. Group IDs are not valid single-image inspect/result/poll IDs; resolve members via [group management](group-generation.md#manage).
 
-## Hosted routes
+Keep group heading/counts and returned **View generation group** link; ordinary unchanged groups do not list every member page. For correction children append one compact row per corrected original member, original order: **Image {original member number}: {verified fit OR observed mismatch OR visually unverified}**, plus **View best version** to that member's best inspected saved child, otherwise explicitly unverified saved child. Record original→selected-child IDs; never borrow another member's child. If original is better link it with **Original retained**. These required child links are exempt from the global action limit; do not claim the group page includes children absent from actual membership. Its ordinary page shows joined-order previews/progress, shared prompt and individual original downloads.
 
-- `GET /results/:draftId/:requestId`: authenticated HTML detail page with an image preview, actual format and size, and an explicit file-download button.
-- `GET /image/:draftId/:requestId?view=&width=&version=`: authenticated resized preview with inline content disposition, used by the page's image element; its URL names the preview version, so the browser keeps it without revalidating.
-- `GET /download/:draftId/:requestId`: existing authenticated file attachment with the actual image MIME and filename. Old download links remain valid. This is the button destination inside the detail page, not its main navigation target.
-- `GET /image/:draftId/:requestId/references/:imageNumber?view=&width=&version=` and `GET /download/:draftId/:requestId/references/:imageNumber`: authenticated preview and original attachment of one reference image (scene, person or additional reference) the generation was submitted with, numbered as in its prompt tags; the detail page shows them in its References grid and as chips in the prompt.
+## Private routes and devices
 
-Each route uses signed-in draft ownership. The HTML uses the same-origin stored-image endpoint rather than a temporary BFL URL. Refreshing or opening it does not submit or poll a generation. Do not imply the page is public or promise access for another account.
+- `/results/:draftId/:requestId`: authenticated HTML with stored image, actual format/size, separate **Download <format>** from actual MIME.
+- `/image/:draftId/:requestId?view=&width=&version=`: authenticated same-origin resized inline preview, versioned for browser caching.
+- `/download/:draftId/:requestId`: authenticated attachment with actual MIME/filename; legacy links remain valid, used inside detail page rather than primary chat navigation.
+- `/image/:draftId/:requestId/references/:imageNumber?view=&width=&version=` and `/download/:draftId/:requestId/references/:imageNumber`: authenticated preview/original of a submitted scene/person/optional reference, numbered by prompt tag; shown in the detail page References grid and prompt chips.
 
-## iPhone and iPad behavior
+All require signed-in draft ownership; opening/refreshing pages neither submits nor polls. Do not promise public/cross-account access. Download may open an OS share/download sheet; mention Save Image/Files or touch-and-hold actions only when offered. A copied private page can be opened in Safari subject to sign-in, not a confirmed device fix.
 
-The primary link now opens an HTML preview page rather than a raw file attachment. Download remains a deliberate action from that page. Depending on the browser and OS, tapping Download may show a system download/share sheet. Mention Save Image or Save to Files only when offered. Touch-and-hold on the preview may expose native image actions; do not promise an unavailable Photos action or automatic save.
-
-If an embedded browser still has trouble, the optional copied **page** link lets the user open the same private Studio page in Safari, subject to sign-in. Do not describe this fallback as a confirmed device-specific fix.
-
-## Verification boundaries
-
-Check authenticated page rendering, decoded preview-image dimensions, explicit download headers and bytes, private ownership isolation, stable historical results, and no generation submission when viewing/downloading. Real iOS ChatGPT web-view and save/share behavior require device testing; browser viewport checks alone do not establish them. Do not create a paid job just to test result delivery. Keep the existing provider-routing and generation-intent and idempotency rules from the main skill.
+Verify authenticated HTML, decoded preview dimensions, download headers/bytes, ownership isolation, historical stability and no generation from viewing/downloading using existing images. Real ChatGPT iOS web-view/save/share behavior requires device testing; viewport tests are insufficient.
