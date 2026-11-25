@@ -107,7 +107,7 @@ export const ResultDetailsContent = (
         <ResultLineage lineage={info.lineage} />
         <ResultPrompt details={info} />
         <ResultReferences references={info.references} />
-        <ResultLayout details={info} />
+        <ResultLayout details={info} image={info.previewUrl} />
         <ResultDownloadHelp />
       </div>
     );

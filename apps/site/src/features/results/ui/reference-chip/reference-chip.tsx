@@ -24,7 +24,7 @@ export const ReferenceChip = (handle: Handle<ReferenceChipProps>) => {
     return (
       <span class={styles.chip} data-tag={reference.tag} title={reference.tag}>
         <span class={styles.thumbnail}>
-          <PreviewImage alt="" class={styles.picture} sizes={REFERENCE_CHIP_SIZES} src={reference.previewUrl} view="tile" whenUnavailable="blank" />
+          <PreviewImage alt="" class={styles.picture} fallback="icon" sizes={REFERENCE_CHIP_SIZES} src={reference.previewUrl} view="tile" />
         </span>
         <span class={styles.label}>{referenceLabel(reference)}</span>
       </span>

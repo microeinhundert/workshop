@@ -107,7 +107,7 @@ export const ViewerSlidePicture = (
     const { image } = handle.props;
 
     if (Option.isSome(image.imageUrl)) {
-      return <PreviewImage alt={image.caption} class={styles.picture} sizes={SLIDE_SIZES} src={image.imageUrl.value} view="detail" whenUnavailable="labelled" />;
+      return <PreviewImage alt={image.caption} class={styles.picture} fallback="labelled" fallbackClass={classNames(styles.placeholder, styles.failed)} sizes={SLIDE_SIZES} src={image.imageUrl.value} view="detail" />;
     }
 
     return Match.value(imageState(image)).pipe(
@@ -137,7 +137,7 @@ export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
           onSome: (url) => {
             return (
               <span aria-hidden="true" class={styles.backdrop}>
-                <PreviewImage alt="" class={styles.ambient} sizes={IMAGE_TILE_SIZES} src={url} view="tile" whenUnavailable="blank" />
+                <PreviewImage alt="" class={styles.ambient} fallback="blank" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />
               </span>
             );
           },

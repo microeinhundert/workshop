@@ -28,7 +28,7 @@ export const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) 
       <li class={styles.item}>
         <figure class={styles.figure}>
           <span class={styles.tile}>
-            <PreviewImage alt={label} class={styles.picture} sizes={REFERENCE_TILE_SIZES} src={reference.previewUrl} view="tile" whenUnavailable="labelled" />
+            <PreviewImage alt={label} class={styles.picture} fallback="labelled" sizes={REFERENCE_TILE_SIZES} src={reference.previewUrl} view="tile" />
             <a aria-label={`Download the original ${label} image`} class={styles.download} download href={reference.downloadUrl} id={`reference-download-${reference.imageNumber}`}>
               <DownloadIcon />
             </a>

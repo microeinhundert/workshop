@@ -7,7 +7,7 @@ import { render } from 'remix/component/test';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
-import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
+import { PreviewImage, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 /**
  * A tile preview link as the server presents it.
@@ -29,10 +29,10 @@ describe('Preview image', () => {
       createElement(PreviewImage, {
         alt: 'Preview',
         class: 'tile',
+        fallback: 'labelled',
         sizes: IMAGE_TILE_SIZES,
         src: TILE_PREVIEW,
         view: 'tile',
-        whenUnavailable: 'labelled',
       }),
     );
 
@@ -46,15 +46,39 @@ describe('Preview image', () => {
       createElement(PreviewImage, {
         alt: 'Result',
         class: 'slide',
+        fallback: 'labelled',
         sizes: '100vw',
         src: '/image?view=detail&width=960',
         view: 'detail',
-        whenUnavailable: 'labelled',
       }),
     );
 
     onTestFinished(view.cleanup);
 
     assert.strictEqual(view.$('img')?.getAttribute('srcset'), previewSourceSet('/image?view=detail&width=960', 'detail'));
+  });
+
+  it('labels the fallback of a preview a person looks at', () => {
+    const view = render(
+      createElement(PreviewImageFallback, {
+        labelled: true,
+      }),
+    );
+
+    onTestFinished(view.cleanup);
+
+    assert.deepStrictEqual([view.$('svg') === null, view.$('span')?.textContent, view.$('span')?.getAttribute('aria-hidden')], [false, 'Preview unavailable', null]);
+  });
+
+  it('hides the unlabelled fallback of a small image from assistive technology', () => {
+    const view = render(
+      createElement(PreviewImageFallback, {
+        labelled: false,
+      }),
+    );
+
+    onTestFinished(view.cleanup);
+
+    assert.deepStrictEqual([view.$('svg') === null, view.$('span')?.textContent, view.$('span')?.getAttribute('aria-hidden')], [false, '', 'true']);
   });
 });

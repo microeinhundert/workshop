@@ -9,7 +9,9 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
 import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';
+import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
@@ -37,7 +39,7 @@ export const GroupHero = (handle: Handle<GroupHeroProps>) => {
         {Option.match(Option.fromUndefinedOr(group.imageUrl), {
           onNone: Function.constNull,
           onSome: (url) => {
-            return <img alt="" aria-hidden="true" class={styles.backdrop} src={url} />;
+            return <PreviewImage alt="" class={styles.backdrop} fallback="blank" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />;
           },
         })}
         <div class={styles.bar}>

@@ -1,31 +1,27 @@
 import type { Handle } from 'remix/component';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
-import { LayoutFrame } from '#src/features/results/ui/layout-frame/layout-frame.tsx';
-import type { Dimensions } from '#src/shared/model/images.ts';
+import type { NumberedLayoutRow } from '#src/features/results/model/layout-marks.ts';
 
 import styles from '#src/features/results/ui/layout-chip/layout-chip.module.css';
 
 /**
- * Props of {@link LayoutChip}: the layout row a text cites and the dimensions of the image it places its element in.
+ * A layout row cited in running text, drawn inline as a small pill of its number in its tone and its id, which links
+ * to the row in the layout section.
  */
-interface LayoutChipProps {
-  readonly dimensions: Dimensions;
-  readonly row: PromptLayoutRow;
-}
-
-/**
- * A layout row cited in running text, drawn inline as a small pill of a mini frame with its box and its id, which
- * links to the row in the layout section.
- */
-export const LayoutChip = (handle: Handle<LayoutChipProps>) => {
+export const LayoutChip = (
+  handle: Handle<{
+    readonly numbered: NumberedLayoutRow;
+  }>,
+) => {
   return () => {
-    const { dimensions, row } = handle.props;
+    const { number, row, tone } = handle.props.numbered;
 
     return (
-      <a class={styles.chip} data-box={row.id} href={`#${layoutRowAnchor(row.id)}`}>
-        <LayoutFrame box={row.tgtBbox} class={styles.frame} dimensions={dimensions} />
+      <a class={styles.chip} data-box={row.id} data-tone={tone} href={`#${layoutRowAnchor(row.id)}`}>
+        <span aria-hidden="true" class={styles.number}>
+          {number}
+        </span>
         <span class={styles.label}>{row.id}</span>
       </a>
     );

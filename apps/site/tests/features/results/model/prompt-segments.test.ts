@@ -53,7 +53,7 @@ describe('Prompt segments', () => {
     ]);
   });
 
-  it('turns the bracketed id of a layout row into that row', () => {
+  it('turns the bracketed id of a layout row into that row with its number', () => {
     const segments = promptSegments('Place <person_1> from <ref_image_1> in its target box.', CITATIONS);
 
     assert.deepStrictEqual(segments, [
@@ -61,7 +61,11 @@ describe('Prompt segments', () => {
         text: 'Place ',
       }),
       PROMPT_SEGMENT.Box({
-        row: PERSON_ROW,
+        numbered: {
+          number: 1,
+          row: PERSON_ROW,
+          tone: 1,
+        },
       }),
       PROMPT_SEGMENT.Text({
         text: ' from ',

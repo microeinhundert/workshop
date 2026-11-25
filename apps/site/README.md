@@ -110,10 +110,14 @@ uses stored metadata and never submits or polls a BFL generation.
 The details show the prompt without the layout line it ends with (`splitPromptLayout` of
 `features/drafts/model/flux-prompt-layout.ts`) and every `ref_image_N` tag it cites, bare or in
 angle brackets, as a chip of that reference's thumbnail and label, and every `<id>` of a layout row
-as a chip of a mini frame with its box that links to the row (`promptSegments`). Below it, a
+as a chip of the row's number and id that links to the row (`promptSegments`). Below it, a
 References grid shows the scene, the person and every additional reference the generation was
-submitted with, each with an icon button that downloads its original, and a Layout section lists
-the layout rows with their target box drawn in a frame of the image's aspect ratio. A generation
+submitted with, each with an icon button that downloads its original, and a Layout section draws
+every target box on the generated image, numbered in the order of the prompt in six alternating
+tones (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the rows with the
+same number, their id, their description and the reference they take their element from. A
+preview that cannot be loaded shows a crossed-out picture on a dim red ground, labelled "Preview
+unavailable" where a person looks at the image (`PreviewImage`). A generation
 keeps its references in its saved `input`, which pins each image by id; an upload is written once
 under a fresh id in `images/` and never replaced, so the references outlive later edits to the
 draft. `/image/:draftId/:requestId/references/:imageNumber` serves a reference's preview, rendered

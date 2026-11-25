@@ -21,8 +21,8 @@ interface CitedTextProps {
 }
 
 /**
- * Text with every tag it cites drawn inline where the tag stands: a reference image as its chip, a layout row as a
- * chip that links to the row.
+ * Text with every tag it cites drawn inline where the tag stands: a reference image as its chip, a layout row as its
+ * numbered chip that links to the row.
  */
 export const CitedText = (handle: Handle<CitedTextProps>) => {
   return () => {
@@ -30,8 +30,8 @@ export const CitedText = (handle: Handle<CitedTextProps>) => {
 
     return Array.map(promptSegments(text, details), (segment, index) => {
       return PROMPT_SEGMENT.$match(segment, {
-        Box: ({ row }) => {
-          return <LayoutChip dimensions={details} key={index} row={row} />;
+        Box: ({ numbered }) => {
+          return <LayoutChip key={index} numbered={numbered} />;
         },
         Reference: ({ reference }) => {
           return <ReferenceChip key={index} reference={reference} />;

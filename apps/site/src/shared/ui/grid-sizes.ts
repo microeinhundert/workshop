@@ -26,3 +26,8 @@ export const REFERENCE_CHIP_SIZES = '32px';
  * The width a reference image is drawn at in the details' reference grid: a third of the details panel.
  */
 export const REFERENCE_TILE_SIZES = '160px';
+
+/**
+ * The width the image of a result's layout overview is drawn at: the width of the details panel.
+ */
+export const LAYOUT_OVERVIEW_SIZES = '480px';

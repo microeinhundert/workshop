@@ -1,6 +1,6 @@
 /**
- * An inline pill in running text, shaped like a reference chip: a mini frame of the image with the row's box, then
- * the row's id.
+ * An inline pill in running text, shaped like a reference chip: the row's number on a dot of its tone, then the row's
+ * id.
  */
 .chip {
   display: inline-flex;
@@ -23,9 +23,43 @@
   background: var(--color-hover);
 }
 
-.frame {
+[data-tone='1'] {
+  --tone: var(--color-box-1);
+}
+
+[data-tone='2'] {
+  --tone: var(--color-box-2);
+}
+
+[data-tone='3'] {
+  --tone: var(--color-box-3);
+}
+
+[data-tone='4'] {
+  --tone: var(--color-box-4);
+}
+
+[data-tone='5'] {
+  --tone: var(--color-box-5);
+}
+
+[data-tone='6'] {
+  --tone: var(--color-box-6);
+}
+
+.number {
   flex: none;
+  display: grid;
+  place-items: center;
   width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  border-radius: var(--radius-round);
+  color: var(--color-on-light);
+  background: var(--tone);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 .label {

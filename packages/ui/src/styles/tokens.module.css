@@ -96,6 +96,16 @@
     --color-failed-preview: #2e1214;
 
     /**
+     * Color: the tones a layout's numbered boxes take in turn, light enough to carry dark numbers
+     */
+    --color-box-1: #f3e7d3;
+    --color-box-2: #7cc4ff;
+    --color-box-3: #ff8fb1;
+    --color-box-4: #7be3b8;
+    --color-box-5: #b49bff;
+    --color-box-6: #ffc46b;
+
+    /**
      * Typography: families
      */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;

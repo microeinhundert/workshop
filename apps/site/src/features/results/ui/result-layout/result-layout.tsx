@@ -2,13 +2,85 @@ import { Array, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
-import { boxLabel, layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
+import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
+import { type LayoutMark, layoutMarks, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.tsx';
-import { LayoutFrame } from '#src/features/results/ui/layout-frame/layout-frame.tsx';
 import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
+import { LAYOUT_OVERVIEW_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/result-layout/result-layout.module.css';
+
+/**
+ * Props of the overview's marks: the box they draw.
+ */
+interface ResultLayoutMarkProps {
+  readonly mark: LayoutMark;
+}
+
+/**
+ * The outline of one box on the overview, in its row's tone.
+ */
+export const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
+  return () => {
+    const { marker, rect, tone } = handle.props.mark;
+
+    return <rect class={styles.box} data-tone={tone} height={rect.height} rx={marker.radius / 2} width={rect.width} x={rect.x} y={rect.y} />;
+  };
+};
+
+/**
+ * The number of one box on the overview, in a marker of its row's tone near its top-left corner.
+ */
+export const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
+  return () => {
+    const { marker, number, tone } = handle.props.mark;
+
+    return (
+      <g data-tone={tone}>
+        <circle class={styles.marker} cx={marker.cx} cy={marker.cy} r={marker.radius} />
+        <text class={styles.number} dominant-baseline="central" font-size={marker.radius * 1.15} text-anchor="middle" x={marker.cx} y={marker.cy}>
+          {number}
+        </text>
+      </g>
+    );
+  };
+};
+
+/**
+ * Props of {@link ResultLayoutOverview}: the details with the layout and the image's dimensions, and the image's
+ * preview.
+ */
+interface ResultLayoutOverviewProps {
+  readonly details: CitationDetails;
+  readonly image: string;
+}
+
+/**
+ * The generated image with every box of the layout drawn where it landed, numbered like the rows below; the numbers
+ * are drawn above every outline so none is hidden. The boxes are decorative, since each row names its element.
+ */
+export const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
+  return () => {
+    const { details, image } = handle.props;
+    const marks = layoutMarks(details.layout, details);
+
+    return (
+      <figure class={styles.overview}>
+        <PreviewImage alt="" class={styles.picture} fallback="labelled" sizes={LAYOUT_OVERVIEW_SIZES} src={image} view="detail" />
+        <svg aria-hidden="true" class={styles.marks} viewBox={`0 0 ${details.width} ${details.height}`}>
+          {Array.map(marks, (mark) => {
+            return <ResultLayoutMarkBox key={mark.id} mark={mark} />;
+          })}
+          {Array.map(marks, (mark) => {
+            return <ResultLayoutMarkNumber key={mark.id} mark={mark} />;
+          })}
+        </svg>
+      </figure>
+    );
+  };
+};
 
 /**
  * Props of {@link ResultLayoutSource}: the row whose source it names and the reference images its tag may cite.
@@ -19,8 +91,7 @@ interface ResultLayoutSourceProps {
 }
 
 /**
- * Where a row takes its element from: the cited reference as a chip, or its tag as text, with the source box; nothing
- * for a new element.
+ * Where a row takes its element from: the cited reference as a chip, or its tag as text; nothing for a new element.
  */
 export const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
   return () => {
@@ -40,47 +111,45 @@ export const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
     });
 
     return (
-      <div class={styles.fact}>
-        <dt class={styles.term}>Source</dt>
-        <dd class={styles.value}>
-          {source} {boxLabel(row.srcBbox, '')}
-        </dd>
-      </div>
+      <p class={styles.source}>
+        <span class={styles.term}>From</span> {source}
+      </p>
     );
   };
 };
 
 /**
- * Props of {@link ResultLayoutBox}: the row, and the details whose references and rows its description may cite.
+ * Props of {@link ResultLayoutBox}: the numbered row, and the details whose references and rows its description may
+ * cite.
  */
 interface ResultLayoutBoxProps {
   readonly details: CitationDetails;
-  readonly row: PromptLayoutRow;
+  readonly numbered: NumberedLayoutRow;
 }
 
 /**
- * One layout row: its frame beside its id, its description with its citations as chips, its target box and, for an
- * element taken from an image, its source.
+ * One layout row: its number in its tone beside its id, its description with its citations as chips and, for an
+ * element taken from an image, its source; a row that removes an element says so.
  */
 export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
   return () => {
-    const { details, row } = handle.props;
+    const { details, numbered } = handle.props;
+    const { number, row, tone } = numbered;
 
     return (
-      <li class={styles.row} id={layoutRowAnchor(row.id)}>
-        <LayoutFrame box={row.tgtBbox} class={styles.frame} dimensions={details} />
+      <li class={styles.row} data-tone={tone} id={layoutRowAnchor(row.id)}>
+        <span aria-hidden="true" class={styles.badge}>
+          {number}
+        </span>
         <div class={styles.details}>
-          <p class={styles.id}>{row.id}</p>
+          <p class={styles.id}>
+            {row.id}
+            {row.tgtBbox === null && <span class={styles.removed}>Removed</span>}
+          </p>
           <p class={styles.description}>
             <CitedText details={details} text={row.desc} />
           </p>
-          <dl class={styles.facts}>
-            <div class={styles.fact}>
-              <dt class={styles.term}>Target</dt>
-              <dd class={styles.value}>{boxLabel(row.tgtBbox, 'Removed')}</dd>
-            </div>
-            <ResultLayoutSource references={details.references} row={row} />
-          </dl>
+          <ResultLayoutSource references={details.references} row={row} />
         </div>
       </li>
     );
@@ -89,22 +158,22 @@ export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
 
 /**
  * Props of {@link ResultLayout}: the details with the layout rows of the prompt, the reference images they may cite
- * and the dimensions of the image they place elements in.
+ * and the dimensions of the image they place elements in, and that image's preview.
  */
 interface ResultLayoutProps {
   readonly details: CitationDetails;
+  readonly image: string;
 }
 
 /**
- * The bounding boxes the prompt placed elements with, one row each under their heading; nothing when the prompt
- * carries no layout.
+ * The bounding boxes the prompt placed elements with: the image with every box drawn on it, then one numbered row per
+ * box; nothing when the prompt carries no layout.
  */
 export const ResultLayout = (handle: Handle<ResultLayoutProps>) => {
   return () => {
-    const { details } = handle.props;
-    const { layout } = details;
+    const { details, image } = handle.props;
 
-    if (!Array.isReadonlyArrayNonEmpty(layout)) {
+    if (!Array.isReadonlyArrayNonEmpty(details.layout)) {
       return null;
     }
 
@@ -113,11 +182,12 @@ export const ResultLayout = (handle: Handle<ResultLayoutProps>) => {
         <h3 class={styles.heading} id="layout-title">
           Layout
         </h3>
-        <ul class={styles.rows}>
-          {Array.map(layout, (row) => {
-            return <ResultLayoutBox details={details} key={row.id} row={row} />;
+        <ResultLayoutOverview details={details} image={image} />
+        <ol class={styles.rows}>
+          {Array.map(numberedRows(details.layout), (numbered) => {
+            return <ResultLayoutBox details={details} key={numbered.row.id} numbered={numbered} />;
           })}
-        </ul>
+        </ol>
       </section>
     );
   };

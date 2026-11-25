@@ -115,7 +115,7 @@ export const ImageTile = (handle: Handle<ImageTileProps>) => {
         {Option.match(image.imageUrl, {
           onNone: Function.constNull,
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.picture} sizes={IMAGE_TILE_SIZES} src={url} view="tile" whenUnavailable="labelled" />;
+            return <PreviewImage alt="" class={styles.picture} fallback="labelled" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />;
           },
         })}
         <ImageTileState image={image} />

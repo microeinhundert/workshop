@@ -95,18 +95,19 @@ describe('Image details references', () => {
 
       const prompt = view.$('#prompt-title')?.parentElement?.querySelector('pre');
 
-      assert.strictEqual(prompt?.textContent, 'Edit Scene so Person wears outfit. Place jacket_1 on <hair_1>.');
+      assert.strictEqual(prompt?.textContent, 'Edit Scene so Person wears outfit. Place 1jacket_1 on <hair_1>.');
       assert.deepStrictEqual(textsOf(prompt?.querySelectorAll('[data-tag]') ?? []), ['Scene', 'Person', 'outfit']);
     });
   });
 
-  it.live('draws every layout row a prompt cites as a chip that links to the row in the layout section', () => {
+  it.live('draws every layout row a prompt cites as a numbered chip that links to the row in the layout section', () => {
     return Effect.gen(function* () {
       const view = yield* shownDetails(CITING_RESULT);
 
       const chip = view.$('#prompt-title')?.parentElement?.querySelector('a[data-box]');
 
       assert.deepStrictEqual(attributesOf(chip, ['data-box', 'href']), ['jacket_1', '#layout-jacket_1']);
+      assert.strictEqual(chip?.textContent, '1jacket_1');
       assert.strictEqual(view.$('#layout-jacket_1')?.closest('section')?.getAttribute('aria-labelledby'), 'layout-title');
     });
   });
@@ -127,16 +128,24 @@ describe('Image details references', () => {
     });
   });
 
-  it.live('lists each layout box with its id, its target, its source reference and its place in the image', () => {
+  it.live('draws each layout box where it lands on the image, numbered like its row', () => {
+    return Effect.gen(function* () {
+      const view = yield* shownDetails(CITING_RESULT);
+
+      const overview = view.$('[aria-labelledby="layout-title"] figure svg');
+
+      assert.deepStrictEqual(attributesOf(overview?.querySelector('rect'), ['x', 'y', 'width', 'height']), ['100', '500', '500', '1000']);
+      assert.strictEqual(overview?.querySelector('text')?.textContent, '1');
+    });
+  });
+
+  it.live('lists each layout row with its number, its id, its description and its source reference', () => {
     return Effect.gen(function* () {
       const view = yield* shownDetails(CITING_RESULT);
 
       const row = view.$('[aria-labelledby="layout-title"] li');
-      const box = row?.querySelectorAll('rect').item(1);
 
-      assert.strictEqual(row?.querySelector('p')?.textContent, 'jacket_1');
-      assert.deepStrictEqual(textsOf(row?.querySelectorAll('dd') ?? []), ['250, 100, 750, 600', 'outfit 100, 200, 600, 800']);
-      assert.deepStrictEqual(attributesOf(box, ['x', 'y', 'width', 'height']), ['100', '500', '500', '1000']);
+      assert.deepStrictEqual(textsOf(row?.querySelectorAll(':scope > span, :scope p') ?? []), ['1', 'jacket_1', 'The jacket from outfit on the person', 'From outfit']);
     });
   });
 

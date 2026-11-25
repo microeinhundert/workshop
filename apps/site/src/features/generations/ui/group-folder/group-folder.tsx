@@ -39,7 +39,7 @@ export const GroupFolderCard = (
             return generating === true && <ThinkingAura />;
           },
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.cover} sizes={FOLDER_COVER_SIZES} src={url} view="tile" whenUnavailable="blank" />;
+            return <PreviewImage alt="" class={styles.cover} fallback="icon" sizes={FOLDER_COVER_SIZES} src={url} view="tile" />;
           },
         })}
       </div>

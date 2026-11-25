@@ -1,6 +1,7 @@
 import { Array, Data, Option, pipe, String } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { type NumberedLayoutRow, numberedRow } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
 
 /**
@@ -23,12 +24,12 @@ export interface PromptCitations {
 }
 
 /**
- * One piece of a prompt: plain text, a reference image the text cites by its tag, or a layout row it cites by its id.
- * A plain tagged value, never encoded.
+ * One piece of a prompt: plain text, a reference image the text cites by its tag, or a layout row it cites by its id,
+ * numbered like the layout section draws it. A plain tagged value, never encoded.
  */
 export type PromptSegment = Data.TaggedEnum<{
   readonly Box: {
-    readonly row: PromptLayoutRow;
+    readonly numbered: NumberedLayoutRow;
   };
   readonly Reference: {
     readonly reference: ResultReference;
@@ -44,15 +45,6 @@ export type PromptSegment = Data.TaggedEnum<{
 export const PROMPT_SEGMENT = Data.taggedEnum<PromptSegment>();
 
 /**
- * The layout row whose id a tag names, or none.
- */
-const citedRow = (layout: readonly PromptLayoutRow[], tag: string) => {
-  return Array.findFirst(layout, (row) => {
-    return row.id === tag;
-  });
-};
-
-/**
  * The segment a cited tag reads as: the reference whose tag it is, else the layout row whose id it is.
  */
 const citedSegment = ({ layout, references }: PromptCitations, tag: string): Option.Option<PromptSegment> => {
@@ -63,9 +55,9 @@ const citedSegment = ({ layout, references }: PromptCitations, tag: string): Opt
   });
 
   return Option.orElse(reference, () => {
-    return Option.map(citedRow(layout, tag), (row) => {
+    return Option.map(numberedRow(layout, tag), (numbered) => {
       return PROMPT_SEGMENT.Box({
-        row,
+        numbered,
       });
     });
   });
