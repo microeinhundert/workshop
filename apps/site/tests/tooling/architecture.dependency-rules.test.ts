@@ -8,24 +8,32 @@ import { SITE_ARCHITECTURE } from '#tooling/architecture.ts';
 describe('Architecture dependency rules', () => {
   it.each([
     {
-      source: 'src/shared/rpc/studio-rpcs.ts',
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
       specifier: '#src/features/generations/model/listing-views.ts',
     },
     {
-      source: 'src/shared/rpc/studio-rpcs.ts',
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
       specifier: '#src/shared/model/studio-failures.ts',
     },
     {
       source: 'src/features/connections/ui/connection/connection.tsx',
-      specifier: '#src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
       source: 'src/app/rpc/rpc-handlers.ts',
-      specifier: '#src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
       source: 'src/app/views/page-hydration.ts',
-      specifier: '#src/shared/rpc/studio-queries.ts',
+      specifier: '#src/shared/rpc/client/studio-queries.ts',
+    },
+    {
+      source: 'src/shared/rpc/client/studio-client.ts',
+      specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
+    },
+    {
+      source: 'src/shared/rpc/client/studio-client.ts',
+      specifier: '#src/shared/routes/studio-routes.ts',
     },
     {
       source: 'src/app/views/view-links.ts',
@@ -39,16 +47,20 @@ describe('Architecture dependency rules', () => {
 
   it.each([
     {
-      source: 'src/shared/rpc/studio-rpcs.ts',
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
       specifier: '#src/features/generations/lib/generation-service.ts',
     },
     {
-      source: 'src/shared/rpc/studio-rpcs.ts',
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
       specifier: '#src/shared/routes/studio-routes.ts',
     },
     {
-      source: 'src/shared/rpc/studio-rpcs.ts',
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
       specifier: 'remix/component',
+    },
+    {
+      source: 'src/shared/rpc/contract/studio-rpcs.ts',
+      specifier: '#src/shared/rpc/client/studio-client.ts',
     },
     {
       source: 'src/features/generations/model/listing-views.ts',
@@ -56,7 +68,7 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/features/generations/model/listing-views.ts',
-      specifier: '#src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
@@ -64,13 +76,18 @@ describe('Architecture dependency rules', () => {
     assert.isTrue(Option.isSome(violation));
   });
 
-  it('classifies the RPC contract as a contract and the RPC server as inbound', () => {
-    const contract = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/studio-rpcs.ts');
+  it('classifies the RPC contract as a contract, the RPC client as presentation and the RPC server as inbound', () => {
+    const contract = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/contract/studio-rpcs.ts');
+    const client = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/client/studio-client.ts');
     const server = classifySource(SITE_ARCHITECTURE, 'src/app/rpc/rpc-server.ts');
 
     assertSome(contract, {
       layer: 0,
       role: 'contract',
+    });
+    assertSome(client, {
+      layer: 0,
+      role: 'presentation',
     });
     assertSome(server, {
       layer: 5,

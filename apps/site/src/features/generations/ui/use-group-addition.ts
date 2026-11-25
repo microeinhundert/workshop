@@ -6,7 +6,8 @@ import { Atom } from 'effect/reactivity';
 import { additionCount, type AdditionDraft, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import type { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
-import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { GENERATION_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
 import { type RequestIntent, useRequestIntent } from '#src/shared/ui/request-intent.ts';
 import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 

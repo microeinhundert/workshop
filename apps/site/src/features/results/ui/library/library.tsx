@@ -16,7 +16,7 @@ import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/l
 import { pageCount } from '#src/features/results/model/library-images.ts';
 import { LibraryContent } from '#src/features/results/ui/library-content/library-content.tsx';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.tsx';
-import { favoritesQuery, imagesQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, imagesQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';

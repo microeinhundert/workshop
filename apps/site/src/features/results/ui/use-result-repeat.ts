@@ -5,8 +5,9 @@ import { AsyncResult, Atom } from 'effect/reactivity';
 
 import type { RepeatProgress } from '#src/features/results/model/repeat-display.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
-import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { generationProgressQuery } from '#src/shared/rpc/studio-queries.ts';
+import { GENERATION_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
+import { generationProgressQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { type RequestIntent, useRequestIntent } from '#src/shared/ui/request-intent.ts';
 import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 

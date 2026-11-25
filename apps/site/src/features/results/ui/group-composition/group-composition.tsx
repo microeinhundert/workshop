@@ -13,7 +13,7 @@ import { ResultPrompt } from '#src/features/results/ui/result-prompt.tsx';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.tsx';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';

@@ -8,7 +8,7 @@ import type { ListingStart } from '#src/features/generations/model/listing-start
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
-import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupsQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 /**

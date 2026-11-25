@@ -6,7 +6,7 @@ import { createElement } from 'remix/component';
 
 import { GroupAdditionRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { Group } from '#src/features/results/ui/group/group.tsx';
-import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupStatusQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';

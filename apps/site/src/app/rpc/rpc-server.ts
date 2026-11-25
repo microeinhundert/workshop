@@ -3,7 +3,13 @@ import { HttpRouter } from 'effect/http';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 
 import { studioRpcHandlers } from '#src/app/rpc/rpc-handlers.ts';
-import { STUDIO_RPC_PATH, StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
+import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+
+/**
+ * Path of the Worker endpoint that answers the calls: the path of `studioRoutes.data.rpc`, which the Remix router
+ * delegates here and the browser client posts to.
+ */
+const RPC_PATH = '/rpc';
 
 /**
  * Answers one HTTP request of Studio RPCs. Each request runs its own RPC server in the request's scope, with the
@@ -15,11 +21,11 @@ const serveStudioRpcs = Effect.flatten(RpcServer.toHttpEffect(StudioRpcs)).pipe(
   }),
   Effect.annotateLogs({
     method: 'POST',
-    route: STUDIO_RPC_PATH,
+    route: RPC_PATH,
   }),
 );
 
 /**
  * The Effect HTTP route of the Studio RPCs, which the Remix router admits only for signed-in, same-origin callers.
  */
-export const rpcRoutes = HttpRouter.add('POST', STUDIO_RPC_PATH, serveStudioRpcs);
+export const rpcRoutes = HttpRouter.add('POST', RPC_PATH, serveStudioRpcs);

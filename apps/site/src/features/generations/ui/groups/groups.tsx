@@ -12,7 +12,7 @@ import { GroupsContent } from '#src/features/generations/ui/groups-content/group
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/listing-skeleton.tsx';
-import { groupsQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupsQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';

@@ -13,11 +13,6 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.
- */
-export const STUDIO_RPC_PATH = '/rpc';
-
-/**
  * How a defect of a call travels to the browser: its name and message, without a stack and without the error it
  * wraps. The pages show every defect as the same unexpected-failure notice.
  */
@@ -26,12 +21,20 @@ export const RPC_DEFECT = Schema.Defect({
 });
 
 /**
+ * How every Studio RPC fails: with a Studio failure, and with its defects sent through `RPC_DEFECT`. Every call spreads
+ * these options, and the contract's tests reject a call that fails any other way.
+ */
+const STUDIO_FAILURES = {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+};
+
+/**
  * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
  * the payload has none.
  */
 export const ListFavorites = Rpc.make('ListFavorites', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: ListingStartSchema,
   success: ListingPageSchema,
 });
@@ -41,8 +44,7 @@ export const ListFavorites = Rpc.make('ListFavorites', {
  * its payload or from the newest image when the payload has none.
  */
 export const ListImages = Rpc.make('ListImages', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: ListingStartSchema,
   success: ListingPageSchema,
 });
@@ -52,40 +54,47 @@ export const ListImages = Rpc.make('ListImages', {
  * none.
  */
 export const ListGroups = Rpc.make('ListGroups', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: ListingStartSchema,
   success: ListingPageSchema,
-});
-
-/**
- * Marks a generation a favorite.
- */
-export const Favorite = Rpc.make('Favorite', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
-  payload: GenerationRefSchema,
-  success: FavoriteStateSchema,
-});
-
-/**
- * Unmarks a favorite.
- */
-export const Unfavorite = Rpc.make('Unfavorite', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
-  payload: GenerationRefSchema,
-  success: FavoriteStateSchema,
 });
 
 /**
  * The saved state of a generation group.
  */
 export const GroupStatus = Rpc.make('GroupStatus', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: GenerationRefSchema,
   success: GroupStateSchema,
+});
+
+/**
+ * The live state of a generation group: the latest state of each poll, streamed until the group settles.
+ */
+export const GroupProgress = Rpc.make('GroupProgress', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  stream: true,
+  success: GroupStateSchema,
+});
+
+/**
+ * The details of a finished generation its result page shows.
+ */
+export const ResultInfo = Rpc.make('ResultInfo', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  success: ResultInfoSchema,
+});
+
+/**
+ * The live progress of one generation: the outcome of each poll, streamed until the generation settles.
+ */
+export const GenerationProgress = Rpc.make('GenerationProgress', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  stream: true,
+  success: PollOutcomeSchema,
 });
 
 /**
@@ -93,8 +102,7 @@ export const GroupStatus = Rpc.make('GroupStatus', {
  * the same repeat without paying again.
  */
 export const Repeat = Rpc.make('Repeat', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: RepeatRequestSchema,
   success: SubmittedGenerationSummarySchema,
 });
@@ -104,28 +112,61 @@ export const Repeat = Rpc.make('Repeat', {
  * while images of the request remain to be submitted.
  */
 export const AddToGroup = Rpc.make('AddToGroup', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   payload: GroupAdditionRequestSchema,
   success: GroupSubmissionSchema,
 });
 
 /**
- * The details of a finished generation its result page shows.
+ * Deletes one generation.
  */
-export const ResultInfo = Rpc.make('ResultInfo', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+export const DeleteGeneration = Rpc.make('DeleteGeneration', {
+  ...STUDIO_FAILURES,
   payload: GenerationRefSchema,
-  success: ResultInfoSchema,
+  success: GenerationDeletionSchema,
+});
+
+/**
+ * Deletes a generation group with its members.
+ */
+export const DeleteGroup = Rpc.make('DeleteGroup', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  success: GroupDeletionSchema,
+});
+
+/**
+ * Marks a generation a favorite.
+ */
+export const Favorite = Rpc.make('Favorite', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
+});
+
+/**
+ * Unmarks a favorite.
+ */
+export const Unfavorite = Rpc.make('Unfavorite', {
+  ...STUDIO_FAILURES,
+  payload: GenerationRefSchema,
+  success: FavoriteStateSchema,
+});
+
+/**
+ * Saves the signed-in user's key.
+ */
+export const Connect = Rpc.make('Connect', {
+  ...STUDIO_FAILURES,
+  payload: ConnectionRequestSchema,
+  success: ConnectionStateSchema,
 });
 
 /**
  * Removes the signed-in user's saved key.
  */
 export const Disconnect = Rpc.make('Disconnect', {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
+  ...STUDIO_FAILURES,
   success: ConnectionStateSchema,
 });
 
@@ -133,47 +174,4 @@ export const Disconnect = Rpc.make('Disconnect', {
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
-export class StudioRpcs extends RpcGroup.make(
-  ListFavorites,
-  ListImages,
-  ListGroups,
-  GroupStatus,
-  Rpc.make('GroupProgress', {
-    defect: RPC_DEFECT,
-    error: StudioFailureSchema,
-    payload: GenerationRefSchema,
-    stream: true,
-    success: GroupStateSchema,
-  }),
-  ResultInfo,
-  Rpc.make('GenerationProgress', {
-    defect: RPC_DEFECT,
-    error: StudioFailureSchema,
-    payload: GenerationRefSchema,
-    stream: true,
-    success: PollOutcomeSchema,
-  }),
-  Repeat,
-  AddToGroup,
-  Rpc.make('DeleteGeneration', {
-    defect: RPC_DEFECT,
-    error: StudioFailureSchema,
-    payload: GenerationRefSchema,
-    success: GenerationDeletionSchema,
-  }),
-  Rpc.make('DeleteGroup', {
-    defect: RPC_DEFECT,
-    error: StudioFailureSchema,
-    payload: GenerationRefSchema,
-    success: GroupDeletionSchema,
-  }),
-  Favorite,
-  Unfavorite,
-  Rpc.make('Connect', {
-    defect: RPC_DEFECT,
-    error: StudioFailureSchema,
-    payload: ConnectionRequestSchema,
-    success: ConnectionStateSchema,
-  }),
-  Disconnect,
-) {}
+export class StudioRpcs extends RpcGroup.make(ListFavorites, ListImages, ListGroups, GroupStatus, GroupProgress, ResultInfo, GenerationProgress, Repeat, AddToGroup, DeleteGeneration, DeleteGroup, Favorite, Unfavorite, Connect, Disconnect) {}

@@ -7,7 +7,7 @@ import { createElement } from 'remix/component';
 
 import { Result } from '#src/features/results/ui/result.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';

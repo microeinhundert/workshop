@@ -8,7 +8,7 @@ import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-lay
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.tsx';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { OUTFIT_REFERENCE, PERSON_REFERENCE, RESULT_REFERENCES, SCENE_REFERENCE } from '#tests/helpers/result-references.ts';
