@@ -1,51 +1,14 @@
 import { Array, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
-import { boxLabel, boxRect } from '#src/features/results/model/layout-boxes.ts';
+import { boxLabel, layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
-import { CitedText } from '#src/features/results/ui/cited-text.tsx';
+import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.tsx';
+import { LayoutFrame } from '#src/features/results/ui/layout-frame/layout-frame.tsx';
 import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
-import type { Dimensions } from '#src/shared/model/images.ts';
 
 import styles from '#src/features/results/ui/result-layout/result-layout.module.css';
-
-/**
- * Props of {@link ResultLayoutFrame}: the box to mark, if the row has one, and the dimensions of the image it lands in.
- */
-interface ResultLayoutFrameProps {
-  readonly box: BoundingBox | null;
-  readonly dimensions: Dimensions;
-}
-
-/**
- * A small frame of the image's aspect ratio with the target box marked where it lands in the image; empty for a row
- * that removes an element.
- */
-export const ResultLayoutFrame = (handle: Handle<ResultLayoutFrameProps>) => {
-  return () => {
-    const { box, dimensions } = handle.props;
-
-    const marked = Option.map(Option.fromNullOr(box), (target) => {
-      return boxRect(target, dimensions);
-    });
-
-    return (
-      <svg aria-hidden="true" class={styles.frame} viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}>
-        <rect class={styles.canvas} height={dimensions.height} width={dimensions.width} x={0} y={0} />
-        {Option.match(marked, {
-          onNone: () => {
-            return null;
-          },
-          onSome: (rect) => {
-            return <rect class={styles.box} height={rect.height} width={rect.width} x={rect.x} y={rect.y} />;
-          },
-        })}
-      </svg>
-    );
-  };
-};
 
 /**
  * Props of {@link ResultLayoutSource}: the row whose source it names and the reference images its tag may cite.
@@ -88,11 +51,10 @@ export const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
 };
 
 /**
- * Props of {@link ResultLayoutBox}: the row, the reference images it may cite and the dimensions of the image.
+ * Props of {@link ResultLayoutBox}: the row, and the details whose references and rows its description may cite.
  */
 interface ResultLayoutBoxProps {
-  readonly dimensions: Dimensions;
-  readonly references: readonly ResultReference[];
+  readonly details: CitationDetails;
   readonly row: PromptLayoutRow;
 }
 
@@ -102,22 +64,22 @@ interface ResultLayoutBoxProps {
  */
 export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
   return () => {
-    const { dimensions, references, row } = handle.props;
+    const { details, row } = handle.props;
 
     return (
-      <li class={styles.row}>
-        <ResultLayoutFrame box={row.tgtBbox} dimensions={dimensions} />
+      <li class={styles.row} id={layoutRowAnchor(row.id)}>
+        <LayoutFrame box={row.tgtBbox} class={styles.frame} dimensions={details} />
         <div class={styles.details}>
           <p class={styles.id}>{row.id}</p>
           <p class={styles.description}>
-            <CitedText references={references} text={row.desc} />
+            <CitedText details={details} text={row.desc} />
           </p>
           <dl class={styles.facts}>
             <div class={styles.fact}>
               <dt class={styles.term}>Target</dt>
               <dd class={styles.value}>{boxLabel(row.tgtBbox, 'Removed')}</dd>
             </div>
-            <ResultLayoutSource references={references} row={row} />
+            <ResultLayoutSource references={details.references} row={row} />
           </dl>
         </div>
       </li>
@@ -126,13 +88,11 @@ export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
 };
 
 /**
- * Props of {@link ResultLayout}: the layout rows of the prompt, the reference images they may cite and the
- * dimensions of the image they place elements in.
+ * Props of {@link ResultLayout}: the details with the layout rows of the prompt, the reference images they may cite
+ * and the dimensions of the image they place elements in.
  */
 interface ResultLayoutProps {
-  readonly dimensions: Dimensions;
-  readonly layout: readonly PromptLayoutRow[];
-  readonly references: readonly ResultReference[];
+  readonly details: CitationDetails;
 }
 
 /**
@@ -141,7 +101,8 @@ interface ResultLayoutProps {
  */
 export const ResultLayout = (handle: Handle<ResultLayoutProps>) => {
   return () => {
-    const { dimensions, layout, references } = handle.props;
+    const { details } = handle.props;
+    const { layout } = details;
 
     if (!Array.isReadonlyArrayNonEmpty(layout)) {
       return null;
@@ -154,7 +115,7 @@ export const ResultLayout = (handle: Handle<ResultLayoutProps>) => {
         </h3>
         <ul class={styles.rows}>
           {Array.map(layout, (row) => {
-            return <ResultLayoutBox dimensions={dimensions} key={row.id} references={references} row={row} />;
+            return <ResultLayoutBox details={details} key={row.id} row={row} />;
           })}
         </ul>
       </section>

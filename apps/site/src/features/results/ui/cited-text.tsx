@@ -1,27 +1,38 @@
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { PROMPT_SEGMENT, promptSegments } from '#src/features/results/model/prompt-segments.ts';
-import type { ResultReference } from '#src/features/results/model/result-references.ts';
+import { PROMPT_SEGMENT, type PromptCitations, promptSegments } from '#src/features/results/model/prompt-segments.ts';
+import { LayoutChip } from '#src/features/results/ui/layout-chip/layout-chip.tsx';
 import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
+import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * Props of {@link CitedText}: the text, and the reference images its tags may cite.
+ * What a text of a generation's details may cite, with the dimensions of the generated image its layout boxes land
+ * in.
+ */
+export interface CitationDetails extends Dimensions, PromptCitations {}
+
+/**
+ * Props of {@link CitedText}: the text, and the details whose references and layout rows its tags may cite.
  */
 interface CitedTextProps {
-  readonly references: readonly ResultReference[];
+  readonly details: CitationDetails;
   readonly text: string;
 }
 
 /**
- * Text with every reference tag it cites drawn as that reference's chip, inline where the tag stands.
+ * Text with every tag it cites drawn inline where the tag stands: a reference image as its chip, a layout row as a
+ * chip that links to the row.
  */
 export const CitedText = (handle: Handle<CitedTextProps>) => {
   return () => {
-    const { references, text } = handle.props;
+    const { details, text } = handle.props;
 
-    return Array.map(promptSegments(text, references), (segment, index) => {
+    return Array.map(promptSegments(text, details), (segment, index) => {
       return PROMPT_SEGMENT.$match(segment, {
+        Box: ({ row }) => {
+          return <LayoutChip dimensions={details} key={index} row={row} />;
+        },
         Reference: ({ reference }) => {
           return <ReferenceChip key={index} reference={reference} />;
         },

@@ -1,0 +1,20 @@
+.frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.canvas {
+  fill: var(--color-glass-shade);
+  stroke: var(--color-line-strong);
+  stroke-width: var(--size-border);
+  vector-effect: non-scaling-stroke;
+}
+
+.box {
+  fill: var(--color-accent-glow);
+  stroke: var(--color-accent);
+  stroke-width: var(--size-border);
+  vector-effect: non-scaling-stroke;
+}

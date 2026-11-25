@@ -105,9 +105,9 @@ export const ResultDetailsContent = (
         </div>
         <ResultFacts dimensions={dimensions} format={format} size={formatSize(info.size)} />
         <ResultLineage lineage={info.lineage} />
-        <ResultPrompt prompt={info.prompt} references={info.references} />
+        <ResultPrompt details={info} />
         <ResultReferences references={info.references} />
-        <ResultLayout dimensions={info} layout={info.layout} references={info.references} />
+        <ResultLayout details={info} />
         <ResultDownloadHelp />
       </div>
     );

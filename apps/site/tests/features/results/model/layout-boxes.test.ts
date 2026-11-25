@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { boxLabel, boxRect } from '#src/features/results/model/layout-boxes.ts';
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
+import { boxLabel, boxRect, layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
 
 describe('Layout boxes', () => {
   it('places a box of the layout grid in the pixels of the image', () => {
@@ -23,5 +24,9 @@ describe('Layout boxes', () => {
 
   it('reads a missing box as the given text', () => {
     assert.strictEqual(boxLabel(null, 'Removed'), 'Removed');
+  });
+
+  it('anchors a layout row on the details page by its id', () => {
+    assert.strictEqual(layoutRowAnchor(LayoutElementIdSchema.make('person_1')), 'layout-person_1');
   });
 });

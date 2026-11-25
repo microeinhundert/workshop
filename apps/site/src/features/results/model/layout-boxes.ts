@@ -1,6 +1,7 @@
 import { Array, Function, Option } from 'effect';
 
 import { type BoundingBox, GRID_SIZE } from '#src/features/drafts/model/bounding-box.ts';
+import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
@@ -44,4 +45,11 @@ export const boxLabel = (box: BoundingBox | null, whenAbsent: string) => {
     onNone: Function.constant(whenAbsent),
     onSome: boxCoordinates,
   });
+};
+
+/**
+ * The id of a layout row's element on the details page, which a chip citing the row links to as `#layout-<id>`.
+ */
+export const layoutRowAnchor = (id: LayoutElementId) => {
+  return `layout-${id}`;
 };

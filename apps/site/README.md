@@ -104,11 +104,13 @@ Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a full-screen Studio page that shows the image in the
 viewer, with its star, its details (download link, facts, prompt, reference images and layout boxes) and deletion. `/image/:draftId/:requestId` serves a private, optimized
 preview inline; `/download/:draftId/:requestId` remains the binary download. All
-three routes enforce the signed-in user's draft ownership.
+three routes enforce the signed-in user's draft ownership. Opening a result page
+uses stored metadata and never submits or polls a BFL generation.
 
 The details show the prompt without the layout line it ends with (`splitPromptLayout` of
 `features/drafts/model/flux-prompt-layout.ts`) and every `ref_image_N` tag it cites, bare or in
-angle brackets, as a chip of that reference's thumbnail and label (`promptSegments`). Below it, a
+angle brackets, as a chip of that reference's thumbnail and label, and every `<id>` of a layout row
+as a chip of a mini frame with its box that links to the row (`promptSegments`). Below it, a
 References grid shows the scene, the person and every additional reference the generation was
 submitted with, each with an icon button that downloads its original, and a Layout section lists
 the layout rows with their target box drawn in a frame of the image's aspect ratio. A generation
@@ -116,8 +118,7 @@ keeps its references in its saved `input`, which pins each image by id; an uploa
 under a fresh id in `images/` and never replaced, so the references outlive later edits to the
 draft. `/image/:draftId/:requestId/references/:imageNumber` serves a reference's preview, rendered
 once and cached under `image-previews/`, and `/download/:draftId/:requestId/references/:imageNumber`
-its original as an attachment; both check access to the generation first (`ReferenceService`). Opening a result page
-uses stored metadata and never submits or polls a BFL generation.
+its original as an attachment; both check access to the generation first (`ReferenceService`).
 
 Chat attachment downloads accept HTTPS subdomains of `blob.core.windows.net` in
 addition to the existing OpenAI file hosts. The hostname suffix includes a leading

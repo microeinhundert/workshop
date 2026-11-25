@@ -44,7 +44,7 @@ const CITING_RESULT: typeof ResultInfoSchema.Type = {
   layout: [OUTFIT_ROW],
   prompt: {
     source: 'submitted',
-    text: 'Edit <ref_image_0> so ref_image_1 wears <ref_image_2>.',
+    text: 'Edit <ref_image_0> so ref_image_1 wears <ref_image_2>. Place <jacket_1> on <hair_1>.',
   },
   references: RESULT_REFERENCES,
   width: 1000,
@@ -95,8 +95,19 @@ describe('Image details references', () => {
 
       const prompt = view.$('#prompt-title')?.parentElement?.querySelector('pre');
 
-      assert.strictEqual(prompt?.textContent, 'Edit Scene so Person wears outfit.');
+      assert.strictEqual(prompt?.textContent, 'Edit Scene so Person wears outfit. Place jacket_1 on <hair_1>.');
       assert.deepStrictEqual(textsOf(prompt?.querySelectorAll('[data-tag]') ?? []), ['Scene', 'Person', 'outfit']);
+    });
+  });
+
+  it.live('draws every layout row a prompt cites as a chip that links to the row in the layout section', () => {
+    return Effect.gen(function* () {
+      const view = yield* shownDetails(CITING_RESULT);
+
+      const chip = view.$('#prompt-title')?.parentElement?.querySelector('a[data-box]');
+
+      assert.deepStrictEqual(attributesOf(chip, ['data-box', 'href']), ['jacket_1', '#layout-jacket_1']);
+      assert.strictEqual(view.$('#layout-jacket_1')?.closest('section')?.getAttribute('aria-labelledby'), 'layout-title');
     });
   });
 
