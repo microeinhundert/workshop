@@ -1,7 +1,7 @@
 {
   "name": "@studio/icons",
   "private": true,
-  "description": "The Studio's icons: one Remix component per icon, each a decorative 24-unit SVG drawn in the current text color. It depends on nothing but Remix's JSX runtime.",
+  "description": "The Studio Site's icons.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*"
