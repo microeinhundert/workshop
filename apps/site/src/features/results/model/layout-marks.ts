@@ -6,29 +6,10 @@ import { type BoxRect, boxRect } from '#src/features/results/model/layout-boxes.
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * How large a box's numbered marker is, as a share of the image's width, the side the overview is sized by.
+ * How far a box's number tag reaches, as a share of the image's width: about a tag's width where the overview is drawn
+ * at its narrowest, so two tags whose corners lie closer than this would cover each other.
  */
-const MARKER_SHARE = 0.026;
-
-/**
- * How far a marker's centre sits in from its box's top and left edges, in radii.
- */
-const MARKER_INSET = 1.5;
-
-/**
- * How far apart two markers' centres must be, in radii, for neither to cover the other's number.
- */
-const MARKER_CLEARANCE = 2.2;
-
-/**
- * How far a marker moves along its box's top edge, in radii, when it would cover a marker placed before it.
- */
-const MARKER_STEP = 2.5;
-
-/**
- * How round a box's corners are, in marker radii, before the box's own size caps them.
- */
-const CORNER_SHARE = 0.6;
+const TAG_REACH = 0.07;
 
 /**
  * The hues that tell boxes apart, taken in turn by the boxes' numbers.
@@ -44,24 +25,14 @@ export interface NumberedLayoutRow {
 }
 
 /**
- * The numbered marker of a box: a circle tucked into the box's top-left corner, in the image's own pixels.
- */
-interface LayoutMarker {
-  readonly cx: number;
-  readonly cy: number;
-  readonly radius: number;
-}
-
-/**
- * Where one numbered box lands on the image, in the image's own pixels: its row's id and number, its rect, the radius
- * of its rounded corners, and its marker.
+ * Where one numbered box lands on the image, in the image's own pixels: its row's id and number, its rect, and how
+ * many tag widths its number tag moves along its top edge, clear of the tags of the boxes before it.
  */
 export interface LayoutMark {
-  readonly corner: number;
   readonly id: LayoutElementId;
-  readonly marker: LayoutMarker;
   readonly number: number;
   readonly rect: BoxRect;
+  readonly shift: number;
 }
 
 /**
@@ -100,95 +71,75 @@ export const layoutTone = (number: number) => {
 };
 
 /**
- * The radius of a box's numbered marker in the image's own pixels, so it reads at the same size on any image the
- * overview fits to its width, portrait or landscape.
+ * Where a box's number tag would stand: the box's rect and how many tag reaches it is moved along its top edge.
  */
-const markerRadius = ({ width }: Dimensions) => {
-  return width * MARKER_SHARE;
-};
+type TagPlace = Pick<LayoutMark, 'rect' | 'shift'>;
 
 /**
- * The marker of a box, tucked into its top-left corner.
+ * Whether two tags would cover each other, each at its own place.
  */
-const markerOf = (rect: BoxRect, radius: number): LayoutMarker => {
-  return {
-    cx: rect.x + radius * MARKER_INSET,
-    cy: rect.y + radius * MARKER_INSET,
-    radius,
-  };
-};
-
-/**
- * How round a box's corners are: a share of the marker's radius, but never past a quarter of the box's shorter side.
- */
-const cornerOf = ({ height, width }: BoxRect, radius: number) => {
-  return Number.min(radius * CORNER_SHARE, Number.min(height, width) / 4);
-};
-
-/**
- * Whether two markers would cover each other's numbers.
- */
-const overlaps = (marker: LayoutMarker, other: LayoutMarker) => {
-  const reach = marker.radius * MARKER_CLEARANCE;
-
-  return (marker.cx - other.cx) ** 2 + (marker.cy - other.cy) ** 2 < reach ** 2;
-};
-
-/**
- * The marker moved along its box's top edge until it covers none of the markers placed before it, or stopped at the
- * box's right edge when the box has no room left.
- */
-const clearMarker = (placed: readonly LayoutMark[], marker: LayoutMarker, rect: BoxRect): LayoutMarker => {
-  const next = marker.cx + marker.radius * MARKER_STEP;
-
-  const covers = Array.some(placed, (mark) => {
-    return overlaps(marker, mark.marker);
+const covers = (mark: TagPlace, place: TagPlace, reach: number) => {
+  const isNear = Number.between({
+    maximum: reach,
+    minimum: -reach,
   });
 
-  if (!covers || next + marker.radius > rect.x + rect.width) {
-    return marker;
+  return isNear(place.rect.x + place.shift * reach - (mark.rect.x + mark.shift * reach)) && isNear(place.rect.y - mark.rect.y);
+};
+
+/**
+ * How many tag reaches the tag of a box moves along its top edge, from the given place on, until it covers none of
+ * the tags placed before it, stopping at the box's right edge when the box has no room left.
+ */
+const clearShift = (placed: readonly LayoutMark[], place: TagPlace, reach: number): number => {
+  const isCovering = Array.some(placed, (mark) => {
+    return covers(mark, place, reach);
+  });
+
+  if (!isCovering || (place.shift + 2) * reach > place.rect.width) {
+    return place.shift;
   }
 
-  return clearMarker(
+  return clearShift(
     placed,
     {
-      ...marker,
-      cx: next,
+      ...place,
+      shift: place.shift + 1,
     },
-    rect,
+    reach,
   );
 };
 
 /**
- * The marks placed so far with the given mark added, its marker moved clear of theirs.
- */
-const placeMark = (placed: readonly LayoutMark[], mark: LayoutMark) => {
-  return Array.append(placed, {
-    ...mark,
-    marker: clearMarker(placed, mark.marker, mark.rect),
-  });
-};
-
-/**
- * The boxes a layout places on the image, numbered like its rows, each with rounded corners and its marker clear of
- * the markers of the boxes before it; a row that removes an element has no box.
+ * The boxes a layout places on the image, numbered like its rows, each with its number tag clear of the tags of the
+ * boxes before it; a row that removes an element has no box.
  */
 export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dimensions): readonly LayoutMark[] => {
-  const radius = markerRadius(dimensions);
+  const reach = dimensions.width * TAG_REACH;
 
-  const marks = Array.map(numberedRows(layout), ({ number, row }) => {
-    return Option.map(Option.fromNullOr(row.tgtBbox), (box): LayoutMark => {
-      const rect = boxRect(box, dimensions);
+  const rects = Array.getSomes(
+    Array.map(numberedRows(layout), ({ number, row }) => {
+      return Option.map(Option.fromNullOr(row.tgtBbox), (box) => {
+        return {
+          id: row.id,
+          number,
+          rect: boxRect(box, dimensions),
+        };
+      });
+    }),
+  );
 
-      return {
-        corner: cornerOf(rect, radius),
-        id: row.id,
-        marker: markerOf(rect, radius),
-        number,
-        rect,
-      };
+  return Array.reduce(rects, Array.empty<LayoutMark>(), (placed, mark) => {
+    return Array.append(placed, {
+      ...mark,
+      shift: clearShift(
+        placed,
+        {
+          rect: mark.rect,
+          shift: 0,
+        },
+        reach,
+      ),
     });
   });
-
-  return Array.reduce(Array.getSomes(marks), Array.empty<LayoutMark>(), placeMark);
 };

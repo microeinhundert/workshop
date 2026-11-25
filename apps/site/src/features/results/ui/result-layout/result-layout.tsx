@@ -3,20 +3,22 @@ import type { Handle } from 'remix/component';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
-import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
+import { boxPlacement, layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
 import { type LayoutMark, layoutMarks, layoutTone, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.tsx';
 import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
+import type { Dimensions } from '#src/shared/model/images.ts';
 import { LAYOUT_OVERVIEW_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/result-layout/result-layout.module.css';
 
 /**
- * Props of the overview's marks: the box they draw.
+ * Props of the overview's marks: the box they draw and the dimensions of the image it lands in.
  */
 interface ResultLayoutMarkProps {
+  readonly dimensions: Dimensions;
   readonly mark: LayoutMark;
 }
 
@@ -25,26 +27,33 @@ interface ResultLayoutMarkProps {
  */
 const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
-    const { corner, number, rect } = handle.props.mark;
+    const { dimensions, mark } = handle.props;
 
-    return <rect class={styles.box} height={rect.height} rx={corner} style={layoutTone(number)} width={rect.width} x={rect.x} y={rect.y} />;
+    return <span class={styles.box} style={Struct.assign(layoutTone(mark.number), boxPlacement(mark.rect, dimensions))} />;
   };
 };
 
 /**
- * The number of one box on the overview, on a pin in the box's hue tucked into its top-left corner.
+ * The number of one box on the overview, on a tag in the box's hue set into its top-left corner, or further along its
+ * top edge when an earlier box's tag holds the corner.
  */
 const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
-    const { marker, number } = handle.props.mark;
+    const { dimensions, mark } = handle.props;
+    const { left, top } = boxPlacement(mark.rect, dimensions);
 
     return (
-      <g style={layoutTone(number)}>
-        <circle class={styles.marker} cx={marker.cx} cy={marker.cy} r={marker.radius} />
-        <text class={styles.number} dominant-baseline="central" font-size={marker.radius * 1.15} text-anchor="middle" x={marker.cx} y={marker.cy}>
-          {number}
-        </text>
-      </g>
+      <span
+        class={styles.tag}
+        style={{
+          ...layoutTone(mark.number),
+          '--tag-shift': `${mark.shift}`,
+          left,
+          top,
+        }}
+      >
+        {mark.number}
+      </span>
     );
   };
 };
@@ -60,7 +69,8 @@ interface ResultLayoutOverviewProps {
 
 /**
  * The generated image with every box of the layout drawn where it landed, numbered like the rows below; the numbers
- * are drawn above every box so none is hidden. The boxes are decorative, since each row names its element.
+ * are drawn above every box so none is hidden, and keep their size however wide the image is drawn. The boxes are
+ * decorative, since each row names its element.
  */
 const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
   return () => {
@@ -70,14 +80,20 @@ const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
     return (
       <figure class={styles.overview}>
         <PreviewImage alt="" class={styles.picture} fallback="labelled" sizes={LAYOUT_OVERVIEW_SIZES} src={image} view="detail" />
-        <svg aria-hidden="true" class={styles.marks} viewBox={`0 0 ${details.width} ${details.height}`}>
+        <div
+          aria-hidden="true"
+          class={styles.marks}
+          style={{
+            aspectRatio: `${details.width} / ${details.height}`,
+          }}
+        >
           {Array.map(marks, (mark) => {
-            return <ResultLayoutMarkBox key={mark.id} mark={mark} />;
+            return <ResultLayoutMarkBox dimensions={details} key={mark.id} mark={mark} />;
           })}
           {Array.map(marks, (mark) => {
-            return <ResultLayoutMarkNumber key={mark.id} mark={mark} />;
+            return <ResultLayoutMarkNumber dimensions={details} key={`${mark.id}-number`} mark={mark} />;
           })}
-        </svg>
+        </div>
       </figure>
     );
   };
@@ -126,7 +142,7 @@ interface ResultLayoutBoxProps {
 }
 
 /**
- * One layout row: its number on a pin in its box's hue, like the one on the image, its description with its citations as chips, and
+ * One layout row: its number on a pin in the hue of its box and tag on the image, its description with its citations as chips, and
  * below it the row's id, the reference it takes its element from, or that it removes its element.
  */
 const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
