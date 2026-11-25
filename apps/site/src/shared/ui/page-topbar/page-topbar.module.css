@@ -28,23 +28,26 @@
 }
 
 /**
- * The progressive blur the head lies on: it reaches a little below the head, where it has faded out.
+ * The scrim the head lies on: a tint that darkens what scrolls beneath it without blurring it, and reaches a little
+ * below the head, where it has faded out.
  */
-.blur {
+.topbar::before {
+  content: '';
   position: absolute;
   inset: 0 0 calc(-1 * var(--space-6));
   z-index: -1;
+  background: linear-gradient(to bottom, var(--color-scrim), var(--color-scrim-soft) 55%, var(--color-scrim-clear));
 }
 
 /**
  * The head of a page of text sticks instead of floating, so it takes its own height in the page, however its heading
- * wraps, and the page's text starts below it; the text then scrolls beneath the same blurring scrim as images do.
+ * wraps, and the page's text starts below it; the text then scrolls beneath the same scrim as images do.
  */
 .sticky {
   position: sticky;
 }
 
-.topbar > :not(.blur) {
+.topbar > * {
   pointer-events: auto;
 }
 
