@@ -263,6 +263,17 @@
     --glass-background-dense: var(--glass-sheen), var(--color-glass-dense);
     --glass-filter: blur(26px) saturate(185%);
     --glass-filter-soft: blur(18px) saturate(150%);
+
+    /**
+     * Material: the progressive blur (`ProgressiveBlur`), a blur under a tint that both fade out from one edge. The
+     * tints and fades are the color stops of a gradient that starts at the strong edge: the soft tone under small
+     * controls, the dense one under a heading that must read over any image
+     */
+    --progressive-blur-filter: var(--glass-filter-soft);
+    --progressive-blur-tint-soft: var(--color-scrim-soft), var(--color-scrim-clear);
+    --progressive-blur-tint-dense: var(--color-scrim), var(--color-scrim-soft) 55%, var(--color-scrim-clear);
+    --progressive-blur-fade-soft: black, transparent;
+    --progressive-blur-fade-dense: black 45%, transparent;
     --glass-border: var(--size-border) solid var(--color-glass-edge);
     --glass-shadow: inset 0 1px 0 var(--color-glass-highlight), 0 12px 32px -16px var(--color-shadow);
     --lens-shadow: inset 0 1px 0 var(--color-glass-highlight);

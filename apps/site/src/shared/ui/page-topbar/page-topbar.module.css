@@ -27,14 +27,13 @@
   animation: none;
 }
 
-.topbar::before {
-  content: '';
+/**
+ * The progressive blur the head lies on: it reaches a little below the head, where it has faded out.
+ */
+.blur {
   position: absolute;
   inset: 0 0 calc(-1 * var(--space-6));
   z-index: -1;
-  background: linear-gradient(to bottom, var(--color-scrim), var(--color-scrim-soft) 55%, var(--color-scrim-clear));
-  backdrop-filter: var(--glass-filter-soft);
-  mask-image: linear-gradient(to bottom, black 45%, transparent);
 }
 
 /**
@@ -45,7 +44,7 @@
   position: sticky;
 }
 
-.topbar > * {
+.topbar > :not(.blur) {
   pointer-events: auto;
 }
 
