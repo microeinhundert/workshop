@@ -7,13 +7,13 @@
 .folders {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-4);
+  gap: var(--space-6);
 }
 
 @media from-tablet {
   .folders {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-8) var(--space-5);
+    gap: var(--space-8);
   }
 }
 
