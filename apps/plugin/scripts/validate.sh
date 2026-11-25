@@ -38,4 +38,7 @@ if grep -qE '^[0-9]+\. \*\*' "$studio_skill"; then
   fail "$studio_skill restates a numbered stage list; the stage catalog defines the stages"
 fi
 
+node --test scripts/reference-links.test.mjs
+node scripts/reference-links.mjs skills/flux-person-compose-studio
+
 echo "plugin $root_name $root_version is valid (app $app_id)"
