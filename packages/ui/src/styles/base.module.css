@@ -3,6 +3,13 @@
  * layer that component modules outrank.
  */
 @layer base {
+  /**
+   * Taps act at once: a double tap neither zooms the page nor delays a single tap, while pinching still zooms.
+   */
+  .document {
+    touch-action: manipulation;
+  }
+
   .document * {
     box-sizing: border-box;
   }
