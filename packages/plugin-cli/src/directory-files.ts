@@ -28,10 +28,12 @@ export const directoryFiles = Effect.fn('directoryFiles')(function* (directory: 
   const path = yield* Path.Path;
   const entries = yield* fileSystem.readDirectory(directory);
 
+  const listed = Array.filter(Array.sort(entries, String.Order), (entry) => {
+    return entry !== 'node_modules';
+  });
+
   const files = yield* Effect.forEach(
-    Array.filter(Array.sort(entries, String.Order), (entry) => {
-      return entry !== 'node_modules';
-    }),
+    listed,
     (entry) => {
       return entryFiles(path.join(directory, entry), directoryFiles);
     },

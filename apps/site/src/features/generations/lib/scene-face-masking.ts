@@ -1,4 +1,4 @@
-import { Array, Cause, Effect, ErrorReporter, Number, Option, Record } from 'effect';
+import { Array, Cause, Effect, ErrorReporter, Number, Option, pipe, Record } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
@@ -47,10 +47,13 @@ const recordOutcome = (outcome: SceneFaceMaskOutcome) => {
  * The combined size of the reference images as the provider is sent them.
  */
 const sentSize = (images: GenerationImages) => {
-  return Number.sumAll(
-    Array.map(Record.values(images), ({ asset }) => {
+  return pipe(
+    images,
+    Record.values,
+    Array.map(({ asset }) => {
       return asset.size;
     }),
+    Number.sumAll,
   );
 };
 

@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isQualifiedMember } from '../shared/qualified-member.ts';
@@ -32,9 +32,14 @@ const bodyLiteral = (body: ESTree.Expression | ESTree.FunctionBody): Option.Opti
   return Match.value(body).pipe(
     Match.discriminator('type')('ObjectExpression', Option.some<ESTree.ObjectExpression>),
     Match.discriminator('type')('BlockStatement', (block) => {
-      return Option.filter(Option.flatMap(Array.head(block.body), returnedValue), (argument): argument is ESTree.ObjectExpression => {
-        return argument.type === 'ObjectExpression';
-      });
+      return pipe(
+        block.body,
+        Array.head,
+        Option.flatMap(returnedValue),
+        Option.filter((argument): argument is ESTree.ObjectExpression => {
+          return argument.type === 'ObjectExpression';
+        }),
+      );
     }),
     Match.orElse(Option.none<ESTree.ObjectExpression>),
   );

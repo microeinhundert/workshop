@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, pipe } from 'effect';
 
 import { previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -13,5 +13,5 @@ const MAX_COVER_IMAGES = 4;
  * is ready.
  */
 export const groupCoverImages = (group: Pick<typeof GroupStateSchema.Type, 'items'>): readonly string[] => {
-  return Array.take(Array.reverse(Array.getSomes(Array.map(group.items, previewUrl))), MAX_COVER_IMAGES);
+  return pipe(group.items, Array.map(previewUrl), Array.getSomes, Array.reverse, Array.take(MAX_COVER_IMAGES));
 };

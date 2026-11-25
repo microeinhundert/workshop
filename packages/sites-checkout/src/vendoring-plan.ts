@@ -61,22 +61,29 @@ const requirements = (dependencies: Option.Option<Dependencies>, requiredBy: str
  * since a vendored package keeps no others. Fails when the requirement names no workspace package.
  */
 const meet = (workspace: Workspace, requirement: Requirement) => {
-  return Result.map(
-    Result.fromOption(Record.get(workspace, requirement.name), () => {
+  return pipe(
+    workspace,
+    Record.get(requirement.name),
+    Result.fromOption(() => {
       return preparationFailed(`${requirement.name}, a dependency of ${requirement.requiredBy}, is not a package in packages/.`);
     }),
-    ({ directory, manifest, name }) => {
+    Result.map(({ directory, manifest, name }) => {
       const vendored: VendoredPackage = {
         directory,
-        folder: Option.getOrElse(Array.last(String.split(directory, '/')), () => {
-          return directory;
-        }),
+        folder: pipe(
+          directory,
+          String.split('/'),
+          Array.last,
+          Option.getOrElse(() => {
+            return directory;
+          }),
+        ),
         name,
         section: requirement.section,
       };
 
       return Tuple.make(vendored, requirements(manifest.fields.dependencies, name, 'indirect'));
-    },
+    }),
   );
 };
 

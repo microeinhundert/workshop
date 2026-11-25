@@ -143,10 +143,13 @@ const violationsOf = (project: AnalyzedProject) => {
  * Breadth-first walk from the pending modules that collects every module not reached before.
  */
 const reachFrom = (project: AnalyzedProject, pending: readonly string[], reached: HashSet.HashSet<string>): HashSet.HashSet<string> => {
-  const discovered = Array.dedupe(
-    Array.filter(Array.flatMap(pending, sourceDependenciesOf(project)), (dependency) => {
+  const discovered = pipe(
+    pending,
+    Array.flatMap(sourceDependenciesOf(project)),
+    Array.filter((dependency) => {
       return !HashSet.has(reached, dependency);
     }),
+    Array.dedupe,
   );
 
   if (Array.isReadonlyArrayEmpty(discovered)) {

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, pipe, Record, Schema, String } from 'effect';
 
 import { failedWith } from '#src/preparation-failed.ts';
 
@@ -70,7 +70,7 @@ const STUDIO_SCOPE = '@studio/';
  * The names of the workspace packages a dependency section lists, in its order.
  */
 export const studioDependencies = (dependencies: Option.Option<Dependencies>) => {
-  return Array.filter(Record.keys(Option.getOrElse(dependencies, Record.empty<string, string>)), String.startsWith(STUDIO_SCOPE));
+  return pipe(dependencies, Option.getOrElse(Record.empty<string, string>), Record.keys, Array.filter(String.startsWith(STUDIO_SCOPE)));
 };
 
 /**

@@ -42,6 +42,7 @@ import { noUrlConstructor } from './rules/no-url-constructor.ts';
 import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
+import { preferPipe } from './rules/prefer-pipe.ts';
 import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
@@ -104,6 +105,7 @@ export default definePlugin({
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
     'prefer-effect-match': preferEffectMatch,
+    'prefer-pipe': preferPipe,
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,

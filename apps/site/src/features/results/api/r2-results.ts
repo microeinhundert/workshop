@@ -1,4 +1,4 @@
-import { Effect, Option, String } from 'effect';
+import { Effect, Option, pipe, String } from 'effect';
 
 import type { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import { asset, assetMetadata } from '#src/shared/api/r2-asset.ts';
@@ -13,12 +13,15 @@ import type { ByteRange } from '#src/shared/model/stored-asset.ts';
  * Read options for an optional byte range; a full read passes none.
  */
 const rangeOptions = (range: ByteRange | undefined) => {
-  return Option.getOrUndefined(
-    Option.map(Option.fromUndefinedOr(range), (bytes) => {
+  return pipe(
+    range,
+    Option.fromUndefinedOr,
+    Option.map((bytes) => {
       return {
         range: bytes,
       };
     }),
+    Option.getOrUndefined,
   );
 };
 
