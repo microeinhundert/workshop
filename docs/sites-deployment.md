@@ -50,6 +50,17 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
 
 Run Sites helpers from the standalone checkout.
 
+### Registry access during preparation
+
+Both `npm ci` and checkout preparation need access to the configured npm registry.
+Preparation runs npm to resolve the standalone lockfile, even after it has printed
+the vendored package names. In a restricted execution environment, allow registry
+access for preparation and the Sites dependency installer as well as the initial
+install. If preparation stalls or reports a registry/network error, stop that
+invocation, restore network access and rerun it against the same checkout. Do not
+run two installers concurrently, discard the checkout or change dependency
+versions to work around an access restriction.
+
 ## Configure hosting
 
 Ensure `.openai/hosting.json` declares the D1 binding `DB`, R2 binding `BUCKET`
@@ -99,6 +110,70 @@ Publishing with the `mcp` capability provisions the Site's app and plugin. Updat
 that app-backed plugin with the authored skills from `apps/plugin/`, retain its
 app binding and synchronize the version in both plugin manifests. Site publication
 refreshes MCP tools; authored plugin skills are published separately.
+
+### Reconcile the hosted release
+
+Read the existing plugin with Plugin Creator `get_plugin_files` before preparing
+an update. Follow every inventory page and retain its `current_release_id`. Read
+both manifests, `.app.json` and the skills being replaced, then compare them with
+the intended GitHub revision. The hosted version can be ahead of the repository:
+publishing may have bumped it without changing the source repository. Choose a
+strict semantic version greater than both versions and set it in `plugin.json`
+and `.codex-plugin/plugin.json` in the release staging directory. Do not overwrite
+newer hosted skill edits without reconciling their content.
+
+Preserve the verified plugin identity, App binding, connection, presentation and
+audience. Stage the authored skills and manifests separately from workspace
+tooling; `package.json`, `turbo.json` and `scripts/` are not plugin deliverables.
+Validate the staged package with `apps/plugin/scripts/validate.sh` run against a
+temporary copy containing that script, and omit the script from the archive.
+
+### Package without macOS metadata
+
+macOS `tar` can add AppleDouble (`._*`) entries for extended attributes even when
+a local archive listing appears clean. Use Python's standard-library `tarfile`
+to package the staged files without filesystem extended attributes. Run this
+from any directory, with the archive outside the staging directory:
+
+```sh
+python3 - /absolute/path/plugin-stage /absolute/path/plugin-update.tar.gz <<'PY'
+import pathlib
+import sys
+import tarfile
+
+stage = pathlib.Path(sys.argv[1]).resolve()
+archive = pathlib.Path(sys.argv[2]).resolve()
+if archive.is_relative_to(stage):
+    raise SystemExit('Write the archive outside the plugin staging directory')
+
+files = [stage / name for name in (
+    'plugin.json', '.codex-plugin/plugin.json', '.app.json'
+)]
+files += sorted(path for path in (stage / 'skills').rglob('*') if path.is_file())
+files = [path for path in files if not any(
+    part.startswith('._') or part in ('.DS_Store', '__MACOSX')
+    for part in path.relative_to(stage).parts
+)]
+with tarfile.open(archive, 'w:gz', format=tarfile.USTAR_FORMAT) as output:
+    for path in files:
+        output.add(path, arcname=str(path.relative_to(stage)), recursive=False)
+with tarfile.open(archive) as output:
+    print('\n'.join(output.getnames()))
+PY
+```
+
+Inspect the printed inventory: manifests and skills must be rooted at their
+original plugin-relative paths, with no workspace tooling or metadata entries.
+Upload with `update_plugin`, passing the observed `current_release_id` as
+`expected_release_id`. If the release changed, reread and reconcile it before
+rebuilding the archive; do not retry an old package with a fresh release ID.
+
+After upload, read back the manifests, App binding and changed skills, and inspect
+every inventory page. Verify the published version, content and preserved
+connection. Updates overlay the previous release: omitting an unwanted file does
+not remove it. If a previous archive introduced metadata files, pass their exact
+returned paths in `delete_paths` with a clean update archive, use a higher version
+in both manifests, and verify those files are absent after publication.
 
 Install or connect the plugin in ChatGPT. Open the Site's `/connect` page to enter
 the BFL API key, which is verified and encrypted per user. Start a new chat and
