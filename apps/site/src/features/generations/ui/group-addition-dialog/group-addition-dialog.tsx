@@ -1,7 +1,7 @@
 import { Button } from '@studio/ui/components/button/button.tsx';
 import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
-import { modal } from '@studio/ui/lib/modal.ts';
+import { createModalContent, modal } from '@studio/ui/lib/modal.ts';
 import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
@@ -93,20 +93,23 @@ const GroupAdditionDialogContent = (handle: Handle<GroupAdditionDialogContentPro
 };
 
 /**
- * The dialog that prepares an addition, modal while one is prepared: it chooses how many images to add and states
- * how many paid images that submits before anything is submitted; Escape closes it like cancel.
+ * The dialog that prepares an addition, modal while one is prepared and still showing it while it closes: it chooses
+ * how many images to add and states how many paid images that submits before anything is submitted; Escape closes it
+ * like cancel.
  */
 export const GroupAdditionDialog = (handle: Handle<GroupAdditionDialogProps>) => {
   const escape = onEvent<HTMLDialogElement, 'cancel'>(handle, 'cancel', (event) => {
     return Effect.andThen(preventDefault(event), handle.props.onClose);
   });
 
+  const shown = createModalContent<AdditionDraft>();
+
   return () => {
     const { prepared, ...programs } = handle.props;
 
     return (
       <dialog aria-describedby="addition-description" aria-labelledby="addition-title" class={styles.dialog} id="addition-dialog" mix={[modal(Option.isSome(prepared)), escape]}>
-        {Option.match(prepared, {
+        {Option.match(shown(prepared), {
           onNone: Function.constNull,
           onSome: (draft) => {
             return <GroupAdditionDialogContent draft={draft} {...programs} />;
