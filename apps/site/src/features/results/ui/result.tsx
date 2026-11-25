@@ -8,7 +8,7 @@ import { infoImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.tsx';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';

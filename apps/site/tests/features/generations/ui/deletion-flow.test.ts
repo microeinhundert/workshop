@@ -14,7 +14,7 @@ import { Result } from '#src/features/results/ui/result.tsx';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';

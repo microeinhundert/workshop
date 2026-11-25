@@ -5,7 +5,7 @@ import { Atom } from 'effect/reactivity';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, type ConnectionNotice, connectionView, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
 import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 /**

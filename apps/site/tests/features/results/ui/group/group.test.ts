@@ -8,7 +8,7 @@ import { createElement } from 'remix/component';
 import { GroupProgressSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupStatusQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';

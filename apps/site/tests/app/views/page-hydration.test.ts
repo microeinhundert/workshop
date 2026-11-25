@@ -5,8 +5,8 @@ import { RpcTest } from 'effect/rpc';
 
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { asViewer } from '#src/app/views/viewer.ts';
-import { favoritesQuery, groupsQuery, groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
-import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
+import { favoritesQuery, groupsQuery, groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
+import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 

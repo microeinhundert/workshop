@@ -79,8 +79,8 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
  */
 const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/app\/(?:http|mcp|rpc|views)\//u, 'inbound'],
-  [/^src\/shared\/rpc\//u, 'contract'],
-  [/^src\/shared\/routes\//u, 'presentation'],
+  [/^src\/shared\/rpc\/contract\//u, 'contract'],
+  [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],

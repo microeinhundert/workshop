@@ -1,15 +1,11 @@
-import { Array, Stream } from 'effect';
+import { Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { pageQuery } from '#src/shared/rpc/page-query.ts';
-import { FAVORITE_KEYS, GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { GroupStatus, ListFavorites, ListGroups, ListImages, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
-
-/**
- * Reactivity keys of the saved queries that show generations with their favorite state.
- */
-const SAVED_GENERATION_KEYS = Array.appendAll(GENERATION_KEYS, FAVORITE_KEYS);
+import { pageQuery } from '#src/shared/rpc/client/page-query.ts';
+import { GENERATION_KEYS, SAVED_GENERATION_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
+import { GenerationProgress, GroupProgress, GroupStatus, ListFavorites, ListGroups, ListImages, ResultInfo } from '#src/shared/rpc/contract/studio-rpcs.ts';
 
 /**
  * The favorites page from where it starts; favorite changes and deletions refresh it.
@@ -62,7 +58,7 @@ export const resultInfoQuery = pageQuery(ResultInfo, (address) => {
 export const groupProgressQuery = Atom.family((address: GenerationRef) => {
   const progress = Stream.unwrap(
     StudioClient.useSync((client) => {
-      return client('GroupProgress', address);
+      return client(GroupProgress._tag, address);
     }),
   );
 
@@ -76,7 +72,7 @@ export const groupProgressQuery = Atom.family((address: GenerationRef) => {
 export const generationProgressQuery = Atom.family((address: GenerationRef) => {
   const progress = Stream.unwrap(
     StudioClient.useSync((client) => {
-      return client('GenerationProgress', address);
+      return client(GenerationProgress._tag, address);
     }),
   );
 

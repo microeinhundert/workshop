@@ -9,7 +9,8 @@ import type { Handle } from 'remix/component';
 import { favoriteLabel, isFavorite, shownFavorite } from '#src/features/generations/model/favorite-display.ts';
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
-import { FAVORITE_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { FAVORITE_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
 import { useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 import styles from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';

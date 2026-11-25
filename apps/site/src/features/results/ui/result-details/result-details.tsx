@@ -20,7 +20,7 @@ import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repe
 import { queryNotice } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 

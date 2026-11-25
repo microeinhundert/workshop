@@ -4,7 +4,7 @@ import { Array, Effect, Option, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
+import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { completed, requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';

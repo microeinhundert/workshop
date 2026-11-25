@@ -8,7 +8,7 @@ import { createElement } from 'remix/component';
 import type { LineageLinkSchema } from '#src/features/results/model/result-views.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';

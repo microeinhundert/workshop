@@ -7,7 +7,7 @@ import { isGenerating } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { groupProgressQuery, groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
+import { groupProgressQuery, groupStatusQuery } from '#src/shared/rpc/client/studio-queries.ts';
 
 /**
  * A generation group's state.

@@ -9,7 +9,7 @@ import { type ListingPage, SingleCardSchema } from '#src/features/generations/mo
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
-import { favoritesQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery } from '#src/shared/rpc/client/studio-queries.ts';
 
 import pagination from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';

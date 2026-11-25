@@ -9,7 +9,8 @@ import type { Handle, RemixNode } from 'remix/component';
 import { type DeletionExit, deletionExit, type DeletionOutcome, type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema } from '#src/features/generations/model/deletion-target.ts';
 import { DeleteDialog } from '#src/features/generations/ui/delete-dialog/delete-dialog.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { GENERATION_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
+import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
 import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 /**

@@ -17,7 +17,7 @@ export const studioRoutes = route({
     script: get('/assets/studio.js'),
   },
   data: {
-    // The RPC client's HTTP protocol posts to its base URL with a trailing slash.
+    // The RPC client takes its URL from here and its HTTP protocol posts to it with a trailing slash.
     rpc: post('/rpc(/)'),
   },
   files: {
