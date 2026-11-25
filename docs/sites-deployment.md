@@ -251,8 +251,15 @@ newer hosted skill edits without reconciling their content.
 Preserve the verified plugin identity, App binding, connection, presentation and
 audience. Stage the authored skills and manifests separately from workspace
 tooling; `package.json`, `turbo.json` and `scripts/` are not plugin deliverables.
-Validate the staged package with `apps/plugin/scripts/validate.sh` run against a
-temporary copy containing that script, and omit the script from the archive.
+From the release worktree with dependencies installed, validate the staged package:
+
+```sh
+npm exec -- studio-plugin validate --catalog-skill flux-person-compose-studio /absolute/path/plugin-stage
+```
+
+This uses `@studio/plugin-cli` to check the manifests, App binding, skill
+frontmatter and reference graph. Keep the CLI and its dependencies in the release
+worktree; do not copy validation tooling into the plugin stage or archive.
 
 ### Package without macOS metadata
 
