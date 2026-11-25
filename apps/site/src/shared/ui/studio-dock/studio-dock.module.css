@@ -1,12 +1,26 @@
+/**
+ * The progressive blur along the bottom edge that keeps the dock legible: a blur and a tint that both fade out
+ * smoothly upwards. It carries its own transition name, so it stays in place while a page change fades the page
+ * beneath it, instead of fading out and in with the page.
+ */
 .scrim {
   position: fixed;
+  view-transition-name: studio-dock-scrim;
   z-index: var(--layer-scrim);
   inset: auto 0 0;
   height: var(--size-dock);
   pointer-events: none;
   background: linear-gradient(to top, var(--color-scrim-soft), var(--color-scrim-clear));
   backdrop-filter: var(--glass-filter-soft);
-  mask-image: linear-gradient(to top, black 35%, transparent);
+  mask-image: linear-gradient(to top, black, transparent);
+}
+
+:global(html::view-transition-old(studio-dock-scrim)) {
+  display: none;
+}
+
+:global(html::view-transition-new(studio-dock-scrim)) {
+  animation: none;
 }
 
 .dock {
