@@ -13,6 +13,14 @@
   min-height: var(--size-control);
 }
 
+/**
+ * With nothing to say and nothing generating, the line takes no room; its empty note stays in the page as a live
+ * region.
+ */
+.line:has(> output:empty:only-child) {
+  min-height: 0;
+}
+
 .notice {
   flex: 1;
   min-width: 0;
