@@ -263,7 +263,7 @@
     --blur-ambient: blur(70px) saturate(160%) brightness(55%);
     --blur-hero: blur(60px) saturate(150%) brightness(80%);
     --blur-veil: blur(6px);
-    --blur-orb: 18cqmax;
+    --blur-orb: 22cqmax;
     --filter-folder-back: brightness(55%) saturate(80%);
     --filter-folder-middle: brightness(75%);
     --filter-folder-back-raised: brightness(70%);
@@ -308,8 +308,8 @@
     --shift-orb-half: 18%;
     --scale-orb-swell: 1.25;
     --scale-orb-shrink: 0.8;
-    --opacity-orb: 0.32;
-    --fade-aura: 55%;
+    --opacity-orb: 0.18;
+    --fade-aura: 30%;
     --brightness-hover: 0.94;
     --scale-folder-back: 0.84;
     --scale-folder-middle: 0.92;
