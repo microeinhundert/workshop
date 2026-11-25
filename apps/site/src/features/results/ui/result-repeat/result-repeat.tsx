@@ -1,3 +1,4 @@
+import { RepeatIcon } from '@studio/icons/repeat.tsx';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { isBusy } from '@studio/ui/lib/mutation-progress.ts';
@@ -5,7 +6,6 @@ import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { REPEAT_COPY, repeatNotice, repeatResultUrl } from '#src/features/results/model/repeat-display.ts';
-import { RepeatIcon } from '#src/features/results/ui/repeat-icon.tsx';
 import { type ResultRepeatProps, useResultRepeat } from '#src/features/results/ui/use-result-repeat.ts';
 
 import styles from '#src/features/results/ui/result-repeat/result-repeat.module.css';

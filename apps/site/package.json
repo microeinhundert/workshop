@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@effect/sql-d1": "4.1.5",
+    "@studio/icons": "*",
     "@studio/ui": "*",
     "effect": "4.1.5",
     "purejsimage": "0.17.0",

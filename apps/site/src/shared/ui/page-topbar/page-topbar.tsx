@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
 import { Function, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
@@ -25,9 +26,7 @@ export const PageTopbarBack = (
   return () => {
     return (
       <a aria-label="Back" class={styles.back} data-rmx-prefetch="intent" href={handle.props.href}>
-        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
+        <ChevronLeftIcon />
       </a>
     );
   };

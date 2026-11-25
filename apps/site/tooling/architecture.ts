@@ -90,11 +90,13 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 
 /**
  * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
- * plain value the domain may describe, every other module of `@studio/ui` is presentation.
+ * plain value the domain may describe, every other module of `@studio/ui` and every icon of `@studio/icons` is
+ * presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^@studio\/ui\/lib\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
+  [/^@studio\/icons\//u, 'presentation'],
 ];
 
 /**

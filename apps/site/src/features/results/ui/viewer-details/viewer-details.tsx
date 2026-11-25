@@ -1,3 +1,4 @@
+import { InfoIcon } from '@studio/icons/info.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import { Atom, type Hydration } from 'effect/reactivity';
@@ -36,10 +37,7 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
     return (
       <details class={styles.details} mix={toggle}>
         <summary aria-label="Details" class={styles.summary}>
-          <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="M12 11v5.5M12 7.7v.1" />
-          </svg>
+          <InfoIcon />
         </summary>
         <div class={styles.sheet}>{opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}</div>
       </details>

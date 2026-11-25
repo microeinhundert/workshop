@@ -1,3 +1,5 @@
+import { AlertIcon } from '@studio/icons/alert.tsx';
+import { DownloadIcon } from '@studio/icons/download.tsx';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { Skeleton, type SkeletonWidth } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { useQuery } from '@studio/ui/lib/component-atoms.ts';
@@ -8,7 +10,6 @@ import type { Handle } from 'remix/component';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { DownloadIcon } from '#src/features/results/ui/download-icon.tsx';
 import { ResultDownloadHelp } from '#src/features/results/ui/result-download-help/result-download-help.tsx';
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.tsx';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.tsx';
@@ -20,7 +21,6 @@ import { queryNotice } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
-import { AlertIcon } from '#src/shared/ui/alert-icon.tsx';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 

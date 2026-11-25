@@ -1,10 +1,10 @@
+import { ImageOffIcon } from '@studio/icons/image-off.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import { fadeIn } from '@studio/ui/lib/motion.ts';
 import type { Handle } from 'remix/component';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
-import { ImageOffIcon } from '#src/shared/ui/image-off-icon.tsx';
 
 import styles from '#src/shared/ui/preview-image/preview-image.module.css';
 
