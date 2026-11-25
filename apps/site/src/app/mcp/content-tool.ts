@@ -1,4 +1,4 @@
-import { Context, Effect, Function, Layer, Schema } from 'effect';
+import { Context, Effect, Function, Layer, Record, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
@@ -123,10 +123,27 @@ export const failureResult = (error: ToolFailure) => {
 };
 
 /**
+ * The JSON Schema of a tool's input or output: the schema with the shapes it names, such as a stage option, defined
+ * once under `$defs` and referenced wherever they occur.
+ */
+const jsonSchemaOf = (schema: Schema.Top, options?: Schema.ToJsonSchemaOptions) => {
+  const document = Schema.toJsonSchemaDocument(schema, options);
+
+  if (Record.isEmptyReadonlyRecord(document.definitions)) {
+    return document.schema;
+  }
+
+  return {
+    ...document.schema,
+    $defs: document.definitions,
+  };
+};
+
+/**
  * The `tools/list` entry of a tool, from its definition: closed input schema, output schema, hints and metadata.
  */
 const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
-  const inputSchema = yield* Effect.orDie(decodeToolJson(Schema.toJsonSchemaDocument(tool.parametersSchema, CLOSED).schema));
+  const inputSchema = yield* Effect.orDie(decodeToolJson(jsonSchemaOf(tool.parametersSchema, CLOSED)));
 
   return McpSchema.Tool.make({
     _meta: Context.getOrUndefined(tool.annotations, Tool.Meta),
@@ -139,7 +156,7 @@ const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
     description: Tool.getDescription(tool),
     inputSchema,
     name: tool.name,
-    outputSchema: Schema.toJsonSchemaDocument(tool.successSchema).schema,
+    outputSchema: jsonSchemaOf(tool.successSchema),
   });
 });
 

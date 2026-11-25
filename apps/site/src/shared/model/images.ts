@@ -13,6 +13,8 @@ export const ImageReferenceSchema = Schema.Struct({
   purpose: Schema.optionalKey(Schema.String),
   size: Schema.optionalKey(Schema.Int),
   width: Schema.optionalKey(Schema.Int),
+}).annotate({
+  identifier: 'ImageReference',
 });
 
 /**

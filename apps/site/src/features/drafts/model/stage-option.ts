@@ -31,6 +31,8 @@ const checkGridBox = (box: BoundingBox) => {
 const StageCropSchema = Schema.Struct({
   bbox: BoundingBoxSchema.check(Schema.makeFilter(checkGridBox)),
   from: Schema.String,
+}).annotate({
+  identifier: 'StageCrop',
 });
 
 /**
@@ -43,6 +45,8 @@ export const StageOptionSchema = Schema.Struct({
   details: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(MAX_DETAILS_LENGTH))),
   id: Schema.String.check(Schema.isPattern(OPTION_ID_PATTERN)),
   label: Schema.NonEmptyString.check(Schema.isMaxLength(MAX_LABEL_LENGTH)),
+}).annotate({
+  identifier: 'StageOption',
 });
 
 /**
