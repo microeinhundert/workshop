@@ -36,6 +36,11 @@
         "dependents": {
           "deny": ["app", "config", "library"]
         }
+      },
+      "artifact": {
+        "dependencies": {
+          "allow": ["config", "tooling"]
+        }
       }
     }
   },

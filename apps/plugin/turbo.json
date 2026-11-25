@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/turbo/schema.json",
   "extends": ["//"],
-  "tags": ["app"],
+  "tags": ["artifact"],
   "tasks": {
     "lint": {
       "description": "Validates the plugin: parseable manifests, matching versions and names, a bound app, and well-formed skills.",

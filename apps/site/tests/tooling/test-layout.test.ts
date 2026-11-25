@@ -15,6 +15,7 @@ const PROJECTS: readonly string[] = [
   '../../packages/architecture-lint',
   '../../packages/claude-hooks',
   '../../packages/oxlint-config',
+  '../../packages/plugin-cli',
   '../../packages/sites-checkout',
   '../../packages/sites-vite-plugin',
   '../../packages/ui',
