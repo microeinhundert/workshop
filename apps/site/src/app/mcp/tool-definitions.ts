@@ -124,7 +124,7 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
  */
 export const ComposeRead = Tool.make('compose_read', {
   description:
-    'Read a composition with saved reference metadata, referenceMap and typed image blocks in imageContents keyed by the same slots as images. Forward each block through image(...), including on structured-only hosts; do not print imageContents or the whole result. Native MCP image content is also returned. Does not generate or charge.',
+    'Read a composition with saved reference metadata, referenceMap and typed image blocks in imageContents keyed by the same slots as images. Each block is a preview of at most 1280 pixels on its longer side; images reports the stored dimensions. Forward each block through image(...), including on structured-only hosts; do not print imageContents or the whole result. Native MCP image content is also returned. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: ReferenceOutputSchema,

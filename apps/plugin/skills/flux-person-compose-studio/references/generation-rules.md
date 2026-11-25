@@ -8,11 +8,11 @@ Ask the mode only while the draft awaits the user at `generationMode`; a saved m
 
 ## Mode execution
 
-| Saved mode              | Creative decisions                                                                                     | After the initial output                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| surprise_me             | The draft awaits the assistant: decide every remaining creative stage in one plan (below).             | Inspect and deliver; no automatic paid corrections.                    |
-| walk_through            | The draft awaits the user at each creative stage: ask it.                                              | Inspect and deliver; no automatic paid corrections.                    |
-| walk_through_and_verify | Same questionnaire as walk_through.                                                                    | Apply [verification](#verification) within the disclosed shared limit. |
+| Saved mode              | Creative decisions                                                                         | After the initial output                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| surprise_me             | The draft awaits the assistant: decide every remaining creative stage in one plan (below). | Inspect and deliver; no automatic paid corrections.                    |
+| walk_through            | The draft awaits the user at each creative stage: ask it.                                  | Inspect and deliver; no automatic paid corrections.                    |
+| walk_through_and_verify | Same questionnaire as walk_through.                                                        | Apply [verification](#verification) within the disclosed shared limit. |
 
 A Surprise me plan answers every creative stage that applies, in catalog order, from the actual reference pixels and the user's stated preferences, which stay binding. Each answer records a concrete meaning in its label and details (the actual outfit, pose and hair route), never "best choice". Use the returned reference tags, not assumed order, and resolve named [products](product-references.md) first. Surprise me never chooses a billable count: a request for several images without a number needs the user's [count](group-generation.md#count).
 

@@ -1,4 +1,4 @@
-import { Context, Effect, Function, Layer, Schema } from 'effect';
+import { Array, Context, Effect, flow, Function, JsonPointer, type JsonSchema, Layer, Option, Predicate, Record, Schema, String } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
@@ -123,10 +123,74 @@ export const failureResult = (error: ToolFailure) => {
 };
 
 /**
+ * Encodes JSON Schema as its JSON text; a schema is plain JSON, so a failure is a defect.
+ */
+const encodeJsonText = flow(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown)), Effect.orDie);
+
+/**
+ * The name of the definition a JSON Schema is, when all it does is reference one under `$defs`.
+ */
+const referencedDefinition = (schema: JsonSchema.JsonSchema) => {
+  return Option.fromUndefinedOr(schema.$ref).pipe(Option.filter(Predicate.isString), Option.flatMapNullishOr(JsonPointer.parseUriFragment), Option.flatMap(Array.get(1)));
+};
+
+/**
+ * A JSON Schema document whose root is written out: MCP requires an object at the root, so a named shape that is the
+ * whole schema is written there instead of referenced. Its definition leaves `$defs` unless the schema references it
+ * again further down.
+ */
+const withWrittenRoot = Effect.fnUntraced(function* (document: JsonSchema.Document<'draft-2020-12'>) {
+  const name = referencedDefinition(document.schema);
+
+  const root = Option.flatMap(name, (key) => {
+    return Record.get(document.definitions, key);
+  });
+
+  if (Option.isNone(name) || Option.isNone(root)) {
+    return document;
+  }
+
+  const others = Record.remove(document.definitions, name.value);
+  const text = yield* encodeJsonText([root.value, others]);
+  const reference = yield* encodeJsonText(document.schema.$ref);
+
+  if (String.includes(reference)(text)) {
+    return {
+      definitions: document.definitions,
+      schema: root.value,
+    };
+  }
+
+  return {
+    definitions: others,
+    schema: root.value,
+  };
+});
+
+/**
+ * The JSON Schema of a tool's input or output: the schema with the shapes it names, such as a stage option, defined
+ * once under `$defs` and referenced wherever they occur.
+ */
+const jsonSchemaOf = Effect.fnUntraced(function* (schema: Schema.Top, options?: Schema.ToJsonSchemaOptions) {
+  const document = yield* withWrittenRoot(Schema.toJsonSchemaDocument(schema, options));
+
+  if (Record.isEmptyReadonlyRecord(document.definitions)) {
+    return document.schema;
+  }
+
+  return {
+    ...document.schema,
+    $defs: document.definitions,
+  };
+});
+
+/**
  * The `tools/list` entry of a tool, from its definition: closed input schema, output schema, hints and metadata.
  */
 const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
-  const inputSchema = yield* Effect.orDie(decodeToolJson(Schema.toJsonSchemaDocument(tool.parametersSchema, CLOSED).schema));
+  const published = yield* jsonSchemaOf(tool.parametersSchema, CLOSED);
+  const inputSchema = yield* Effect.orDie(decodeToolJson(published));
+  const outputSchema = yield* jsonSchemaOf(tool.successSchema);
 
   return McpSchema.Tool.make({
     _meta: Context.getOrUndefined(tool.annotations, Tool.Meta),
@@ -139,7 +203,7 @@ const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
     description: Tool.getDescription(tool),
     inputSchema,
     name: tool.name,
-    outputSchema: Schema.toJsonSchemaDocument(tool.successSchema).schema,
+    outputSchema,
   });
 });
 

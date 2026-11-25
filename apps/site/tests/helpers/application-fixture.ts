@@ -9,6 +9,7 @@ import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
+import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -83,6 +84,7 @@ const imageAdapters = (ports: Ports) => {
     ),
     Layer.succeed(Attachments, ports.chatImages),
     UprightJpegNormalizer.layer,
+    BoundedReferencePreview.layer,
     Layer.succeed(
       SceneFaceMask,
       SceneFaceMask.of({

@@ -97,7 +97,16 @@ per user in D1. Records (drafts, generations, groups, preview dimensions, sealed
 `compose_draft_state({draftId})` returns the owned draft's saved state and reference metadata without fetching or returning image bytes. Use it for routine state checks after references have been inspected; it preserves answers, prompt/layout, nextStage, awaiting, lastJob and correction lineage. It does not mutate or submit work. `compose_read` remains the pixel-bearing read for initial, changed or missing visual context.
 
 `compose_read` returns saved reference metadata in `images` and typed MCP image blocks in
-`imageContents`, keyed by the same slots. Native image content is also returned. The plugin
+`imageContents`, keyed by the same slots. The blocks are previews, never the stored originals: `BoundedReferencePreview`
+(`features/drafts/api/bounded-reference-preview.ts`) scales each reference to at most 1280 pixels on its longer side as
+a JPEG 80, and delivers one that already fits and is at most 256 KiB unchanged, while `images` keeps the stored size.
+A preview keeps the reference's ICC profile and is cached beside its image under `image-previews/<imageId>/v1/agent-1280`
+(`REFERENCE_PREVIEW_KEY`), so only the first read of a reference renders it.
+Tool schemas define the shapes many fields share once: `StageOptionSchema`, its crop, `ImageReferenceSchema`,
+`BoundingBoxSchema` and `GenerationRefSchema` carry an `identifier`, so every published input and output schema
+references them under `$defs` (`jsonSchemaOf` in `app/mcp/content-tool.ts` for the content tools, the Effect MCP server
+for the others) and does not repeat them per field. A named shape that is a tool's whole input, such as the generation
+reference, is written out at the root, which MCP requires to be an object. Native image content is also returned. The plugin
 forwards those typed blocks to the host image sink even when code receives structured content
 only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership.
 `compose_edit` exposes `purpose` (`correction` or `user_edit`); verification-mode sources

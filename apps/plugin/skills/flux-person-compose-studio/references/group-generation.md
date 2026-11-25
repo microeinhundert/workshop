@@ -22,7 +22,7 @@ Label **Continue {remaining} remaining images — paid**. Adjacent sentence: **T
 
 ## Poll
 
-Start `compose_poll_group({draftId,requestId,pollCursor:0})`; carry `nextPollCursor`, continue while `polling.continuePolling` using returned short retry interval. Each call checks at most three generating members. Follow common [polling exits](generation-rules.md#polling) and [read-failure policy](context-and-recovery.md#failures), retaining IDs/cursor and other members through errors. Viewing/status/polling never submits. Resolve and [inspect](image-inspection.md#result-inspection) every Ready member by its own IDs; [display pagination](result-page-handoff.md#groups) does not limit inspection. Terminal headings/counts/actions are in the [response matrix](presentation-contract.md#response-states).
+Start `compose_poll_group({draftId,requestId,pollCursor:0})`; carry `nextPollCursor`, continue while `polling.continuePolling` using returned short retry interval. Each call checks at most three generating members. Follow common [polling exits](generation-rules.md#polling) and [read-failure policy](context-and-recovery.md#failures), retaining IDs/cursor and other members through errors. Viewing/status/polling never submits. Resolve and [inspect](image-inspection.md#result-inspection) every Ready member by its own IDs; [display pagination](result-page-handoff.md#groups) does not limit inspection. Terminal headings/counts/actions are in the [response states](presentation-contract.md#response-states).
 
 ## Repeat
 

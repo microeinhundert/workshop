@@ -91,6 +91,8 @@ export const requireUserId: (value: string) => Result.Result<UserId, ValidationE
 export const GenerationRefSchema = Schema.Struct({
   draftId: DraftIdSchema,
   requestId: RequestIdSchema,
+}).annotate({
+  identifier: 'GenerationRef',
 });
 
 /**
