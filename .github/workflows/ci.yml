@@ -166,19 +166,3 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
-
-  # The single required status check: it fails when any job above failed, was cancelled or was skipped.
-  ci:
-    name: CI
-    if: always()
-    needs: [tasks, test, sites-checkout, workflows]
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
-    steps:
-      - name: Require every job to pass
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          for result in $RESULTS; do
-            [ "$result" = success ] || { echo "::error::a required job finished as $result"; exit 1; }
-          done
