@@ -1,7 +1,8 @@
 /**
  * The progressive blur along the bottom edge that keeps the dock legible: a blur and a tint that both fade out
  * smoothly upwards. It carries its own transition name, so it stays in place while a page change fades the page
- * beneath it, instead of fading out and in with the page.
+ * beneath it. During a page change the browser draws the blur on the transition's group for it, without the fade; the
+ * group takes the tint and the fade as well, and the still snapshots of the blur are hidden.
  */
 .scrim {
   position: fixed;
@@ -15,12 +16,19 @@
   mask-image: linear-gradient(to top, black, transparent);
 }
 
-:global(html::view-transition-old(studio-dock-scrim)) {
-  display: none;
+/**
+ * A selector list would lose this pseudo-element in the build, so the group restates the blur on its own.
+ */
+:global(html::view-transition-group(studio-dock-scrim)) {
+  animation: none;
+  background: linear-gradient(to top, var(--color-scrim-soft), var(--color-scrim-clear));
+  backdrop-filter: var(--glass-filter-soft);
+  mask-image: linear-gradient(to top, black, transparent);
 }
 
+:global(html::view-transition-old(studio-dock-scrim)),
 :global(html::view-transition-new(studio-dock-scrim)) {
-  animation: none;
+  display: none;
 }
 
 .dock {

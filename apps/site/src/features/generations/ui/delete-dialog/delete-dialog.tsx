@@ -3,7 +3,7 @@ import { Button } from '@studio/ui/components/button/button.tsx';
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
-import { modal } from '@studio/ui/lib/modal.ts';
+import { createModalContent, modal } from '@studio/ui/lib/modal.ts';
 import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
@@ -91,19 +91,22 @@ const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) => {
 };
 
 /**
- * The confirmation dialog of a deletion, modal while a target is selected; Escape closes it like the keep choice.
+ * The confirmation dialog of a deletion, modal while a target is selected and still showing it while it closes; Escape
+ * closes it like the keep choice.
  */
 export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
   const escape = onEvent<HTMLDialogElement, 'cancel'>(handle, 'cancel', (event) => {
     return Effect.andThen(preventDefault(event), handle.props.onClose);
   });
 
+  const shown = createModalContent<DeletionTarget>();
+
   return () => {
     const { onClose, onConfirm, progress, selected } = handle.props;
 
     return (
       <dialog aria-describedby="delete-description" aria-labelledby="delete-title" class={styles.dialog} id="delete-dialog" mix={[modal(Option.isSome(selected)), escape]}>
-        {Option.match(selected, {
+        {Option.match(shown(selected), {
           onNone: Function.constNull,
           onSome: (target) => {
             return <DeleteDialogContent onClose={onClose} onConfirm={onConfirm} progress={progress} target={target} />;

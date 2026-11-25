@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { renderScoped } from '@studio/test-kit/component-views.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { createElement, type Handle } from 'remix/component';
 
-import { modal } from '#src/lib/modal.ts';
+import { createModalContent, modal } from '#src/lib/modal.ts';
 
 /**
  * Props of {@link DialogProbe}: whether the dialog is shown.
@@ -52,5 +52,14 @@ describe('Modal', () => {
       assert.isTrue(opened);
       assert.isFalse(view.$('dialog')?.hasAttribute('open'));
     });
+  });
+
+  it('keeps showing the last content while the modal closes', () => {
+    const shown = createModalContent<string>();
+
+    assert.deepStrictEqual(shown(Option.none()), Option.none());
+    assert.deepStrictEqual(shown(Option.some('first')), Option.some('first'));
+    assert.deepStrictEqual(shown(Option.none()), Option.some('first'));
+    assert.deepStrictEqual(shown(Option.some('second')), Option.some('second'));
   });
 });
