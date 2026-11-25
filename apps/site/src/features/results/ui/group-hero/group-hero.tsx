@@ -1,6 +1,7 @@
+import { RepeatIcon } from '@studio/icons/repeat.tsx';
 import { TrashIcon } from '@studio/icons/trash.tsx';
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
-import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
+import { type ComponentProgram, onEvent } from '@studio/ui/lib/component-programs.ts';
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
@@ -13,6 +14,7 @@ import { GroupStatus } from '#src/features/generations/ui/group-status/group-sta
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
@@ -29,15 +31,20 @@ interface GroupHeroProps {
 
 /**
  * The bar across the top of a group's hero: the way back to the groups, and on the right the round glass buttons that
- * add images to the group, unless it was deleted, and delete the whole group, each named for screen readers.
+ * add images to the group, unless it was deleted, delete the whole group, and refresh where the group stands, unless
+ * an update is running, each named for screen readers.
  */
-const GroupHeroBar = (handle: Handle<Pick<GroupHeroProps, 'group' | 'onRefresh'>>) => {
+const GroupHeroBar = (handle: Handle<GroupHeroProps>) => {
+  const refresh = onEvent(handle, 'click', () => {
+    return handle.props.onRefresh;
+  });
+
   const requestDeletion = deletionRequest(handle, () => {
     return groupDeletion(handle.props.group);
   });
 
   return () => {
-    const { group, onRefresh } = handle.props;
+    const { busy, group, onRefresh } = handle.props;
 
     return (
       <div class={styles.bar}>
@@ -47,6 +54,9 @@ const GroupHeroBar = (handle: Handle<Pick<GroupHeroProps, 'group' | 'onRefresh'>
           <button aria-label="Delete group" class={styles.delete} id="delete-group" mix={requestDeletion} title="Delete group" type="button">
             <TrashIcon />
           </button>
+          <button aria-label="Refresh status" class={styles.refresh} disabled={busy} id="refresh" mix={refresh} title="Refresh status" type="button">
+            <RepeatIcon />
+          </button>
         </div>
       </div>
     );
@@ -54,10 +64,10 @@ const GroupHeroBar = (handle: Handle<Pick<GroupHeroProps, 'group' | 'onRefresh'>
 };
 
 /**
- * The head of a group's page: a cover of the group's newest images that fades into the page, with the way back, adding
- * images and deleting the group over its top, and at its foot the group's title, which counts its images, its summary
- * and, while there is something to say, where the group stands; the cover shrinks to the heading while no image is
- * finished.
+ * The head of a group's page: a cover of the group's newest images that fades into the page edge to edge, and in the
+ * page's centered column the way back, adding images, deleting and refreshing the group at its top and at its foot the
+ * group's title, which counts its images, its summary and, while there is something to say, where the group stands;
+ * the cover shrinks to the bar and the heading while no image is finished.
  */
 export const GroupHero = (handle: Handle<GroupHeroProps>) => {
   return () => {
@@ -70,15 +80,19 @@ export const GroupHero = (handle: Handle<GroupHeroProps>) => {
           <div class={styles.backdrop}>
             <GroupCover images={images} />
           </div>
-          <GroupHeroBar group={group} onRefresh={onRefresh} />
-          <div class={styles.heading}>
-            <Eyebrow text="Group" />
-            <h1>{groupTitle(group)}</h1>
-            <p class={styles.summary} id="group-summary">
-              {groupSummary(group)}
-            </p>
-            <GroupStatus busy={busy} group={group} onRefresh={onRefresh} />
-          </div>
+          <PageInset width="column">
+            <div class={styles.frame}>
+              <GroupHeroBar busy={busy} group={group} onRefresh={onRefresh} />
+              <div class={styles.heading}>
+                <Eyebrow text="Group" />
+                <h1>{groupTitle(group)}</h1>
+                <p class={styles.summary} id="group-summary">
+                  {groupSummary(group)}
+                </p>
+                <GroupStatus group={group} />
+              </div>
+            </div>
+          </PageInset>
         </div>
       </header>
     );

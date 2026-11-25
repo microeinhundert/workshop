@@ -1,7 +1,7 @@
 @value from-tablet, from-laptop, wide-desktop from '#breakpoints';
 
 .content {
-  padding: var(--size-topbar) var(--space-gutter-right) 0 var(--space-gutter-left);
+  padding-top: var(--size-topbar);
 }
 
 .folders {

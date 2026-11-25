@@ -223,6 +223,7 @@
     --size-measure: 64ch;
     --size-state-note: 36ch;
     --size-page: 1440px;
+    --size-column: 760px;
     --size-viewport: 100dvh;
 
     /**

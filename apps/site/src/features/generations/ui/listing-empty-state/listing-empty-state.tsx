@@ -4,6 +4,7 @@ import { Array } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
 import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 
 import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
 
@@ -47,18 +48,20 @@ export const ListingEmptyState = (handle: Handle<ListingEmptyStateProps>) => {
     const { action, copy, icon } = handle.props;
 
     return (
-      <section class={styles.empty} id="empty-state" mix={riseIn()}>
-        <div class={styles.art}>
-          <ListingEmptyStateGhosts />
-          <span aria-hidden="true" class={styles.lens}>
-            {icon}
-          </span>
-        </div>
-        <Eyebrow class={styles.note} text={copy.note} />
-        <h2 class={styles.title}>{copy.title}</h2>
-        <p class={styles.text}>{copy.text}</p>
-        {action}
-      </section>
+      <PageInset width="full">
+        <section class={styles.empty} id="empty-state" mix={riseIn()}>
+          <div class={styles.art}>
+            <ListingEmptyStateGhosts />
+            <span aria-hidden="true" class={styles.lens}>
+              {icon}
+            </span>
+          </div>
+          <Eyebrow class={styles.note} text={copy.note} />
+          <h2 class={styles.title}>{copy.title}</h2>
+          <p class={styles.text}>{copy.text}</p>
+          {action}
+        </section>
+      </PageInset>
     );
   };
 };

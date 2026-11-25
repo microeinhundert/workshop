@@ -1,9 +1,7 @@
-@value from-laptop from '#breakpoints';
-
 .composition {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-10) var(--space-gutter-right) 0 var(--space-gutter-left);
+  padding-top: var(--space-10);
 }
 
 .heading {
@@ -11,27 +9,27 @@
   letter-spacing: var(--tracking-heading);
 }
 
-.columns {
+/**
+ * The prompt over its reference images and layout, in one column on every screen.
+ */
+.parts {
   display: grid;
-  gap: var(--space-6);
-  align-items: start;
+  gap: var(--space-8);
 }
 
 .prompt {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
-  max-width: var(--size-measure);
 }
 
 /**
- * The reference images over the layout, as an image's details stack them.
+ * The reference images over the layout, as an image's details stack them, under the prompt.
  */
 .sources {
   display: grid;
   gap: var(--space-6);
   min-width: 0;
-  max-width: var(--size-sheet);
 }
 
 /**
@@ -48,14 +46,4 @@
 
 .notice:has(output:empty) {
   display: none;
-}
-
-/**
- * On wide screens the prompt reads beside its reference images and layout.
- */
-@media from-laptop {
-  .columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-sheet));
-    gap: var(--space-10);
-  }
 }

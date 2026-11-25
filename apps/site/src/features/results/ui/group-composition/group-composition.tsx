@@ -14,6 +14,7 @@ import { ResultReferences } from '#src/features/results/ui/result-references/res
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';
 
@@ -115,25 +116,27 @@ const GroupCompositionSources = (handle: Handle<Pick<GroupCompositionSectionsPro
 
 /**
  * A group's shared composition under its heading, drawn with the sections of an image's details: the prompt with its
- * citations as chips and the note under it, beside the reference images and the layout on wide screens.
+ * citations as chips and the note under it, over the reference images and the layout.
  */
 const GroupCompositionSections = (handle: Handle<GroupCompositionSectionsProps>) => {
   return () => {
     const { children, composition } = handle.props;
 
     return (
-      <section aria-labelledby="group-composition-title" class={styles.composition}>
-        <h2 class={styles.heading} id="group-composition-title">
-          {COMPOSITION_COPY.heading}
-        </h2>
-        <div class={styles.columns}>
-          <div class={styles.prompt}>
-            <ResultPrompt details={composition.details} label={COMPOSITION_COPY.promptLabel} notes={GROUP_PROMPT_NOTES} scope={SCOPE} />
-            {children}
+      <PageInset width="column">
+        <section aria-labelledby="group-composition-title" class={styles.composition}>
+          <h2 class={styles.heading} id="group-composition-title">
+            {COMPOSITION_COPY.heading}
+          </h2>
+          <div class={styles.parts}>
+            <div class={styles.prompt}>
+              <ResultPrompt details={composition.details} label={COMPOSITION_COPY.promptLabel} notes={GROUP_PROMPT_NOTES} scope={SCOPE} />
+              {children}
+            </div>
+            <GroupCompositionSources composition={composition} />
           </div>
-          <GroupCompositionSources composition={composition} />
-        </div>
-      </section>
+        </section>
+      </PageInset>
     );
   };
 };

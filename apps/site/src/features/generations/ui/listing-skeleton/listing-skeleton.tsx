@@ -2,6 +2,8 @@ import { Skeleton } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { Array, Match } from 'effect';
 import type { Handle } from 'remix/component';
 
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+
 import styles from '#src/features/generations/ui/listing-skeleton/listing-skeleton.module.css';
 
 /**
@@ -40,16 +42,18 @@ const ListingSkeletonImages = () => {
 const ListingSkeletonFolders = () => {
   return () => {
     return (
-      <div class={styles.folders}>
-        {Array.makeBy(FOLDERS, (index) => {
-          return (
-            <div class={styles.folder} key={index}>
-              <Skeleton class={styles.cover} form="block" />
-              <Skeleton form="line" width="wide" />
-            </div>
-          );
-        })}
-      </div>
+      <PageInset width="full">
+        <div class={styles.folders}>
+          {Array.makeBy(FOLDERS, (index) => {
+            return (
+              <div class={styles.folder} key={index}>
+                <Skeleton class={styles.cover} form="block" />
+                <Skeleton form="line" width="wide" />
+              </div>
+            );
+          })}
+        </div>
+      </PageInset>
     );
   };
 };

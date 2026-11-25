@@ -204,17 +204,16 @@ const ViewerSlideBackdrop = (
 };
 
 /**
- * The title of a slide: the day its image was made, when that is known, and beside it, on screens wide enough to
- * leave the corner free, its position. It never quotes the prompt; screen readers name the slide by its label.
+ * The title of a slide: the day its image was made, when that is known. It never quotes the prompt; screen readers
+ * name the slide by its label.
  */
 const ViewerSlideTitle = (
   handle: Handle<{
     readonly image: ViewerImage;
-    readonly position: string;
   }>,
 ) => {
   return () => {
-    const { image, position } = handle.props;
+    const { image } = handle.props;
 
     return (
       <header class={styles.title}>
@@ -224,7 +223,6 @@ const ViewerSlideTitle = (
             return <strong>{day}</strong>;
           },
         })}
-        <span>{position}</span>
       </header>
     );
   };
@@ -232,7 +230,7 @@ const ViewerSlideTitle = (
 
 /**
  * One full-screen slide of the viewer: the image over a blurred, darkened copy of itself that fills the space around
- * it, its title above it, its position in the corner on a phone, and arrows to its neighbours. The viewer's stage
+ * it, its title above it, its position in the top right corner, and arrows to its neighbours. The viewer's stage
  * holds the actions of the slide on screen, so they stay in place while the slides move.
  */
 export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
@@ -243,7 +241,7 @@ export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
       <section aria-label={`${image.label}, ${position}`} aria-roledescription="slide" class={styles.slide} id={slideId(image)}>
         <ViewerSlideBackdrop image={image} />
         <ViewerSlidePicture image={image} isShown={isShown} priority={priority} />
-        <ViewerSlideTitle image={image} position={position} />
+        <ViewerSlideTitle image={image} />
         <span class={styles.position}>{position}</span>
         <ViewerSlideArrow direction="previous" target={previous} />
         <ViewerSlideArrow direction="next" target={next} />

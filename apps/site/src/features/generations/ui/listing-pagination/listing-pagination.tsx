@@ -4,6 +4,7 @@ import type { Handle } from 'remix/component';
 
 import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
 
 import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
 
@@ -26,18 +27,20 @@ export const ListingPagination = (handle: Handle<ListingPaginationProps>) => {
     const { hrefAfter, next, start } = handle.props;
 
     return (
-      <div class={styles.pagination}>
-        {!startsAtNewest(start) && (
-          <ButtonLink data-rmx-prefetch="intent" href={hrefAfter()} variant="secondary">
-            Back to newest
-          </ButtonLink>
-        )}
-        {Option.isSome(next) && (
-          <ButtonLink data-rmx-prefetch="intent" href={hrefAfter(next.value)} id="more" variant="secondary">
-            Older
-          </ButtonLink>
-        )}
-      </div>
+      <PageInset width="full">
+        <div class={styles.pagination}>
+          {!startsAtNewest(start) && (
+            <ButtonLink data-rmx-prefetch="intent" href={hrefAfter()} variant="secondary">
+              Back to newest
+            </ButtonLink>
+          )}
+          {Option.isSome(next) && (
+            <ButtonLink data-rmx-prefetch="intent" href={hrefAfter(next.value)} id="more" variant="secondary">
+              Older
+            </ButtonLink>
+          )}
+        </div>
+      </PageInset>
     );
   };
 };

@@ -82,6 +82,32 @@ describe('Group page', () => {
     });
   });
 
+  it.live('refreshes the saved group from the refresh button right of the delete button in the header', () => {
+    return Effect.gen(function* () {
+      const address = generationRef('draft', 'refreshed-group');
+      const saved = yield* Schema.encodeEffect(GroupStateSchema)(finishedGroup(address));
+      WORKER.serve({
+        GroupStatus: Exit.succeed(saved),
+      });
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address,
+          hydration: groupStatusQuery.seed(address, finishedGroup(address)),
+        }),
+      );
+
+      yield* settled(() => {
+        return view.$('header #delete-group + #refresh') !== null;
+      });
+      yield* click(view, 'header #refresh', () => {
+        return callsOf('GroupStatus') === 1;
+      });
+
+      assert.strictEqual(callsOf('GroupStatus'), 1);
+    });
+  });
+
   it.live('reports why the group could not be loaded in a failure toast', () => {
     return Effect.gen(function* () {
       WORKER.serve({

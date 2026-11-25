@@ -1,6 +1,11 @@
 @value from-tablet, from-laptop, from-desktop, wide-desktop from '#breakpoints';
 
+/**
+ * The grid gains columns with the width it is given, not the screen's, so a grid in a page's centered column keeps
+ * its tiles as large as a full-width one on a smaller screen.
+ */
 .sections {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-hairline);
 }
@@ -42,25 +47,25 @@
   gap: var(--space-hairline);
 }
 
-@media from-tablet {
+@container from-tablet {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media from-laptop {
+@container from-laptop {
   .grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
-@media from-desktop {
+@container from-desktop {
   .grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
-@media wide-desktop {
+@container wide-desktop {
   .grid {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
