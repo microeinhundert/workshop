@@ -25,7 +25,7 @@ const ConnectionPage = (
 
   return () => {
     return (
-      <PageFrameLayout heading={<PageTopbar facts="Connect Black Forest Labs. Keep creating in chat." opaque title="Connection" />} notice={Option.none()}>
+      <PageFrameLayout heading={<PageTopbar facts="Connect Black Forest Labs. Keep creating in chat." sticky title="Connection" />} notice={Option.none()}>
         <PageInset width="page">
           <div class={styles.layout}>
             <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />

@@ -8,13 +8,13 @@ import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
 
 /**
  * Props of {@link PageTopbar}: the page's title, the line of facts under it, the controls beside it, on a page
- * opened from another one, where its back button leads, and whether the head hides the content beneath it.
+ * opened from another one, where its back button leads, and whether the head sticks in the page's flow.
  */
 interface PageTopbarProps {
   readonly back?: string;
   readonly children?: RemixNode;
   readonly facts?: RemixNode;
-  readonly opaque?: boolean;
+  readonly sticky?: boolean;
   readonly title: string;
 }
 
@@ -37,8 +37,8 @@ export const PageTopbarBack = (
 
 /**
  * The head of a page, floating above its content: the title and its facts on the left, the page's controls on the
- * right. Over images it lies on a scrim that darkens and blurs them as they scroll beneath it and fades out towards
- * its bottom edge; an opaque head, for a page of text, hides what scrolls beneath it behind a band of the canvas.
+ * right. It lies on a scrim that darkens and blurs what scrolls beneath it and fades out towards its bottom edge; a
+ * sticky head, for a page of text, takes its own room in the page so the text starts below it.
  */
 export const PageTopbar = (handle: Handle<PageTopbarProps>) => {
   return () => {
@@ -47,7 +47,7 @@ export const PageTopbar = (handle: Handle<PageTopbarProps>) => {
     return (
       <header
         class={classNames(styles.topbar, {
-          [styles.opaque]: props.opaque,
+          [styles.sticky]: props.sticky,
         })}
       >
         {Option.match(Option.fromUndefinedOr(props.back), {

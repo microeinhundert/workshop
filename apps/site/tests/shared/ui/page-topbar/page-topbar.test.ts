@@ -8,13 +8,13 @@ import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
 
 /**
- * Renders the head of a page titled "Connection", opaque or not, removed when the test finishes.
+ * Renders the head of a page titled "Connection", sticky or not, removed when the test finishes.
  */
-const renderTopbar = (opaque: boolean) => {
+const renderTopbar = (sticky: boolean) => {
   const view = render(
     createElement(PageTopbar, {
       facts: 'Keep creating in chat.',
-      opaque,
+      sticky,
       title: 'Connection',
     }),
   );
@@ -31,11 +31,11 @@ describe('Page topbar', () => {
     assert.deepStrictEqual([view.$('header h1')?.textContent, view.$('header p')?.textContent], ['Connection', 'Keep creating in chat.']);
   });
 
-  it('lies on the scrim over a page of images', () => {
-    assert.isFalse(renderTopbar(false).$('header')?.classList.contains(styles.opaque));
+  it('floats over a page of images', () => {
+    assert.isFalse(renderTopbar(false).$('header')?.classList.contains(styles.sticky));
   });
 
-  it('hides the content beneath the head of a page of text', () => {
-    assert.isTrue(renderTopbar(true).$('header')?.classList.contains(styles.opaque));
+  it('sticks in the flow of a page of text', () => {
+    assert.isTrue(renderTopbar(true).$('header')?.classList.contains(styles.sticky));
   });
 });

@@ -45,8 +45,8 @@ const ViewerDetailsClose = (handle: Handle) => {
 };
 
 /**
- * The details button of the action bar and the glass sheet it opens: rising from the bottom on phones and docked to
- * the right on wide screens, over the image. The sheet loads the image's details the first time it opens; on a phone,
+ * The details button of the action bar and the glass sheet it opens over the image: a drawer that slides up from the
+ * bottom on phones and a panel that slides in from the right on wide screens, each sliding back out as it closes. The sheet loads the image's details the first time it opens; on a phone,
  * dragging its handle down closes it, and on wide screens its close button does, handing focus back to the details
  * button, as that button does itself.
  */
