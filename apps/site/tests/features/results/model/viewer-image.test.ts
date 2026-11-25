@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Option } from 'effect';
 
-import { cardImage, imageState, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageAddress, imageState, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -84,5 +84,12 @@ describe('Viewer image', () => {
   it('names each slide by its image and counts its place among the slides from one', () => {
     assert.strictEqual(slideId(cardImage(imageCard('job'))), 'slide-draft-job');
     assert.strictEqual(slidePosition(0, 3), '1 of 3');
+  });
+
+  it("shows an image's own page as the viewer's address, and none past the images", () => {
+    const images = [cardImage(imageCard('first')), cardImage(imageCard('second'))];
+
+    assertSome(imageAddress(images, 1), '/results/draft/second');
+    assertNone(imageAddress(images, 2));
   });
 });

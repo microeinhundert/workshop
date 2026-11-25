@@ -1,11 +1,13 @@
+import { mutate } from '@studio/ui/lib/atom-mutation.ts';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
-import { Array, Function, Option } from 'effect';
+import { type PageAddress, showAddress } from '@studio/ui/lib/page-url.ts';
+import { Array, Effect, Function, MutableRef, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
-import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
@@ -50,6 +52,23 @@ const sectionsOf = (props: ImageGridProps): readonly ImageSection[] => {
 };
 
 /**
+ * Shows an address in the browser, when there is one.
+ */
+const showSome = (href: Option.Option<string>, history: PageAddress['history']): ComponentProgram => {
+  return Option.match(href, {
+    onNone: () => {
+      return Effect.void;
+    },
+    onSome: (some) => {
+      return mutate(showAddress, {
+        history,
+        href: some,
+      });
+    },
+  });
+};
+
+/**
  * Props of {@link ImageGridSection}: the section it lays out and what pressing one of its tiles does.
  */
 interface ImageGridSectionProps {
@@ -87,35 +106,80 @@ export const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
 };
 
 /**
+ * What the grid's viewer programs share: the grid's images, the open viewer, if any, the page's current address and
+ * the grid's own address, remembered when the viewer opens so closing it can show it again.
+ */
+interface GridViewer {
+  readonly address: MutableRef.MutableRef<Option.Option<string>>;
+  readonly current: () => string;
+  readonly images: () => readonly ViewerImage[];
+  readonly opened: Atom.Writable<Option.Option<OpenedViewer>>;
+}
+
+/**
+ * The viewer state of a grid: its images and the page's address, read from its handle when a program runs.
+ */
+const gridViewer = (handle: Handle<ImageGridProps>, opened: GridViewer['opened']): GridViewer => {
+  return {
+    address: MutableRef.make(Option.none<string>()),
+    current: () => {
+      return handle.frames.top.src;
+    },
+    images: () => {
+      return handle.props.images;
+    },
+    opened,
+  };
+};
+
+/**
+ * Opens the viewer at the image at a position of the grid, remembering the grid's address and showing the image's.
+ */
+const openViewer = (viewer: GridViewer): AtImage => {
+  return Effect.fnUntraced(function* (index: number) {
+    MutableRef.set(viewer.address, Option.some(viewer.current()));
+    yield* Atom.set(viewer.opened, showImage(viewer.images(), index));
+    yield* showSome(imageAddress(viewer.images(), index), 'replace');
+  });
+};
+
+/**
+ * Records the image an open viewer was swiped to, so it stays in view when the images around it change, and shows
+ * its address.
+ */
+const swipeViewer = (viewer: GridViewer): AtImage => {
+  return Effect.fnUntraced(function* (index: number) {
+    yield* Atom.update(viewer.opened, (shown) => {
+      return Option.flatMap(shown, () => {
+        return showImage(viewer.images(), index);
+      });
+    });
+    yield* showSome(imageAddress(viewer.images(), index), 'replace');
+  });
+};
+
+/**
+ * Closes the viewer, back to the grid and its address.
+ */
+const closeViewer = Effect.fnUntraced(function* (viewer: GridViewer) {
+  yield* Atom.set(viewer.opened, Option.none());
+  yield* showSome(MutableRef.get(viewer.address), 'replace');
+});
+
+/**
  * An edge-to-edge grid of square image tiles, three across on a phone and more as the screen widens, optionally
  * sectioned by day. Pressing a tile opens the full-screen viewer over the grid at that image, where a swipe moves
- * through the grid's other images.
+ * through the grid's other images. The address names what is on screen without adding to the history: opening the
+ * viewer and every swipe show the shown image's own page, so it can be shared or reloaded, and closing it shows the
+ * grid's own address again; Back leaves the page as it would without the viewer.
  */
 export const ImageGrid = (handle: Handle<ImageGridProps>) => {
   const opened = useState(handle, Option.none<OpenedViewer>());
 
-  /**
-   * Opens the viewer at the image at a position of the grid.
-   */
-  const openAt: AtImage = (index) => {
-    return Atom.set(opened.atom, showImage(handle.props.images, index));
-  };
-
-  /**
-   * Records the image an open viewer was swiped to, so it stays in view when the images around it change.
-   */
-  const showAt: AtImage = (index) => {
-    return Atom.update(opened.atom, (viewer) => {
-      return Option.flatMap(viewer, () => {
-        return showImage(handle.props.images, index);
-      });
-    });
-  };
-
-  /**
-   * Closes the viewer, back to the grid.
-   */
-  const close = Atom.set(opened.atom, Option.none());
+  const viewer = gridViewer(handle, opened.atom);
+  const openAt = openViewer(viewer);
+  const showAt = swipeViewer(viewer);
+  const close = closeViewer(viewer);
 
   return () => {
     const { images } = handle.props;

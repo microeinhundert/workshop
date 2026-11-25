@@ -1,4 +1,4 @@
-import { DateTime, Option, Struct } from 'effect';
+import { Array, DateTime, Option, Struct } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -126,4 +126,12 @@ export const slideId = (image: ViewerImage) => {
  */
 export const slidePosition = (index: number, total: number) => {
   return `${index + 1} of ${total}`;
+};
+
+/**
+ * The address of the image at a position of the images a viewer shows, which the page shows while the viewer is on
+ * it: the image's own page, or none for an image without one or a position without an image.
+ */
+export const imageAddress = (images: readonly ViewerImage[], index: number) => {
+  return Option.flatMap(Array.get(images, index), Struct.get('viewUrl'));
 };

@@ -152,7 +152,11 @@ image, group members included, sectioned by day, in pages of 50 (`ListImages`).
 Pressing a tile opens the viewer over the grid, where a swipe moves through the
 page's images. The image in view stays in view when a repeat adds an image or
 another image leaves the list; a deleted image gives way to the next one
-(`viewerStart`). Without JavaScript a tile links to its result page. Generating
+(`viewerStart`). While the viewer is open the address is the shown image's result page,
+replacing the current history entry on opening and every swipe and returning to the grid's own
+address on closing, so the image can be shared or reloaded and Back leaves the page as before
+(`showAddress` of `@studio/ui`'s `page-url.ts`, on Remix's `updateUrl`); the arrows scroll in
+place without adding history entries. Without JavaScript a tile links to its result page. Generating
 and failed images keep their tiles, marked with their state. `/groups` shows a folder
 per generation group (`ListGroups`); a folder opens the group page, whose images
 open in the same viewer. Deleting from the viewer or a group page opens a

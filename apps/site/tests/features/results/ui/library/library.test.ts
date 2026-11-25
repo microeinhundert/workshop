@@ -2,6 +2,7 @@
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
@@ -11,6 +12,7 @@ import { Library } from '#src/features/results/ui/library/library.tsx';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { imagesQuery } from '#src/shared/rpc/studio-queries.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { stubPageUrl } from '#tests/helpers/page-url-stub.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import grid from '#src/features/results/ui/image-grid/image-grid.module.css';
@@ -21,6 +23,16 @@ import aura from '@studio/ui/components/thinking-aura/thinking-aura.module.css';
  * The Worker behind the library's Studio RPCs.
  */
 const WORKER = stubStudioWorker();
+
+/**
+ * The address the test renderer gives the page the library renders in.
+ */
+const TEST_PAGE_ADDRESS = '/';
+
+/**
+ * The address updates the library's viewer asks for.
+ */
+const PAGE_URL = stubPageUrl();
 
 /**
  * One page of the library.
@@ -206,6 +218,49 @@ describe('Library page', () => {
         }),
         ['A composition called later, 1 of 2', 'A composition called earlier, 2 of 2'],
       );
+    });
+  });
+
+  it.live("shows the pressed image's own page as the address while the viewer is open, and the library's once it closes", () => {
+    return Effect.gen(function* () {
+      WORKER.serve({});
+      forgetCalls(PAGE_URL);
+
+      const view = yield* renderScoped(
+        createElement(Library, {
+          hydration: imagesQuery.seed(
+            {},
+            {
+              generations: [imageCard('later'), imageCard('earlier')],
+              nextCursor: Option.none(),
+            },
+          ),
+          query: {},
+        }),
+      );
+
+      yield* click(view, `a.${tile.tile}[href="/results/draft/earlier"]`, (shown) => {
+        return shown.$('dialog#viewer[open]') !== null;
+      });
+
+      yield* click(view, '#viewer-close', (shown) => {
+        return shown.$('dialog#viewer[open]') === null;
+      });
+
+      assert.deepStrictEqual(recordedCalls(PAGE_URL), [
+        [
+          '/results/draft/earlier',
+          {
+            history: 'replace',
+          },
+        ],
+        [
+          TEST_PAGE_ADDRESS,
+          {
+            history: 'replace',
+          },
+        ],
+      ]);
     });
   });
 

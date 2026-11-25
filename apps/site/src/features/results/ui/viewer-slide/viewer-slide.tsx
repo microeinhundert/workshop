@@ -1,6 +1,7 @@
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
-import { Function, Match, Option } from 'effect';
+import { onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
+import { Effect, Function, Match, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -45,9 +46,45 @@ const ARROW_LABELS = {
 };
 
 /**
- * The round glass arrow beside a slide that scrolls the viewer to its neighbour, shown on screens with a pointer.
+ * How an arrow brings its neighbour into view: gliding the strip sideways only.
+ */
+const NEIGHBOUR_SCROLL: ScrollIntoViewOptions = {
+  behavior: 'smooth',
+  block: 'nearest',
+  inline: 'start',
+};
+
+/**
+ * Scrolls the viewer to an arrow's neighbour in place of following the arrow's link, so stepping through the images
+ * leaves the history and the address the viewer shows untouched.
+ */
+const neighbourScroll = (handle: Handle<ViewerSlideArrowProps>) => {
+  return onEvent<HTMLAnchorElement, 'click'>(handle, 'click', (event) => {
+    const page = event.currentTarget.ownerDocument;
+
+    return Effect.andThen(
+      preventDefault(event),
+      Option.match(handle.props.target, {
+        onNone: () => {
+          return Effect.void;
+        },
+        onSome: (image) => {
+          return Effect.sync(() => {
+            page.querySelector(`#${slideId(image)}`)?.scrollIntoView(NEIGHBOUR_SCROLL);
+          });
+        },
+      }),
+    );
+  });
+};
+
+/**
+ * The round glass arrow beside a slide that scrolls the viewer to its neighbour, shown on screens with a pointer: a
+ * link to the neighbour's slide that, once the page runs, scrolls there in place.
  */
 export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
+  const scroll = neighbourScroll(handle);
+
   return () => {
     const { direction, target } = handle.props;
 
@@ -55,7 +92,7 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
       onNone: Function.constNull,
       onSome: (image) => {
         return (
-          <a aria-label={ARROW_LABELS[direction]} class={styles[direction]} href={`#${slideId(image)}`}>
+          <a aria-label={ARROW_LABELS[direction]} class={styles[direction]} href={`#${slideId(image)}`} mix={scroll}>
             <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
               <path d={CHEVRONS[direction]} />
             </svg>
