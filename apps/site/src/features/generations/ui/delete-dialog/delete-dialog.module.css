@@ -59,7 +59,11 @@
   background: var(--color-danger-surface);
   color: var(--color-danger);
   margin-bottom: var(--space-7);
-  font-size: var(--font-size-heading);
+}
+
+.icon svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
 }
 
 .eyebrow {

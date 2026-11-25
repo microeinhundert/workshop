@@ -59,13 +59,7 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: st
   );
 
   const source = Array.join(
-    [
-      `export const assetVersion = ${assetVersion};`,
-      `export const browserBoot = ${browserBoot};`,
-      `export const browserFiles = ${browserFiles};`,
-      `export const browserScript = ${browserScript};`,
-      `export const stylesheet = ${stylesheet};`,
-    ],
+    [`export const assetVersion = ${assetVersion};`, `export const browserBoot = ${browserBoot};`, `export const browserFiles = ${browserFiles};`, `export const browserScript = ${browserScript};`, `export const stylesheet = ${stylesheet};`],
     '\n',
   );
 

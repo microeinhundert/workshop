@@ -5,11 +5,9 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { memberImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
 /**
- * The images a group's page shows: its members that were not deleted, in the order they were made, captioned by the
- * group's prompt.
+ * The images a group's page shows: its members that were not deleted, newest first like the library, so the images
+ * an addition submits join at the head of the grid.
  */
 export const groupImages = (group: typeof GroupStateSchema.Type): readonly ViewerImage[] => {
-  return Array.map(Array.filter(group.items, isLiveMember), (item) => {
-    return memberImage(item, group.promptDetails.text);
-  });
+  return Array.reverse(Array.map(Array.filter(group.items, isLiveMember), memberImage));
 };

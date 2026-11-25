@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, String } from 'effect';
 
-import { PREVIEW_VERSION, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, previewImageUrl, previewSourceSet, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 
 describe('Preview images', () => {
   it('replaces any query on the image URL with the view, width and current preview version', () => {
@@ -11,7 +11,7 @@ describe('Preview images', () => {
   it.each([
     {
       view: 'detail',
-      widths: PREVIEW_WIDTHS,
+      widths: DETAIL_PREVIEW_WIDTHS,
     },
     {
       view: 'tile',

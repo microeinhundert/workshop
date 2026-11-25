@@ -5,6 +5,7 @@ import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-downl
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
+import { tileCrop } from '#src/features/results/model/tile-crop.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -69,21 +70,6 @@ const openOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
     previewUnavailable,
   );
 });
-
-/**
- * The centered 4:5 region tile previews are cropped to.
- */
-const tileCrop = (size: Dimensions) => {
-  const width = Number.min(size.width, Math.floor((size.height * 4) / 5));
-  const height = Number.min(size.height, Math.floor((width * 5) / 4));
-
-  return {
-    height,
-    width,
-    x: Math.floor((size.width - width) / 2),
-    y: Math.floor((size.height - height) / 2),
-  };
-};
 
 /**
  * Crops tile previews to their 4:5 frame and reports the width left to scale from.

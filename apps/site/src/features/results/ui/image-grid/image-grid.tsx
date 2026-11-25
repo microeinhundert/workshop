@@ -6,6 +6,7 @@ import { Array, Effect, Function, MutableRef, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
+import { tilePriority } from '#src/features/results/model/image-priority.ts';
 import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
 import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
@@ -97,7 +98,7 @@ const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
         })}
         <div class={styles.grid}>
           {Array.map(section.entries, (entry) => {
-            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} />;
+            return <ImageTile image={entry.image} key={imageKey(entry.image)} onOpen={openAt(entry.index)} priority={tilePriority(entry.index)} />;
           })}
         </div>
       </section>

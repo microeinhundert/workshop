@@ -34,10 +34,5 @@ ruleTester.run('studio/require-branded-ids', requireBrandedIds, {
       errors: [PLAIN_SCHEMA],
     },
   ],
-  valid: [
-    'const read = (draftId: DraftId) => draftId;',
-    'interface Row { readonly name: string; readonly identity: string }',
-    'const Address = Schema.Struct({ draftId: DraftIdSchema, name: Schema.String });',
-    'const valid = (paid: string) => paid;',
-  ],
+  valid: ['const read = (draftId: DraftId) => draftId;', 'interface Row { readonly name: string; readonly identity: string }', 'const Address = Schema.Struct({ draftId: DraftIdSchema, name: Schema.String });', 'const valid = (paid: string) => paid;'],
 });

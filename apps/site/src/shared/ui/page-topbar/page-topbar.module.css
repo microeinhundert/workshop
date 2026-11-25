@@ -21,6 +21,21 @@
   mask-image: linear-gradient(to bottom, black 45%, transparent);
 }
 
+/**
+ * The head of a page of text: an opaque band of the canvas, which hides the text scrolling beneath it and fades out
+ * below its bottom edge. Its solid color is also what a browser extends under its own controls above the page.
+ */
+.opaque {
+  background-color: var(--color-canvas);
+}
+
+.opaque::before {
+  inset: 100% 0 calc(-1 * var(--space-6));
+  background: linear-gradient(to bottom, var(--color-canvas), var(--color-scrim-clear));
+  backdrop-filter: none;
+  mask-image: none;
+}
+
 .topbar > * {
   pointer-events: auto;
 }

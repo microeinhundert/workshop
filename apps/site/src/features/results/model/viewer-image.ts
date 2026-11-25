@@ -4,7 +4,6 @@ import type { FavoriteStateSchema } from '#src/features/generations/model/favori
 import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
-import { captionOf } from '#src/features/generations/model/prompt-caption.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
 
@@ -21,14 +20,36 @@ const DAY_FORMAT = {
 };
 
 /**
+ * How the moment an image was made reads in its label: the day and the time of day, naming the zone it is told in, since
+ * the page is rendered before the viewer's own zone is known.
+ */
+const MOMENT_FORMAT = {
+  day: 'numeric',
+  hour: 'numeric',
+  locale: 'en-US',
+  minute: '2-digit',
+  month: 'short',
+  timeZoneName: 'short',
+  year: 'numeric',
+} satisfies Intl.DateTimeFormatOptions & {
+  readonly locale: string;
+};
+
+/**
+ * The label of an image nothing else tells apart: the one a result page is about.
+ */
+const UNDATED_LABEL = 'Generated image';
+
+/**
  * What a grid tile and a viewer slide show of an image: the generation and its favorite state, its preview once it is
- * ready, its status, a caption from its prompt, the day it was made and the page of its own, when known.
+ * ready, its status, the day it was made and the page of its own, when known, and the label that names it to screen
+ * readers, which never quotes its prompt.
  */
 export interface ViewerImage {
-  readonly caption: string;
   readonly day: Option.Option<string>;
   readonly favorite: typeof FavoriteStateSchema.Type;
   readonly imageUrl: Option.Option<string>;
+  readonly label: string;
   readonly status: typeof GenerationStatusSchema.Type;
   readonly viewUrl: Option.Option<string>;
 }
@@ -50,28 +71,28 @@ const dayOf = (created: DateTime.Utc) => {
  */
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {
-    caption: captionOf(card.input?.prompt),
     day: Option.some(dayOf(card.created)),
     favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
       return isGenerationReady(card.status);
     }),
+    label: `Image from ${DateTime.formatUtc(card.created, MOMENT_FORMAT)}`,
     status: card.status,
     viewUrl: Option.fromUndefinedOr(card.viewUrl),
   };
 };
 
 /**
- * The image a group member shows, captioned by the group's prompt.
+ * The image a group member shows, labelled by its number in the group.
  */
-export const memberImage = (item: typeof GroupItemSchema.Type, prompt: string | undefined): ViewerImage => {
+export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {
   return {
-    caption: captionOf(prompt),
     day: Option.none(),
     favorite: Struct.pick(item, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
       return isGenerationReady(item.status);
     }),
+    label: `Image ${item.index}`,
     status: item.status,
     viewUrl: Option.none(),
   };
@@ -82,10 +103,10 @@ export const memberImage = (item: typeof GroupItemSchema.Type, prompt: string | 
  */
 export const infoImage = (info: typeof ResultInfoSchema.Type): ViewerImage => {
   return {
-    caption: captionOf(info.prompt.text),
     day: Option.none(),
     favorite: Struct.pick(info, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.some(info.previewUrl),
+    label: UNDATED_LABEL,
     status: 'Ready',
     viewUrl: Option.none(),
   };

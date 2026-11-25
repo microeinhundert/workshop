@@ -8,17 +8,17 @@ Use ChatGPT's actual native segmented stepper: six segments, visible labels disa
 
 Resolve component name, segmented appearance, count, completion/current-step indexing and label visibility from the current host's supplied schema. Never guess a `<stepper>` tag, props or whether current means complete. It is display-only, no navigation/mutation callbacks. If unavailable, labels cannot be hidden, host is text-only or state insufficient, omit the stepper and continue. No character/Unicode/ASCII bars, emoji, images, HTML/CSS/box imitations, phase lists or substitute percentage bars. Rendering never blocks work or requires user action.
 
-| Verified state | Completed segments from left |
-| --- | --- |
-| Scene missing | 0 |
-| Scene saved; person missing/save failed | 1 |
-| Both photos saved; mode unanswered | 2 |
-| Mode confirmed; choices/count/prompt/layout/products remain | 3 |
-| Complete plan verified, before submission or active Pending/Reasoning/Generating | 4 |
-| Ready stored, inspecting or pixels unavailable | 5 |
-| Inspected Ready output delivered | 6 (delivery, not quality guarantee) |
-| Submission failed/unknown | At most 4, based on verified plan |
-| Group | 4 while tracked original members active; 5 when settled with Ready images but inspection/delivery incomplete; 6 only inspected Ready delivery with no failed/uncertain members. Partial/unverified/attention stays incomplete. |
+| Verified state                                                                   | Completed segments from left                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Scene missing                                                                    | 0                                                                                                                                                                                                                              |
+| Scene saved; person missing/save failed                                          | 1                                                                                                                                                                                                                              |
+| Both photos saved; mode unanswered                                               | 2                                                                                                                                                                                                                              |
+| Mode confirmed; choices/count/prompt/layout/products remain                      | 3                                                                                                                                                                                                                              |
+| Complete plan verified, before submission or active Pending/Reasoning/Generating | 4                                                                                                                                                                                                                              |
+| Ready stored, inspecting or pixels unavailable                                   | 5                                                                                                                                                                                                                              |
+| Inspected Ready output delivered                                                 | 6 (delivery, not quality guarantee)                                                                                                                                                                                            |
+| Submission failed/unknown                                                        | At most 4, based on verified plan                                                                                                                                                                                              |
+| Group                                                                            | 4 while tracked original members active; 5 when settled with Ready images but inspection/delivery incomplete; 6 only inspected Ready delivery with no failed/uncertain members. Partial/unverified/attention stays incomplete. |
 
 A failed replacement/hold/stop retains justified verified fill; paused/error copy goes outside the strip. Held/save-only complete plans can fill 4, not generation/result without those events. Child revisions inherit only verified photo/mode phases; reverify changed details and measure generation/result against the child. **New version** / correction ordinal remains ordinary copy; no budget reset or parent-generation claim. Show on initial screen/meaningful phase changes, not every short poll/search update. Omit for connection-only, library/deletion and unrelated information.
 
@@ -26,10 +26,10 @@ A failed replacement/hold/stop retains justified verified fill; paused/error cop
 
 Follow [attachment ordering and verification](draft-rules.md#attachments): scene then person, one current-role card only. No second empty slot, combined checklist or request for both. Use this fixed role substitution:
 
-| Role | Heading | Card label | Purpose |
-| --- | --- | --- | --- |
-| scene | **Add your scene photo** | **Scene photo** | The setting and framing for your composition. |
-| person | **Add your person photo** | **Person photo** | The person whose appearance you want to use. |
+| Role   | Heading                   | Card label       | Purpose                                       |
+| ------ | ------------------------- | ---------------- | --------------------------------------------- |
+| scene  | **Add your scene photo**  | **Scene photo**  | The setting and framing for your composition. |
+| person | **Add your person photo** | **Person photo** | The person whose appearance you want to use.  |
 
 Status vocabulary: **Needed**, **Received — not yet saved**, **Saving**, **Saved**, **Upload failed**, **Saved — replacement failed** when a valid earlier photo remains. Saved cards may show actual format/dimensions/host filename; no invented thumbnail/private URL. Optional references use **Reference: {purpose} — Saved** after verification, not empty required slots; product attribution follows its response state.
 

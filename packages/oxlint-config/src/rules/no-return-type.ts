@@ -27,8 +27,7 @@ export const noReturnType = defineRule({
       description: 'Disallow ReturnType; declare the result type a function returns instead.',
     },
     messages: {
-      returnType:
-        'Do not derive a type with `ReturnType<…>`. Declare the result as a named interface or type alias and annotate the function with it, reuse the type its library or schema exports, or type the parameter by the members it reads.',
+      returnType: 'Do not derive a type with `ReturnType<…>`. Declare the result as a named interface or type alias and annotate the function with it, reuse the type its library or schema exports, or type the parameter by the members it reads.',
     },
     type: 'suggestion',
   },

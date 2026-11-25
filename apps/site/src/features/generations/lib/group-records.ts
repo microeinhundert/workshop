@@ -77,16 +77,15 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 });
 
 /**
- * Re-projects the group a generation belongs to after the generation changed, so the group's listing stays current
- * without the group being polled itself. The caller has already confirmed the generation's draft, so the group is read
- * directly; individual generations and deleted groups are left alone.
+ * The group a generation belongs to, unless it is an individual generation or its group was deleted. The caller has
+ * already confirmed the generation's draft, so the group is read directly.
  */
-export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
+export const liveGroupOf = Effect.fn('Generations.liveGroupOf')(function* (ref: GenerationRef) {
   const groupMemberships = yield* GroupMemberships;
   const groupId = yield* groupMemberships.groupOf(ref);
 
   if (Option.isNone(groupId)) {
-    return;
+    return Option.none<GenerationGroup>();
   }
 
   const generations = yield* Generations;
@@ -102,9 +101,21 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
     return requireGroup(found, true);
   });
 
-  if (group.isDeleted) {
+  return Option.liftPredicate(group, (candidate) => {
+    return !candidate.isDeleted;
+  });
+});
+
+/**
+ * Re-projects the group a generation belongs to after the generation changed, so the group's listing stays current
+ * without the group being polled itself; individual generations and deleted groups are left alone.
+ */
+export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
+  const group = yield* liveGroupOf(ref);
+
+  if (Option.isNone(group)) {
     return;
   }
 
-  yield* projectGroup(services.events, group);
+  yield* projectGroup(services.events, group.value);
 });

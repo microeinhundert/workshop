@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { png } from '@studio/test-kit/png-images.ts';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Record, String, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
@@ -12,12 +12,12 @@ import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { layout } from '#tests/helpers/draft-inputs.ts';
 
 /**
- * A request for the 480-pixel tile preview the details show a reference at.
+ * A request for the 640-pixel tile preview the details show a reference at.
  */
-const TILE_480: PreviewRequest = {
+const TILE_640: PreviewRequest = {
   version: PREVIEW_VERSION,
   view: 'tile',
-  width: 480,
+  width: 640,
 };
 
 /**
@@ -139,13 +139,14 @@ layer(applicationLayer, {
 
   it.effect('renders each preview of a reference once', () => {
     return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+      forgetCalls(fixture.ports.previewRenderer.render);
 
-      yield* app.referenceImage(referenceOf(ref, 2), TILE_480);
-      const preview = yield* app.referenceImage(referenceOf(ref, 2), TILE_480);
+      yield* app.referenceImage(referenceOf(ref, 2), TILE_640);
+      const preview = yield* app.referenceImage(referenceOf(ref, 2), TILE_640);
 
       const bytes = yield* preview.readBytes;
-      const fixture = yield* ApplicationFixture;
       const rendered = yield* renders;
       assert.deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
       assert.strictEqual(rendered, 1);
@@ -167,7 +168,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       yield* app.deleteGeneration(ref);
 
-      const failure = yield* Effect.flip(app.referenceImage(referenceOf(ref, 1), TILE_480));
+      const failure = yield* Effect.flip(app.referenceImage(referenceOf(ref, 1), TILE_640));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
     });

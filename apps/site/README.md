@@ -289,9 +289,16 @@ adapter checks declared size and counts streamed bytes, cancelling as soon as th
 limit is exceeded before assembling the result. Upload limits remain unchanged.
 
 Preview delivery is separate from original downloads. Library tiles and group
-covers use centered 4:5 crops and responsive widths of 320–1280 px. The viewer uses uncropped,
-aspect-correct previews with responsive widths up to 2048 px, selected for the
-rendered size and screen density. Images are never upscaled; opaque previews use
+covers use centered 4:5 crops at 320 or 640 px. The viewer uses uncropped,
+aspect-correct previews at 960, 1600 or 2048 px, selected for the
+rendered size and screen density. The request that stores a finished result also
+renders its standard previews (both tiles and the 1600 and 2048 px detail
+previews, `STANDARD_PREVIEW_REQUESTS`), so the library and the viewer find them
+cached; any other preview is rendered when it is first requested. Previews narrower
+than 1600 px of an original wider than that are rendered from the cached 1600 px
+detail preview, the working copy (`working-copy.ts`), instead of decoding the
+original again. The first screen of library tiles and the viewer's shown slide and
+its neighbours load eagerly; other images load as they come near the screen. Images are never upscaled; opaque previews use
 JPEG, while alpha-bearing previews preserve transparency as PNG. An already-small
 original is reused only when it fits the preview bounds and would be smaller than
 re-encoding it. `/download/:draftId/:requestId` still streams the untouched

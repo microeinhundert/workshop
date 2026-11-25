@@ -32,11 +32,5 @@ ruleTester.run('studio/prefer-struct-assign', preferStructAssign, {
       errors: [ERROR],
     },
   ],
-  valid: [
-    'const merged = Struct.assign(defaults, overrides);',
-    'const copy = { ...value };',
-    'const extended = { ...value, extra: 1 };',
-    'const merged = { ...first, ...second, ...third };',
-    'const list = [...first, ...second];',
-  ],
+  valid: ['const merged = Struct.assign(defaults, overrides);', 'const copy = { ...value };', 'const extended = { ...value, extra: 1 };', 'const merged = { ...first, ...second, ...third };', 'const list = [...first, ...second];'],
 });

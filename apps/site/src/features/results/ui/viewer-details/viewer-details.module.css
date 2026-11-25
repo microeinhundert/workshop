@@ -48,6 +48,22 @@
   box-shadow: var(--glass-shadow);
   text-align: left;
   animation: rise var(--spring-smooth);
+  transform: translateY(var(--sheet-drag, 0));
+  transition: transform var(--spring-bouncy);
+}
+
+/**
+ * While its handle is dragged, the sheet follows the finger at once.
+ */
+.sheet[data-dragging] {
+  transition: none;
+}
+
+/**
+ * The grab handle across the top of the sheet on a phone, which drags it down to close it; elsewhere it is not drawn.
+ */
+.handle {
+  display: none;
 }
 
 @keyframes rise {
@@ -64,13 +80,28 @@
     right: var(--space-2);
     width: auto;
     max-height: var(--size-sheet-height);
-    padding-top: var(--space-8);
+    padding-top: 0;
   }
 
   /**
-   * The grab handle that marks the sheet as a sheet on a phone.
+   * The grab handle marks the sheet as a sheet on a phone: a touch-high strip across its top with a pill drawn in its
+   * middle, which takes the drag from the page. It holds its own row above the details and sticks to the top of the
+   * sheet on the sheet's glass while they scroll, so it covers none of them and stays in reach.
    */
-  .sheet::before {
+  .handle {
+    position: sticky;
+    z-index: var(--layer-content);
+    top: 0;
+    display: block;
+    height: var(--size-touch);
+    margin-inline: calc(-1 * var(--space-6));
+    background: var(--glass-background-dense);
+    backdrop-filter: var(--glass-filter);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .handle::before {
     content: '';
     position: absolute;
     top: var(--space-3);

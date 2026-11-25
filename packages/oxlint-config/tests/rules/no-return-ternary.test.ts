@@ -31,9 +31,5 @@ ruleTester.run('studio/no-return-ternary', noReturnTernary, {
       errors: [ERROR],
     },
   ],
-  valid: [
-    'const pick = () => { if (!ready) { return fallback; } return value; };',
-    'const pick = () => { const chosen = ready ? value : fallback; return chosen; };',
-    'const pick = () => { return label(ready ? value : fallback); };',
-  ],
+  valid: ['const pick = () => { if (!ready) { return fallback; } return value; };', 'const pick = () => { const chosen = ready ? value : fallback; return chosen; };', 'const pick = () => { return label(ready ? value : fallback); };'],
 });

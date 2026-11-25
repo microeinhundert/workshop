@@ -1,4 +1,4 @@
-import { Match } from 'effect';
+import { Match, Struct } from 'effect';
 import type { Handle, Props, RemixNode } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
@@ -15,9 +15,9 @@ type ButtonVariant = 'danger' | 'primary' | 'secondary' | 'text';
  * icon at either end, and the class that places it.
  */
 interface ButtonLook {
-  readonly class?: string | undefined;
+  readonly class?: string;
   readonly variant: ButtonVariant;
-  readonly wide?: boolean | undefined;
+  readonly wide?: boolean;
 }
 
 /**
@@ -59,18 +59,9 @@ const buttonClass = (look: ButtonLook) => {
  */
 export const Button = (handle: Handle<ButtonLook & Omit<Props<'button'>, 'class'>>) => {
   return () => {
-    const { class: placement, variant, wide, ...attributes } = handle.props;
+    const attributes = Struct.omit(handle.props, ['class', 'variant', 'wide']);
 
-    return (
-      <button
-        {...attributes}
-        class={buttonClass({
-          class: placement,
-          variant,
-          wide,
-        })}
-      />
-    );
+    return <button {...attributes} class={buttonClass(Struct.pick(handle.props, ['class', 'variant', 'wide']))} />;
   };
 };
 
@@ -79,17 +70,11 @@ export const Button = (handle: Handle<ButtonLook & Omit<Props<'button'>, 'class'
  */
 export const ButtonLink = (handle: Handle<ButtonLinkProps>) => {
   return () => {
-    const { children, class: placement, variant, wide, ...attributes } = handle.props;
+    const { children } = handle.props;
+    const attributes = Struct.omit(handle.props, ['children', 'class', 'variant', 'wide']);
 
     return (
-      <a
-        {...attributes}
-        class={buttonClass({
-          class: placement,
-          variant,
-          wide,
-        })}
-      >
+      <a {...attributes} class={buttonClass(Struct.pick(handle.props, ['class', 'variant', 'wide']))}>
         {children}
       </a>
     );

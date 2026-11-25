@@ -9,14 +9,14 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 
 describe('Viewer image', () => {
-  it('shows a ready card under its prompt with its preview, its day and its page', () => {
+  it('shows a ready card under the moment it was made with its preview, its day and its page', () => {
     const image = cardImage(
       imageCard('job', {
         created: '2026-11-18T20:00:00Z',
       }),
     );
 
-    assert.strictEqual(image.caption, 'A composition called job');
+    assert.strictEqual(image.label, 'Image from Nov 18, 2026, 8:00 PM UTC');
     assertSome(image.imageUrl, '/image/draft/job');
     assertSome(image.day, 'Nov 18, 2026');
     assertSome(image.viewUrl, '/results/draft/job');
@@ -32,20 +32,17 @@ describe('Viewer image', () => {
     );
   });
 
-  it('shows a group member under the group prompt without a day or a page of its own', () => {
-    const image = memberImage(
-      {
-        draftId: DraftIdSchema.make('draft'),
-        error: Option.none(),
-        imageUrl: '/image/draft/member',
-        index: 1,
-        requestId: RequestIdSchema.make('member'),
-        status: 'Ready',
-      },
-      'A group prompt',
-    );
+  it('shows a group member under its number without a day or a page of its own', () => {
+    const image = memberImage({
+      draftId: DraftIdSchema.make('draft'),
+      error: Option.none(),
+      imageUrl: '/image/draft/member',
+      index: 1,
+      requestId: RequestIdSchema.make('member'),
+      status: 'Ready',
+    });
 
-    assert.strictEqual(image.caption, 'A group prompt');
+    assert.strictEqual(image.label, 'Image 1');
     assertSome(image.imageUrl, '/image/draft/member');
     assertNone(image.day);
     assertNone(image.viewUrl);

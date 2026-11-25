@@ -6,17 +6,7 @@ import { groupLink, inspectionImage, referenceImages, resultLink } from '#src/ap
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
-import {
-  ComposeAttachImage,
-  ComposeAttachImageUrl,
-  ComposeGenerateGroup,
-  ComposeGroupStatus,
-  ComposeInspectImage,
-  ComposePollGroup,
-  ComposeRead,
-  ComposeResult,
-  ComposeResultChunk,
-} from '#src/app/mcp/tool-definitions.ts';
+import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftReadSummarySchema } from '#src/features/drafts/model/draft-views.ts';

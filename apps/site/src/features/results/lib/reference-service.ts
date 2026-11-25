@@ -8,7 +8,7 @@ import { type ReferenceAddress, requireReferenceImage, requireStoredReference } 
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { GENERATION_REF_KEYS, type ImageId } from '#src/shared/model/identifiers.ts';
-import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
+import { memorySource } from '#src/shared/model/memory-image-source.ts';
 
 /**
  * The services the reference image use cases work with.
@@ -40,18 +40,6 @@ const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, id: Imag
     return requireStoredReference(found);
   });
 });
-
-/**
- * Bytes held in memory as the ranged source the preview renderer reads.
- */
-const memorySource = (data: Uint8Array): RangeImageSource => {
-  return {
-    read: (offset, length) => {
-      return Effect.succeed(data.subarray(offset, offset + length));
-    },
-    size: data.length,
-  };
-};
 
 /**
  * Renders a preview of a reference image from its original and caches it. A request that waited for the codec while

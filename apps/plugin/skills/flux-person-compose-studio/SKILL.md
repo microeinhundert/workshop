@@ -55,41 +55,41 @@ flowchart TD
   QUALITY -->|No pixels| UNVERIFIED[Deliver unverified; no corrections]
 ```
 
-| Node | Authoritative procedure |
-| --- | --- |
-| START / STATE / NEXT | [Draft stages](references/draft-rules.md#stages), [state reads](references/context-and-recovery.md#state-reads). |
-| LIBRARY | [Browse/delete](references/saved-work.md#browse-and-delete). |
-| UPLOAD | [Attachments](references/draft-rules.md#attachments), [photo UI](references/rich-chat-ui.md#photo-cards). |
-| MODE / CHOICE | [Mode guard](references/generation-rules.md#mode-guard), [choices](references/choice-ui.md); recommendations use the pose/hair references below. |
-| EDIT | [Revision execution](references/saved-work.md#revision-execution). |
-| PREP | [Prompt construction](references/flux3-image-prompting.md), [measured boxes](references/bounding-box-edits.md), [settings](references/prompt-and-settings.md). |
-| PRODUCTS / RESEARCH | [Exact-product references](references/product-references.md). |
+| Node                        | Authoritative procedure                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| START / STATE / NEXT        | [Draft stages](references/draft-rules.md#stages), [state reads](references/context-and-recovery.md#state-reads).                                                    |
+| LIBRARY                     | [Browse/delete](references/saved-work.md#browse-and-delete).                                                                                                        |
+| UPLOAD                      | [Attachments](references/draft-rules.md#attachments), [photo UI](references/rich-chat-ui.md#photo-cards).                                                           |
+| MODE / CHOICE               | [Mode guard](references/generation-rules.md#mode-guard), [choices](references/choice-ui.md); recommendations use the pose/hair references below.                    |
+| EDIT                        | [Revision execution](references/saved-work.md#revision-execution).                                                                                                  |
+| PREP                        | [Prompt construction](references/flux3-image-prompting.md), [measured boxes](references/bounding-box-edits.md), [settings](references/prompt-and-settings.md).      |
+| PRODUCTS / RESEARCH         | [Exact-product references](references/product-references.md).                                                                                                       |
 | REPEAT_GATE / GATE / SUBMIT | [Intent/preflight](references/generation-rules.md#intent-and-preflight), [groups](references/group-generation.md), [repeat](references/group-generation.md#repeat). |
-| POLL | [Polling](references/generation-rules.md#polling). |
-| INSPECT / QUALITY | [Inspection](references/image-inspection.md), then [verification](references/generation-rules.md#verification). |
-| DELIVER / UNVERIFIED / STOP | [Response states](references/presentation-contract.md#response-states), [result delivery](references/result-page-handoff.md). |
+| POLL                        | [Polling](references/generation-rules.md#polling).                                                                                                                  |
+| INSPECT / QUALITY           | [Inspection](references/image-inspection.md), then [verification](references/generation-rules.md#verification).                                                     |
+| DELIVER / UNVERIFIED / STOP | [Response states](references/presentation-contract.md#response-states), [result delivery](references/result-page-handoff.md).                                       |
 
 ## Reference ownership and loading
 
 Load only the section needed at a node; reuse it while current, reloading only missing/outdated context or a changed release. Links identify the rule owner, not extra steps to perform on every reply.
 
-| Reference | Owns |
-| --- | --- |
-| [presentation-contract.md](references/presentation-contract.md) | Fixed copy, state layouts, visible action order and feedback. |
-| [choice-ui.md](references/choice-ui.md) | Choice renderer, callback formats, immutable menus and choice validation. |
-| [next-actions-and-results.md](references/next-actions-and-results.md) | Contextual action handlers and paid callback guards. |
-| [rich-chat-ui.md](references/rich-chat-ui.md) | Native segmented stepper and single-role photo card. |
-| [context-and-recovery.md](references/context-and-recovery.md) | Minimal reads, errors, compact polling and recovery. |
-| [draft-rules.md](references/draft-rules.md) | Catalog progression, persistence, reference roles and attachment mutation. |
-| [generation-rules.md](references/generation-rules.md) | Modes, render intent, single submission, polling and correction eligibility/budget. |
-| [group-generation.md](references/group-generation.md) | Exact counts, bulk submission/cursors, repeats, interrupted groups and group management. |
-| [saved-work.md](references/saved-work.md) | Library/deletion and requested revision execution. |
-| [prompt-and-settings.md](references/prompt-and-settings.md) | Output tiers and render-versus-settings intent. |
-| [grounding-configuration.md](references/grounding-configuration.md) | Backend grounding and obsolete grounding-proof callbacks. |
-| [flux3-image-prompting.md](references/flux3-image-prompting.md) | Complete caption construction and photographic quality. |
-| [bounding-box-edits.md](references/bounding-box-edits.md) | Layout encoding, measurements, face masks and unsupported small faces. |
-| [pose-recommendations.md](references/pose-recommendations.md) | Scene-supported pose diversity and persisted geometry. |
-| [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes, variety and persisted endpoints. |
-| [product-references.md](references/product-references.md) | Exact identity/view research, bounded uncertainty and product attachment. |
-| [image-inspection.md](references/image-inspection.md) | Pixel forwarding, observed quality checks and inspection failures. |
-| [result-page-handoff.md](references/result-page-handoff.md) | Inline media, private result URLs, corrected groups and device limits. |
+| Reference                                                               | Owns                                                                                     |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [presentation-contract.md](references/presentation-contract.md)         | Fixed copy, state layouts, visible action order and feedback.                            |
+| [choice-ui.md](references/choice-ui.md)                                 | Choice renderer, callback formats, immutable menus and choice validation.                |
+| [next-actions-and-results.md](references/next-actions-and-results.md)   | Contextual action handlers and paid callback guards.                                     |
+| [rich-chat-ui.md](references/rich-chat-ui.md)                           | Native segmented stepper and single-role photo card.                                     |
+| [context-and-recovery.md](references/context-and-recovery.md)           | Minimal reads, errors, compact polling and recovery.                                     |
+| [draft-rules.md](references/draft-rules.md)                             | Catalog progression, persistence, reference roles and attachment mutation.               |
+| [generation-rules.md](references/generation-rules.md)                   | Modes, render intent, single submission, polling and correction eligibility/budget.      |
+| [group-generation.md](references/group-generation.md)                   | Exact counts, bulk submission/cursors, repeats, interrupted groups and group management. |
+| [saved-work.md](references/saved-work.md)                               | Library/deletion and requested revision execution.                                       |
+| [prompt-and-settings.md](references/prompt-and-settings.md)             | Output tiers and render-versus-settings intent.                                          |
+| [grounding-configuration.md](references/grounding-configuration.md)     | Backend grounding and obsolete grounding-proof callbacks.                                |
+| [flux3-image-prompting.md](references/flux3-image-prompting.md)         | Complete caption construction and photographic quality.                                  |
+| [bounding-box-edits.md](references/bounding-box-edits.md)               | Layout encoding, measurements, face masks and unsupported small faces.                   |
+| [pose-recommendations.md](references/pose-recommendations.md)           | Scene-supported pose diversity and persisted geometry.                                   |
+| [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes, variety and persisted endpoints.                                   |
+| [product-references.md](references/product-references.md)               | Exact identity/view research, bounded uncertainty and product attachment.                |
+| [image-inspection.md](references/image-inspection.md)                   | Pixel forwarding, observed quality checks and inspection failures.                       |
+| [result-page-handoff.md](references/result-page-handoff.md)             | Inline media, private result URLs, corrected groups and device limits.                   |

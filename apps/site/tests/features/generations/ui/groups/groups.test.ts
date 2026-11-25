@@ -37,15 +37,15 @@ const folders = (view: RenderResult) => {
 };
 
 describe('Groups page', () => {
-  it('shows a folder per group, named by its prompt and its images, opening the group', () => {
+  it('shows a folder per group, named by its images and its day or progress, opening the group', () => {
     const view = renderGroups({
       generations: [groupCard('finished'), groupCard('running', 1)],
       nextCursor: Option.none(),
     });
 
     assert.deepStrictEqual(folders(view), [
-      ['A person in the scene, 4 images', '/groups/draft/finished'],
-      ['A person in the scene, 1 of 4 ready', '/groups/draft/running'],
+      ['Group of 4 images, Nov 18, 2026', '/groups/draft/finished'],
+      ['Group of 4 images, 1 of 4 ready', '/groups/draft/running'],
     ]);
   });
 

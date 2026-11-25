@@ -1,9 +1,9 @@
 import { type ComponentHandle, useState } from '@studio/ui/lib/component-atoms.ts';
 import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
-import { Effect, Function, Option, Schema, Struct } from 'effect';
+import { Effect, Function, Option, Struct } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import { ADDITION_FORM_COPY, GroupAdditionFormSchema } from '#src/features/generations/model/group-addition.ts';
+import { additionCount, type AdditionDraft, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import type { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
@@ -20,23 +20,18 @@ export interface GroupAdditionProps {
 }
 
 /**
- * The count of an addition awaiting confirmation, if its dialog is open.
+ * The addition its dialog is preparing, if the dialog is open.
  */
-type Chosen = Atom.Writable<Option.Option<number>>;
+type Prepared = Atom.Writable<Option.Option<AdditionDraft>>;
 
 /**
- * What an addition works with: the count awaiting confirmation, the request intent and the tracked submission.
+ * What an addition works with: the addition its dialog prepares, the request intent and the tracked submission.
  */
 interface AdditionState {
-  readonly chosen: Chosen;
   readonly intent: RequestIntent;
+  readonly prepared: Prepared;
   readonly submission: StudioMutation;
 }
-
-/**
- * Decodes the count the addition form submitted.
- */
-const decodeAdditionForm = Schema.decodeUnknownEffect(GroupAdditionFormSchema);
 
 /**
  * Submits one round of the addition and repeats it with the same request ID while images of it remain to be
@@ -58,81 +53,101 @@ const submitRounds = (submission: StudioMutation, payload: typeof GroupAdditionR
 };
 
 /**
- * Opens the confirmation for the count the form submitted; a count outside the request limit is rejected on the
- * page without opening it.
+ * Changes the count field of an addition that was not submitted yet; a submitted addition keeps the count its request
+ * ID was sent with.
  */
-const chooseCount = Effect.fnUntraced(function* (state: AdditionState, data: FormData) {
-  const form = yield* Effect.option(decodeAdditionForm(data));
+const changeEntry = (state: AdditionState, change: (entry: string) => string) => {
+  return Atom.update(
+    state.prepared,
+    Option.map((draft) => {
+      if (draft.isSubmitted) {
+        return draft;
+      }
 
-  if (Option.isNone(form)) {
-    return yield* state.submission.reject(ADDITION_FORM_COPY.invalidCount);
-  }
-
-  yield* state.submission.clearFailure;
-
-  return yield* Atom.set(state.chosen, Option.some(form.value.count));
-});
-
-/**
- * Closes the confirmation and forgets the request ID of the intent, so the next addition is new work.
- */
-const closeAddition = (state: AdditionState) => {
-  return Effect.andThen(state.intent.settle, Atom.set(state.chosen, Option.none()));
-};
-
-/**
- * Submits the given number of images to the group under the request ID of the user's intent; once all are
- * submitted, it closes the confirmation and continues with what follows the addition.
- */
-const submitCount = (state: AdditionState, handle: ComponentHandle<GroupAdditionProps>, count: number) => {
-  return Effect.flatMap(state.intent.requestId, (additionRequestId) => {
-    const payload = {
-      ...Struct.pick(handle.props.group, GENERATION_REF_KEYS),
-      additionRequestId,
-      count,
-    };
-
-    return submitRounds(state.submission, payload, Effect.andThen(closeAddition(state), handle.props.onAdded));
-  });
-};
-
-/**
- * Submits the count awaiting confirmation, if any.
- */
-const confirmAddition = (state: AdditionState, handle: ComponentHandle<GroupAdditionProps>) => {
-  return Effect.flatMap(
-    Atom.get(state.chosen),
-    Option.match({
-      onNone: Function.constant(Effect.void),
-      onSome: (count) => {
-        return submitCount(state, handle, count);
-      },
+      return {
+        ...draft,
+        entry: change(draft.entry),
+      };
     }),
   );
 };
 
 /**
- * Gives a group page its addition: `choose` opens the confirmation for the count its form submitted, `confirm`
- * submits that many paid images only then, in rounds until all are submitted, and `dismiss` closes the confirmation
- * and forgets the request ID of the intent, so the next addition is new work. A retry after a failed round reuses the
- * request ID and pays only for images not yet submitted.
+ * Closes the dialog and forgets the request ID of the intent, so the next addition is new work.
+ */
+const closeAddition = (state: AdditionState) => {
+  return Effect.andThen(state.intent.settle, Atom.set(state.prepared, Option.none()));
+};
+
+/**
+ * Submits the given number of images to the group under the request ID of the user's intent, keeping the count as
+ * it was sent; once all are submitted, it closes the dialog and continues with what follows the addition.
+ */
+const submitCount = Effect.fnUntraced(function* (state: AdditionState, handle: ComponentHandle<GroupAdditionProps>, count: number) {
+  yield* Atom.update(
+    state.prepared,
+    Option.map((draft) => {
+      return {
+        ...draft,
+        isSubmitted: true,
+      };
+    }),
+  );
+
+  const additionRequestId = yield* state.intent.requestId;
+
+  const payload = {
+    ...Struct.pick(handle.props.group, GENERATION_REF_KEYS),
+    additionRequestId,
+    count,
+  };
+
+  return yield* submitRounds(state.submission, payload, Effect.andThen(closeAddition(state), handle.props.onAdded));
+});
+
+/**
+ * Submits the count the dialog holds, if it is open and holds one within the request limit.
+ */
+const confirmAddition = (state: AdditionState, handle: ComponentHandle<GroupAdditionProps>) => {
+  return Effect.flatMap(Atom.get(state.prepared), (prepared) => {
+    return Option.match(Option.flatMap(prepared, Function.compose(Struct.get('entry'), additionCount)), {
+      onNone: Function.constant(Effect.void),
+      onSome: (count) => {
+        return submitCount(state, handle, count);
+      },
+    });
+  });
+};
+
+/**
+ * Gives a group page its addition: `open` shows the dialog with one image chosen, `enter` and `step` change the count
+ * until the addition is submitted, `confirm` submits that many paid images only then, in rounds until all are
+ * submitted, and `dismiss` closes the dialog and forgets the request ID of the intent, so the next addition is new
+ * work. A retry after a failed round reuses the request ID and the count it was sent with, and pays only for images
+ * not yet submitted.
  */
 export const useGroupAddition = (handle: ComponentHandle<GroupAdditionProps>) => {
-  const chosen = useState(handle, Option.none<number>());
+  const prepared = useState(handle, Option.none<AdditionDraft>());
 
   const state: AdditionState = {
-    chosen: chosen.atom,
     intent: useRequestIntent(),
+    prepared: prepared.atom,
     submission: useStudioMutation(handle),
   };
 
   return {
-    choose: (data: FormData) => {
-      return state.submission.unlessBusy(chooseCount(state, data)).pipe(Effect.asVoid);
-    },
-    chosen: chosen.read,
     confirm: state.submission.unlessBusy(confirmAddition(state, handle)).pipe(Effect.asVoid),
     dismiss: state.submission.unlessBusy(Effect.andThen(state.submission.clearFailure, closeAddition(state))).pipe(Effect.asVoid),
+    enter: (entry: string) => {
+      return changeEntry(state, Function.constant(entry));
+    },
+    open: state.submission.unlessBusy(Atom.set(state.prepared, Option.some(NEW_ADDITION))).pipe(Effect.asVoid),
+    prepared: prepared.read,
     progress: state.submission.read,
+    step: (step: -1 | 1) => {
+      return changeEntry(state, (entry) => {
+        return steppedEntry(entry, step);
+      });
+    },
   };
 };

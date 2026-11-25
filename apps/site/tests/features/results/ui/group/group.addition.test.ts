@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
-import { click, type ComponentView, interact, quiet, renderScoped } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Exit, HashSet, Schema, Struct } from 'effect';
+import { click, type ComponentView, quiet, renderScoped } from '@studio/test-kit/component-views.ts';
+import { Array, Effect, Exit, HashSet, Schema, String, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
 import { GroupAdditionRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
@@ -49,24 +49,25 @@ const dialogOpen = (view: ComponentView) => {
 };
 
 /**
- * Chooses how many images to add and waits for the page's answer: the confirmation, or why the count was refused.
+ * Opens the addition dialog and steps its count up from one image to the given count, waiting after each step until
+ * its question names the new count.
  */
-const chooseCount = (view: ComponentView, count: string) => {
-  return interact(
-    view,
-    (current) => {
-      current.$('#addition-count')?.setAttribute('value', count);
-      current.$('#addition-form')?.dispatchEvent(
-        new Event('submit', {
-          cancelable: true,
-        }),
-      );
+const chooseCount = Effect.fn('chooseCount')(function* (view: ComponentView, count: number) {
+  yield* click(view, '#add-images', dialogOpen);
+
+  yield* Effect.forEach(
+    Array.drop(Array.range(1, count), 1),
+    (stepped) => {
+      return click(view, '#addition-more', (current) => {
+        return String.includes(`Add ${stepped} images`)(current.$('#addition-title')?.textContent ?? '');
+      });
     },
-    (current) => {
-      return dialogOpen(current) || current.$('#addition-form-error')?.textContent !== '';
+    {
+      concurrency: 1,
+      discard: true,
     },
   );
-};
+});
 
 /**
  * The additions the page sent, decoded.
@@ -93,10 +94,10 @@ const sentAdditionsCount = (count: number) => {
 };
 
 /**
- * Whether the page has sent anything to the Worker.
+ * Whether the page has sent an addition to the Worker.
  */
-const sentAnything = () => {
-  return Array.isReadonlyArrayNonEmpty(WORKER.called());
+const sentAnAddition = () => {
+  return Array.isReadonlyArrayNonEmpty(WORKER.payloads('AddToGroup'));
 };
 
 describe('Adding images on the group page', () => {
@@ -105,12 +106,12 @@ describe('Adding images on the group page', () => {
       WORKER.serve({});
       const view = yield* renderGroup();
 
-      yield* chooseCount(view, '3');
-      yield* quiet(sentAnything);
+      yield* chooseCount(view, 3);
+      yield* quiet(sentAnAddition);
 
       assert.strictEqual(view.$('#addition-title')?.textContent, 'Add 3 images to this group?');
       assert.include(view.$('#addition-description')?.textContent, 'This submits 3 paid BFL images');
-      assert.deepStrictEqual(WORKER.called(), []);
+      assert.deepStrictEqual(WORKER.payloads('AddToGroup'), []);
     });
   });
 
@@ -121,7 +122,7 @@ describe('Adding images on the group page', () => {
         AddToGroup: Exit.succeed(added),
       });
       const view = yield* renderGroup();
-      yield* chooseCount(view, '3');
+      yield* chooseCount(view, 3);
 
       yield* click(view, '#addition-confirm', (current) => {
         return !dialogOpen(current);
@@ -141,28 +142,15 @@ describe('Adding images on the group page', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const view = yield* renderGroup();
-      yield* chooseCount(view, '2');
+      yield* chooseCount(view, 2);
 
       yield* click(view, '#addition-cancel', (current) => {
         return !dialogOpen(current);
       });
-      yield* quiet(sentAnything);
+      yield* quiet(sentAnAddition);
 
       assert.isFalse(dialogOpen(view));
-      assert.deepStrictEqual(WORKER.called(), []);
-    });
-  });
-
-  it.live('refuses a count above the request limit on the page', () => {
-    return Effect.gen(function* () {
-      WORKER.serve({});
-      const view = yield* renderGroup();
-
-      yield* chooseCount(view, '51');
-
-      assert.isFalse(dialogOpen(view));
-      assert.strictEqual(view.$('#addition-form-error')?.textContent, 'Choose a whole number of images from 1 to 50.');
-      assert.deepStrictEqual(WORKER.called(), []);
+      assert.deepStrictEqual(WORKER.payloads('AddToGroup'), []);
     });
   });
 
@@ -170,7 +158,7 @@ describe('Adding images on the group page', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const view = yield* renderGroup();
-      yield* chooseCount(view, '1');
+      yield* chooseCount(view, 1);
 
       yield* click(view, '#addition-confirm', sentAdditionsCount(1));
       yield* click(view, '#addition-confirm', sentAdditionsCount(2));

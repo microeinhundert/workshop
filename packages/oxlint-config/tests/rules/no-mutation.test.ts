@@ -24,11 +24,7 @@ describe('studio/no-mutation', () => {
   describe('allows a constructor to initialize its instance', () => {
     ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [],
-      valid: [
-        'class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }',
-        'class Point { constructor(pair) { [this.x, this.y] = pair; } }',
-        'class Point { constructor(x) { const set = () => { this.x = x; }; set(); } }',
-      ],
+      valid: ['class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }', 'class Point { constructor(pair) { [this.x, this.y] = pair; } }', 'class Point { constructor(x) { const set = () => { this.x = x; }; set(); } }'],
     });
   });
 

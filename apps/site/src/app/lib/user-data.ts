@@ -47,10 +47,7 @@ export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure, Requ
  * Runs a Studio stream as the given signed-in user: the user's repositories are opened once, when the stream starts,
  * and serve every element it pulls.
  */
-export const streamAsUser = <Value, Failure, Requirements>(
-  userId: UserId,
-  stream: Stream.Stream<Value, Failure, Requirements>,
-): Stream.Stream<Value, Failure | SchemaUpdatingError, Exclude<Requirements, UserPorts> | UserData> => {
+export const streamAsUser = <Value, Failure, Requirements>(userId: UserId, stream: Stream.Stream<Value, Failure, Requirements>): Stream.Stream<Value, Failure | SchemaUpdatingError, Exclude<Requirements, UserPorts> | UserData> => {
   return Stream.unwrap(
     UserData.use((userData) => {
       return Effect.map(userData.open(userId), (ports) => {

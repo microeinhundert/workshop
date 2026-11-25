@@ -1,17 +1,16 @@
 import { Array, Function, Match, String } from 'effect';
 
 /**
- * Every width, in pixels, at which a preview rendition of an image can be requested: steps of about 1.3 to 1.5, so
- * that devices share a few renditions, each rendered once, rather than spreading across many.
+ * Every width, in pixels, at which a detail preview of an image can be requested: three widths a phone, a laptop and a
+ * dense desktop screen each pick one of, so that every rendition is rendered once and shared.
  */
-export const PREVIEW_WIDTHS: readonly number[] = [320, 480, 640, 960, 1280, 1600, 2048];
+export const DETAIL_PREVIEW_WIDTHS: readonly number[] = [960, 1600, 2048];
 
 /**
- * Preview widths offered for tiles, capped at 1280 pixels because library tiles and folder covers are smaller than detail views.
+ * Every width, in pixels, at which a tile preview can be requested: one for plain and one for dense screens, because
+ * library tiles, folder covers and thumbnails are drawn small.
  */
-export const TILE_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WIDTHS, (width) => {
-  return width <= 1280;
-});
+export const TILE_PREVIEW_WIDTHS: readonly number[] = [320, 640];
 
 /**
  * Preview width a detail or group view requests when it names none.
@@ -19,9 +18,9 @@ export const TILE_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WIDTH
 export const DETAIL_PREVIEW_WIDTH = 960;
 
 /**
- * Preview width a tile requests when it names none, since tiles render small.
+ * Preview width a tile requests when it names none: the one dense screens draw tiles from.
  */
-export const TILE_PREVIEW_WIDTH = 480;
+export const TILE_PREVIEW_WIDTH = 640;
 
 /**
  * Version prefix of stored previews and their saved dimensions, also named by every preview URL.
@@ -30,10 +29,10 @@ export const TILE_PREVIEW_WIDTH = 480;
 export const PREVIEW_VERSION = 'v1';
 
 /**
- * The preview widths offered for a view: the tiles' smaller set, or every width for detail views.
+ * The preview widths offered for a view: the tile widths, or the detail widths for detail views.
  */
 const previewWidthsFor = (view: string) => {
-  return Match.value(view).pipe(Match.when('tile', Function.constant(TILE_PREVIEW_WIDTHS)), Match.orElse(Function.constant(PREVIEW_WIDTHS)));
+  return Match.value(view).pipe(Match.when('tile', Function.constant(TILE_PREVIEW_WIDTHS)), Match.orElse(Function.constant(DETAIL_PREVIEW_WIDTHS)));
 };
 
 /**

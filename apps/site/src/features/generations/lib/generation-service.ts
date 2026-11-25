@@ -7,7 +7,7 @@ import { deleteGroupOperation, deleteOperation } from '#src/features/generations
 import { favoriteOperations } from '#src/features/generations/lib/generation-favorites.ts';
 import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
 import { listingOperations } from '#src/features/generations/lib/generation-listing.ts';
-import { observeOperation } from '#src/features/generations/lib/generation-observation.ts';
+import { type ObservationServices, observeOperation } from '#src/features/generations/lib/generation-observation.ts';
 import { generationProgressOperation } from '#src/features/generations/lib/generation-progress.ts';
 import { repeatOperation } from '#src/features/generations/lib/generation-repeat.ts';
 import { submitOperations } from '#src/features/generations/lib/generation-submission.ts';
@@ -19,8 +19,25 @@ import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import type { PollRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
+import { preparingOnce, PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+
+/**
+ * The checks of a generation: one that prepares the previews of the result it finds stored, and, built fresh for
+ * each group poll, one that prepares them for only the first member the poll finds finished.
+ */
+const observations = (observation: ObservationServices) => {
+  return {
+    observe: observeOperation(observation),
+    observeForGroupPoll: () => {
+      return observeOperation({
+        ...observation,
+        previews: preparingOnce(observation.previews),
+      });
+    },
+  };
+};
 
 /**
  * Resolves the module's collaborators once, when the module is built, and builds the steps several operations share:
@@ -36,14 +53,17 @@ const STEPS = Effect.gen(function* () {
   const faceMask = yield* SceneFaceMask;
   const generator = yield* Generator;
 
+  const observation = {
+    events: records.events,
+    generator,
+    previews: yield* PreviewPreparation,
+    storedResult: yield* StoredResult,
+  };
+
   return {
     digest: yield* Digest.Digest,
     drafts,
-    observe: observeOperation({
-      events: records.events,
-      generator,
-      storedResult: yield* StoredResult,
-    }),
+    ...observations(observation),
     random: yield* SecureRandom.SecureRandom,
     records,
     submission: submitOperations({
@@ -116,7 +136,7 @@ const generationOperations = (steps: Steps) => {
  * when, from which member and until when a group is polled.
  */
 const groupOperations = (steps: Steps) => {
-  const pollGroup = pollGroupOperation(steps.records, steps.observe);
+  const pollGroup = pollGroupOperation(steps.records, steps.observeForGroupPoll);
 
   return {
     ...groupRequestOperations({

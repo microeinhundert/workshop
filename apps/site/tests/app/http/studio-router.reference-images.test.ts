@@ -10,7 +10,7 @@ import { imageKey, imagePreviewPrefix } from '#tests/helpers/storage-keys.ts';
 /**
  * Query of the tile preview the details show a reference at.
  */
-const TILE_PREVIEW = `?view=tile&width=480&${CURRENT_VERSION}`;
+const TILE_PREVIEW = `?view=tile&width=640&${CURRENT_VERSION}`;
 
 /**
  * Path of one reference image file of a generation, its preview (`image`) or its original (`download`).
@@ -50,7 +50,7 @@ describe('Reference image files', () => {
       const response = yield* fixture.get(referencePath('image', ref, 1) + TILE_PREVIEW);
 
       assert.deepStrictEqual([response.status, response.headers.get('cache-control')], [200, 'private, max-age=31536000, immutable']);
-      assert.deepStrictEqual(keysUnder(fixture.bucket, imagePreviewPrefix(sceneId)), [`${imagePreviewPrefix(sceneId)}v1/tile-480`]);
+      assert.deepStrictEqual(keysUnder(fixture.bucket, imagePreviewPrefix(sceneId)), [`${imagePreviewPrefix(sceneId)}v1/tile-640`]);
     });
   });
 

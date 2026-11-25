@@ -30,7 +30,7 @@ compose_read preserves typed image blocks at imageContents, keyed exactly like i
 const payload = result.structuredContent ?? result;
 const slots = Object.keys(payload.images ?? {});
 const blocks = payload.imageContents ?? {};
-if (!payload.id || !payload.images || Object.keys(blocks).length !== slots.length || slots.some(slot => !blocks[slot] || blocks[slot].type !== 'image' || !blocks[slot].data)) {
+if (!payload.id || !payload.images || Object.keys(blocks).length !== slots.length || slots.some((slot) => !blocks[slot] || blocks[slot].type !== 'image' || !blocks[slot].data)) {
   text({ referenceInspection: 'unavailable', reason: 'Saved reference pixels are missing. Stop preparation and automatic corrections; refresh the Studio connection.' });
 } else {
   for (const slot of slots) image(blocks[slot]);

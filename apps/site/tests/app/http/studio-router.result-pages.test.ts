@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
-import { decodeRef, generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
+import { decodeRef, generationPath, ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import { NARROW_PREVIEW } from '#tests/helpers/preview-requests.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -28,7 +28,7 @@ const PRIVATE_ROUTES = [
 /**
  * Completes a generation and opens one of its pages, with an optional query, as the given user.
  */
-const completedPage = Effect.fn('completedPage')(function* (route: string, query = '', user?: null | string) {
+const completedPage = Effect.fn('completedPage')(function* (route: string, query = '', user: null | string = OWNER) {
   const fixture = yield* studio();
   const { ref } = yield* fixture.completed;
 

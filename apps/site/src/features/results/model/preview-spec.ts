@@ -1,6 +1,6 @@
 import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
 
-import { DETAIL_PREVIEW_WIDTH, PREVIEW_VERSION, PREVIEW_WIDTHS, TILE_PREVIEW_WIDTH, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTH, DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTH, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -61,7 +61,7 @@ const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
   detail: {
     defaultWidth: DETAIL_PREVIEW_WIDTH,
     quality: 84,
-    widths: PREVIEW_WIDTHS,
+    widths: DETAIL_PREVIEW_WIDTHS,
   },
   tile: {
     defaultWidth: TILE_PREVIEW_WIDTH,

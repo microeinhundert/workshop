@@ -52,7 +52,7 @@ describe('Result page', () => {
         return Array.isReadonlyArrayNonEmpty(WORKER.called());
       });
 
-      assertSome(attributeOf(view, '[aria-roledescription="slide"] img[alt="A saved composition"]', 'src'), info.previewUrl);
+      assertSome(attributeOf(view, '[aria-roledescription="slide"] img[alt="Generated image"]', 'src'), info.previewUrl);
       assertSome(attributeOf(view, 'a[aria-label="Back"]', 'href'), '/library');
       assert.isNotNull(view.$('button[aria-label="Add to favorites"]'));
       assert.isNotNull(view.$('summary[aria-label="Details"]'));

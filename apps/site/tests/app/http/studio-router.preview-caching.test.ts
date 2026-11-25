@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { generationPath } from '#tests/helpers/addresses.ts';
+import { generationPath, OWNER } from '#tests/helpers/addresses.ts';
 import { keysUnder, removeStored } from '#tests/helpers/bucket.ts';
 import { completedStudio, NARROW_PREVIEW, previewPath } from '#tests/helpers/preview-requests.ts';
 import { responseBytes } from '#tests/helpers/response-bodies.ts';
@@ -10,7 +10,7 @@ import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 /**
  * Requests a narrow preview of a completed generation again with the ETag of a first response, as the given user.
  */
-const revalidatedPreview = Effect.fn('revalidatedPreview')(function* (user?: string) {
+const revalidatedPreview = Effect.fn('revalidatedPreview')(function* (user: string = OWNER) {
   const { fixture, ref } = yield* completedStudio();
   const first = yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
   const etag = yield* Effect.fromNullishOr(first.headers.get('etag'));

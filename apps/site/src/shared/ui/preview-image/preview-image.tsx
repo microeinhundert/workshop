@@ -2,9 +2,11 @@ import { ImageOffIcon } from '@studio/icons/image-off.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import { fadeIn } from '@studio/ui/lib/motion.ts';
+import type { Record } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 
 import styles from '#src/shared/ui/preview-image/preview-image.module.css';
 
@@ -16,16 +18,44 @@ import styles from '#src/shared/ui/preview-image/preview-image.module.css';
 type PreviewFallback = 'blank' | 'icon' | 'labelled';
 
 /**
+ * The attributes that tell the browser when to fetch an image.
+ */
+interface LoadingAttributes {
+  readonly fetchpriority: 'auto' | 'high';
+  readonly loading: 'eager' | 'lazy';
+}
+
+/**
+ * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
+ * it comes near the screen.
+ */
+const LOADING: Record.ReadonlyRecord<PreviewPriority, LoadingAttributes> = {
+  deferred: {
+    fetchpriority: 'auto',
+    loading: 'lazy',
+  },
+  main: {
+    fetchpriority: 'high',
+    loading: 'eager',
+  },
+  visible: {
+    fetchpriority: 'auto',
+    loading: 'eager',
+  },
+};
+
+/**
  * Props of {@link PreviewImage}: the preview's address and text, the widths it is drawn at, the rendering it is
  * picked from (`tile` for tiles, covers and thumbnails, `detail` for the viewer), its class, what it shows once it
- * could not be loaded, and the class that places that fallback when it should not simply fill the image's frame. It
- * loads lazily, as it comes near the screen.
+ * could not be loaded, the class that places that fallback when it should not simply fill the image's frame, and how
+ * soon it is wanted: deferred, loading as it comes near the screen, unless named otherwise.
  */
 interface PreviewImageProps {
   readonly alt: string;
   readonly class: string;
   readonly fallback: PreviewFallback;
   readonly fallbackClass?: string;
+  readonly priority?: PreviewPriority;
   readonly sizes: string;
   readonly src: string;
   readonly view: 'detail' | 'tile';
@@ -37,7 +67,7 @@ interface PreviewImageProps {
  */
 export const PreviewImageFallback = (
   handle: Handle<{
-    readonly class?: string | undefined;
+    readonly class: string | undefined;
     readonly labelled: boolean;
   }>,
 ) => {
@@ -72,6 +102,8 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
       return null;
     }
 
-    return <img alt={props.alt} class={props.class} decoding="async" draggable={false} loading="lazy" mix={[markFailed, fadeIn()]} sizes={props.sizes} src={props.src} srcset={previewSourceSet(props.src, props.view)} />;
+    const { fetchpriority, loading } = LOADING[props.priority ?? 'deferred'];
+
+    return <img alt={props.alt} class={props.class} decoding="async" draggable={false} fetchpriority={fetchpriority} loading={loading} mix={[markFailed, fadeIn()]} sizes={props.sizes} src={props.src} srcset={previewSourceSet(props.src, props.view)} />;
   };
 };

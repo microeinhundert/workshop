@@ -17,6 +17,8 @@ An icon is imported by path, with its file's extension: `import { StarIcon } fro
 | `ImageOffIcon`     | Crossed-out picture                                |
 | `InfoIcon`         | Letter i in a circle                               |
 | `LibraryIcon`      | Grid of four tiles                                 |
+| `MinusIcon`        | Horizontal bar                                     |
+| `PlusIcon`         | Upright cross                                      |
 | `RepeatIcon`       | Circling arrows                                    |
 | `StarIcon`         | Outlined five-pointed star (a stylesheet fills it) |
 | `TrashIcon`        | Waste bin                                          |

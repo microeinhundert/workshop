@@ -19,7 +19,7 @@ export const CURRENT_VERSION = `version=${PREVIEW_VERSION}`;
 /**
  * Query of a preview at the smallest supported width, without a view.
  */
-export const NARROW_PREVIEW = `?width=320&${CURRENT_VERSION}`;
+export const NARROW_PREVIEW = `?width=960&${CURRENT_VERSION}`;
 
 /**
  * Completes a generation, by default with a small result.

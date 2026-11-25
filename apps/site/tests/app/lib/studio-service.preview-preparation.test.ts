@@ -1,0 +1,152 @@
+import { assert, layer } from '@effect/vitest';
+import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { Array, Effect, Schema } from 'effect';
+
+import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
+import { STANDARD_PREVIEW_REQUESTS } from '#src/features/results/model/standard-previews.ts';
+import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { completed, startedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
+import { keysUnder } from '#tests/helpers/bucket.ts';
+import { previewPrefix } from '#tests/helpers/storage-keys.ts';
+
+/**
+ * A request for the 320-pixel tile preview, one of the standard previews.
+ */
+const TILE_320: PreviewRequest = {
+  version: PREVIEW_VERSION,
+  view: 'tile',
+  width: 320,
+};
+
+/**
+ * The size in bytes of a preview the fixture renderer renders, and so of a working copy read back as a render source.
+ */
+const RENDERED_BYTES = 16;
+
+/**
+ * The wire form of a generation reference, as storage keys spell it.
+ */
+const wireRef = Schema.encodeEffect(GenerationRefSchema);
+
+/**
+ * The sizes of the sources the renderer rendered from, in render order.
+ */
+const renderedSourceSizes = ApplicationFixture.useSync((fixture) => {
+  return Array.map(recordedCalls(fixture.ports.previewRenderer.render), ([source]) => {
+    return source.size;
+  });
+});
+
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Preview preparation', (it) => {
+  it.effect('caches the standard previews as soon as the result is stored', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { ref } = yield* completed;
+
+      const wire = yield* wireRef(ref);
+
+      const prefix = previewPrefix(wire);
+      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+    });
+  });
+
+  it.effect('serves a standard preview without rendering it again', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+      forgetCalls(fixture.ports.previewRenderer.render);
+
+      yield* app.image(ref, TILE_320);
+
+      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), 0);
+    });
+  });
+
+  it.effect('reports the result as ready when its previews cannot be rendered', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      answerAlways(fixture.ports.previewRenderer.render, () => {
+        return Effect.fail(
+          PreviewUnavailableError.make({
+            message: 'Preview unavailable',
+          }),
+        );
+      });
+
+      const state = yield* app.poll(ref);
+
+      assert.strictEqual(state.status, 'Ready');
+    });
+  });
+
+  it.effect('renders the tiles of a large original from its working copy', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      answerAlways(fixture.ports.previewRenderer.inspect, () => {
+        return Effect.succeed({
+          height: 4096,
+          width: 4096,
+        });
+      });
+
+      yield* app.poll(ref);
+
+      const sizes = yield* renderedSourceSizes;
+      assert.deepStrictEqual(sizes, [fixture.bytes.length, fixture.bytes.length, RENDERED_BYTES, RENDERED_BYTES]);
+    });
+  });
+
+  it.effect('prepares the previews of only one member when a group poll sees several finish', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* startedGroup(3);
+
+      yield* app.pollGroup({
+        ...ref,
+        pollCursor: 0,
+      });
+
+      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), STANDARD_PREVIEW_REQUESTS.length);
+    });
+  });
+
+  it.effect('prepares the standard previews when a stored result is checked again after its preparation failed', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      answerNext(fixture.ports.previewRenderer.render, () => {
+        return Effect.fail(
+          PreviewUnavailableError.make({
+            message: 'Preview unavailable',
+          }),
+        );
+      });
+      yield* app.poll(ref);
+
+      yield* app.poll(ref);
+
+      const wire = yield* wireRef(ref);
+      const prefix = previewPrefix(wire);
+      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+    });
+  });
+
+  it.effect('checks a prepared stored result again without rendering', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+      forgetCalls(fixture.ports.previewRenderer.render);
+
+      yield* app.poll(ref);
+
+      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), 0);
+    });
+  });
+});

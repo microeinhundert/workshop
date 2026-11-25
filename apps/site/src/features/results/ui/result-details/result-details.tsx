@@ -9,8 +9,8 @@ import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { ResultDownloadHelp } from '#src/features/results/ui/result-download-help/result-download-help.tsx';
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.tsx';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.tsx';
 import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.tsx';
@@ -80,8 +80,8 @@ const ResultDetailsHead = (
 
 /**
  * The details of a loaded image: its format and size at a glance, download and repeat side by side, its facts as
- * tiles, the related images, its prompt with its citations as reference chips, the reference images, the layout
- * boxes and the saving help.
+ * tiles, the related images, its prompt with its citations as reference chips, the reference images and the layout
+ * boxes.
  */
 const ResultDetailsContent = (
   handle: Handle<{
@@ -105,10 +105,9 @@ const ResultDetailsContent = (
         </div>
         <ResultFacts dimensions={dimensions} format={format} size={formatSize(info.size)} />
         <ResultLineage lineage={info.lineage} />
-        <ResultPrompt details={info} />
+        <ResultPrompt details={info} label="Prompt" notes={PROMPT_NOTES} />
         <ResultReferences references={info.references} />
         <ResultLayout details={info} image={info.previewUrl} />
-        <ResultDownloadHelp />
       </div>
     );
   };

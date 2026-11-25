@@ -231,10 +231,7 @@ export const linkGroup = (group: UnlinkedGroup, links: StudioLinks): typeof Grou
 /**
  * Links the group a group request submitted images into, keeping whether images of the request remain.
  */
-export const linkGroupSubmission = (
-  submission: Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & UnlinkedGroup,
-  links: StudioLinks,
-): Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & typeof GroupStateSchema.Type => {
+export const linkGroupSubmission = (submission: Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & UnlinkedGroup, links: StudioLinks): Pick<typeof GroupSubmissionSchema.Type, 'submissionRemaining'> & typeof GroupStateSchema.Type => {
   return {
     ...linkGroup(submission, links),
     submissionRemaining: submission.submissionRemaining,

@@ -3,13 +3,13 @@ import { clientEntry, type Handle } from 'remix/component';
 import { latestGroupResult } from '#src/features/generations/model/group-display.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { type GroupProps, useGroupProgress } from '#src/features/generations/ui/use-group-progress.ts';
-import { GroupContent } from '#src/features/results/ui/group-content/group-content.tsx';
+import { GroupContent } from '#src/features/results/ui/group-content.tsx';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 
 /**
  * The page for one generation group, following member progress automatically while generation runs. Deleting a
- * member refreshes the group in place; deleting the group returns to the library.
+ * member refreshes the group in place; deleting the group, or its last image, returns to the groups.
  */
 const GroupPage = (handle: Handle<GroupProps>) => {
   const { progress, refresh, saved } = useGroupProgress(handle);

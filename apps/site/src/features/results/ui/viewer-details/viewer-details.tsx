@@ -1,6 +1,7 @@
 import { InfoIcon } from '@studio/icons/info.tsx';
 import { useState } from '@studio/ui/lib/component-atoms.ts';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
+import { dragToClose } from '@studio/ui/lib/drag-to-close.tsx';
 import { Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
@@ -20,7 +21,8 @@ interface ViewerDetailsProps {
 
 /**
  * The details button of the action bar and the glass sheet it opens: rising from the bottom on phones and docked to
- * the right on wide screens, over the image. The sheet loads the image's details the first time it opens.
+ * the right on wide screens, over the image. The sheet loads the image's details the first time it opens; on a phone,
+ * dragging its handle down closes it, as the details button does.
  */
 export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
   const opened = useState(handle, false);
@@ -39,7 +41,10 @@ export const ViewerDetails = (handle: Handle<ViewerDetailsProps>) => {
         <summary aria-label="Details" class={styles.summary}>
           <InfoIcon />
         </summary>
-        <div class={styles.sheet}>{opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}</div>
+        <div class={styles.sheet}>
+          <span aria-hidden="true" class={styles.handle} mix={dragToClose()} />
+          {opened.read() && <ResultDetails address={address} hydration={hydration ?? []} />}
+        </div>
       </details>
     );
   };

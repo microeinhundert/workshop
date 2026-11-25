@@ -4,11 +4,11 @@ import { folderSummary, isFolderGenerating } from '#src/features/generations/mod
 import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 describe('Group folder', () => {
-  it('counts the images of a finished group', () => {
+  it('gives the day a finished group was made', () => {
     const card = groupCard('group');
 
     assert.isFalse(isFolderGenerating(card));
-    assert.strictEqual(folderSummary(card), '4 images');
+    assert.strictEqual(folderSummary(card), 'Nov 18, 2026');
   });
 
   it('counts the ready images of a group still generating', () => {

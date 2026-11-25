@@ -65,7 +65,7 @@ const actionParts = (view: ComponentView) => {
 };
 
 describe('Image details', () => {
-  it.live('shows the head, download and repeat side by side, then facts, related images, the prompt and saving help', () => {
+  it.live('shows the head, download and repeat side by side, then facts, related images and the prompt', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const address = generationRef('draft', 'repeated-result');
@@ -91,7 +91,7 @@ describe('Image details', () => {
         return view.$('#download') !== null;
       });
 
-      assert.deepStrictEqual(detailParts(view), ['header', 'div', 'result-facts-title', 'Related images', 'prompt-title', 'details']);
+      assert.deepStrictEqual(detailParts(view), ['header', 'div', 'result-facts-title', 'Related images', 'prompt-title']);
       assert.deepStrictEqual(actionParts(view), ['download', 'Repeat this image']);
     });
   });

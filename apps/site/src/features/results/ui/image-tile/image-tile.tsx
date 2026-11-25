@@ -9,17 +9,19 @@ import type { Handle, RemixNode } from 'remix/component';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
- * Props of {@link ImageTile}: the image it shows and what pressing it does.
+ * Props of {@link ImageTile}: the image it shows, what pressing it does and how soon its picture is wanted.
  */
 interface ImageTileProps {
   readonly image: ViewerImage;
   readonly onOpen: ComponentProgram;
+  readonly priority: PreviewPriority;
 }
 
 /**
@@ -109,14 +111,14 @@ const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
  */
 export const ImageTile = (handle: Handle<ImageTileProps>) => {
   return () => {
-    const { image, onOpen } = handle.props;
+    const { image, onOpen, priority } = handle.props;
 
     return (
-      <ImageTileTarget href={image.viewUrl} label={`Open ${image.caption}`} onOpen={onOpen} state={imageState(image)}>
+      <ImageTileTarget href={image.viewUrl} label={`Open ${image.label}`} onOpen={onOpen} state={imageState(image)}>
         {Option.match(image.imageUrl, {
           onNone: Function.constNull,
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.picture} fallback="labelled" sizes={IMAGE_TILE_SIZES} src={url} view="tile" />;
+            return <PreviewImage alt="" class={styles.picture} fallback="labelled" priority={priority} sizes={IMAGE_TILE_SIZES} src={url} view="tile" />;
           },
         })}
         <ImageTileState image={image} />

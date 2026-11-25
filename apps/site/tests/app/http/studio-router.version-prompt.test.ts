@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Option, Predicate, Result, String, Struct } from 'effect';
+import { Effect, Predicate, Result, Struct } from 'effect';
 
 import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { decodeRef, generationPath, type WireRef } from '#tests/helpers/addresses.ts';
@@ -9,19 +9,10 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { reviseGeneration, storedGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
-import slideStyles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
-
 /**
- * HTML entities the result page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
- * never forms another.
+ * A prompt that is markup a browser would run if a page wrote it unescaped.
  */
-const HTML_ENTITIES: readonly (readonly [string, string])[] = [
-  ['&#39;', "'"],
-  ['&gt;', '>'],
-  ['&lt;', '<'],
-  ['&quot;', '"'],
-  ['&amp;', '&'],
-];
+const MARKUP_PROMPT = '<script>window.injected = true</script><img src=x onerror=alert(1)>';
 
 /**
  * Result page HTML of a generation.
@@ -31,15 +22,6 @@ const page = Effect.fn('page')(function* (fixture: Studio, ref: WireRef) {
 
   return yield* responseText(response);
 });
-
-/**
- * Replaces every escaped entity in result page text with its character.
- */
-const unescapeHtml = (text: string) => {
-  return Array.reduce(HTML_ENTITIES, text, (unescaped, [entity, character]) => {
-    return String.replaceAll(entity, character)(unescaped);
-  });
-};
 
 /**
  * The prompt the result details of a generation answer with.
@@ -64,19 +46,6 @@ const reassembledPrompt = Effect.fn('reassembledPrompt')(function* (fixture: Stu
   return Result.map(encodeFluxPromptLayout(info.layout), (layoutLine) => {
     return `${info.prompt.text}\n${layoutLine}`;
   });
-});
-
-/**
- * Caption the result page's slide title displays, unescaped.
- */
-const displayedCaption = Effect.fn('displayedCaption')(function* (fixture: Studio, ref: WireRef) {
-  const html = yield* page(fixture, ref);
-
-  const match = Option.fromNullishOr(new RegExp(`<header class="${slideStyles.title}"><strong>([\\s\\S]*?)</strong>`, 'u').exec(html));
-
-  const content = yield* Effect.fromOption(Option.flatMap(match, Array.get(1)));
-
-  return unescapeHtml(content);
 });
 
 /**
@@ -153,11 +122,11 @@ describe('Version generation prompts', () => {
 
   it.effect.each([
     {
-      behavior: 'renders prompt markup as literal text',
-      prompt: '<script>window.injected = true</script><img src=x onerror=alert(1)>',
+      behavior: 'answers a prompt of markup as the text it is',
+      prompt: MARKUP_PROMPT,
     },
     {
-      behavior: 'preserves prompt strings that resemble template placeholders',
+      behavior: 'answers a prompt that resembles template placeholders unchanged',
       prompt: 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.',
     },
   ])('$behavior', ({ prompt }) => {
@@ -166,9 +135,21 @@ describe('Version generation prompts', () => {
       const { ref } = yield* fixture.completed;
       yield* storePrompt(fixture, ref, prompt);
 
-      const caption = yield* displayedCaption(fixture, ref);
+      const answered = yield* resultPrompt(fixture, ref);
 
-      assert.strictEqual(caption, prompt);
+      assert.strictEqual(answered.text, prompt);
+    });
+  });
+
+  it.effect('writes no prompt markup into the result page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* storePrompt(fixture, ref, MARKUP_PROMPT);
+
+      const html = yield* page(fixture, ref);
+
+      assert.notInclude(html, MARKUP_PROMPT);
     });
   });
 

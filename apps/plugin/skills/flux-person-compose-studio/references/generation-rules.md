@@ -14,11 +14,11 @@ Use exactly the catalog's three options in its published order with its default 
 
 ## Mode execution
 
-| Saved mode | Creative decisions | After initial output |
-| --- | --- | --- |
-| surprise_me | Resolve applicable missing creative choices concretely from actual references, retaining explicit preferences. | Inspect/deliver; no automatic paid corrections. |
-| walk_through | Ask only the next genuinely missing decision. | Inspect/deliver; no automatic paid corrections. |
-| walk_through_and_verify | Same questionnaire as walk_through. | Apply [verification](#verification) within the disclosed shared limit. |
+| Saved mode              | Creative decisions                                                                                             | After initial output                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| surprise_me             | Resolve applicable missing creative choices concretely from actual references, retaining explicit preferences. | Inspect/deliver; no automatic paid corrections.                        |
+| walk_through            | Ask only the next genuinely missing decision.                                                                  | Inspect/deliver; no automatic paid corrections.                        |
+| walk_through_and_verify | Same questionnaire as walk_through.                                                                            | Apply [verification](#verification) within the disclosed shared limit. |
 
 Surprise me executes this preparation sequence without a creative questionnaire:
 
@@ -31,13 +31,13 @@ Initial composition does not require compose_edit; an unrelated edit-purpose cap
 
 ## Intent and preflight
 
-| Current request | Paid intent |
-| --- | --- |
-| Create a composition and complete its required decisions | One output, or the user's [explicit count](group-generation.md#count). |
-| Clearly change a completed image | One [new child version](saved-work.md#revision-execution), unless a fresh count is requested. |
-| Repeat a completed image unchanged | A distinct [repeat operation](group-generation.md#repeat). |
-| Eligible concrete revision_change, submit_held or continue_group callback | Only the visibly disclosed operation under its [action guard](next-actions-and-results.md#paid-callbacks). |
-| Invocation, upload, setting-only change, view/advice, bare resume or copied handoff | No new paid output. |
+| Current request                                                                     | Paid intent                                                                                                |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Create a composition and complete its required decisions                            | One output, or the user's [explicit count](group-generation.md#count).                                     |
+| Clearly change a completed image                                                    | One [new child version](saved-work.md#revision-execution), unless a fresh count is requested.              |
+| Repeat a completed image unchanged                                                  | A distinct [repeat operation](group-generation.md#repeat).                                                 |
+| Eligible concrete revision_change, submit_held or continue_group callback           | Only the visibly disclosed operation under its [action guard](next-actions-and-results.md#paid-callbacks). |
+| Invocation, upload, setting-only change, view/advice, bare resume or copied handoff | No new paid output.                                                                                        |
 
 The active render request survives its choices and internal saves; a mode answer only adds its disclosed correction allowance. Respect user hold/draft-only/prompt-only/stop and host approvals. Resume-only work follows [recovery](context-and-recovery.md#recovery); an explicit new edit remains its own intent.
 

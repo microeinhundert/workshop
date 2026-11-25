@@ -1,18 +1,6 @@
-import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, String } from 'effect';
+import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, String, Struct } from 'effect';
 
-import type {
-  ObjectBody,
-  ObjectBucket,
-  ObjectHttpMetadata,
-  ObjectListing,
-  ObjectListOptions,
-  ObjectMetadata,
-  ObjectRange,
-  ObjectReadOptions,
-  ObjectValue,
-  ObjectWriteCondition,
-  ObjectWriteOptions,
-} from '#src/shared/api/object-bucket.ts';
+import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectListOptions, ObjectMetadata, ObjectRange, ObjectReadOptions, ObjectValue, ObjectWriteCondition, ObjectWriteOptions } from '#src/shared/api/object-bucket.ts';
 
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
@@ -20,7 +8,7 @@ import type {
 interface StoredObject {
   readonly data: Uint8Array<ArrayBuffer>;
   readonly etag: string;
-  readonly httpMetadata: ObjectHttpMetadata | undefined;
+  readonly httpMetadata?: ObjectHttpMetadata;
 }
 
 /**
@@ -65,7 +53,7 @@ const objectBody = (stored: StoredObject, range: ObjectRange | undefined): Objec
     arrayBuffer: response.arrayBuffer.bind(response),
     body: response.body,
     etag: stored.etag,
-    httpMetadata: stored.httpMetadata,
+    ...Struct.pick(stored, ['httpMetadata']),
     size: stored.data.length,
     text: response.text.bind(response),
   };
@@ -151,7 +139,7 @@ export class MemoryBucket implements ObjectBucket {
         onNone: Function.constNull,
         onSome: (stored): ObjectMetadata => {
           return {
-            httpMetadata: stored.httpMetadata,
+            ...Struct.pick(stored, ['httpMetadata']),
             size: stored.data.length,
           };
         },
@@ -191,7 +179,7 @@ export class MemoryBucket implements ObjectBucket {
       MutableHashMap.set(this.objects, key, {
         data: toBytes(value),
         etag,
-        httpMetadata: options.httpMetadata,
+        ...Struct.pick(options, ['httpMetadata']),
       });
 
       return {

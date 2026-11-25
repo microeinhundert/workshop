@@ -7,7 +7,7 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 
 describe('Group images', () => {
-  it('shows every member that was not deleted under the group prompt', () => {
+  it('shows every member that was not deleted under its number', () => {
     const group = finishedGroup(generationRef('draft', 'group'));
 
     const images = groupImages({
@@ -26,9 +26,9 @@ describe('Group images', () => {
 
     assert.deepStrictEqual(
       Array.map(images, (image) => {
-        return [image.favorite.requestId, image.caption];
+        return [image.favorite.requestId, image.label];
       }),
-      [['member', 'A saved composition']],
+      [['member', 'Image 1']],
     );
   });
 });

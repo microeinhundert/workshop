@@ -31,11 +31,16 @@ const SCENE_SIZE = {
 /**
  * Blurs a normalized scene of RGB noise, optionally tagged with an ICC profile, and decodes both versions.
  */
-const blurNoisyScene = Effect.fnUntraced(function* (faceBox: BoundingBox, icc?: Uint8Array) {
+const blurNoisyScene = Effect.fnUntraced(function* (
+  faceBox: BoundingBox,
+  profile: {
+    readonly icc?: Uint8Array;
+  } = {},
+) {
   const scene = yield* storedFormOf(
     png({
       ...SCENE_SIZE,
-      icc,
+      ...profile,
       noise: true,
     }),
   );
@@ -159,7 +164,9 @@ describe('Scene face blur', () => {
         gamma: 1.8,
       });
 
-      const { blurred } = yield* blurNoisyScene(FACE_BOX, profile);
+      const { blurred } = yield* blurNoisyScene(FACE_BOX, {
+        icc: profile,
+      });
 
       const kept = yield* iccProfileOf(blurred);
 
