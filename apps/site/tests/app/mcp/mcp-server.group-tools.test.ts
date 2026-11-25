@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertInclude } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
 import { Url } from 'effect/http';
@@ -97,7 +98,7 @@ describe('Generation group tools and pages', () => {
   it.effect('repeats a group member into its group and lists how each member joined', () => {
     return Effect.gen(function* () {
       const { fixture, state } = yield* readyGroup(1);
-      const member = yield* Effect.fromOption(Array.head(state.items));
+      const member = yield* firstOf(state.items);
 
       const repeat = yield* fixture.tool('compose_repeat', {
         draftId: member.draftId,
@@ -119,7 +120,7 @@ describe('Generation group tools and pages', () => {
   it.effect('offers an untouched original download for each ready member', () => {
     return Effect.gen(function* () {
       const { fixture, state } = yield* readyGroup(1);
-      const member = yield* Effect.fromOption(Array.head(state.items));
+      const member = yield* firstOf(state.items);
       const path = yield* downloadPathOf(member);
 
       const response = yield* fixture.get(path);
@@ -135,8 +136,8 @@ describe('Generation group tools and pages', () => {
 
       const page = yield* fixture.tool('compose_generations');
 
-      const cover = yield* Effect.fromOption(Array.head(page.generations));
-      const member = yield* Effect.fromOption(Array.head(state.items));
+      const cover = yield* firstOf(page.generations);
+      const member = yield* firstOf(state.items);
       assertInclude(cover.imageUrl, member.requestId);
     });
   });

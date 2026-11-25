@@ -21,6 +21,7 @@
     "@effect/tsgo": "0.73.2",
     "@effect/vitest": "4.1.5",
     "@studio/oxlint-config": "*",
+    "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
     "eslint-plugin-perfectionist": "5.14.0",

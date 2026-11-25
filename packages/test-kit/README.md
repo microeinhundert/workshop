@@ -24,7 +24,11 @@ Modules are imported by path with their extension: `@studio/test-kit/<module>.ts
 | `jpeg-segments.ts`      | `withJpegSegments`, `jpegSegments`, `exifOrientation`, `multiPictureIndex`, `iccSegments`, `XMP_WITH_GPS`, `IPTC_RECORD`: add and read JPEG marker segments. |
 | `icc-profiles.ts`       | `iccProfile`: a valid ICC v2 RGB display profile of a given gamma, optionally padded past one JPEG APP2 segment.                                             |
 | `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                                |
-| `component-views.ts`    | `renderScoped`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                                           |
+| `component-views.ts`    | `renderScoped`, `renderForTest`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                          |
+| `view-queries.ts`       | `textsOf`, `attributesOf`, `attributeOf`: read the text and attributes of the elements a selector matches in a rendered view.                                |
+| `html-captures.ts`      | `capturesOf`: the first capture group of every match of a pattern in a rendered page.                                                                        |
+| `first-of.ts`           | `firstOf`: the first item of a list as an effect that fails when the list is empty.                                                                          |
+| `temporary-files.ts`    | `temporaryDirectory`, `writeFiles`, `readJson`: a scoped temporary directory holding fixture files, and the JSON a file of it holds.                         |
 | `css-layers.ts`         | A setup file (`test.setupFiles`) that lets happy-dom insert the cascade-layered rules of Remix's UI kit by unwrapping a layer it cannot parse.               |
 | `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                                             |
 | `unused-crypto.ts`      | `unusedCrypto`: real Web Crypto `Aead` and `SecureRandom` services for a test that never reaches encryption.                                                 |

@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { Array, Effect, Schema, String } from 'effect';
 
@@ -171,7 +172,7 @@ describe('Optional references in generation and versioning', () => {
         draftId: draft.id,
       });
 
-      const outfit = yield* Effect.fromOption(Array.head(read.references));
+      const outfit = yield* firstOf(read.references);
       yield* removeStored(fixture.bucket, imageKey(outfit.id));
 
       yield* fixture.call('compose_generate', ref);

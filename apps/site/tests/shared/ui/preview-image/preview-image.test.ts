@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import type { ComponentView } from '@studio/test-kit/component-views.ts';
+import { assert, describe, it } from '@effect/vitest';
+import { type ComponentView, renderForTest } from '@studio/test-kit/component-views.ts';
 import { Array, Tuple } from 'effect';
 import { createElement } from 'remix/component';
-import { render } from 'remix/component/test';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
@@ -25,7 +24,7 @@ const imageSources = (view: ComponentView) => {
 
 describe('Preview image', () => {
   it('offers the renditions of its view at the widths it is drawn at, loading lazily', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(PreviewImage, {
         alt: 'Preview',
         class: 'tile',
@@ -35,8 +34,6 @@ describe('Preview image', () => {
         view: 'tile',
       }),
     );
-
-    onTestFinished(view.cleanup);
 
     assert.deepStrictEqual(imageSources(view), ['Preview', TILE_PREVIEW, previewSourceSet(TILE_PREVIEW, 'tile'), TILE_GRID_SIZES.images, 'lazy']);
   });
@@ -57,7 +54,7 @@ describe('Preview image', () => {
       },
     ),
   )('loads a $priority image with the loading and fetch priority $loading', ({ loading, priority }) => {
-    const view = render(
+    const view = renderForTest(
       createElement(PreviewImage, {
         alt: 'Preview',
         class: 'tile',
@@ -69,13 +66,11 @@ describe('Preview image', () => {
       }),
     );
 
-    onTestFinished(view.cleanup);
-
     assert.strictEqual(`${view.$('img')?.getAttribute('loading')} ${view.$('img')?.getAttribute('fetchpriority')}`, loading);
   });
 
   it('picks the detail renditions for the viewer', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(PreviewImage, {
         alt: 'Result',
         class: 'slide',
@@ -86,31 +81,25 @@ describe('Preview image', () => {
       }),
     );
 
-    onTestFinished(view.cleanup);
-
     assert.strictEqual(view.$('img')?.getAttribute('srcset'), previewSourceSet('/image?view=detail&width=960', 'detail'));
   });
 
   it('labels the fallback of a preview a person looks at', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(PreviewImageFallback, {
         labelled: true,
       }),
     );
 
-    onTestFinished(view.cleanup);
-
     assert.deepStrictEqual([view.$('svg') === null, view.$('span')?.textContent, view.$('span')?.getAttribute('aria-hidden')], [false, 'Preview unavailable', null]);
   });
 
   it('hides the unlabelled fallback of a small image from assistive technology', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(PreviewImageFallback, {
         labelled: false,
       }),
     );
-
-    onTestFinished(view.cleanup);
 
     assert.deepStrictEqual([view.$('svg') === null, view.$('span')?.textContent, view.$('span')?.getAttribute('aria-hidden')], [false, '', 'true']);
   });

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { Array } from 'effect';
 import { createElement } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
+import type { RenderResult } from 'remix/component/test';
 
 import { type ActivePage, StudioDock } from '#src/shared/ui/studio-dock/studio-dock.tsx';
 
@@ -15,13 +16,11 @@ const PAGES: readonly ActivePage[] = ['library', 'groups', 'connection'];
  * Renders the dock with the given page current, removed when the test finishes.
  */
 const renderDock = (active: ActivePage) => {
-  const view = render(
+  const view = renderForTest(
     createElement(StudioDock, {
       active,
     }),
   );
-
-  onTestFinished(view.cleanup);
 
   return view;
 };

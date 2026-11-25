@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { ByteSize, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
@@ -50,7 +51,7 @@ layer(NodeServices.layer)('MP4 encoding', (it) => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        const folder = yield* temporaryDirectory();
         const source = path.join(folder, 'recording.webm');
         yield* recordWebm(source);
 
@@ -71,9 +72,8 @@ layer(NodeServices.layer)('MP4 encoding', (it) => {
 
   it.effect("fails with the encoder's output when the recording cannot be read", () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const folder = yield* temporaryDirectory();
 
       const failure = yield* Effect.flip(
         encodeMp4({

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import { click, quiet, settled } from '@studio/test-kit/component-views.ts';
+import { assert, describe, it } from '@effect/vitest';
+import { click, quiet, renderForTest, settled } from '@studio/test-kit/component-views.ts';
 import { Effect, Option, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { createElement } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
+import type { RenderResult } from 'remix/component/test';
 
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -54,11 +54,7 @@ const frameOf = (result: AsyncResult.AsyncResult<string, StreamFailure>) => {
  * Renders the page frame of a query, removed when the test finishes, also after a failed assertion.
  */
 const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>) => {
-  const view = result.pipe(frameOf, render);
-
-  onTestFinished(view.cleanup);
-
-  return view;
+  return result.pipe(frameOf, renderForTest);
 };
 
 /**

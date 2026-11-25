@@ -326,18 +326,12 @@
     --layer-skip-link: 100;
 
     /**
-     * Motion: the durations of looping animations. Transitions and entrances take their timing from Remix's springs
-     * instead, set on the document root as `--spring-snappy`, `--spring-bouncy` and `--spring-smooth` (`motion.ts`)
+     * Motion: the durations and easing of looping animations. Transitions and entrances take their timing from Remix's
+     * springs instead, set on the document root as `--spring-snappy`, `--spring-bouncy` and `--spring-smooth`
+     * (`motion.ts`)
      */
     --duration-spin: 900ms;
-
-    /**
-     * Motion: a sheet that slides in from an edge of the screen and back out, each a `<duration> <easing>` pair. It
-     * arrives fast and settles gently, and leaves quicker than it came, gathering speed on its way out, so it is
-     * gone by the time the eye has moved on
-     */
-    --motion-sheet-enter: 460ms cubic-bezier(0.32, 0.72, 0, 1);
-    --motion-sheet-exit: 280ms cubic-bezier(0.4, 0, 0.9, 0.5);
+    --easing-loop: ease-in-out;
     --duration-shimmer: 1.5s;
     --duration-orb-fast: 5s;
     --duration-orb: 7s;

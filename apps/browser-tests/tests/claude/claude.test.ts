@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Function, Match, Path, Ref, Schema, Stream } from 'effect';
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
+import { Array, Effect, Function, Match, Ref, Schema, Stream } from 'effect';
 import { LanguageModel, type Prompt } from 'effect/ai';
 
 import { answerTask } from '#src/claude/claude.ts';
@@ -120,13 +121,11 @@ const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
 layer(NodeServices.layer)('Claude tasks', (it) => {
   it.effect('answers in the task structure after reading the files it asked for', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const checkout = yield* fileSystem.makeTempDirectoryScoped();
-      const seen = yield* Ref.make<readonly string[]>([]);
+      const checkout = yield* temporaryDirectory({
+        'site/library.tsx': 'Your library starts here.',
+      });
 
-      yield* fileSystem.makeDirectory(path.join(checkout, 'site'));
-      yield* fileSystem.writeFileString(path.join(checkout, 'site/library.tsx'), 'Your library starts here.');
+      const seen = yield* Ref.make<readonly string[]>([]);
 
       const task = {
         access: {

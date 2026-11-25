@@ -13,6 +13,13 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
     },
+    "dont-repeat-yourself": {
+      "source": "marekkirejczyk/skills",
+      "commit": "467825ee3c9cf69ba2152603c477a1431e463c67",
+      "sourceType": "github",
+      "skillPath": "skills/dont-repeat-yourself/SKILL.md",
+      "computedHash": "9a8af4966368daad5f2b67f9414068c7ac9ec10a10f33a0489510cda47272c4f"
+    },
     "effect-ts": {
       "source": "Effect-TS/skills",
       "sourceType": "github",
@@ -30,6 +37,13 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/implement/SKILL.md",
       "computedHash": "560465496ad0669329993bfdd0604e5c93b5c2446309a76f486040010b063908"
+    },
+    "refactor-tests": {
+      "source": "marekkirejczyk/skills",
+      "commit": "467825ee3c9cf69ba2152603c477a1431e463c67",
+      "sourceType": "github",
+      "skillPath": "skills/refactor-tests/SKILL.md",
+      "computedHash": "088af0ea5d309fa4bc1a62736d2767997bf0836fea884aa4ce5ffab25d63727e"
     },
     "remix": {
       "source": "remix-run/remix",

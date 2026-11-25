@@ -9,18 +9,20 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 - Restore all skills from the lock file: `npx skills experimental_install`. Refresh unpinned skills: `npx skills update -p -y`.
 - Remove a skill: `npx skills remove <name> -y`, then drop its row below and from the skills table in the repository root's `AGENTS.md`.
 
-| Skill                    | Source                                                                                         | Pinned to           | License    |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | ------------------- | ---------- |
-| `effect-ts`              | [Effect-TS/skills](https://github.com/Effect-TS/skills) `skills/effect-ts`                     | latest              | MIT        |
-| `remix`                  | [remix-run/remix](https://github.com/remix-run/remix) `.agents/skills/remix`                   | `remix@3.3.0` (tag) | MIT        |
-| `cloudflare`             | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/cloudflare`                  | latest              | Apache-2.0 |
-| `workers-best-practices` | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-best-practices`      | latest              | Apache-2.0 |
-| `workers-development`    | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-development`         | latest              | Apache-2.0 |
-| `wrangler`               | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/wrangler`                    | latest              | Apache-2.0 |
-| `codebase-design`        | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/codebase-design` | latest              | MIT        |
-| `grilling`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/grilling`       | latest              | MIT        |
-| `implement`              | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/implement`       | latest              | MIT        |
-| `tdd`                    | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/tdd`             | latest              | MIT        |
+| Skill                    | Source                                                                                          | Pinned to           | License    |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | ------------------- | ---------- |
+| `effect-ts`              | [Effect-TS/skills](https://github.com/Effect-TS/skills) `skills/effect-ts`                      | latest              | MIT        |
+| `remix`                  | [remix-run/remix](https://github.com/remix-run/remix) `.agents/skills/remix`                    | `remix@3.3.0` (tag) | MIT        |
+| `cloudflare`             | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/cloudflare`                   | latest              | Apache-2.0 |
+| `workers-best-practices` | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-best-practices`       | latest              | Apache-2.0 |
+| `workers-development`    | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-development`          | latest              | Apache-2.0 |
+| `wrangler`               | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/wrangler`                     | latest              | Apache-2.0 |
+| `codebase-design`        | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/codebase-design`  | latest              | MIT        |
+| `grilling`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/grilling`        | latest              | MIT        |
+| `implement`              | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/implement`        | latest              | MIT        |
+| `tdd`                    | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/tdd`              | latest              | MIT        |
+| `dont-repeat-yourself`   | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/dont-repeat-yourself` | latest              | MIT        |
+| `refactor-tests`         | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/refactor-tests`       | latest              | MIT        |
 
 The license of each skill is its source repository's license, linked above. `effect` and `remix-playbook` are the Studio's own playbooks, not third-party skills.
 

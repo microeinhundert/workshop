@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
+import { Effect, FileSystem, Path, Record } from 'effect';
 
 import { MANIFEST_FILE } from '#src/results/manifest.ts';
 import { prepareResultsFolder } from '#src/results/results-folder.ts';
@@ -8,23 +9,13 @@ import { prepareResultsFolder } from '#src/results/results-folder.ts';
 /**
  * A folder that holds the given files, each with placeholder content.
  */
-const folderWith = Effect.fnUntraced(function* (names: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
-
-  yield* Effect.forEach(
-    names,
-    (name) => {
-      return fileSystem.writeFileString(path.join(folder, name), 'content');
-    },
-    {
-      concurrency: 1,
-    },
+const folderWith = (names: readonly string[]) => {
+  return temporaryDirectory(
+    Record.fromIterableWith(names, (name) => {
+      return [name, 'content'];
+    }),
   );
-
-  return folder;
-});
+};
 
 layer(NodeServices.layer)('Results folder', (it) => {
   it.effect('empties the folder of an earlier run', () => {

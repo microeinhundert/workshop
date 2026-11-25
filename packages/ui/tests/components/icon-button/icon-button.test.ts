@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { createElement } from 'remix/component';
-import { render } from 'remix/component/test';
 
 import { IconButton, IconButtonLink } from '#src/components/icon-button/icon-button.tsx';
 
 describe('Icon button', () => {
   it('names a button by its label for screen readers and as its tooltip', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(IconButton, {
         disabled: true,
         id: 'refresh',
@@ -16,8 +16,6 @@ describe('Icon button', () => {
       }),
     );
 
-    onTestFinished(view.cleanup);
-
     const button = view.$('button#refresh');
     assert.strictEqual(button?.getAttribute('aria-label'), 'Refresh status');
     assert.strictEqual(button?.getAttribute('title'), 'Refresh status');
@@ -25,14 +23,12 @@ describe('Icon button', () => {
   });
 
   it('names a link by its label and keeps its destination', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(IconButtonLink, {
         href: '/groups',
         label: 'Back',
       }),
     );
-
-    onTestFinished(view.cleanup);
 
     const link = view.$('a');
     assert.strictEqual(link?.getAttribute('aria-label'), 'Back');

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, MutableRef, Predicate } from 'effect';
+import { Effect, MutableRef, Predicate } from 'effect';
 
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
@@ -180,7 +181,7 @@ describe('Follow-up editing', () => {
         draftId: ref.draftId,
       });
 
-      const entry = yield* Effect.fromOption(Array.head(history.generations));
+      const entry = yield* firstOf(history.generations);
       assert.strictEqual(entry.requestId, ref.requestId);
     });
   });

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { renderForTest } from '@studio/test-kit/component-views.ts';
 import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
@@ -106,13 +107,11 @@ describe('Component programs', () => {
   it('runs the program on the page registry for every event', () => {
     const clicks = Atom.make(0).pipe(Atom.keepAlive);
 
-    const view = render(
+    const view = renderForTest(
       createElement(ButtonProbe, {
         program: Atom.update(clicks, increment),
       }),
     );
-
-    onTestFinished(view.cleanup);
 
     view.$('button')?.click();
     view.$('button')?.click();
@@ -143,8 +142,7 @@ describe('Component programs', () => {
   });
 
   it('cancels the browser handling of an event before the browser acts', () => {
-    const view = render(createElement(KeyProbe, {}));
-    onTestFinished(view.cleanup);
+    const view = renderForTest(createElement(KeyProbe, {}));
 
     const keyCancelled = cancelled(
       view.$('input'),
@@ -158,13 +156,12 @@ describe('Component programs', () => {
   });
 
   it('hands the entered data of a form to the program instead of navigating, and clears the form', () => {
-    const view = render(
+    const view = renderForTest(
       createElement(FormProbe, {
         onData: recordKey,
       }),
     );
 
-    onTestFinished(view.cleanup);
     const field = view.container.querySelector<HTMLInputElement>('input');
     field?.setRangeText('secret-key');
 

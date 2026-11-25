@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { Array, Effect, MutableRef, String } from 'effect';
 
 import { GENERATION_MODE_OPTIONS, type GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
@@ -123,7 +124,7 @@ describe('Requested revision execution', () => {
 
   it.effect('does not submit anything merely by preparing and saving a revision', () => {
     return Effect.gen(function* () {
-      const mode = yield* Effect.fromOption(Array.head(GENERATION_MODE_OPTIONS));
+      const mode = yield* firstOf(GENERATION_MODE_OPTIONS);
       const { fixture, saved } = yield* preparedRevision(mode);
 
       const history = yield* fixture.tool('compose_history', {

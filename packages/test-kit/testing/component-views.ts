@@ -1,3 +1,4 @@
+import { onTestFinished } from '@effect/vitest';
 import { Duration, Effect, Function, Schedule } from 'effect';
 import type { RemixNode } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
@@ -49,6 +50,18 @@ export const renderScoped = (node: RemixNode) => {
       });
     },
   );
+};
+
+/**
+ * Renders a component for the rest of a synchronous test: the component is removed when the test finishes, also when
+ * an assertion failed.
+ */
+export const renderForTest = (node: RemixNode) => {
+  const view = render(node);
+
+  onTestFinished(view.cleanup);
+
+  return view;
 };
 
 /**

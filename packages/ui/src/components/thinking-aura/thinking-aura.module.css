@@ -23,7 +23,7 @@
   opacity: var(--opacity-orb);
   animation-iteration-count: infinite;
   animation-direction: alternate;
-  animation-timing-function: ease-in-out;
+  animation-timing-function: var(--easing-loop);
 }
 
 .first {
@@ -65,7 +65,7 @@
 .aura[data-screen] {
   mask-image: none;
   background: var(--color-viewer);
-  animation: breathe var(--duration-orb-fast) ease-in-out infinite alternate;
+  animation: breathe var(--duration-orb-fast) var(--easing-loop) infinite alternate;
 }
 
 .aura[data-screen] span {

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory, writeFiles } from '@studio/test-kit/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -18,15 +19,16 @@ const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 
 const makeFolders = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const checkout = yield* fileSystem.makeTempDirectoryScoped();
-  const scratch = yield* fileSystem.makeTempDirectoryScoped();
 
-  yield* fileSystem.makeDirectory(path.join(checkout, 'site/src'), {
-    recursive: true,
+  const checkout = yield* temporaryDirectory({
+    'site/src/library.tsx': 'export const title = "Your library starts here.";\n',
   });
-  yield* fileSystem.writeFileString(path.join(checkout, 'site/src/library.tsx'), 'export const title = "Your library starts here.";\n');
+
+  const scratch = yield* temporaryDirectory({
+    'pull-request.md': '# Show the library\n',
+  });
+
   yield* fileSystem.writeFile(path.join(scratch, 'failure.png'), PNG_SIGNATURE);
-  yield* fileSystem.writeFileString(path.join(scratch, 'pull-request.md'), '# Show the library\n');
 
   return {
     checkout,
@@ -38,9 +40,6 @@ const makeFolders = Effect.fnUntraced(function* () {
  * Makes the checkout a Git repository that ignores the given file, which it holds.
  */
 const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
   yield* Effect.flatMap(
     runTool(
       'git init',
@@ -51,8 +50,11 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
     ),
     requireSuccess,
   );
-  yield* fileSystem.writeFileString(path.join(checkout, '.gitignore'), `${name}\n`);
-  yield* fileSystem.writeFileString(path.join(checkout, name), 'ANTHROPIC_API_KEY=sk-ant-secret\n');
+
+  yield* writeFiles(checkout, {
+    '.gitignore': `${name}\n`,
+    [name]: 'ANTHROPIC_API_KEY=sk-ant-secret\n',
+  });
 });
 
 /**

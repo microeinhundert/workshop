@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/first-of.ts';
 import { Array, DateTime, Duration, Effect, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -26,7 +27,7 @@ layer(applicationLayer, {
         ...ref,
         favoritedAt: FAVORITED,
       });
-      const card = yield* Effect.fromOption(Array.head(listing.generations));
+      const card = yield* firstOf(listing.generations);
       assert.deepInclude(card, {
         favoritedAt: FAVORITED,
       });

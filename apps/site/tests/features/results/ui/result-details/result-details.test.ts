@@ -2,6 +2,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { click, type ComponentView, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { attributeOf } from '@studio/test-kit/view-queries.ts';
 import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
 
@@ -24,13 +25,6 @@ const WORKER = stubStudioWorker();
 const GONE = NotFoundError.make({
   message: 'This generation no longer exists.',
 });
-
-/**
- * The value of an attribute of the first element matching a selector.
- */
-const attributeOf = (view: ComponentView, selector: string, name: string) => {
-  return Option.fromNullishOr(view.$(selector)?.getAttribute(name));
-};
 
 /**
  * The name of one part of the details: its id, its accessible label, the id of its heading or its tag.
