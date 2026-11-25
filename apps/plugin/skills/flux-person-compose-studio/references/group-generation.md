@@ -2,6 +2,8 @@
 
 Use common [intent/preflight](generation-rules.md#intent-and-preflight), [mode execution](generation-rules.md#mode-execution), [verification](generation-rules.md#verification) and [recovery](context-and-recovery.md#recovery). This file owns counted submission/repeat identity and group management.
 
+Every image uses the existing Studio/BFL connection and may incur one BFL image charge; never use another provider. In Walk through and verify a counted group shares at most **five additional paid correction attempts across the whole group** and all correction descendants, not five per member. Each correction child submits one image through compose_generate, never compose_generate_group or group addition.
+
 ## Count
 
 Explicit numeric requests retain that number in confirmed `groupCount.count`. Several images without a number require the catalog's selectable `groupCount`: numeric presets such as 2/4/6/8/10 and optional Custom with a labeled numeric blank fallback, no Choose for me. Whole numbers 1–50 only, never clamp/choose/increase count. Above 50 ask for a supported count or user-specified separate-request split. Settings-only count changes do not submit. Absent a multiple-image request use one image; revisions default to one regardless of old saved count.

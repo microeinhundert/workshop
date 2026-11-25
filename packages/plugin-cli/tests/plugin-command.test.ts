@@ -37,6 +37,15 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('holds the skill named by --catalog-skill to the stage catalog', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture();
+      const failure = yield* Effect.flip(runPlugin(['validate', '--catalog-skill', 'example', root]));
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.strictEqual(failure.message, 'example/SKILL.md must defer to compose_stage_catalog');
+    });
+  });
+
   it.effect('renders the tagged validation diagnostic without reporting success', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture({

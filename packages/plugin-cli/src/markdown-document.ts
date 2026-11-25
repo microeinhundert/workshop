@@ -45,7 +45,7 @@ const numberedAnchor = (slug: string, count: number) => {
  * Numbers repeated headings, keeping the first occurrence's anchor unsuffixed.
  */
 const headingAnchors = (source: string) => {
-  const titles = captures(source, /^#{1,6}\s+(.+?)\s*#*$/gmu);
+  const titles = captures(source, /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/gmu);
 
   return Array.reduce(
     titles,
@@ -69,14 +69,28 @@ const headingAnchors = (source: string) => {
 };
 
 /**
+ * Removes fenced code blocks, whose closing fence repeats the opening character at least as many times.
+ */
+const withoutFences = (text: string) => {
+  return String.replaceAll(/^(`{3,})[^\n]*\n[\s\S]*?^\1`*[ \t]*$|^(~{3,})[^\n]*\n[\s\S]*?^\2~*[ \t]*$/gmu, '')(text);
+};
+
+/**
+ * Removes inline code spans, whose bracketed examples are not links.
+ */
+const withoutCodeSpans = (text: string) => {
+  return String.replaceAll(/(`+)[^\n]*?\1/gu, '')(text);
+};
+
+/**
  * Reads inline file/section links and ATX headings from supported skill Markdown.
  */
 export const markdownDocument = (file: string, text: string): MarkdownDocument => {
-  const source = String.replaceAll(/^(`{3,}|~{3,}).*\n[\s\S]*?^\1\s*$/gmu, '')(text);
+  const source = withoutFences(text);
 
   return {
     anchors: headingAnchors(source),
     file,
-    links: captures(source, /\[[^\]\n]*\]\(([^\s)]+)\)/gu),
+    links: captures(withoutCodeSpans(source), /\[[^\]\n]*\]\(([^\s)]+)\)/gu),
   };
 };

@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
@@ -27,4 +27,13 @@ export const validationFailed = (message: string) => {
   return ValidationFailed.make({
     message,
   });
+};
+
+/**
+ * A platform failure that stops validation, as a failure a person reads once instead of a raw cause.
+ */
+export const failedWith = (step: string) => {
+  return (cause: { readonly message: string }) => {
+    return Effect.fail(validationFailed(`${step}: ${cause.message}`));
+  };
 };

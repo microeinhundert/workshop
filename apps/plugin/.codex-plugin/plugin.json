@@ -11,7 +11,7 @@
     "websiteURL": "https://flux-compose-studio.freecoast8.chatgpt.site"
   },
   "name": "dev-da90856a4abc8191b548c9aedf569f40",
-  "version": "1.0.56",
+  "version": "1.0.57",
   "description": "Guided person composition with scene/reference uploads and FLUX 3 Image generation.",
   "author": {
     "name": "App developer"

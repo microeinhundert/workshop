@@ -43,6 +43,16 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('reads closing heading hashes, longer closing fences and inline code as GitHub does', () => {
+    return Effect.gen(function* () {
+      const root = yield* filesFixture({
+        'SKILL.md': '# C#\n## Router ##\n````md\n[Example](missing.md)\n`````\n`[Example](missing.md)`\n[Language](#c)\n[Router](#router)',
+      });
+
+      yield* validateReferences(root);
+    });
+  });
+
   it.effect('rejects paths outside the distributable skill', () => {
     return Effect.gen(function* () {
       const root = yield* filesFixture({

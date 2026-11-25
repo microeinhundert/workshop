@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, Result, String } from 'effect';
 
 import { validateReferences } from '#src/skill-references.ts';
-import { validationFailed } from '#src/validation-failed.ts';
+import { failedWith, validationFailed } from '#src/validation-failed.ts';
 
 /**
  * Reads the YAML frontmatter text without mistaking body examples for metadata.
@@ -15,15 +15,15 @@ const frontmatter = (source: string) => {
 };
 
 /**
- * Preserves the Studio's stage-catalog delegation check without imposing it on unrelated skills.
+ * Requires a skill whose questionnaire comes from the stage catalog to defer to it and list no stages of its own.
  */
-const requireCatalog = (source: string) => {
+const requireCatalog = (name: string, source: string) => {
   if (!String.includes('compose_stage_catalog')(source)) {
-    return Result.fail(validationFailed('Studio SKILL.md must defer to compose_stage_catalog'));
+    return Result.fail(validationFailed(`${name}/SKILL.md must defer to compose_stage_catalog`));
   }
 
   if (/^[0-9]+\. \*\*/mu.test(source)) {
-    return Result.fail(validationFailed('Studio SKILL.md must not restate a numbered stage list'));
+    return Result.fail(validationFailed(`${name}/SKILL.md must not restate a numbered stage list`));
   }
 
   return Result.succeed(undefined);
@@ -51,18 +51,22 @@ const requireHeader = (name: string, source: string) => {
 };
 
 /**
- * Validates one skill's folder identity, description, Studio catalog boundary and reference graph.
+ * Validates one skill's folder identity, description, reference graph and, when `stageCatalog` is set, its deferral to
+ * the stage catalog.
  */
-export const validateSkill = Effect.fn('validateSkill')(function* (directory: string) {
-  const path = yield* Path.Path;
-  const fileSystem = yield* FileSystem.FileSystem;
-  const name = path.basename(path.resolve(directory));
-  const source = yield* fileSystem.readFileString(path.join(directory, 'SKILL.md'));
-  yield* Effect.fromResult(requireHeader(name, source));
+export const validateSkill = Effect.fn('validateSkill')(
+  function* (directory: string, stageCatalog: boolean) {
+    const path = yield* Path.Path;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const name = path.basename(path.resolve(directory));
+    const source = yield* fileSystem.readFileString(path.join(directory, 'SKILL.md'));
+    yield* Effect.fromResult(requireHeader(name, source));
 
-  if (name === 'flux-person-compose-studio') {
-    yield* Effect.fromResult(requireCatalog(source));
-  }
+    if (stageCatalog) {
+      yield* Effect.fromResult(requireCatalog(name, source));
+    }
 
-  return yield* validateReferences(directory);
-});
+    return yield* validateReferences(directory);
+  },
+  Effect.catchTag('PlatformError', failedWith('Could not validate skill')),
+);

@@ -1,5 +1,5 @@
 import { Console, Effect } from 'effect';
-import { Argument, Command } from 'effect/cli';
+import { Argument, Command, Flag } from 'effect/cli';
 
 import { validatePlugin } from '#src/plugin-validation.ts';
 
@@ -9,12 +9,13 @@ import { validatePlugin } from '#src/plugin-validation.ts';
 export const validatePluginCommand = Command.make(
   'validate',
   {
+    catalogSkill: Flag.optional(Flag.String('catalog-skill').pipe(Flag.withDescription('Skill that must defer to compose_stage_catalog instead of listing its stages'))),
     directory: Argument.Directory('plugin', {
       mustExist: true,
     }),
   },
-  Effect.fnUntraced(function* ({ directory }) {
-    const identity = yield* validatePlugin(directory);
+  Effect.fnUntraced(function* ({ catalogSkill, directory }) {
+    const identity = yield* validatePlugin(directory, catalogSkill);
     yield* Console.log(`plugin ${identity.name} ${identity.version} is valid (app ${identity.appId})`);
   }),
 ).pipe(Command.withDescription('Validate plugin manifests, App binding, skills and local reference links'));

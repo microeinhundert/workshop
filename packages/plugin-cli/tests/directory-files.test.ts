@@ -28,7 +28,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('propagates an unreadable descendant instead of silently skipping its files', () => {
+  it.effect('fails when a descendant directory cannot be read', () => {
     return Effect.gen(function* () {
       const root = yield* filesFixture({
         'blocked/broken.json': 'invalid',

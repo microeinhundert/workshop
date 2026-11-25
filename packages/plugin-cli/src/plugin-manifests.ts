@@ -62,7 +62,7 @@ const readJson = Effect.fn('readJson')(
 );
 
 /**
- * Validates every JSON file, excluding installed dependencies, as the original plugin check did.
+ * Requires every JSON file outside installed dependencies to parse.
  */
 const validateJson = Effect.fnUntraced(function* (root: string) {
   const files = yield* directoryFiles(root);
@@ -87,7 +87,11 @@ const readIdentity = Effect.fnUntraced(function* (root: string, file: string) {
   const path = yield* Path.Path;
   const json = yield* readJson(path.join(root, file));
 
-  return yield* decodeIdentity(json);
+  return yield* decodeIdentity(json).pipe(
+    Effect.catchTag('SchemaError', () => {
+      return Effect.fail(validationFailed(`${file} requires a nonempty name and version`));
+    }),
+  );
 });
 
 /**
@@ -96,7 +100,13 @@ const readIdentity = Effect.fnUntraced(function* (root: string, file: string) {
 const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
   const path = yield* Path.Path;
   const json = yield* readJson(path.join(root, '.app.json'));
-  const bindings = yield* decodeBindings(json);
+
+  const bindings = yield* decodeBindings(json).pipe(
+    Effect.catchTag('SchemaError', () => {
+      return Effect.fail(validationFailed('.app.json requires a nonempty id for every bound app'));
+    }),
+  );
+
   const binding = Record.get(bindings.apps, name);
 
   if (Option.isNone(binding)) {
@@ -109,24 +119,23 @@ const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
 /**
  * Requires matching manifest identities and a nonempty App binding for that exact plugin name.
  */
-export const validateManifests = Effect.fn('validateManifests')(
-  function* (root: string) {
-    yield* validateJson(root);
-    const primary = yield* readIdentity(root, 'plugin.json');
-    const compatibility = yield* readIdentity(root, '.codex-plugin/plugin.json');
+export const validateManifests = Effect.fn('validateManifests')(function* (root: string) {
+  yield* validateJson(root);
+  const primary = yield* readIdentity(root, 'plugin.json');
+  const compatibility = yield* readIdentity(root, '.codex-plugin/plugin.json');
 
-    if (primary.name !== compatibility.name || primary.version !== compatibility.version) {
-      return yield* validationFailed('plugin.json and .codex-plugin/plugin.json must have matching names and versions');
-    }
+  if (primary.name !== compatibility.name) {
+    return yield* validationFailed(`plugin.json (${primary.name}) and .codex-plugin/plugin.json (${compatibility.name}) disagree on the name`);
+  }
 
-    const appId = yield* readAppId(root, primary.name);
+  if (primary.version !== compatibility.version) {
+    return yield* validationFailed(`plugin.json (${primary.version}) and .codex-plugin/plugin.json (${compatibility.version}) disagree on the version`);
+  }
 
-    return {
-      appId,
-      ...primary,
-    };
-  },
-  Effect.catchTag('SchemaError', () => {
-    return Effect.fail(validationFailed('Invalid plugin manifest: nonempty name, version and App binding IDs are required'));
-  }),
-);
+  const appId = yield* readAppId(root, primary.name);
+
+  return {
+    appId,
+    ...primary,
+  };
+});

@@ -4,11 +4,15 @@ Screen wording/actions follow [presentation-contract.md](presentation-contract.m
 
 ## Choice body
 
-One actual missing question, one `<box gap={3}>`, heading, optional context, one column radio group, optional details, one block **Continue**. An optional **Show help** uses a separate contextual menu without consuming the choice. Render live GenUI/DIL, not source listings. Keyboard navigation uses underlying controls; voluntary text/voice is accepted. Native files use [attachments](draft-rules.md#attachments), not fake picker buttons.
+One actual missing question, one `<box gap={3}>`, heading, optional context, one column radio group, optional details, one block **Continue**. An optional **Show help** uses a separate contextual menu without consuming the choice. Render live GenUI/DIL, not source listings. Keyboard navigation uses underlying controls; voluntary text/voice is accepted, but typed answers are never required: never ask the user to type “continue”, “yes”, an option label or number. No prose menus, numbered-answer requests, multiple decision cards, a multi-stage questionnaire, or a decorative/inert button. Native files use [attachments](draft-rules.md#attachments), not fake picker buttons.
 
 - Use 2–7 mutually exclusive descriptive options; [pose](pose-recommendations.md) permits 8 and [hair drape](hair-fall-recommendations.md) 9. IDs: lowercase snake_case, starting with a letter, letters/digits/underscores, ≤64 characters. Labels ≤120 characters, **Title** — description. Catalog default wins; otherwise first recommended option is preselected unless an explicit prior answer applies. A visible default is never confirmation.
 - Creative choices may include Choose for me and `other_optional`. Show the latter's conditional optional `textarea` with `value`/`onChange`, placeholder **Optional details**; never require it or disable Continue when blank. Label the blank behavior: disclosed preset or Choose for me for catalog choices. [Revision Custom](next-actions-and-results.md#revision-choice) is a non-paying navigation exception.
-- Mode controls follow the [mode guard](generation-rules.md#mode-guard). Group quantity follows [count](group-generation.md#count), with no delegated billable number.
+- Mode controls follow the [mode guard](generation-rules.md#mode-guard) and render exactly these radios, in this order, with the catalog default preselected (substitute only the catalog's own wording if it differs):
+  - `surprise_me`: **Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.
+  - `walk_through`: **Walk through** — Choose the creative details step by step, then generate one image. No automatic paid retries.
+  - `walk_through_and_verify`: **Walk through and verify** — Choose the creative details step by step. I inspect the result and automatically correct it until it looks good and fits the prompt, with up to 5 additional paid attempts. Each attempt can incur a BFL charge.
+- Group quantity follows [count](group-generation.md#count), with no delegated billable number.
 
 Canonical body (substitute actual catalog stage/options/default, scene content and real IDs):
 
@@ -37,6 +41,8 @@ For Custom add top-level `{@body const [details,setDetails] = DIL.useState("")}`
 - Contextual action: `FLUX ui: action=<actionId>; menu=<immutableMenuId>`; allowed meanings in [next-actions-and-results.md](next-actions-and-results.md).
 
 Callbacks are selection messages, not direct tool invocations or backend state. Non-catalog kinds/actions never become `compose_update.answers` keys. Never embed arbitrary tool instructions, prompts, bytes or secrets. Use actual catalog IDs; operation accepts only `replace`/`add`. Conditional uploaded pose/outfit IDs use `uploaded_pose_<referenceKey>` / `uploaded_outfit_<referenceKey>`, replacing hyphens with underscores; scene/reference options and dynamic IDs must resolve to real visual meanings, never fabricated subjects. Resolve product clarifications into the applicable existing creative answer/purpose.
+
+Catalog option IDs are examples, not a forced menu: pose `scene_pose`, `reference_pose`, conditional uploaded pose, scene-derived IDs such as `curb_forward_rest`, `choose_for_me`, `other_optional`; clothing `reference_outfit` (identity photo), `scene_outfit`, conditional uploaded outfit per outfit reference, three concrete presets, `choose_for_me`, `other_optional`; hairstyle `reference_hair`, `loose_natural`, `half_up`, `choose_for_me`, `other_optional`; hairDrape scene-derived IDs, conditional `reference_fall`, `choose_for_me`, `other_optional`; expression `reference_expression`, `thoughtful_serene`, `gentle_smile`, `neutral`, `choose_for_me`; gaze `reference_gaze`, `toward_camera`, `slightly_off_camera`, `into_scene`, `choose_for_me`; accessories `none`, `scene_accessories`, `reference_accessories`, `suggested_accessory`, `choose_for_me`; framing `original_scene`, `subject_slightly_prominent`, `choose_for_me`. Offer the identity photo's own outfit, hair, expression and gaze and the scene's own pose and outfit wherever the stage applies.
 
 ## Immutable menus
 

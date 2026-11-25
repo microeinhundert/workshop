@@ -15,7 +15,7 @@ layer(NodeServices.layer, {
       });
 
       const path = yield* Path.Path;
-      const failure = yield* Effect.flip(validateSkill(path.join(root, 'example')));
+      const failure = yield* Effect.flip(validateSkill(path.join(root, 'example'), false));
       assert.include(failure.message, 'requires frontmatter');
     });
   });
@@ -27,31 +27,31 @@ layer(NodeServices.layer, {
       });
 
       const path = yield* Path.Path;
-      const failure = yield* Effect.flip(validateSkill(path.join(root, 'example')));
+      const failure = yield* Effect.flip(validateSkill(path.join(root, 'example'), false));
       assert.include(failure.message, 'requires a description');
     });
   });
 
-  it.effect('requires the Studio skill to delegate to the stage catalog', () => {
+  it.effect('requires a catalog skill to defer to the stage catalog', () => {
     return Effect.gen(function* () {
       const root = yield* filesFixture({
-        'flux-person-compose-studio/SKILL.md': '---\nname: flux-person-compose-studio\ndescription: Studio\n---\n# Studio',
+        'catalog/SKILL.md': '---\nname: catalog\ndescription: Studio\n---\n# Studio',
       });
 
       const path = yield* Path.Path;
-      const failure = yield* Effect.flip(validateSkill(path.join(root, 'flux-person-compose-studio')));
+      const failure = yield* Effect.flip(validateSkill(path.join(root, 'catalog'), true));
       assert.include(failure.message, 'must defer to compose_stage_catalog');
     });
   });
 
-  it.effect('rejects a duplicate numbered Studio questionnaire', () => {
+  it.effect('rejects a numbered stage list in a catalog skill', () => {
     return Effect.gen(function* () {
       const root = yield* filesFixture({
-        'flux-person-compose-studio/SKILL.md': '---\nname: flux-person-compose-studio\ndescription: Studio\n---\ncompose_stage_catalog\n1. **First stage**',
+        'catalog/SKILL.md': '---\nname: catalog\ndescription: Studio\n---\ncompose_stage_catalog\n1. **First stage**',
       });
 
       const path = yield* Path.Path;
-      const failure = yield* Effect.flip(validateSkill(path.join(root, 'flux-person-compose-studio')));
+      const failure = yield* Effect.flip(validateSkill(path.join(root, 'catalog'), true));
       assert.include(failure.message, 'must not restate a numbered stage list');
     });
   });

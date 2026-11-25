@@ -22,6 +22,15 @@ interface ReferenceContext {
 }
 
 /**
+ * The resolved local file and optional section named by a Markdown destination.
+ */
+interface ResolvedLink {
+  readonly anchor: Option.Option<string>;
+  readonly label: string;
+  readonly target: string;
+}
+
+/**
  * Decodes percent-escaped Markdown destinations with a typed failure for malformed escapes.
  */
 const decodeDestination = Schema.decodeEffect(Schema.StringFromUriComponent);
@@ -58,7 +67,7 @@ const readDocuments = Effect.fnUntraced(function* (root: string) {
 /**
  * Resolves a local destination, leaving external URLs out of the dependency graph.
  */
-const resolveLink = Effect.fnUntraced(function* (root: string, document: MarkdownDocument, destination: string) {
+const resolveLink = Effect.fnUntraced(function* (root: string, document: MarkdownDocument, destination: string): Effect.fn.Return<ResolvedLink, ValidationFailed, Path.Path> {
   const path = yield* Path.Path;
 
   const decoded = yield* decodeDestination(destination).pipe(
@@ -88,15 +97,6 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
     target,
   };
 });
-
-/**
- * The resolved local file and optional section named by a Markdown destination.
- */
-interface ResolvedLink {
-  readonly anchor: Option.Option<string>;
-  readonly label: string;
-  readonly target: string;
-}
 
 /**
  * Checks a resolved target's presence and section against loaded documents.

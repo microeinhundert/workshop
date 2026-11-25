@@ -10,7 +10,7 @@ After both required images are verified:
 - Persist a valid pending selection once; an identical saved selection resumes its operation, while a conflicting stale menu cannot overwrite it. For this fixed stage, missing assistant-side registry alone is not a failure when the actual rendered options/disclosures and bound draft/operation recover the original mapping. Otherwise use [stale-menu recovery](choice-ui.md#immutable-menus).
 - Ask only when nextStage is generationMode and no saved/recoverable confirmed answer exists. A preselection is not confirmation. Re-read inconsistent saved state once, then report the specific persistent inconsistency.
 
-Use the catalog's exact three options/order/default, without Custom or Choose for me. Before selection show its full verification disclosure: model-judged quality, at most five additional paid attempts, each potentially charged by BFL. Preserve the allowance actually disclosed and any lower user limit; never silently enlarge it. Save the exact option under answers.generationMode.
+Use exactly the catalog's three options in its published order with its default preselected: **Surprise me** (`surprise_me`), **Walk through** (`walk_through`) and **Walk through and verify** (`walk_through_and_verify`), without Custom or Choose for me. Their radios are fixed in [choice body](choice-ui.md#choice-body). Before selection show its full verification disclosure: model-judged quality, at most five additional paid attempts, each potentially charged by BFL. Preserve the allowance actually disclosed and any lower user limit; never silently enlarge it. Save the exact option under answers.generationMode.
 
 ## Mode execution
 
@@ -53,7 +53,7 @@ A legacy FLUX_STUDIO_GENERATE_V1 or explicit Generate/Yes message routes through
 
 ## Polling
 
-Immediately poll the submitted/existing IDs. If exposed, compose_poll accepts waitSeconds:20 and checks at a two-second cadence within that bounded window. Otherwise use single checks spaced by returned polling.retryAfterSeconds with an available wait helper; never invent arguments. Continue while polling.continuePolling; use [compact interruptible polling](context-and-recovery.md#compact-polling) where supported. Groups use [group polling](group-generation.md#poll).
+Immediately poll the submitted/existing IDs. If exposed, compose_poll accepts waitSeconds:20 and checks at a two-second cadence within that bounded window. Otherwise use single checks spaced by returned polling.retryAfterSeconds with an available wait helper; never invent arguments. Continue while polling.continuePolling; use [compact interruptible polling](context-and-recovery.md#compact-polling) where supported. Polling runs only while the host keeps the turn active: never promise later polling or a proactive message, and do not silently create an automation. Groups use [group polling](group-generation.md#poll).
 
 Ready → perform [result inspection](image-inspection.md#result-inspection), then verification/delivery. Stop on terminal Error, Failed, Request Moderated, Content Moderated, Task not found, Rejected or Deleted, or an actual authorization/provider/error/unknown-outcome boundary; use [failure handling](context-and-recovery.md#failures). Pending/Reasoning/Generating and a bounded-window end are active, not interruption or failure. A one-time status lookup is an information task and ends after that observation. User stop retains IDs without cancellation/deletion/refund or monitoring promises; a later resume immediately re-enters existing-job polling.
 
@@ -61,7 +61,7 @@ Ready → perform [result inspection](image-inspection.md#result-inspection), th
 
 Use the [observed inspection checklist](image-inspection.md#result-inspection). A discrepancy alone permits no paid correction outside verification mode. A satisfactory result ends the loop; never invent a defect or relax the original brief to justify a desired outcome.
 
-Eligibility requires selected walk_through_and_verify, the actually disclosed allowance (at most **five additional paid attempts total per root request**), a known remaining budget, an observed mismatch and no hold/stop/error. A counted group shares this allowance across members and all correction descendants, not per image. Retain the best inspected version and every earlier version.
+Eligibility requires selected walk_through_and_verify, the actually disclosed allowance (at most **five additional paid attempts total per root request**), a known remaining budget, an observed mismatch and no hold/stop/error. A counted group shares this allowance across members and all correction descendants, not per image. Selecting the mode is sufficient authorization for these bounded corrections: do not ask for approval again after a failed visual check. No quality guarantee is implied. Retain the best inspected version and every earlier version.
 
 For each eligible correction, record source/root, ordinal, child ID and stable request ID. Apply the [edit-purpose capability guard](#edit-purpose-capability), create one child with purpose:correction, and use [revision execution](saved-work.md#revision-execution) to change only the observed discrepancy. Preserve unaffected choices and original reference snapshots. A correction submits exactly one image with compose_generate, regardless of inherited groupCount.
 
