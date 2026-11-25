@@ -15,7 +15,8 @@
   white-space: nowrap;
   transition:
     transform var(--spring-bouncy),
-    background var(--spring-snappy);
+    background var(--spring-snappy),
+    filter var(--spring-snappy);
 }
 
 .button svg {

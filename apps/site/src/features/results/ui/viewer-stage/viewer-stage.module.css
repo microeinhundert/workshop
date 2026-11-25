@@ -34,3 +34,28 @@
   top: calc(var(--space-safe-top) + var(--space-4));
   left: var(--space-gutter-left);
 }
+
+/**
+ * The arrows to the neighbouring images sit on the stage, not on a slide, so they stay in place while the strip moves.
+ */
+.previous,
+.next {
+  position: absolute;
+  top: 50%;
+  margin-top: calc(-1 * var(--size-round) / 2);
+}
+
+.previous {
+  left: var(--space-gutter-left);
+}
+
+.next {
+  right: var(--space-gutter-right);
+}
+
+@media (hover: none) {
+  .previous,
+  .next {
+    display: none;
+  }
+}

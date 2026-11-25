@@ -9,3 +9,13 @@
 .pagination:empty {
   display: none;
 }
+
+/**
+ * Each link is a pill like the dock and the filter switch beside the listing, its chevron set close to the label. The
+ * pagination qualifies it so it wins over the button it is built on, whatever order the stylesheets load in.
+ */
+.pagination .link {
+  border-radius: var(--radius-pill);
+  gap: var(--space-1);
+  padding-inline: var(--space-4);
+}

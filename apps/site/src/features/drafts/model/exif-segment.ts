@@ -1,6 +1,6 @@
 import { Bytes, HashSet, Iterable, Option } from 'effect';
 
-import { readUint16 } from '#src/features/drafts/model/image-header.ts';
+import { JPEG_FRAME_MARKERS, readUint16 } from '#src/features/drafts/model/image-header.ts';
 
 /**
  * Marker of the APP1 segment that carries EXIF data.
@@ -8,9 +8,14 @@ import { readUint16 } from '#src/features/drafts/model/image-header.ts';
 const APP1_MARKER = 0xe1;
 
 /**
+ * Byte that introduces every JPEG marker; a run of them before a marker is fill.
+ */
+const MARKER_PREFIX = 0xff;
+
+/**
  * Markers after which no further metadata segment follows: the frame headers and the start of scan.
  */
-const IMAGE_DATA_MARKERS = HashSet.make(0xc0, 0xc1, 0xc2, 0xda);
+const IMAGE_DATA_MARKERS = HashSet.add(JPEG_FRAME_MARKERS, 0xda);
 
 /**
  * The identifier an EXIF APP1 payload starts with, `Exif` and two zero bytes.
@@ -26,13 +31,28 @@ interface HeaderSegment {
 }
 
 /**
- * The segment at the given offset with the offset of the next one, or none at the image data or a malformed header.
+ * A fill byte read as a segment of its own: a marker no metadata check matches, followed by the next byte.
+ */
+const fillByte = (offset: number): HeaderSegment => {
+  return {
+    marker: MARKER_PREFIX,
+    payloadOffset: offset + 1,
+  };
+};
+
+/**
+ * The segment at the given offset with the offset of the next one, skipping a fill byte on its own, or none at the
+ * image data or a malformed header.
  */
 const segmentAt = (data: Uint8Array, offset: number): Option.Option<readonly [HeaderSegment, number]> => {
   const marker = data[offset + 1];
 
-  if (data[offset] !== 0xff || marker === undefined || HashSet.has(IMAGE_DATA_MARKERS, marker) || offset + 4 > data.length) {
+  if (data[offset] !== MARKER_PREFIX || marker === undefined || HashSet.has(IMAGE_DATA_MARKERS, marker) || offset + 4 > data.length) {
     return Option.none();
+  }
+
+  if (marker === MARKER_PREFIX) {
+    return Option.some([fillByte(offset), offset + 1]);
   }
 
   const segment: HeaderSegment = {

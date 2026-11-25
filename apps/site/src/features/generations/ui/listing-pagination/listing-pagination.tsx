@@ -1,3 +1,5 @@
+import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
+import { ChevronRightIcon } from '@studio/icons/chevron-right.tsx';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { Option } from 'effect';
 import type { Handle } from 'remix/component';
@@ -19,8 +21,8 @@ interface ListingPaginationProps {
 }
 
 /**
- * The paging links under a listing: back to the newest entries when the page starts later, and on to older entries
- * when more follow.
+ * The paging links under a listing, as glass pills pointing the way they page: back to the newest entries when the page
+ * starts later, and on to older entries when more follow.
  */
 export const ListingPagination = (handle: Handle<ListingPaginationProps>) => {
   return () => {
@@ -30,13 +32,15 @@ export const ListingPagination = (handle: Handle<ListingPaginationProps>) => {
       <PageInset width="full">
         <div class={styles.pagination}>
           {!startsAtNewest(start) && (
-            <ButtonLink data-rmx-prefetch="intent" href={hrefAfter()} variant="secondary">
-              Back to newest
+            <ButtonLink class={styles.link} data-rmx-prefetch="intent" href={hrefAfter()} variant="secondary">
+              <ChevronLeftIcon />
+              Newest
             </ButtonLink>
           )}
           {Option.isSome(next) && (
-            <ButtonLink data-rmx-prefetch="intent" href={hrefAfter(next.value)} id="more" variant="secondary">
+            <ButtonLink class={styles.link} data-rmx-prefetch="intent" href={hrefAfter(next.value)} id="more" variant="secondary">
               Older
+              <ChevronRightIcon />
             </ButtonLink>
           )}
         </div>

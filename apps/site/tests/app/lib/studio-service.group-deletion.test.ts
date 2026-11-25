@@ -10,7 +10,7 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
-import { afterFirstWrite } from '#tests/helpers/write-hooks.ts';
+import { afterFirstWrite, beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
  * Storage prefix of the fixture user's result images.
@@ -18,16 +18,22 @@ import { afterFirstWrite } from '#tests/helpers/write-hooks.ts';
 const RESULTS_PREFIX = 'users/alice/results/';
 
 /**
- * Deletes the group right after the next member is claimed for submission, before it is paid for.
+ * Runs an action around the first write of a record, before or after it reaches storage.
  */
-const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref: GenerationRef) {
+type WriteHook = typeof afterFirstWrite;
+
+/**
+ * Deletes the group around the claim of its next member, as a concurrent request would: `afterFirstWrite` once the
+ * member is claimed but before it is paid for, `beforeFirstWrite` just before the claim reaches storage.
+ */
+const deleteGroupAroundClaim = Effect.fn('deleteGroupAroundClaim')(function* (ref: GenerationRef, hook: WriteHook) {
   const fixture = yield* ApplicationFixture;
 
   const deletion = yield* detached((app) => {
     return app.deleteGroup(ref);
   });
 
-  afterFirstWrite(
+  hook(
     {
       operation: fixture.ports.generations.claims,
       write: fixture.ports.generations.repository.claim,
@@ -120,7 +126,7 @@ layer(applicationLayer, {
   it.effect('rechecks the group after claiming a member and before paying for it', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
-      yield* deleteGroupAfterClaim(ref);
+      yield* deleteGroupAroundClaim(ref, afterFirstWrite);
 
       yield* Effect.exit(
         app.submitGroup({
@@ -130,6 +136,23 @@ layer(applicationLayer, {
       );
 
       yield* expectSubmissions(3);
+    });
+  });
+
+  it.effect('leaves no image of a member claimed after its group was deleted', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* startedGroup(4);
+      yield* deleteGroupAroundClaim(ref, beforeFirstWrite);
+
+      yield* Effect.exit(
+        app.submitGroup({
+          ...ref,
+          count: 4,
+        }),
+      );
+
+      const images = yield* app.listImages({});
+      assert.deepStrictEqual(images.generations, []);
     });
   });
 

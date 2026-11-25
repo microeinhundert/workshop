@@ -33,10 +33,10 @@ const JPEG_MARKER_PREFIX = 255;
 const JPEG_START_OF_IMAGE = 216;
 
 /**
- * Start-of-frame markers (baseline, extended and progressive) whose segment holds the
- * image dimensions.
+ * Start-of-frame markers (0xC0 to 0xCF except DHT 0xC4, JPG 0xC8 and DAC 0xCC) of every coding process, whose segment
+ * holds the image dimensions.
  */
-const JPEG_FRAME_MARKERS = HashSet.make(192, 193, 194);
+export const JPEG_FRAME_MARKERS = HashSet.make(192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207);
 
 /**
  * End-of-image and start-of-scan markers; reaching one without a frame header means
@@ -182,10 +182,11 @@ const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
 };
 
 /**
- * Advances one byte when the offset is not at a marker; otherwise inspects the marker.
+ * Advances one byte when the offset is not at a marker or is a fill byte (a marker prefix followed by another);
+ * otherwise inspects the marker.
  */
 const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
-  if (data[offset] !== JPEG_MARKER_PREFIX) {
+  if (data[offset] !== JPEG_MARKER_PREFIX || data[offset + 1] === JPEG_MARKER_PREFIX) {
     return JPEG_SCAN_STEP.Continue({
       next: offset + 1,
     });
