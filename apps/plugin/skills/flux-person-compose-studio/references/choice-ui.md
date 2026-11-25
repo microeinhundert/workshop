@@ -4,7 +4,7 @@ Read [presentation-contract.md](presentation-contract.md) and [next-actions-and-
 
 Use ChatGPT's intelligent UI with the DIL components and `GenUI.issueNewTurn` callbacks below. Render these as live controls, not as a fenced source listing in the user-facing reply. Use this exact structure for **every choice stage of the Studio's stage catalog** (`compose_stage_catalog`), for contextual refinements and for follow-up changes. One genuine question per assistant turn, asking the draft's `nextStage` unless the user asks for an optional stage. Saving an answer does not consume the turn: run automatic transitions first, then ask the next actually missing decision or complete the requested work. Never render an unclickable list of options or ask users to type a phrase or number to proceed.
 
-The complete examples below already include their correct stepper; do not add it twice. For other composition choices, prepend the unlabeled six-segment strip from [rich-chat-ui.md](rich-chat-ui.md) inside the existing outer box, before the heading. Never add a second decision or a new navigation callback.
+The examples below show choice bodies. Prepend exactly one actual native segmented stepper, with visible labels disabled, using the host-schema contract in [rich-chat-ui.md](rich-chat-ui.md): two completed segments for the mode question, three for the expression/creative example. Do not replace it with text/glyph bars or invent a component API; omit only the stepper when unsupported. Never add a second decision or navigation callback.
 
 ## Shared visual and interaction schema
 
@@ -23,7 +23,6 @@ For pose choices, read `pose-recommendations.md`; build the options from the act
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("neutral")}
 <box gap={3}>
-  <text>▰ ▰ ▰ ▱ ▱ ▱</text>
   <text>Choose expression</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="neutral">**Neutral** — A relaxed, natural expression</radio>
@@ -78,7 +77,6 @@ The rendering below illustrates the shared structure. Before rendering, replace 
 {@body const menuId = "<actual unique menu ID>"}
 {@body const [choice,setChoice] = DIL.useState("walk_through")}
 <box gap={3}>
-  <text>▰ ▰ ▱ ▱ ▱ ▱</text>
   <text>How would you like to generate your composition?</text>
   <radio-group direction="col" value={choice} onChange={setChoice}>
     <radio value="surprise_me">**Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.</radio>

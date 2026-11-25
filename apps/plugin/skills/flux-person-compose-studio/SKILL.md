@@ -9,7 +9,7 @@ Execute the graph below against the user's current intent and saved Studio state
 
 Use only the connected FLUX Studio `compose_*` tools for this workflow. Paid work uses BFL through `compose_generate`, `compose_generate_group` or `compose_repeat`; never route even a generic “generate” or “yes” to `image_gen`, GPT Image or another provider. Missing Studio tools means stop with a connection/version explanation. API keys go only to the exact private `setupUrl` from `compose_status`. Defaults: 2k, automatic aspect ratio, backend-managed `grounding:false`; explicit supported resolution requests override 2k.
 
-Apply [presentation-contract.md](references/presentation-contract.md) to every user-facing reply and [rich-chat-ui.md](references/rich-chat-ui.md) for the unlabeled six-segment stepper and photo-upload screens. Also apply [next-actions-and-results.md](references/next-actions-and-results.md) for contextual buttons, feedback cards and authorized inline result images. Its result/action rules supersede older inline-preview restrictions. The fixed state layouts and exact action labels are mandatory; only catalog/scene/product content and actual returned facts vary. Read [product-references.md](references/product-references.md) whenever a real product is named for the composition: find and attach an exact-product web image automatically if the user supplied none, with a roughly matching intended view.
+Apply [presentation-contract.md](references/presentation-contract.md) to every user-facing reply and [rich-chat-ui.md](references/rich-chat-ui.md) for the native six-segment stepper with visible labels disabled and photo-upload screens. Also apply [next-actions-and-results.md](references/next-actions-and-results.md) for contextual buttons, feedback cards and authorized inline result images. Its result/action rules supersede older inline-preview restrictions. The fixed state layouts and exact action labels are mandatory; only catalog/scene/product content and actual returned facts vary. Read [product-references.md](references/product-references.md) whenever a real product is named for the composition: find and attach an exact-product web image automatically if the user supplied none, with a roughly matching intended view.
 
 ## Continue until a real stopping condition
 
@@ -116,7 +116,7 @@ Read these only when their node needs them:
 | Reference | When |
 | --- | --- |
 | [next-actions-and-results.md](references/next-actions-and-results.md) | Every waiting/success/error/result state: safe action buttons, feedback cards and inline native previews. |
-| [rich-chat-ui.md](references/rich-chat-ui.md) | Unlabeled segmented stepper, separate scene/person upload steps, saved/error states and native-picker boundary. |
+| [rich-chat-ui.md](references/rich-chat-ui.md) | Native segmented stepper only (no labels or character substitutes), separate scene/person upload steps, saved/error states and native-picker boundary. |
 | [presentation-contract.md](references/presentation-contract.md) | Every user-facing response; fixed GenUI state templates and action labels. |
 | [product-references.md](references/product-references.md) | Any named real product without a supplied image; exact identity, target viewpoint, web discovery and verified attachment. |
 | [draft-rules.md](references/draft-rules.md) | Draft persistence, stage conditions, uploads, optional reference attachment/replacement/removal and limits. |

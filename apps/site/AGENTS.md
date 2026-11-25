@@ -37,7 +37,7 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
-- Chat progress uses only six unlabeled bar segments, never phase labels or a phase/task caption; ordinary task headings and status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
+- Chat progress uses ChatGPT’s actual native segmented stepper with six segments and visible labels disabled, using the host’s supplied component schema. Never imitate it with characters, HTML/CSS or boxes; omit it when unavailable and continue the task. Ordinary task headings/status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
 
 - Continue available Studio work after every answer/tool result in the active turn; end only at a real user decision, completed task, explicit hold/stop, observed blocker or host boundary. Internal saves and unsubmitted statuses are not terminal replies. Preserve original render intent and stable IDs without creating new paid authorization.
 
