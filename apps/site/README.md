@@ -96,7 +96,7 @@ forwards those typed blocks to the host image sink even when code receives struc
 only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership.
 `compose_edit` exposes `purpose` (`correction` or `user_edit`); verification-mode sources
 require it. Clients with an outdated edit schema must refresh their connection before editing
-such a version. The MCP server advertises version 1.0.2.
+such a version. The MCP server advertises version 1.0.3.
 
 Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image

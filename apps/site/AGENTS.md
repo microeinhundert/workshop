@@ -37,6 +37,8 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
+- A clear completed-image change request runs one revision operation through child creation, full-plan save, same-child submission, polling, pixel inspection and child-result delivery. Prepared/saved revision status or a Ready parent never fulfills the requested child. Preserve holds, explicit preparation-only work, original references, mode, stable IDs and correction budgets; source groupCount does not request multiple new revisions.
+
 - Reduce chat context by using image-free owned-draft state for routine checks, retaining pixel reads for first/changed/missing visual context, and emitting compact bounded polling output. Actual new-chat recovery is read-only for existing jobs; never infer fresh paid intent, absence of submission or a reset correction budget from a handoff or lost context. A plugin cannot raise host chat limits.
 
 - Chat progress uses ChatGPT’s actual native segmented stepper with six segments and visible labels disabled, using the host’s supplied component schema. Never imitate it with characters, HTML/CSS or boxes; omit it when unavailable and continue the task. Ordinary task headings/status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
