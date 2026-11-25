@@ -1,5 +1,6 @@
 /**
- * The bar carries its glass on a pseudo-element: a backdrop filter on the bar itself would become the containing block
+ * Every control in the bar is a round, as tall as it is wide, so a bar of one control is a circle and a bar of more is
+ * an even pill. The bar carries its glass on a pseudo-element: a backdrop filter on the bar itself would become the containing block
  * of the details sheet, which is fixed to the screen. The bar stacks above the slide's title, position and arrows and
  * the close control, so the open details sheet covers the header.
  */
@@ -33,7 +34,7 @@
   display: grid;
   place-items: center;
   min-width: var(--size-round);
-  min-height: var(--size-touch);
+  min-height: var(--size-round);
   border-radius: var(--radius-pill);
   transition:
     color var(--spring-snappy),

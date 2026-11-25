@@ -2,7 +2,7 @@
   display: grid;
   place-items: center;
   min-width: var(--size-round);
-  min-height: var(--size-touch);
+  min-height: var(--size-round);
   border-radius: var(--radius-pill);
   color: var(--color-ink);
   transition:
