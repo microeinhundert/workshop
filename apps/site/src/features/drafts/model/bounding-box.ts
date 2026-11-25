@@ -8,7 +8,9 @@ export const GRID_SIZE = 1000;
 /**
  * A box as `[top, left, bottom, right]` on the layout grid.
  */
-export const BoundingBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
+export const BoundingBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]).annotate({
+  identifier: 'BoundingBox',
+});
 
 /**
  * A box as `[top, left, bottom, right]` on the layout grid.

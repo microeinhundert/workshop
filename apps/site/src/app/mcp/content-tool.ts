@@ -1,4 +1,4 @@
-import { Context, Effect, Function, Layer, Record, Schema } from 'effect';
+import { Context, Effect, Function, type JsonSchema, Layer, Predicate, Record, Schema, String } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
@@ -123,11 +123,36 @@ export const failureResult = (error: ToolFailure) => {
 };
 
 /**
+ * How a JSON Schema references a shape defined under `$defs`.
+ */
+const DEFINITION_REFERENCE = '#/$defs/';
+
+/**
+ * A JSON Schema document whose root is written out: MCP requires an object at the root, so a named shape that is the
+ * whole schema is moved out of the definitions instead of referenced.
+ */
+const withWrittenRoot = ({ definitions, schema }: JsonSchema.Document<'draft-2020-12'>) => {
+  if (!Predicate.isString(schema.$ref)) {
+    return {
+      definitions,
+      schema,
+    };
+  }
+
+  const name = String.slice(DEFINITION_REFERENCE.length)(schema.$ref);
+
+  return {
+    definitions: Record.remove(definitions, name),
+    schema: definitions[name] ?? schema,
+  };
+};
+
+/**
  * The JSON Schema of a tool's input or output: the schema with the shapes it names, such as a stage option, defined
  * once under `$defs` and referenced wherever they occur.
  */
 const jsonSchemaOf = (schema: Schema.Top, options?: Schema.ToJsonSchemaOptions) => {
-  const document = Schema.toJsonSchemaDocument(schema, options);
+  const document = withWrittenRoot(Schema.toJsonSchemaDocument(schema, options));
 
   if (Record.isEmptyReadonlyRecord(document.definitions)) {
     return document.schema;
