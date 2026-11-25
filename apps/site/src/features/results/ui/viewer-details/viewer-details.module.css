@@ -46,8 +46,37 @@
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
   text-align: left;
+  --sheet-away: calc(100% + var(--space-gutter-right)) 0;
   transform: translateY(var(--sheet-drag, 0));
-  transition: transform var(--spring-bouncy);
+  transition:
+    translate var(--spring-smooth),
+    transform var(--spring-bouncy);
+}
+
+/**
+ * The details keep their content shown until the sheet has slid away.
+ */
+.details::details-content {
+  transition: content-visibility var(--spring-smooth) allow-discrete;
+}
+
+/**
+ * A closed sheet waits just outside the screen, on the side `--sheet-away` names: past the right edge when docked on
+ * wide screens, below the bottom edge as a phone's drawer. Opening slides it in from there and closing slides it back
+ * out. A sheet dragged down and let go to close continues from where the finger left it, on the same curve.
+ */
+.details:not([open]) .sheet {
+  translate: var(--sheet-away);
+  pointer-events: none;
+  transition:
+    translate var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+@starting-style {
+  .details[open] .sheet {
+    translate: var(--sheet-away);
+  }
 }
 
 /**
@@ -106,42 +135,6 @@
   display: none;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-6));
-  }
-}
-
-/**
- * On wide screens the docked panel slides in from the right and fades in as it opens, and back out as it closes; the
- * details keep their content shown until the close has played out.
- */
-@media from-tablet {
-  .details::details-content {
-    transition: content-visibility var(--spring-smooth) allow-discrete;
-  }
-
-  .sheet {
-    transition:
-      opacity var(--spring-smooth),
-      translate var(--spring-bouncy);
-  }
-
-  .details:not([open]) .sheet {
-    opacity: 0;
-    translate: var(--space-6) 0;
-    pointer-events: none;
-  }
-
-  @starting-style {
-    .details[open] .sheet {
-      opacity: 0;
-      translate: var(--space-6) 0;
-    }
-  }
-}
-
 @media tablet {
   .sheet {
     top: auto;
@@ -149,7 +142,7 @@
     right: var(--space-2);
     width: auto;
     max-height: var(--size-sheet-height);
-    animation: rise var(--spring-smooth);
+    --sheet-away: 0 calc(100% + var(--space-safe-bottom) + var(--space-20));
   }
 
   .body {
