@@ -47,7 +47,7 @@ const LAYOUT_LINE_PATTERN = /\s*\[\{[^\n]*\}\]\s*$/u;
 /**
  * A prompt split into the text before its layout line and the rows that line carries.
  */
-export interface PromptWithLayout {
+interface PromptWithLayout {
   readonly layout: readonly PromptLayoutRow[];
   readonly text: string;
 }

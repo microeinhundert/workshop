@@ -22,7 +22,7 @@ interface ResultLayoutMarkProps {
 /**
  * One box on the overview: a faint wash over its area and brackets at its corners.
  */
-export const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
+const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
     const { brackets, rect } = handle.props.mark;
 
@@ -38,7 +38,7 @@ export const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
 /**
  * The number of one box on the overview, on a light pin near its top-left corner.
  */
-export const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
+const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
     const { marker, number } = handle.props.mark;
 
@@ -66,7 +66,7 @@ interface ResultLayoutOverviewProps {
  * The generated image with every box of the layout drawn where it landed, numbered like the rows below; the numbers
  * are drawn above every box so none is hidden. The boxes are decorative, since each row names its element.
  */
-export const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
+const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
   return () => {
     const { details, image } = handle.props;
     const marks = layoutMarks(details.layout, details);
@@ -98,7 +98,7 @@ interface ResultLayoutSourceProps {
 /**
  * Where a row takes its element from: the cited reference as a chip, or its tag as text; nothing for a new element.
  */
-export const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
+const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
   return () => {
     const { references, row } = handle.props;
 
@@ -132,7 +132,7 @@ interface ResultLayoutBoxProps {
  * One layout row: its number on a pin like the one on the image, its description with its citations as chips, and
  * below it the row's id, the reference it takes its element from, or that it removes its element.
  */
-export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
+const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
   return () => {
     const { details, numbered } = handle.props;
     const { number, row } = numbered;

@@ -1,7 +1,7 @@
-import { Array, Function, HashSet, Option, Record } from 'effect';
+import { Array, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 
@@ -14,19 +14,6 @@ type GroupState = typeof GroupStateSchema.Type;
  * A member of a generation group.
  */
 type GroupItem = typeof GroupItemSchema.Type;
-
-/**
- * Member statuses shown in the neutral tone besides those still generating: being submitted, or deleted.
- */
-const NEUTRAL_STATUSES = HashSet.make('Deleted', 'Submitting');
-
-/**
- * Explanations shown in place of a preview for members that have no image.
- */
-const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
-  Deleted: 'This image was deleted.',
-  Unknown: 'Submission outcome is uncertain. Do not resubmit this item.',
-};
 
 /**
  * Whether more images can be added to a group: every group but a deleted one.
@@ -49,33 +36,6 @@ export const previewUrl = (item: GroupItem) => {
   return Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
     return isGenerationReady(item.status);
   });
-};
-
-/**
- * The tone of a member's status pill: `ready` once its image is stored, `neutral` while it waits, generates or after
- * deletion, and `error` for every unsuccessful or uncertain outcome.
- */
-export const memberTone = (item: GroupItem) => {
-  if (isGenerationReady(item.status)) {
-    return 'ready';
-  }
-
-  if (isGenerationPending(item.status) || HashSet.has(NEUTRAL_STATUSES, item.status)) {
-    return 'neutral';
-  }
-
-  return 'error';
-};
-
-/**
- * Explains a member without an image: its provider error, a known status note, or that it is generating.
- */
-export const itemStatusNote = (item: GroupItem) => {
-  const note = Option.orElse(item.error, () => {
-    return Record.get(ITEM_STATUS_NOTES, item.status);
-  });
-
-  return Option.getOrElse(note, Function.constant('Your image is being generated.'));
 };
 
 /**

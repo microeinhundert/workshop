@@ -28,15 +28,10 @@ const checkGridBox = (box: BoundingBox) => {
  * A region of one attached image an option points at, such as the scene person a replacement targets: the image's
  * prompt tag (`ref_image_0` for the scene) and a box on the 0–1000 grid of that image.
  */
-export const StageCropSchema = Schema.Struct({
+const StageCropSchema = Schema.Struct({
   bbox: BoundingBoxSchema.check(Schema.makeFilter(checkGridBox)),
   from: Schema.String,
 });
-
-/**
- * A region of one attached image an option points at.
- */
-export type StageCrop = typeof StageCropSchema.Type;
 
 /**
  * One option of a questionnaire stage as the choice UI offers it and a confirmed answer records it: its stable

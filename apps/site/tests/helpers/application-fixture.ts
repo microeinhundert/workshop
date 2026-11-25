@@ -6,7 +6,7 @@ import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { studioLayer } from '#src/app/studio-layer.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
-import { ConnectionEvents } from '#src/features/connections/model/connection-events.ts';
+import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
@@ -15,13 +15,13 @@ import { Compositions } from '#src/features/drafts/model/composition-repository.
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
-import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
+import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
-import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
+import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
@@ -105,7 +105,7 @@ const imageAdapters = (ports: Ports) => {
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(Layer.mergeAll(imageAdapters(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
-    Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
+    Layer.provideMerge(Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema))),
   );
 };
 

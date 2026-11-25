@@ -39,7 +39,7 @@ export interface ScenePixels {
 /**
  * A decoded scene with the ICC profile its samples are encoded in, if it has one.
  */
-export interface DecodedScene {
+interface DecodedScene {
   readonly icc: Option.Option<Uint8Array>;
   readonly pixels: ScenePixels;
 }
@@ -47,7 +47,7 @@ export interface DecodedScene {
 /**
  * A horizontal band of a scene to encode: its first row and its samples.
  */
-export interface SceneBand {
+interface SceneBand {
   readonly data: Uint8Array;
   readonly y: number;
 }

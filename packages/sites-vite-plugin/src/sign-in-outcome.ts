@@ -10,7 +10,7 @@ export type HeaderEdit = readonly [name: string, value: Option.Option<string>];
  * after signing in or out, `403` for a request that may not sign in, `405` for a method a sign-in path does not allow,
  * and `501` for the callback only the Sites platform completes.
  */
-export type AnswerStatus = 204 | 302 | 303 | 403 | 405 | 501;
+type AnswerStatus = 204 | 302 | 303 | 403 | 405 | 501;
 
 /**
  * What the development server does with a request: forward it to the application with its headers edited, or answer

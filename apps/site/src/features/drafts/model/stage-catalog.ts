@@ -46,11 +46,6 @@ export const StageConditionSchema = Schema.TaggedUnion({
 });
 
 /**
- * When a conditional stage applies.
- */
-export type StageCondition = typeof StageConditionSchema.Type;
-
-/**
  * One stage of the questionnaire: an image upload, a choice the user selects (optional ones are asked only when
  * the user wants them, conditional ones only when their condition holds) or the final preparation and submission.
  * Its guidance says what the stage settles and what its options cover; fixed options and their default are
@@ -78,7 +73,7 @@ export const StageDefinitionSchema = Schema.TaggedUnion({
 /**
  * One stage of the questionnaire.
  */
-export type StageDefinition = typeof StageDefinitionSchema.Type;
+type StageDefinition = typeof StageDefinitionSchema.Type;
 
 /**
  * The stage catalog: every stage of the questionnaire, in the order they are asked. It is the single source of truth

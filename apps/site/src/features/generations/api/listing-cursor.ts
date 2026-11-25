@@ -16,7 +16,7 @@ export const ListingPositionSchema = Schema.Struct({
 /**
  * Where a listing continues, as {@link ListingPositionSchema} decodes it.
  */
-export type ListingPosition = typeof ListingPositionSchema.Type;
+type ListingPosition = typeof ListingPositionSchema.Type;
 
 /**
  * The position a listing cursor carries: the position the next page continues after, as base64url JSON text, so

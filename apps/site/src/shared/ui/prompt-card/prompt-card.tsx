@@ -32,7 +32,7 @@ interface PromptCardTextProps {
 /**
  * The content drawn in place of the prompt text, the prompt text, or a placeholder when none was saved.
  */
-export const PromptCardText = (handle: Handle<PromptCardTextProps>) => {
+const PromptCardText = (handle: Handle<PromptCardTextProps>) => {
   return () => {
     const { children, text, textId } = handle.props;
 

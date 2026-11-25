@@ -36,12 +36,12 @@ export interface ViewerImage {
 /**
  * Where an image stands for the badge its tile shows: ready, still generating, or unsuccessful.
  */
-export type ViewerImageState = 'failed' | 'generating' | 'ready';
+type ViewerImageState = 'failed' | 'generating' | 'ready';
 
 /**
  * The day an image was made, as its section and its viewer title read it.
  */
-export const dayOf = (created: DateTime.Utc) => {
+const dayOf = (created: DateTime.Utc) => {
   return DateTime.formatUtc(created, DAY_FORMAT);
 };
 

@@ -36,7 +36,7 @@ export interface NumberedLayoutRow {
 /**
  * The numbered marker of a box: a circle tucked into the box's top-left corner, in the image's own pixels.
  */
-export interface LayoutMarker {
+interface LayoutMarker {
   readonly cx: number;
   readonly cy: number;
   readonly radius: number;

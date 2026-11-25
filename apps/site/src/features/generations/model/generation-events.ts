@@ -35,7 +35,7 @@ export const GenerationEventSchema = Schema.TaggedUnion({
 /**
  * One event of the generations slice.
  */
-export type GenerationEvent = typeof GenerationEventSchema.Type;
+type GenerationEvent = typeof GenerationEventSchema.Type;
 
 /**
  * The bus the generation use cases publish their events on.

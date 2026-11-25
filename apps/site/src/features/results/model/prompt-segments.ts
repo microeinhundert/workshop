@@ -27,7 +27,7 @@ export interface PromptCitations {
  * One piece of a prompt: plain text, a reference image the text cites by its tag, or a layout row it cites by its id,
  * numbered like the layout section draws it. A plain tagged value, never encoded.
  */
-export type PromptSegment = Data.TaggedEnum<{
+type PromptSegment = Data.TaggedEnum<{
   readonly Box: {
     readonly numbered: NumberedLayoutRow;
   };

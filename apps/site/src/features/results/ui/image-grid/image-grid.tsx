@@ -79,7 +79,7 @@ interface ImageGridSectionProps {
 /**
  * One run of tiles, under its day's label floating as a glass chip over the first row while the run scrolls by.
  */
-export const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
+const ImageGridSection = (handle: Handle<ImageGridSectionProps>) => {
   return () => {
     const { openAt, section } = handle.props;
 

@@ -5,7 +5,7 @@ import { type ListingStart, ListingStartSchema } from '#src/features/generations
 /**
  * Which images the library shows besides all of them: only the favorites.
  */
-export const LibraryFilterSchema = Schema.Literal('favorites');
+const LibraryFilterSchema = Schema.Literal('favorites');
 
 /**
  * What a library URL's query names: where its page starts and, optionally, the filter of the images it shows.

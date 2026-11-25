@@ -7,13 +7,13 @@ import type { Dimensions } from '#src/shared/model/images.ts';
  * Padding added on each side of the measured face box, as a share of the box's width or height, so the blur also
  * covers the jaw, ears and hairline the tight box leaves out.
  */
-export const FACE_PADDING_RATIO = 0.125;
+const FACE_PADDING_RATIO = 0.125;
 
 /**
  * Blur radius as a share of the padded box's shorter side; three box passes at this radius leave no facial detail at
  * any face size.
  */
-export const BLUR_RADIUS_RATIO = 0.25;
+const BLUR_RADIUS_RATIO = 0.25;
 
 /**
  * Width in pixels over which the blurred region fades into the scene, so no hard rectangle edge shows.

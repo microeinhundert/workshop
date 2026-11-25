@@ -6,7 +6,7 @@ import type { Operation } from '#src/shared/model/operation.ts';
  * What storage reports about a stored file without reading it: its media type, its size in bytes and, when known,
  * the version tag that changes whenever the file is replaced.
  */
-export const AssetMetadataSchema = Schema.Struct({
+const AssetMetadataSchema = Schema.Struct({
   etag: Schema.optionalKey(Schema.String),
   mime: Schema.String,
   size: Schema.Int,

@@ -71,7 +71,7 @@ export const runStudioProgram = (boundary: EffectBoundary, target: ProgramReques
 /**
  * A program an operator runs without a signed-in viewer, such as a schema migration, answering one response.
  */
-export type OperatorProgram = Effect.Effect<Response, InboundFailure | StudioFailure, RequestServices>;
+type OperatorProgram = Effect.Effect<Response, InboundFailure | StudioFailure, RequestServices>;
 
 /**
  * The request an operator program answers: the native request and the route pattern its logs name.
