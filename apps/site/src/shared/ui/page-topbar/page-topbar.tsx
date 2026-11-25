@@ -1,4 +1,5 @@
 import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
+import { IconButtonLink } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { Function, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
@@ -27,9 +28,9 @@ export const PageTopbarBack = (
 ) => {
   return () => {
     return (
-      <a aria-label="Back" class={styles.back} data-rmx-prefetch="intent" href={handle.props.href}>
+      <IconButtonLink class={styles.back} data-rmx-prefetch="intent" href={handle.props.href} label="Back">
         <ChevronLeftIcon />
-      </a>
+      </IconButtonLink>
     );
   };
 };

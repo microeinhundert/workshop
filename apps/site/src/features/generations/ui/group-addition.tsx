@@ -1,12 +1,11 @@
 import { PlusIcon } from '@studio/icons/plus.tsx';
+import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.tsx';
 import { type GroupAdditionProps, useGroupAddition } from '#src/features/generations/ui/use-group-addition.ts';
-
-import styles from '#src/features/generations/ui/group-addition/group-addition.module.css';
 
 /**
  * The group page's addition: a round glass button with a plus in the head of the page, named for screen readers, and
@@ -23,9 +22,9 @@ export const GroupAddition = (handle: Handle<GroupAdditionProps>) => {
   return () => {
     return (
       <>
-        <button aria-label={ADDITION_COPY.action} class={styles.add} id="add-images" mix={open} title={ADDITION_COPY.action} type="button">
+        <IconButton id="add-images" label={ADDITION_COPY.action} mix={open} type="button">
           <PlusIcon />
-        </button>
+        </IconButton>
         <GroupAdditionDialog onClose={addition.dismiss} onConfirm={addition.confirm} onEnter={addition.enter} onStep={addition.step} prepared={addition.prepared()} progress={addition.progress()} />
       </>
     );

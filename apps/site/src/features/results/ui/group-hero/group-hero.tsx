@@ -1,6 +1,7 @@
 import { RepeatIcon } from '@studio/icons/repeat.tsx';
 import { TrashIcon } from '@studio/icons/trash.tsx';
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
+import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { type ComponentProgram, onEvent } from '@studio/ui/lib/component-programs.ts';
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
@@ -9,7 +10,7 @@ import { groupDeletion } from '#src/features/generations/model/deletion-target.t
 import { acceptsAdditions, groupSummary, groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx';
-import { GroupAddition } from '#src/features/generations/ui/group-addition/group-addition.tsx';
+import { GroupAddition } from '#src/features/generations/ui/group-addition.tsx';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.tsx';
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.tsx';
@@ -51,12 +52,12 @@ const GroupHeroBar = (handle: Handle<GroupHeroProps>) => {
         <PageTopbarBack href={studioRoutes.pages.groups.href()} />
         <div class={styles.controls}>
           {acceptsAdditions(group) && <GroupAddition group={group} onAdded={onRefresh} />}
-          <button aria-label="Delete group" class={styles.delete} id="delete-group" mix={requestDeletion} title="Delete group" type="button">
+          <IconButton id="delete-group" label="Delete group" mix={requestDeletion} tone="danger" type="button">
             <TrashIcon />
-          </button>
-          <button aria-label="Refresh status" class={styles.refresh} disabled={busy} id="refresh" mix={refresh} title="Refresh status" type="button">
+          </IconButton>
+          <IconButton disabled={busy} id="refresh" label="Refresh status" mix={refresh} type="button">
             <RepeatIcon />
-          </button>
+          </IconButton>
         </div>
       </div>
     );

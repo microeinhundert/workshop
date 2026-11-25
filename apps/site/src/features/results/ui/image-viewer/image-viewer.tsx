@@ -1,4 +1,5 @@
 import { ChevronLeftIcon } from '@studio/icons/chevron-left.tsx';
+import { IconButton } from '@studio/ui/components/icon-button/icon-button.tsx';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
 import { modal } from '@studio/ui/lib/modal.ts';
 import { Effect } from 'effect';
@@ -41,9 +42,9 @@ export const ImageViewer = (handle: Handle<ImageViewerProps>) => {
       <dialog aria-label="Image viewer" autofocus class={styles.viewer} id="viewer" mix={[modal(true), escape]}>
         <ViewerStage
           close={
-            <button aria-label="Close viewer" id="viewer-close" mix={close} type="button">
+            <IconButton id="viewer-close" label="Close viewer" mix={close} type="button">
               <ChevronLeftIcon />
-            </button>
+            </IconButton>
           }
           images={images}
           onShow={onShow}

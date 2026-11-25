@@ -68,45 +68,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/**
- * The deletion and the refresh of the group: round lenses of glass like the way back, with the waste bin and the
- * circling arrows.
- */
-.refresh,
-.delete {
-  width: var(--size-touch);
-  height: var(--size-touch);
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-round);
-  color: var(--color-ink);
-  background: var(--control-background);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: var(--control-shadow);
-  transition:
-    transform var(--spring-bouncy),
-    color var(--spring-snappy);
-}
-
-.refresh svg,
-.delete svg {
-  width: var(--size-icon);
-  height: var(--size-icon);
-}
-
-.refresh:disabled {
-  color: var(--color-muted);
-}
-
-.delete:hover {
-  color: var(--color-danger);
-}
-
-.refresh:active:not(:disabled),
-.delete:active {
-  transform: scale(var(--scale-pressed));
-}
-
 .summary {
   color: var(--color-muted);
   font-size: var(--font-size-small);
