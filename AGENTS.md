@@ -33,20 +33,22 @@ The agent harness lives here, at the repository root, for agents started anywher
 
 - **Skills** in `.agents/skills/`:
 
-  | Skill                                                                      | Use for                                                                  |
-  | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)                   |
-  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                                           |
-  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                                         |
-  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)                   |
-  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...)               |
-  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns                     |
-  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                                    |
-  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration                |
-  | [`grilling`](.agents/skills/grilling/SKILL.md)                             | Stress-testing a plan or design through a relentless interview           |
-  | [`implement`](.agents/skills/implement/SKILL.md)                           | Implementing a spec or tickets test-first, then reviewing and committing |
-  | [`tdd`](.agents/skills/tdd/SKILL.md)                                       | Red-green-refactor at agreed seams (used by `implement`)                 |
-  | [`codebase-design`](.agents/skills/codebase-design/SKILL.md)               | Deep-module vocabulary: modules, interfaces, seams (used by `tdd`)       |
+  | Skill                                                                      | Use for                                                                     |
+  | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)                      |
+  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                                              |
+  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                                            |
+  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)                      |
+  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...)                  |
+  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns                        |
+  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                                       |
+  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration                   |
+  | [`grilling`](.agents/skills/grilling/SKILL.md)                             | Stress-testing a plan or design through a relentless interview              |
+  | [`implement`](.agents/skills/implement/SKILL.md)                           | Implementing a spec or tickets test-first, then reviewing and committing    |
+  | [`tdd`](.agents/skills/tdd/SKILL.md)                                       | Red-green-refactor at agreed seams (used by `implement`)                    |
+  | [`dont-repeat-yourself`](.agents/skills/dont-repeat-yourself/SKILL.md)     | Giving every concept implemented more than once one tested implementation   |
+  | [`refactor-tests`](.agents/skills/refactor-tests/SKILL.md)                 | Bringing a file, class or branch's tests up to the rules for each test type |
+  | [`codebase-design`](.agents/skills/codebase-design/SKILL.md)               | Deep-module vocabulary: modules, interfaces, seams (used by `tdd`)          |
 
   Third-party skills are installed from skills.sh with the skills CLI (`npx skills add`, run from the repository root), never copied in by hand; [`skills-lock.json`](skills-lock.json) pins them and [`.agents/VENDORED.md`](.agents/VENDORED.md) lists their sources, licenses and the install, pin and update commands. Do not edit them; reinstall or update them through the CLI. `effect` and `remix-playbook` are the Studio's own playbooks. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not installed here.
 
