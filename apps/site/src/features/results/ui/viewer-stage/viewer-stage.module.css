@@ -1,5 +1,10 @@
+/**
+ * The stage lifts itself above the dock's scrim: a result page opened directly renders it in the page, outside the
+ * top layer the grid's viewer dialog puts it in.
+ */
 .stage {
   position: fixed;
+  z-index: var(--layer-viewer);
   inset: 0;
   background: var(--color-viewer);
 }
