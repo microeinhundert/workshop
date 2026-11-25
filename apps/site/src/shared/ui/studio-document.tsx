@@ -1,5 +1,6 @@
 import { SkipLink } from '@studio/ui/components/skip-link/skip-link.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
+import { SPRING_PROPERTIES } from '@studio/ui/lib/motion.ts';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { type ActivePage, StudioDock } from '#src/shared/ui/studio-dock/studio-dock.tsx';
@@ -21,15 +22,15 @@ interface StudioDocumentProps {
 }
 
 /**
- * The HTML document around a server-rendered Studio page. Its root carries the design tokens and the element
- * defaults; the page's content comes before the dock that floats above it; the stylesheet link and the module script carry the request's CSP nonce.
+ * The HTML document around a server-rendered Studio page. Its root carries the design tokens, the spring timings
+ * of the motion helpers and the element defaults; the page's content comes before the dock that floats above it; the stylesheet link and the module script carry the request's CSP nonce.
  */
 export const StudioDocument = (handle: Handle<StudioDocumentProps>) => {
   return () => {
     const { props } = handle;
 
     return (
-      <html class={classNames(tokens.tokens, base.document)} lang="en">
+      <html class={classNames(tokens.tokens, base.document)} lang="en" style={SPRING_PROPERTIES}>
         <head>
           <meta charset="utf-8" />
           <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />

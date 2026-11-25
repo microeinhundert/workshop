@@ -96,16 +96,6 @@
     --color-failed-preview: #2e1214;
 
     /**
-     * Color: the tones a layout's numbered boxes take in turn, light enough to carry dark numbers
-     */
-    --color-box-1: #f3e7d3;
-    --color-box-2: #7cc4ff;
-    --color-box-3: #ff8fb1;
-    --color-box-4: #7be3b8;
-    --color-box-5: #b49bff;
-    --color-box-6: #ffc46b;
-
-    /**
      * Typography: families
      */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -186,6 +176,15 @@
     --size-icon-small: 16px;
     --size-icon: 20px;
     --size-icon-large: 22px;
+
+    /**
+     * Sizes: a chip set in running text, in the text's own em, so it stands exactly as tall as the characters' box
+     * and its picture or number as tall as a capital
+     */
+    --size-text-chip: 1.2em;
+    --size-text-chip-media: 0.9em;
+    --font-size-text-chip-number: 0.72em;
+    --font-size-text-chip-label: 0.88em;
     --size-control: 36px;
     --size-touch: 44px;
     --size-round: 48px;
@@ -291,20 +290,15 @@
     --layer-skip-link: 100;
 
     /**
-     * Motion
+     * Motion: the durations of looping animations. Transitions and entrances take their timing from Remix's springs
+     * instead, set on the document root as `--spring-snappy`, `--spring-bouncy` and `--spring-smooth` (`motion.ts`)
      */
-    --duration-fast: 150ms;
-    --duration-base: 250ms;
-    --duration-slow: 500ms;
     --duration-spin: 900ms;
     --duration-shimmer: 1.5s;
-    --duration-drift: 4s;
     --duration-orb-fast: 5s;
     --duration-orb: 7s;
     --duration-orb-slow: 9s;
     --duration-orb-morph: 6s;
-    --easing-standard: cubic-bezier(0.2, 0.85, 0.25, 1);
-    --easing-spring: cubic-bezier(0.32, 1.32, 0.42, 1);
 
     /**
      * State

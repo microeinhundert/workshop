@@ -14,8 +14,8 @@
   text-decoration: none;
   white-space: nowrap;
   transition:
-    transform var(--duration-base) var(--easing-spring),
-    background var(--duration-fast);
+    transform var(--spring-bouncy),
+    background var(--spring-snappy);
 }
 
 .button svg {

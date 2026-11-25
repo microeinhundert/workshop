@@ -1,5 +1,6 @@
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
+import { fadeIn } from '@studio/ui/lib/motion.ts';
 import type { Handle } from 'remix/component';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
@@ -44,7 +45,7 @@ export const PreviewImageFallback = (
     const { labelled } = handle.props;
 
     return (
-      <span aria-hidden={labelled ? undefined : 'true'} class={classNames(styles.unavailable, handle.props.class)} data-fallback={labelled ? 'labelled' : 'icon'}>
+      <span aria-hidden={labelled ? undefined : 'true'} class={classNames(styles.unavailable, handle.props.class)} data-fallback={labelled ? 'labelled' : 'icon'} mix={fadeIn()}>
         <ImageOffIcon />
         {labelled && <span class={styles.label}>Preview unavailable</span>}
       </span>
@@ -71,6 +72,6 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
       return null;
     }
 
-    return <img alt={props.alt} class={props.class} decoding="async" draggable={false} loading="lazy" mix={markFailed} sizes={props.sizes} src={props.src} srcset={previewSourceSet(props.src, props.view)} />;
+    return <img alt={props.alt} class={props.class} decoding="async" draggable={false} loading="lazy" mix={[markFailed, fadeIn()]} sizes={props.sizes} src={props.src} srcset={previewSourceSet(props.src, props.view)} />;
   };
 };

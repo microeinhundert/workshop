@@ -47,7 +47,7 @@
 .bar::-webkit-progress-value {
   background: var(--color-success);
   border-radius: var(--radius-pill);
-  transition: width var(--duration-slow) var(--easing-standard);
+  transition: width var(--spring-smooth);
 }
 
 .bar::-moz-progress-bar {

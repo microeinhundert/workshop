@@ -9,8 +9,8 @@
   list-style: none;
   cursor: pointer;
   transition:
-    background var(--duration-fast),
-    transform var(--duration-base) var(--easing-spring);
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .summary::-webkit-details-marker {
@@ -47,7 +47,7 @@
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
   text-align: left;
-  animation: rise var(--duration-slow) var(--easing-standard);
+  animation: rise var(--spring-smooth);
 }
 
 @keyframes rise {

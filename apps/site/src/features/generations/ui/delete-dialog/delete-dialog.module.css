@@ -16,6 +16,39 @@
   backdrop-filter: var(--blur-veil);
 }
 
+/**
+ * The dialog scales up and fades in as it opens and back out as it closes, its backdrop fading with it; both stay in
+ * the top layer until the close has played out.
+ */
+.dialog,
+.dialog::backdrop {
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-bouncy),
+    overlay var(--spring-smooth) allow-discrete,
+    display var(--spring-smooth) allow-discrete;
+}
+
+.dialog:not([open]),
+.dialog:not([open])::backdrop {
+  opacity: 0;
+}
+
+.dialog:not([open]) {
+  transform: scale(var(--scale-enter));
+}
+
+@starting-style {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+
+  .dialog[open] {
+    transform: scale(var(--scale-enter));
+  }
+}
+
 .icon {
   display: grid;
   place-items: center;

@@ -20,8 +20,8 @@
     var(--shadow-image),
     inset 0 0 0 var(--size-border) var(--color-glass-edge);
   transition:
-    transform var(--duration-slow) var(--easing-spring),
-    filter var(--duration-slow);
+    transform var(--spring-bouncy),
+    filter var(--spring-snappy);
 }
 
 .back {

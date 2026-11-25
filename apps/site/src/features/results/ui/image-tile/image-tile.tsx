@@ -1,6 +1,7 @@
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/lib/component-programs.ts';
+import { reflow, riseIn, shrinkOut } from '@studio/ui/lib/motion.ts';
 import { isPlainClick } from '@studio/ui/lib/plain-click.ts';
 import { Effect, Function, Match, Option } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
@@ -86,14 +87,14 @@ export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
     return Option.match(href, {
       onNone: () => {
         return (
-          <button aria-label={label} class={styles.tile} data-state={state} mix={open} type="button">
+          <button aria-label={label} class={styles.tile} data-state={state} mix={[open, reflow(), riseIn(), shrinkOut()]} type="button">
             {children}
           </button>
         );
       },
       onSome: (url) => {
         return (
-          <a aria-label={label} class={styles.tile} data-state={state} href={url} mix={open}>
+          <a aria-label={label} class={styles.tile} data-state={state} href={url} mix={[open, reflow(), riseIn(), shrinkOut()]}>
             {children}
           </a>
         );

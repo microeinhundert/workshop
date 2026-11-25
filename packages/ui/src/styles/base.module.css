@@ -128,11 +128,11 @@
  * place, while elements with a transition name of their own (the dock, the top bar) stay put and only cross-fade.
  */
 .document::view-transition-old(root) {
-  animation: var(--duration-base) var(--easing-standard) both page-leave;
+  animation: page-leave var(--spring-snappy) both;
 }
 
 .document::view-transition-new(root) {
-  animation: var(--duration-slow) var(--easing-standard) both page-enter;
+  animation: page-enter var(--spring-smooth) both;
 }
 
 @keyframes page-leave {

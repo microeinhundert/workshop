@@ -20,8 +20,8 @@
   align-items: center;
   gap: var(--space-2);
   transition:
-    transform var(--duration-slow) var(--easing-standard),
-    opacity var(--duration-base);
+    transform var(--spring-smooth),
+    opacity var(--spring-smooth);
 }
 
 .tabs {
@@ -46,8 +46,8 @@
   font-weight: var(--font-weight-medium);
   text-decoration: none;
   transition:
-    color var(--duration-fast),
-    background var(--duration-base);
+    color var(--spring-snappy),
+    background var(--spring-snappy);
 }
 
 .tab:hover {
@@ -72,8 +72,8 @@
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
   transition:
-    color var(--duration-fast),
-    transform var(--duration-base) var(--easing-spring);
+    color var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .connection:hover,

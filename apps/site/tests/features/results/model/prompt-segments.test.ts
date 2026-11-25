@@ -64,7 +64,6 @@ describe('Prompt segments', () => {
         numbered: {
           number: 1,
           row: PERSON_ROW,
-          tone: 1,
         },
       }),
       PROMPT_SEGMENT.Text({

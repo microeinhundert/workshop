@@ -72,7 +72,9 @@ forms. Links between pages navigate in place through Remix frame navigation, and
 `resolveStudioFrame` (`#src/app/ui/page-transitions.ts`) wraps each page change in a
 same-document view transition: the page cross-fades while the dock and the top bar,
 which carry their own `view-transition-name`, stay put; readers who prefer reduced
-motion get no animation. Pagination uses ordinary cursor URLs, so Older works without
+motion get no animation. Tiles and folders glide into place as a filter or a deletion changes the
+grid, and leave by shrinking away (`reflow`, `riseIn` and `shrinkOut` of `@studio/ui`'s
+`motion.ts`, on Remix's animation helpers); transitions run on Remix's spring timings. Pagination uses ordinary cursor URLs, so Older works without
 JavaScript. Dates use UTC consistently across server and browser.
 
 The group component follows its group over RPC: a seeded status query and a
@@ -113,9 +115,10 @@ angle brackets, as a chip of that reference's thumbnail and label, and every `<i
 as a chip of the row's number and id that links to the row (`promptSegments`). Below it, a
 References grid shows the scene, the person and every additional reference the generation was
 submitted with, each with an icon button that downloads its original, and a Layout section draws
-every target box on the generated image, numbered in the order of the prompt in six alternating
-tones (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the rows with the
-same number, their id, their description and the reference they take their element from. A
+every target box on the generated image as viewfinder brackets with a numbered pin, in the
+order of the prompt (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the
+rows with the same number, their description, and below it their id and the reference they take
+their element from. A
 preview that cannot be loaded shows a crossed-out picture on a dim red ground, labelled "Preview
 unavailable" where a person looks at the image (`PreviewImage`). A generation
 keeps its references in its saved `input`, which pins each image by id; an upload is written once

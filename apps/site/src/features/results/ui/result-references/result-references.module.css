@@ -68,8 +68,8 @@
   box-shadow: var(--glass-shadow);
   color: var(--color-ink);
   transition:
-    background var(--duration-fast),
-    transform var(--duration-base) var(--easing-spring);
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .download svg {

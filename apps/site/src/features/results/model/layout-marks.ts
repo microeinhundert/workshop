@@ -6,11 +6,6 @@ import { type BoxRect, boxRect } from '#src/features/results/model/layout-boxes.
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * How many tones the layout rows take in turn, so neighbouring boxes always differ.
- */
-const LAYOUT_TONES = 6;
-
-/**
  * How large a box's numbered marker is, as a share of the image's longer side.
  */
 const MARKER_SHARE = 0.032;
@@ -26,12 +21,16 @@ const MARKER_CLEARANCE = 2.2;
 const MARKER_STEP = 2.4;
 
 /**
- * A layout row with its number, counted from one in the order of the prompt, and the tone it is drawn in.
+ * How long a box's corner brackets reach along each edge, in marker radii, before the box's own size caps them.
+ */
+const BRACKET_REACH = 1.6;
+
+/**
+ * A layout row with its number, counted from one in the order of the prompt.
  */
 export interface NumberedLayoutRow {
   readonly number: number;
   readonly row: PromptLayoutRow;
-  readonly tone: number;
 }
 
 /**
@@ -44,33 +43,25 @@ export interface LayoutMarker {
 }
 
 /**
- * Where one numbered box lands on the image, in the image's own pixels: its row, its number and tone, its rect and
- * its marker.
+ * Where one numbered box lands on the image, in the image's own pixels: its row's id and number, its rect, the path
+ * of the brackets that mark its corners, and its marker.
  */
 export interface LayoutMark {
+  readonly brackets: string;
   readonly id: LayoutElementId;
   readonly marker: LayoutMarker;
   readonly number: number;
   readonly rect: BoxRect;
-  readonly tone: number;
 }
 
 /**
- * The tone of the row with the given number: the tones are taken in turn from the first.
- */
-const toneOf = (number: number) => {
-  return Number.remainder(number - 1, LAYOUT_TONES) + 1;
-};
-
-/**
- * Every row of a layout with its number and tone.
+ * Every row of a layout with its number.
  */
 export const numberedRows = (layout: readonly PromptLayoutRow[]): readonly NumberedLayoutRow[] => {
   return Array.map(layout, (row, index) => {
     return {
       number: index + 1,
       row,
-      tone: toneOf(index + 1),
     };
   });
 };
@@ -100,6 +91,27 @@ const markerOf = (rect: BoxRect, radius: number): LayoutMarker => {
     cy: rect.y + radius * 1.5,
     radius,
   };
+};
+
+/**
+ * The SVG path of the four brackets that mark a box's corners, each reaching the given length along both edges from
+ * its corner.
+ */
+const bracketsOf = ({ height, width, x, y }: BoxRect, reach: number) => {
+  const right = x + width;
+  const bottom = y + height;
+
+  return Array.join(
+    [`M${x},${y + reach}V${y}H${x + reach}`, `M${right - reach},${y}H${right}V${y + reach}`, `M${right},${bottom - reach}V${bottom}H${right - reach}`, `M${x + reach},${bottom}H${x}V${bottom - reach}`],
+    '',
+  );
+};
+
+/**
+ * How far a box's brackets reach: a few marker radii, but never past a third of the box's shorter side.
+ */
+const bracketReach = ({ height, width }: BoxRect, radius: number) => {
+  return Number.min(radius * BRACKET_REACH, Number.min(height, width) / 3);
 };
 
 /**
@@ -147,22 +159,22 @@ const placeMark = (placed: readonly LayoutMark[], mark: LayoutMark) => {
 };
 
 /**
- * The boxes a layout places on the image, numbered and toned like its rows, each marker clear of the markers of the
- * boxes before it; a row that removes an element has no box.
+ * The boxes a layout places on the image, numbered like its rows, each marked by its corner brackets and its marker
+ * clear of the markers of the boxes before it; a row that removes an element has no box.
  */
 export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dimensions): readonly LayoutMark[] => {
   const radius = markerRadius(dimensions);
 
-  const marks = Array.map(numberedRows(layout), ({ number, row, tone }) => {
+  const marks = Array.map(numberedRows(layout), ({ number, row }) => {
     return Option.map(Option.fromNullOr(row.tgtBbox), (box): LayoutMark => {
       const rect = boxRect(box, dimensions);
 
       return {
+        brackets: bracketsOf(rect, bracketReach(rect, radius)),
         id: row.id,
         marker: markerOf(rect, radius),
         number,
         rect,
-        tone,
       };
     });
   });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { renderScoped, settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
@@ -139,13 +139,21 @@ describe('Image details references', () => {
     });
   });
 
-  it.live('lists each layout row with its number, its id, its description and its source reference', () => {
+  it.live('lists each layout row with its number, its description, and its id and source reference below it', () => {
     return Effect.gen(function* () {
       const view = yield* shownDetails(CITING_RESULT);
 
       const row = view.$('[aria-labelledby="layout-title"] li');
 
-      assert.deepStrictEqual(textsOf(row?.querySelectorAll(':scope > span, :scope p') ?? []), ['1', 'jacket_1', 'The jacket from outfit on the person', 'From outfit']);
+      const paragraphs = Array.fromIterable(row?.querySelectorAll('p') ?? []);
+
+      const meta = Option.map(Array.get(paragraphs, 1), (paragraph) => {
+        return textsOf(paragraph.children);
+      });
+
+      assert.strictEqual(row?.querySelector(':scope > span')?.textContent, '1');
+      assert.deepStrictEqual(textsOf(Array.take(paragraphs, 1)), ['The jacket from outfit on the person']);
+      assert.deepStrictEqual(meta, Option.some(['jacket_1', 'From outfit']));
     });
   });
 

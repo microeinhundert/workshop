@@ -20,8 +20,8 @@
   font-weight: var(--font-weight-medium);
   text-decoration: none;
   transition:
-    color var(--duration-fast),
-    background var(--duration-base);
+    color var(--spring-snappy),
+    background var(--spring-snappy);
 }
 
 .choice svg {

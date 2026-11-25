@@ -12,7 +12,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: transform var(--duration-slow) var(--easing-standard);
+  transition: transform var(--spring-smooth);
 }
 
 @media (hover: hover) {

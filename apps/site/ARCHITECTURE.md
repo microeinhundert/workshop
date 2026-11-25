@@ -4,7 +4,7 @@ The rules every change to the Site follows. The composition domain and the appli
 
 ## Dependency boundaries
 
-Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles, such as [`@studio/ui`](../../packages/ui/README.md), which imports nothing but Effect and Remix. `src/shared` holds only what no single slice owns. Within a slice:
+Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles, such as [`@studio/ui`](../../packages/ui/README.md), which imports nothing but Effect and Remix (with Remix's `@remix-run/ui` kit). `src/shared` holds only what no single slice owns. Within a slice:
 
 - `model/` holds domain types, invariants, the schemas of the slice's concepts and its ports, and imports only Effect, lower models and the shared kernel (`src/shared/lib/`). Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it, so higher slices can import it.
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.

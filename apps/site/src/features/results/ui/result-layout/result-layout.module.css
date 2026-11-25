@@ -16,33 +16,6 @@
 }
 
 /**
- * Each row and box takes its tone from its number.
- */
-[data-tone='1'] {
-  --tone: var(--color-box-1);
-}
-
-[data-tone='2'] {
-  --tone: var(--color-box-2);
-}
-
-[data-tone='3'] {
-  --tone: var(--color-box-3);
-}
-
-[data-tone='4'] {
-  --tone: var(--color-box-4);
-}
-
-[data-tone='5'] {
-  --tone: var(--color-box-5);
-}
-
-[data-tone='6'] {
-  --tone: var(--color-box-6);
-}
-
-/**
  * The image with the boxes on it. The drawing of the boxes, sized by the image's own aspect ratio, sets the height;
  * the preview fills the frame beneath it.
  */
@@ -52,7 +25,6 @@
   overflow: hidden;
   border-radius: var(--radius-medium);
   background: var(--color-tile);
-  box-shadow: inset 0 0 0 var(--size-border) var(--color-line);
 }
 
 .picture {
@@ -70,16 +42,26 @@
   height: auto;
 }
 
-.box {
-  fill: var(--color-scrim-clear);
-  stroke: var(--tone);
+/**
+ * A box reads as a faint wash with viewfinder brackets at its corners, light on any image thanks to a soft shadow.
+ */
+.area {
+  fill: var(--color-tile-highlight);
+}
+
+.brackets {
+  fill: none;
+  stroke: var(--color-light);
   stroke-width: var(--size-focus-ring);
+  stroke-linecap: round;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 var(--space-1) var(--color-shadow));
 }
 
 .marker {
-  fill: var(--tone);
+  fill: var(--color-light);
+  filter: drop-shadow(0 0 var(--space-1) var(--color-shadow-soft));
 }
 
 .number {
@@ -97,7 +79,7 @@
 }
 
 /**
- * One box: its number on the left in its tone, its id, description and source beside it, on the panel's tile fill.
+ * One box: its numbered pin, then its description over a quiet line of its id and source, on the panel's field fill.
  */
 .row {
   scroll-margin-block: var(--space-6);
@@ -105,21 +87,20 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4) var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--radius-medium);
   background: var(--color-field);
-  box-shadow: inset var(--space-hairline) 0 0 var(--tone);
 }
 
-.badge {
-  width: var(--size-control);
-  height: var(--size-control);
+.pin {
+  width: var(--size-icon);
+  height: var(--size-icon);
   display: grid;
   place-items: center;
   border-radius: var(--radius-round);
   color: var(--color-on-light);
-  background: var(--tone);
-  font-size: var(--font-size-small);
+  background: var(--color-light);
+  font-size: var(--font-size-micro);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -130,25 +111,6 @@
   min-width: 0;
 }
 
-.id {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-control);
-  color: var(--tone);
-  font: var(--font-weight-semibold) var(--font-size-caption) / var(--line-height-control) var(--font-family-mono);
-}
-
-.removed {
-  padding: var(--space-hairline) var(--space-2);
-  border-radius: var(--radius-pill);
-  color: var(--color-danger);
-  background: var(--color-danger-surface);
-  font: var(--font-weight-semibold) var(--font-size-micro) / var(--line-height-control) var(--font-family-sans);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
 .description {
   color: var(--color-ink);
   font-size: var(--font-size-small);
@@ -156,18 +118,30 @@
   overflow-wrap: anywhere;
 }
 
-.source {
+/**
+ * The row's id, whether it removes its element and where it takes it from, separated by middle dots.
+ */
+.meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-faint);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-body);
 }
 
-.term {
-  color: var(--color-faint);
-  font-size: var(--font-size-micro);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  font-weight: var(--font-weight-semibold);
+.meta > * + *::before {
+  content: '·';
+  margin-right: var(--space-2);
+}
+
+.id {
+  font-family: var(--font-family-mono);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }

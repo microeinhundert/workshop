@@ -1,4 +1,5 @@
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
+import { riseIn } from '@studio/ui/lib/motion.ts';
 import { Array } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
@@ -46,7 +47,7 @@ export const ListingEmptyState = (handle: Handle<ListingEmptyStateProps>) => {
     const { action, copy, icon } = handle.props;
 
     return (
-      <section class={styles.empty} id="empty-state">
+      <section class={styles.empty} id="empty-state" mix={riseIn()}>
         <div class={styles.art}>
           <ListingEmptyStateGhosts />
           <span aria-hidden="true" class={styles.lens}>

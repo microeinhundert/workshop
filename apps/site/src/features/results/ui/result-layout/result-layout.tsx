@@ -20,25 +20,30 @@ interface ResultLayoutMarkProps {
 }
 
 /**
- * The outline of one box on the overview, in its row's tone.
+ * One box on the overview: a faint wash over its area and brackets at its corners.
  */
 export const ResultLayoutMarkBox = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
-    const { marker, rect, tone } = handle.props.mark;
+    const { brackets, rect } = handle.props.mark;
 
-    return <rect class={styles.box} data-tone={tone} height={rect.height} rx={marker.radius / 2} width={rect.width} x={rect.x} y={rect.y} />;
+    return (
+      <g>
+        <rect class={styles.area} height={rect.height} width={rect.width} x={rect.x} y={rect.y} />
+        <path class={styles.brackets} d={brackets} />
+      </g>
+    );
   };
 };
 
 /**
- * The number of one box on the overview, in a marker of its row's tone near its top-left corner.
+ * The number of one box on the overview, on a light pin near its top-left corner.
  */
 export const ResultLayoutMarkNumber = (handle: Handle<ResultLayoutMarkProps>) => {
   return () => {
-    const { marker, number, tone } = handle.props.mark;
+    const { marker, number } = handle.props.mark;
 
     return (
-      <g data-tone={tone}>
+      <g>
         <circle class={styles.marker} cx={marker.cx} cy={marker.cy} r={marker.radius} />
         <text class={styles.number} dominant-baseline="central" font-size={marker.radius * 1.15} text-anchor="middle" x={marker.cx} y={marker.cy}>
           {number}
@@ -59,7 +64,7 @@ interface ResultLayoutOverviewProps {
 
 /**
  * The generated image with every box of the layout drawn where it landed, numbered like the rows below; the numbers
- * are drawn above every outline so none is hidden. The boxes are decorative, since each row names its element.
+ * are drawn above every box so none is hidden. The boxes are decorative, since each row names its element.
  */
 export const ResultLayoutOverview = (handle: Handle<ResultLayoutOverviewProps>) => {
   return () => {
@@ -110,11 +115,7 @@ export const ResultLayoutSource = (handle: Handle<ResultLayoutSourceProps>) => {
       },
     });
 
-    return (
-      <p class={styles.source}>
-        <span class={styles.term}>From</span> {source}
-      </p>
-    );
+    return <span class={styles.source}>From {source}</span>;
   };
 };
 
@@ -128,28 +129,28 @@ interface ResultLayoutBoxProps {
 }
 
 /**
- * One layout row: its number in its tone beside its id, its description with its citations as chips and, for an
- * element taken from an image, its source; a row that removes an element says so.
+ * One layout row: its number on a pin like the one on the image, its description with its citations as chips, and
+ * below it the row's id, the reference it takes its element from, or that it removes its element.
  */
 export const ResultLayoutBox = (handle: Handle<ResultLayoutBoxProps>) => {
   return () => {
     const { details, numbered } = handle.props;
-    const { number, row, tone } = numbered;
+    const { number, row } = numbered;
 
     return (
-      <li class={styles.row} data-tone={tone} id={layoutRowAnchor(row.id)}>
-        <span aria-hidden="true" class={styles.badge}>
+      <li class={styles.row} id={layoutRowAnchor(row.id)}>
+        <span aria-hidden="true" class={styles.pin}>
           {number}
         </span>
         <div class={styles.details}>
-          <p class={styles.id}>
-            {row.id}
-            {row.tgtBbox === null && <span class={styles.removed}>Removed</span>}
-          </p>
           <p class={styles.description}>
             <CitedText details={details} text={row.desc} />
           </p>
-          <ResultLayoutSource references={details.references} row={row} />
+          <p class={styles.meta}>
+            <span class={styles.id}>{row.id}</span>
+            {row.tgtBbox === null && <span>Removed</span>}
+            <ResultLayoutSource references={details.references} row={row} />
+          </p>
         </div>
       </li>
     );

@@ -9,7 +9,7 @@
   padding: 0;
   border: 0;
   background: var(--color-viewer);
-  animation: open var(--duration-base) var(--easing-standard);
+  animation: open var(--spring-smooth);
 }
 
 .viewer::backdrop {

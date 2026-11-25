@@ -18,7 +18,7 @@
   background: var(--color-field);
   color: var(--color-ink);
   font-size: var(--font-size-body-large);
-  transition: border-color var(--duration-fast);
+  transition: border-color var(--spring-snappy);
 }
 
 .input::placeholder {

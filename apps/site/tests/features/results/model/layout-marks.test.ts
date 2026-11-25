@@ -24,7 +24,7 @@ const layoutRow = (id: string, tgtBbox: PromptLayoutRow['tgtBbox']): PromptLayou
 const TARGET: PromptLayoutRow['tgtBbox'] = [250, 100, 750, 600];
 
 /**
- * Seven rows, one more than there are tones; the third removes its element.
+ * Seven rows; the third removes its element.
  */
 const LAYOUT = [layoutRow('person_1', TARGET), layoutRow('hair_1', TARGET), layoutRow('hat_1', null), layoutRow('bag_1', TARGET), layoutRow('dog_1', TARGET), layoutRow('tree_1', TARGET), layoutRow('lamp_1', TARGET)];
 
@@ -37,20 +37,12 @@ const IMAGE = {
 };
 
 describe('Layout marks', () => {
-  it('numbers the rows from one in the order of the prompt and takes the tones in turn', () => {
-    const numbered = Array.map(numberedRows(LAYOUT), ({ number, tone }) => {
-      return [number, tone];
+  it('numbers the rows from one in the order of the prompt', () => {
+    const numbers = Array.map(numberedRows(LAYOUT), ({ number }) => {
+      return number;
     });
 
-    assert.deepStrictEqual(numbered, [
-      [1, 1],
-      [2, 2],
-      [3, 3],
-      [4, 4],
-      [5, 5],
-      [6, 6],
-      [7, 1],
-    ]);
+    assert.deepStrictEqual(numbers, [1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('finds the numbered row a tag names', () => {
@@ -65,12 +57,13 @@ describe('Layout marks', () => {
     assert.isTrue(Option.isNone(numberedRow(LAYOUT, 'cat_1')));
   });
 
-  it('places each box in the pixels of the image with its marker tucked into its top-left corner', () => {
+  it('places each box in the pixels of the image with brackets at its corners and its marker tucked into its top-left corner', () => {
     const marks = layoutMarks(LAYOUT, IMAGE);
 
     assert.deepStrictEqual(
       Array.head(marks),
       Option.some({
+        brackets: 'M100,602.4V500H202.4M497.6,500H600V602.4M600,1397.6V1500H497.6M202.4,1500H100V1397.6',
         id: LayoutElementIdSchema.make('person_1'),
         marker: {
           cx: 196,
@@ -84,7 +77,6 @@ describe('Layout marks', () => {
           x: 100,
           y: 500,
         },
-        tone: 1,
       }),
     );
   });

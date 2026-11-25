@@ -1,5 +1,6 @@
 import { Spinner } from '@studio/ui/components/spinner/spinner.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
+import { reflow, riseIn, shrinkOut } from '@studio/ui/lib/motion.ts';
 import { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
@@ -58,7 +59,7 @@ export const GroupFolder = (handle: Handle<GroupFolderProps>) => {
     const caption = captionOf(card.input?.prompt);
 
     return (
-      <a aria-label={`${caption}, ${folderSummary(card)}`} class={styles.folder} data-rmx-prefetch="intent" href={card.viewUrl}>
+      <a aria-label={`${caption}, ${folderSummary(card)}`} class={styles.folder} data-rmx-prefetch="intent" href={card.viewUrl} mix={[reflow(), riseIn(), shrinkOut()]}>
         <span aria-hidden="true">
           <GroupFolderCard cover={cover} layer="back" />
           <GroupFolderCard cover={cover} layer="middle" />

@@ -6,9 +6,9 @@
   border-radius: var(--radius-pill);
   color: var(--color-ink);
   transition:
-    color var(--duration-fast),
-    background var(--duration-fast),
-    transform var(--duration-base) var(--easing-spring);
+    color var(--spring-snappy),
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .toggle svg {

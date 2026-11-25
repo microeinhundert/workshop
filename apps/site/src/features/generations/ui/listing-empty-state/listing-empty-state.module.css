@@ -6,7 +6,6 @@
   gap: var(--space-2);
   padding: var(--size-topbar) var(--space-gutter-right) 0 var(--space-gutter-left);
   text-align: center;
-  animation: rise var(--duration-slow) var(--easing-standard) both;
 }
 
 /**
@@ -73,11 +72,4 @@
   max-width: 34ch;
   margin-bottom: var(--space-3);
   color: var(--color-muted);
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-3));
-  }
 }
