@@ -1,4 +1,4 @@
-import { Array, Number, Option } from 'effect';
+import { Array, Number, Option, Tuple } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
@@ -6,9 +6,14 @@ import { type BoxRect, boxRect } from '#src/features/results/model/layout-boxes.
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * How large a box's numbered marker is, as a share of the image's longer side.
+ * How large a box's numbered marker is, as a share of the image's width, the side the overview is sized by.
  */
-const MARKER_SHARE = 0.032;
+const MARKER_SHARE = 0.026;
+
+/**
+ * How far a marker's centre sits in from its box's top and left edges, in radii.
+ */
+const MARKER_INSET = 1.5;
 
 /**
  * How far apart two markers' centres must be, in radii, for neither to cover the other's number.
@@ -18,12 +23,17 @@ const MARKER_CLEARANCE = 2.2;
 /**
  * How far a marker moves along its box's top edge, in radii, when it would cover a marker placed before it.
  */
-const MARKER_STEP = 2.4;
+const MARKER_STEP = 2.5;
 
 /**
- * How long a box's corner brackets reach along each edge, in marker radii, before the box's own size caps them.
+ * How round a box's corners are, in marker radii, before the box's own size caps them.
  */
-const BRACKET_REACH = 1.6;
+const CORNER_SHARE = 0.6;
+
+/**
+ * The hues that tell boxes apart, taken in turn by the boxes' numbers.
+ */
+const LAYOUT_TONES = Tuple.make('--color-layout-first', '--color-layout-second', '--color-layout-third', '--color-layout-fourth', '--color-layout-fifth');
 
 /**
  * A layout row with its number, counted from one in the order of the prompt.
@@ -43,11 +53,11 @@ interface LayoutMarker {
 }
 
 /**
- * Where one numbered box lands on the image, in the image's own pixels: its row's id and number, its rect, the path
- * of the brackets that mark its corners, and its marker.
+ * Where one numbered box lands on the image, in the image's own pixels: its row's id and number, its rect, the radius
+ * of its rounded corners, and its marker.
  */
 export interface LayoutMark {
-  readonly brackets: string;
+  readonly corner: number;
   readonly id: LayoutElementId;
   readonly marker: LayoutMarker;
   readonly number: number;
@@ -76,39 +86,43 @@ export const numberedRow = (layout: readonly PromptLayoutRow[], tag: string) => 
 };
 
 /**
- * The radius of a box's numbered marker in the image's own pixels, so it reads at the same size on any image.
+ * The hue of the box with the given number as the `--layout-tone` custom property, for its box, its row's pin and the
+ * chips citing it; the hues repeat once every one is taken.
  */
-const markerRadius = ({ height, width }: Dimensions) => {
-  return Number.max(height, width) * MARKER_SHARE;
+export const layoutTone = (number: number) => {
+  const tone = Option.getOrElse(Array.get(LAYOUT_TONES, (number - 1) % LAYOUT_TONES.length), () => {
+    return Array.headNonEmpty(LAYOUT_TONES);
+  });
+
+  return {
+    '--layout-tone': `var(${tone})`,
+  };
 };
 
 /**
- * The marker of a box, tucked into its top-left corner one radius and a half in from each edge.
+ * The radius of a box's numbered marker in the image's own pixels, so it reads at the same size on any image the
+ * overview fits to its width, portrait or landscape.
+ */
+const markerRadius = ({ width }: Dimensions) => {
+  return width * MARKER_SHARE;
+};
+
+/**
+ * The marker of a box, tucked into its top-left corner.
  */
 const markerOf = (rect: BoxRect, radius: number): LayoutMarker => {
   return {
-    cx: rect.x + radius * 1.5,
-    cy: rect.y + radius * 1.5,
+    cx: rect.x + radius * MARKER_INSET,
+    cy: rect.y + radius * MARKER_INSET,
     radius,
   };
 };
 
 /**
- * The SVG path of the four brackets that mark a box's corners, each reaching the given length along both edges from
- * its corner.
+ * How round a box's corners are: a share of the marker's radius, but never past a quarter of the box's shorter side.
  */
-const bracketsOf = ({ height, width, x, y }: BoxRect, reach: number) => {
-  const right = x + width;
-  const bottom = y + height;
-
-  return Array.join([`M${x},${y + reach}V${y}H${x + reach}`, `M${right - reach},${y}H${right}V${y + reach}`, `M${right},${bottom - reach}V${bottom}H${right - reach}`, `M${x + reach},${bottom}H${x}V${bottom - reach}`], '');
-};
-
-/**
- * How far a box's brackets reach: a few marker radii, but never past a third of the box's shorter side.
- */
-const bracketReach = ({ height, width }: BoxRect, radius: number) => {
-  return Number.min(radius * BRACKET_REACH, Number.min(height, width) / 3);
+const cornerOf = ({ height, width }: BoxRect, radius: number) => {
+  return Number.min(radius * CORNER_SHARE, Number.min(height, width) / 4);
 };
 
 /**
@@ -156,8 +170,8 @@ const placeMark = (placed: readonly LayoutMark[], mark: LayoutMark) => {
 };
 
 /**
- * The boxes a layout places on the image, numbered like its rows, each marked by its corner brackets and its marker
- * clear of the markers of the boxes before it; a row that removes an element has no box.
+ * The boxes a layout places on the image, numbered like its rows, each with rounded corners and its marker clear of
+ * the markers of the boxes before it; a row that removes an element has no box.
  */
 export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dimensions): readonly LayoutMark[] => {
   const radius = markerRadius(dimensions);
@@ -167,7 +181,7 @@ export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dime
       const rect = boxRect(box, dimensions);
 
       return {
-        brackets: bracketsOf(rect, bracketReach(rect, radius)),
+        corner: cornerOf(rect, radius),
         id: row.id,
         marker: markerOf(rect, radius),
         number,

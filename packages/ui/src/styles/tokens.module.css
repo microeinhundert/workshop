@@ -75,6 +75,16 @@
     --color-light-low: #e9e2d8;
 
     /**
+     * Color: the hues that tell the boxes of a layout apart, light enough to carry a dark number and to read on any
+     * image
+     */
+    --color-layout-first: #ffd27a;
+    --color-layout-second: #8fd3ff;
+    --color-layout-third: #c9b8ff;
+    --color-layout-fourth: #8ee8b4;
+    --color-layout-fifth: #ffa8bf;
+
+    /**
      * Color: accent, favorite, success and danger
      */
     --color-accent: #f3e7d3;
@@ -177,6 +187,7 @@
      */
     --size-border: 1px;
     --size-focus-ring: 2px;
+    --size-layout-stroke: 1.5px;
     --size-dot: 6px;
     --size-spinner: 13px;
     --size-spinner-large: 22px;
@@ -321,6 +332,7 @@
      */
     --opacity-disabled: 0.4;
     --opacity-backdrop: 0.7;
+    --opacity-layout-tint: 0.16;
     --scale-pressed: 0.94;
     --scale-hover: 1.045;
     --scale-enter: 0.98;
