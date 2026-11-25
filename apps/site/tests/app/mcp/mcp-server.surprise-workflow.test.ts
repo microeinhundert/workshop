@@ -37,6 +37,20 @@ describe('Surprise me execution', () => {
     });
   });
 
+  it.effect('waits for the result of its submitted request instead of the assistant', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* preparedSurprise;
+      yield* fixture.tool('compose_generate', ref);
+
+      const submitted = yield* fixture.tool('compose_draft_state', {
+        draftId: ref.draftId,
+      });
+
+      assert.strictEqual(submitted.lastJob, ref.requestId);
+      assert.strictEqual(submitted.awaiting, 'result');
+    });
+  });
+
   it.effect('submits the verified plan once and inspects its completed result under the same request', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* preparedSurprise;

@@ -12,7 +12,7 @@ import { requireReplacementLayout } from '#src/features/drafts/model/replacement
 import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/resolution.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { nextStage, requireStageAnswers } from '#src/features/drafts/model/stage-progress.ts';
-import { awaitingAt } from '#src/features/drafts/model/stage-turn.ts';
+import { awaitingOf } from '#src/features/drafts/model/stage-turn.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import type { DraftId, GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
@@ -316,7 +316,7 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Records the request id of the generation submitted from this draft.
+   * Records the request id of the generation or generation group submitted from this draft.
    */
   markSubmitted(requestId: RequestId, now: DateTime.Utc) {
     return replaceFields(Composition, this, {
@@ -357,12 +357,12 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Compact listing entry for the drafts overview, with the stage it asks next and who that stage waits for.
+   * Compact listing entry for the drafts overview, with the stage it asks next and what the draft waits for.
    */
   summary() {
     return {
       ...Struct.pick(this, ['id', 'updated']),
-      awaiting: awaitingAt(this.nextStage, this.answers),
+      awaiting: awaitingOf(this),
       hasPerson: Predicate.isNotUndefined(this.person),
       hasScene: Predicate.isNotUndefined(this.scene),
       nextStage: this.nextStage,

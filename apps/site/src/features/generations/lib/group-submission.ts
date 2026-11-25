@@ -1,6 +1,7 @@
 import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
@@ -52,8 +53,9 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
 };
 
 /**
- * Creates and claims a new group after the same pre-claim checks a single submission makes; a correction draft
- * starts no group. A concurrent claim of the same request ID wins silently.
+ * Creates and claims a new group after the same pre-claim checks a single submission makes, and records it on its
+ * draft as the submitted request; a correction draft starts no group. A concurrent claim of the same request ID
+ * wins silently.
  */
 const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, composition: Composition, ref: GenerationRef) {
   yield* domain(() => {
@@ -72,6 +74,8 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
 
   const generations = yield* Generations;
   yield* generations.claim(candidate);
+  const compositions = yield* Compositions;
+  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
 });
 
 /**

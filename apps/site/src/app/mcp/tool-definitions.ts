@@ -171,7 +171,7 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
  */
 export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
   description:
-    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. It is fixed: read it once per chat. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage and who that stage waits for as awaiting. Option content is yours to write from the images.',
+    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. It is fixed: read it once per chat. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage and what it waits for as awaiting (user, assistant, or the result of its submitted lastJob). Option content is yours to write from the images.',
   failure: ToolFailureSchema,
   success: StageCatalogSchema,
 }).annotateMerge(READING_TOOL);
@@ -181,7 +181,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. The returned draft's awaiting says who acts next: assistant means keep working in this turn (answer the remaining Surprise me choices, or at reviewAndGenerate verify and submit with compose_generate), user means ask nextStage. A save is never the end of the turn while awaiting is assistant, unless the user asked to hold. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. The returned draft's awaiting says what comes next: assistant means keep working in this turn (answer the remaining Surprise me choices, or at reviewAndGenerate verify and submit), user means ask nextStage, result means lastJob is already submitted and is only tracked. A save is never the end of the turn while awaiting is assistant, unless the user asked to hold. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
@@ -212,7 +212,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
  * Submits one paid generation.
  */
 export const ComposeGenerate = Tool.make('compose_generate', {
-  description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different requestId after an uncertain response.',
+  description: 'Submit one paid FLUX 3 Image generation for this draft. A draft whose awaiting is result already has its generation: poll its lastJob instead. Never retry with a different requestId after an uncertain response.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,

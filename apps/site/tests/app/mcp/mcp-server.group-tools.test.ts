@@ -34,6 +34,19 @@ describe('Generation group tools and pages', () => {
     });
   });
 
+  it.effect('records a started group on its draft as the submitted request', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* setup(2);
+
+      const draft = yield* fixture.tool('compose_draft_state', {
+        draftId: ref.draftId,
+      });
+
+      assert.strictEqual(draft.lastJob, ref.requestId);
+      assert.strictEqual(draft.awaiting, 'result');
+    });
+  });
+
   it.effect('gives the group one detail page URL', () => {
     return Effect.gen(function* () {
       const { group, ref } = yield* setup(4);

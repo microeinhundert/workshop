@@ -5,7 +5,7 @@ import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 
 /**
- * Compact listing entry of a draft, with the questionnaire stage it asks next and who that stage waits for.
+ * Compact listing entry of a draft, with the questionnaire stage it asks next and what the draft waits for.
  */
 const DraftSummarySchema = Schema.Struct({
   ...Struct.pick(Composition.fields, ['id', 'updated']),

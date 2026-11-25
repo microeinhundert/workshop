@@ -3,7 +3,8 @@ import { Array } from 'effect';
 
 import { GENERATION_MODE_OPTIONS, GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import type { StageId } from '#src/features/drafts/model/stage-catalog.ts';
-import { awaitingAt } from '#src/features/drafts/model/stage-turn.ts';
+import { awaitingOf } from '#src/features/drafts/model/stage-turn.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The stages that wait for the user whatever the mode: the two images and the mode itself.
@@ -46,18 +47,53 @@ const WALK_THROUGH_ANSWERS = Array.filter(MODE_ANSWERS, ({ mode }) => {
 
 describe('Stage turn', () => {
   it.each(USER_STAGES)('waits for the user at the %s stage under Surprise me', (stage) => {
-    assert.strictEqual(awaitingAt(stage, SURPRISE_ME), 'user');
+    assert.strictEqual(
+      awaitingOf({
+        answers: SURPRISE_ME,
+        nextStage: stage,
+      }),
+      'user',
+    );
   });
 
   it.each(CREATIVE_STAGES)('leaves the %s choice to the assistant under Surprise me', (stage) => {
-    assert.strictEqual(awaitingAt(stage, SURPRISE_ME), 'assistant');
+    assert.strictEqual(
+      awaitingOf({
+        answers: SURPRISE_ME,
+        nextStage: stage,
+      }),
+      'assistant',
+    );
   });
 
   it.each(WALK_THROUGH_ANSWERS)('waits for the user at a creative choice under $mode', ({ answers }) => {
-    assert.strictEqual(awaitingAt('pose', answers), 'user');
+    assert.strictEqual(
+      awaitingOf({
+        answers,
+        nextStage: 'pose',
+      }),
+      'user',
+    );
+  });
+
+  it.each(MODE_ANSWERS)('waits for the result once a request is submitted under $mode', ({ answers }) => {
+    assert.strictEqual(
+      awaitingOf({
+        answers,
+        lastJob: RequestIdSchema.make('submitted-request'),
+        nextStage: 'reviewAndGenerate',
+      }),
+      'result',
+    );
   });
 
   it.each(MODE_ANSWERS)('leaves the final stage to the assistant under $mode', ({ answers }) => {
-    assert.strictEqual(awaitingAt('reviewAndGenerate', answers), 'assistant');
+    assert.strictEqual(
+      awaitingOf({
+        answers,
+        nextStage: 'reviewAndGenerate',
+      }),
+      'assistant',
+    );
   });
 });

@@ -3,13 +3,14 @@ import { Schema, Struct } from 'effect';
 import { Composition, CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
 import { ReferenceKeySchema, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
-import { awaitingAt, AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
+import { awaitingOf, AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
 
 /**
  * Fields of a draft as the draft tools answer it: its stored fields plus its reference map, the questionnaire stage
- * it asks next and who that stage waits for, which the stage catalog and the saved mode derive and no client sets.
+ * it asks next and what the draft waits for, which the stage catalog, the saved mode and the submitted request
+ * derive and no client sets.
  */
 const DRAFT_FIELDS = {
   ...Composition.fields,
@@ -72,13 +73,13 @@ export const DraftReadSummarySchema = Schema.Struct({
 });
 
 /**
- * The stored fields of a draft as plain data together with its reference map, next stage and who that stage waits
- * for, the view every draft operation returns.
+ * The stored fields of a draft as plain data together with its reference map, next stage and what it waits for,
+ * the view every draft operation returns.
  */
 export const draftView = (composition: Composition) => {
   return {
     ...Struct.pick(composition, Struct.keys(Composition.fields)),
-    awaiting: awaitingAt(composition.nextStage, composition.answers),
+    awaiting: awaitingOf(composition),
     nextStage: composition.nextStage,
     referenceMap: composition.referenceImages.mapping(),
   };

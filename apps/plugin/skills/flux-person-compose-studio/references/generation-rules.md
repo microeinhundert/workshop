@@ -30,7 +30,7 @@ Initial composition does not require compose_edit; an unrelated edit-purpose cap
 
 Choices and saves keep the active render request; a hold, save-only, prompt-only or stop request overrides it.
 
-Before a fresh composition or revision is submitted, check: BFL connected; the draft's `lastJob` is unset (otherwise track that job); scene, person and requested references attached; `reviewAndGenerate` with `revisionPending:false`; complete caption and measured layout; requested resolution; required [products](product-references.md) resolved. A repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat).
+Before a fresh composition or revision is submitted, check: BFL connected; the draft awaits the assistant at `reviewAndGenerate` with `revisionPending:false` (a draft that awaits its `result` is tracked, never submitted again); scene, person and requested references attached; complete caption and measured layout; requested resolution; required [products](product-references.md) resolved. A repeat instead validates its completed source snapshot under [repeat rules](group-generation.md#repeat).
 
 Stable IDs: a submitted or attempted request keeps its ID for good. Reconcile a lost or unclear response on the same IDs; never replace them to escape uncertainty, a replayed callback or a failed or deleted job. Missing history alone does not prove that nothing was submitted.
 
