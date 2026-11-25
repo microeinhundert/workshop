@@ -116,6 +116,17 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
 }).annotateMerge(DELETING_TOOL);
 
 /**
+ * Reads the saved fields of one owned draft without returning reference pixels.
+ */
+export const ComposeDraftState = Tool.make('compose_draft_state', {
+  description:
+    'Read one owned draft’s saved answers, prompt, layout, resolution, reference metadata, referenceMap, nextStage and lineage without image bytes. Prefer for routine callbacks and preflight when the same references are already inspected. Use compose_read only for missing or changed reference pixels. Does not modify, generate or charge.',
+  failure: ToolFailureSchema,
+  parameters: DraftAddressSchema,
+  success: DraftViewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
  * Reads a draft with its reference images, which reach the model as image content.
  */
 export const ComposeRead = Tool.make('compose_read', {
@@ -178,7 +189,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate by itself. For an active requested image revision, a successful full-plan save is intermediate: preflight the same child and submit its authorized output once, then poll and inspect; do not end at prepared/saved status. Holds, prepare-only requests and uncertain submissions retain their guards. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
@@ -199,7 +210,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. This is an intermediate child draft, not a finished image revision. For an active explicit image-change request, immediately revise the complete prompt and boxes with compose_update on the returned child ID, verify revisionPending:false, submit once with compose_generate, then poll and inspect that child. Honor holds, prepare-only intent, missing decisions and uncertain existing submissions. The parent Ready result is not fulfillment of the requested child. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,

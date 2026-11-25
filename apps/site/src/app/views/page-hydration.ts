@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 
-import { LINKED_VIEWS, type LinkedView } from '#src/app/views/linked-views.ts';
+import type { LinkedView } from '#src/app/views/linked-view.ts';
+import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { view } from '#src/app/views/view.ts';
 import type { PageQuery } from '#src/shared/rpc/page-query.ts';
 import { favoritesQuery, galleryQuery, groupStatusQuery, resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';

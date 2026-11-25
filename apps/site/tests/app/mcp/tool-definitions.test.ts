@@ -57,6 +57,7 @@ const STUDIO_TOOLS = [
   'compose_create',
   'compose_delete_generation',
   'compose_delete_group',
+  'compose_draft_state',
   'compose_edit',
   'compose_generate',
   'compose_generate_group',

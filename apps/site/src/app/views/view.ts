@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
-import type { LinkedView } from '#src/app/views/linked-views.ts';
+import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { viewerLinks } from '#src/app/views/viewer.ts';
 
 /**

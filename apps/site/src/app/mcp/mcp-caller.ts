@@ -9,7 +9,7 @@ import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
-import type { LinkedView } from '#src/app/views/linked-views.ts';
+import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { view } from '#src/app/views/view.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
 import { measureToolCall } from '#src/shared/lib/call-metrics.ts';

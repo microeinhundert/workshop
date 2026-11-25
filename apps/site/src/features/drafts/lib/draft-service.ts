@@ -80,6 +80,17 @@ const createDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
+ * Reads one owned draft's saved state without loading any image asset or submitting work.
+ */
+const readDraftState = (dependencies: DraftDependencies) => {
+  return Effect.fn('Drafts.state')(function* (address: typeof DraftAddressSchema.Type) {
+    const composition = yield* dependencies.access.composition(address.draftId);
+
+    return draftView(composition);
+  });
+};
+
+/**
  * Builds the operation that reads the addressed draft together with its loaded reference images.
  */
 const readDraft = (dependencies: DraftDependencies) => {
@@ -150,6 +161,7 @@ const make = Effect.gen(function* () {
     read: perCall(dependencies, readDraft),
     removeReference: perCall(dependencies, removeDraftReference),
     save: perCall(dependencies, saveDraft),
+    state: perCall(dependencies, readDraftState),
     status: perCall(dependencies, draftStatus),
     update: perCall(dependencies, updateDraft),
   };

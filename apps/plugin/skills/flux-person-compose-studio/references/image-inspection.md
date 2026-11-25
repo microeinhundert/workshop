@@ -20,7 +20,7 @@ After the code call, verify that an actual image item reached the model before m
 
 ## Saved reference pixels
 
-compose_read preserves typed image blocks at imageContents, keyed exactly like its metadata-only images object. Use this block in the same code cell as that read. It accepts both full MCP and structured-only results and forwards every saved reference once, with imageSlots recording the exact emitted image order in the metadata. Do not also forward the native content array and duplicate the same images.
+compose_read preserves typed image blocks at imageContents, keyed exactly like its metadata-only images object. Use compose_read only when reference pixels are first/changed/missing in current context; use compose_draft_state for routine metadata/plan checks. For a necessary pixel read, use this block in the same code cell as that read. It accepts both full MCP and structured-only results and forwards every saved reference once, with imageSlots recording the exact emitted image order in the metadata. Do not also forward the native content array and duplicate the same images.
 
 ```javascript
 const payload = result.structuredContent ?? result;

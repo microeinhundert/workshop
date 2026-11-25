@@ -4,27 +4,30 @@ Read with [presentation-contract.md](presentation-contract.md) before compositio
 
 ## Composition stepper
 
-Use six fixed display phases in this order: **Scene photo · Person photo · Mode · Details · Generate · Result**. Scene photo and Person photo are separate steps, never one combined Photos step. Render a compact stepper at the top of the existing outer `<box gap={3}>`, before its current heading, using the already used `<box>` and `<text>` primitives. Mark completed labels with `(done)`, bold the current phase, and leave upcoming labels plain. A second short text line names the current task, for example **Details · Choose pose**. Let the line wrap on mobile; do not invent an unsupported `<stepper>` component, fixed pixel width or a horizontally scrolling control.
+Render **ChatGPT’s actual native segmented stepper**, with six segments and visible step labels disabled, above the existing task heading. Use the native component exposed by the current ChatGPT intelligent-UI/GenUI host, not text characters, Unicode/ASCII bars, emoji, images, custom HTML/CSS or boxes imitating segments. The internal phase order is scene photo, person photo, mode, details, generation and result; these names are routing data only, never visible step labels. No phase names, numbers, done markers, legend, percentage, phase/task caption or labels under the segments. Keep the ordinary screen heading, question and actual status/error copy.
 
-Stepper labels are display-only: no clicks, backward navigation, hidden callbacks or mandatory Continue on an informational phase. Catalog choice menus remain the only creative stage controls; contextual help/recovery/result buttons follow next-actions-and-results.md and cannot alter saved stages by themselves. Derive progress from verified saved images/answers, the backend's nextStage and actual generation/inspection results; never persist a guessed phase or use it to decide which backend stage is valid.
+Resolve the component name, segmented appearance, segment count, completion/current-step semantics and label-visibility setting from the current host’s supplied component schema. Map the verified completion count below to that documented contract; never assume a prop name, zero/one-based index or that the current segment means completed. Do not invent a `<stepper>` tag or new props when the host schema is unavailable. The stepper is display-only, without navigation or mutation callbacks; retain supported native accessibility semantics without visible step labels.
 
-| Actual state | Current phase and completed phases |
+If this host does not expose the native segmented component or cannot hide its labels, **omit the stepper** and continue the ordinary question/tool workflow. A text-only host omits it too. Never substitute character art, a phase-name list, a percentage bar or a custom imitation, and never ask the user to act just to make the stepper render. Native-stepper availability is presentation only, never a generation blocker.
+
+Derive the fill only from verified saved state, never elapsed time or guesses. The native stepper is not a second state machine and is never a turn boundary: completing a phase immediately dispatches available work under the main continuation contract. Catalog choices and contextual actions retain their existing meanings.
+
+| Actual state | Filled segments, from the left |
 | --- | --- |
-| Scene required or its upload failed | Scene photo current. No later phase done. Show only the scene request/card. Distinguish received from saved. |
-| Scene verified; person required or its upload failed | Scene photo done; Person photo current. Show only the person request/card, not another scene slot. |
-| Both required images verified; generationMode still missing | Scene photo and Person photo done; Mode current. |
-| Confirmed mode; an applicable creative decision or requested optional count/lighting remains | Scene photo, Person photo and Mode done; Details current, with the actual question name. Optional missing billable count is still Details even when nextStage is reviewAndGenerate. |
-| All needed answers saved; preparing caption/layout or researching/attaching product references | Details current. Product research and draft validation are work within Details, not a completed generation. |
-| Paid submission confirmed, or existing job actually Pending/Reasoning/Generating | Scene photo, Person photo, Mode, Details done; Generate current. Never enter this phase merely because a button was clicked or the prompt was saved. |
-| Actual Ready output; pixel inspection underway | Scene photo, Person photo, Mode, Details, Generate done; Result current with **Checking composition**. |
-| Inspected Ready output delivered | All six phases done. Existing observed-quality summary remains visible. Completion is delivery, not a guarantee of perfect quality. |
-| Ready but pixels unavailable | First five phases done; Result marked **unverified**, not done. Deliver the private link and stop automatic corrections. |
-| Submission failed or outcome unknown | Generate marked **failed** or **uncertain**; Result **unavailable**. Keep IDs and stop as required by the graph. Do not turn unknown into a confirmed failure or completion. |
-| Group with mixed states | Use actual group status/counts: active → Generate current; settled Ready/Partial → Result current during inspection; Failed/Needs attention/Empty/Deleted → the corresponding stopped/outcome state, never all-done. A partial delivery explicitly retains failed/uncertain counts. |
+| No valid saved scene | None. Ask only for the scene. |
+| Scene verified; person missing or its save failed | One. Ask only for the person. |
+| Both photos verified; mode genuinely unanswered | Two. |
+| Mode confirmed; choices, count, prompt/layout or product-reference work remains | Three. The details segment stays incomplete during internal preparation. |
+| Complete plan verified; submission not yet confirmed | Four. Continue preflight/submission under the existing intent; no waiting gate. |
+| Paid submission confirmed; Pending/Reasoning/Generating | Four. Keep polling; the generation segment is incomplete. |
+| Ready image stored; inspection underway or pixels unavailable | Five. Unverified results never fill the final segment. |
+| Inspected Ready output delivered | Six. This records delivery, not a quality guarantee. |
+| Submission failed or outcome unknown | At most four, according to the verified plan. Describe failure/uncertainty in the normal status copy, never on the stepper. Preserve IDs. |
+| Group with mixed states | Four while any tracked original members are active; five when settled with stored Ready results but inspection/delivery unfinished. Six only for an inspected Ready group delivered without failed/uncertain members; partial/unverified/attention outcomes remain incomplete and keep actual counts in the result copy. |
 
-A deliberate hold or stop annotates the current phase with **paused**; it does not complete it or request a job. If insufficient saved context exists, omit the stepper rather than inventing progress. Omit it for connection-only errors, gallery/deletion management and unrelated informational questions. Do not repeat it in every short polling/search update: show it on the initial phase screen and on meaningful phase changes, then use the existing one-sentence progress updates.
+A failed replacement retains the fill justified by any still-valid previously saved photo; an error cannot erase verified unchanged state. A hold/stop retains the verified segment fill; put **paused** only in ordinary status copy, never on the stepper. A complete held/save-only plan may fill the first four segments, but cannot fill generation/result without those events. If saved context is insufficient, omit the stepper. Omit it for connection-only errors, gallery/deletion management and unrelated informational questions. Show it on the initial screen and meaningful phase changes, not every short polling/search update.
 
-For a child revision use **New version** above the same shell; retain only phases justified by the child's saved state. Inherited verified Scene photo, Person photo and Mode phases may be shown done. Preparation and changed decisions stay Details until saved. For automatic corrections use **Correction {ordinal} of {authorized limit}** instead; follow the existing shared budget. Never label the parent image as newly generated or reset the correction counter because the stepper restarted.
+For child revisions, inherit only verified photo/mode phases. Rebuild and verify changed details before filling that segment; generation/result refer only to the child. **New version** or **Correction {ordinal} of {authorized limit}** remains normal status copy outside the strip. Never reset the shared correction budget or claim the parent was newly generated.
 
 ## Photo upload cards
 
@@ -36,24 +39,20 @@ On each required-photo screen show exactly one nested `<box gap={1}>` card for t
 - For a saved current-photo card, show actual stored format and dimensions when available. Show the original filename only when the host actually supplies it. Never manufacture thumbnail URLs or expose signed/private asset URLs; a visual thumbnail is not required for a useful file card.
 - Below the current photo card show exactly one instruction: **Use ChatGPT’s attachment button to choose your {scene/person} photo.** Use a camera/library option only if the host actually offers it. Add a compact help line: **At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.** Supported format details are available from the existing attachment rules; do not incorrectly restrict HEIC or other accepted photos.
 - Do not put a GenUI Upload button, dummy dropzone, disabled Browse button or Continue under a missing file. This existing GenUI flow has no documented callback that opens the native picker. The real file control is ChatGPT’s attachment picker. `GenUI.issueNewTurn` cannot select a file, and an invented file ID is never acceptable.
-- A selected file is Received until compose_attach_image and compose_read verify storage. Then move automatically to the next actual stage: scene saved → person-only screen; person saved with verified scene → mode. Never advance to person while scene storage is unconfirmed or failed. If both photos are already supplied with clear roles, save/verify them in order without asking for another upload. An ambiguous role uses one `photo_role` clarification with an immutable mapping to the actual host files, as defined in presentation-contract.md, not a guessed assignment.
+- A selected file is Received until compose_attach_image and compose_read verify storage. Then move automatically to the next actual stage: scene saved → person-only screen; person saved with verified scene → apply the saved-mode guard and continue to the actual next decision/work. Never advance to person while scene storage is unconfirmed or failed. If both photos are already supplied with clear roles, save/verify them in order without asking for another upload. An ambiguous role uses one `photo_role` clarification with an immutable mapping to the actual host files, as defined in presentation-contract.md, not a guessed assignment.
 - On failure keep any valid saved photo, put the actual actionable reason beneath the current photo card, and request only the necessary correction. Missing host binding or unchanged transport errors do not mean the user should upload the same photo again. Use the existing typed-error rule and stop when configuration must be fixed.
 
 Optional references appear only when requested or acquired under the exact-product rule. Use a compact **Reference: {purpose} — Saved** row after verification, not extra empty required slots. Do not turn the current-photo screen into a multi-image upload checklist or add a blanket reference stage. Source links for web products retain their existing attribution layout.
 
 ## Canonical composition shells
 
-These are live GenUI layout examples, not source listings to show the user. Substitute actual state and translate copy consistently. Preserve all mandatory paid disclosures and actual choice content from the other references.
+These examples show the screen body, not a substitute stepper implementation or source listings to show the user. Prepend exactly one real native segmented stepper using the verified host schema when available: scene-upload body has zero completed segments; person-upload body has one. Apply the mapping above for other screens. Substitute actual state and translate copy consistently; preserve paid disclosures and actual choice content.
 
 Scene-upload screen, when neither photo is saved:
 
 ```jsx
 {@body const menuId = "<actual immutable upload-help menu ID>"}
 <box gap={3}>
-  <box gap={1}>
-    <text>**Scene photo** · Person photo · Mode · Details · Generate · Result</text>
-    <text>Scene photo · Add scene photo</text>
-  </box>
   <text>Add your scene photo</text>
   <box gap={1}>
     <text>**Scene photo**</text>
@@ -70,10 +69,6 @@ Person-upload screen, only after the scene is verified and the person is still m
 ```jsx
 {@body const menuId = "<actual immutable person-upload-help menu ID>"}
 <box gap={3}>
-  <box gap={1}>
-    <text>Scene photo (done) · **Person photo** · Mode · Details · Generate · Result</text>
-    <text>Person photo · Add person photo</text>
-  </box>
   <text>Add your person photo</text>
   <box gap={1}>
     <text>**Person photo**</text>
@@ -87,17 +82,8 @@ Person-upload screen, only after the scene is verified and the person is still m
 
 The person screen has no scene card or scene upload instruction. Use a fresh helper menu bound to the person role. If the person file was supplied early, save/verify it after the scene without asking for it again. If both images are already verified, skip completed upload screens and present the actual next stage. An ambiguous pair uses the existing role clarification; it never asks for both files again.
 
-For a creative decision, prepend only the stepper box to the canonical heading/radios/Continue in [choice-ui.md](choice-ui.md):
-
-```jsx
-<box gap={1}>
-  <text>Scene photo (done) · Person photo (done) · Mode (done) · **Details** · Generate · Result</text>
-  <text>Details · Choose pose</text>
-</box>
-```
-
-This example is a fragment inside the one existing choice shell, not a second card or an instruction to repeat the pose question. Keep immutable menu IDs and all callback validation unchanged. Do not use the Details example on a mode question, an upload, an error or a saved result.
+For a creative decision, prepend exactly one native segmented stepper to the canonical heading/radios/Continue body in [choice-ui.md](choice-ui.md), using the host’s verified component API. A mode question has two completed segments; a missing creative choice after mode confirmation has three. The ordinary question heading remains the only visible task label. Do not render a second card, a code placeholder or another navigation control. If native rendering is unavailable, omit only the stepper and keep the normal choice body.
 
 ## Host boundary
 
-The documented window.openai.uploadFile/selectFiles APIs belong to embedded MCP App views; they are not automatically callable from DIL/GenUI issueNewTurn buttons. Contextual Photo upload help buttons may explain the real picker; they never pretend to open it. This skill update does not create such a view, a server upload endpoint or a file-picker extension. Use the supported native attachment flow here. If GenUI is unavailable, fall back to the current question plus a plain-text phase/slot summary without claiming interactive cards exist.
+The documented window.openai.uploadFile/selectFiles APIs belong to embedded MCP App views; they are not automatically callable from DIL/GenUI issueNewTurn buttons. Contextual Photo upload help buttons may explain the real picker; they never pretend to open it. This skill update does not create such a view, a server upload endpoint or a file-picker extension. Use the supported native attachment flow here. If GenUI is unavailable, omit the native stepper and fall back to the current question and the current photo’s status without claiming interactive cards exist.

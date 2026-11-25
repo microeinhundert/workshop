@@ -6,7 +6,7 @@ After `compose_result`, call `compose_inspect_image` with the same draft and req
 
 Use the deterministic result action order: **View full image**, **Make changes**, then **Copy page link** when GenUI.copy is available, otherwise **Start new draft**. It uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
 
-Use the complete inspected-result layout below; substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Replace Copy with the bound Start new draft action when GenUI.copy is unavailable. Render actual returned native image content adjacent to this text/action shell; do not add a placeholder image URL or invent an image component. Corrected group rows use their separate template and have no Copy button.
+Use the inspected-result body below; prepend the actual native segmented stepper from rich-chat-ui.md with all six segments completed and visible labels disabled, using the host-provided schema. If unsupported, omit the stepper without substituting characters. Substitute actual values before rendering. For unavailable pixels use the visually-unverified template instead. Replace Copy with the bound Start new draft action when GenUI.copy is unavailable. Render actual returned native image content adjacent to this text/action shell; do not add a placeholder image URL or invent an image component. Corrected group rows use their separate template and have no Copy button.
 
 ```jsx
 {@body const viewUrl = "<actual returned result.viewUrl>"}
@@ -14,10 +14,6 @@ Use the complete inspected-result layout below; substitute actual values before 
 {@body const observedSummary = "<actual observed fit or remaining mismatch>"}
 {@body const formatSummary = "<actual format, dimensions and size; omit unknown fields>"}
 <box gap={3}>
-  <box gap={1}>
-    <text>Scene photo (done) · Person photo (done) · Mode (done) · Details (done) · Generate (done) · Result (done)</text>
-    <text>Result · Inspected</text>
-  </box>
   <text>Composition ready</text>
   <text>{observedSummary}</text>
   <text>{formatSummary}</text>

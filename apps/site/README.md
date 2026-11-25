@@ -88,13 +88,15 @@ per user in D1. Records (drafts, generations, groups, preview dimensions, sealed
 `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to
 `/admin/migrate` and `/admin/migrations`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
 
+`compose_draft_state({draftId})` returns the owned draft's saved state and reference metadata without fetching or returning image bytes. Use it for routine state checks after references have been inspected; it preserves answers, prompt/layout, nextStage, lastJob and correction lineage. It does not mutate or submit work. `compose_read` remains the pixel-bearing read for initial, changed or missing visual context.
+
 `compose_read` returns saved reference metadata in `images` and typed MCP image blocks in
 `imageContents`, keyed by the same slots. Native image content is also returned. The plugin
 forwards those typed blocks to the host image sink even when code receives structured content
 only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership.
 `compose_edit` exposes `purpose` (`correction` or `user_edit`); verification-mode sources
 require it. Clients with an outdated edit schema must refresh their connection before editing
-such a version. The MCP server advertises version 1.0.1.
+such a version. The MCP server advertises version 1.0.3.
 
 Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image
