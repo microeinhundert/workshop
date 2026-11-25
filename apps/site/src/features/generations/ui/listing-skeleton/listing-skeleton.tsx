@@ -3,6 +3,7 @@ import { Array, Match } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.tsx';
 
 import styles from '#src/features/generations/ui/listing-skeleton/listing-skeleton.module.css';
 
@@ -22,28 +23,28 @@ const IMAGE_TILES = 24;
 const FOLDERS = 6;
 
 /**
- * The skeleton of a listing of images: a grid of shimmering square tiles.
+ * The skeleton of a listing of images: shimmering square tiles in the grid the loaded images take.
  */
 const ListingSkeletonImages = () => {
   return () => {
     return (
-      <div class={styles.images}>
+      <TileGrid layout="images">
         {Array.makeBy(IMAGE_TILES, (index) => {
           return <Skeleton class={styles.image} form="block" key={index} />;
         })}
-      </div>
+      </TileGrid>
     );
   };
 };
 
 /**
- * The skeleton of the groups: shimmering folders, each over a title line.
+ * The skeleton of the groups: shimmering folders, each over a title line, in the grid the loaded folders take.
  */
 const ListingSkeletonFolders = () => {
   return () => {
     return (
       <PageInset width="full">
-        <div class={styles.folders}>
+        <TileGrid layout="folders">
           {Array.makeBy(FOLDERS, (index) => {
             return (
               <div class={styles.folder} key={index}>
@@ -52,7 +53,7 @@ const ListingSkeletonFolders = () => {
               </div>
             );
           })}
-        </div>
+        </TileGrid>
       </PageInset>
     );
   };

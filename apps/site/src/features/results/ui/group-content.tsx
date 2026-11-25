@@ -30,7 +30,7 @@ export const GroupContent = (handle: Handle<GroupContentProps>) => {
       <>
         <GroupHero busy={busy} group={group} onRefresh={onRefresh} />
         <PageInset width="column">
-          <ImageGrid byDay={false} images={groupImages(group)} width="column" />
+          <ImageGrid byDay={false} images={groupImages(group)} layout="column" />
         </PageInset>
         <GroupComposition group={group} />
       </>

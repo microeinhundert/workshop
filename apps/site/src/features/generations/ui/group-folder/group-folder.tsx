@@ -7,7 +7,7 @@ import type { Handle } from 'remix/component';
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import { folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
-import { FOLDER_COVER_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 import styles from '#src/features/generations/ui/group-folder/group-folder.module.css';
@@ -40,7 +40,7 @@ const GroupFolderCard = (
             return generating === true && <ThinkingAura />;
           },
           onSome: (url) => {
-            return <PreviewImage alt="" class={styles.cover} fallback="icon" sizes={FOLDER_COVER_SIZES} src={url} view="tile" />;
+            return <PreviewImage alt="" class={styles.cover} fallback="icon" sizes={TILE_GRID_SIZES.folders} src={url} view="tile" />;
           },
         })}
       </div>

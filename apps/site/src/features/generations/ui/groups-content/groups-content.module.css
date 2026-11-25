@@ -1,30 +1,3 @@
-@value from-tablet, from-laptop, wide-desktop from '#breakpoints';
-
 .content {
   padding-top: var(--size-topbar);
-}
-
-.folders {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
-@media from-tablet {
-  .folders {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-8);
-  }
-}
-
-@media from-laptop {
-  .folders {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media wide-desktop {
-  .folders {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
 }

@@ -9,7 +9,7 @@ import { GroupProgressSchema, GroupStateSchema } from '#src/features/generations
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
-import { COLUMN_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -135,7 +135,7 @@ describe('Group page', () => {
         return view.$('main [aria-label^="Open"] img') !== null;
       });
 
-      assertSome(Option.fromNullishOr(view.$('main [aria-label^="Open"] img')?.getAttribute('sizes')), COLUMN_TILE_SIZES);
+      assertSome(Option.fromNullishOr(view.$('main [aria-label^="Open"] img')?.getAttribute('sizes')), TILE_GRID_SIZES.column);
     });
   });
 

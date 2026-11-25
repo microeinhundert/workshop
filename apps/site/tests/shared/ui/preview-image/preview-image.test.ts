@@ -6,7 +6,7 @@ import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
-import { IMAGE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { PreviewImage, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image.tsx';
 
 /**
@@ -30,7 +30,7 @@ describe('Preview image', () => {
         alt: 'Preview',
         class: 'tile',
         fallback: 'labelled',
-        sizes: IMAGE_TILE_SIZES,
+        sizes: TILE_GRID_SIZES.images,
         src: TILE_PREVIEW,
         view: 'tile',
       }),
@@ -38,7 +38,7 @@ describe('Preview image', () => {
 
     onTestFinished(view.cleanup);
 
-    assert.deepStrictEqual(imageSources(view), ['Preview', TILE_PREVIEW, previewSourceSet(TILE_PREVIEW, 'tile'), IMAGE_TILE_SIZES, 'lazy']);
+    assert.deepStrictEqual(imageSources(view), ['Preview', TILE_PREVIEW, previewSourceSet(TILE_PREVIEW, 'tile'), TILE_GRID_SIZES.images, 'lazy']);
   });
 
   it.each(
@@ -63,7 +63,7 @@ describe('Preview image', () => {
         class: 'tile',
         fallback: 'labelled',
         priority,
-        sizes: IMAGE_TILE_SIZES,
+        sizes: TILE_GRID_SIZES.images,
         src: TILE_PREVIEW,
         view: 'tile',
       }),
