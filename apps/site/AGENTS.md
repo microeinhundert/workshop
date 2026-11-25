@@ -69,9 +69,10 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 The Site is a package of the repository's npm workspace, so its dependencies install into the repository root's `node_modules/` (`../../node_modules/` from here); every `node_modules/…` path below is in that folder.
 
-The agent harness (skills, agents, the vendored Cloudflare Workers rule, MCP servers and their Claude Code symlinks) lives at the repository root and is described in its [`AGENTS.md`](../../AGENTS.md) ("Agent resources"); this package keeps only this file and the `CLAUDE.md` symlink to it. Before changing code, read:
+The agent harness (skills, agents, the rules in `.agents/rules/`, MCP servers and their Claude Code symlinks) lives at the repository root and is described in its [`AGENTS.md`](../../AGENTS.md) ("Agent resources"); this package keeps only this file and the `CLAUDE.md` symlink to it. Before changing code, read:
 
 - **The rules shipped with the installed packages** (they match the installed versions): `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/remix/INDEX.md` and `node_modules/remix/guides/`, `node_modules/vite-plus/docs/` (summarized in the Vite+ section below, maintained by `vp config --agent`), and the vendored Cloudflare Workers rule [`cloudflare-workers.md`](../../.agents/rules/cloudflare-workers.md).
+- **The Remix UI kit rule** [`remix-ui.md`](../../.agents/rules/remix-ui.md), before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion: which `@remix-run/ui` module to build on, and which Studio helpers stay.
 - **The Studio's playbooks** for the libraries the Site uses: [`effect`](../../.agents/skills/effect/SKILL.md) and [`remix-playbook`](../../.agents/skills/remix-playbook/SKILL.md).
 
 <!--VITE PLUS START-->
