@@ -161,8 +161,22 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
 });
 
 /**
+ * Gives back the verification budget slot of a request whose draft refused it, so a correction that was never
+ * submitted spends none; a request that holds no slot gives none back. A slot that cannot be given back is logged.
+ */
+const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
+  const budgets = yield* CorrectionBudgets;
+
+  yield* Effect.ignore(budgets.release(ref), {
+    log: 'Warn',
+    message: 'A verification budget slot could not be released',
+  });
+});
+
+/**
  * Claims an individual generation's draft for the request before the generation itself is claimed, so the draft names
- * the request from then on, no other request can be submitted from it, and a failed claim leaves nothing behind.
+ * the request from then on, no other request can be submitted from it, and a failed claim leaves nothing behind: no
+ * record, and no verification budget slot.
  */
 const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, claim: Option.Option<SubmissionClaim>) {
   if (Option.isNone(claim)) {
@@ -171,7 +185,7 @@ const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: Generatio
 
   const compositions = yield* Compositions;
   const now = yield* DateTime.now;
-  yield* compositions.claimSubmission(ref.draftId, claim.value, now);
+  yield* compositions.claimSubmission(ref.draftId, claim.value, now).pipe(Effect.tapError(Function.constant(releaseCorrection(ref))));
 });
 
 /**
@@ -238,7 +252,10 @@ const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(funct
 
   yield* requireLiveGroup(generation.ref, member).pipe(
     Effect.tapErrorTag('NotFoundError', () => {
-      return Effect.ignore(discardClaim(generation));
+      return Effect.ignore(discardClaim(generation), {
+        log: 'Warn',
+        message: 'A member of a deleted group could not be tombstoned',
+      });
     }),
   );
 });

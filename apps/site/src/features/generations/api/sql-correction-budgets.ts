@@ -6,15 +6,28 @@ import { generationRowKey } from '#src/features/generations/api/generation-row-k
 import type { CorrectionAttempt, CorrectionBudgetRepository } from '#src/features/generations/model/correction-budget-repository.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import type { UserId } from '#src/shared/model/identifiers.ts';
+import type { GenerationRef, UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * Keeps one user's verification budgets in the `correction_attempts` table, one row per attempt holding a slot. A
  * reservation is one statement that inserts the attempt only while its root has a free slot, so concurrent
- * corrections of one output never exceed the budget.
+ * corrections of one output never exceed the budget; a release deletes the attempt's row.
  */
 export class SqlCorrectionBudgets implements CorrectionBudgetRepository {
   readonly sql: SqlClient;
+
+  /**
+   * Gives back the slot an attempt holds, if it holds one.
+   */
+  readonly release = Effect.fn('SqlCorrectionBudgets.release')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef) {
+      yield* this.sql`DELETE FROM correction_attempts WHERE ${generationRowKey(this, ref)}`;
+    },
+    Effect.mapError(failure),
+  );
 
   readonly userId: UserId;
 
