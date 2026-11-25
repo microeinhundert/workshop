@@ -223,18 +223,18 @@ export class SqlCompositions implements CompositionRepository {
    * Claims the stored draft for the individual generation submitted from it; a draft that another standing request
    * already claimed is refused.
    */
-  readonly claimSubmission = (draftId: DraftId, claim: SubmissionClaim, now: DateTime.Utc) => {
+  claimSubmission(draftId: DraftId, claim: SubmissionClaim, now: DateTime.Utc) {
     return this.swap(draftId, (draft) => {
       return claimSubmission(draft, claim, now);
     });
-  };
+  }
 
   /**
    * Records a generation group submitted from the stored draft as its submitted request.
    */
-  readonly markSubmitted = (draftId: DraftId, requestId: RequestId, now: DateTime.Utc) => {
+  markSubmitted(draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
     return this.swap(draftId, (draft) => {
       return Result.succeed(draft.markSubmitted(requestId, now));
     });
-  };
+  }
 }
