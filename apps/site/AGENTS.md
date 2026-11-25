@@ -37,6 +37,8 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
+- Reduce chat context by using image-free owned-draft state for routine checks, retaining pixel reads for first/changed/missing visual context, and emitting compact bounded polling output. Actual new-chat recovery is read-only for existing jobs; never infer fresh paid intent, absence of submission or a reset correction budget from a handoff or lost context. A plugin cannot raise host chat limits.
+
 - Chat progress uses ChatGPT’s actual native segmented stepper with six segments and visible labels disabled, using the host’s supplied component schema. Never imitate it with characters, HTML/CSS or boxes; omit it when unavailable and continue the task. Ordinary task headings/status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
 
 - Continue available Studio work after every answer/tool result in the active turn; end only at a real user decision, completed task, explicit hold/stop, observed blocker or host boundary. Internal saves and unsubmitted statuses are not terminal replies. Preserve original render intent and stable IDs without creating new paid authorization.

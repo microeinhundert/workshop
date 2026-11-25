@@ -116,6 +116,17 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
 }).annotateMerge(DELETING_TOOL);
 
 /**
+ * Reads the saved fields of one owned draft without returning reference pixels.
+ */
+export const ComposeDraftState = Tool.make('compose_draft_state', {
+  description:
+    'Read one owned draft’s saved answers, prompt, layout, resolution, reference metadata, referenceMap, nextStage and lineage without image bytes. Prefer for routine callbacks and preflight when the same references are already inspected. Use compose_read only for missing or changed reference pixels. Does not modify, generate or charge.',
+  failure: ToolFailureSchema,
+  parameters: DraftAddressSchema,
+  success: DraftViewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
  * Reads a draft with its reference images, which reach the model as image content.
  */
 export const ComposeRead = Tool.make('compose_read', {

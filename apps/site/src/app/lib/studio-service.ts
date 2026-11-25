@@ -21,6 +21,7 @@ const makeDraftOperations = Effect.gen(function* () {
     connect: connection.connect,
     create: drafts.create,
     disconnect: connection.disconnect,
+    draftState: drafts.state,
     edit: followUps.edit,
     read: drafts.read,
     removeReference: drafts.removeReference,
