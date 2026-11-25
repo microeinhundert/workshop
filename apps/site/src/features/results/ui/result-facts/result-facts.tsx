@@ -15,7 +15,7 @@ interface ResultFactsProps {
 /**
  * One fact about the image: its name and its value.
  */
-export const ResultFactsRow = (
+const ResultFactsRow = (
   handle: Handle<{
     readonly children: RemixNode;
     readonly term: string;

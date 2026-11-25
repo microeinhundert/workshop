@@ -23,7 +23,7 @@ interface GroupFolderProps {
  * One card of a folder's stack, showing the group's cover once one of its images is ready, and a thinking aura while
  * the group generates without one.
  */
-export const GroupFolderCard = (
+const GroupFolderCard = (
   handle: Handle<{
     readonly cover: Option.Option<string>;
     readonly generating?: boolean;

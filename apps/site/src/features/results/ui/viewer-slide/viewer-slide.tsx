@@ -107,7 +107,7 @@ export const ViewerSlideArrow = (handle: Handle<ViewerSlideArrowProps>) => {
 /**
  * What fills the slide of an image that is still generated: its state, centered over a many-colored thinking aura.
  */
-export const ViewerSlideForming = () => {
+const ViewerSlideForming = () => {
   return () => {
     return (
       <div class={styles.placeholder}>
@@ -122,7 +122,7 @@ export const ViewerSlideForming = () => {
 /**
  * What fills the slide of an image that did not finish: why and what to do, centered on a dim red ground.
  */
-export const ViewerSlideUnfinished = () => {
+const ViewerSlideUnfinished = () => {
   return () => {
     return (
       <div class={classNames(styles.placeholder, styles.failed)}>
@@ -136,7 +136,7 @@ export const ViewerSlideUnfinished = () => {
 /**
  * What fills a slide: the image itself, contained in the screen, or the state of a generation that has none.
  */
-export const ViewerSlidePicture = (
+const ViewerSlidePicture = (
   handle: Handle<{
     readonly image: ViewerImage;
   }>,

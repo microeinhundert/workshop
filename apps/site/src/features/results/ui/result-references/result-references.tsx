@@ -19,7 +19,7 @@ interface ResultReferencesTileProps {
  * One reference image as a square tile with its label below, and an icon-only button over its corner that downloads
  * the original as it was uploaded.
  */
-export const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
+const ResultReferencesTile = (handle: Handle<ResultReferencesTileProps>) => {
   return () => {
     const { reference } = handle.props;
     const label = referenceLabel(reference);

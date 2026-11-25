@@ -80,7 +80,7 @@ export type ReferenceKey = typeof ReferenceKeySchema.Type;
 /**
  * Additional reference image, which always carries its prompt key and purpose.
  */
-export const OptionalReferenceSchema = Schema.Struct({
+const OptionalReferenceSchema = Schema.Struct({
   ...ImageReferenceSchema.fields,
   key: ReferenceKeySchema,
   purpose: Schema.String,

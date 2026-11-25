@@ -31,7 +31,7 @@ interface StudioDockTabProps {
 /**
  * One tab of the dock; the current one sits on the lit lens.
  */
-export const StudioDockTab = (handle: Handle<StudioDockTabProps>) => {
+const StudioDockTab = (handle: Handle<StudioDockTabProps>) => {
   return () => {
     const { props } = handle;
 

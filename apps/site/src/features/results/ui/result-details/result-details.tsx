@@ -58,7 +58,7 @@ const REFERENCE_TILES = 3;
 /**
  * The head of the details: their title over the image's format and dimensions at a glance.
  */
-export const ResultDetailsHead = (
+const ResultDetailsHead = (
   handle: Handle<{
     readonly dimensions: string;
     readonly format: string;
@@ -83,7 +83,7 @@ export const ResultDetailsHead = (
  * tiles, the related images, its prompt with its citations as reference chips, the reference images, the layout
  * boxes and the saving help.
  */
-export const ResultDetailsContent = (
+const ResultDetailsContent = (
   handle: Handle<{
     readonly info: typeof ResultInfoSchema.Type;
   }>,
@@ -118,7 +118,7 @@ export const ResultDetailsContent = (
  * The lower part of the details while they load: the fact tiles, the lines of the prompt and a row of reference
  * tiles.
  */
-export const ResultDetailsSkeletonFacts = () => {
+const ResultDetailsSkeletonFacts = () => {
   return () => {
     return [
       <div class={styles.tiles} key="tiles">
@@ -144,7 +144,7 @@ export const ResultDetailsSkeletonFacts = () => {
  * The details while they load, drawn in their own form: the title, the format line, the two actions, the fact tiles,
  * the prompt and the reference tiles as shimmering placeholders, with the loading notice for screen readers.
  */
-export const ResultDetailsSkeleton = (
+const ResultDetailsSkeleton = (
   handle: Handle<{
     readonly message: string;
   }>,
@@ -178,7 +178,7 @@ interface ResultDetailsFailureProps {
 /**
  * Why the details could not load, under an alert icon in a danger-tinted lens, with the button that loads them again.
  */
-export const ResultDetailsFailure = (handle: Handle<ResultDetailsFailureProps>) => {
+const ResultDetailsFailure = (handle: Handle<ResultDetailsFailureProps>) => {
   const retry = onEvent(handle, 'click', () => {
     return handle.props.onRetry;
   });

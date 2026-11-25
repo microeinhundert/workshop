@@ -5,7 +5,7 @@ import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 /**
  * An image of a grid and its position among all the grid's images, which the viewer opens at.
  */
-export interface GridEntry {
+interface GridEntry {
   readonly image: ViewerImage;
   readonly index: number;
 }

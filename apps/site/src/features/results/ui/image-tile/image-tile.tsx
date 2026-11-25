@@ -26,7 +26,7 @@ interface ImageTileProps {
  * What fills a tile whose image is not ready: that it is generating, centered over a thinking aura, or that it did
  * not finish, centered on a dim red ground.
  */
-export const ImageTileState = (
+const ImageTileState = (
   handle: Handle<{
     readonly image: ViewerImage;
   }>,
@@ -72,7 +72,7 @@ interface ImageTileTargetProps {
  * the browser does, in a new tab or window; the button, which has nothing for the browser to open, opens the viewer on
  * any click.
  */
-export const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
+const ImageTileTarget = (handle: Handle<ImageTileTargetProps>) => {
   const open = onEvent(handle, 'click', (event) => {
     if (Option.isSome(handle.props.href) && !isPlainClick(event)) {
       return Effect.void;

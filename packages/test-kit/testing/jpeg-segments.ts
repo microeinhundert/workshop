@@ -23,7 +23,7 @@ export interface JpegSegment {
 /**
  * Encodes one marker segment with its length field.
  */
-export const jpegSegment = ({ marker, payload }: JpegSegment) => {
+const jpegSegment = ({ marker, payload }: JpegSegment) => {
   return Bytes.concat([Uint8Array.of(0xff, marker), uint16(payload.length + 2), payload]);
 };
 

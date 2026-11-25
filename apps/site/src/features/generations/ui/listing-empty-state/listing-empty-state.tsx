@@ -25,7 +25,7 @@ interface ListingEmptyStateProps {
 /**
  * The faded grid of empty tiles behind an empty listing, the outline of what will fill it.
  */
-export const ListingEmptyStateGhosts = () => {
+const ListingEmptyStateGhosts = () => {
   return () => {
     return (
       <span aria-hidden="true" class={styles.ghosts}>

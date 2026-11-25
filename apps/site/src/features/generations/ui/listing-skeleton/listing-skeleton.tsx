@@ -22,7 +22,7 @@ const FOLDERS = 6;
 /**
  * The skeleton of a listing of images: a grid of shimmering square tiles.
  */
-export const ListingSkeletonImages = () => {
+const ListingSkeletonImages = () => {
   return () => {
     return (
       <div class={styles.images}>
@@ -37,7 +37,7 @@ export const ListingSkeletonImages = () => {
 /**
  * The skeleton of the groups: shimmering folders, each over a title line.
  */
-export const ListingSkeletonFolders = () => {
+const ListingSkeletonFolders = () => {
   return () => {
     return (
       <div class={styles.folders}>

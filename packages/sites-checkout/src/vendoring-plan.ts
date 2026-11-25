@@ -21,7 +21,7 @@ export type Workspace = Record.ReadonlyRecord<string, WorkspacePackage>;
  * Where the Site needs a vendored package: in the manifest section that lists it, or `indirect` when only another
  * vendored package depends on it.
  */
-export type DependencySection = 'dependencies' | 'devDependencies' | 'indirect';
+type DependencySection = 'dependencies' | 'devDependencies' | 'indirect';
 
 /**
  * A workspace package the checkout vendors: its name, its directory in the repository, its folder in `vendor/` (the
