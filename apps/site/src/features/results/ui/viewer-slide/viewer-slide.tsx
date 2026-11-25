@@ -118,15 +118,15 @@ const ViewerSlideForming = () => {
       <div class={styles.placeholder}>
         <ThinkingAura screen />
         <p>Generating</p>
-        <span>It appears here the moment it is ready.</span>
+        <span>It shows up here once it's ready.</span>
       </div>
     );
   };
 };
 
 /**
- * What fills the slide of an image that did not finish: why and what to do, centered over a red aura that fills the
- * screen.
+ * What fills the slide of an image that did not finish: why, centered over a red aura that fills the screen; the bar
+ * below offers its deletion.
  */
 const ViewerSlideUnfinished = () => {
   return () => {
@@ -134,7 +134,7 @@ const ViewerSlideUnfinished = () => {
       <div class={styles.placeholder}>
         <ThinkingAura screen tone="failed" />
         <p>This image didn't finish</p>
-        <span>The image service returned no picture. You can delete it.</span>
+        <span>The image service sent no picture.</span>
       </div>
     );
   };
