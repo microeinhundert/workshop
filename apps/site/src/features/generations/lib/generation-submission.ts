@@ -200,9 +200,18 @@ const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (re
 });
 
 /**
+ * Tombstones a claimed generation that will never be submitted, so it does not stay listed as submitting.
+ */
+const discardClaim = Effect.fn('Generations.discardClaim')(function* (generation: Generation) {
+  const generations = yield* Generations;
+  const now = yield* DateTime.now;
+  yield* generations.save(generation.delete(now));
+});
+
+/**
  * Claims the generation and submits it to BFL. Only the BFL call is interruptible; any submission failure marks the
  * outcome uncertain instead of retrying, because a retry could be charged twice. A lost claim returns the winner's
- * record.
+ * record, and a member whose group was deleted before it was paid for is tombstoned.
  */
 const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services: SubmissionServices, { generation, key, member, submission }: PreparedSubmission, restore: Restore) {
   const generations = yield* Generations;
@@ -215,7 +224,11 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services
   }
 
   if (Predicate.isNotUndefined(member)) {
-    yield* requireLiveGroup(generation.ref, member);
+    yield* requireLiveGroup(generation.ref, member).pipe(
+      Effect.tapErrorTag('NotFoundError', () => {
+        return discardClaim(generation);
+      }),
+    );
   }
 
   const outcome = yield* restore(services.generator.submit(submission, key)).pipe(
