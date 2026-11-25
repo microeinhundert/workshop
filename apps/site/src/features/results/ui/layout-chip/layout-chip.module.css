@@ -26,6 +26,9 @@
   background: var(--color-pressed);
 }
 
+/**
+ * The light pin, sized in the chip's own font like a reference's thumbnail, so only the digit inside it is smaller.
+ */
 .number {
   flex: none;
   display: grid;
@@ -36,9 +39,13 @@
   color: var(--color-on-light);
   background: var(--color-light);
   font-family: var(--font-family-sans);
+}
+
+.digit {
   font-size: var(--font-size-text-chip-number);
   font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
 }
 
 .label {

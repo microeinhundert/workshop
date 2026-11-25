@@ -26,7 +26,7 @@ export const LayoutChip = (handle: Handle<LayoutChipProps>) => {
     return (
       <a class={styles.chip} data-box={row.id} href={`#${scopedId(handle.props.scope, layoutRowAnchor(row.id))}`}>
         <span aria-hidden="true" class={styles.number}>
-          {number}
+          <span class={styles.digit}>{number}</span>
         </span>
         <span class={styles.label}>{row.id}</span>
       </a>
