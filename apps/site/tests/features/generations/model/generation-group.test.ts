@@ -114,7 +114,7 @@ describe('Group summaries', () => {
     Tuple.make(
       {
         status: 'Needs attention',
-        statuses: ['Submitting', 'Failed', 'Ready'],
+        statuses: ['Unknown', 'Failed', 'Ready'],
       },
       {
         status: 'Partial',

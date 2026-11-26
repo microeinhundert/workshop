@@ -13,7 +13,7 @@ import { repeatOperation } from '#src/features/generations/lib/generation-repeat
 import { submitOperations } from '#src/features/generations/lib/generation-submission.ts';
 import { waitForGeneration } from '#src/features/generations/lib/generation-wait.ts';
 import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '#src/features/generations/lib/group-polling.ts';
-import { refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { keepingGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { groupRequestOperations } from '#src/features/generations/lib/group-submission.ts';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
@@ -89,10 +89,7 @@ const checkOperations = (steps: Steps) => {
    * Waits for the requested generation within the request's seconds, then refreshes its group.
    */
   const wait = Effect.fn('Generations.wait')(function* (request: typeof PollRequestSchema.Type) {
-    const response = yield* waitForGeneration(request, request.waitSeconds, steps.observe);
-    yield* refreshGroupOf(steps.records, request);
-
-    return response;
+    return yield* waitForGeneration(request, request.waitSeconds, steps.observe).pipe(keepingGroupOf(steps.records, request));
   });
 
   return {
@@ -103,10 +100,7 @@ const checkOperations = (steps: Steps) => {
       });
     }),
     poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
-      const state = yield* steps.observe(ref, timeout);
-      yield* refreshGroupOf(steps.records, ref);
-
-      return state;
+      return yield* steps.observe(ref, timeout).pipe(keepingGroupOf(steps.records, ref));
     }),
     wait,
   };
@@ -124,7 +118,6 @@ const generationOperations = (steps: Steps) => {
     history: historyOperation(steps.records.draftAccess),
     repeat: repeatOperation({
       ...steps.records,
-      drafts: steps.drafts,
       random: steps.random,
       submitMember: steps.submission.submitMember,
     }),

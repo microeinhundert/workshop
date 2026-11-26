@@ -1,10 +1,9 @@
-import { Array, type DateTime, Effect, Option, Predicate, Result, Schema, Struct } from 'effect';
+import { Array, Effect, Option, Predicate, Result, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository, DraftChange } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
-import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -218,17 +217,5 @@ export class SqlCompositions implements CompositionRepository {
    */
   change<Failure, Requirements>(draftId: DraftId, change: DraftChange<Failure, Requirements>) {
     return changeStored(this, draftId, change);
-  }
-
-  /**
-   * Claims the stored draft for the individual generation submitted from it; a draft that another standing request
-   * already claimed is refused.
-   */
-  claimSubmission(draftId: DraftId, claim: SubmissionClaim, now: DateTime.Utc) {
-    return this.change(draftId, (draft) => {
-      return domain(() => {
-        return claimSubmission(draft, claim, now);
-      });
-    }).pipe(Effect.asVoid);
   }
 }

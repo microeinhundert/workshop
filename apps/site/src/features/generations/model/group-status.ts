@@ -1,6 +1,6 @@
-import { Array, type Record, Schema } from 'effect';
+import { Array, Schema } from 'effect';
 
-import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { generationPhase, type GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import type { GroupCounts } from '#src/features/generations/model/group-counts.ts';
 
 /**
@@ -19,25 +19,6 @@ type GroupStatus = typeof GroupStatusSchema.Type;
 type MemberStatus = typeof GenerationStatusSchema.Type;
 
 /**
- * The summary count each member status contributes to.
- */
-const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> = {
-  'Content Moderated': 'failed',
-  Deleted: 'deleted',
-  Error: 'failed',
-  Failed: 'failed',
-  Generating: 'active',
-  Pending: 'active',
-  Ready: 'ready',
-  Reasoning: 'active',
-  Rejected: 'failed',
-  'Request Moderated': 'failed',
-  Submitting: 'unknown',
-  'Task not found': 'failed',
-  Unknown: 'unknown',
-};
-
-/**
  * Tallies member statuses into the summary counts shown for a group.
  */
 export const countStatuses = (
@@ -46,7 +27,7 @@ export const countStatuses = (
   }[],
 ): GroupCounts => {
   const categories = Array.map(items, (item) => {
-    return COUNT_CATEGORIES[item.status];
+    return generationPhase(item.status);
   });
 
   /**

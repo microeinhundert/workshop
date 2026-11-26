@@ -316,10 +316,12 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Records the request id of the generation or generation group submitted from this draft.
+   * Records the request id of the generation or generation group submitted from this draft, and when an individual
+   * generation claimed it; a group's claim carries no time, since it holds nothing back.
    */
-  markSubmitted(requestId: RequestId, now: DateTime.Utc) {
+  markSubmitted(requestId: RequestId, claimedAt: Option.Option<DateTime.Utc>, now: DateTime.Utc) {
     return replaceFields(Composition, this, {
+      claimedAt,
       lastJob: requestId,
       updated: now,
     });

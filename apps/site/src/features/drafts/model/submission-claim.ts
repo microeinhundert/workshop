@@ -5,10 +5,11 @@ import type { RequestId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * The claim an individual generation lays on its draft: the request about to be submitted and, if the draft names
- * another request that may be replaced, that request.
+ * The claim a submission lays on its draft: the request about to be submitted, whether it is an individual
+ * generation and, if the draft names another request that may be replaced, that request.
  */
 export interface SubmissionClaim {
+  readonly isIndividual: boolean;
   readonly requestId: RequestId;
   readonly supersedes: Option.Option<RequestId>;
 }
@@ -38,11 +39,17 @@ export const requireUnclaimed = (draft: Composition, claim: SubmissionClaim): Re
 };
 
 /**
- * Claims the draft for the individual generation about to be submitted from it, recording the request as its
+ * Claims the draft for the generation or group about to be submitted from it, recording the request as its
  * submitted one; a draft another standing request already claimed is refused.
  */
 export const claimSubmission = (draft: Composition, claim: SubmissionClaim, now: DateTime.Utc): Result.Result<Composition, ValidationError> => {
   return Result.map(requireUnclaimed(draft, claim), () => {
-    return draft.markSubmitted(claim.requestId, now);
+    return draft.markSubmitted(
+      claim.requestId,
+      Option.liftPredicate(now, () => {
+        return claim.isIndividual;
+      }),
+      now,
+    );
   });
 };

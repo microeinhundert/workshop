@@ -1,6 +1,6 @@
 import { Array, Duration, Effect, Option, Result, Schema, Stream, Tuple } from 'effect';
 
-import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { keepingGroup, loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import type { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { type GroupMember, nextPollCursor, pendingSlice } from '#src/features/generations/model/group-members.ts';
 import type { GroupPollRequestSchema } from '#src/features/generations/model/group-views.ts';
@@ -115,7 +115,7 @@ export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(
     const members = yield* loadMembers(group);
     const selected = pendingSlice(members, cursor);
 
-    const outcomes = yield* pollMembers(observeForPoll(), selected);
+    const outcomes = yield* pollMembers(observeForPoll(), selected).pipe(keepingGroup(services.events, group));
 
     const detail = yield* projectGroup(services.events, group);
 

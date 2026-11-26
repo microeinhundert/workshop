@@ -13,7 +13,7 @@ import { ImageReferenceSchema } from '#src/shared/model/images.ts';
  * derive and no client sets.
  */
 const DRAFT_FIELDS = {
-  ...Composition.fields,
+  ...Struct.omit(Composition.fields, ['claimedAt']),
   awaiting: AwaitingSchema,
   nextStage: StageIdSchema,
   referenceMap: Schema.Array(ReferenceMapEntrySchema),
@@ -78,7 +78,7 @@ export const DraftReadSummarySchema = Schema.Struct({
  */
 export const draftView = (composition: Composition) => {
   return {
-    ...Struct.pick(composition, Struct.keys(Composition.fields)),
+    ...Struct.pick(composition, Struct.keys(Struct.omit(Composition.fields, ['claimedAt']))),
     awaiting: awaitingOf(composition),
     nextStage: composition.nextStage,
     referenceMap: composition.referenceImages.mapping(),
