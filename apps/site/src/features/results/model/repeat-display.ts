@@ -33,7 +33,7 @@ const outcomeText = (outcome: RepeatOutcome) => {
     return 'The repeat is ready.';
   }
 
-  if (outcome.status === 'Submitting' || isGenerationPending(outcome.status)) {
+  if (isGenerationPending(outcome.status)) {
     return 'Generating the repeat…';
   }
 

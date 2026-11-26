@@ -37,6 +37,7 @@ export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations 
     listImages: repository.listImages,
     repository,
     save: saves.run,
+    saveIfSubmitting: repository.saveIfSubmitting,
     saves,
   };
 };

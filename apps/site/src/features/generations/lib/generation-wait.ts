@@ -39,7 +39,8 @@ const canContinue = (state: PollState) => {
     return false;
   }
 
-  return isGenerationPending(state.status) && isPresentText(state.pollingUrl);
+  // A submission in flight has no polling URL yet; the next check finds the URL or records it as uncertain.
+  return isGenerationPending(state.status) && (state.status === 'Submitting' || isPresentText(state.pollingUrl));
 };
 
 /**
