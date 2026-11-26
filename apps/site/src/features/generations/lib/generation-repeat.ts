@@ -3,8 +3,9 @@ import type { SecureRandom } from 'effect/crypto';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
-import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
+import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -22,6 +23,7 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  * submission that pays for the repeat.
  */
 interface RepeatServices<Failure, Requirements> extends RecordServices {
+  readonly drafts: SubmissionServices['drafts'];
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly submitMember: (ref: GenerationRef, member: MemberSubmission) => Effect.Effect<Generation, Failure, Requirements>;
 }
@@ -88,13 +90,22 @@ const startGroup = Effect.fn('Generations.startGroup')(function* (random: Secure
 });
 
 /**
- * The group a repeat of the original joins: the original's own group, or a new group of the original and its repeat
- * when the original is alone.
+ * Starts the group of a standalone original once its repeat passes the preflight (`prepareSubmission`), so a repeat the
+ * preflight refuses leaves the original on its own.
  */
-const groupOf = Effect.fn('Generations.groupOf')(function* (random: SecureRandom.SecureRandom['Service'], original: Generation, composition: Composition) {
+const startRepeatGroup = Effect.fnUntraced(function* <Failure, Requirements>(services: RepeatServices<Failure, Requirements>, original: Generation, composition: Composition) {
+  yield* prepareSubmission(services.drafts, composition);
+
+  return yield* startGroup(services.random, original, composition);
+});
+
+/**
+ * The group a repeat of the original joins: its group, or a new group the standalone original moves into.
+ */
+const groupOf = Effect.fn('Generations.groupOf')(function* <Failure, Requirements>(services: RepeatServices<Failure, Requirements>, original: Generation, composition: Composition) {
   const groupId = yield* Option.match(Option.fromUndefinedOr(original.groupId), {
     onNone: () => {
-      return startGroup(random, original, composition);
+      return startRepeatGroup(services, original, composition);
     },
     onSome: Effect.succeed,
   });
@@ -118,7 +129,7 @@ const submitRepeat = Effect.fn('Generations.submitRepeat')(function* <Failure, R
 
   const now = yield* DateTime.now;
   const composition = Composition.fromInput(original.draftId, input, now);
-  const groupRef = yield* groupOf(services.random, original, composition);
+  const groupRef = yield* groupOf(services, original, composition);
   const group = yield* loadGroup(services.draftAccess, groupRef);
 
   const repeat = yield* services.submitMember(ref, {

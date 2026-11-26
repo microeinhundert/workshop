@@ -2,30 +2,13 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
-import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { withoutBflConnection } from '#tests/helpers/bfl-connection.ts';
 import { removeStored } from '#tests/helpers/bucket.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
-
-/**
- * Runs a use case for a user who has not connected a BFL key.
- */
-const withoutBflConnection = Effect.fn('withoutBflConnection')(function* <Value, Failure, Requirements>(useCase: Effect.Effect<Value, Failure, Requirements>) {
-  const fixture = yield* ApplicationFixture;
-
-  return yield* useCase.pipe(
-    Effect.provideService(
-      Credentials,
-      Credentials.of({
-        ...fixture.ports.credentials,
-        get: Effect.succeedNone,
-      }),
-    ),
-  );
-});
 
 layer(applicationLayer, {
   buildPerTest: true,
