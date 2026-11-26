@@ -115,23 +115,6 @@ describe('SQL composition repository', () => {
     });
   });
 
-  it.effect('records a submitted generation group on the stored draft', () => {
-    return Effect.gen(function* () {
-      const { compositions } = yield* storedDraft;
-
-      yield* compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED);
-
-      const stored = yield* compositions.get(DRAFT);
-
-      assertSome(
-        Option.map(stored, (composition) => {
-          return composition.lastJob;
-        }),
-        REQUEST,
-      );
-    });
-  });
-
   it.effect('claims the stored draft for the request submitted from it, also when that request claims it again', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
@@ -199,7 +182,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* losingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED));
+      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED));
 
       assertInstanceOf(failure, StorageConflictError);
       const { attempts } = yield* updateAttempts(sql);
@@ -213,7 +196,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* failingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED));
+      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED));
 
       assertInstanceOf(failure, OperationError);
       const { attempts } = yield* updateAttempts(sql);
