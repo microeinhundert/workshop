@@ -14,13 +14,13 @@
 
 /**
  * A selector list would lose this pseudo-element in the build, and a pseudo-element cannot be a `ProgressiveBlur`, so
- * the group restates the soft blur from its tokens.
+ * the group restates the blur from its tokens.
  */
 :global(html::view-transition-group(studio-dock-scrim)) {
   animation: none;
-  background: linear-gradient(to top, var(--progressive-blur-tint-soft));
+  background: linear-gradient(to top, var(--progressive-blur-tint));
   backdrop-filter: var(--progressive-blur-filter);
-  mask-image: linear-gradient(to top, var(--progressive-blur-fade-soft));
+  mask-image: linear-gradient(to top, var(--progressive-blur-fade));
 }
 
 :global(html::view-transition-old(studio-dock-scrim)),

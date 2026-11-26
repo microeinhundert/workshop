@@ -1,4 +1,3 @@
-import { ProgressiveBlur } from '@studio/ui/components/progressive-blur/progressive-blur.tsx';
 import { ThinkingAura } from '@studio/ui/components/thinking-aura/thinking-aura.tsx';
 import { classNames } from '@studio/ui/lib/class-names.ts';
 import { panZoom } from '@studio/ui/lib/pan-zoom.tsx';
@@ -156,7 +155,6 @@ export const ViewerSlide = (handle: Handle<ViewerSlideProps>) => {
       <section aria-label={`${image.label}, ${position}`} aria-roledescription="slide" class={styles.slide} id={slideId(image)}>
         <ViewerSlideBackdrop image={image} />
         <ViewerSlidePicture image={image} isShown={isShown} priority={priority} />
-        <ProgressiveBlur class={styles.blur} tone="dense" />
         <ViewerSlideTitle image={image} />
         <span class={styles.position}>{position}</span>
       </section>

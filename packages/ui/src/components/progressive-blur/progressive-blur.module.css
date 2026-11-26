@@ -5,8 +5,6 @@
  */
 .blur {
   --progressive-blur-direction: to bottom;
-  --progressive-blur-tint: var(--progressive-blur-tint-soft);
-  --progressive-blur-fade: var(--progressive-blur-fade-soft);
   pointer-events: none;
   background: linear-gradient(var(--progressive-blur-direction), var(--progressive-blur-tint));
   backdrop-filter: var(--progressive-blur-filter);
@@ -15,9 +13,4 @@
 
 .blur[data-edge='bottom'] {
   --progressive-blur-direction: to top;
-}
-
-.blur[data-tone='dense'] {
-  --progressive-blur-tint: var(--progressive-blur-tint-dense);
-  --progressive-blur-fade: var(--progressive-blur-fade-dense);
 }

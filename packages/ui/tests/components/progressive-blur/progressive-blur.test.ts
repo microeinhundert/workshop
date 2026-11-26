@@ -15,21 +15,20 @@ const rendered = (blur: RemixElement) => {
 };
 
 describe('Progressive blur', () => {
-  it('is strongest at the top in the soft tone unless told otherwise', () => {
+  it('is strongest at the top unless told otherwise', () => {
     const blur = rendered(createElement(ProgressiveBlur, {}));
 
-    assert.deepStrictEqual([blur?.dataset.edge, blur?.dataset.tone], ['top', 'soft']);
+    assert.strictEqual(blur?.dataset.edge, 'top');
   });
 
-  it('takes the edge and tone it is given', () => {
+  it('takes the edge it is given', () => {
     const blur = rendered(
       createElement(ProgressiveBlur, {
         edge: 'bottom',
-        tone: 'dense',
       }),
     );
 
-    assert.deepStrictEqual([blur?.dataset.edge, blur?.dataset.tone], ['bottom', 'dense']);
+    assert.strictEqual(blur?.dataset.edge, 'bottom');
   });
 
   it('is hidden from assistive technology and keeps the class that places it', () => {
