@@ -183,14 +183,14 @@ const writtenMembers = (target: ESTree.Node | null): readonly ESTree.MemberExpre
  * Reports every object member a write assigns, unless it initializes the instance in a constructor.
  */
 const checkWrite = (context: Context, target: ESTree.Node) => {
-  for (const member of writtenMembers(target)) {
+  Array.forEach(writtenMembers(target), (member) => {
     if (!isConstructorInitialization(member)) {
       context.report({
         messageId: 'memberWrite',
         node: member,
       });
     }
-  }
+  });
 };
 
 /**
@@ -233,9 +233,12 @@ const memberCallee = (call: ESTree.CallExpression): Option.Option<ESTree.MemberE
  * Reports a call that writes to an existing object or array.
  */
 const checkCall = (context: Context, call: ESTree.CallExpression) => {
-  for (const callee of Option.toArray(memberCallee(call))) {
-    checkMemberCall(context, call, callee);
-  }
+  Option.match(memberCallee(call), {
+    onNone: Function.constVoid,
+    onSome: (callee) => {
+      checkMemberCall(context, call, callee);
+    },
+  });
 };
 
 /**

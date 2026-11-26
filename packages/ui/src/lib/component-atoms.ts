@@ -119,6 +119,16 @@ const listen = <Props, Value>(handle: ComponentHandle<Props>, received: Received
 const subscriber = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSource<Props, Value>, received: ReceivedRef<Value>) => {
   const release: ReleaseRef = MutableRef.make(Option.none());
 
+  handle.signal.addEventListener(
+    'abort',
+    () => {
+      releasePrevious(release);
+    },
+    {
+      once: true,
+    },
+  );
+
   return (atom: Atom.Atom<Value>) => {
     if (handle.signal.aborted || Option.isSome(receivedFrom(received, atom))) {
       return;
@@ -127,12 +137,7 @@ const subscriber = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSo
     releasePrevious(release);
     source.prepare?.(handle.props);
 
-    const unsubscribe = listen(handle, received, atom);
-
-    MutableRef.set(release, Option.some(unsubscribe));
-    handle.signal.addEventListener('abort', unsubscribe, {
-      once: true,
-    });
+    MutableRef.set(release, Option.some(listen(handle, received, atom)));
   };
 };
 

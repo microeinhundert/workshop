@@ -78,7 +78,7 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
  */
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
   return ApplicationFixture.useSync((fixture) => {
-    for (const status of statuses) {
+    Array.forEach(statuses, (status) => {
       answerNext(
         fixture.generator.poll,
         Function.constant(
@@ -89,7 +89,7 @@ const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasonin
           ),
         ),
       );
-    }
+    });
   });
 };
 

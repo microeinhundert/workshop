@@ -59,9 +59,9 @@ const streamedFile = (chunks: readonly Uint8Array[], cancelled: MutableRef.Mutab
           MutableRef.increment(cancelled);
         },
         start: (controller) => {
-          for (const chunk of chunks) {
+          Array.forEach(chunks, (chunk) => {
             controller.enqueue(chunk);
-          }
+          });
         },
       }),
     );

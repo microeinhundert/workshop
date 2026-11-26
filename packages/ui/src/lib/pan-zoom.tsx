@@ -1,6 +1,7 @@
-import { Array, MutableHashMap, MutableRef, Number, Option, type Types } from 'effect';
+import { Array, Function, MutableRef, Number, Option, type Types } from 'effect';
 import { createMixin, on } from 'remix/component';
 
+import { moveTo, type Pointer, type PointerMove, press, type PressedPointers, release } from '#src/lib/pressed-pointers.ts';
 import { isZoomed, panBy, type ScreenPoint, toggledAt, UNZOOMED, zoomAround, type ZoomFrame, type ZoomView } from '#src/lib/zoom-view.ts';
 
 /**
@@ -13,11 +14,6 @@ type PanZoomArguments = Types.Mutable<readonly [isShown: boolean]>;
  * How far a pinching trackpad or a Ctrl-scrolled wheel scrolls to double or halve the scale, in pixels.
  */
 const WHEEL_DOUBLING = 200;
-
-/**
- * The fingers or pointers pressed on a host, by pointer id, where each was last seen.
- */
-type Pressed = MutableHashMap.MutableHashMap<number, ScreenPoint>;
 
 /**
  * What a gesture changes: the host's view as it is, and the frame the host is zoomed in.
@@ -42,6 +38,16 @@ const pointOf = (event: Pick<MouseEvent, 'clientX' | 'clientY'>): ScreenPoint =>
   return {
     x: event.clientX,
     y: event.clientY,
+  };
+};
+
+/**
+ * The pointer of a pointer event, where it is now.
+ */
+const pointerOf = (event: PointerEvent): Pointer => {
+  return {
+    id: event.pointerId,
+    point: pointOf(event),
   };
 };
 
@@ -108,6 +114,15 @@ const pinched = ({ frame, view }: Gesture, { after, before }: Pinch) => {
 };
 
 /**
+ * Where the pressed pointers are, in the order they were pressed.
+ */
+const pointsOf = (pressed: PressedPointers) => {
+  return Array.map(pressed, ({ point }) => {
+    return point;
+  });
+};
+
+/**
  * The pinch two pressed fingers make, before and after one of them moved; none unless exactly two are pressed.
  */
 const pinchOf = (before: readonly ScreenPoint[], after: readonly ScreenPoint[]): Option.Option<Pinch> => {
@@ -126,19 +141,10 @@ const pinchOf = (before: readonly ScreenPoint[], after: readonly ScreenPoint[]):
 
 /**
  * The view after a pressed pointer moved: two fingers pinch, one pointer pans a zoomed view, and a pointer on a view
- * drawn as it is, or one that hovers without being pressed, leaves it to the page, so a swipe still moves between
- * images.
+ * drawn as it is leaves the move to the page, so a swipe still moves between images.
  */
-const moved = (gesture: Gesture, pressed: Pressed, event: PointerEvent): Option.Option<ZoomView> => {
-  const previous = MutableHashMap.get(pressed, event.pointerId);
-
-  if (Option.isNone(previous)) {
-    return Option.none();
-  }
-
-  const before = Array.fromIterable(MutableHashMap.values(pressed));
-  MutableHashMap.set(pressed, event.pointerId, pointOf(event));
-  const pinch = pinchOf(before, Array.fromIterable(MutableHashMap.values(pressed)));
+const moved = (gesture: Gesture, { after, before, from }: PointerMove, to: ScreenPoint): Option.Option<ZoomView> => {
+  const pinch = pinchOf(pointsOf(before), pointsOf(after));
 
   if (Option.isSome(pinch)) {
     return Option.some(pinched(gesture, pinch.value));
@@ -146,8 +152,8 @@ const moved = (gesture: Gesture, pressed: Pressed, event: PointerEvent): Option.
 
   return Option.map(Option.liftPredicate(gesture.view, isZoomed), (zoomed) => {
     return panBy(zoomed, gesture.frame, {
-      x: event.clientX - previous.value.x,
-      y: event.clientY - previous.value.y,
+      x: to.x - from.x,
+      y: to.y - from.y,
     });
   });
 };
@@ -185,39 +191,65 @@ const PINCH_GUARD = on<HTMLElement, 'touchmove'>('touchmove', (event) => {
 });
 
 /**
- * The listeners that zoom and pan a host: each turns its event into a changed view, which is drawn and kept, and
- * cancels what the page would otherwise do with the event; a pointer lifted or cancelled is forgotten, and a move of
- * two fingers is kept from the page.
+ * The listeners that keep track of the pressed pointers: one pressed is remembered, one lifted or cancelled is
+ * forgotten, and each move of a pressed one is handed on; a pointer that only hovers changes nothing.
  */
-const zoomListeners = (view: MutableRef.MutableRef<ZoomView>, pressed: Pressed) => {
-  /**
-   * Draws and keeps a changed view, cancelling the event it came from.
-   */
-  const show = (event: Event, host: HTMLElement, next: Option.Option<ZoomView>) => {
-    Option.map(next, (changed) => {
-      event.preventDefault();
-      MutableRef.set(view, changed);
-      draw(host, changed);
-    });
-  };
+const pointerListeners = (onMove: (event: PointerEvent, host: HTMLElement, move: PointerMove) => void) => {
+  const pressed = MutableRef.make<PressedPointers>([]);
 
   /**
    * Forgets a pointer that was lifted or cancelled.
    */
-  const release = (event: PointerEvent) => {
-    MutableHashMap.remove(pressed, event.pointerId);
+  const lift = (event: PointerEvent) => {
+    MutableRef.update(pressed, (current) => {
+      return release(current, event.pointerId);
+    });
   };
 
   return [
     on<HTMLElement, 'pointerdown'>('pointerdown', (event) => {
-      MutableHashMap.set(pressed, event.pointerId, pointOf(event));
+      MutableRef.update(pressed, (current) => {
+        return press(current, pointerOf(event));
+      });
     }),
     on<HTMLElement, 'pointermove'>('pointermove', (event) => {
-      show(event, event.currentTarget, moved(gestureOn(event.currentTarget, view), pressed, event));
+      Option.match(moveTo(MutableRef.get(pressed), pointerOf(event)), {
+        onNone: Function.constVoid,
+        onSome: (move) => {
+          MutableRef.set(pressed, move.after);
+          onMove(event, event.currentTarget, move);
+        },
+      });
+    }),
+    on<HTMLElement, 'pointerup'>('pointerup', lift),
+    on<HTMLElement, 'pointercancel'>('pointercancel', lift),
+  ];
+};
+
+/**
+ * The listeners that zoom and pan a host: each turns its event into a changed view, which is drawn and kept, and
+ * cancels what the page would otherwise do with the event; a move of two fingers is kept from the page.
+ */
+const zoomListeners = (view: MutableRef.MutableRef<ZoomView>) => {
+  /**
+   * Draws and keeps a changed view, cancelling the event it came from.
+   */
+  const show = (event: Event, host: HTMLElement, next: Option.Option<ZoomView>) => {
+    Option.match(next, {
+      onNone: Function.constVoid,
+      onSome: (changed) => {
+        event.preventDefault();
+        MutableRef.set(view, changed);
+        draw(host, changed);
+      },
+    });
+  };
+
+  return [
+    ...pointerListeners((event, host, move) => {
+      show(event, host, moved(gestureOn(host, view), move, pointOf(event)));
     }),
     PINCH_GUARD,
-    on<HTMLElement, 'pointerup'>('pointerup', release),
-    on<HTMLElement, 'pointercancel'>('pointercancel', release),
     on<HTMLElement, 'wheel'>('wheel', (event) => {
       show(event, event.currentTarget, wheeled(gestureOn(event.currentTarget, view), event));
     }),
@@ -238,7 +270,7 @@ const zoomListeners = (view: MutableRef.MutableRef<ZoomView>, pressed: Pressed) 
 export const panZoom = createMixin<HTMLElement, PanZoomArguments>(
   (handle) => {
     const view = MutableRef.make(UNZOOMED);
-    const listeners = zoomListeners(view, MutableHashMap.empty());
+    const listeners = zoomListeners(view);
 
     return (isShown) => {
       handle.queueTask((host) => {

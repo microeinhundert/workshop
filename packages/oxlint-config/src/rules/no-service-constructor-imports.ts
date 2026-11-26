@@ -54,7 +54,7 @@ export const noServiceConstructorImports = defineRule({
           return;
         }
 
-        for (const specifier of serviceConstructorImports(node)) {
+        Array.forEach(serviceConstructorImports(node), (specifier) => {
           context.report({
             data: {
               name: importedName(specifier),
@@ -62,7 +62,7 @@ export const noServiceConstructorImports = defineRule({
             messageId: 'serviceConstructorImport',
             node: specifier,
           });
-        }
+        });
       },
     };
   },

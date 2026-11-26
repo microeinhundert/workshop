@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { type FetchStub, respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { Bytes, Cause, Effect, MutableRef } from 'effect';
+import { Array, Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
 import { BflError } from '#src/shared/model/bfl-errors.ts';
@@ -52,9 +52,9 @@ const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
         MutableRef.increment(cancels);
       },
       start: (controller) => {
-        for (const part of [chunk, chunk, chunk, new Uint8Array([1])]) {
+        Array.forEach([chunk, chunk, chunk, new Uint8Array([1])], (part) => {
           controller.enqueue(part);
-        }
+        });
       },
     });
 

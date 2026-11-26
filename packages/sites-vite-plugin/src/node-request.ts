@@ -68,9 +68,9 @@ const editHeader = (request: IncomingMessage, [name, value]: HeaderEdit) => {
  * Edits the headers of the Node request that Vite forwards to the next middleware.
  */
 export const editHeaders = (request: IncomingMessage, edits: readonly HeaderEdit[]) => {
-  for (const edit of edits) {
+  Array.forEach(edits, (edit) => {
     editHeader(request, edit);
-  }
+  });
 };
 
 /**

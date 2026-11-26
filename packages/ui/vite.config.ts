@@ -14,6 +14,19 @@ const UI_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-detached-effect-run': 'off',
     },
   },
+  {
+    // Only Node's own `getEventListeners` tells how many listeners a signal holds, which this suite states.
+    files: ['tests/lib/component-atoms.removal.test.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:events'],
+        },
+      ],
+    },
+  },
 ];
 
 /**

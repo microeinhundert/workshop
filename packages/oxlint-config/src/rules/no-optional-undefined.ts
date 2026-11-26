@@ -1,4 +1,4 @@
-import { Array, Match, Option, String } from 'effect';
+import { Array, Function, Match, Option, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 /**
@@ -138,29 +138,32 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
  * it, leaving the optional marker alone to say the property may be absent.
  */
 const checkProperty = (context: Context, property: OptionalProperty) => {
-  Option.map(optionalUnionMembers(property), (members) => {
-    const positions = undefinedPositions(members);
+  Option.match(optionalUnionMembers(property), {
+    onNone: Function.constVoid,
+    onSome: (members) => {
+      const positions = undefinedPositions(members);
 
-    if (Array.isReadonlyArrayEmpty(positions)) {
-      return;
-    }
+      if (Array.isReadonlyArrayEmpty(positions)) {
+        return;
+      }
 
-    const diagnostic = {
-      messageId: 'optionalUndefined',
-      node: property,
-    };
+      const diagnostic = {
+        messageId: 'optionalUndefined',
+        node: property,
+      };
 
-    Option.match(undefinedRemoval(context.sourceCode.text, members, positions), {
-      onNone: () => {
-        context.report(diagnostic);
-      },
-      onSome: (fix) => {
-        context.report({
-          ...diagnostic,
-          fix,
-        });
-      },
-    });
+      Option.match(undefinedRemoval(context.sourceCode.text, members, positions), {
+        onNone: () => {
+          context.report(diagnostic);
+        },
+        onSome: (fix) => {
+          context.report({
+            ...diagnostic,
+            fix,
+          });
+        },
+      });
+    },
   });
 };
 

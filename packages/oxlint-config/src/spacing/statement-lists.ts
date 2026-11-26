@@ -1,174 +1,84 @@
-import { Array, HashSet, MutableRef, Option } from 'effect';
+import { Array, HashSet, String } from 'effect';
 import type { ESTree, Visitor } from 'vite-plus/lint/plugins';
 
 /**
  * Two statements that follow each other in the same statement list.
  */
-interface AdjacentStatements {
+export interface AdjacentStatements {
   readonly next: ESTree.Node;
   readonly previous: ESTree.Node;
 }
 
 /**
- * Statement list being visited, with the last statement seen in it.
+ * Node types that count as statements of a list although their names end in neither `Statement` nor `Declaration`.
  */
-interface StatementList {
-  readonly previous: Option.Option<ESTree.Node>;
-}
+const OTHER_STATEMENT_TYPES = HashSet.make('SwitchCase', 'TSDeclareFunction', 'TSMethodSignature');
 
 /**
- * Callbacks that maintain the stack of open statement lists during a traversal.
+ * Whether a child of a statement list takes part in spacing; a property signature, for one, does not.
  */
-interface ListHandlers {
-  readonly enter: () => void;
-  readonly exit: () => void;
-  readonly finish: () => void;
-  readonly visit: (statement: ESTree.Node) => void;
-  readonly visitAndEnter: (statement: ESTree.Node) => void;
-}
-
-/**
- * Node types whose children form a statement list in which spacing is checked.
- */
-const STATEMENT_LIST_TYPES = HashSet.make('BlockStatement', 'Program', 'StaticBlock', 'SwitchCase', 'SwitchStatement', 'TSInterfaceBody', 'TSModuleBlock', 'TSTypeLiteral');
-
-/**
- * Whether a statement sits directly in a statement list rather than in another statement's slot (`if (a) b;`).
- */
-const isListed = (statement: ESTree.Node): boolean => {
-  return statement.parent !== null && HashSet.has(STATEMENT_LIST_TYPES, statement.parent.type);
+const isStatement = (node: ESTree.Node): boolean => {
+  return String.endsWith('Statement')(node.type) || String.endsWith('Declaration')(node.type) || HashSet.has(OTHER_STATEMENT_TYPES, node.type);
 };
 
 /**
- * Open statement lists, innermost last, each with the last statement seen in it.
+ * Each statement of a list paired with the statement that follows it.
  */
-type OpenLists = MutableRef.MutableRef<readonly StatementList[]>;
+const neighbours = (children: readonly ESTree.Node[]): readonly AdjacentStatements[] => {
+  const statements = Array.filter(children, isStatement);
 
-/**
- * Pairs of adjacent statements collected so far.
- */
-type CollectedPairs = MutableRef.MutableRef<readonly AdjacentStatements[]>;
-
-/**
- * Records a statement as the successor of the previous statement in the innermost open list, which it then becomes.
- */
-const recordStatement = (openLists: OpenLists, pairs: CollectedPairs, statement: ESTree.Node) => {
-  const lists = MutableRef.get(openLists);
-
-  if (!Array.isReadonlyArrayNonEmpty(lists) || !isListed(statement)) {
-    return;
-  }
-
-  const { previous } = Array.lastNonEmpty(lists);
-
-  if (Option.isSome(previous)) {
-    MutableRef.update(
-      pairs,
-      Array.append({
-        next: statement,
-        previous: previous.value,
-      }),
-    );
-  }
-
-  MutableRef.set(
-    openLists,
-    Array.append(Array.initNonEmpty(lists), {
-      previous: Option.some(statement),
-    }),
-  );
+  return Array.zipWith(statements, Array.drop(statements, 1), (previous, next) => {
+    return {
+      next,
+      previous,
+    };
+  });
 };
 
 /**
- * Listeners that open and close statement lists around block-like nodes and visit every statement in between.
- * Switch cases, overload signatures and method signatures are statements that also open a list of their own.
+ * Listeners of the statement lists only TypeScript has: interface bodies, module blocks and type literals.
  */
-const listListeners = (handlers: ListHandlers): Visitor => {
-  const { enter, exit, finish, visit, visitAndEnter } = handlers;
+const typeListListeners = (check: (children: readonly ESTree.Node[]) => void): Visitor => {
+  return {
+    TSInterfaceBody: (node) => {
+      check(node.body);
+    },
+    TSModuleBlock: (node) => {
+      check(node.body);
+    },
+    TSTypeLiteral: (node) => {
+      check(node.members);
+    },
+  };
+};
+
+/**
+ * Visitor that hands over the pairs of adjacent statements of every statement list, one list at a time.
+ */
+export const collectAdjacentStatements = (onList: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
+  /**
+   * Hands over the neighbours among the children of one list.
+   */
+  const check = (children: readonly ESTree.Node[]) => {
+    onList(neighbours(children));
+  };
 
   return {
-    ':statement': visit,
-    BlockStatement: enter,
-    'BlockStatement:exit': exit,
-    Program: enter,
-    'Program:exit': finish,
-    StaticBlock: enter,
-    'StaticBlock:exit': exit,
-    SwitchCase: visitAndEnter,
-    'SwitchCase:exit': exit,
-    SwitchStatement: enter,
-    'SwitchStatement:exit': exit,
-    TSDeclareFunction: visitAndEnter,
-    'TSDeclareFunction:exit': exit,
-    TSInterfaceBody: enter,
-    'TSInterfaceBody:exit': exit,
-    TSMethodSignature: visitAndEnter,
-    'TSMethodSignature:exit': exit,
-    TSModuleBlock: enter,
-    'TSModuleBlock:exit': exit,
-    TSTypeLiteral: enter,
-    'TSTypeLiteral:exit': exit,
-  };
-};
-
-/**
- * Opens a new, empty statement list as the innermost one.
- */
-const openList = (openLists: OpenLists) => {
-  MutableRef.update(
-    openLists,
-    Array.append<StatementList>({
-      previous: Option.none(),
-    }),
-  );
-};
-
-/**
- * Closes the innermost open statement list.
- */
-const closeList = (openLists: OpenLists) => {
-  MutableRef.update(openLists, Array.dropRight(1));
-};
-
-/**
- * Visitor that collects every pair of adjacent statements in a program and hands them over when the program ends.
- */
-export const collectAdjacentStatements = (onProgramEnd: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
-  const openLists: OpenLists = MutableRef.make<readonly StatementList[]>([]);
-  const pairs: CollectedPairs = MutableRef.make<readonly AdjacentStatements[]>([]);
-
-  /**
-   * Opens the statement list of a block-like node.
-   */
-  const enter = () => {
-    openList(openLists);
-  };
-
-  /**
-   * Closes the innermost statement list.
-   */
-  const exit = () => {
-    closeList(openLists);
-  };
-
-  /**
-   * Records a listed statement in the innermost list.
-   */
-  const visit = (statement: ESTree.Node) => {
-    recordStatement(openLists, pairs, statement);
-  };
-
-  return listListeners({
-    enter,
-    exit,
-    finish: () => {
-      onProgramEnd(MutableRef.get(pairs));
-      exit();
+    ...typeListListeners(check),
+    BlockStatement: (node) => {
+      check(node.body);
     },
-    visit,
-    visitAndEnter: (statement) => {
-      visit(statement);
-      enter();
+    Program: (node) => {
+      check(node.body);
     },
-  });
+    StaticBlock: (node) => {
+      check(node.body);
+    },
+    SwitchCase: (node) => {
+      check(node.consequent);
+    },
+    SwitchStatement: (node) => {
+      check(node.cases);
+    },
+  };
 };

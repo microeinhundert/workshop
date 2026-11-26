@@ -53,12 +53,19 @@ const expectReferencePixels = Effect.fnUntraced(function* (images: ToolSuccess<'
     scene: fixture.images.scene,
   };
 
-  for (const [slot, source] of Record.toEntries(expected)) {
-    const block = yield* Effect.fromOption(Record.get(images, slot));
-    const bytes = yield* storedFormOf(source);
+  yield* Effect.forEach(
+    Record.toEntries(expected),
+    Effect.fnUntraced(function* ([slot, source]) {
+      const block = yield* Effect.fromOption(Record.get(images, slot));
+      const bytes = yield* storedFormOf(source);
 
-    assert.deepStrictEqual(block.data, bytes);
-  }
+      assert.deepStrictEqual(block.data, bytes);
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 });
 
 layer(NodeServices.layer)('Saved reference image delivery', (it) => {

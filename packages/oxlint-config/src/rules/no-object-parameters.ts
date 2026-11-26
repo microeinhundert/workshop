@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
@@ -39,9 +39,7 @@ export const noObjectParameters = defineRule({
     };
 
     return functionSignatureVisitor((signature) => {
-      for (const parameter of signature.params) {
-        checkParameter(parameter);
-      }
+      Array.forEach(signature.params, checkParameter);
     });
   },
   meta: {
