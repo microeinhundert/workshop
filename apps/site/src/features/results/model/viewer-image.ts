@@ -120,7 +120,7 @@ export const imageState = (image: ViewerImage): ViewerImageState => {
     return 'ready';
   }
 
-  if (isGenerationPending(image.status) || image.status === 'Submitting') {
+  if (isGenerationPending(image.status)) {
     return 'generating';
   }
 

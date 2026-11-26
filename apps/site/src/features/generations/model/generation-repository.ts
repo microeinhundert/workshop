@@ -22,6 +22,7 @@ export interface GenerationRepository {
   readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listImages: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
+  readonly saveIfSubmitting: (value: GenerationRecord) => Operation<boolean>;
 }
 
 /**

@@ -207,6 +207,24 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
+   * Replaces the record only while its row still says `Submitting`, so an outcome saved meanwhile is never lost.
+   */
+  readonly saveIfSubmitting = Effect.fn('SqlGenerations.saveIfSubmitting')(
+    {
+      self: this,
+    },
+    function* (generation: GenerationRecord) {
+      const { body, status } = yield* recordRow(this.userId, generation);
+
+      const written = yield* this.sql`UPDATE generations SET status = ${status}, body = ${body}
+        WHERE ${generationRowKey(this, generation.ref)} AND status = 'Submitting' RETURNING request_id`;
+
+      return Array.isReadonlyArrayNonEmpty(written);
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
    * Stores the records of the given user's database.
    */
   constructor({ database, userId }: UserDatabase) {
