@@ -1,14 +1,18 @@
-import { Context, Effect, Layer, Option, Struct } from 'effect';
+import { Context, Effect, Layer, Struct } from 'effect';
 
 import { Images, type ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
+import { cachedPreview, type PreviewSlot } from '#src/features/results/lib/preview-cache.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { type ReferenceAddress, requireReferenceImage, requireStoredReference } from '#src/features/results/model/result-references.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { GENERATION_REF_KEYS, type ImageId } from '#src/shared/model/identifiers.ts';
+import type { ImageBytes } from '#src/shared/model/images.ts';
 import { memorySource } from '#src/shared/model/memory-image-source.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
+import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * The services the reference image use cases work with.
@@ -42,19 +46,23 @@ const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, id: Imag
 });
 
 /**
- * Renders a preview of a reference image from its original and caches it. A request that waited for the codec while
- * another one rendered the same preview finds it cached and renders nothing.
+ * The cache slot of one preview of a stored reference, rendered from its upload.
  */
-const renderAndCachePreview = Effect.fnUntraced(function* ({ images, renderer }: ReferenceDependencies, id: ImageId, spec: PreviewSpec) {
-  const original = yield* storedOriginal(images, id);
-  const data = yield* original.readBytes;
-  const isMissing = Effect.map(images.getPreview(id, spec.key), Option.isNone);
-  const rendered = yield* renderer.render(memorySource(data), spec, isMissing);
+const referenceSlot = ({ images, renderer }: ReferenceDependencies, id: ImageId, spec: PreviewSpec): PreviewSlot<StoredAsset, ImageBytes, never> => {
+  return {
+    cached: images.getPreview(id, spec.key),
+    render: Effect.fnUntraced(function* (isMissing: Operation<boolean>) {
+      const original = yield* storedOriginal(images, id);
+      const data = yield* original.readBytes;
 
-  if (Option.isSome(rendered)) {
-    yield* images.putPreview(id, spec.key, rendered.value);
-  }
-});
+      return yield* renderer.render(memorySource(data), spec, isMissing);
+    }),
+    requireStored: requireStoredReference,
+    store: (image: ImageBytes) => {
+      return images.putPreview(id, spec.key, image);
+    },
+  };
+};
 
 /**
  * Builds the operation that returns the cached preview of a generation's reference image for a view and width,
@@ -68,18 +76,8 @@ const imageOperation = (dependencies: ReferenceDependencies) => {
     });
 
     const id = yield* referenceImageId(dependencies, address);
-    const saved = yield* dependencies.images.getPreview(id, spec.key);
 
-    if (Option.isSome(saved)) {
-      return saved.value;
-    }
-
-    yield* renderAndCachePreview(dependencies, id, spec);
-    const cached = yield* dependencies.images.getPreview(id, spec.key);
-
-    return yield* domain(() => {
-      return requireStoredReference(cached);
-    });
+    return yield* cachedPreview(referenceSlot(dependencies, id, spec));
   });
 };
 
