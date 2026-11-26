@@ -5,7 +5,7 @@ import { Credentials } from '#src/features/connections/model/credential-vault.ts
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { attachDraftImage } from '#src/features/drafts/lib/draft-attachment.ts';
 import { loadDraftReferences, previewDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
-import { saveDraft } from '#src/features/drafts/lib/draft-save.ts';
+import { addDraft, changeDraft } from '#src/features/drafts/lib/draft-save.ts';
 import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -71,13 +71,13 @@ const draftStatus = (dependencies: DraftDependencies) => {
  * Builds the operation that starts an empty draft under a fresh id and saves it.
  */
 const createDraft = (dependencies: DraftDependencies) => {
-  const save = saveDraft(dependencies);
+  const add = addDraft(dependencies);
 
   return Effect.fn('Drafts.create')(function* () {
     const id = yield* newId(DraftIdSchema, dependencies.random);
     const now = yield* DateTime.now;
 
-    return yield* save(Composition.create(id, now));
+    return yield* add(Composition.create(id, now));
   });
 };
 
@@ -114,16 +114,14 @@ const readDraft = (dependencies: DraftDependencies) => {
  * Builds the operation that removes the requested optional reference from its draft and saves it.
  */
 const removeDraftReference = (dependencies: DraftDependencies) => {
-  const save = saveDraft(dependencies);
+  const change = changeDraft(dependencies);
 
   return Effect.fn('Drafts.removeReference')(function* (removal: typeof ReferenceRemovalSchema.Type) {
-    const composition = yield* dependencies.access.composition(removal.draftId);
-
-    const revised = yield* domain(() => {
-      return composition.removeReference(removal.referenceKey);
+    return yield* change(removal.draftId, (composition) => {
+      return domain(() => {
+        return composition.removeReference(removal.referenceKey);
+      });
     });
-
-    return yield* save(revised);
   });
 };
 
@@ -132,16 +130,14 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
  * it.
  */
 const updateDraft = (dependencies: DraftDependencies) => {
-  const save = saveDraft(dependencies);
+  const change = changeDraft(dependencies);
 
   return Effect.fn('Drafts.update')(function* (revision: typeof DraftRevisionSchema.Type) {
-    const composition = yield* dependencies.access.composition(revision.draftId);
-
-    const revised = yield* domain(() => {
-      return composition.revise(revision);
+    return yield* change(revision.draftId, (composition) => {
+      return domain(() => {
+        return composition.revise(revision);
+      });
     });
-
-    return yield* save(revised);
   });
 };
 
@@ -157,13 +153,13 @@ const make = Effect.gen(function* () {
   });
 
   return {
+    add: perCall(dependencies, addDraft),
     attachImage: perCall(dependencies, attachDraftImage),
     create: perCall(dependencies, createDraft),
     loadReferences: perCall(dependencies, loadDraftReferences),
     loadSubmissionReferences: perCall(dependencies, loadSubmissionReferences),
     read: perCall(dependencies, readDraft),
     removeReference: perCall(dependencies, removeDraftReference),
-    save: perCall(dependencies, saveDraft),
     state: perCall(dependencies, readDraftState),
     status: perCall(dependencies, draftStatus),
     update: perCall(dependencies, updateDraft),

@@ -3,7 +3,7 @@ import type { SecureRandom } from 'effect/crypto';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { storedSize } from '#src/features/drafts/lib/draft-references.ts';
-import { saveDraft } from '#src/features/drafts/lib/draft-save.ts';
+import { changeDraft } from '#src/features/drafts/lib/draft-save.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import type { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -62,36 +62,65 @@ const downloadImage = Effect.fnUntraced(function* (attachments: AttachmentServic
 });
 
 /**
- * Stores a validated upload under a fresh image id and returns the reference the draft keeps.
+ * A downloaded upload about to be placed: the request it answers, its size in bytes, the reference the draft will
+ * keep and the effect that stores its bytes.
  */
-const storeImage = Effect.fnUntraced(function* (services: AttachmentServices, image: ImageUpload) {
-  const imageId = yield* newId(ImageIdSchema, services.random);
-  yield* services.images.put(imageId, image);
+interface PendingUpload<Failure, Requirements> {
+  readonly reference: ImageReference;
+  readonly request: ImageAttachment;
+  readonly size: number;
+  readonly store: Effect.Effect<void, Failure, Requirements>;
+}
 
-  return image.reference(imageId);
+/**
+ * Downloads the upload and gives it a fresh image id; its bytes are stored at most once, and only when asked to.
+ */
+const pendingUpload = Effect.fnUntraced(function* (services: AttachmentServices, request: ImageAttachment) {
+  const image = yield* downloadImage(services.attachments, request);
+  const imageId = yield* newId(ImageIdSchema, services.random);
+  const store = yield* Effect.cached(services.images.put(imageId, image));
+
+  return {
+    reference: image.reference(imageId),
+    request,
+    size: image.data.length,
+    store,
+  };
 });
+
+/**
+ * Places the upload on the draft as it is now, once the references it would keep leave room for it; its bytes are
+ * stored only for a draft that takes it.
+ */
+const placeUpload = <Failure, Requirements>(services: AttachmentServices, { reference, request, size, store }: PendingUpload<Failure, Requirements>) => {
+  return Effect.fnUntraced(function* (current: Composition) {
+    const totalSize = yield* storedSize(services.images, current.referenceImages.keptAfterAttaching(request.role, request.referenceKey), size);
+    yield* Effect.fromResult(requireReferenceBudget(totalSize));
+
+    const placed = yield* domain(() => {
+      return placeImage(current, request, reference);
+    });
+
+    yield* store;
+
+    return placed;
+  });
+};
 
 /**
  * Builds the operation that downloads a chat attachment or web image, checks it against the combined
  * reference budget, stores it and places it on the draft.
  */
 export const attachDraftImage = (services: AttachmentServices) => {
-  const save = saveDraft(services);
+  const change = changeDraft(services);
 
   return Effect.fn('Drafts.attachImage')(function* (request: ImageAttachment) {
     const composition = yield* services.access.composition(request.draftId);
     yield* domain(() => {
       return composition.validateAttachment(request.role, request.referenceKey, request.purpose);
     });
-    const image = yield* downloadImage(services.attachments, request);
-    const totalSize = yield* storedSize(services.images, composition.referenceImages.keptAfterAttaching(request.role, request.referenceKey), image.data.length);
-    yield* Effect.fromResult(requireReferenceBudget(totalSize));
-    const reference = yield* storeImage(services, image);
+    const upload = yield* pendingUpload(services, request);
 
-    const placed = yield* domain(() => {
-      return placeImage(composition, request, reference);
-    });
-
-    return yield* save(placed);
+    return yield* change(request.draftId, placeUpload(services, upload));
   });
 };

@@ -4,6 +4,10 @@ Studio composes a person into a scene with FLUX image generation and keeps the u
 
 ## Language
 
+**Claim**:
+A draft's hold by the request submitted from it (`lastJob`): while that request stands, no other request is paid for from the draft. Edits of the draft keep it.
+_Avoid_: Lock, reservation, last job
+
 **Favorite**:
 A generation its owner starred to find it again; a deleted generation is never a favorite.
 _Avoid_: Bookmark, like, pin, starred item

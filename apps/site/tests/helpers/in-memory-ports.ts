@@ -1,14 +1,13 @@
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
+import { Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
 import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
+import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
-import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
-import { claimSubmission } from '#src/features/drafts/model/submission-claim.ts';
 import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -152,61 +151,6 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
 };
 
 /**
- * Claims an in-memory draft for the individual generation submitted from it, as the stored repository does; an
- * unknown draft is left alone.
- */
-const claimStored = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository['claimSubmission'] => {
-  return (id, claim, now) => {
-    return Effect.suspend(() => {
-      return Option.match(MutableHashMap.get(drafts, id), {
-        onNone: () => {
-          return Effect.void;
-        },
-        onSome: (draft) => {
-          return Effect.map(Effect.fromResult(claimSubmission(draft, claim, now)), (claimed) => {
-            MutableHashMap.set(drafts, id, claimed);
-          });
-        },
-      });
-    });
-  };
-};
-
-/**
- * In-memory draft repository.
- */
-const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository => {
-  return {
-    claimSubmission: claimStored(drafts),
-    get: (id) => {
-      return Effect.sync(() => {
-        return MutableHashMap.get(drafts, id);
-      });
-    },
-    has: (id) => {
-      return Effect.sync(() => {
-        return MutableHashMap.has(drafts, id);
-      });
-    },
-    list: Effect.sync(() => {
-      return Array.fromIterable(MutableHashMap.values(drafts));
-    }),
-    markSubmitted: (id, requestId, now) => {
-      return Effect.sync(() => {
-        MutableHashMap.modify(drafts, id, (draft) => {
-          return draft.markSubmitted(requestId, now);
-        });
-      });
-    },
-    save: (draft) => {
-      return Effect.sync(() => {
-        MutableHashMap.set(drafts, draft.id, draft);
-      });
-    },
-  };
-};
-
-/**
  * In-memory reference image store, with its previews kept apart from the uploads under `<image id>/<preview key>`.
  */
 const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>, previews: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
@@ -312,7 +256,7 @@ const createCredentials = (): CredentialVault => {
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
  * through `@studio/test-kit/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
- * `TestClock`. Generations and results use the production adapters over one `ScriptedBucket` and the given migrated
+ * `TestClock`. Drafts, generations and results use the production adapters over one `ScriptedBucket` and the given migrated
  * database, so their claim, tombstone, listing and range rules are the production ones.
  */
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
@@ -324,7 +268,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
   return {
     bucket,
     chatImages: createChatImages(bytes),
-    compositions: createCompositions(MutableHashMap.empty()),
+    compositions: new SqlCompositions(records),
     correctionBudgets: new SqlCorrectionBudgets(records),
     credentials: createCredentials(),
     faceMask: createFaceMask(),
