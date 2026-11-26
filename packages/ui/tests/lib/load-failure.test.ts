@@ -54,15 +54,18 @@ describe('Load failure', () => {
     return Effect.gen(function* () {
       const view = yield* renderScoped(createElement(PictureProbe));
 
-      for (const _attempt of [1, 2, 3, 4]) {
-        yield* Effect.promise(() => {
+      const failOnce = Effect.andThen(
+        Effect.promise(() => {
           return view.act(() => {
             view.$('img')?.dispatchEvent(new Event('error'));
           });
-        });
+        }),
+        Effect.sleep(Duration.millis(20)),
+      );
 
-        yield* Effect.sleep(Duration.millis(20));
-      }
+      yield* Effect.repeat(failOnce, {
+        times: 3,
+      });
 
       yield* settled(() => {
         return view.$('p') !== null;

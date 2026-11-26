@@ -1,8 +1,9 @@
+import { Array } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { firstLineLocation, hasBlankLineBetween, insertBlankLine } from '../spacing/blank-lines.ts';
 import { requiresBlankLine } from '../spacing/spacing-policy.ts';
-import { collectAdjacentStatements } from '../spacing/statement-lists.ts';
+import { type AdjacentStatements, collectAdjacentStatements } from '../spacing/statement-lists.ts';
 
 /**
  * Requires blank lines between declarations and logical statement groups with whitespace-only fixes,
@@ -12,21 +13,26 @@ export const requireReadableSpacing = defineRule({
   create: (context) => {
     const { sourceCode } = context;
 
-    return collectAdjacentStatements((adjacentStatements) => {
-      for (const statements of adjacentStatements) {
-        if (hasBlankLineBetween(statements.previous, statements.next, sourceCode) || !requiresBlankLine(statements, sourceCode)) {
-          continue;
-        }
-
-        context.report({
-          fix: (fixer) => {
-            return insertBlankLine(fixer, statements, sourceCode);
-          },
-          loc: firstLineLocation(statements.next, sourceCode),
-          messageId: 'expectedBlankLine',
-          node: statements.next,
-        });
+    /**
+     * Reports the second statement of a pair that needs a blank line before it and has none.
+     */
+    const checkPair = (statements: AdjacentStatements) => {
+      if (hasBlankLineBetween(statements.previous, statements.next, sourceCode) || !requiresBlankLine(statements, sourceCode)) {
+        return;
       }
+
+      context.report({
+        fix: (fixer) => {
+          return insertBlankLine(fixer, statements, sourceCode);
+        },
+        loc: firstLineLocation(statements.next, sourceCode),
+        messageId: 'expectedBlankLine',
+        node: statements.next,
+      });
+    };
+
+    return collectAdjacentStatements((adjacentStatements) => {
+      Array.forEach(adjacentStatements, checkPair);
     });
   },
   meta: {

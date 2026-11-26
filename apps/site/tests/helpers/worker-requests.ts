@@ -1,5 +1,5 @@
 import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
-import { Effect, Option, Record, Schema, Tuple } from 'effect';
+import { Array, Effect, Option, Record, Schema, Tuple } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
@@ -85,9 +85,9 @@ const requestHeaders = ({ body, headers: extraHeaders = {}, requestOrigin = ORIG
     ...headerEntry('oai-authenticated-user-id', Option.fromNullOr(user)),
   ];
 
-  for (const [name, value] of entries) {
+  Array.forEach(entries, ([name, value]) => {
     headers.set(name, value);
-  }
+  });
 
   return headers;
 };

@@ -1,5 +1,5 @@
 import { createToastManager } from '@remix-run/ui/toast';
-import { MutableRef, Option } from 'effect';
+import { Function, MutableRef, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 /**
@@ -33,8 +33,11 @@ export const studioToasts = createToastManager<ToastTone>();
  * Closes a component's toast, if it is open, and forgets its message.
  */
 const closeSynced = (synced: MutableRef.MutableRef<SyncedToast>) => {
-  Option.map(MutableRef.get(synced).id, (id) => {
-    studioToasts.close(id);
+  Option.match(MutableRef.get(synced).id, {
+    onNone: Function.constVoid,
+    onSome: (id) => {
+      studioToasts.close(id);
+    },
   });
   MutableRef.set(synced, {
     id: Option.none(),

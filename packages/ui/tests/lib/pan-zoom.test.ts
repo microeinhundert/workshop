@@ -65,7 +65,84 @@ const doubleClick = (view: ComponentView) => {
   );
 };
 
+/**
+ * Sends one event of a pointer, at a place along the horizontal axis, to the picture and returns it.
+ */
+const point = (view: ComponentView, type: 'pointerdown' | 'pointermove' | 'pointerup', { clientX, pointerId }: Required<Pick<PointerEventInit, 'clientX' | 'pointerId'>>) => {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX,
+    pointerId,
+  });
+
+  picture(view)?.dispatchEvent(event);
+
+  return event;
+};
+
 describe('Pan and zoom', () => {
+  it.effect('zooms by how far two pressed pointers spread', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderPicture();
+      point(view, 'pointerdown', {
+        clientX: 0,
+        pointerId: 1,
+      });
+      point(view, 'pointerdown', {
+        clientX: 10,
+        pointerId: 2,
+      });
+
+      point(view, 'pointermove', {
+        clientX: 20,
+        pointerId: 2,
+      });
+
+      assert.deepStrictEqual(drawn(view), ['2', true]);
+    });
+  });
+
+  it.effect('takes a drag over a zoomed picture from the page', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderPicture();
+      doubleClick(view);
+      point(view, 'pointerdown', {
+        clientX: 0,
+        pointerId: 1,
+      });
+
+      const move = point(view, 'pointermove', {
+        clientX: 40,
+        pointerId: 1,
+      });
+
+      assert.isTrue(move.defaultPrevented);
+    });
+  });
+
+  it.effect('ignores the move of a pointer that was lifted', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderPicture();
+      doubleClick(view);
+      point(view, 'pointerdown', {
+        clientX: 0,
+        pointerId: 1,
+      });
+      point(view, 'pointerup', {
+        clientX: 0,
+        pointerId: 1,
+      });
+
+      const move = point(view, 'pointermove', {
+        clientX: 40,
+        pointerId: 1,
+      });
+
+      assert.isFalse(move.defaultPrevented);
+    });
+  });
+
   it.effect('zooms in on a double click', () => {
     return Effect.gen(function* () {
       const view = yield* renderPicture();

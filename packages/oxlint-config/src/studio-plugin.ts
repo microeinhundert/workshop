@@ -8,6 +8,7 @@ import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
 import { noDetachedEffectRun } from './rules/no-detached-effect-run.ts';
+import { noDiscardedOptionMap } from './rules/no-discarded-option-map.ts';
 import { noDurationString } from './rules/no-duration-string.ts';
 import { noEffectGenWrapper } from './rules/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './rules/no-effect-promise.ts';
@@ -15,7 +16,9 @@ import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
 import { noInlineCodec } from './rules/no-inline-codec.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
+import { noInterpolatedJson } from './rules/no-interpolated-json.ts';
 import { noKnownValueWidening } from './rules/no-known-value-widening.ts';
+import { noLoops } from './rules/no-loops.ts';
 import { noManualEffectErrorTag } from './rules/no-manual-effect-error-tag.ts';
 import { noManualTagComparison } from './rules/no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from './rules/no-manual-tagged-construction.ts';
@@ -71,6 +74,7 @@ export default definePlugin({
     'no-chained-type-assertions': noChainedTypeAssertions,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
     'no-detached-effect-run': noDetachedEffectRun,
+    'no-discarded-option-map': noDiscardedOptionMap,
     'no-duration-string': noDurationString,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
@@ -78,7 +82,9 @@ export default definePlugin({
     'no-fork-in-layer': noForkInLayer,
     'no-inline-codec': noInlineCodec,
     'no-instanceof': noInstanceof,
+    'no-interpolated-json': noInterpolatedJson,
     'no-known-value-widening': noKnownValueWidening,
+    'no-loops': noLoops,
     'no-manual-effect-error-tag': noManualEffectErrorTag,
     'no-manual-tag-comparison': noManualTagComparison,
     'no-manual-tagged-construction': noManualTaggedConstruction,

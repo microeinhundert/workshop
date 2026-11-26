@@ -281,9 +281,9 @@ describe('Optional reference image attachments', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
 
-        for (const role of NOISY_ROLES) {
+        Array.forEach(NOISY_ROLES, (role) => {
           fixture.replaceImage(role, NOISY_PHOTO);
-        }
+        });
 
         const draft = yield* fixture.draftWithImages;
 

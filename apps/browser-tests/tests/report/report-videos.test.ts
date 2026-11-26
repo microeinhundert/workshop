@@ -54,12 +54,18 @@ const makeFolder = Effect.fnUntraced(function* (recordings: Readonly<Record<stri
   const path = yield* Path.Path;
   const folder = yield* temporaryDirectory();
 
-  for (const [id, bytes] of Record.toEntries(recordings)) {
-    const file = path.join(folder, `${id}.mp4`);
+  yield* Effect.forEach(
+    Record.toEntries(recordings),
+    ([id, bytes]) => {
+      const file = path.join(folder, `${id}.mp4`);
 
-    yield* fileSystem.writeFileString(file, '');
-    yield* fileSystem.truncate(file, bytes);
-  }
+      return Effect.andThen(fileSystem.writeFileString(file, ''), fileSystem.truncate(file, bytes));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 
   return folder;
 });

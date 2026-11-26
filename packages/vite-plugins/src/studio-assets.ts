@@ -1,4 +1,4 @@
-import { Array, Effect, HashSet, MutableRef, Option, Record, Schema } from 'effect';
+import { Array, Effect, Function, HashSet, MutableRef, Option, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
 
@@ -126,13 +126,14 @@ const isBundleSource = (state: StudioAssetsState, file: string) => {
  * Reloads the virtual module in every environment that loaded it, so its next import recompiles the browser bundle.
  */
 const reloadStudioAssets = (server: ViteDevServer) => {
-  for (const environment of Record.values(server.environments)) {
-    const module = environment.moduleGraph.getModuleById(RESOLVED_STUDIO_ASSETS_MODULE);
-
-    if (module !== undefined) {
-      void environment.reloadModule(module);
-    }
-  }
+  Array.forEach(Record.values(server.environments), (environment) => {
+    Option.match(Option.fromUndefinedOr(environment.moduleGraph.getModuleById(RESOLVED_STUDIO_ASSETS_MODULE)), {
+      onNone: Function.constVoid,
+      onSome: (module) => {
+        void environment.reloadModule(module);
+      },
+    });
+  });
 };
 
 /**

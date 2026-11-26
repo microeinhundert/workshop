@@ -193,6 +193,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
+    // Recommends the `for…of` loop that `studio/no-loops` bans, also for `Array.forEach` of `effect`.
+    'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
     'unicorn/no-array-reverse': [
       'error',

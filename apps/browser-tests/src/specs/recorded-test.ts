@@ -1,5 +1,7 @@
 import { test as base } from '@playwright/test';
-import { Duration } from 'effect';
+import { Duration, Effect } from 'effect';
+
+import { toolCallRequest } from '#src/specs/tool-call-request.ts';
 
 /**
  * How long a state stays on screen, so a viewer of the recording can read it.
@@ -36,10 +38,16 @@ export const test = base.extend<RecordedCase>({
      * Posts one `tools/call` request to the Site's MCP endpoint with the page's sign-in.
      */
     const callTool: RecordedCase['callTool'] = async (name, argumentsJson = '{}') => {
-      const meta = `{"io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/protocolVersion":"${MCP_PROTOCOL_VERSION}"}`;
+      const body = await Effect.runPromise(
+        toolCallRequest({
+          argumentsJson,
+          name,
+          protocolVersion: MCP_PROTOCOL_VERSION,
+        }),
+      );
 
       const response = await page.request.post('/mcp', {
-        data: `{"id":1,"jsonrpc":"2.0","method":"tools/call","params":{"_meta":${meta},"arguments":${argumentsJson},"name":"${name}"}}`,
+        data: body,
         headers: {
           accept: 'application/json, text/event-stream',
           'content-type': 'application/json',
