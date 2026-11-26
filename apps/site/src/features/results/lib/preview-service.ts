@@ -1,11 +1,14 @@
 import { Array, Context, Effect, Layer, Option, Struct } from 'effect';
 
+import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import { generationLineage } from '#src/features/generations/model/generation-lineage.ts';
+import type { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
+import { cachedPreview, type PreviewSlot, renderedPreview, renderIfMissing } from '#src/features/results/lib/preview-cache.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { resultPrompt } from '#src/features/results/model/result-prompt.ts';
@@ -16,10 +19,11 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import type { Dimensions } from '#src/shared/model/images.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import { memorySource } from '#src/shared/model/memory-image-source.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
-import { ASSET_TYPE_AND_SIZE_KEYS, type RangeImageSource } from '#src/shared/model/stored-asset.ts';
+import { ASSET_TYPE_AND_SIZE_KEYS, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -64,38 +68,28 @@ interface PreviewRendering {
 }
 
 /**
- * Renders a preview from its source and caches it, unless the generation was deleted while rendering. A request that
- * waited for the codec while another one rendered the same preview finds it cached and renders nothing.
+ * The cache slot of one preview of a ready result, rendered from the given source.
  */
-const renderAndCachePreview = Effect.fnUntraced(function* ({ renderer, results, storedResult }: PreviewDependencies, ready: ReadyResult, { source, spec }: PreviewRendering) {
-  const isMissing = Effect.map(results.getPreview(ready.generation.ref, spec.key), Option.isNone);
-  const rendered = yield* renderer.render(source, spec, isMissing);
+const resultSlot = ({ renderer, results, storedResult }: PreviewDependencies, ready: ReadyResult, { source, spec }: PreviewRendering): PreviewSlot<StoredAsset, ImageBytes, Compositions | Generations | Results> => {
+  const { ref } = ready.generation;
 
-  if (Option.isNone(rendered)) {
-    return;
-  }
-
-  const image = rendered.value;
-  yield* storedResult.store(
-    DerivedFileSchema.cases.Preview.make({
-      image,
-      key: spec.key,
-      ref: ready.generation.ref,
-    }),
-  );
-});
-
-/**
- * Renders and caches a preview, then reads it back from the cache.
- */
-const renderedPreview = Effect.fnUntraced(function* (dependencies: PreviewDependencies, ready: ReadyResult, rendering: PreviewRendering) {
-  yield* renderAndCachePreview(dependencies, ready, rendering);
-  const cached = yield* dependencies.results.getPreview(ready.generation.ref, rendering.spec.key);
-
-  return yield* domain(() => {
-    return requireStoredResult(cached);
-  });
-});
+  return {
+    cached: results.getPreview(ref, spec.key),
+    render: (isMissing: Operation<boolean>) => {
+      return renderer.render(source, spec, isMissing);
+    },
+    requireStored: requireStoredResult,
+    store: (image: ImageBytes) => {
+      return storedResult.store(
+        DerivedFileSchema.cases.Preview.make({
+          image,
+          key: spec.key,
+          ref,
+        }),
+      );
+    },
+  };
+};
 
 /**
  * The working copy of an original as a render source, rendered from the original and cached on first use.
@@ -105,17 +99,12 @@ const workingCopy = Effect.fnUntraced(function* (dependencies: PreviewDependenci
     return previewSpec(WORKING_COPY_REQUEST);
   });
 
-  const saved = yield* dependencies.results.getPreview(ready.generation.ref, spec.key);
-
-  const copy = yield* Option.match(saved, {
-    onNone: () => {
-      return renderedPreview(dependencies, ready, {
-        source: ready.bytes,
-        spec,
-      });
-    },
-    onSome: Effect.succeed,
-  });
+  const copy = yield* cachedPreview(
+    resultSlot(dependencies, ready, {
+      source: ready.bytes,
+      spec,
+    }),
+  );
 
   const data = yield* copy.readBytes;
 
@@ -191,7 +180,7 @@ const prepareOne = <Failure, Requirements>(dependencies: PreviewDependencies, re
     });
 
     const rendering = yield* renderingFrom(sources, spec);
-    yield* renderAndCachePreview(dependencies, ready, rendering);
+    yield* renderIfMissing(resultSlot(dependencies, ready, rendering));
   });
 };
 
@@ -286,7 +275,7 @@ const imageOperation = (dependencies: PreviewDependencies) => {
 
     const rendering = yield* previewRendering(dependencies, ready, spec);
 
-    return yield* renderedPreview(dependencies, ready, rendering);
+    return yield* renderedPreview(resultSlot(dependencies, ready, rendering));
   });
 };
 
