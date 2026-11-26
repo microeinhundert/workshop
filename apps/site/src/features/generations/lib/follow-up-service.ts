@@ -52,7 +52,7 @@ const make = Effect.gen(function* () {
       });
     });
 
-    return yield* drafts.save(child);
+    return yield* drafts.add(child);
   });
 
   return {

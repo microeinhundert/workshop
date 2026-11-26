@@ -56,7 +56,7 @@ const AttemptCountSchema = Schema.Struct({
 const storedDraft = Effect.gen(function* () {
   const database = yield* migratedDatabase;
   const compositions = new SqlCompositions(userRecords(database, OWNER));
-  yield* compositions.save(draft());
+  yield* compositions.add(draft());
 
   return {
     compositions,
