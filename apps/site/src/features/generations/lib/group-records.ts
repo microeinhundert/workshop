@@ -119,3 +119,58 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
 
   yield* projectGroup(services.events, group.value);
 });
+
+/**
+ * Brings the group of a member up to date after a change that failed or was interrupted; a summary that cannot be
+ * saved then is left to the next status read.
+ */
+const salvage = <Failure, Requirements>(refresh: Effect.Effect<unknown, Failure, Requirements>) => {
+  return Effect.ignoreCause(refresh, {
+    log: 'Warn',
+    message: 'A group summary could not be saved after a failed change',
+  });
+};
+
+/**
+ * Makes a change to members of the group and the group's saved summary one operation: a change that fails or is
+ * interrupted still saves the summary from the members as they then are. A change that succeeds saves it with `projectGroup`, which
+ * answers the detail.
+ */
+export const keepingGroup = (events: RecordServices['events'], group: GenerationGroup) => {
+  return <Success, Failure, Requirements>(change: Effect.Effect<Success, Failure, Requirements>) => {
+    return change.pipe(
+      Effect.onError(() => {
+        return salvage(projectGroup(events, group));
+      }),
+    );
+  };
+};
+
+/**
+ * Saves the summary of a generation's group when a change to the generation fails or is interrupted, leaving what a
+ * successful change does to its group to the caller.
+ */
+export const salvagingGroupOf = (services: RecordServices, ref: GenerationRef) => {
+  return <Success, Failure, Requirements>(change: Effect.Effect<Success, Failure, Requirements>) => {
+    return change.pipe(
+      Effect.onError(() => {
+        return salvage(refreshGroupOf(services, ref));
+      }),
+    );
+  };
+};
+
+/**
+ * Makes a change to a generation and the saved summary of the group it belongs to, if it belongs to one, one
+ * operation: the summary is saved after the change, also when it fails or is interrupted.
+ */
+export const keepingGroupOf = (services: RecordServices, ref: GenerationRef) => {
+  return <Success, Failure, Requirements>(change: Effect.Effect<Success, Failure, Requirements>) => {
+    return change.pipe(
+      salvagingGroupOf(services, ref),
+      Effect.tap(() => {
+        return refreshGroupOf(services, ref);
+      }),
+    );
+  };
+};
