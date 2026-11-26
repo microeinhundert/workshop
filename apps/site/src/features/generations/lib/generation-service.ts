@@ -124,7 +124,6 @@ const generationOperations = (steps: Steps) => {
     history: historyOperation(steps.records.draftAccess),
     repeat: repeatOperation({
       ...steps.records,
-      drafts: steps.drafts,
       random: steps.random,
       submitMember: steps.submission.submitMember,
     }),

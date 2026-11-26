@@ -1,10 +1,8 @@
 import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { claimSubmission, requireUnclaimed } from '#src/features/drafts/model/submission-claim.ts';
-import { submissionClaim } from '#src/features/generations/lib/draft-claim.ts';
+import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
@@ -55,43 +53,11 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
 };
 
 /**
- * Fails while the draft's individual generation stands, before anything is prepared; the claim itself is judged again
- * when it is written.
- */
-const requireClaimableDraft = Effect.fn('Generations.requireClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
-  const claim = yield* submissionClaim(composition, ref);
-
-  yield* domain(() => {
-    return requireUnclaimed(composition, claim);
-  });
-});
-
-/**
- * Claims the draft for the group, judging the claim against the draft as it is written, so a group started meanwhile
- * is seen; a draft whose individual generation still stands refuses it.
- */
-const claimDraftForGroup = Effect.fn('Generations.claimDraftForGroup')(function* (ref: GenerationRef) {
-  const compositions = yield* Compositions;
-
-  yield* compositions.change(
-    ref.draftId,
-    Effect.fnUntraced(function* (composition) {
-      const claim = yield* submissionClaim(composition, ref);
-      const now = yield* DateTime.now;
-
-      return yield* domain(() => {
-        return claimSubmission(composition, claim, now);
-      });
-    }),
-  );
-});
-
-/**
  * Claims the draft and then the group record; an interruption waits, so the draft never names a group that was not
  * claimed because the request ended between the two.
  */
 const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationRef, candidate: GenerationGroup) {
-  yield* claimDraftForGroup(ref);
+  yield* claimDraft(ref, false);
   const generations = yield* Generations;
   yield* generations.claim(candidate);
 }, Effect.uninterruptible);
@@ -185,10 +151,10 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <
       yield* loadGroup(services.draftAccess, group.ref);
       yield* services.submitMember(ref, {
         composition,
-        membership: {
+        join: Effect.succeed({
           groupId: group.requestId,
           origin: 'bulk',
-        },
+        }),
       });
     }),
     {

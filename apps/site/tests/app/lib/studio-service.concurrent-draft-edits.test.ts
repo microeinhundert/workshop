@@ -45,9 +45,6 @@ const changingAfter = <Requirements>(compositions: CompositionRepository, other:
       change: (id, change) => {
         return other.pipe(Effect.provideContext(context), Effect.andThen(compositions.change(id, change)));
       },
-      claimSubmission: (id, claim, now) => {
-        return compositions.claimSubmission(id, claim, now);
-      },
       get: (id) => {
         return compositions.get(id);
       },
