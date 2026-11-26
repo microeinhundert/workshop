@@ -5,7 +5,7 @@ import type { Compositions } from '#src/features/drafts/model/composition-reposi
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
-import { loadGroup, type RecordServices, refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { keepingGroupOf, loadGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -137,14 +137,12 @@ const submitRepeat = Effect.fn('Generations.submitRepeat')(function* <Failure, R
   const now = yield* DateTime.now;
   const composition = Composition.fromInput(original.draftId, input, now);
 
-  const repeat = yield* services.submitMember(ref, {
-    composition,
-    join: joinRepeat(services, original, composition),
-  });
-
-  yield* refreshGroupOf(services, repeat.ref);
-
-  return repeat;
+  return yield* services
+    .submitMember(ref, {
+      composition,
+      join: joinRepeat(services, original, composition),
+    })
+    .pipe(keepingGroupOf(services, original.ref));
 });
 
 /**

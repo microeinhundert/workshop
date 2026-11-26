@@ -4,7 +4,7 @@ import { Digest } from 'effect/crypto';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
-import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { keepingGroup, loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -171,7 +171,7 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <
  * the request remain to be submitted by repeating it.
  */
 const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, group: GenerationGroup, request: GroupRequest) {
-  const submissionRemaining = yield* submitNextMembers(services, group, request);
+  const submissionRemaining = yield* submitNextMembers(services, group, request).pipe(keepingGroup(services.events, group));
   const detail = yield* projectGroup(services.events, group);
 
   return {

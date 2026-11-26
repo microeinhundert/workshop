@@ -1,7 +1,7 @@
 import { Array, DateTime, Effect, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
-import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -80,7 +80,8 @@ const settleGroupOf = Effect.fn('Generations.settleGroupOf')(function* (services
  */
 export const deleteOperation = (services: RecordServices) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
-    yield* deleteRecord(services, ref);
+    // A failed deletion only saves the summary: an emptied group is deleted by the attempt that can report it.
+    yield* deleteRecord(services, ref).pipe(salvagingGroupOf(services, ref));
     const emptiedGroup = yield* settleGroupOf(services, ref);
 
     return GenerationDeletionSchema.make({
