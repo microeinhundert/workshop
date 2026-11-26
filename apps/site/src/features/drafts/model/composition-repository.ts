@@ -2,7 +2,7 @@ import { Context, type DateTime, type Effect, type Option } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
-import type { DraftId, RequestId } from '#src/shared/model/identifiers.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -14,7 +14,7 @@ export type DraftChange<Failure, Requirements> = (draft: Composition) => Effect.
 
 /**
  * Port that stores the signed-in user's drafts: reads and lists them, adds new ones and changes stored ones, claims
- * one for the individual generation submitted from it and marks one as submitted by its generation group. A stored
+ * one for the individual generation submitted from it. A stored
  * draft is only ever changed from what it holds, so no write replaces another it has not seen.
  */
 export interface CompositionRepository {
@@ -24,7 +24,6 @@ export interface CompositionRepository {
   readonly get: (id: DraftId) => Operation<Option.Option<Composition>>;
   readonly has: (id: DraftId) => Operation<boolean>;
   readonly list: Operation<readonly Composition[]>;
-  readonly markSubmitted: (id: DraftId, requestId: RequestId, now: DateTime.Utc) => Operation<void>;
 }
 
 /**

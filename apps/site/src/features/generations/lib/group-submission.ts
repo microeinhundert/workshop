@@ -1,8 +1,10 @@
-import { Array, DateTime, Effect, HashSet, Option, Predicate, Result } from 'effect';
+import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { claimSubmission, requireUnclaimed } from '#src/features/drafts/model/submission-claim.ts';
+import { submissionClaim } from '#src/features/generations/lib/draft-claim.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
@@ -53,23 +55,57 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
 };
 
 /**
- * Records a group on its draft as the submitted request.
+ * Fails while the draft's individual generation stands, before anything is prepared; the claim itself is judged again
+ * when it is written.
  */
-const markDraftSubmitted = Effect.fn('Generations.markDraftSubmitted')(function* (ref: GenerationRef) {
-  const compositions = yield* Compositions;
-  const now = yield* DateTime.now;
-  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
+const requireClaimableDraft = Effect.fn('Generations.requireClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
+  const claim = yield* submissionClaim(composition, ref);
+
+  yield* domain(() => {
+    return requireUnclaimed(composition, claim);
+  });
 });
 
 /**
- * Creates and claims a new group after the same pre-claim checks a single submission makes, and records it on its
- * draft as the submitted request; a correction draft starts no group. A concurrent claim of the same request ID
- * wins silently.
+ * Claims the draft for the group, judging the claim against the draft as it is written, so a group started meanwhile
+ * is seen; a draft whose individual generation still stands refuses it.
+ */
+const claimDraftForGroup = Effect.fn('Generations.claimDraftForGroup')(function* (ref: GenerationRef) {
+  const compositions = yield* Compositions;
+
+  yield* compositions.change(
+    ref.draftId,
+    Effect.fnUntraced(function* (composition) {
+      const claim = yield* submissionClaim(composition, ref);
+      const now = yield* DateTime.now;
+
+      return yield* domain(() => {
+        return claimSubmission(composition, claim, now);
+      });
+    }),
+  );
+});
+
+/**
+ * Claims the draft and then the group record; an interruption waits, so the draft never names a group that was not
+ * claimed because the request ended between the two.
+ */
+const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationRef, candidate: GenerationGroup) {
+  yield* claimDraftForGroup(ref);
+  const generations = yield* Generations;
+  yield* generations.claim(candidate);
+}, Effect.uninterruptible);
+
+/**
+ * Creates a new group after the same pre-claim checks a single submission makes: it claims the draft as its
+ * submitted request, then the group record; a correction draft starts no group. A concurrent claim of the same
+ * request ID wins silently.
  */
 const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, composition: Composition, ref: GenerationRef) {
   yield* domain(() => {
     return requireUncorrectedGroupDraft(composition);
   });
+  yield* requireClaimableDraft(composition, ref);
   yield* prepareSubmission(services.drafts, composition);
   const now = yield* DateTime.now;
 
@@ -81,26 +117,19 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
     });
   });
 
-  const generations = yield* Generations;
-  yield* generations.claim(candidate);
-  yield* markDraftSubmitted(ref);
+  yield* claimBoth(ref, candidate);
 });
 
 /**
- * Returns the live group under the request ID, claiming a new group from its draft first when none exists. A group
- * whose draft names no submitted request yet, because recording it failed after the claim, is recorded now.
+ * Returns the live group under the request ID, claiming a new group from its draft first when none exists.
  */
 const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, ref: GenerationRef) {
-  const composition = yield* services.draftAccess.composition(ref.draftId);
   const generations = yield* Generations;
   const existing = yield* generations.get(ref);
 
   if (Option.isNone(existing)) {
+    const composition = yield* services.draftAccess.composition(ref.draftId);
     yield* claimGroup(services, composition, ref);
-  }
-
-  if (Option.isSome(existing) && Predicate.isUndefined(composition.lastJob)) {
-    yield* markDraftSubmitted(ref);
   }
 
   const found = yield* generations.get(ref);

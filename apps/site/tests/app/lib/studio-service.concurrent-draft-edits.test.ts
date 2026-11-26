@@ -55,9 +55,6 @@ const changingAfter = <Requirements>(compositions: CompositionRepository, other:
         return compositions.has(id);
       },
       list: compositions.list,
-      markSubmitted: (id, requestId, now) => {
-        return compositions.markSubmitted(id, requestId, now);
-      },
     });
   });
 };

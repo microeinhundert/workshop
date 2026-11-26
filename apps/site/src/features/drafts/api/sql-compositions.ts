@@ -8,7 +8,7 @@ import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/mode
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type DraftId, DraftIdSchema, type RequestId, type UserId } from '#src/shared/model/identifiers.ts';
+import { type DraftId, DraftIdSchema, type UserId } from '#src/shared/model/identifiers.ts';
 import { NotFoundError, StorageConflictError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -229,15 +229,6 @@ export class SqlCompositions implements CompositionRepository {
       return domain(() => {
         return claimSubmission(draft, claim, now);
       });
-    }).pipe(Effect.asVoid);
-  }
-
-  /**
-   * Records a generation group submitted from the stored draft as its submitted request.
-   */
-  markSubmitted(draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
-    return this.change(draftId, (draft) => {
-      return Effect.succeed(draft.markSubmitted(requestId, now));
     }).pipe(Effect.asVoid);
   }
 }

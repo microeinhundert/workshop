@@ -8,7 +8,7 @@ import { isGenerationFailed } from '#src/features/generations/model/generation-s
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * Whether the request a draft names no longer stands in the way of another individual generation: a generation group,
+ * Whether the request a draft names no longer stands in the way of another submission: a generation group,
  * which lives beside individual generations, a deleted generation, or one that ended in failure and delivered no
  * image. A generation that is still running, finished or of uncertain outcome stands.
  */
@@ -17,7 +17,7 @@ const isReplaceable = (record: GenerationRecord) => {
 };
 
 /**
- * The claim an individual generation lays on its draft: it supersedes the request the draft names when no record of
+ * The claim a submission, individual or group, lays on its draft: it supersedes the request the draft names when no record of
  * that request exists or the record no longer stands in the way.
  */
 export const submissionClaim = Effect.fn('Generations.submissionClaim')(function* ({ lastJob }: Composition, ref: GenerationRef) {

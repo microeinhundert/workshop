@@ -277,7 +277,7 @@ export const ComposeRepeat = Tool.make('compose_repeat', {
  */
 export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
   description:
-    'Start a user-requested generation group of 1–50 paid BFL images from this draft’s current composition, which the group keeps for every image it adds. requestId names the group. Starts at most three images per call; when submissionRemaining is true, call again with the SAME draftId, requestId and count, which submits only the images not yet started. Never replace the group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
+    'Start a user-requested generation group of 1–50 paid BFL images from this draft’s current composition, which the group keeps for every image it adds. requestId names the group. Starts at most three images per call; when submissionRemaining is true, call again with the SAME draftId, requestId and count, which submits only the images not yet started. Never replace the group ID after an uncertain response. A new group is refused while an individual generation submitted from the draft is running, finished or of uncertain outcome. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
   parameters: GroupStartRequestSchema,
   success: GroupSubmissionSchema,
