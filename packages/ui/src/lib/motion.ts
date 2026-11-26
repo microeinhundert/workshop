@@ -1,4 +1,5 @@
 import { animateEntrance, animateExit, animateLayout, prefersReducedMotion, spring, type SpringPreset } from '@remix-run/ui/animation';
+import { Array } from 'effect';
 
 /**
  * How far, in pixels, an element rises into place as it enters.
@@ -43,6 +44,33 @@ const unlessReducedMotion = <Config>(config: Config) => {
   }
 
   return config;
+};
+
+/**
+ * A part of a page that can play an entrance, as every element can.
+ */
+interface EnteringPart {
+  readonly animate: (keyframes: PropertyIndexedKeyframes, timing: KeyframeAnimationOptions) => void;
+}
+
+/**
+ * Fades the parts of a newly shown page in and lifts them into place on a smooth spring. It animates the elements
+ * themselves, so the glass on them keeps blurring what lies beneath.
+ */
+export const enterPage = (parts: Iterable<EnteringPart>) => {
+  if (prefersReducedMotion()) {
+    return;
+  }
+
+  Array.forEach(parts, (part) => {
+    part.animate(
+      {
+        opacity: [0, 1],
+        transform: [`translateY(${RISE_DISTANCE}px)`, 'none'],
+      },
+      springTiming('smooth'),
+    );
+  });
 };
 
 /**

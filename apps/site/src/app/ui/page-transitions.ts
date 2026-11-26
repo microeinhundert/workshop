@@ -1,12 +1,12 @@
-import { Effect } from 'effect';
+import { enterPage } from '@studio/ui/lib/motion.ts';
+import { Cause, Effect } from 'effect';
 import { defaultResolveFrame, type FrameCommit, type ResolveFrame, type ResolveFrameOptions } from 'remix/component';
 
-import { TransitionSkipped } from '#src/app/ui/transition-skipped.ts';
-
 /**
- * The media query of a reader who asked for less motion, whose pages change without a transition.
+ * The parts of a page that enter on a page change: everything in the main landmark but the page's head, which swaps
+ * in place.
  */
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const ENTERING_PARTS = '#main > :not(header)';
 
 /**
  * Whether a frame load moves the whole page to another address: a link, a form or Back/Forward on the top frame, as
@@ -17,78 +17,27 @@ const isPageNavigation = (options: ResolveFrameOptions | undefined) => {
 };
 
 /**
- * Whether the browser can animate a page change and the reader wants it to.
+ * Renders a page change and lets the new page rise into place, while the dock and the head stay put. The page is
+ * animated as it stands, without a view transition, whose snapshot of it would drop the blur behind its glass.
  */
-const canAnimate = (signal: AbortSignal) => {
-  return 'startViewTransition' in document && !matchMedia(REDUCED_MOTION).matches && !signal.aborted;
-};
-
-/**
- * Why a view transition did not play.
- */
-const transitionSkipped = () => {
-  return TransitionSkipped.make({
-    message: 'The page transition was skipped.',
-  });
-};
-
-/**
- * Waits for one promise of a view transition, which rejects when the transition is skipped.
- */
-const transitionPhase = (phase: () => Promise<void>) => {
-  return Effect.ignore(
+const commitWithEntrance: FrameCommit = (commitFrame, { signal }) => {
+  const entrance = Effect.andThen(
     Effect.tryPromise({
-      catch: transitionSkipped,
-      try: phase,
+      catch: Cause.die,
+      try: commitFrame,
+    }).pipe(Effect.catch(Effect.failCause)),
+    Effect.sync(() => {
+      enterPage(document.querySelectorAll(ENTERING_PARTS));
     }),
   );
-};
 
-/**
- * Waits until a view transition has played or was skipped, skipping it when the navigation it animates is superseded.
- */
-const settleTransition = (transition: ViewTransition) => {
-  return Effect.all(
-    [
-      transitionPhase(() => {
-        return transition.ready;
-      }),
-      transitionPhase(() => {
-        return transition.finished;
-      }),
-    ],
-    {
-      concurrency: 'unbounded',
-    },
-  ).pipe(
-    Effect.onInterrupt(() => {
-      return Effect.sync(() => {
-        transition.skipTransition();
-      });
-    }),
-  );
-};
-
-/**
- * Renders a page change inside a same-document view transition, so the old page gives way to the new one rising into
- * place while the dock and the top bar, which carry their own transition names, stay in place. The navigation waits
- * only for the new page to render, not for the animation.
- */
-const commitWithTransition: FrameCommit = (commitFrame, { signal }) => {
-  if (!canAnimate(signal)) {
-    return commitFrame();
-  }
-
-  const transition = document.startViewTransition(commitFrame);
-  Effect.runFork(settleTransition(transition), {
+  return Effect.runPromise(entrance, {
     signal,
   });
-
-  return transition.updateCallbackDone;
 };
 
 /**
- * Resolves Studio frames as Remix does by default, animating every page navigation with a view transition.
+ * Resolves Studio frames as Remix does by default, animating every page navigation.
  */
 export const resolveStudioFrame: ResolveFrame = (src, options) => {
   if (!isPageNavigation(options)) {
@@ -96,6 +45,6 @@ export const resolveStudioFrame: ResolveFrame = (src, options) => {
   }
 
   return defaultResolveFrame(src, options, {
-    commit: commitWithTransition,
+    commit: commitWithEntrance,
   });
 };

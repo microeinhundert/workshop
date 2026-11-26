@@ -1,7 +1,8 @@
+// @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
-import { Record } from 'effect';
+import { MutableRef, Record } from 'effect';
 
-import { SPRING_PROPERTIES } from '#src/lib/motion.ts';
+import { enterPage, SPRING_PROPERTIES } from '#src/lib/motion.ts';
 
 /**
  * A spring timing as CSS reads it in a transition or an animation: a duration in milliseconds, then a `linear()`
@@ -17,5 +18,26 @@ describe('Motion', () => {
         return SPRING_TIMING_PATTERN.test(timing);
       }),
     );
+  });
+
+  it('fades and lifts each part of a page into place from the first frame', () => {
+    const played = MutableRef.make<readonly PropertyIndexedKeyframes[]>([]);
+
+    const part = {
+      animate: (keyframes: PropertyIndexedKeyframes) => {
+        MutableRef.update(played, (all) => {
+          return [...all, keyframes];
+        });
+      },
+    };
+
+    enterPage([part, part]);
+
+    const entrance = {
+      opacity: [0, 1],
+      transform: ['translateY(12px)', 'none'],
+    };
+
+    assert.deepStrictEqual(MutableRef.get(played), [entrance, entrance]);
   });
 });

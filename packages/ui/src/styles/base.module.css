@@ -129,23 +129,3 @@
     }
   }
 }
-
-/**
- * Page transitions: when a navigation changes the page in place, the old page gives way at once and the new one rises
- * into place, so the two are never seen together, while elements with a transition name of their own (the dock, the
- * top bar) stay put.
- */
-.document::view-transition-old(root) {
-  display: none;
-}
-
-.document::view-transition-new(root) {
-  animation: page-enter var(--spring-smooth) both;
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-3));
-  }
-}

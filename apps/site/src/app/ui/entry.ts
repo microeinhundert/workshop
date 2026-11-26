@@ -19,7 +19,7 @@ const importStudioModule = (url: string) => {
 
 /**
  * The running Remix client that hydrates the server-rendered Studio components on this page and moves between pages
- * in place, with a view transition.
+ * in place, animating each page in.
  */
 const app = run({
   loadModule: createStudioModuleLoader(location.origin, importStudioModule),

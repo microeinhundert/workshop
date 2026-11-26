@@ -1,6 +1,5 @@
 .topbar {
   position: fixed;
-  view-transition-name: page-topbar;
   z-index: var(--layer-topbar);
   inset: 0 0 auto;
   min-height: var(--size-topbar);
@@ -9,22 +8,6 @@
   align-items: flex-end;
   gap: var(--space-3);
   pointer-events: none;
-}
-
-/**
- * The top bar keeps its place and size through a page change and swaps its title, facts and controls at once, so the
- * old and new ones are never drawn over each other.
- */
-:global(html::view-transition-old(page-topbar)) {
-  display: none;
-}
-
-:global(html::view-transition-new(page-topbar)) {
-  animation: none;
-}
-
-:global(html::view-transition-group(page-topbar)) {
-  animation: none;
 }
 
 /**

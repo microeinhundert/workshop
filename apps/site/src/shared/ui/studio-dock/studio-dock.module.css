@@ -1,36 +1,16 @@
 /**
  * The progressive blur along the bottom edge that keeps the dock legible: a blur and a tint that both fade out
- * smoothly upwards. It carries its own transition name, so it stays in place while a page change brings in the page
- * beneath it. During a page change the browser draws the blur on the transition's group for it, without the fade; the
- * group takes the tint and the fade as well, and the still snapshots of the blur are hidden.
+ * smoothly upwards.
  */
 .scrim {
   position: fixed;
-  view-transition-name: studio-dock-scrim;
   z-index: var(--layer-scrim);
   inset: auto 0 0;
   height: var(--size-dock);
 }
 
-/**
- * A selector list would lose this pseudo-element in the build, and a pseudo-element cannot be a `ProgressiveBlur`, so
- * the group restates the blur from its tokens.
- */
-:global(html::view-transition-group(studio-dock-scrim)) {
-  animation: none;
-  background: linear-gradient(to top, var(--progressive-blur-tint));
-  backdrop-filter: var(--progressive-blur-filter);
-  mask-image: linear-gradient(to top, var(--progressive-blur-fade));
-}
-
-:global(html::view-transition-old(studio-dock-scrim)),
-:global(html::view-transition-new(studio-dock-scrim)) {
-  display: none;
-}
-
 .dock {
   position: fixed;
-  view-transition-name: studio-dock;
   z-index: var(--layer-dock);
   left: 50%;
   bottom: calc(var(--space-safe-bottom) + var(--space-4));
@@ -41,19 +21,6 @@
   transition:
     transform var(--spring-smooth),
     opacity var(--spring-smooth);
-}
-
-/**
- * Through a page change the dock swaps its tabs at once instead of cross-fading them, so the lens of the old page's
- * tab and that of the new one are never drawn together; it still glides into place when it arrives from where a page
- * had hidden it.
- */
-:global(html::view-transition-old(studio-dock)) {
-  display: none;
-}
-
-:global(html::view-transition-new(studio-dock)) {
-  animation: none;
 }
 
 .tabs {
