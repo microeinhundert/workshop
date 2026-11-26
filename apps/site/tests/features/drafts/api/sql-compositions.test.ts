@@ -5,6 +5,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
@@ -31,6 +32,7 @@ const REQUEST = RequestIdSchema.make('request');
  * The claim of that request on a draft, superseding none.
  */
 const CLAIM = {
+  isIndividual: true,
   requestId: REQUEST,
   supersedes: Option.none(),
 };
@@ -39,8 +41,18 @@ const CLAIM = {
  * The claim of another request on a draft, superseding none.
  */
 const ANOTHER_CLAIM = {
+  isIndividual: true,
   requestId: RequestIdSchema.make('another-request'),
   supersedes: Option.none(),
+};
+
+/**
+ * Writes a claim on the stored draft, as a submission does.
+ */
+const claiming = (compositions: SqlCompositions, claim: SubmissionClaim) => {
+  return compositions.change(DRAFT, (stored) => {
+    return Effect.fromResult(claimSubmission(stored, claim, SUBMITTED));
+  });
 };
 
 /**
@@ -119,8 +131,8 @@ describe('SQL composition repository', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
 
-      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
-      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+      yield* claiming(compositions, CLAIM);
+      yield* claiming(compositions, CLAIM);
 
       const stored = yield* compositions.get(DRAFT);
 
@@ -136,9 +148,9 @@ describe('SQL composition repository', () => {
   it.effect('refuses to claim a draft that another request already claimed and keeps that request', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
-      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+      yield* claiming(compositions, CLAIM);
 
-      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, ANOTHER_CLAIM, SUBMITTED));
+      const failure = yield* Effect.flip(claiming(compositions, ANOTHER_CLAIM));
 
       const stored = yield* compositions.get(DRAFT);
 
@@ -155,16 +167,12 @@ describe('SQL composition repository', () => {
   it.effect('lets a claim replace the request it supersedes on the stored draft', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
-      yield* compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED);
+      yield* claiming(compositions, CLAIM);
 
-      yield* compositions.claimSubmission(
-        DRAFT,
-        {
-          ...ANOTHER_CLAIM,
-          supersedes: Option.some(REQUEST),
-        },
-        SUBMITTED,
-      );
+      yield* claiming(compositions, {
+        ...ANOTHER_CLAIM,
+        supersedes: Option.some(REQUEST),
+      });
 
       const stored = yield* compositions.get(DRAFT);
 
@@ -182,7 +190,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* losingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED));
+      const failure = yield* Effect.flip(claiming(compositions, CLAIM));
 
       assertInstanceOf(failure, StorageConflictError);
       const { attempts } = yield* updateAttempts(sql);
@@ -196,7 +204,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* failingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.claimSubmission(DRAFT, CLAIM, SUBMITTED));
+      const failure = yield* Effect.flip(claiming(compositions, CLAIM));
 
       assertInstanceOf(failure, OperationError);
       const { attempts } = yield* updateAttempts(sql);

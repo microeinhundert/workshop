@@ -1,11 +1,19 @@
-import { Effect, Option, Predicate } from 'effect';
+import { DateTime, Duration, Effect, Option, Predicate } from 'effect';
 
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import type { SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { claimSubmission, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+
+/**
+ * How long a claim holds a draft while no record of the claiming generation exists yet. A submission writes its record
+ * right after its claim, so a claim still without one after this long was abandoned.
+ */
+const CLAIM_GRACE = Duration.minutes(1);
 
 /**
  * Whether the request a draft names no longer stands in the way of another submission: a generation group,
@@ -17,17 +25,35 @@ const isReplaceable = (record: GenerationRecord) => {
 };
 
 /**
- * The claim a submission, individual or group, lays on its draft: it supersedes the request the draft names when no record of
- * that request exists or the record no longer stands in the way.
+ * Whether the draft's named request still stands: by its record, or, while it has none, by how recently an individual
+ * generation claimed the draft.
  */
-export const submissionClaim = Effect.fn('Generations.submissionClaim')(function* ({ lastJob }: Composition, ref: GenerationRef) {
-  const unclaimed: SubmissionClaim = {
+const isStanding = (named: Option.Option<GenerationRecord>, { claimedAt }: Composition, now: DateTime.Utc) => {
+  return Option.match(named, {
+    onNone: () => {
+      return Option.exists(claimedAt, (at) => {
+        return Duration.isLessThan(DateTime.distance(at, now), CLAIM_GRACE);
+      });
+    },
+    onSome: Predicate.not(isReplaceable),
+  });
+};
+
+/**
+ * The claim a submission, individual or group, lays on its draft: it supersedes the request the draft names once that
+ * request no longer stands.
+ */
+const submissionClaim = Effect.fnUntraced(function* (composition: Composition, ref: GenerationRef, isIndividual: boolean) {
+  const { lastJob } = composition;
+
+  const claim: SubmissionClaim = {
+    isIndividual,
     requestId: ref.requestId,
     supersedes: Option.none(),
   };
 
   if (Predicate.isUndefined(lastJob) || lastJob === ref.requestId) {
-    return unclaimed;
+    return claim;
   }
 
   const generations = yield* Generations;
@@ -39,14 +65,46 @@ export const submissionClaim = Effect.fn('Generations.submissionClaim')(function
     }),
   );
 
-  const stands = Option.exists(named, Predicate.not(isReplaceable));
+  const now = yield* DateTime.now;
 
-  if (stands) {
-    return unclaimed;
+  if (isStanding(named, composition, now)) {
+    return claim;
   }
 
   return {
-    ...unclaimed,
+    ...claim,
     supersedes: Option.some(lastJob),
   };
+});
+
+/**
+ * Fails while another request stands on the draft, before anything is prepared; the claim itself is judged again when
+ * it is written.
+ */
+export const requireClaimableDraft = Effect.fn('Generations.requireClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
+  const claim = yield* submissionClaim(composition, ref, false);
+
+  yield* domain(() => {
+    return requireUnclaimed(composition, claim);
+  });
+});
+
+/**
+ * Takes the draft for a submission, judging the claim against the draft as it is written, so a request that claimed it
+ * meanwhile is seen.
+ */
+export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, isIndividual: boolean) {
+  const compositions = yield* Compositions;
+
+  yield* compositions.change(
+    ref.draftId,
+    Effect.fnUntraced(function* (composition) {
+      const claim = yield* submissionClaim(composition, ref, isIndividual);
+      const now = yield* DateTime.now;
+
+      return yield* domain(() => {
+        return claimSubmission(composition, claim, now);
+      });
+    }),
+  );
 });

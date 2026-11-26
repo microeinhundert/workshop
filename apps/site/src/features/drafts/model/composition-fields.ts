@@ -12,13 +12,14 @@ import { DraftIdSchema, GenerationRefSchema, RequestIdSchema } from '#src/shared
  * The fields of a draft, as stored: its attached images, its confirmed questionnaire answers, its prompt, layout and
  * settings, the generation it was
  * derived from (its reference, absent for a draft started fresh), the requested output an automatic correction draft
- * spends the verification budget of, and its revision state. A generation input
+ * spends the verification budget of, when an individual generation claimed it, and its revision state. A generation input
  * snapshots a subset of them.
  */
 export const COMPOSITION_FIELDS = {
   ...ReferenceSetSchema.fields,
   answers: StageAnswersSchema,
   boxes: Schema.Array(LayoutRowSchema),
+  claimedAt: Schema.OptionFromOptionalKey(Schema.DateTimeUtcFromString).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   correction: Schema.OptionFromOptionalKey(CorrectionSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   id: DraftIdSchema,
   lastJob: Schema.optionalKey(RequestIdSchema),
