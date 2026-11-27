@@ -209,6 +209,17 @@ describe('Effect UI page route answers', () => {
     });
   });
 
+  it.effect('redirects a trailing-slash path no page matches permanently to the path without it', () => {
+    return Effect.gen(function* () {
+      const answer = yield* routeAnswerOf('/nope/');
+
+      assert.deepStrictEqual(redirectOf(answer), {
+        location: '/nope',
+        status: 308,
+      });
+    });
+  });
+
   it.effect('answers a path no page matches with the Remix pages 404', () => {
     return Effect.gen(function* () {
       const answer = yield* Effect.flatMap(routeAnswerOf('/nope'), answerOf);

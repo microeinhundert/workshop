@@ -127,14 +127,14 @@ const pageRedirect = (location: string, status: number) => {
  * Gotchas of `HtmlServer.renderToHtml` prescribe: a URL whose search names a value its route cannot decode is a
  * temporary redirect (307), since the same value may decode later, to the URL without those keys, or to the printed
  * route when the URL was also redirected; a redirected or normalised URL, such as one with a trailing slash, is a
- * permanent redirect (308) to the printed route; a URL no page route matches is the Worker's 404. Where the Remix
+ * permanent redirect (308) to the printed route, a path only the catch-all matches included, as the HTTP server of Effect UI answers; a URL no page route matches, once any redirect is answered, is the Worker's 404. Where the Remix
  * pages answer the first with the route's 400 and the second with a 404, the Effect UI pages redirect, a documented
  * behaviour change (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
  */
 export const routeAnswer = (url: URL): Option.Option<Response> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));
 
-  if (Option.isNone(resolution) || resolution.value.notFound) {
+  if (Option.isNone(resolution)) {
     return Option.some(notFoundResponse());
   }
 
@@ -144,6 +144,10 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
 
   if (resolution.value.redirected) {
     return Option.some(pageRedirect(StudioRoute.print(resolution.value.route), 308));
+  }
+
+  if (resolution.value.notFound) {
+    return Option.some(notFoundResponse());
   }
 
   return Option.none();
@@ -171,7 +175,7 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
 /**
  * Renders the requested URL with the Effect UI Studio app inside the Studio document, as the request's viewer: the
  * route comes from the URL through a Router fixed at it, and the queries answer through the Studio RPC handlers in the
- * same request. A URL the Remix pages answer before rendering gets their answer (see `routeAnswer`); every other gets
+ * same request. A URL the pages answer before rendering gets its redirect or 404 (see `routeAnswer`); every other gets
  * `effectUiPageResponse`. The CSP stays the page middleware's, whose nonce the document's stylesheet and module script
  * carry.
  */

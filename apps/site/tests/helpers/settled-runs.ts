@@ -43,7 +43,7 @@ export const settledRuns = (pending: () => readonly unknown[]) => {
   return TestHost.settle.pipe(
     Effect.andThen(realTurn),
     Effect.repeat({
-      times: MOST_SETTLES,
+      times: MOST_SETTLES - 1,
       until: () => {
         return isSettled(pending);
       },

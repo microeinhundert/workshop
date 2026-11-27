@@ -10,7 +10,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
  * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group and a result by their
  * generation address, the connection page with the notice it confirms, and every other path. Query parameters are
  * optional, so a value that does not decode is named in `invalid` instead of making the page a 404; the server answers
- * such a URL as the Remix pages do. Links print from it (`StudioRoute.print`), never by hand.
+ * such a URL with a temporary redirect to the URL without those keys (`routeAnswer`). Links print from it (`StudioRoute.print`), never by hand.
  */
 export const StudioRoute = Route.union({
   Connection: Route.make('/connect', {
