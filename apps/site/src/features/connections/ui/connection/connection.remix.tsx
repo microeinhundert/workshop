@@ -2,12 +2,12 @@ import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
 
 import type { ConnectionNotice } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.tsx';
+import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.remix.tsx';
 import { useConnectionChanges } from '#src/features/connections/ui/connection-changes.ts';
-import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.tsx';
+import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.remix.tsx';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrameLayout } from '#src/shared/ui/page-frame/page-frame.tsx';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 import { PageTopbar } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 import styles from '#src/features/connections/ui/connection/connection.module.css';

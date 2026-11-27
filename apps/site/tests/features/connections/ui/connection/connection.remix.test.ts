@@ -5,7 +5,7 @@ import { Effect, Exit } from 'effect';
 import { createElement } from 'remix/component';
 
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
+import { Connection } from '#src/features/connections/ui/connection/connection.remix.tsx';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 

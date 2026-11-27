@@ -6,7 +6,7 @@ import type { Handle } from 'remix/component';
 
 import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 
 import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
 

@@ -3,7 +3,7 @@ import { type ComponentProgram, onSubmit } from '@studio/ui/lib/component-progra
 import type { Handle } from 'remix/component';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.tsx';
+import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.remix.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';

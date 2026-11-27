@@ -14,7 +14,7 @@ import { ResultReferences } from '#src/features/results/ui/result-references/res
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';
 

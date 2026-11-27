@@ -15,7 +15,7 @@ import { GroupStatus } from '#src/features/generations/ui/group-status/group-sta
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';

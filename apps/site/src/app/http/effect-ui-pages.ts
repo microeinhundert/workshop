@@ -1,6 +1,6 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
-import { Array, Context, Duration, Effect, Layer, Option, String } from 'effect';
+import { Array, Context, Duration, Effect, Function, Layer, Option, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
@@ -15,15 +15,15 @@ import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/stu
 /**
  * A Studio page an Effect UI page can render in place of its Remix page.
  */
-export type EffectUiPage = 'groups';
+export type EffectUiPage = 'connection' | 'groups';
 
 /**
- * The pages the server renders with Effect UI instead of Remix: none by default, so every page keeps its Remix
- * render until its Effect UI page is switched on here.
+ * The pages the server renders with Effect UI instead of Remix: by default the connection page, and every other page
+ * keeps its Remix render until its Effect UI page is switched on here.
  */
 export class EffectUiPages extends Context.Reference<readonly EffectUiPage[]>('@studio/site/app/http/effect-ui-pages/EffectUiPages', {
   defaultValue: () => {
-    return [];
+    return ['connection'];
   },
 }) {}
 
@@ -154,11 +154,11 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
 };
 
 /**
- * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and a 200.
- * A render whose root never initialised has no page to show, so it ends as a defect, which the Studio answers with
- * the opaque 500 a failing Remix page gets.
+ * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and the given
+ * status: a 200, or the rejection's status for a page that answers a rejected form. A render whose root never initialised has no page to show, so
+ * it ends as a defect, which the Studio answers with the opaque 500 a failing Remix page gets.
  */
-export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<unknown>) {
+export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<unknown>, status: number) {
   if (rendered.model === undefined) {
     return yield* Effect.die('An Effect UI page rendered without its root');
   }
@@ -167,19 +167,59 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
     HttpServerResponse.text(studioSsrDocument(assets, rendered), {
       contentType: PAGE_CONTENT_TYPE,
       headers: PAGE_HEADERS,
-      status: 200,
+      status,
     }),
   );
 });
 
 /**
+ * How the server answers a form posted without JavaScript that it rejected: with the failure the page shows, and the
+ * status of the failure.
+ */
+export interface EffectUiRejection {
+  readonly message: string;
+  readonly status: number;
+}
+
+/**
+ * The status of a rendered page: the rejection's, else a 200.
+ */
+const pageStatus = (rejection: Option.Option<EffectUiRejection>) => {
+  return Option.match(rejection, {
+    onNone: Function.constant(200),
+    onSome: Struct.get('status'),
+  });
+};
+
+/**
+ * The props of the Studio root at the Router's route, with the server's rejection of a posted form when there is one.
+ */
+const studioAppProps = (rejection: Option.Option<EffectUiRejection>) => {
+  return Effect.map(Router.props(StudioRoute), (props) => {
+    return Option.match(rejection, {
+      onNone: () => {
+        return props;
+      },
+      onSome: ({ message }) => {
+        return {
+          ...props,
+          rejection: message,
+        };
+      },
+    });
+  });
+};
+
+/**
  * Renders the requested URL with the Effect UI Studio app inside the Studio document, as the request's viewer: the
  * route comes from the URL through a Router fixed at it, and the queries answer through the Studio RPC handlers in the
- * same request. A URL the pages answer before rendering gets its redirect or 404 (see `routeAnswer`); every other gets
- * `effectUiPageResponse`. The CSP stays the page middleware's, whose nonce the document's stylesheet and module script
- * carry.
+ * same request. A form posted without JavaScript that the server rejected renders at its action with the `rejection`,
+ * which the root's props carry and its status answers with. The render ships the root's props (`includeProps`), which
+ * the browser hydrates with, so it holds the rejection too. A URL the pages answer before rendering gets its redirect
+ * or 404 (see `routeAnswer`); every other gets `effectUiPageResponse`. The CSP stays the page middleware's, whose nonce
+ * the document's stylesheet and module script carry.
  */
-export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPageRequest) {
+export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPageRequest, rejection: Option.Option<EffectUiRejection> = Option.none()) {
   const url = pathAndSearch(page.url);
   const answer = routeAnswer(page.url);
 
@@ -187,8 +227,9 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
     return answer.value;
   }
 
-  const rendered = yield* HtmlServer.renderToHtml(StudioApp, Router.props(StudioRoute), {
+  const rendered = yield* HtmlServer.renderToHtml(StudioApp, studioAppProps(rejection), {
     budget: RENDER_BUDGET,
+    includeProps: true,
   }).pipe(
     Effect.provide([
       Router.static({
@@ -206,5 +247,6 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
       stylesheetHref: stylesheetHref(page.assets),
     },
     rendered,
+    pageStatus(rejection),
   );
 });

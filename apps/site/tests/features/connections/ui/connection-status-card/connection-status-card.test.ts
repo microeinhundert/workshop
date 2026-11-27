@@ -1,0 +1,119 @@
+// @vitest-environment happy-dom
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { Cause, Effect, Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { submissionHost } from '#tests/helpers/submission-host.ts';
+
+/**
+ * The card over a status that has not loaded yet, with no notice and nothing in flight.
+ */
+const LOADING: ConnectionStatusCardProps = {
+  busy: false,
+  notice: Option.none(),
+  status: AsyncResult.initial(true),
+  submittedKeys: 0,
+};
+
+/**
+ * The card over a loaded status with a saved key.
+ */
+const CONNECTED: ConnectionStatusCardProps = {
+  ...LOADING,
+  status: AsyncResult.success({
+    connected: true,
+  }),
+};
+
+/**
+ * The card for the given props, rendered on the server.
+ */
+const cardFor = Effect.fnUntraced(function* (props: ConnectionStatusCardProps) {
+  const { container } = yield* ssr(
+    submissionHost((h, sent) => {
+      return ConnectionStatusCard(h, {
+        onConnect: () => {
+          return sent('connect');
+        },
+        onDisconnect: sent('disconnect'),
+        props,
+      });
+    }),
+    {},
+  );
+
+  return container;
+});
+
+layer(TestHost.layer())('Connection status card', (it) => {
+  it.effect('draws the card from the stand-in status, inert, while the status loads, and announces it', () => {
+    return Effect.gen(function* () {
+      const card = yield* cardFor(LOADING);
+
+      assert.strictEqual(card.querySelector('[aria-busy]')?.getAttribute('aria-busy'), 'true');
+      assert.isTrue(card.querySelector('section')?.parentElement?.hasAttribute('inert'));
+      assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Not connected');
+      assert.include(card.textContent, 'Loading connection');
+    });
+  });
+
+  it.effect('shows the loaded status, live', () => {
+    return Effect.gen(function* () {
+      const card = yield* cardFor(CONNECTED);
+
+      assert.isNull(card.querySelector('[aria-busy]'));
+      assert.isNull(card.querySelector('[inert]'));
+      assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
+      assert.notInclude(card.textContent, 'Loading connection');
+    });
+  });
+
+  it.effect('shows the page’s notice over the status', () => {
+    return Effect.gen(function* () {
+      const card = yield* cardFor({
+        ...CONNECTED,
+        notice: Option.some({
+          failed: true,
+          message: 'Enter a valid BFL key',
+        }),
+      });
+
+      assert.strictEqual(card.querySelector('#status')?.textContent, 'Enter a valid BFL key');
+    });
+  });
+
+  it.effect('shows why a status that never loaded failed, with the card live', () => {
+    return Effect.gen(function* () {
+      const card = yield* cardFor({
+        ...LOADING,
+        status: AsyncResult.failure(
+          Cause.fail(
+            OperationError.make({
+              message: 'Studio could not read the connection',
+            }),
+          ),
+        ),
+      });
+
+      assert.strictEqual(card.querySelector('#status')?.textContent, 'Studio could not read the connection');
+      assert.strictEqual(card.querySelector<HTMLElement>('#status')?.dataset.state, 'error');
+      assert.isNull(card.querySelector('[inert]'));
+    });
+  });
+
+  it.effect('passes every accessibility check, loading and loaded', () => {
+    return Effect.gen(function* () {
+      const loading = yield* cardFor(LOADING);
+      const loaded = yield* cardFor(CONNECTED);
+
+      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded))];
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+});

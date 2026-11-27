@@ -1,0 +1,73 @@
+import type { Html } from '@effect/ui/html';
+import { StatePill } from '@studio/ui/primitives/state-pill/state-pill.ts';
+
+import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
+import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
+
+import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
+
+/**
+ * The row that removes the saved key, shown only while a key is saved.
+ */
+const disconnectRowOf = <Msg>(h: Html.H<Msg>, view: ConnectionView, onDisconnect: Msg) => {
+  if (!view.connected) {
+    return [];
+  }
+
+  return [
+    DisconnectRow(h, {
+      isBusy: view.busy,
+      onSubmit: onDisconnect,
+    }),
+  ];
+};
+
+/**
+ * The top of the card: the BFL monogram and the connection state pill.
+ */
+const CardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
+  return h.div.class(styles.top).children(
+    h.span.attr('aria-hidden', 'true').class(styles.monogram).children('BFL'),
+    StatePill(h, {
+      props: {
+        tone: connectionTone(view),
+      },
+    })
+      .id('connection-state')
+      .children(connectionLabel(view)),
+  );
+};
+
+/**
+ * The card showing the BFL connection state, the key form, the latest notice in a polite status region and, once
+ * connected, the option to remove the saved key: a presentational view of {@link ConnectionView}, whose forms send
+ * `onConnect` with the submitted fields and `onDisconnect`; the key form is cleared whenever `submittedKeys` grows.
+ */
+export const ConnectionCard = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
+    readonly onDisconnect: Msg;
+    readonly props: ConnectionView;
+    readonly submittedKeys: number;
+  },
+) => {
+  const view = options.props;
+
+  return h.section
+    .attr('aria-labelledby', 'connection-title')
+    .class(styles.card)
+    .children(
+      CardTop(h, view),
+      h.h2.id('connection-title').children('Black Forest Labs'),
+      h.p.class(styles.description).children('Your API key connects Studio to FLUX 3 Image.'),
+      ConnectionKeyForm(h, {
+        onSubmit: options.onConnect,
+        props: view,
+        submittedKeys: options.submittedKeys,
+      }),
+      h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),
+      ...disconnectRowOf(h, view, options.onDisconnect),
+    );
+};

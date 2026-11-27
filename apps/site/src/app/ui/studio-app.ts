@@ -2,10 +2,11 @@ import { Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
-import { Function, Schema } from 'effect';
+import { Function, Option, Schema } from 'effect';
 
 import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
+import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
 
 /**
@@ -18,11 +19,19 @@ const StudioAppMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * The route the Studio root holds, first from its props and then from every navigation.
+ * Props of the Studio root: the route, and the failure the server answered a key form posted without JavaScript with,
+ * which the connection page it answers with shows.
  */
-const RouteModel = Schema.Struct({
+export const StudioAppProps = Schema.Struct({
+  rejection: Schema.optionalKey(Schema.String),
   route: StudioRoute,
 });
+
+/**
+ * What the Studio root holds: the route, first from its props and then from every navigation, and the server's
+ * rejection of a posted key until the first navigation.
+ */
+export const StudioAppModel = StudioAppProps;
 
 /**
  * The page of a route no Effect UI page renders yet: the server answers those URLs with the Remix pages, and the
@@ -39,6 +48,7 @@ const UnportedPage = <Msg>(h: Html.H<Msg>) => {
 const dockPageOf = (route: typeof StudioRoute.Type) => {
   return StudioRoute.match(route, {
     Connection: Function.constant<DockPage>('connection'),
+    ConnectionAnswer: Function.constant<DockPage>('connection'),
     Group: Function.constant<DockPage>('groups'),
     Groups: Function.constant<DockPage>('groups'),
     Home: Function.constant<DockPage>('library'),
@@ -49,17 +59,41 @@ const dockPageOf = (route: typeof StudioRoute.Type) => {
 };
 
 /**
- * The page of a route: the groups page keyed by its path, so a new path mounts a fresh page while a search change
- * updates it in place, and the unported page for every route Effect UI does not render yet.
+ * The props of the connection page at the key form's action: the server's rejection of the posted key, if any.
  */
-const StudioPage = <Msg>(h: Html.H<Msg>, route: typeof StudioRoute.Type) => {
+const rejectionProps = (rejection: string | undefined) => {
+  return Option.match(Option.fromUndefinedOr(rejection), {
+    onNone: Function.constant({}),
+    onSome: (message) => {
+      return {
+        rejection: message,
+      };
+    },
+  });
+};
+
+/**
+ * The page of a route: the groups and connection pages keyed by their path, so a new path mounts a fresh page while a
+ * search change updates it in place, the connection page with the server's rejection at the key form's action, and
+ * the unported page for every route Effect UI does not render yet.
+ */
+const StudioPage = <Msg>(h: Html.H<Msg>, { rejection, route }: typeof StudioAppModel.Type) => {
+  const unported = Function.constant(UnportedPage(h));
+
   return StudioRoute.match(route, {
-    Connection: () => {
-      return UnportedPage(h);
+    Connection: (connection) => {
+      return ConnectionPage(h, {
+        key: StudioRoute.printPath(connection),
+        props: connection.search,
+      });
     },
-    Group: () => {
-      return UnportedPage(h);
+    ConnectionAnswer: (answer) => {
+      return ConnectionPage(h, {
+        key: StudioRoute.printPath(answer),
+        props: rejectionProps(rejection),
+      });
     },
+    Group: unported,
     Groups: (groups) => {
       return GroupsPage(h, {
         key: StudioRoute.printPath(groups),
@@ -68,18 +102,10 @@ const StudioPage = <Msg>(h: Html.H<Msg>, route: typeof StudioRoute.Type) => {
         },
       });
     },
-    Home: () => {
-      return UnportedPage(h);
-    },
-    Library: () => {
-      return UnportedPage(h);
-    },
-    NotFound: () => {
-      return UnportedPage(h);
-    },
-    Result: () => {
-      return UnportedPage(h);
-    },
+    Home: unported,
+    Library: unported,
+    NotFound: unported,
+    Result: unported,
   });
 };
 
@@ -90,9 +116,9 @@ const StudioPage = <Msg>(h: Html.H<Msg>, route: typeof StudioRoute.Type) => {
  */
 export const StudioApp = Html.component({
   message: StudioAppMessage,
-  model: RouteModel,
+  model: StudioAppModel,
   name: 'StudioApp',
-  props: RouteModel,
+  props: StudioAppProps,
 }).make({
   head: () => {
     return [
@@ -103,9 +129,7 @@ export const StudioApp = Html.component({
     ];
   },
   init: ($) => {
-    return {
-      route: $.props.route,
-    };
+    return $.props;
   },
   subscriptions: ({ model }) => {
     return [
@@ -125,16 +149,16 @@ export const StudioApp = Html.component({
       },
     });
   },
-  view: (h, { route }) => {
+  view: (h, model) => {
     return StudioToasts(h, {
       view: (stack) => {
         return h.div(
           SkipLink(h),
-          StudioPage(h, route),
+          StudioPage(h, model),
           stack,
           ...StudioDock(h, {
             props: {
-              active: dockPageOf(route),
+              active: dockPageOf(model.route),
             },
           }),
         );
@@ -147,4 +171,4 @@ export const StudioApp = Html.component({
  * The routes the browser Router takes over: only those an Effect UI page renders, so a link to any other page loads
  * the Remix page from the server.
  */
-export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Groups']);
+export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Groups']);

@@ -1,4 +1,4 @@
-import { SetupStep } from '#src/features/connections/ui/setup-step/setup-step.tsx';
+import { SetupStep } from '#src/features/connections/ui/setup-step/setup-step.remix.tsx';
 
 import styles from '#src/features/connections/ui/setup-steps/setup-steps.module.css';
 

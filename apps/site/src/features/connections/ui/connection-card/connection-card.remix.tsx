@@ -3,8 +3,8 @@ import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.tsx';
-import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.tsx';
+import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.remix.tsx';
+import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.remix.tsx';
 
 import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
 

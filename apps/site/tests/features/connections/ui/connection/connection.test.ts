@@ -1,44 +1,16 @@
-import { Command, type MessageLog, UiSchema } from '@effect/ui';
-import { Html } from '@effect/ui/html';
-import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
+// @vitest-environment happy-dom
+import { Component, type MessageLog } from '@effect/ui';
+import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { Array, Effect, Layer, Predicate, Redacted } from 'effect';
 
-import { SetConnection } from '#src/features/connections/client/connection-commands.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { ConnectionPage, ConnectionPageMessage, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
-
-/**
- * What the harness is told: a press of one of its buttons, and how the command it issued ended.
- */
-const HarnessMessage = UiSchema.TaggedEnum({
-  ClickedConnect: {
-    key: Schema.String,
-  },
-  ClickedConnectThenDisconnect: {},
-  ClickedDisconnect: {},
-  Failed: {
-    message: Schema.String,
-  },
-  Succeeded: {},
-});
-
-/**
- * How a connection command ended, as the harness shows it.
- */
-const settled = Command.match({
-  onFailure: (failure: CallFailure) => {
-    return HarnessMessage.Failed({
-      message: callFailureMessage(failure),
-    });
-  },
-  onSuccess: () => {
-    return HarnessMessage.Succeeded();
-  },
-});
 
 /**
  * A key the fixture Worker accepts.
@@ -46,121 +18,69 @@ const settled = Command.match({
 const VALID_KEY = 'bfl-test-private-key';
 
 /**
- * The command that connects `key`.
+ * The connection page with its status query answered by the given fetch and its changes saved by the fixture Worker.
  */
-const connect = (key: string) => {
-  return SetConnection.make({
-    key: Redacted.make(key),
-  }).pipe(settled);
+const pageWithStatus = (fetch: Effect.Effect<typeof ConnectionStatus.success.Type, OperationError>) => {
+  return ConnectionPageNoDeps.pipe(
+    Component.provide([
+      ConnectionStatus.toLayer(
+        Effect.succeed(() => {
+          return fetch;
+        }),
+      ),
+      SetConnection.layer,
+    ]),
+  );
 };
 
 /**
- * The command that removes the saved key.
+ * The connection page whose changes never end, so it stays busy once a form is submitted.
  */
-const disconnect = () => {
-  return SetConnection.make().pipe(settled);
-};
+const pageNeverSaving = ConnectionPageNoDeps.pipe(
+  Component.provide([
+    ConnectionStatus.layer,
+    SetConnection.toLayer(
+      Effect.succeed(() => {
+        return Effect.never;
+      }),
+    ),
+  ]),
+);
 
 /**
- * A component that connects and disconnects and shows the connection status query, which each command writes with
- * the state it answers with instead of fetching it again.
+ * The page's latest notice.
  */
-const ConnectionHarness = Html.component({
-  message: HarnessMessage,
-  model: Schema.Struct({
-    answer: Schema.String,
-  }),
-  name: 'ConnectionHarness',
-  queries: {
-    status: {
-      args: () => {
-        return {};
-      },
-      query: ConnectionStatus,
-    },
-  },
-}).make({
-  init: () => {
-    return {
-      answer: '',
-    };
-  },
-  update: ($, message) => {
-    return HarnessMessage.match(message, {
-      ClickedConnect: ({ key }) => {
-        return $.run(connect(key));
-      },
-      ClickedConnectThenDisconnect: () => {
-        return $.run(connect(VALID_KEY), disconnect());
-      },
-      ClickedDisconnect: () => {
-        return $.run(disconnect());
-      },
-      Failed: ({ message: failure }) => {
-        return {
-          answer: failure,
-        };
-      },
-      Succeeded: () => {
-        return {
-          answer: 'done',
-        };
-      },
-    });
-  },
-  view: (h, model) => {
-    const status = Option.match(AsyncResult.value(h.queries.status), {
-      onNone: () => {
-        return 'loading';
-      },
-      onSome: ({ connected }) => {
-        if (!connected) {
-          return 'not connected';
-        }
-
-        return 'connected';
-      },
-    });
-
-    return h.div(
-      h.p.attr('data-testid', 'status').children(status),
-      h.output.children(model.answer),
-      h.button
-        .on(
-          'click',
-          HarnessMessage.ClickedConnect({
-            key: VALID_KEY,
-          }),
-        )
-        .children('Connect the key'),
-      h.button
-        .on(
-          'click',
-          HarnessMessage.ClickedConnect({
-            key: 'short',
-          }),
-        )
-        .children('Connect a short key'),
-      h.button.on('click', HarnessMessage.ClickedDisconnect()).children('Disconnect'),
-      h.button.on('click', HarnessMessage.ClickedConnectThenDisconnect()).children('Choose twice'),
-    );
-  },
-});
+const NOTICE = Locator.attr('id', 'status');
 
 /**
- * The connection command and status query over the fixture Worker, on the test host.
+ * The connection state pill.
  */
-const harnessLayer = SetConnection.layer.pipe(Layer.provideMerge(ConnectionStatus.layer), Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
+const STATE = Locator.attr('id', 'connection-state');
 
 /**
- * The connection status the harness shows.
+ * The key form's submit button.
  */
-const STATUS = Locator.testId('status');
+const CONNECT = Locator.attr('id', 'connect');
 
 /**
- * How the harness's last command ended.
+ * The key form.
  */
-const ANSWER = HtmlLocator.role('status');
+const KEY_FORM = Locator.attr('id', 'connection-form');
+
+/**
+ * The key field.
+ */
+const KEY = HtmlLocator.label('API key');
+
+/**
+ * The form that removes the saved key.
+ */
+const DISCONNECT_FORM = Locator.inside(Locator.attr('id', 'disconnect-row'), Locator.tag('form'));
+
+/**
+ * The card while its status loads.
+ */
+const BUSY = Locator.attr('aria-busy', 'true');
 
 /**
  * How many fetches a play's log records.
@@ -169,56 +89,184 @@ const fetchesOf = (log: readonly MessageLog.Entry[]) => {
   return Array.filter(log, Predicate.isTagged('FetchStarted')).length;
 };
 
-layer(harnessLayer, {
+/**
+ * The message the key form sends with the given key. The key field has no input handler, since only the form's submit
+ * reads it, so a play sends the submitted key the way the form does.
+ */
+const submitted = (key: string) => {
+  return ConnectionPageMessage.SubmittedKey({
+    key: Redacted.make(key),
+  });
+};
+
+layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   buildPerTest: true,
-})('Connection commands', (it) => {
-  it.effect('connects and disconnects, writing each answer into the status without refetching it', () => {
+})('Connection page', (it) => {
+  it.effect('announces the loading connection over the stand-in card', () => {
     return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ConnectionHarness, {});
-      yield* play.expect(STATUS).toHaveText('not connected');
+      const play = yield* HtmlPlay.make(pageWithStatus(Effect.never), {});
 
-      yield* play.click('Connect the key');
-      yield* play.expect(ANSWER).toHaveText('done');
-      yield* play.expect(STATUS).toHaveText('connected');
+      yield* play.expect(BUSY).toExist();
+      yield* play.expect(Locator.text('Loading connection')).toExist();
+      yield* play.expect(STATE).toHaveText('Not connected');
+    });
+  });
 
-      yield* play.click('Disconnect');
-      yield* play.expect(STATUS).toHaveText('not connected');
+  it.effect('shows the loaded connection with its key form', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {});
 
+      yield* play.expect(STATE).toHaveText('Not connected');
+      yield* play.expect(CONNECT).toHaveText('Connect BFL');
+      yield* play.expect(NOTICE).toHaveText('');
+      yield* play.expect(BUSY).toBeAbsent();
+      yield* play.expect(DISCONNECT_FORM).toBeAbsent();
+      assert.strictEqual(play.root.head().title, 'Connection');
+    });
+  });
+
+  it.effect('connects a key, then removes it, writing each answer into the status without fetching it again', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* play.expect(STATE).toHaveText('Not connected');
+
+      play.root.send(submitted(VALID_KEY));
+
+      yield* play.expect(NOTICE).toHaveText(CONNECTED_NOTICE);
+      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'success');
+      yield* play.expect(STATE).toHaveText('Connected');
+      yield* play.expect(CONNECT).toHaveText('Update connection');
+
+      yield* play.submit(DISCONNECT_FORM);
+
+      yield* play.expect(NOTICE).toHaveText(REMOVED_NOTICE);
+      yield* play.expect(STATE).toHaveText('Not connected');
       assert.strictEqual(fetchesOf(play.root.log()), 1);
     });
   });
 
-  it.effect('saves the last of two choices issued at once', () => {
+  it.effect('shows why the Worker rejected a key and keeps the connection', () => {
     return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ConnectionHarness, {});
-      yield* play.expect(STATUS).toHaveText('not connected');
+      const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* play.expect(STATE).toHaveText('Not connected');
 
-      yield* play.click('Choose twice');
+      play.root.send(submitted('short'));
 
-      yield* play.expect(ANSWER).toHaveText('done');
-      yield* play.expect(STATUS).toHaveText('not connected');
+      yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
+      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
+      yield* play.expect(STATE).toHaveText('Not connected');
     });
   });
 
-  it.effect('maps a rejected key to the failure’s copy', () => {
+  it.effect('asks for a valid key when the form is submitted empty, without calling the Worker', () => {
     return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(ConnectionHarness, {});
+      const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* play.expect(STATE).toHaveText('Not connected');
 
-      yield* play.click('Connect a short key');
+      yield* play.submit(KEY_FORM);
 
-      yield* play.expect(ANSWER).toHaveText('Enter a valid BFL key');
-      yield* play.expect(STATUS).toHaveText('not connected');
+      yield* play.expect(NOTICE).toHaveText(INVALID_KEY_NOTICE);
+      assert.isFalse(Array.some(play.root.log(), Predicate.isTagged('CommandStarted')));
     });
   });
 
-  it('keeps the key out of the arguments it logs and covers its write of the status', () => {
+  it.effect('disables the key form and shows the verification while a key is verified', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(pageNeverSaving, {});
+      yield* play.expect(STATE).toHaveText('Not connected');
+
+      play.root.send(submitted(VALID_KEY));
+
+      yield* play.expect(CONNECT).toHaveText('Verifying…');
+      yield* play.expect(CONNECT).toBeDisabled();
+      yield* play.expect(KEY).toBeDisabled();
+    });
+  });
+
+  it.effect('confirms the change its notice names after a submission without JavaScript', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {
+        notice: 'removed',
+      });
+
+      yield* play.expect(NOTICE).toHaveText(REMOVED_NOTICE);
+      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'success');
+    });
+  });
+
+  it.effect('shows nothing for a notice it does not know', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {
+        notice: 'unknown',
+      });
+
+      yield* play.expect(NOTICE).toHaveText('');
+    });
+  });
+
+  it.effect('shows the failure the server answered a key posted without JavaScript with', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {
+        rejection: 'Enter a valid BFL key',
+      });
+
+      yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
+      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
+    });
+  });
+
+  it.effect('shows why the connection status could not be loaded, with the card live', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(
+        pageWithStatus(
+          Effect.fail(
+            OperationError.make({
+              message: 'Studio could not read the connection',
+            }),
+          ),
+        ),
+        {},
+      );
+
+      yield* play.expect(NOTICE).toHaveText('Studio could not read the connection');
+      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
+      yield* play.expect(BUSY).toBeAbsent();
+    });
+  });
+
+  it.effect('posts its forms to the server, which answers them without JavaScript', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(ConnectionPage, {});
+
+      const forms = page.container.querySelectorAll('form');
+
+      assert.deepStrictEqual(
+        Array.map(Array.fromIterable(forms), (form) => {
+          return [form.getAttribute('action'), form.getAttribute('method')];
+        }),
+        [['/actions/connection', 'post']],
+      );
+    });
+  });
+
+  it.effect('passes every accessibility check, loading and loaded', () => {
+    return Effect.gen(function* () {
+      const loading = yield* ssr(pageWithStatus(Effect.never), {});
+      const loaded = yield* ssr(ConnectionPage, {});
+
+      const violations = [...(yield* accessibilityViolations(loading.container)), ...(yield* accessibilityViolations(loaded.container))];
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it('keeps the key out of the arguments it logs and queues the choices', () => {
     const connecting = SetConnection.make({
       key: Redacted.make(VALID_KEY),
     });
 
     assert.isTrue(Predicate.hasProperty(connecting.args, 'key') && Redacted.isRedacted(connecting.args.key));
     assert.deepStrictEqual([connecting.invalidates, SetConnection.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
-    assert.isDefined(connecting.writes);
     assert.strictEqual(connecting.mode, 'queue');
   });
 });

@@ -1,4 +1,4 @@
-export { Connection } from '#src/features/connections/ui/connection/connection.tsx';
+export { Connection } from '#src/features/connections/ui/connection/connection.remix.tsx';
 
 /**
  * Importable client entries have no bootstrap side effects.

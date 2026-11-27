@@ -11,7 +11,7 @@ import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
-import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
+import { Connection } from '#src/features/connections/ui/connection/connection.remix.tsx';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { type LibraryFilter, LibraryQuerySchema, libraryStart } from '#src/features/generations/model/library-query.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
@@ -91,9 +91,23 @@ const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
 });
 
 /**
- * The connection page with a notice; a failure status marks the notice as an error.
+ * The connection page with a notice; a failure status marks the notice as an error. With the connection page switched
+ * to Effect UI, a failure renders its Effect UI page at the form's action with the failure as its rejection, and a
+ * notice its Effect UI page at the requested URL, whose `notice` search parameter names it.
  */
 export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: string, failureStatus?: number) {
+  if (yield* rendersWithEffectUi('connection')) {
+    return yield* renderEffectUiPage(
+      page,
+      Option.map(Option.fromUndefinedOr(failureStatus), (status) => {
+        return {
+          message,
+          status,
+        };
+      }),
+    );
+  }
+
   const studio = yield* StudioService;
   const state = yield* studio.status();
 

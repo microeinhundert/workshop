@@ -2,7 +2,7 @@ import { Skeleton } from '@studio/ui/components/skeleton/skeleton.tsx';
 import { Array, Match } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.tsx';
 
 import styles from '#src/features/generations/ui/listing-skeleton/listing-skeleton.module.css';

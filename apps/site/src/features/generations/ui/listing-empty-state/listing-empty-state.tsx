@@ -4,7 +4,7 @@ import { Array } from 'effect';
 import type { Handle, RemixNode } from 'remix/component';
 
 import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 
 import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
 

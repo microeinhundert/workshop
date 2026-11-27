@@ -1,6 +1,6 @@
 import { Eyebrow } from '@studio/ui/components/eyebrow/eyebrow.tsx';
 
-import { SetupSteps } from '#src/features/connections/ui/setup-steps/setup-steps.tsx';
+import { SetupSteps } from '#src/features/connections/ui/setup-steps/setup-steps.remix.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/features/connections/ui/setup-guide/setup-guide.module.css';

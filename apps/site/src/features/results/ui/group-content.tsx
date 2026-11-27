@@ -6,7 +6,7 @@ import { groupImages } from '#src/features/results/model/group-images.ts';
 import { GroupComposition } from '#src/features/results/ui/group-composition/group-composition.tsx';
 import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.tsx';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.tsx';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.tsx';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 
 /**
  * Props of {@link GroupContent}: the group it shows, whether its status is being refreshed, and what refreshing it
