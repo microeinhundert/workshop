@@ -4,14 +4,15 @@ import { ssr } from '@effect/ui/html/testing';
 import { Effect, Schema } from 'effect';
 
 /**
- * A view of a stateless primitive, drawn with the host's view helper; the host sends no messages.
+ * A stateless Effect UI view, such as a primitive's or a presentational component's, drawn with the host's view helper;
+ * the host sends no messages.
  */
-type PrimitiveView = (h: Html.H<never>) => View.Content<never>;
+type StatelessView = (h: Html.H<never>) => View.Content<never>;
 
 /**
- * A component that holds nothing and renders one primitive's view, so a stateless view function renders as a page does.
+ * A component that holds nothing and renders one stateless view, so a view function renders as a page does.
  */
-const viewHost = (view: PrimitiveView) => {
+const viewHost = (view: StatelessView) => {
   return Html.component({
     message: Schema.Never,
     model: Schema.Struct({}),
@@ -30,10 +31,10 @@ const viewHost = (view: PrimitiveView) => {
 };
 
 /**
- * Renders a primitive's view on the server and hydrates it in a fresh document, failing when hydration does not adopt
+ * Renders a stateless view on the server and hydrates it in a fresh document, failing when hydration does not adopt
  * the server's markup; succeeds with the element that holds the hydrated view.
  */
-export const renderedView = Effect.fn('renderedView')(function* (view: PrimitiveView) {
+export const renderedView = Effect.fn('renderedView')(function* (view: StatelessView) {
   const { container } = yield* ssr(viewHost(view), {});
 
   return container;

@@ -5,12 +5,12 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect, Schema } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { Motion } from '#src/primitives/motion/motion.ts';
 import { PageTransition } from '#src/primitives/page-transition/page-transition.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * What the site under test hears: a press of one of its links, with the path it leads to.

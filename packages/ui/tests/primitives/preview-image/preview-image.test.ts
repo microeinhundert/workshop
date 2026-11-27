@@ -3,13 +3,13 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Array, Duration, Effect, Option, pipe } from 'effect';
 
 import { Motion } from '#src/primitives/motion/motion.ts';
 import { PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
 import { PreviewImage, PreviewImageMessage, type PreviewImageProps, savedPreview, WaitBeforeRetry } from '#src/primitives/preview-image/preview-image.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * A tile's preview of a summer photo, with the fallback `fallback`.

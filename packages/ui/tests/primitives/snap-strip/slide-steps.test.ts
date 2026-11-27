@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect, MutableRef, Option, Tuple } from 'effect';
 
 import { Slides } from '#src/primitives/snap-strip/follow-slides.ts';
 import { type ScrollingStrip, STEP_ATTRIBUTE } from '#src/primitives/snap-strip/slide-steps.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * The element of `view` that `selector` finds, which the test renders.

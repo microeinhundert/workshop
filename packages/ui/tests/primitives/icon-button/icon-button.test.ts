@@ -6,10 +6,10 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { RepeatIcon } from '@studio/icons/views/repeat.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect, Schema } from 'effect';
 
 import { IconButton, IconButtonLink } from '#src/primitives/icon-button/icon-button.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * What the toolbar under test hears: a press of its refresh button.

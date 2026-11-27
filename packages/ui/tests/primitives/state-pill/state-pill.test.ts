@@ -2,10 +2,10 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { StatePill } from '#src/primitives/state-pill/state-pill.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 layer(TestHost.layer())('State pill view', (it) => {
   it.effect('reports its state in its tone, with the id other elements refer to', () => {

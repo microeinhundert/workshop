@@ -2,10 +2,10 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { SkipLink } from '#src/primitives/skip-link/skip-link.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 layer(TestHost.layer())('Skip link view', (it) => {
   it.effect('jumps to the page content', () => {

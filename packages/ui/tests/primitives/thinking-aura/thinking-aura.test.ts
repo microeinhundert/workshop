@@ -2,10 +2,10 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { ThinkingAura } from '#src/primitives/thinking-aura/thinking-aura.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 layer(TestHost.layer())('Thinking aura view', (it) => {
   it.effect('draws four orbs in the thinking tone, hidden from assistive technology', () => {

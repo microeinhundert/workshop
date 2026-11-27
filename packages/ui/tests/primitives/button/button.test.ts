@@ -5,10 +5,10 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect, Schema } from 'effect';
 
 import { Button, ButtonLink } from '#src/primitives/button/button.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * What the form under test hears: a press of its save button.

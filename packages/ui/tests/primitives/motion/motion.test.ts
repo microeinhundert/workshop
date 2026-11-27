@@ -5,11 +5,11 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Array, Effect, MutableRef, Schema, Stream } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { type AnimateArgs, Motion, type MovingNode } from '#src/primitives/motion/motion.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * One motion an element was asked to play: its keyframes and whether its last frame holds.

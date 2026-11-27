@@ -6,13 +6,13 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/views/star.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Array, Duration, Effect, Schema } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { Loading } from '#src/primitives/loading/loading.ts';
 import { Placeholder } from '#src/primitives/placeholder/placeholder.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 import styles from '#src/primitives/loading/loading.module.css';
 

@@ -2,10 +2,10 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { PrivacyDot } from '#src/primitives/privacy-dot/privacy-dot.ts';
-import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 layer(TestHost.layer())('Privacy dot view', (it) => {
   it.effect('draws a dot hidden from assistive technology', () => {
