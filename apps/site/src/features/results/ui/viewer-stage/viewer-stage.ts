@@ -1,0 +1,88 @@
+import type { View } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { SlideIdSchema, SnapStrip } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
+import { Array, Option } from 'effect';
+
+import { slidePriority } from '#src/features/results/model/image-priority.ts';
+import { imageKey, slideId, slidePosition, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.ts';
+
+import styles from '#src/features/results/ui/viewer-stage/viewer-stage.module.css';
+
+/**
+ * Props of {@link ViewerStage}: the images it shows, whether they are stand-ins while the page's images load, whether
+ * the page fetches them again, and the position of the one on screen, which the page keeps from `onShow`.
+ */
+export interface ViewerStageProps {
+  readonly images: readonly ViewerImage[];
+  readonly isPlaceholder: boolean;
+  readonly isWaiting: boolean;
+  readonly shown: number;
+}
+
+/**
+ * The strip of the stage: one slide per image, opened at the image shown and reporting every image it is moved to.
+ */
+const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, { images, isPlaceholder, shown }: ViewerStageProps) => {
+  return SnapStrip(h, {
+    onShow,
+    props: {
+      label: 'Images',
+      nextLabel: 'Next image',
+      previousLabel: 'Previous image',
+      shown,
+      slides: Array.map(images, (image) => {
+        return SlideIdSchema.make(slideId(image));
+      }),
+      start: shown,
+    },
+    view: Array.map(images, (image, index) => {
+      return ViewerSlide(h, {
+        image,
+        isPlaceholder,
+        isShown: index === shown,
+        position: slidePosition(index, images.length),
+        priority: slidePriority(index, shown),
+      }).key(imageKey(image));
+    }),
+  });
+};
+
+/**
+ * The full-screen stage of the viewer: one slide per image on a `SnapStrip`, so a swipe, a trackpad scroll, an arrow
+ * key on the focused strip or an arrow at either side moves to the neighbouring image, as the APG carousel pattern
+ * has it. While its images load or are fetched again, the strip is busy, inert and announced as loading, while the
+ * control that leaves the viewer stays live. It opens at the image shown, reports every image it is moved to with `onShow`, floats the control that
+ * leaves it (`close`) in the top left corner and draws what `actions` gives for the image on screen over the slides,
+ * so it stays in place while they move: the slot the viewer's actions and details fill, whose presses the page
+ * handles, since a save must outlive the slide that asked for it.
+ */
+export const ViewerStage = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly actions: (image: ViewerImage) => View.Children<Msg, never>;
+    readonly close: View.Content<Msg>;
+    readonly onShow: (index: number) => Msg;
+    readonly props: ViewerStageProps;
+  },
+) => {
+  const { props } = options;
+
+  return h.div.class(styles.stage).children(
+    Loading.Region(h, {
+      props: {
+        isLoading: props.isPlaceholder || props.isWaiting,
+        label: 'Loading images',
+      },
+      view: [ViewerStageStrip(h, options.onShow, props)],
+    }),
+    h.div.class(styles.close).children(options.close),
+    Option.match(Array.get(props.images, props.shown), {
+      onNone: () => {
+        return [];
+      },
+      onSome: options.actions,
+    }),
+  );
+};

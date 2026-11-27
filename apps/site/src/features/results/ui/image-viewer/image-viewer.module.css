@@ -22,3 +22,37 @@
     transform: scale(var(--scale-enter));
   }
 }
+
+/**
+ * The Effect UI viewer's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup
+ * fills the screen with the stage. The popup grows and fades in as it opens and back out as it closes, the backdrop
+ * fading with it; the dialog stays shown until the close has played out.
+ */
+.backdrop,
+.popup {
+  position: fixed;
+  inset: 0;
+  background: var(--color-viewer);
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style],
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: scale(var(--scale-enter));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .popup {
+    transition: none;
+  }
+}

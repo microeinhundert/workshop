@@ -6,7 +6,7 @@ import { Effect } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.tsx';
+import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.remix.tsx';
 
 import styles from '#src/features/results/ui/image-viewer/image-viewer.module.css';
 

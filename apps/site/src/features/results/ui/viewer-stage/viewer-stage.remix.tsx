@@ -12,7 +12,7 @@ import { slidePriority } from '#src/features/results/model/image-priority.ts';
 import { slideStep } from '#src/features/results/model/slide-keys.ts';
 import { imageKey, slideId, slidePosition, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
-import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.tsx';
+import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.remix.tsx';
 
 import styles from '#src/features/results/ui/viewer-stage/viewer-stage.module.css';
 

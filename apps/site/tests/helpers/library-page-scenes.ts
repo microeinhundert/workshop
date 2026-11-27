@@ -1,0 +1,96 @@
+import { Component } from '@effect/ui';
+import { HtmlScene } from '@effect/ui/html/testing';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { Array, Effect, Option } from 'effect';
+
+import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
+import type { LibraryFilter, LibraryQuery } from '#src/features/generations/model/library-query.ts';
+import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
+import { LibraryPageNoDeps, type LibraryPageProps } from '#src/features/results/ui/library-page/library-page.ts';
+import type { OperationError } from '#src/shared/model/studio-failures.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
+
+/**
+ * A page of one ready image.
+ */
+export const ONE_IMAGE: ListingPage = {
+  generations: [imageCard('first')],
+  nextCursor: Option.none(),
+};
+
+/**
+ * The page of {@link ONE_IMAGE} once a newer image joined it.
+ */
+export const TWO_IMAGES: ListingPage = {
+  generations: [imageCard('newer'), imageCard('first')],
+  nextCursor: Option.none(),
+};
+
+/**
+ * A page that lists no image.
+ */
+export const NO_IMAGES: ListingPage = {
+  generations: [],
+  nextCursor: Option.none(),
+};
+
+/**
+ * The page's props for the newest images of the given filter.
+ */
+export const newest = (filter?: LibraryFilter): typeof LibraryPageProps.Type => {
+  return {
+    query: Option.match(Option.fromUndefinedOr(filter), {
+      onNone: (): LibraryQuery => {
+        return {};
+      },
+      onSome: (shown) => {
+        return {
+          filter: shown,
+        };
+      },
+    }),
+  };
+};
+
+/**
+ * The library page with both listings answered by the given fetch, each page marked with the listing it came from.
+ */
+export const libraryPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
+  return LibraryPageNoDeps.pipe(
+    Component.provide([
+      ListImages.toLayer(
+        Effect.succeed(() => {
+          return fetch;
+        }),
+      ),
+      ListFavorites.toLayer(
+        Effect.succeed(() => {
+          return fetch;
+        }),
+      ),
+    ]),
+  );
+};
+
+/**
+ * The motion of a tile entering as `enter` says at `index` of the listing.
+ */
+export const placedTile = (enter: 'none' | 'rise', index: number) => {
+  return Motion.Animate({
+    enter,
+    isLeaving: false,
+    layout: String(index),
+  });
+};
+
+/**
+ * A scene of the library page for the newest images of the given filter, with the motion of its 24 stand-in tiles
+ * acknowledged.
+ */
+export const libraryScene = (filter?: LibraryFilter) => {
+  return Effect.map(HtmlScene.make(LibraryPageNoDeps, newest(filter)), (scene) => {
+    return Array.reduce(Array.range(0, 23), scene, (steps, index) => {
+      return steps.expectMount(placedTile('none', index));
+    });
+  });
+};

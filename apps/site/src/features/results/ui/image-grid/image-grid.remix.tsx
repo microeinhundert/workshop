@@ -11,7 +11,7 @@ import { gridSections, type ImageSection } from '#src/features/results/model/ima
 import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.remix.tsx';
-import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
+import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.remix.tsx';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.remix.tsx';
 import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';

@@ -17,6 +17,7 @@ import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.ts';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
+import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
@@ -83,6 +84,15 @@ export type LibraryImagesProps = Data.TaggedEnum<{
 const LIBRARY_IMAGES = Data.taggedEnum<LibraryImagesProps>();
 
 /**
+ * What the viewer shows of a listing without images: nothing.
+ */
+const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
+  images: [],
+  isPlaceholder: false,
+  isWaiting: false,
+};
+
+/**
  * The props of the library listing for the listing query's result, the library query of the page it asked for and how
  * an image that joins the listing enters. A refetch that fails keeps the page it held, so only a query that never held
  * one shows its failure.
@@ -132,6 +142,28 @@ export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProp
           },
         }).children(pageCount(shown.value)),
       ];
+    },
+  });
+};
+
+/**
+ * What the library's viewer shows of the listing: the images of the page shown, whether they are its stand-ins while
+ * it loads, and whether the query fetches it again; a failed or empty listing has no image to show.
+ */
+export const libraryViewerImages = (props: LibraryImagesProps): Omit<ViewerStageProps, 'shown'> => {
+  return LIBRARY_IMAGES.$match(props, {
+    Empty: () => {
+      return NO_VIEWER_IMAGES;
+    },
+    Failed: () => {
+      return NO_VIEWER_IMAGES;
+    },
+    Listed: ({ isWaiting, shown }) => {
+      return {
+        images: pageImages(shown.value),
+        isPlaceholder: Placeholder.isPlaceholder(shown),
+        isWaiting,
+      };
     },
   });
 };

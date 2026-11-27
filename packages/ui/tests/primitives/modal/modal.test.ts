@@ -6,7 +6,7 @@ import { settled } from '@studio/test-kit/component-views.ts';
 import { Effect, Option, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
-import { Modal, ModalPanel } from '#src/primitives/modal/modal.ts';
+import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/modal/modal.module.css';
@@ -20,7 +20,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * A page whose settings open in a modal from their trigger, with a field and a Done button inside.
+ * A page whose settings open in a modal (`#settings`) from their trigger, with a field and a Done button inside.
  */
 const Settings = Html.component({
   message: SettingsMessage,
@@ -44,6 +44,7 @@ const Settings = Html.component({
         onClose: SettingsMessage.RequestedCloseModal(),
         onOpen: SettingsMessage.RequestedOpenModal(),
         props: {
+          id: ModalIdSchema.make('settings'),
           open,
         },
         view: (dialog) => {
@@ -200,6 +201,17 @@ describe('Modal in the browser', () => {
           shown: false,
         },
       );
+    }).pipe(Effect.scoped);
+  });
+
+  it.live('gives its dialog the id it is given', () => {
+    return Effect.gen(function* () {
+      const byId = yield* mountSettings;
+
+      byId('open').click();
+      yield* settled(isOpen);
+
+      assert.strictEqual(document.querySelector('dialog')?.id, 'settings');
     }).pipe(Effect.scoped);
   });
 

@@ -1,14 +1,26 @@
 import { View } from '@effect/ui';
 import { type AlertDialogParts, Dialog } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { Function, Option } from 'effect';
+import { Function, Option, Schema } from 'effect';
 
 import styles from '#src/primitives/modal/modal.module.css';
 
 /**
- * Props of {@link Modal}: whether it is open, which the caller owns.
+ * The id of a modal's `<dialog>`, which a page picks when its selectors name the dialog.
+ */
+export const ModalIdSchema = Schema.NonEmptyString.pipe(Schema.brand('ModalId'));
+
+/**
+ * The id of a modal's `<dialog>`, as {@link ModalIdSchema} reads it.
+ */
+export type ModalId = typeof ModalIdSchema.Type;
+
+/**
+ * Props of {@link Modal}: whether it is open, which the caller owns, and the id of its `<dialog>`, generated when left
+ * out, for a page whose selectors name the dialog.
  */
 export interface ModalProps {
+  readonly id?: ModalId;
   readonly open: boolean;
 }
 
@@ -61,6 +73,7 @@ export const Modal = <Msg, Requirements>(
       Settled: Function.constUndefined,
     },
     props: {
+      id: options.props.id,
       open: options.props.open,
     },
     view: options.view,

@@ -5,7 +5,7 @@ import { clientEntry, type Handle } from 'remix/component';
 
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { infoImage } from '#src/features/results/model/viewer-image.ts';
-import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.tsx';
+import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.remix.tsx';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';

@@ -6,12 +6,12 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Cause, Data, Effect, Option, Schema } from 'effect';
+import { Array, Cause, Data, Effect, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
+import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -140,6 +140,22 @@ layer(TestHost.layer())('Library images', (it) => {
     assert.isTrue(LIBRARY_IMAGES.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
   });
 
+  it('gives the viewer the images of the page it lists, stand-ins while it loads and busy while it fetches one', () => {
+    const viewed = Array.map([LISTINGS.loaded, LISTINGS.loading, LISTINGS.waiting, LISTINGS.empty, LISTINGS.failed], (props) => {
+      const { images, isPlaceholder, isWaiting } = libraryViewerImages(props);
+
+      return [images.length, isPlaceholder, isWaiting];
+    });
+
+    assert.deepStrictEqual(viewed, [
+      [2, false, false],
+      [24, true, true],
+      [2, false, true],
+      [0, false, false],
+      [0, false, false],
+    ]);
+  });
+
   it('shows the failure only while the listing never held a page', () => {
     assert.deepStrictEqual(
       libraryImagesProps(UNLISTED, {}, 'none'),
@@ -171,7 +187,7 @@ layer(TestHost.layer())('Library images', (it) => {
       assert.strictEqual(view.querySelector('main > p')?.textContent, '2 images');
       assert.strictEqual(view.querySelectorAll('section h2').length, 2);
       assert.deepStrictEqual(
-        Array.from(view.querySelectorAll<HTMLElement>('[data-state]'), (tile) => {
+        Array.map(Array.fromIterable(view.querySelectorAll<HTMLElement>('[data-state]')), (tile) => {
           return [tile.getAttribute('href'), tile.dataset.state];
         }),
         [
