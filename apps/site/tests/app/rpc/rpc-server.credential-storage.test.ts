@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
-import { Effect } from 'effect';
+import { Effect, Redacted } from 'effect';
 
 import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { isStored, storedText } from '#tests/helpers/bucket.ts';
@@ -54,7 +54,7 @@ describe('BFL credentials', () => {
 
       yield* Effect.exit(
         client.Connect({
-          key: TEST_KEY,
+          key: Redacted.make(TEST_KEY),
         }),
       );
 

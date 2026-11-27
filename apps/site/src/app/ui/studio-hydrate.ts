@@ -24,7 +24,10 @@ const textOf = (selector: string) => {
 /**
  * Hydrates the server-rendered Studio app in `#app` with the state and root props the server shipped, so its instances
  * adopt the server's DOM and the queries it settled are not fetched again; it then keeps the app running. The browser Router
- * takes over the links of the Effect UI pages only, and the queries call the Worker over HTTP.
+ * takes over the links of the Effect UI pages only, and the queries call the Worker over HTTP. Root props that do not
+ * decode (`HtmlHydrate.decodeProps`) fail it without recovery: the server and this script ship from one build, so no
+ * fallback props could describe the page the server rendered, and the server's HTML stays as it is, its forms posting
+ * and its links loading without JavaScript, while the entry logs the failure.
  */
 export const hydrateStudio = Effect.gen(function* () {
   const container = yield* Effect.fromNullishOr(document.querySelector<HTMLElement>('#app'));

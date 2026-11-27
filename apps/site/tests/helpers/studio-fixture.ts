@@ -2,7 +2,7 @@ import type { FetchStub } from '@studio/test-kit/fetch-stub.ts';
 import { freshMetricRegistry } from '@studio/test-kit/metric-registry.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { recordedConsole } from '@studio/test-kit/recorded-console.ts';
-import { Console, Context, Effect, Layer, Metric, String } from 'effect';
+import { Console, Context, Effect, Layer, Metric, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
@@ -82,7 +82,7 @@ const createConnect = (rpc: RpcClients) => {
       const client = yield* rpc();
 
       return yield* client.Connect({
-        key: TEST_KEY,
+        key: Redacted.make(TEST_KEY),
       });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);

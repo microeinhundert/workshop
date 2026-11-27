@@ -25,10 +25,10 @@ export const clearOnEachSubmission = (form: HTMLFormElement, counts: Stream.Stre
 };
 
 /**
- * Clears the key form each time the page counts another submitted key, as the Remix form did on submit
+ * Clears the key form each time the page counts another submitted key, so a submitted key never stays in its field
  * ({@link clearOnEachSubmission}).
  */
-const ClearKeyForm = Mount.make(
+export const ClearKeyForm = Mount.make(
   'ClearKeyForm',
   {
     args: {

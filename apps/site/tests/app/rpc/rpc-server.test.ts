@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Redacted } from 'effect';
 
 import { decodeRef, generationPath, ORIGIN, viewUrl, type WireRef } from '#tests/helpers/addresses.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -157,7 +157,7 @@ describe('Studio RPCs over HTTP', () => {
       const client = yield* fixture.rpc();
 
       const connected = yield* client.Connect({
-        key: 'bfl-test-private-key',
+        key: Redacted.make('bfl-test-private-key'),
       });
 
       const disconnected = yield* client.Disconnect();

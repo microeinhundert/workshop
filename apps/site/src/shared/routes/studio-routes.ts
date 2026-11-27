@@ -29,6 +29,8 @@ export const studioRoutes = route({
   },
   forms: {
     connect: post('/actions/connection'),
+    // A reload of the connection page the server answered a rejected key with, at the form's action.
+    connectReload: get('/actions/connection'),
     disconnect: post('/actions/disconnect'),
   },
   pages: {

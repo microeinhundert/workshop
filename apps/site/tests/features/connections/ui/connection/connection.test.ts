@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import { Component, type MessageLog } from '@effect/ui';
-import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
+import { HtmlLocator, HtmlPlay, HtmlScene, ssr } from '@effect/ui/html/testing';
+import { Locator, Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Layer, Predicate, Redacted } from 'effect';
+import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionPage, ConnectionPageMessage, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
+import { ClearKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { ConnectionPage, ConnectionPageMessage, ConnectionPageModel, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
@@ -268,5 +269,75 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
     assert.isTrue(Predicate.hasProperty(connecting.args, 'key') && Redacted.isRedacted(connecting.args.key));
     assert.deepStrictEqual([connecting.invalidates, SetConnection.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
     assert.strictEqual(connecting.mode, 'queue');
+  });
+
+  it.effect('ignores a key or a disconnect submitted while a change is pending, and stays busy', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: false,
+        })
+        .send(submitted(VALID_KEY))
+        .expectExact(SetConnection)
+        .send(submitted(''))
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(SetConnection);
+
+      assert.deepStrictEqual(story.model, {
+        busy: true,
+        notice: Option.none(),
+        submittedKeys: 1,
+      });
+      story.resolve(
+        SetConnection,
+        ConnectionPageMessage.SucceededSetConnection({
+          confirmation: CONNECTED_NOTICE,
+          state: {
+            connected: true,
+          },
+        }),
+      );
+    });
+  });
+
+  it.effect('clears the key form once for each submitted key', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(ConnectionPageNoDeps, {});
+
+      scene
+        .loaded('status', {
+          connected: false,
+        })
+        .expectMount(
+          ClearKeyForm({
+            submittedKeys: 0,
+          }),
+        )
+        .submit(KEY_FORM)
+        .expectMount(
+          ClearKeyForm({
+            submittedKeys: 1,
+          }),
+        );
+    });
+  });
+
+  it.effect('saves the submitted keys for history without a pending change', () => {
+    return Effect.gen(function* () {
+      const { restore } = ConnectionPageNoDeps.definition;
+      const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
+
+      const pending = {
+        busy: true,
+        notice: Option.none(),
+        submittedKeys: 2,
+      };
+
+      const saved = yield* Schema.decodeUnknownEffect(ConnectionPageModel)(save(pending, {}));
+
+      assert.deepStrictEqual([saved.busy, saved.submittedKeys], [false, 2]);
+    });
   });
 });

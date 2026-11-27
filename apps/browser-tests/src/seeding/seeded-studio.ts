@@ -3,7 +3,7 @@ import { TEST_KEY } from '@studio/site/tests/helpers/studio-network.ts';
 import { type ToolCalls, toolCalls } from '@studio/site/tests/helpers/tool-calls.ts';
 import { type Scenarios, scenarios } from '@studio/site/tests/helpers/tool-scenarios.ts';
 import { createSend } from '@studio/site/tests/helpers/worker-requests.ts';
-import { Effect, MutableRef } from 'effect';
+import { Effect, MutableRef, Redacted } from 'effect';
 
 import { type SelectBflBehaviour, selectBflBehaviour } from '#src/seeding/bfl-behaviour-selection.ts';
 import type { SeedTarget } from '#src/seeding/seed-environment.ts';
@@ -18,7 +18,7 @@ const createConnect = (rpc: RpcClients) => {
       const client = yield* rpc();
 
       return yield* client.Connect({
-        key: TEST_KEY,
+        key: Redacted.make(TEST_KEY),
       });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);

@@ -45,4 +45,14 @@ describe('Server-rendered connection form', () => {
       assert.match(page, /id="status"[^>]*[\s\S]*API key/u);
     });
   });
+
+  it.effect('sends a reload of the rejected key page to the connection page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get('/actions/connection');
+
+      assert.deepStrictEqual([response.status, response.headers.get('location')], [303, '/connect']);
+    });
+  });
 });

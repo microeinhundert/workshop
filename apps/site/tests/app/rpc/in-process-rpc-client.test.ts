@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Redacted } from 'effect';
 
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -25,7 +25,7 @@ layer(studioClientLayer, {
 
       const failure = yield* Effect.flip(
         client.Connect({
-          key: 'short',
+          key: Redacted.make('short'),
         }),
       );
 

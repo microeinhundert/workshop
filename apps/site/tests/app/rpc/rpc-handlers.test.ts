@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Stream, String } from 'effect';
+import { Array, Effect, Option, Redacted, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -110,7 +110,7 @@ layer(handlersLayer, {
 
       const failure = yield* Effect.flip(
         client.Connect({
-          key: 'short',
+          key: Redacted.make('short'),
         }),
       );
 

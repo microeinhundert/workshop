@@ -17,7 +17,8 @@ import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-v
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
- * Redirects a completed form submission so a reload does not submit it again.
+ * Redirects to a page the browser then requests with GET, never cached: a completed form submission, so a reload does
+ * not submit it again, and a reload of a form's action.
  */
 const redirect = (location: string) => {
   return createRedirectResponse(location, {
@@ -76,6 +77,14 @@ const disconnectKey = Effect.fnUntraced(function* () {
 });
 
 /**
+ * Sends a reload of the page the server answered a rejected key with, which the browser requests from the form's
+ * action, to the connection page, since only a posted form carries a key.
+ */
+const reloadConnection = () => {
+  return redirect(studioRoutes.pages.connection.href());
+};
+
+/**
  * The controller of the Studio's native form submissions: signed-in users only, with the parsed form. Cross-origin
  * submissions never reach it, and an unreadable body parses as an empty form that the form schemas reject.
  */
@@ -85,6 +94,7 @@ export const formsController = (options: FrontendOptions) => {
   return createController(forms, {
     actions: {
       connect: userAction(options, forms.connect, connectKey),
+      connectReload: reloadConnection,
       disconnect: userAction(options, forms.disconnect, disconnectKey),
     },
     middleware: [

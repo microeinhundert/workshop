@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Redacted } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
@@ -20,7 +20,7 @@ layer(queryLayer, {
       const before = yield* connectionStatus({});
 
       yield* client.Connect({
-        key: 'bfl-test-private-key',
+        key: Redacted.make('bfl-test-private-key'),
       });
       const after = yield* connectionStatus({});
 

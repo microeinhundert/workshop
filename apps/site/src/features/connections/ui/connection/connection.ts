@@ -74,10 +74,11 @@ const settledChange = (confirmation: string) => {
 
 /**
  * Saves the connection the page's forms choose for the signed-in user: the key the key form submitted, or no saved key
- * for the disconnect form. The key is redacted in its arguments, so the message log never records it. Runs queue in
- * the order they were chosen, so the last choice is the one saved. The Worker verifies a key before it saves it, so the
- * page shows the new state only once it answers: a saved change writes that state into the connection status, which
- * is therefore not fetched again. It answers with the page's own message, a failure included.
+ * for the disconnect form. The key is redacted in its arguments, so the message log never records it. Runs queue, one
+ * at a time, and the page starts one only while none is pending, so a form submitted during a run is ignored. The
+ * Worker verifies a key before it saves it, so the page shows the new state only once it answers: a saved change
+ * writes that state into the connection status, which is therefore not fetched again. It answers with the page's own
+ * message, a failure included.
  */
 export class SetConnection extends Command.Service<SetConnection>()('@studio/site/features/connections/ui/connection/connection/SetConnection', {
   args: {
@@ -109,7 +110,7 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
           onSome: (chosen) => {
             return client
               .Connect({
-                key: Redacted.value(chosen),
+                key: chosen,
               })
               .pipe(settledChange(CONNECTED_NOTICE));
           },
@@ -198,14 +199,21 @@ export const ConnectionPageNoDeps = Html.component({
       });
     },
     SubmittedDisconnect: ($) => {
+      if ($.model.busy) {
+        return $.model;
+      }
+
       return $.evolve({
         busy: true,
       }).run(SetConnection.make());
     },
     SubmittedKey: ($, { key }) => {
+      if ($.model.busy) {
+        return $.model;
+      }
+
       if (String.isEmpty(Redacted.value(key))) {
         return $.evolve({
-          busy: false,
           notice: Option.some({
             failed: true,
             message: INVALID_KEY_NOTICE,
