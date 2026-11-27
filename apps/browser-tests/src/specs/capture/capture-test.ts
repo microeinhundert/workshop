@@ -1,6 +1,6 @@
 import { NodePath, NodeServices } from '@effect/platform-node';
 import { test as base, type Page } from '@playwright/test';
-import { Array, Config, Duration, Effect, Path } from 'effect';
+import { Array, Config, Duration, Effect, ManagedRuntime, Path } from 'effect';
 
 import { CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
 import { attempt, gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
@@ -56,10 +56,15 @@ interface Capture {
 }
 
 /**
+ * Node's services, built once for the spec's process, which ends with the spec and holds nothing to release.
+ */
+const RUNTIME = ManagedRuntime.make(NodeServices.layer);
+
+/**
  * Runs an Effect of the capture with Node's services.
  */
 const run = <Success, Failure>(effect: Effect.Effect<Success, Failure, NodeServices.NodeServices>) => {
-  return Effect.runPromise(Effect.provide(effect, NodeServices.layer));
+  return RUNTIME.runPromise(effect);
 };
 
 /**
@@ -71,12 +76,22 @@ const settle = async (page: Page) => {
 };
 
 /**
+ * What the page observed of itself so far, as an Effect.
+ */
+const observe = (page: Page) => {
+  return Effect.flatMap(
+    attempt('read the page performance', () => {
+      return page.evaluate(readPerformance, OBSERVED_MARK_PREFIX);
+    }),
+    decodeObservedPerformance,
+  );
+};
+
+/**
  * What the page observed of itself so far.
  */
-const observed = async (page: Page) => {
-  const performance = await page.evaluate(readPerformance, OBSERVED_MARK_PREFIX);
-
-  return await run(decodeObservedPerformance(performance));
+const observed = (page: Page) => {
+  return run(observe(page));
 };
 
 /**
@@ -156,12 +171,16 @@ interface CaptureTarget {
 /**
  * Loads a page as a first visit, waits for it to settle and returns the Web Vitals of the load.
  */
-const measureLoad = async (page: Page, path: string) => {
-  await page.goto(path);
-  await settle(page);
+const measureLoad = Effect.fnUntraced(function* (page: Page, path: string) {
+  yield* attempt(`load ${path}`, async () => {
+    await page.goto(path);
+    await settle(page);
+  });
 
-  return loadVitals(await observed(page));
-};
+  const performance = yield* observe(page);
+
+  return loadVitals(performance);
+});
 
 /**
  * Loads a page as many times as its Web Vitals are measured, one load after the other.
@@ -172,9 +191,7 @@ const measureLoads = (page: Page, path: string) => {
       return path;
     }),
     (address) => {
-      return attempt(`load ${address}`, () => {
-        return measureLoad(page, address);
-      });
+      return measureLoad(page, address);
     },
     {
       concurrency: 1,
@@ -187,7 +204,7 @@ const measureLoads = (page: Page, path: string) => {
  */
 const captureLoad = ({ origin, page, state }: CaptureTarget): Capture['load'] => {
   return async (name, path) => {
-    const loads = await Effect.runPromise(measureLoads(page, path));
+    const loads = await run(measureLoads(page, path));
     const assets = await loadedAssets(page, origin);
 
     await run(

@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, describe, layer } from '@effect/vitest';
+import { assert, describe, it, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { attempt, gzippedSize, readCapturedPages, writeCapturedPage } from '#src/capture/capture-files.ts';
@@ -36,8 +36,8 @@ const INTERACTION = CapturedInteractionSchema.make({
 });
 
 describe('Capture files', () => {
-  layer(NodeServices.layer)('measurement files', (it) => {
-    it.effect('reads back in the order of their names what was written', () => {
+  layer(NodeServices.layer)('measurement files', (nodeIt) => {
+    nodeIt.effect('reads back in the order of their names what was written', () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const output = yield* fileSystem.makeTempDirectoryScoped();
@@ -51,7 +51,7 @@ describe('Capture files', () => {
       }).pipe(Effect.scoped);
     });
 
-    it.effect('names a file after the page with `--` for the slash of its name', () => {
+    nodeIt.effect('names a file after the page with `--` for the slash of its name', () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -66,30 +66,26 @@ describe('Capture files', () => {
     });
   });
 
-  layer(NodeServices.layer)('gzipped size', (it) => {
-    it.effect('is smaller than repetitive bytes', () => {
-      return Effect.gen(function* () {
-        const bytes = new Uint8Array(10_000);
+  it.effect('gzips repetitive bytes to fewer bytes', () => {
+    return Effect.gen(function* () {
+      const bytes = new Uint8Array(10_000);
 
-        const size = yield* gzippedSize(bytes);
+      const size = yield* gzippedSize(bytes);
 
-        assert.isBelow(size, bytes.byteLength);
-      });
+      assert.isBelow(size, bytes.byteLength);
     });
   });
 
-  layer(NodeServices.layer)('capture steps', (it) => {
-    it.effect('name the step of a rejected promise in a tool failure', () => {
-      return Effect.gen(function* () {
-        const failure = yield* Effect.flip(
-          attempt('load /x', () => {
-            return Promise.reject(new Error('boom'));
-          }),
-        );
+  it.effect('names the step of a rejected promise in a tool failure', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        attempt('load /x', () => {
+          return Promise.reject(new Error('boom'));
+        }),
+      );
 
-        assert.include(failure.message, 'load /x');
-        assert.include(failure.message, 'boom');
-      });
+      assert.include(failure.message, 'load /x');
+      assert.include(failure.message, 'boom');
     });
   });
 });
