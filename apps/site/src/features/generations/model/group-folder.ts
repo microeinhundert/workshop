@@ -14,6 +14,14 @@ type GroupCard = typeof GroupCardSchema.Type;
 const MAX_STACK_DEPTH = 3;
 
 /**
+ * What tells a group's folder apart from every other on the page: its draft and the request that started it, since
+ * groups of different drafts can share a request id.
+ */
+export const folderKey = (card: GroupCard) => {
+  return `${card.draftId}-${card.requestId}`;
+};
+
+/**
  * Whether a group's members are still generating, so its folder shows a spinner.
  */
 export const isFolderGenerating = (card: GroupCard) => {

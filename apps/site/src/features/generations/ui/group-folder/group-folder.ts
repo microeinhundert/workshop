@@ -1,14 +1,14 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
-import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { Spinner } from '@studio/ui/primitives/spinner/spinner.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
 import { Option } from 'effect';
 
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
-import { folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
+import { folderKey, folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
@@ -21,11 +21,12 @@ import styles from '#src/features/generations/ui/group-folder/group-folder.modul
 type GroupCard = typeof GroupCardSchema.Type;
 
 /**
- * Props of {@link GroupFolder}: the group it opens, its place in the listing and whether it stands in for a group
- * while the listing loads.
+ * Props of {@link GroupFolder}: the group it opens, how it enters, its place in the listing and whether it stands in
+ * for a group while the listing loads.
  */
 export interface GroupFolderProps {
   readonly card: GroupCard;
+  readonly enter: Enter;
   readonly index: number;
   readonly isPlaceholder: boolean;
 }
@@ -51,7 +52,7 @@ const GroupFolderCard = <Msg>(h: Html.H<Msg>, card: GroupCard, layer: GroupFolde
     onSome: (src) => {
       return [
         PreviewImage(h, {
-          key: `${card.requestId}-${layer}`,
+          key: `folder-${folderKey(card)}-${layer}`,
           props: {
             alt: '',
             class: styles.cover,
@@ -97,21 +98,25 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: b
 
 /**
  * One group of the groups listing as a folder: a pile of its images and a caption, linking to the group's page. It
- * glides to its new place when the listing reflows; a stand-in links nowhere and carries no name.
+ * enters as `enter` says and glides to its new place when the listing reflows; a stand-in links nowhere and carries no
+ * name.
  */
 export const GroupFolder = <Msg>(h: Html.H<Msg>, props: GroupFolderProps) => {
-  const { card, index, isPlaceholder } = props;
+  const { card, enter, index, isPlaceholder } = props;
 
   return h.a
-    .key(card.requestId)
+    .key(folderKey(card))
     .attrs({
       'aria-label': isPlaceholder ? undefined : folderName(card),
       href: isPlaceholder ? undefined : card.viewUrl,
     })
     .class(styles.folder)
+    .style({
+      viewTransitionName: `group-${folderKey(card)}`,
+    })
     .onMount(
       Motion.Animate({
-        enter: 'none',
+        enter,
         isLeaving: false,
         layout: String(index),
       }).pipe(

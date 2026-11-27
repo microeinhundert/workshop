@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { HtmlPlay, ssr } from '@effect/ui/html/testing';
+import { HtmlPlay, HtmlScene, ssr } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { DateTime, Effect, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -64,6 +66,7 @@ const IMAGES: Readonly<Record<'failed' | 'favorite' | 'generating' | 'ready', Vi
  * Which of {@link IMAGES} the tile shows.
  */
 const TileHostProps = Schema.Struct({
+  enter: Schema.Literals(['none', 'rise']),
   image: Schema.Literals(['failed', 'favorite', 'generating', 'ready']),
 });
 
@@ -103,7 +106,42 @@ const TileHost = Html.component({
     return h.main.children(
       h.output.children(`Opened ${model.opened} times`),
       ImageTile(h, {
+        enter: h.props.enter,
         image: IMAGES[h.props.image],
+        index: 0,
+        onOpen: TileHostMessage.OpenedImage(),
+        priority: 'visible',
+        sizes: '25vw',
+      }),
+    );
+  },
+});
+
+/**
+ * A component that draws the ready image's tile beside a group cover of the same image.
+ */
+const CoverAndTileHost = Html.component({
+  message: TileHostMessage,
+  model: Schema.Struct({}),
+  name: 'CoverAndTileHost',
+  props: Schema.Struct({}),
+}).make({
+  init: () => {
+    return {};
+  },
+  update: {
+    OpenedImage: ($) => {
+      return $.model;
+    },
+  },
+  view: (h) => {
+    return h.main.children(
+      GroupCover(h, {
+        images: [Option.getOrThrow(READY.imageUrl)],
+      }),
+      ImageTile(h, {
+        enter: 'none',
+        image: READY,
         index: 0,
         onOpen: TileHostMessage.OpenedImage(),
         priority: 'visible',
@@ -118,6 +156,7 @@ const TileHost = Html.component({
  */
 const renderedTile = Effect.fn('renderedTile')(function* (image: (typeof TileHostProps.Type)['image']) {
   const { container } = yield* ssr(TileHost, {
+    enter: 'none',
     image,
   });
 
@@ -175,6 +214,7 @@ layer(TestHost.layer())('Image tile', (it) => {
   it.effect('opens the image in place on a plain click', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(TileHost, {
+        enter: 'none',
         image: 'ready',
       });
 
@@ -186,6 +226,7 @@ layer(TestHost.layer())('Image tile', (it) => {
   it.effect("leaves a modified click on a linked tile to the browser, so it opens the image's page as asked", () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(TileHost, {
+        enter: 'none',
         image: 'ready',
       });
 
@@ -198,6 +239,31 @@ layer(TestHost.layer())('Image tile', (it) => {
       });
       yield* play.expectIgnored();
       yield* play.expect(OPENED).toHaveText('Opened 0 times');
+    });
+  });
+
+  it.effect('enters as asked and glides by its place in the grid', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(TileHost, {
+        enter: 'rise',
+        image: 'ready',
+      });
+
+      scene.expectMount(
+        Motion.Animate({
+          enter: 'rise',
+          isLeaving: false,
+          layout: '0',
+        }),
+      );
+    });
+  });
+
+  it.effect('draws its preview beside a group cover of the same image in one view, each under a key of its own', () => {
+    return Effect.gen(function* () {
+      const { container } = yield* ssr(CoverAndTileHost, {});
+
+      assert.strictEqual(container.querySelectorAll('img[src="/image/draft/ready"]').length, 2);
     });
   });
 

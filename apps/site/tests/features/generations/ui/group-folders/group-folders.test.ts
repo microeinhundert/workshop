@@ -47,7 +47,7 @@ const renderedListing = (props: GroupFoldersProps) => {
 
 layer(TestHost.layer())('Group folders', (it) => {
   it('stands in a page of three groups while the listing loads', () => {
-    const props = groupFoldersProps(AsyncResult.initial(true), {});
+    const props = groupFoldersProps(AsyncResult.initial(true), {}, 'none');
 
     assert.isTrue(GROUP_FOLDERS.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
   });
@@ -62,6 +62,7 @@ layer(TestHost.layer())('Group folders', (it) => {
         ),
       ),
       {},
+      'none',
     );
 
     assert.deepStrictEqual(
@@ -72,13 +73,14 @@ layer(TestHost.layer())('Group folders', (it) => {
     );
   });
 
-  it('shows the empty state for a loaded page without groups', () => {
-    const props = groupFoldersProps(AsyncResult.success(NO_GROUPS), {});
+  it('shows the empty state for a loaded page without groups, a group that joins it entering as asked', () => {
+    const props = groupFoldersProps(AsyncResult.success(NO_GROUPS), {}, 'rise');
 
     assert.deepStrictEqual(
       props,
       GROUP_FOLDERS.Empty({
         copy: EMPTY_GROUPS_COPY,
+        enter: 'rise',
         page: NO_GROUPS,
         start: {},
       }),
@@ -87,7 +89,7 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('draws one folder per loaded group under the groups count', () => {
     return Effect.gen(function* () {
-      const view = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}));
+      const view = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
 
       assert.strictEqual(view.querySelector('main > p')?.textContent, '2 groups');
       assert.deepStrictEqual(
@@ -101,7 +103,7 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('draws three inert stand-in folders and a shimmering count while the listing loads', () => {
     return Effect.gen(function* () {
-      const view = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}));
+      const view = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}, 'none'));
 
       assert.strictEqual(view.querySelectorAll(`[inert] .${folder.folder}:not([href])`).length, 3);
       assert.isNotNull(view.querySelector('main > p > [data-placeholder]'));
@@ -110,9 +112,9 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('passes every accessibility check, loading, loaded and empty', () => {
     return Effect.gen(function* () {
-      const loading = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}));
-      const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}));
-      const empty = yield* renderedListing(groupFoldersProps(AsyncResult.success(NO_GROUPS), {}));
+      const loading = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}, 'none'));
+      const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+      const empty = yield* renderedListing(groupFoldersProps(AsyncResult.success(NO_GROUPS), {}, 'none'));
 
       const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(empty))];
 

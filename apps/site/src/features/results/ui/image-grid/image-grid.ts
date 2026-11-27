@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Array, Option } from 'effect';
 
 import { tilePriority } from '#src/features/results/model/image-priority.ts';
@@ -16,11 +17,12 @@ import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 export type ImageGridLayout = Exclude<TileGridLayout, 'folders'>;
 
 /**
- * Props of {@link ImageGrid}: the images, whether to section them by day, the layout to draw them in and the message
- * opening the image at a position of the grid.
+ * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters, the
+ * layout to draw them in and the message opening the image at a position of the grid.
  */
 export interface ImageGridProps<Msg> {
   readonly byDay: boolean;
+  readonly enter: Enter;
   readonly images: readonly ViewerImage[];
   readonly layout: ImageGridLayout;
   readonly openAt: (index: number) => Msg;
@@ -56,6 +58,7 @@ const ImageGridSection = <Msg>(h: Html.H<Msg>, section: ImageSection, props: Ima
       TileGrid(h, props.layout).children(
         Array.map(section.entries, (entry) => {
           return ImageTile(h, {
+            enter: props.enter,
             image: entry.image,
             index: entry.index,
             onOpen: props.openAt(entry.index),

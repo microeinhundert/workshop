@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
+import { Html } from '@effect/ui/html';
+import { HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
-import { Effect } from 'effect';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { Effect, Schema } from 'effect';
 
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.ts';
@@ -28,6 +31,7 @@ const renderedFolder = Effect.fn('renderedFolder')(function* (card: typeof Group
     return h.main.children(
       GroupFolder(h, {
         card,
+        enter: 'none',
         index: 0,
         isPlaceholder,
       }),
@@ -37,7 +41,52 @@ const renderedFolder = Effect.fn('renderedFolder')(function* (card: typeof Group
   return view.querySelector(`.${styles.folder}`);
 });
 
+/**
+ * A component that draws the covered folder second in its listing, entering as its props say.
+ */
+const FolderHost = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: 'FolderHost',
+  props: Schema.Struct({
+    enter: Schema.Literals(['none', 'rise']),
+  }),
+}).make({
+  init: () => {
+    return {};
+  },
+  update: ($) => {
+    return $.model;
+  },
+  view: (h) => {
+    return h.main.children(
+      GroupFolder(h, {
+        card: COVERED,
+        enter: h.props.enter,
+        index: 1,
+        isPlaceholder: false,
+      }),
+    );
+  },
+});
+
 layer(TestHost.layer())('Group folder', (it) => {
+  it.effect('enters as asked and glides by its place in the listing', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(FolderHost, {
+        enter: 'rise',
+      });
+
+      scene.expectMount(
+        Motion.Animate({
+          enter: 'rise',
+          isLeaving: false,
+          layout: '1',
+        }),
+      );
+    });
+  });
+
   it.effect('links to the group by its name and piles its cover three deep over its size and day', () => {
     return Effect.gen(function* () {
       const folder = yield* renderedFolder(COVERED, false);

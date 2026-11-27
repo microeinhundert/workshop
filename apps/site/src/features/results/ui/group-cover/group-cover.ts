@@ -26,7 +26,7 @@ export const GroupCover = <Msg>(h: Html.H<Msg>, props: GroupCoverProps) => {
     .children(
       Array.map(props.images, (src, index) => {
         return PreviewImage(h, {
-          key: src,
+          key: `cover-${src}`,
           props: {
             alt: '',
             class: styles.image,

@@ -1,7 +1,7 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/views/star.ts';
-import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
 import { Match, Option } from 'effect';
@@ -14,10 +14,11 @@ import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
- * Props of {@link ImageTile}: the image, the message opening it, its place in the grid, how eagerly its preview loads
- * and the widths the grid draws it at.
+ * Props of {@link ImageTile}: how it enters, the image, the message opening it, its place in the grid, how eagerly its
+ * preview loads and the widths the grid draws it at.
  */
 export interface ImageTileProps<Msg> {
+  readonly enter: Enter;
   readonly image: ViewerImage;
   readonly index: number;
   readonly onOpen: Msg;
@@ -64,7 +65,7 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
     onSome: (src) => {
       return [
         PreviewImage(h, {
-          key: src,
+          key: `tile-${src}`,
           props: {
             alt: '',
             class: styles.picture,
@@ -112,7 +113,8 @@ const ImageTileTarget = <Msg>(h: Html.H<Msg>, image: ViewerImage, onOpen: Msg) =
 
 /**
  * One image of a grid as a tile: its preview, with an overlay while it generates or once it failed and a star on a
- * favorite, named after the image and marked with its state. It glides to its new place when the grid reflows.
+ * favorite, named after the image and marked with its state. It enters as `enter` says and glides to its new place
+ * when the grid reflows.
  */
 export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
   const { image } = props;
@@ -126,7 +128,7 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
     .class(styles.tile)
     .onMount(
       Motion.Animate({
-        enter: 'none',
+        enter: props.enter,
         isLeaving: false,
         layout: String(props.index),
       }).pipe(

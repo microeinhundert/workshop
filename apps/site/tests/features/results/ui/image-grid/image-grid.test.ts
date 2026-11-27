@@ -76,6 +76,7 @@ const GridHost = Html.component({
       h.output.children(`Opened image ${model.opened}`),
       ImageGrid(h, {
         byDay: h.props.byDay,
+        enter: 'none',
         images: IMAGES,
         layout: 'images',
         openAt: (index) => {

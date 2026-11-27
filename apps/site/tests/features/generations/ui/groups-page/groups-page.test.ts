@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { Component } from '@effect/ui';
-import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
+import { HtmlLocator, HtmlPlay, HtmlScene, ssr } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { DateTime, Effect, Option } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
@@ -17,33 +18,62 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 import topbar from '#src/shared/ui/page-topbar/page-topbar.module.css';
 
 /**
+ * A ready group of two images.
+ */
+const READY_GROUP: ListingPage['generations'][number] = {
+  count: 2,
+  counts: {
+    active: 0,
+    deleted: 0,
+    failed: 0,
+    ready: 2,
+    unknown: 0,
+  },
+  coverRequestId: Option.none(),
+  created: DateTime.makeUnsafe(0),
+  draftId: DraftIdSchema.make('draft'),
+  input: {
+    prompt: 'A portrait in a linen suit',
+  },
+  kind: 'group',
+  requestId: RequestIdSchema.make('group'),
+  resolution: '1k',
+  status: 'Ready',
+  viewUrl: '/groups/draft/group',
+};
+
+/**
  * A page of one ready group of two images.
  */
 const ONE_GROUP: ListingPage = {
+  generations: [READY_GROUP],
+  nextCursor: Option.none(),
+};
+
+/**
+ * The page of {@link ONE_GROUP} once a second group joined it.
+ */
+const TWO_GROUPS: ListingPage = {
   generations: [
+    READY_GROUP,
     {
-      count: 2,
-      counts: {
-        active: 0,
-        deleted: 0,
-        failed: 0,
-        ready: 2,
-        unknown: 0,
-      },
-      coverRequestId: Option.none(),
-      created: DateTime.makeUnsafe(0),
-      draftId: DraftIdSchema.make('draft'),
-      input: {
-        prompt: 'A portrait in a linen suit',
-      },
-      kind: 'group',
-      requestId: RequestIdSchema.make('group'),
-      resolution: '1k',
-      status: 'Ready',
-      viewUrl: '/groups/draft/group',
+      ...READY_GROUP,
+      requestId: RequestIdSchema.make('joined'),
+      viewUrl: '/groups/draft/joined',
     },
   ],
   nextCursor: Option.none(),
+};
+
+/**
+ * The motion of a folder entering as `enter` says at `index` of the listing.
+ */
+const placedFolder = (enter: 'none' | 'rise', index: number) => {
+  return Motion.Animate({
+    enter,
+    isLeaving: false,
+    layout: String(index),
+  });
 };
 
 /**
@@ -171,6 +201,14 @@ layer(TestHost.layer())('Groups page', (it) => {
           }),
         )
         .toHaveAttribute('href', groupsPageHref(OLDER));
+    });
+  });
+
+  it.effect('draws the first page shown in place and lets a group that joins it rise into place', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(GroupsPageNoDeps, NEWEST);
+
+      scene.expectMount(placedFolder('none', 0)).expectMount(placedFolder('none', 1)).expectMount(placedFolder('none', 2)).loaded('groups', ONE_GROUP).expectMount(placedFolder('none', 0)).loaded('groups', TWO_GROUPS).expectMount(placedFolder('rise', 1));
     });
   });
 
