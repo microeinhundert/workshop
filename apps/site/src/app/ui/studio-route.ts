@@ -1,0 +1,37 @@
+import { Route } from '@effect/ui';
+import { Schema } from 'effect';
+
+import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
+import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+
+/**
+ * The Studio pages as one route table, over the URLs and query parameters of `studioRoutes.pages`: the library at the
+ * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group and a result by their
+ * generation address, the connection page with the notice it confirms, and every other path. Query parameters are
+ * optional, so a value that does not decode is named in `invalid` instead of making the page a 404; the server answers
+ * such a URL as the Remix pages do. Links print from it (`StudioRoute.print`), never by hand.
+ */
+export const StudioRoute = Route.union({
+  Connection: Route.make('/connect', {
+    search: {
+      notice: Schema.optionalKey(Schema.String),
+    },
+  }),
+  Group: Route.make('/groups/:draftId/:requestId', {
+    params: GenerationRefSchema.fields,
+  }),
+  Groups: Route.make('/groups', {
+    search: ListingStartSchema.fields,
+  }),
+  Home: Route.make('/', {
+    search: LibraryQuerySchema.fields,
+  }),
+  Library: Route.make('/library', {
+    search: LibraryQuerySchema.fields,
+  }),
+  NotFound: Route.make('/*'),
+  Result: Route.make('/results/:draftId/:requestId', {
+    params: GenerationRefSchema.fields,
+  }),
+});

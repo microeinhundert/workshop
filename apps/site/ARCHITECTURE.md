@@ -54,6 +54,20 @@ Controller actions run their programs on the shared runtime through the request'
 - Display logic (labels, states, notices) lives in each slice's `model/`, not in components.
 - Every component styles itself with a CSS module in its own directory, beside the component, that uses only the design tokens of `@studio/ui`. Class names are typed from generated typings, and one scoped-name scheme is shared by the Worker build, the browser build and Vitest, so server-rendered class names match the stylesheet.
 
+## Effect UI pages
+
+The frontend is moving from Remix components to Effect UI, one page at a time; until a page is ported, Remix renders it.
+
+- **Routes.** `StudioRoute` (`app/ui/studio-route.ts`) is the `Route.union` of every page URL and its search params, decoded with the same schemas the Remix pages read (`LibraryQuerySchema`, `ListingStartSchema`, `GenerationRefSchema`). `StudioApp` (`app/ui/studio-app.ts`) holds the route, titles every page "{title} · FLUX Person Compose Studio" in English and renders the route's page; a route no Effect UI page renders yet gets only its `main` landmark. The browser Router takes over only `STUDIO_CLIENT_ROUTES`, the subset of ported pages, so every other link loads the Remix page from the server.
+- **Data.** Each slice's `client/` folder declares its `Query.Service`s and `Command.Service`s over `StudioRpcs` through `StudioRpcClient`, with the call's typed `CallFailure`, the invalidation tags of `shared/rpc/client/query-tags.ts` and one `toLayer` each. The browser answers them over HTTP (`StudioRpcClient.layerHttp`); a server render answers them in process (`inProcessRpcClient`), from the same RPC handlers, as the request's viewer.
+- **Server render.** A page program switched to Effect UI (`EffectUiPages` in `app/http/effect-ui-pages.ts`, a `Context.Reference` that lists none by default) decodes its query as the Remix page does, so an invalid query still answers its 400, then calls `renderEffectUiPage`: `HtmlServer.renderToHtml` per request under a `Router.static` fixed at the URL, inside the Studio document of `app/ui/studio-ssr-document.ts`. The stylesheet link, the serialized state (`HtmlServer.serializeState`) and the module script carry the request's nonce under the unchanged page CSP, and the response has the Remix pages' headers. The state ships every settled query, so the client adopts it without fetching (`app/ui/studio-hydrate.ts`, `HtmlHydrate.hydrateEffect`). Only the groups page is ported; the hydrating module is not bundled yet, so the switch stays off in production.
+- **Loading, failure and empty states.** One pattern, worked in `features/generations/ui/groups-page/groups-page.ts` and `group-folders/group-folders.ts`:
+  1. The page component declares the queries in `queries`, and its Model holds no fetched data.
+  2. A pure function maps the query's `AsyncResult` to the props of a presentational view function (`groupFoldersProps` to `GroupFoldersProps`), a `Data.TaggedEnum` with one case per state the person can see: `Listed`, `Empty` and `Failed`.
+  3. While nothing is loaded, `Placeholder.of` shows a stand-in page built with `Placeholder.make` from the query's own success schema, inside a `Loading.Region` with its label, with each leaf in `Loading.Text`, so the loaded page takes the same boxes.
+  4. A typed failure maps to its copy through `causeFailureMessage`, shown in an alert only while no page was ever loaded; a refetch that fails keeps the page.
+  5. A loaded page that lists nothing shows its explicit empty copy (`EMPTY_GROUPS_COPY`), never an empty list.
+
 ## Wire shapes and state ownership
 
 - A `Schema` owns every shape that crosses a boundary: tool inputs and outputs, RPC payloads and errors, HTTP form and query bodies, and persisted records. Use cases return domain values, and a schema in the owning slice's `model/` encodes them at the boundary.

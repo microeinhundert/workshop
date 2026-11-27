@@ -1,0 +1,73 @@
+// @vitest-environment happy-dom
+import { Router } from '@effect/ui';
+import { HtmlServer } from '@effect/ui/html';
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { Effect, Layer, Schema } from 'effect';
+
+import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
+import { StudioApp } from '#src/app/ui/studio-app.ts';
+import { StudioRoute } from '#src/app/ui/studio-route.ts';
+import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
+
+/**
+ * The Studio app at the given URL, answering its queries through the in-process Studio RPC client.
+ */
+const appAt = (url: string) => {
+  return Layer.mergeAll(
+    Router.memory({
+      routes: StudioRoute,
+      url,
+    }),
+    studioClientLayer,
+  ).pipe(Layer.provideMerge(TestHost.layer()));
+};
+
+/**
+ * Decodes the state a server render ships, as the client entry reads it from its state script.
+ */
+const decodeShippedState = Schema.decodeUnknownEffect(Schema.fromJsonString(RenderedStateSchema));
+
+layer(appAt('/groups'), {
+  buildPerTest: true,
+})('Studio app on a ported page', (it) => {
+  it.effect('server-renders the groups and hydrates them without fetching again', () => {
+    return Effect.gen(function* () {
+      yield* requestedGroup(2);
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.match(page.html, /1 group.*2 images/su);
+      assert.include(page.adopted, '/StudioApp/GroupsPage[/groups]');
+      assert.lengthOf(page.root.fetches(), 0);
+      assert.strictEqual(page.head.title, 'Groups · FLUX Person Compose Studio');
+    });
+  });
+
+  it.effect('ships a state the client entry decodes', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      const state = yield* decodeShippedState(HtmlServer.serializeState(page.state));
+      const route = yield* Schema.encodeEffect(StudioRoute)(StudioRoute.Groups());
+
+      assert.deepStrictEqual(state['/StudioApp'], {
+        route,
+      });
+    });
+  });
+});
+
+layer(appAt('/library'), {
+  buildPerTest: true,
+})('Studio app on a page Effect UI does not render', (it) => {
+  it.effect('renders only the main landmark', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.match(page.html, /<main id="main"><\/main>/u);
+    });
+  });
+});

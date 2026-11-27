@@ -35,7 +35,7 @@ interface PageView {
 /**
  * Headers of every Studio page: private and uncached, because pages carry user data and a per-request nonce.
  */
-const PAGE_HEADERS: SuperHeadersInit = {
+export const PAGE_HEADERS: SuperHeadersInit = {
   cacheControl: PRIVATE_UNCACHED,
   referrerPolicy: 'no-referrer',
   xContentTypeOptions: 'nosniff',

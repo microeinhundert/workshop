@@ -3,6 +3,7 @@ import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
+import { renderEffectUiPage, rendersWithEffectUi } from '#src/app/http/effect-ui-pages.ts';
 import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
 import { type PageRequest, renderDocument } from '#src/app/http/page-render.ts';
 import { decodeQuery, nonEmptySearchParam } from '#src/app/http/search-params.ts';
@@ -65,10 +66,16 @@ const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
 });
 
 /**
- * The groups page at the requested cursor, seeded with the page the server loaded.
+ * The groups page at the requested cursor, seeded with the page the server loaded; with the groups page switched
+ * to Effect UI, its Effect UI page, after the same query check.
  */
 const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
   const start = yield* groupsQuery(page.url);
+
+  if (yield* rendersWithEffectUi('groups')) {
+    return yield* renderEffectUiPage(page);
+  }
+
   const hydration = yield* PAGE_HYDRATION.groups(start);
 
   const node = createElement(Groups, {
