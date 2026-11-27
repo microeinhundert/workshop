@@ -11,7 +11,7 @@ import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { Group } from '#src/features/results/ui/group/group.tsx';
 import { Library } from '#src/features/results/ui/library/library.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
-import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.tsx';
+import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.remix.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { groupStatusQuery, imagesQuery, resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';

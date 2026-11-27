@@ -201,3 +201,11 @@
     background: var(--color-sheet-handle-pressed);
   }
 }
+
+/**
+ * The trigger of the Effect UI Details sheet looks pressed while the sheet is open, as the open disclosure's summary
+ * does.
+ */
+.summary[data-popup-open] {
+  background: var(--color-pressed);
+}

@@ -5,19 +5,20 @@ import { Function, Option } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { Eyebrow } from '#src/primitives/eyebrow/eyebrow.ts';
-import { ModalPanel, type ModalParts } from '#src/primitives/modal/modal.ts';
+import { type ModalId, ModalPanel, type ModalParts } from '#src/primitives/modal/modal.ts';
 
 import styles from '#src/primitives/alert-modal/alert-modal.module.css';
 
 /**
- * Props of {@link AlertModal}: whether it is open, its copy, whether the confirmed action is in flight and how its
- * last attempt failed.
+ * Props of {@link AlertModal}: whether it is open, the id of its `<dialog>`, generated when left out, for a page whose
+ * selectors name the dialog, its copy, whether the confirmed action is in flight and how its last attempt failed.
  */
 export interface AlertModalProps {
   readonly confirmLabel: string;
   readonly description: string;
   readonly eyebrow: string;
   readonly failure: Option.Option<string>;
+  readonly id?: ModalId;
   readonly isBusy: boolean;
   readonly keepLabel: string;
   readonly open: boolean;
@@ -103,6 +104,7 @@ export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>)
       Settled: Function.constUndefined,
     },
     props: {
+      id: options.props.id,
       open: options.props.open,
     },
     view: (alertDialog) => {

@@ -13,10 +13,10 @@ export interface RequestIntent {
 }
 
 /**
- * A fresh request ID from the platform's Web Crypto, read from its Effect reference, since component programs run
- * without a runtime that provides the `SecureRandom` service.
+ * A fresh request ID from the platform's Web Crypto, read from its Effect reference, since component programs and
+ * Effect UI commands run without a runtime that provides the `SecureRandom` service.
  */
-const freshRequestId = Effect.gen(function* () {
+export const freshRequestId = Effect.gen(function* () {
   const crypto = yield* WebCrypto.WebCrypto;
 
   const random = SecureRandom.make((size) => {

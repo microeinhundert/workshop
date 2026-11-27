@@ -4,13 +4,14 @@ import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator, Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Layer, Option, Schema } from 'effect';
 
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { LibraryPageModel, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageAnswering, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 import topbar from '#src/shared/ui/page-topbar/page-topbar.module.css';
 
@@ -57,7 +58,12 @@ const BUSY = Locator.attr('aria-busy', 'true');
  */
 const READY_TILE = Locator.attr('data-state', 'ready');
 
-layer(TestHost.layer())('Library page', (it) => {
+/**
+ * The test host, with the Studio RPC client the viewer's commands issue through.
+ */
+const pageLayer = Layer.mergeAll(TestHost.layer(), studioClientLayer);
+
+layer(pageLayer)('Library page', (it) => {
   it.effect('announces the loading images over the stand-in tiles', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();

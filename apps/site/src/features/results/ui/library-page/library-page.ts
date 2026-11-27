@@ -11,9 +11,9 @@ import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { type ImageKey, ImageKeySchema, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { keyAt, type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
-import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
 import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
+import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -153,27 +153,28 @@ const replacedImage = (place: ViewerPlace, images: readonly ViewerImage[]) => {
 };
 
 /**
- * The viewer of the library's images, open while the address names one of them that the listing holds, or the
- * neighbour that took its place, at the image it shows. Its slot for the actions of the image on screen stays empty until the details and actions are
- * ported; their presses will come up to the page as its messages, so a save outlives the viewer.
+ * The viewer of the library's images, mounted for as long as the page so the saves, repeats and deletions of its
+ * actions outlive the slide that asked for them: open while the address names one of them that the listing holds, or
+ * the neighbour that took its place, at the image it shows.
  */
-const LibraryViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryImages: LibraryImagesProps, place: ViewerPlace) => {
+const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryImages: LibraryImagesProps, place: ViewerPlace) => {
   const viewerImages = libraryViewerImages(libraryImages);
   const position = viewerPosition(place, viewerImages.images);
 
-  return ImageViewer(h, {
-    actions: () => {
-      return [];
-    },
-    onClose: LibraryPageMessage.RequestedCloseViewer(),
-    onShow: (index) => {
-      return LibraryPageMessage.ShowedImage({
-        index,
-      });
+  return LibraryViewer(h, {
+    onEmit: {
+      RequestedClose: () => {
+        return LibraryPageMessage.RequestedCloseViewer();
+      },
+      Showed: ({ index }) => {
+        return LibraryPageMessage.ShowedImage({
+          index,
+        });
+      },
     },
     props: {
       ...viewerImages,
-      isOpen: Option.isSome(place.key) && Option.isSome(position),
+      open: Option.isSome(place.key) && Option.isSome(position),
       shown: Option.getOrElse(position, () => {
         return 0;
       }),
@@ -317,7 +318,7 @@ export const LibraryPageNoDeps = Html.component({
             index,
           });
         }),
-        LibraryViewer(h, libraryImages, placeOf(h.props, model)),
+        LibraryPageViewer(h, libraryImages, placeOf(h.props, model)),
       ],
       heading: [
         PageHeader(h, {

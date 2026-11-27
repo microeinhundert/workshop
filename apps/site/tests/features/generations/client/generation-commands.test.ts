@@ -6,13 +6,13 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { AddToGroup, DeleteGeneration, DeleteGroup, RepeatGeneration } from '#src/features/generations/client/generation-commands.ts';
+import { AddToGroup, DeleteGroup } from '#src/features/generations/client/generation-commands.ts';
 import { ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
-import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { fixtureClientLayer, studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
@@ -22,9 +22,7 @@ import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
  */
 const HarnessMessage = UiSchema.TaggedEnum({
   ClickedAdd: {},
-  ClickedDelete: {},
   ClickedDeleteGroup: {},
-  ClickedRepeat: {},
   Failed: {
     message: Schema.String,
   },
@@ -101,19 +99,8 @@ const GenerationHarness = Html.component({
           }).pipe(settled),
         );
       },
-      ClickedDelete: () => {
-        return $.run(DeleteGeneration.make($.props).pipe(settled));
-      },
       ClickedDeleteGroup: () => {
         return $.run(DeleteGroup.make($.props).pipe(settled));
-      },
-      ClickedRepeat: () => {
-        return $.run(
-          RepeatGeneration.make({
-            ...$.props,
-            repeatRequestId: RequestIdSchema.make('repeat'),
-          }).pipe(settled),
-        );
       },
       Failed: ({ message: failure }) => {
         return {
@@ -133,9 +120,7 @@ const GenerationHarness = Html.component({
       h.p.attr('data-testid', 'groups').children(countOf(h.queries.groups, 'groups')),
       h.output.children(model.answer),
       h.button.on('click', HarnessMessage.ClickedAdd()).children('Add'),
-      h.button.on('click', HarnessMessage.ClickedDelete()).children('Delete image'),
       h.button.on('click', HarnessMessage.ClickedDeleteGroup()).children('Delete group'),
-      h.button.on('click', HarnessMessage.ClickedRepeat()).children('Repeat'),
     );
   },
 });
@@ -143,12 +128,12 @@ const GenerationHarness = Html.component({
 /**
  * The generation commands and the listing queries over the in-process Studio RPC client, on the test host.
  */
-const harnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer()));
+const harnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGroup.layer).pipe(Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer()));
 
 /**
  * The generation commands and the listing queries over the fixture Worker, on the test host.
  */
-const httpHarnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
+const httpHarnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGroup.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
 
 /**
  * The image count the harness shows.
@@ -168,19 +153,6 @@ const ANSWER = HtmlLocator.role('status');
 layer(harnessLayer, {
   buildPerTest: true,
 })('Generation commands', (it) => {
-  it.effect('deletes a generation and refetches the images it invalidates', () => {
-    return Effect.gen(function* () {
-      const { ref } = yield* completed;
-      const play = yield* HtmlPlay.make(GenerationHarness, ref);
-      yield* play.expect(IMAGES).toHaveText('1 images');
-
-      yield* play.click('Delete image');
-
-      yield* play.expect(ANSWER).toHaveText('done');
-      yield* play.expect(IMAGES).toHaveText('0 images');
-    });
-  });
-
   it.effect('deletes a group and refetches the groups it invalidates', () => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(2);
@@ -201,12 +173,7 @@ layer(harnessLayer, {
     };
 
     const issued = [
-      DeleteGeneration.make(ref),
       DeleteGroup.make(ref),
-      RepeatGeneration.make({
-        ...ref,
-        repeatRequestId: RequestIdSchema.make('repeat'),
-      }),
       AddToGroup.make({
         ...ref,
         additionRequestId: RequestIdSchema.make('more'),
@@ -218,7 +185,7 @@ layer(harnessLayer, {
       Array.map(issued, (command) => {
         return command.invalidates;
       }),
-      Array.makeBy(4, () => {
+      Array.makeBy(2, () => {
         return [GENERATIONS_TAG];
       }),
     );
@@ -262,22 +229,6 @@ layer(httpHarnessLayer, {
 
       yield* play.expect(ANSWER).toHaveText('done');
       yield* play.expect(IMAGES).toHaveText('3 images');
-    });
-  });
-
-  it.effect('repeats a generation into a group and refetches the groups it invalidates', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* StudioFixture;
-      const generation = yield* fixture.completed;
-      const address = yield* decodeRef(generation.ref);
-      const play = yield* HtmlPlay.make(GenerationHarness, address);
-      yield* play.expect(GROUPS).toHaveText('0 groups');
-
-      yield* play.click('Repeat');
-      yield* settledRuns(play.root.pending);
-
-      yield* play.expect(ANSWER).toHaveText('done');
-      yield* play.expect(GROUPS).toHaveText('1 groups');
     });
   });
 });

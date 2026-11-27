@@ -1,23 +1,19 @@
 // @vitest-environment happy-dom
-import { Query } from '@effect/ui';
 import { HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, DateTime, Effect, Layer, Option, Schema, Struct } from 'effect';
+import { DateTime, Effect, Layer, Option, Schema } from 'effect';
 
-import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites } from '#src/features/generations/client/listing-queries.ts';
-import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { FavoriteToggle, FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { FAVORITES_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { completed } from '#tests/helpers/application-scenarios.ts';
 import { COUNT, STAR, StarredPage, TOGGLE } from '#tests/helpers/favorite-harness.ts';
-import { group } from '#tests/helpers/group-states.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
@@ -51,19 +47,6 @@ const GONE = NotFoundError.make({
  */
 const withQueries = <Failure, Requirements>(command: Layer.Layer<SetFavorite, Failure, Requirements>) => {
   return command.pipe(Layer.provideMerge(Layer.mergeAll(ListFavorites.layer, ResultInfo.layer)), Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer()));
-};
-
-/**
- * A finished member of the group the patch test shows, with the given request ID.
- */
-const member = (requestId: string): typeof GroupItemSchema.Type => {
-  return {
-    draftId: DraftIdSchema.make('draft'),
-    error: Option.none(),
-    index: 0,
-    requestId: RequestIdSchema.make(requestId),
-    status: 'Ready',
-  };
 };
 
 layer(withQueries(SetFavorite.layer), {
@@ -216,26 +199,6 @@ layer(withQueries(SetFavorite.layer), {
     assert.isDefined(mark.groupKey);
     assert.strictEqual(mark.groupKey, unmark.groupKey);
     assert.strictEqual(read.groupKey, mark.groupKey);
-  });
-
-  it('marks only the chosen member of a group the choice addresses', () => {
-    const state = group({
-      items: [member('job-1'), member('job-2')],
-    });
-
-    const mark = SetFavorite.make({
-      ...Struct.pick(member('job-1'), ['draftId', 'requestId']),
-      favoritedAt: MARKED_AT,
-    });
-
-    const shown = Query.applyPatches(mark.optimistic, GroupStatus, Struct.pick(state, ['draftId', 'requestId']), state);
-
-    assert.deepStrictEqual(
-      Array.map(shown.items, (item) => {
-        return item.favoritedAt;
-      }),
-      [MARKED_AT, undefined],
-    );
   });
 
   it.effect('keeps no choice or failure in a history entry, so a star restored after Back shows the saved state', () => {

@@ -1,11 +1,11 @@
 import { Array, DateTime, Option, Schema, Struct } from 'effect';
 
-import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
+import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
+import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * How a creation day reads: the day of the month, the short month and the year.
@@ -45,14 +45,19 @@ const UNDATED_LABEL = 'Generated image';
  * ready, its status, the day it was made and the page of its own, when known, and the label that names it to screen
  * readers, which never quotes its prompt.
  */
-export interface ViewerImage {
-  readonly day: Option.Option<string>;
-  readonly favorite: typeof FavoriteStateSchema.Type;
-  readonly imageUrl: Option.Option<string>;
-  readonly label: string;
-  readonly status: typeof GenerationStatusSchema.Type;
-  readonly viewUrl: Option.Option<string>;
-}
+export const ViewerImageSchema = Schema.Struct({
+  day: Schema.Option(Schema.String),
+  favorite: FavoriteStateSchema,
+  imageUrl: Schema.Option(Schema.String),
+  label: Schema.String,
+  status: GenerationStatusSchema,
+  viewUrl: Schema.Option(Schema.String),
+});
+
+/**
+ * What a grid tile and a viewer slide show of an image, as {@link ViewerImageSchema} reads it.
+ */
+export type ViewerImage = typeof ViewerImageSchema.Type;
 
 /**
  * Where an image stands for the badge its tile shows: ready, still generating, or unsuccessful.
@@ -139,11 +144,26 @@ export const ImageKeySchema = Schema.NonEmptyString.pipe(Schema.brand('ImageKey'
 export type ImageKey = typeof ImageKeySchema.Type;
 
 /**
+ * What tells the image of a generation apart from every other one: its draft and its request, since request IDs repeat
+ * across drafts.
+ */
+export const generationKey = (generation: GenerationRef): ImageKey => {
+  return ImageKeySchema.make(`${generation.draftId}-${generation.requestId}`);
+};
+
+/**
  * What tells an image apart from every other one in a grid or the viewer: its draft and its request, since request IDs
  * repeat across drafts.
  */
 export const imageKey = (image: ViewerImage): ImageKey => {
-  return ImageKeySchema.make(`${image.favorite.draftId}-${image.favorite.requestId}`);
+  return generationKey(image.favorite);
+};
+
+/**
+ * The generation an image shows, as the commands on it address it.
+ */
+export const imageGeneration = (image: ViewerImage): GenerationRef => {
+  return Struct.pick(image.favorite, GENERATION_REF_KEYS);
 };
 
 /**

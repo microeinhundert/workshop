@@ -21,8 +21,8 @@ export interface ImageViewerProps extends ViewerStageProps {
  * What the viewer gets besides its props: the slot for the image on screen, and the messages its close and its strip
  * send.
  */
-interface ImageViewerOptions<Msg> {
-  readonly actions: (image: ViewerImage) => View.Children<Msg, never>;
+interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
+  readonly actions: (image: ViewerImage) => Actions;
   readonly onClose: Msg;
   readonly onShow: (index: number) => Msg;
   readonly props: ImageViewerProps;
@@ -49,7 +49,7 @@ const ImageViewerClose = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts) => {
  * The viewer's dialog while it is shown: the backdrop and the popup with the stage, whose close control is the
  * dialog's close part.
  */
-const ImageViewerDialog = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts, { actions, onShow, props }: ImageViewerOptions<Msg>) => {
+const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, imageViewer: ModalParts, { actions, onShow, props }: ImageViewerOptions<Msg, Actions>) => {
   const { isOpen: _isOpen, ...stage } = props;
 
   return Option.match(Option.fromUndefinedOr(imageViewer.portal(h.dialog.attr('aria-label', 'Image viewer'))), {
@@ -80,7 +80,7 @@ const ImageViewerDialog = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts, { actio
  * under reduced motion, and stays on screen until its close has played out, so the page keeps its images in props
  * until then. `actions` fills the stage's slot for the image on screen.
  */
-export const ImageViewer = <Msg>(h: Html.H<Msg>, options: ImageViewerOptions<Msg>) => {
+export const ImageViewer = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerOptions<Msg, Actions>) => {
   return Modal(h, {
     onClose: options.onClose,
     props: {

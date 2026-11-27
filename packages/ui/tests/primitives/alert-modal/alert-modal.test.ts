@@ -8,6 +8,7 @@ import { Effect, Option, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
+import { ModalIdSchema } from '#src/primitives/modal/modal.ts';
 
 import modalStyles from '#src/primitives/modal/modal.module.css';
 
@@ -77,6 +78,7 @@ const Library = Html.component({
           description: 'The image goes for good.',
           eyebrow: 'MANAGE GENERATION',
           failure: isDeleting ? Option.some('The image could not be deleted.') : Option.none(),
+          id: ModalIdSchema.make('delete-dialog'),
           isBusy: isDeleting,
           keepLabel: 'Keep image',
           open,
@@ -149,7 +151,7 @@ const pointedText = (alert: Element, attribute: string) => {
 };
 
 describe('AlertModal in the browser', () => {
-  it.live('opens as an alert named by its title and copy, with focus on the keep choice and no violations', () => {
+  it.live('opens as an alert with the id its owner gave, named by its title and copy, with focus on the keep choice and no violations', () => {
     return Effect.gen(function* () {
       const alert = yield* openAlert;
       const violations = yield* accessibilityViolations(document.body);
@@ -158,6 +160,7 @@ describe('AlertModal in the browser', () => {
         {
           description: pointedText(alert, 'aria-describedby'),
           focus: focused(),
+          id: alert.id,
           role: alert.getAttribute('role'),
           title: pointedText(alert, 'aria-labelledby'),
           violations,
@@ -165,6 +168,7 @@ describe('AlertModal in the browser', () => {
         {
           description: 'The image goes for good.',
           focus: 'Keep image',
+          id: 'delete-dialog',
           role: 'alertdialog',
           title: 'Delete this image?',
           violations: [],

@@ -1,17 +1,16 @@
 import { Subscription } from '@effect/ui';
 // @vitest-environment happy-dom
-import { HtmlLocator } from '@effect/ui/html/testing';
+import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
-import { Effect, Option } from 'effect';
+import { Effect, Layer, Option } from 'effect';
 
 import { cardImage, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
-import { libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { libraryPageAnswering, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
  * The arrow named `name`, a link.
@@ -47,15 +46,16 @@ const VIEWER = HtmlLocator.role('dialog', {
 const FIRST_SLIDE = Locator.attr('id', 'slide-draft-first');
 
 /**
- * The zoom of a viewer slide, on screen or off it.
+ * The tiles of the ready images.
  */
-const zoom = (isShown: boolean) => {
-  return TrackZoomGestures({
-    isShown,
-  });
-};
+const READY_TILES = Locator.attr('data-state', 'ready');
 
-layer(TestHost.layer())('Library page viewer', (it) => {
+/**
+ * The test host, with the Studio RPC client the viewer's commands issue through.
+ */
+const pageLayer = Layer.mergeAll(TestHost.layer(), studioClientLayer);
+
+layer(pageLayer)('Library page viewer', (it) => {
   it.effect('asks for the image of the tile pressed in its address and opens the viewer at the image the address names', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();
@@ -69,24 +69,16 @@ layer(TestHost.layer())('Library page viewer', (it) => {
           LibraryPageEvents.RequestedImage({
             image: ImageKeySchema.make('draft-first'),
           }),
-        )
-        .props({
-          ...newest(),
-          image: ImageKeySchema.make('draft-first'),
-        })
-        .expectMount(
-          Slides.FollowSlides({
-            start: 1,
-          }),
-        )
-        .expectMount(zoom(false))
-        .expectMount(zoom(true))
-        .expect(VIEWER)
-        .toExist()
-        .expect(FIRST_SLIDE)
-        .toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`)
-        .expect(arrow('Next image'))
-        .toBeAbsent();
+        );
+
+      const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
+        ...newest(),
+        image: ImageKeySchema.make('draft-first'),
+      });
+
+      yield* play.expect(VIEWER).toExist();
+      yield* play.expect(FIRST_SLIDE).toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`);
+      yield* play.expect(arrow('Next image')).toBeAbsent();
     });
   });
 
@@ -208,22 +200,21 @@ layer(TestHost.layer())('Library page viewer', (it) => {
 
   it.effect('opens the viewer at the image its address names as the page mounts, and leaves it closed for an image not listed', () => {
     return Effect.gen(function* () {
-      const opened = yield* libraryScene(undefined, 'draft-first');
+      const opened = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
+        ...newest(),
+        image: ImageKeySchema.make('draft-first'),
+      });
+
+      const unlistedPlay = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
+        ...newest(),
+        image: ImageKeySchema.make('draft-gone'),
+      });
+
       const unlisted = yield* libraryScene(undefined, 'draft-gone');
 
-      opened
-        .loaded('images', TWO_IMAGES)
-        .expectMount(placedTile('none', 0))
-        .expectMount(placedTile('none', 1))
-        .expectMount(
-          Slides.FollowSlides({
-            start: 1,
-          }),
-        )
-        .expectMount(zoom(false))
-        .expectMount(zoom(true))
-        .expect(VIEWER)
-        .toExist();
+      yield* opened.expect(VIEWER).toExist();
+      yield* unlistedPlay.expect(READY_TILES).toHaveCount(2);
+      yield* unlistedPlay.expect(VIEWER).toBeAbsent();
       unlisted
         .loaded('images', TWO_IMAGES)
         .expectMount(placedTile('none', 0))
@@ -238,9 +229,7 @@ layer(TestHost.layer())('Library page viewer', (it) => {
           LibraryPageEvents.RequestedImage({
             image: undefined,
           }),
-        )
-        .expect(VIEWER)
-        .toBeAbsent();
+        );
     });
   });
 });

@@ -1,0 +1,113 @@
+import type { Html } from '@effect/ui/html';
+import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
+import type { AlertModalProps } from '@studio/ui/primitives/alert-modal/alert-modal.ts';
+import { ModalIdSchema } from '@studio/ui/primitives/modal/modal.ts';
+import { Option } from 'effect';
+
+import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
+import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
+import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { imageGeneration, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
+import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+
+/**
+ * What the actions of the image on screen read of the viewer's Model: the action state of that image, and the delete
+ * dialog's.
+ */
+export interface LibraryViewerActionState {
+  readonly choice: Option.Option<boolean>;
+  readonly deletion: Option.Option<GenerationRef>;
+  readonly deletionProgress: MutationProgress;
+  readonly favoriteFailure: Option.Option<string>;
+  readonly isDeleting: boolean;
+  readonly isDetailsOpen: boolean;
+  readonly repeated: Option.Option<GenerationRef>;
+  readonly submission: MutationProgress;
+}
+
+/**
+ * Whether the star of an image shows a favorite: the state last chosen while its save is not yet issued, else the
+ * state the image carries, which the save's optimistic patch holds at the choice until the save settles.
+ */
+export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerActionState, 'choice'>) => {
+  return Option.getOrElse(model.choice, () => {
+    return isFavorite(image.favorite);
+  });
+};
+
+/**
+ * The props of the delete dialog of the image on screen: the copy of the generation it would delete, the one it was
+ * opened on while it stays open or closes, its open state and how the deletion goes.
+ */
+const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): AlertModalProps => {
+  const target = generationDeletion(
+    Option.getOrElse(model.deletion, () => {
+      return imageGeneration(image);
+    }),
+  );
+
+  const choices = deletionChoices(target);
+
+  return {
+    confirmLabel: choices.confirm,
+    description: deletionDescription(target),
+    eyebrow: 'MANAGE GENERATION',
+    failure: progressFailure(model.deletionProgress),
+    id: ModalIdSchema.make('delete-dialog'),
+    isBusy: isBusy(model.deletionProgress),
+    keepLabel: choices.keep,
+    open: model.isDeleting,
+    title: deletionTitle(target),
+  };
+};
+
+/**
+ * The details of the image on screen in its Details sheet, which ask the viewer to repeat the image, since the repeat
+ * must outlive the sheet.
+ */
+const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+  return ResultDetails(h, {
+    onEmit: {
+      RequestedRepeat: () => {
+        return LibraryViewerMessage.RequestedRepeatDetails();
+      },
+    },
+    props: {
+      address: imageGeneration(image),
+      repeat: {
+        repeated: model.repeated,
+        submission: model.submission,
+      },
+    },
+  });
+};
+
+/**
+ * The actions of the image on screen, from the action state of `model`, which is about that image: its star, its
+ * Details sheet and its delete dialog.
+ */
+export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+  return ViewerActions(h, {
+    deletion: {
+      onConfirm: LibraryViewerMessage.ClickedConfirmDelete(),
+      onDelete: LibraryViewerMessage.ClickedDelete(),
+      onKeep: LibraryViewerMessage.ClickedKeepImage(),
+      props: deletionProps(image, model),
+    },
+    details: {
+      content: [LibraryViewerDetails(h, image, model)],
+      isOpen: model.isDetailsOpen,
+      onClose: LibraryViewerMessage.RequestedCloseDetails(),
+      onOpen: LibraryViewerMessage.RequestedOpenDetails(),
+    },
+    favorite: {
+      failure: model.favoriteFailure,
+      isFavorite: shownFavorite(image, model),
+      onPress: LibraryViewerMessage.ClickedFavorite(),
+    },
+    image,
+  });
+};

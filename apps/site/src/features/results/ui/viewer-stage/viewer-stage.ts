@@ -59,10 +59,10 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, {
  * so it stays in place while they move: the slot the viewer's actions and details fill, whose presses the page
  * handles, since a save must outlive the slide that asked for it.
  */
-export const ViewerStage = <Msg>(
+export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(
   h: Html.H<Msg>,
   options: {
-    readonly actions: (image: ViewerImage) => View.Children<Msg, never>;
+    readonly actions: (image: ViewerImage) => Actions;
     readonly close: View.Content<Msg>;
     readonly onShow: (index: number) => Msg;
     readonly props: ViewerStageProps;
