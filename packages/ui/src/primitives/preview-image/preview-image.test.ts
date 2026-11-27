@@ -6,14 +6,15 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Array, Duration, Effect, Option, pipe } from 'effect';
 
 import { Motion } from '#src/primitives/motion/motion.ts';
-import { PreviewImage, PreviewImageFallback, PreviewImageMessage, type PreviewImageProps, WaitBeforeRetry } from '#src/primitives/preview-image/preview-image.ts';
+import { PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
+import { PreviewImage, PreviewImageMessage, type PreviewImageProps, savedPreview, WaitBeforeRetry } from '#src/primitives/preview-image/preview-image.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
 import { renderedView } from '#tests/helpers/rendered-view.ts';
 
 /**
  * A tile's preview of a summer photo, with the fallback `fallback`.
  */
-const summer = (fallback: PreviewImageProps['fallback']): PreviewImageProps => {
+const summer = (fallback: (typeof PreviewImageProps.Type)['fallback']): typeof PreviewImageProps.Type => {
   return {
     alt: 'Summer',
     class: 'tile',
@@ -156,5 +157,29 @@ layer(TestHost.layer())('Preview retries', (it) => {
     );
 
     assert.deepStrictEqual(pauses, [Option.some(1000), Option.some(1500), Option.some(2250), Option.some(3375), Option.some(5062.5), Option.some(7593.75), Option.some(11_390.625), Option.some(17_085.9375), Option.none()]);
+  });
+
+  it('keeps no pause before a retry in a history entry, so a preview restored after Back loads its image again', () => {
+    const saved = [
+      savedPreview({
+        phase: 'retrying',
+        retries: 2,
+      }),
+      savedPreview({
+        phase: 'failed',
+        retries: 8,
+      }),
+    ];
+
+    assert.deepStrictEqual(saved, [
+      {
+        phase: 'loading',
+        retries: 2,
+      },
+      {
+        phase: 'failed',
+        retries: 8,
+      },
+    ]);
   });
 });

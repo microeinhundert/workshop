@@ -100,26 +100,26 @@ const ToneMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
 /**
  * The parts of the toasts' provider, as its view hands them over.
  */
-type ToastParts<Msg> = Parameters<Parameters<typeof ToastProvider<Msg>>[1]['view']>[0];
+type ToastProviderParts<Msg> = Parameters<Parameters<typeof ToastProvider<Msg>>[1]['view']>[0];
 
 /**
  * One toast: its mark, its message, and the button that dismisses it.
  */
-const StudioToast = <Msg>(h: Html.H<Msg>, parts: ToastParts<Msg>, toast: ToastItem) => {
-  return parts
+const StudioToast = <Msg>(h: Html.H<Msg>, toastProvider: ToastProviderParts<Msg>, toast: ToastItem) => {
+  return toastProvider
     .root({
       element: h.div.class(styles.toast),
       toast,
     })
     .children(
       h.span.class(styles.mark).children(ToneMark(h, toast.type)),
-      parts
+      toastProvider
         .title({
           element: h.p.class(styles.message),
           toast,
         })
         .children(toast.title ?? ''),
-      parts
+      toastProvider
         .close({
           element: h.button.attr('aria-label', 'Dismiss').class(styles.dismiss),
           toast,
@@ -147,13 +147,13 @@ export const StudioToasts = <Msg, Requirements>(
       timeout: 0,
       topLayer: false,
     },
-    view: (parts) => {
+    view: (toastProvider) => {
       return options.view(
-        parts.viewport(h.div.class(styles.stack)).children(
+        toastProvider.viewport(h.div.class(styles.stack)).children(
           ...pipe(
-            parts.toasts,
+            toastProvider.toasts,
             Array.map((toast) => {
-              return StudioToast(h, parts, toast);
+              return StudioToast(h, toastProvider, toast);
             }),
           ),
         ),

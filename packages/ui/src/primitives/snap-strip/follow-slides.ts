@@ -1,21 +1,8 @@
 import { Mount } from '@effect/ui';
 import { Effect, MutableRef, Option, Schema, Stream } from 'effect';
 
+import { onEach } from '#src/lib/event-streams.ts';
 import { type Progress, type ScrollingStrip, SlideSteps } from '#src/primitives/snap-strip/slide-steps.ts';
-
-/**
- * A stream that runs `step` on each `type` event of `target` while it is read, and gives nothing.
- */
-const onEach = <Event>(target: Stream.EventListener<Event>, type: string, step: (event: Event) => void) => {
-  return Stream.fromEventListener<Event>(target, type).pipe(
-    Stream.runForEach((event) => {
-      return Effect.sync(() => {
-        step(event);
-      });
-    }),
-    Stream.fromEffectDrain,
-  );
-};
 
 /**
  * The strip a carousel element holds, its first child, which is both a {@link ScrollingStrip} and an event target.
@@ -72,8 +59,7 @@ const follow = (node: HTMLElement, args: FollowSlidesArgs, changes: Stream.Strea
       return Stream.empty;
     },
     onSome: (strip) => {
-      const starts = Stream.make(args).pipe(
-        Stream.concat(changes),
+      const starts = changes.pipe(
         Stream.runForEach(({ start }) => {
           return Effect.sync(() => {
             SlideSteps.snapTo(strip, start);

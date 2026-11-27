@@ -2,6 +2,8 @@ import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+import { playwright } from 'vite-plus/test/browser-playwright';
+import { configDefaults } from 'vite-plus/test/config';
 
 /**
  * Where a house rule does not apply in the UI kit, with its reason.
@@ -44,6 +46,22 @@ const UI_LINT: OxlintConfig = {
   },
 };
 
+/**
+ * The suites that run in a real browser rather than in happy-dom, because they need what happy-dom does not have: the
+ * popover API that the kit's dialogs and drawers open in, real focus and layout, and default actions a listener can
+ * cancel, such as following a link. Each stays beside its module as `<name>.test.ts`; list it here to move it.
+ */
+const BROWSER_SUITES = ['src/primitives/snap-strip/follow-slides.test.ts'];
+
+/**
+ * The preinstalled Chromium the browser suites run in, which Playwright finds under `PLAYWRIGHT_BROWSERS_PATH`.
+ */
+const CHROMIUM = playwright({
+  launchOptions: {
+    headless: true,
+  },
+});
+
 export default defineConfig({
   css: STUDIO_CSS,
   lint: UI_LINT,
@@ -56,9 +74,36 @@ export default defineConfig({
         classNameStrategy: 'scoped',
       },
     },
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
-    // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
-    isolate: false,
+    projects: [
+      {
+        extends: true,
+        test: {
+          exclude: [...configDefaults.exclude, ...BROWSER_SUITES],
+          include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+          // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
+          isolate: false,
+          name: 'node',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          browser: {
+            enabled: true,
+            headless: true,
+            instances: [
+              {
+                browser: 'chromium',
+              },
+            ],
+            provider: CHROMIUM,
+            screenshotFailures: false,
+          },
+          include: BROWSER_SUITES,
+          name: 'browser',
+        },
+      },
+    ],
     restoreMocks: true,
     unstubGlobals: true,
   },

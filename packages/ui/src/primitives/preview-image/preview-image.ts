@@ -1,12 +1,9 @@
-import { Command, Component, Mount, UiSchema, View } from '@effect/ui';
+import { Command, UiSchema, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { ImageOffIcon } from '@studio/icons/views/image-off.ts';
 import { Duration, Effect, Match, Option, Schema } from 'effect';
 
-import { Motion } from '#src/primitives/motion/motion.ts';
+import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
-
-import styles from '#src/primitives/preview-image/preview-image.module.css';
 
 /**
  * What a preview shows in place of its image once it could not be loaded: a crossed-out picture over "Preview
@@ -31,7 +28,7 @@ export type PreviewPriority = typeof PreviewPrioritySchema.Type;
  * text and class, what it shows once it could not be loaded, the class that places that fallback when it should not
  * simply fill the image's frame, and how soon it is wanted: deferred unless named otherwise.
  */
-const PreviewImagePropsSchema = Schema.Struct({
+export const PreviewImageProps = Schema.Struct({
   alt: Schema.String,
   class: Schema.String,
   fallback: PreviewFallbackSchema,
@@ -41,11 +38,6 @@ const PreviewImagePropsSchema = Schema.Struct({
   src: Schema.String,
   srcset: Schema.String,
 });
-
-/**
- * Props of {@link PreviewImage}, as {@link PreviewImagePropsSchema} reads them.
- */
-export type PreviewImageProps = typeof PreviewImagePropsSchema.Type;
 
 /**
  * What a preview hears: its image failed to load, or the pause before trying it again ran out.
@@ -59,10 +51,28 @@ export const PreviewImageMessage = UiSchema.TaggedEnum({
  * Where a preview is: loading or showing its image (`loading`), pausing before it tries again (`retrying`), or out of
  * retries (`failed`), with how many retries it has made.
  */
-const PreviewImageModelSchema = Schema.Struct({
+const PreviewImageModel = Schema.Struct({
   phase: Schema.Literals(['failed', 'loading', 'retrying']),
   retries: Schema.Finite,
 });
+
+/**
+ * What a history entry keeps of a preview: a pause before a retry is left out, since the pause it waits for is not
+ * running after Back, so a preview restored mid-pause loads its image again at once.
+ */
+export const savedPreview = (model: typeof PreviewImageModel.Type): typeof PreviewImageModel.Type => {
+  return Match.value(model.phase).pipe(
+    Match.when('retrying', () => {
+      return PreviewImageModel.make({
+        ...model,
+        phase: 'loading',
+      });
+    }),
+    Match.orElse(() => {
+      return model;
+    }),
+  );
+};
 
 /**
  * Waits `pause` milliseconds before a failed preview is tried again.
@@ -100,54 +110,15 @@ const LOADING: Readonly<Record<PreviewPriority, Readonly<Record<'fetchpriority' 
 };
 
 /**
- * Fades its element in, for content that takes the place of other content in the same frame: a preview's fallback, or
- * a preview tried again.
- */
-const FADE_IN = Motion.Animate({
-  enter: 'fade',
-  isLeaving: false,
-  layout: '',
-}).pipe(
-  Mount.map(() => {
-    return Component.noop;
-  }),
-);
-
-/**
  * What a preview draws while it pauses before a retry, or once a blank one is out of retries: an empty text.
  */
 const NOTHING = View.text('');
 
 /**
- * The fallback of a preview that could not be loaded: a crossed-out picture on a dim red ground, over "Preview
- * unavailable" when labelled. The picture alone is decorative, since an image drawn that small sits beside its label.
- */
-export const PreviewImageFallback = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: {
-      readonly class: string | undefined;
-      readonly isLabelled: boolean;
-    };
-  },
-) => {
-  const { class: placement, isLabelled } = options.props;
-
-  return h.span
-    .attrs({
-      'aria-hidden': isLabelled ? undefined : 'true',
-      'data-fallback': isLabelled ? 'labelled' : 'icon',
-    })
-    .class(styles.unavailable, placement)
-    .onMount(FADE_IN)
-    .children(ImageOffIcon(h), isLabelled ? h.span.class(styles.label).children('Preview unavailable') : []);
-};
-
-/**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
  * again fades in.
  */
-const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: PreviewImageProps) => {
+const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImageProps.Type) => {
   const image = h.img
     .key(`${retries}`)
     .attrs({
@@ -171,7 +142,7 @@ const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: PreviewImageProps)
 /**
  * What a preview shows once its retries are spent: its fallback, or nothing for a blank one.
  */
-const Fallback = <Msg>(h: Html.H<Msg>, props: PreviewImageProps) => {
+const Fallback = <Msg>(h: Html.H<Msg>, props: typeof PreviewImageProps.Type) => {
   return Match.value(props.fallback).pipe(
     Match.when('blank', () => {
       return NOTHING;
@@ -194,12 +165,13 @@ const Fallback = <Msg>(h: Html.H<Msg>, props: PreviewImageProps) => {
  */
 export const PreviewImage = Html.component({
   message: PreviewImageMessage,
-  model: PreviewImageModelSchema,
+  model: PreviewImageModel,
   name: 'PreviewImage',
-  props: PreviewImagePropsSchema,
+  props: PreviewImageProps,
+  restore: savedPreview,
 }).make({
   init: () => {
-    return PreviewImageModelSchema.make({
+    return PreviewImageModel.make({
       phase: 'loading',
       retries: 0,
     });

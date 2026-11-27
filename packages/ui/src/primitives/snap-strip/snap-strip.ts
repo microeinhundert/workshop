@@ -31,6 +31,11 @@ export interface SnapStripProps {
   readonly previousLabel: string;
   readonly shown: number;
   readonly slides: readonly SlideId[];
+  /**
+   * The slide the strip's mount scrolls to: a fresh mount opens the strip at it at once, and a new value sends the
+   * strip there, unless it shows that slide already. The same value again does nothing, so to send the strip back to a
+   * slide the person has since swiped away from, keep `start` at `shown` from `onShow` and then set the target.
+   */
   readonly start: number;
 }
 

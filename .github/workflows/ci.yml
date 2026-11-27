@@ -114,6 +114,10 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
       - name: Install dependencies
         run: npm ci
+      # The UI kit's browser suites (`packages/ui/vite.config.ts`, `BROWSER_SUITES`) run in Playwright's Chromium.
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: packages/ui
       - name: Test
         run: npx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
       - name: Save the Turborepo cache

@@ -7,7 +7,8 @@
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
     },
     "test": {
-      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"],
+      "passThroughEnv": ["PLAYWRIGHT_*"]
     }
   }
 }
