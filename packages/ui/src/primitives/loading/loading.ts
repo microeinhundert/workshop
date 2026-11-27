@@ -4,7 +4,7 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/primitives/loading/loading.module.css';
 
 /**
- * Props of {@link region}: whether its content is still loading, and what loads, which the region announces once while
+ * Props of {@link Region}: whether its content is still loading, and what loads, which the region announces once while
  * it loads, such as `Loading images`.
  */
 export interface RegionProps {
@@ -13,14 +13,14 @@ export interface RegionProps {
 }
 
 /**
- * Props of a leaf ({@link text}, {@link image}, {@link avatar}, {@link icon}): whether it shows a stand-in.
+ * Props of a leaf ({@link Text}, {@link Image}, {@link Avatar}, {@link Icon}): whether it shows a stand-in.
  */
 export interface LeafProps {
   readonly isPlaceholder: boolean;
 }
 
 /**
- * Props of {@link image}: whether it shows a stand-in, and the image it shows once loaded with its description.
+ * Props of {@link Image}: whether it shows a stand-in, and the image it shows once loaded with its description.
  */
 export interface ImageProps extends LeafProps {
   readonly alt: string;
@@ -28,13 +28,13 @@ export interface ImageProps extends LeafProps {
 }
 
 /**
- * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`) while it
+ * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`, shown through `Placeholder.of`) while it
  * loads, so nothing moves when it arrives. While it loads, the region is busy (`aria-busy`), its content is inert, so
  * nothing in it can be focused or pressed, and its one polite status announces the label; once loaded, the status is
  * empty and the content is live. The caller chains the class that lays the content out: the content's own box passes
  * layout through to it.
  */
-const region = <Msg, Content extends View.Children<Msg>>(
+const Region = <Msg, Content extends View.Children<Msg>>(
   h: Html.H<Msg>,
   options: {
     readonly props: RegionProps;
@@ -67,7 +67,7 @@ const placeholderAttributes = (props: LeafProps) => {
  * A run of text that may be a stand-in: the caller chains the text, a stand-in's of typical length, which keeps its
  * size but is drawn as a shimmering bar.
  */
-const text = <Msg>(
+const Text = <Msg>(
   h: Html.H<Msg>,
   options: {
     readonly props: LeafProps;
@@ -80,7 +80,7 @@ const text = <Msg>(
  * An image in a frame the caller's class sizes, such as by its aspect ratio: a shimmering block while it is a stand-in,
  * which loads no image, then the image filling the frame.
  */
-const image = <Msg>(
+const Image = <Msg>(
   h: Html.H<Msg>,
   options: {
     readonly props: ImageProps;
@@ -105,7 +105,7 @@ const image = <Msg>(
  * A round frame the caller's class sizes, around the picture or initials the caller chains: a shimmering disc while it
  * is a stand-in.
  */
-const avatar = <Msg>(
+const Avatar = <Msg>(
   h: Html.H<Msg>,
   options: {
     readonly props: LeafProps;
@@ -118,7 +118,7 @@ const avatar = <Msg>(
  * The box of the icon the caller chains, such as `StarIcon(h)`: a shimmering dot of the icon's size while it is a
  * stand-in.
  */
-const icon = <Msg>(
+const Icon = <Msg>(
   h: Html.H<Msg>,
   options: {
     readonly props: LeafProps;
@@ -128,13 +128,13 @@ const icon = <Msg>(
 };
 
 /**
- * Content that loads ({@link region}) and the leaves it draws as stand-ins while it loads: a run of text
- * ({@link text}), an image ({@link image}), an avatar ({@link avatar}) and an icon ({@link icon}).
+ * Content that loads ({@link Region}) and the leaves it draws as stand-ins while it loads: a run of text
+ * ({@link Text}), an image ({@link Image}), an avatar ({@link Avatar}) and an icon ({@link Icon}).
  */
 export const Loading = {
-  avatar,
-  icon,
-  image,
-  region,
-  text,
+  Avatar,
+  Icon,
+  Image,
+  Region,
+  Text,
 };

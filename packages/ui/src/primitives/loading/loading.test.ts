@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { UiSchema } from '@effect/ui';
+import { Query, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/views/star.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Duration, Effect, Schema } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { Loading } from '#src/primitives/loading/loading.ts';
@@ -22,37 +22,48 @@ import styles from '#src/primitives/loading/loading.module.css';
 const PLACEHOLDER_TITLE = Placeholder.make(Schema.String, 'An album of typical length');
 
 /**
- * What the album under test hears: its title arriving, and a press of its open button.
+ * The query that fetches the album's title.
+ */
+class GetAlbumTitle extends Query.Service<GetAlbumTitle>()('albums/GetAlbumTitle', {
+  args: {},
+  error: Schema.Never,
+  staleTime: Duration.seconds(30),
+  success: Schema.String,
+}) {}
+
+/**
+ * What the album under test hears: a press of its open button.
  */
 const AlbumMessage = UiSchema.TaggedEnum({
-  PressedFinish: {},
   PressedOpen: {},
 });
 
 /**
  * An album drawn with one view while its title loads and once it has: the title, cover, owner and favorite mark as
- * leaves, an open button inside the region, and a button outside it that finishes loading.
+ * leaves and an open button inside the region. Its title is a query's result, which the view shows through
+ * `Placeholder.of`; the model holds only what the person did.
  */
 const Album = Html.component({
   message: AlbumMessage,
   model: Schema.Struct({
     isOpened: Schema.Boolean,
-    title: Placeholder.shown(Schema.String),
   }),
   name: 'Album',
+  queries: {
+    title: {
+      args: () => {
+        return {};
+      },
+      query: GetAlbumTitle,
+    },
+  },
 }).make({
   init: () => {
     return {
       isOpened: false,
-      title: PLACEHOLDER_TITLE,
     };
   },
   update: {
-    PressedFinish: ($) => {
-      return $.evolve({
-        title: Placeholder.loaded('Summer'),
-      });
-    },
     PressedOpen: ($) => {
       return $.evolve({
         isOpened: true,
@@ -60,35 +71,36 @@ const Album = Html.component({
     },
   },
   view: (h, model) => {
-    const isPlaceholder = Placeholder.isPlaceholder(model.title);
+    const title = Placeholder.of(h.queries.title, PLACEHOLDER_TITLE);
+    const isPlaceholder = Placeholder.isPlaceholder(title);
 
     return h.main.children(
-      Loading.region(h, {
+      Loading.Region(h, {
         props: {
           isLoading: isPlaceholder,
           label: 'Loading the album',
         },
         view: [
           h.h1.children(
-            Loading.text(h, {
+            Loading.Text(h, {
               props: {
                 isPlaceholder,
               },
-            }).children(model.title.value),
+            }).children(title.value),
           ),
-          Loading.image(h, {
+          Loading.Image(h, {
             props: {
               alt: 'Cover of the album',
               isPlaceholder,
               src: '/cover.webp',
             },
           }),
-          Loading.avatar(h, {
+          Loading.Avatar(h, {
             props: {
               isPlaceholder,
             },
           }).children('AB'),
-          Loading.icon(h, {
+          Loading.Icon(h, {
             props: {
               isPlaceholder,
             },
@@ -101,12 +113,6 @@ const Album = Html.component({
           }).children(model.isOpened ? 'Opened' : 'Open'),
         ],
       }),
-      Button(h, {
-        onPress: AlbumMessage.PressedFinish(),
-        props: {
-          variant: 'text',
-        },
-      }).children('Finish loading'),
     );
   },
 });
@@ -116,13 +122,6 @@ const Album = Html.component({
  */
 const OPEN = HtmlLocator.role('button', {
   name: 'Open',
-});
-
-/**
- * The button that finishes loading the album.
- */
-const FINISH = HtmlLocator.role('button', {
-  name: 'Finish loading',
 });
 
 /**
@@ -150,32 +149,32 @@ const boxes = (view: Element) => {
  */
 const renderedAlbum = (isPlaceholder: boolean) => {
   return renderedView((h) => {
-    return Loading.region(h, {
+    return Loading.Region(h, {
       props: {
         isLoading: isPlaceholder,
         label: 'Loading the album',
       },
       view: [
         h.h1.children(
-          Loading.text(h, {
+          Loading.Text(h, {
             props: {
               isPlaceholder,
             },
           }).children('Summer'),
         ),
-        Loading.image(h, {
+        Loading.Image(h, {
           props: {
             alt: 'Cover of the album',
             isPlaceholder,
             src: '/cover.webp',
           },
         }),
-        Loading.avatar(h, {
+        Loading.Avatar(h, {
           props: {
             isPlaceholder,
           },
         }).children('AB'),
-        Loading.icon(h, {
+        Loading.Icon(h, {
           props: {
             isPlaceholder,
           },
@@ -253,7 +252,7 @@ layer(TestHost.layer())('Loading region', (it) => {
         .toBeAbsent()
         .expect(STATUS)
         .toHaveText('Loading the album')
-        .click(FINISH)
+        .loaded('title', 'Summer')
         .expect(STATUS)
         .toHaveText('')
         .click(OPEN)

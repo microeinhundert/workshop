@@ -1,4 +1,3 @@
-import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 
 import { Motion } from '#src/primitives/motion/motion.ts';
@@ -17,19 +16,19 @@ export interface PageTransitionProps {
 /**
  * The page a route shows, keyed by its path, which rises into place when it enters, as the Remix kit's `enterPage`
  * lets a newly shown page, and is simply there under reduced motion or on the page the document was loaded with. It
- * holds the parts of the page that change, so a top bar and a dock outside it stay put. It moves the page with element
- * animations rather than a view transition: Safari drops `backdrop-filter` from elements a view transition captures, and
- * the Studio's glass leans on it (commit 270ef6d took view transitions off the Site's page changes for this). Effect
- * UI's browser Router moves focus and announces the page once the navigation has settled, so it does neither itself.
+ * returns the page's builder, and the caller chains the parts of the page that change, so a top bar and a dock outside
+ * it stay put. It moves the page with element animations rather than a view transition: Safari drops `backdrop-filter`
+ * from elements a view transition captures, and the Studio's glass leans on it (commit 270ef6d took view transitions
+ * off the Site's page changes for this). Effect UI's browser Router moves focus and announces the page once the
+ * navigation has settled, so it does neither itself.
  */
-export const PageTransition = <Msg, Content extends View.Children<Msg>>(
+export const PageTransition = <Msg>(
   h: Html.H<Msg>,
   options: {
     readonly props: PageTransitionProps;
-    readonly view: Content;
   },
 ) => {
-  const page = h.div.key(options.props.path).children(options.view);
+  const page = h.div.key(options.props.path);
 
   if (!options.props.isEntering) {
     return page;

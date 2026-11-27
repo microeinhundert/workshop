@@ -83,7 +83,7 @@ const ENTERING: AnimateArgs = {
  * What the shelf under test hears: a press of its remove button, and its card's exit having played out.
  */
 const ShelfMessage = UiSchema.TaggedEnum({
-  FinishedLeaving: {},
+  CompletedAnimate: {},
   PressedRemove: {},
 });
 
@@ -106,7 +106,7 @@ const Shelf = Html.component({
     };
   },
   update: {
-    FinishedLeaving: ($) => {
+    CompletedAnimate: ($) => {
       return $.evolve({
         isShown: false,
       });
@@ -126,7 +126,7 @@ const Shelf = Html.component({
           isLeaving: model.isLeaving,
         }).pipe(
           Mount.map(() => {
-            return ShelfMessage.FinishedLeaving();
+            return ShelfMessage.CompletedAnimate();
           }),
         ),
       )

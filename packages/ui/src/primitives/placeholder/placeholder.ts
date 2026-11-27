@@ -1,4 +1,5 @@
-import { Data, Schema } from 'effect';
+import { Data, Option, type Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
 /**
  * A value a view shows: a stand-in drawn while the real value loads, or the value itself once it has loaded. Both
@@ -27,21 +28,6 @@ interface ShownDefinition extends Data.TaggedEnum.WithGenerics<1> {
 const SHOWN = Data.taggedEnum<ShownDefinition>();
 
 /**
- * The schema of a {@link Shown} value of the given schema's type, for a component's model: the model holds the value
- * as a stand-in until it has loaded.
- */
-const shown = <Codec extends Schema.Top>(schema: Codec) => {
-  return Schema.Union([
-    Schema.TaggedStruct('Loaded', {
-      value: schema,
-    }),
-    Schema.TaggedStruct('Placeholder', {
-      value: schema,
-    }),
-  ]);
-};
-
-/**
  * The stand-in for a value of the given schema that is still loading: a value of that schema's type, which the type
  * checker holds to the schema, chosen so that its view takes the size the real value will, such as a title of typical
  * length. The schema names what the stand-in stands for; it is not run.
@@ -55,9 +41,23 @@ const make = <Codec extends Schema.Top>(_schema: Codec, value: Codec['Type']): S
 /**
  * A value that has loaded.
  */
-const loaded = <Value>(value: Value) => {
+const loaded = <Value>(value: Value): Shown<Value> => {
   return SHOWN.Loaded({
     value,
+  });
+};
+
+/**
+ * What a view shows for a query's result (`h.queries.<name>`): the value once the query holds one, kept while a
+ * refetch is waiting, and the stand-in until then, while the query has no result yet or failed before it held one.
+ * The model never holds a copy of fetched data, so a view derives this from the result on every render.
+ */
+const of = <Value, Failure>(result: AsyncResult.AsyncResult<Value, Failure>, standIn: Shown<Value>): Shown<Value> => {
+  return Option.match(AsyncResult.value(result), {
+    onNone: () => {
+      return standIn;
+    },
+    onSome: loaded,
   });
 };
 
@@ -67,12 +67,12 @@ const loaded = <Value>(value: Value) => {
 const isPlaceholder = SHOWN.$is('Placeholder');
 
 /**
- * Stand-ins for values that are still loading ({@link make}), the values once loaded ({@link loaded}), which of the
- * two a shown value is ({@link isPlaceholder}) and the schema of a model field that holds either ({@link shown}).
+ * Stand-ins for values that are still loading ({@link make}), the values once loaded ({@link loaded}), what a view
+ * shows for a query's result ({@link of}) and which of the two a shown value is ({@link isPlaceholder}).
  */
 export const Placeholder = {
   isPlaceholder,
   loaded,
   make,
-  shown,
+  of,
 };

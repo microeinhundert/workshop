@@ -70,8 +70,7 @@ const Site = Html.component({
           isEntering: model.hasNavigated,
           path: model.path,
         },
-        view: [h.h1.children(model.path)],
-      }),
+      }).children(h.h1.children(model.path)),
     );
   },
 });
@@ -121,8 +120,7 @@ layer(TestHost.layer())('PageTransition', (it) => {
               isEntering: true,
               path: '/library',
             },
-            view: [h.h1.children('Library')],
-          }),
+          }).children(h.h1.children('Library')),
         );
       });
 

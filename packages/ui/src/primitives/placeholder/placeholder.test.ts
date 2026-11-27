@@ -1,12 +1,18 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
 import { Placeholder } from '#src/primitives/placeholder/placeholder.ts';
 
 /**
- * A title, as a component's model holds it.
+ * A title, as a query fetches it.
  */
 const Title = Schema.NonEmptyString;
+
+/**
+ * The stand-in for a title that is still loading.
+ */
+const STAND_IN = Placeholder.make(Title, 'A title of typical length');
 
 describe('Placeholder values', () => {
   it('stands in for a value that is still loading, with a value of its schema', () => {
@@ -23,11 +29,23 @@ describe('Placeholder values', () => {
     assert.strictEqual(shown.value, 'Summer');
   });
 
-  it('is a model field whose schema takes both a stand-in and a loaded value', () => {
-    const isShownTitle = Schema.is(Placeholder.shown(Title));
+  it('shows the stand-in while a query has no result yet', () => {
+    const shown = Placeholder.of(AsyncResult.initial<string>(true), STAND_IN);
 
-    assert.isTrue(isShownTitle(Placeholder.make(Title, 'A title of typical length')));
-    assert.isTrue(isShownTitle(Placeholder.loaded('Summer')));
-    assert.isFalse(isShownTitle(Placeholder.loaded('')));
+    assert.strictEqual(shown, STAND_IN);
+  });
+
+  it('shows the value once a query holds one, and keeps it while a refetch is waiting', () => {
+    const shown = Placeholder.of(AsyncResult.success('Summer'), STAND_IN);
+
+    const refetching = Placeholder.of(
+      AsyncResult.success('Summer', {
+        waiting: true,
+      }),
+      STAND_IN,
+    );
+
+    assert.deepStrictEqual(shown, Placeholder.loaded('Summer'));
+    assert.deepStrictEqual(refetching, Placeholder.loaded('Summer'));
   });
 });
