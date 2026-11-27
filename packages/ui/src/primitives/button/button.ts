@@ -1,4 +1,4 @@
-import { type ButtonProps, Button as KitButton } from '@effect/ui-kit';
+import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { Match } from 'effect';
 
@@ -18,17 +18,14 @@ export interface ButtonLook {
 }
 
 /**
- * Options of {@link Button}: its look, the kit button's disabled state and type, and the message a press sends.
+ * Props of {@link Button}: its look and the kit button's disabled state and type.
  */
-export interface ButtonOptions<Msg> extends ButtonLook {
-  readonly onPress?: Msg;
-  readonly props?: ButtonProps;
-}
+export interface ButtonProps extends ButtonLook, KitButtonProps {}
 
 /**
- * Options of {@link ButtonLink}: its look and where it leads.
+ * Props of {@link ButtonLink}: its look and where it leads.
  */
-export interface ButtonLinkOptions extends ButtonLook {
+export interface ButtonLinkProps extends ButtonLook {
   readonly href: string;
 }
 
@@ -50,17 +47,28 @@ const buttonClass = (look: ButtonLook) => {
  * A button of the Studio design system on the kit's `Button`: a press sends `onPress`, and a disabled button may stay
  * focusable. The caller chains its label, the class that places it and any further attributes.
  */
-export const Button = <Msg>(h: Html.H<Msg>, options: ButtonOptions<Msg>) => {
+export const Button = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly onPress?: Msg;
+    readonly props: ButtonProps;
+  },
+) => {
   return KitButton(h, {
     onPress: options.onPress,
     props: options.props,
-  }).class(buttonClass(options));
+  }).class(buttonClass(options.props));
 };
 
 /**
  * A link that looks like a {@link Button}; the caller chains its label, the class that places it and any further link
  * attributes.
  */
-export const ButtonLink = <Msg>(h: Html.H<Msg>, options: ButtonLinkOptions) => {
-  return h.a.attr('href', options.href).class(buttonClass(options));
+export const ButtonLink = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly props: ButtonLinkProps;
+  },
+) => {
+  return h.a.attr('href', options.props.href).class(buttonClass(options.props));
 };

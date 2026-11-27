@@ -25,7 +25,9 @@ layer(TestHost.layer())('Eyebrow view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return Eyebrow(h, {
-          isCompact: true,
+          props: {
+            isCompact: true,
+          },
         }).children('Library');
       });
 

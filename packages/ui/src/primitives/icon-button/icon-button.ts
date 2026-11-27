@@ -1,4 +1,4 @@
-import { type ButtonProps, Button as KitButton } from '@effect/ui-kit';
+import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 
 import styles from '#src/primitives/icon-button/icon-button.module.css';
@@ -14,17 +14,14 @@ export interface IconButtonLook {
 }
 
 /**
- * Options of {@link IconButton}: its look, the kit button's disabled state and type, and the message a press sends.
+ * Props of {@link IconButton}: its look and the kit button's disabled state and type.
  */
-export interface IconButtonOptions<Msg> extends IconButtonLook {
-  readonly onPress?: Msg;
-  readonly props?: ButtonProps;
-}
+export interface IconButtonProps extends IconButtonLook, KitButtonProps {}
 
 /**
- * Options of {@link IconButtonLink}: its look and where it leads.
+ * Props of {@link IconButtonLink}: its look and where it leads.
  */
-export interface IconButtonLinkOptions extends IconButtonLook {
+export interface IconButtonLinkProps extends IconButtonLook {
   readonly href: string;
 }
 
@@ -44,17 +41,28 @@ const lookAttributes = (look: IconButtonLook) => {
  * A round lens of glass holding only an icon, on the kit's `Button`: a press sends `onPress`. The caller chains the
  * icon, the class that places it and any further attributes.
  */
-export const IconButton = <Msg>(h: Html.H<Msg>, options: IconButtonOptions<Msg>) => {
+export const IconButton = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly onPress?: Msg;
+    readonly props: IconButtonProps;
+  },
+) => {
   return KitButton(h, {
     onPress: options.onPress,
     props: options.props,
-  }).attrs(lookAttributes(options));
+  }).attrs(lookAttributes(options.props));
 };
 
 /**
  * A link that looks like an {@link IconButton}; the caller chains the icon, the class that places it and any further
  * link attributes.
  */
-export const IconButtonLink = <Msg>(h: Html.H<Msg>, options: IconButtonLinkOptions) => {
-  return h.a.attr('href', options.href).attrs(lookAttributes(options));
+export const IconButtonLink = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly props: IconButtonLinkProps;
+  },
+) => {
+  return h.a.attr('href', options.props.href).attrs(lookAttributes(options.props));
 };

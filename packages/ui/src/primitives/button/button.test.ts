@@ -51,8 +51,8 @@ const SaveForm = Html.component({
         props: {
           disabled: h.props.isSaving,
           focusableWhenDisabled: true,
+          variant: 'primary',
         },
-        variant: 'primary',
       }).children('Save'),
       h.output.children(String(model.presses)),
     );
@@ -100,8 +100,10 @@ layer(TestHost.layer())('Button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return Button(h, {
-          isWide: true,
-          variant: 'danger',
+          props: {
+            isWide: true,
+            variant: 'danger',
+          },
         })
           .class('placed')
           .children('Delete');
@@ -116,7 +118,9 @@ layer(TestHost.layer())('Button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return Button(h, {
-          variant: 'text',
+          props: {
+            variant: 'text',
+          },
         }).children('Cancel');
       });
 
@@ -128,8 +132,10 @@ layer(TestHost.layer())('Button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return ButtonLink(h, {
-          href: '/groups',
-          variant: 'secondary',
+          props: {
+            href: '/groups',
+            variant: 'secondary',
+          },
         }).children('Groups');
       });
 
@@ -143,11 +149,15 @@ layer(TestHost.layer())('Button view', (it) => {
       const view = yield* renderedView((h) => {
         return h.div.children(
           Button(h, {
-            variant: 'primary',
+            props: {
+              variant: 'primary',
+            },
           }).children('Save'),
           ButtonLink(h, {
-            href: '/groups',
-            variant: 'secondary',
+            props: {
+              href: '/groups',
+              variant: 'secondary',
+            },
           }).children('Groups'),
         );
       });

@@ -27,8 +27,10 @@ layer(TestHost.layer())('Thinking aura view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return ThinkingAura(h, {
-          isScreen: true,
-          tone: 'failed',
+          props: {
+            isScreen: true,
+            tone: 'failed',
+          },
         });
       });
 

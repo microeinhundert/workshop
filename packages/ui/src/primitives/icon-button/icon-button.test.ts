@@ -43,8 +43,10 @@ const Toolbar = Html.component({
   view: (h, model) => {
     return h.div.children(
       IconButton(h, {
-        label: 'Refresh status',
         onPress: ToolbarMessage.PressedRefresh(),
+        props: {
+          label: 'Refresh status',
+        },
       }).children(RepeatIcon(h)),
       h.output.children(model.isRefreshing ? 'Refreshing' : 'Idle'),
     );
@@ -71,9 +73,11 @@ layer(TestHost.layer())('Icon button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return IconButton(h, {
-          label: 'Delete',
-          size: 'large',
-          tone: 'danger',
+          props: {
+            label: 'Delete',
+            size: 'large',
+            tone: 'danger',
+          },
         }).class('placed');
       });
 
@@ -88,8 +92,10 @@ layer(TestHost.layer())('Icon button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return IconButtonLink(h, {
-          href: '/groups',
-          label: 'Back',
+          props: {
+            href: '/groups',
+            label: 'Back',
+          },
         });
       });
 
@@ -105,11 +111,15 @@ layer(TestHost.layer())('Icon button view', (it) => {
       const view = yield* renderedView((h) => {
         return h.div.children(
           IconButton(h, {
-            label: 'Refresh status',
+            props: {
+              label: 'Refresh status',
+            },
           }),
           IconButtonLink(h, {
-            href: '/groups',
-            label: 'Back',
+            props: {
+              href: '/groups',
+              label: 'Back',
+            },
           }),
         );
       });

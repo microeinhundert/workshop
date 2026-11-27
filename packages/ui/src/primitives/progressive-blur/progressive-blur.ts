@@ -3,9 +3,9 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/primitives/progressive-blur/progressive-blur.module.css';
 
 /**
- * Options of {@link ProgressiveBlur}: the edge it is strongest at, `top` unless named.
+ * Props of {@link ProgressiveBlur}: the edge it is strongest at, `top` unless named.
  */
-export interface ProgressiveBlurOptions {
+export interface ProgressiveBlurProps {
   readonly edge?: 'bottom' | 'top';
 }
 
@@ -14,11 +14,18 @@ export interface ProgressiveBlurOptions {
  * hidden from assistive technology and transparent to the pointer. The caller chains the class that places and sizes
  * it.
  */
-export const ProgressiveBlur = <Msg>(h: Html.H<Msg>, options: ProgressiveBlurOptions = {}) => {
+export const ProgressiveBlur = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly props?: ProgressiveBlurProps;
+  } = {},
+) => {
+  const props = options.props ?? {};
+
   return h.div
     .attrs({
       'aria-hidden': 'true',
-      'data-edge': options.edge ?? 'top',
+      'data-edge': props.edge ?? 'top',
     })
     .class(styles.blur);
 };

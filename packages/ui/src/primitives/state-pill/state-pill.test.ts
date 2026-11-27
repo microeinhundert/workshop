@@ -12,7 +12,9 @@ layer(TestHost.layer())('State pill view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return StatePill(h, {
-          tone: 'ready',
+          props: {
+            tone: 'ready',
+          },
         })
           .id('key-state')
           .children('Connected');
@@ -40,7 +42,9 @@ layer(TestHost.layer())('State pill view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return StatePill(h, {
-          tone: 'error',
+          props: {
+            tone: 'error',
+          },
         }).children('Failed');
       });
 

@@ -26,7 +26,9 @@ layer(TestHost.layer())('Progressive blur view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return ProgressiveBlur(h, {
-          edge: 'bottom',
+          props: {
+            edge: 'bottom',
+          },
         });
       });
 

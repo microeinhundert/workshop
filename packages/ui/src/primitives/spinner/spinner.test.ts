@@ -25,7 +25,9 @@ layer(TestHost.layer())('Spinner view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return Spinner(h, {
-          isLarge: true,
+          props: {
+            isLarge: true,
+          },
         });
       });
 
