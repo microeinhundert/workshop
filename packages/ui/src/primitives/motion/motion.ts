@@ -1,6 +1,7 @@
 import { Component, Mount } from '@effect/ui';
-import { spring, type SpringPreset } from '@remix-run/ui/animation';
 import { Effect, Option, Ref, Schema, Stream } from 'effect';
+
+import { type SpringPreset, Springs } from '#src/primitives/motion/springs.ts';
 
 /**
  * How far an entering element travels into place, in pixels.
@@ -11,11 +12,6 @@ const RISE_DISTANCE = 12;
  * The scale a leaving element shrinks to as it fades out.
  */
 const LEAVE_SCALE = 0.94;
-
-/**
- * The media query of a person who asks to reduce motion; every motion is off under it.
- */
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 /**
  * How an element enters: rising into place (`rise`), dropping into place (`drop`), fading in (`fade`), or not at all
@@ -156,7 +152,7 @@ const moving = (from: Offset, to: Offset): Movement => {
  * Whether the person viewing the element's document asks to reduce motion.
  */
 const prefersReducedMotion = (node: MovingNode) => {
-  return node.ownerDocument.defaultView?.matchMedia(REDUCED_MOTION).matches ?? false;
+  return node.ownerDocument.defaultView?.matchMedia(Springs.REDUCED_MOTION).matches ?? false;
 };
 
 /**
@@ -168,7 +164,7 @@ const start = (node: MovingNode, motion: Movement) => {
       return Option.none<Playing>();
     }
 
-    const { duration, easing } = spring(motion.preset);
+    const { duration, easing } = Springs.timing(motion.preset);
 
     return Option.some(
       node.animate(motion.keyframes, {
