@@ -1,7 +1,9 @@
 import { Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
-import { Schema } from 'effect';
+import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
+import { Function, Schema } from 'effect';
 
+import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
 
@@ -30,9 +32,59 @@ const UnportedPage = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
+ * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page
+ * and the library for every other page.
+ */
+const dockPageOf = (route: typeof StudioRoute.Type) => {
+  return StudioRoute.match(route, {
+    Connection: Function.constant<DockPage>('connection'),
+    Group: Function.constant<DockPage>('groups'),
+    Groups: Function.constant<DockPage>('groups'),
+    Home: Function.constant<DockPage>('library'),
+    Library: Function.constant<DockPage>('library'),
+    NotFound: Function.constant<DockPage>('library'),
+    Result: Function.constant<DockPage>('library'),
+  });
+};
+
+/**
+ * The page of a route: the groups page keyed by its path, so a new path mounts a fresh page while a search change
+ * updates it in place, and the unported page for every route Effect UI does not render yet.
+ */
+const StudioPage = <Msg>(h: Html.H<Msg>, route: typeof StudioRoute.Type) => {
+  return StudioRoute.match(route, {
+    Connection: () => {
+      return UnportedPage(h);
+    },
+    Group: () => {
+      return UnportedPage(h);
+    },
+    Groups: (groups) => {
+      return GroupsPage(h, {
+        key: StudioRoute.printPath(groups),
+        props: {
+          start: groups.search,
+        },
+      });
+    },
+    Home: () => {
+      return UnportedPage(h);
+    },
+    Library: () => {
+      return UnportedPage(h);
+    },
+    NotFound: () => {
+      return UnportedPage(h);
+    },
+    Result: () => {
+      return UnportedPage(h);
+    },
+  });
+};
+
+/**
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
- * English and renders the route's page, keyed by its path so a new path mounts a fresh page while a search change
- * updates it in place.
+ * English and renders the route's page between the skip link and the dock that every Studio page shares.
  */
 export const StudioApp = Html.component({
   message: StudioAppMessage,
@@ -72,34 +124,15 @@ export const StudioApp = Html.component({
     });
   },
   view: (h, { route }) => {
-    return StudioRoute.match(route, {
-      Connection: () => {
-        return UnportedPage(h);
-      },
-      Group: () => {
-        return UnportedPage(h);
-      },
-      Groups: (groups) => {
-        return GroupsPage(h, {
-          key: StudioRoute.printPath(groups),
-          props: {
-            start: groups.search,
-          },
-        });
-      },
-      Home: () => {
-        return UnportedPage(h);
-      },
-      Library: () => {
-        return UnportedPage(h);
-      },
-      NotFound: () => {
-        return UnportedPage(h);
-      },
-      Result: () => {
-        return UnportedPage(h);
-      },
-    });
+    return h.div(
+      SkipLink(h),
+      StudioPage(h, route),
+      ...StudioDock(h, {
+        props: {
+          active: dockPageOf(route),
+        },
+      }),
+    );
   },
 });
 

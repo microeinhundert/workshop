@@ -46,6 +46,18 @@ layer(appAt('/groups'), {
     });
   });
 
+  it.effect('opens with the skip link to the page and ends with the dock on the groups', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      const shell = page.container.firstElementChild;
+
+      assert.strictEqual(shell?.firstElementChild?.getAttribute('href'), '#main');
+      assert.strictEqual(shell?.lastElementChild?.getAttribute('aria-label'), 'Studio');
+      assert.strictEqual(page.container.querySelector('nav a[aria-current="page"]')?.getAttribute('href'), '/groups');
+    });
+  });
+
   it.effect('ships a state the client entry decodes', () => {
     return Effect.gen(function* () {
       const page = yield* ssr(StudioApp, Router.props(StudioRoute));
@@ -68,6 +80,14 @@ layer(appAt('/library'), {
       const page = yield* ssr(StudioApp, Router.props(StudioRoute));
 
       assert.match(page.html, /<main id="main"><\/main>/u);
+    });
+  });
+
+  it.effect('marks the library on the dock', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.strictEqual(page.container.querySelector('nav a[aria-current="page"]')?.getAttribute('href'), '/library');
     });
   });
 });
