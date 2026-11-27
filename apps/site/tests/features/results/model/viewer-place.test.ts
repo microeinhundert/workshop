@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageKey, ImageKeySchema, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -70,7 +70,7 @@ describe('Viewer place', () => {
       viewerPosition(
         {
           index: Option.none(),
-          key: Option.some('gone'),
+          key: Option.some(ImageKeySchema.make('gone')),
         },
         images('a'),
       ),

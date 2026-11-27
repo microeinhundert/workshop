@@ -6,6 +6,7 @@ import { Array, Effect, Option } from 'effect';
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import type { LibraryFilter, LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageNoDeps, type LibraryPageProps } from '#src/features/results/ui/library-page/library-page.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -95,7 +96,7 @@ export const libraryScene = (filter?: LibraryFilter, image?: string) => {
     onSome: (named) => {
       return {
         ...newest(filter),
-        image: named,
+        image: ImageKeySchema.make(named),
       };
     },
   });

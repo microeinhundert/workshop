@@ -1,4 +1,4 @@
-import { Array, DateTime, Option, Struct } from 'effect';
+import { Array, DateTime, Option, Schema, Struct } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -128,11 +128,22 @@ export const imageState = (image: ViewerImage): ViewerImageState => {
 };
 
 /**
+ * The key of an image, as an address names it (`?image=` of a library URL) and a grid or the viewer keys it: its draft
+ * and its request, joined by a hyphen.
+ */
+export const ImageKeySchema = Schema.NonEmptyString.pipe(Schema.brand('ImageKey'));
+
+/**
+ * The key of an image, branded by {@link ImageKeySchema}.
+ */
+export type ImageKey = typeof ImageKeySchema.Type;
+
+/**
  * What tells an image apart from every other one in a grid or the viewer: its draft and its request, since request IDs
  * repeat across drafts.
  */
-export const imageKey = (image: ViewerImage) => {
-  return `${image.favorite.draftId}-${image.favorite.requestId}`;
+export const imageKey = (image: ViewerImage): ImageKey => {
+  return ImageKeySchema.make(`${image.favorite.draftId}-${image.favorite.requestId}`);
 };
 
 /**

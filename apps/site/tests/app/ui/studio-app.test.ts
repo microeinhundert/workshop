@@ -10,7 +10,8 @@ import { Effect, Layer, Option, Schema } from 'effect';
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp, StudioAppMessage } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
-import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
@@ -110,6 +111,21 @@ layer(appAt('/groups'), {
   });
 });
 
+layer(appAt('/library?image=draft-gone'), {
+  buildPerTest: true,
+})('Studio app on a deep link to an image the library no longer lists', (it) => {
+  it.effect('server-renders the listing without issuing a command, leaving the correction of its address to the browser', () => {
+    return Effect.gen(function* () {
+      yield* submitted;
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.match(page.html, /1 image/u);
+      assert.include(page.adopted, '/StudioApp/ToastProvider[]/LibraryPage[/library]');
+    });
+  });
+});
+
 layer(appAt('/library?filter=favorites'), {
   buildPerTest: true,
 })('Studio app on the library', (it) => {
@@ -134,10 +150,10 @@ layer(appAt('/library?filter=favorites'), {
       story
         .send(
           StudioAppMessage.RequestedImageLibrary({
-            image: 'draft-first',
+            image: ImageKeySchema.make('draft-first'),
           }),
         )
-        .resolve(patchedImage(route, 'draft-first'), 'navigated')
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
         .send(
           StudioAppMessage.RequestedImageLibrary({
             image: undefined,

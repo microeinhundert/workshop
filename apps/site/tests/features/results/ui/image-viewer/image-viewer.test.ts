@@ -25,7 +25,7 @@ const IMAGES = Array.map(['first'], (requestId) => {
  * What the host is told: its viewer asked to close.
  */
 const ViewerHostMessage = UiSchema.TaggedEnum({
-  ClosedViewer: {},
+  RequestedCloseViewer: {},
   ShowedImage: {
     index: Schema.Finite,
   },
@@ -48,7 +48,7 @@ const ViewerHost = Html.component({
     return $.props;
   },
   update: {
-    ClosedViewer: ($) => {
+    RequestedCloseViewer: ($) => {
       return $.set({
         isOpen: false,
       });
@@ -64,7 +64,7 @@ const ViewerHost = Html.component({
         actions: () => {
           return [];
         },
-        onClose: ViewerHostMessage.ClosedViewer(),
+        onClose: ViewerHostMessage.RequestedCloseViewer(),
         onShow: (index) => {
           return ViewerHostMessage.ShowedImage({
             index,

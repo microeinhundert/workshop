@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-place.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**

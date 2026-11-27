@@ -89,6 +89,7 @@ layer(TestHost.layer())('Library page', (it) => {
         Story.head(
           LibraryPageNoDeps,
           LibraryPageModel.make({
+            heldQuery: newest('favorites').query,
             listed: 'once',
             shownAt: Option.none(),
           }),
@@ -188,6 +189,7 @@ layer(TestHost.layer())('Library page', (it) => {
       const saved = yield* Schema.decodeUnknownEffect(LibraryPageModel)(
         save(
           {
+            heldQuery: newest().query,
             listed: 'again',
             shownAt: Option.some(0),
           },

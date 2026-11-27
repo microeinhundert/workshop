@@ -7,6 +7,11 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 const ID_NAME = /^(?:id|[a-z][a-zA-Z0-9]*Id)$/u;
 
 /**
+ * Names of the schema of an id or a key that text carries, such as `DraftIdSchema` or `ImageKeySchema`.
+ */
+const ID_SCHEMA_NAME = /^[A-Z][a-zA-Z0-9]*(?:Id|Key)Schema$/u;
+
+/**
  * Schema members that type a value as plain text.
  */
 const PLAIN_TEXT_SCHEMAS = HashSet.make('NonEmptyString', 'String', 'Trimmed');
@@ -56,8 +61,28 @@ const isPlainIdSchemaField = (property: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a type annotation types a parameter, property or field named as an id as `string`.
+ */
+const isPlainIdType = (annotation: ESTree.TSTypeAnnotation): boolean => {
+  return (
+    annotation.typeAnnotation.type === 'TSStringKeyword' &&
+    Option.exists(annotatedName(annotation), (name) => {
+      return ID_NAME.test(name);
+    })
+  );
+};
+
+/**
+ * Whether a declarator names the schema of an id or a key and declares it as a plain text schema.
+ */
+const isPlainIdSchemaConstant = (declarator: ESTree.VariableDeclarator): boolean => {
+  return declarator.id.type === 'Identifier' && ID_SCHEMA_NAME.test(declarator.id.name) && declarator.init !== null && isPlainTextSchema(declarator.init);
+};
+
+/**
  * Requires ids to be branded: a parameter, property or field named `id` or `…Id` is not typed `string`, and a schema
- * field of that name is not `Schema.String`.
+ * field of that name is not `Schema.String`, and the schema of an id or a key (`…IdSchema`, `…KeySchema`) is not a
+ * plain text schema.
  */
 export const requireBrandedIds = defineRule({
   create: (context) => {
@@ -73,12 +98,7 @@ export const requireBrandedIds = defineRule({
         });
       },
       TSTypeAnnotation: (node) => {
-        if (
-          node.typeAnnotation.type !== 'TSStringKeyword' ||
-          !Option.exists(annotatedName(node), (name) => {
-            return ID_NAME.test(name);
-          })
-        ) {
+        if (!isPlainIdType(node)) {
           return;
         }
 
@@ -86,6 +106,14 @@ export const requireBrandedIds = defineRule({
           messageId: 'plainIdType',
           node: node.typeAnnotation,
         });
+      },
+      VariableDeclarator: (node) => {
+        if (isPlainIdSchemaConstant(node)) {
+          context.report({
+            messageId: 'plainIdSchemaConstant',
+            node,
+          });
+        }
       },
     };
   },
@@ -95,6 +123,7 @@ export const requireBrandedIds = defineRule({
     },
     messages: {
       plainIdSchema: 'An id field must use the id kind’s branded schema (such as `DraftIdSchema`), not plain text.',
+      plainIdSchemaConstant: 'The schema of an id or a key must be branded (`Schema.NonEmptyString.pipe(Schema.brand(…))`), not plain text.',
       plainIdType: 'An id must be typed by the id kind’s brand (such as `DraftId`), not `string`.',
     },
     type: 'problem',

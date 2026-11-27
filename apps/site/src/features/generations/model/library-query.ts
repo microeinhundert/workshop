@@ -21,6 +21,11 @@ export const LibraryQuerySchema = Schema.Struct({
 export type LibraryQuery = typeof LibraryQuerySchema.Type;
 
 /**
+ * Whether two library queries name the same page: the same start and the same filter.
+ */
+export const isSameLibraryQuery = Schema.toEquivalence(LibraryQuerySchema);
+
+/**
  * The filter a library query names, absent while the library shows all images.
  */
 export type LibraryFilter = LibraryQuery['filter'];

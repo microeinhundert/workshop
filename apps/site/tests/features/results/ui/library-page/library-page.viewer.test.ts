@@ -1,3 +1,4 @@
+import { Subscription } from '@effect/ui';
 // @vitest-environment happy-dom
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator, Story, TestHost } from '@effect/ui/testing';
@@ -6,8 +7,9 @@ import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.
 import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect, Option } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -19,6 +21,18 @@ const arrow = (name: string) => {
     name,
   });
 };
+
+/**
+ * The key of the Subscription that replaces the image `named` in the address by `follower`, or by none.
+ */
+const replacing = (named: string, follower: null | string) => {
+  return Subscription.keyOf('replaced-image', [named, follower]);
+};
+
+/**
+ * The tile of the first image, the second of {@link TWO_IMAGES}.
+ */
+const FIRST_TILE = Locator.attr('href', '/results/draft/first');
 
 /**
  * The image viewer's dialog.
@@ -53,12 +67,12 @@ layer(TestHost.layer())('Library page viewer', (it) => {
         .click(Locator.attr('href', '/results/draft/first'))
         .emitted(
           LibraryPageEvents.RequestedImage({
-            image: 'draft-first',
+            image: ImageKeySchema.make('draft-first'),
           }),
         )
         .props({
           ...newest(),
-          image: 'draft-first',
+          image: ImageKeySchema.make('draft-first'),
         })
         .expectMount(
           Slides.FollowSlides({
@@ -76,11 +90,43 @@ layer(TestHost.layer())('Library page viewer', (it) => {
     });
   });
 
+  it.effect('opens a tile of the page it holds while that page is fetched again, but not while another page loads', () => {
+    return Effect.gen(function* () {
+      const refetched = yield* libraryScene();
+      const older = yield* libraryScene();
+
+      refetched
+        .loaded('images', TWO_IMAGES)
+        .expectMount(placedTile('none', 0))
+        .expectMount(placedTile('none', 1))
+        .loaded('images', TWO_IMAGES, {
+          waiting: true,
+        })
+        .click(FIRST_TILE)
+        .emitted(
+          LibraryPageEvents.RequestedImage({
+            image: ImageKeySchema.make('draft-first'),
+          }),
+        );
+      older
+        .loaded('images', TWO_IMAGES)
+        .expectMount(placedTile('none', 0))
+        .expectMount(placedTile('none', 1))
+        .props({
+          query: {
+            cursor: ListingCursorSchema.make('older'),
+          },
+        })
+        .keepPending('images')
+        .click(FIRST_TILE);
+    });
+  });
+
   it.effect('asks its address to follow the image its strip moves to and to name none once the viewer closes', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, {
         ...newest(),
-        image: 'draft-first',
+        image: ImageKeySchema.make('draft-first'),
       });
 
       story
@@ -92,10 +138,10 @@ layer(TestHost.layer())('Library page viewer', (it) => {
         )
         .emitted(
           LibraryPageEvents.RequestedImage({
-            image: 'draft-newer',
+            image: ImageKeySchema.make('draft-newer'),
           }),
         )
-        .send(LibraryPageMessage.ClosedViewer())
+        .send(LibraryPageMessage.RequestedCloseViewer())
         .emitted(
           LibraryPageEvents.RequestedImage({
             image: undefined,
@@ -124,22 +170,34 @@ layer(TestHost.layer())('Library page viewer', (it) => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, {
         ...newest(),
-        image: 'draft-newer',
+        image: ImageKeySchema.make('draft-newer'),
       });
 
       story
         .loaded('images', TWO_IMAGES)
         .loaded('images', ONE_IMAGE)
+        .subscription(
+          replacing('draft-newer', 'draft-first'),
+          LibraryPageMessage.ReplacedImage({
+            image: ImageKeySchema.make('draft-first'),
+          }),
+        )
         .emitted(
           LibraryPageEvents.RequestedImage({
-            image: 'draft-first',
+            image: ImageKeySchema.make('draft-first'),
           }),
         )
         .props({
           ...newest(),
-          image: 'draft-first',
+          image: ImageKeySchema.make('draft-first'),
         })
         .loaded('images', NO_IMAGES)
+        .subscription(
+          replacing('draft-first', null),
+          LibraryPageMessage.ReplacedImage({
+            image: undefined,
+          }),
+        )
         .emitted(
           LibraryPageEvents.RequestedImage({
             image: undefined,
@@ -168,13 +226,19 @@ layer(TestHost.layer())('Library page viewer', (it) => {
         .toExist();
       unlisted
         .loaded('images', TWO_IMAGES)
+        .expectMount(placedTile('none', 0))
+        .expectMount(placedTile('none', 1))
+        .subscription(
+          replacing('draft-gone', null),
+          LibraryPageMessage.ReplacedImage({
+            image: undefined,
+          }),
+        )
         .emitted(
           LibraryPageEvents.RequestedImage({
             image: undefined,
           }),
         )
-        .expectMount(placedTile('none', 0))
-        .expectMount(placedTile('none', 1))
         .expect(VIEWER)
         .toBeAbsent();
     });

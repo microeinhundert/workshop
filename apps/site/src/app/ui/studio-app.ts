@@ -8,7 +8,7 @@ import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.t
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-place.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 
 /**

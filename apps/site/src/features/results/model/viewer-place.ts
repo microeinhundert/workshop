@@ -1,11 +1,6 @@
-import { Array, Number, Option, Schema } from 'effect';
+import { Array, Number, Option } from 'effect';
 
-import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-
-/**
- * The key of an image as an address names it (`?image=` of a library URL): its draft and request (`imageKey`).
- */
-export const ImageKeySchema = Schema.NonEmptyString;
+import { type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
 /**
  * Where a viewer is: the key of the image it shows, which the address names (`?image=`), and the position it last
@@ -13,20 +8,20 @@ export const ImageKeySchema = Schema.NonEmptyString;
  */
 export interface ViewerPlace {
   readonly index: Option.Option<number>;
-  readonly key: Option.Option<string>;
+  readonly key: Option.Option<ImageKey>;
 }
 
 /**
  * The key of the image at a position of the images a viewer shows, or none when no image is at that position.
  */
-export const keyAt = (images: readonly ViewerImage[], index: number): Option.Option<string> => {
+export const keyAt = (images: readonly ViewerImage[], index: number): Option.Option<ImageKey> => {
   return Option.map(Array.get(images, index), imageKey);
 };
 
 /**
  * The position of the image of a key among the images a viewer shows, if it is among them.
  */
-const positionOf = (images: readonly ViewerImage[], key: Option.Option<string>) => {
+const positionOf = (images: readonly ViewerImage[], key: Option.Option<ImageKey>) => {
   return Option.flatMap(key, (shown) => {
     return Array.findFirstIndex(images, (image) => {
       return imageKey(image) === shown;

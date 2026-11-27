@@ -15,6 +15,13 @@ const PLAIN_SCHEMA = {
   messageId: 'plainIdSchema',
 };
 
+/**
+ * The diagnostic of the schema of an id or a key declared as plain text.
+ */
+const PLAIN_SCHEMA_CONSTANT = {
+  messageId: 'plainIdSchemaConstant',
+};
+
 ruleTester.run('studio/require-branded-ids', requireBrandedIds, {
   invalid: [
     {
@@ -33,6 +40,21 @@ ruleTester.run('studio/require-branded-ids', requireBrandedIds, {
       code: 'const Address = Schema.Struct({ draftId: Schema.String });',
       errors: [PLAIN_SCHEMA],
     },
+    {
+      code: 'const ImageKeySchema = Schema.NonEmptyString;',
+      errors: [PLAIN_SCHEMA_CONSTANT],
+    },
+    {
+      code: 'const DraftIdSchema = Schema.String;',
+      errors: [PLAIN_SCHEMA_CONSTANT],
+    },
   ],
-  valid: ['const read = (draftId: DraftId) => draftId;', 'interface Row { readonly name: string; readonly identity: string }', 'const Address = Schema.Struct({ draftId: DraftIdSchema, name: Schema.String });', 'const valid = (paid: string) => paid;'],
+  valid: [
+    'const read = (draftId: DraftId) => draftId;',
+    'interface Row { readonly name: string; readonly identity: string }',
+    'const Address = Schema.Struct({ draftId: DraftIdSchema, name: Schema.String });',
+    'const valid = (paid: string) => paid;',
+    "const ImageKeySchema = Schema.NonEmptyString.pipe(Schema.brand('ImageKey'));",
+    'const NameSchema = Schema.NonEmptyString;',
+  ],
 });
