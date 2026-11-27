@@ -3,6 +3,7 @@ import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { Claude } from '#src/claude/claude.ts';
+import { captureCommand } from '#src/commands/capture-command.ts';
 import { planCommand } from '#src/commands/plan-command.ts';
 import { reportCommand } from '#src/commands/report-command.ts';
 import { runCommand } from '#src/commands/run-command.ts';
@@ -19,7 +20,7 @@ const VERSION = '0.0.0';
 /**
  * The browser-testing CLI and its commands.
  */
-const browserTests = Command.make('browser-tests').pipe(Command.withDescription('Browser tests of the Studio Site against a fake BFL'), Command.withSubcommands([serveCommand, runCommand, planCommand, reportCommand]));
+const browserTests = Command.make('browser-tests').pipe(Command.withDescription('Browser tests of the Studio Site against a fake BFL'), Command.withSubcommands([serveCommand, runCommand, planCommand, reportCommand, captureCommand]));
 
 /**
  * The platform the commands run on: Node's file system, processes, terminal and HTTP client.

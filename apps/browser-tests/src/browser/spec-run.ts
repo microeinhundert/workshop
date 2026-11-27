@@ -19,13 +19,14 @@ const PLAYWRIGHT_CONFIG = 'src/browser/playwright.config.ts';
 const PLAYWRIGHT = 'playwright';
 
 /**
- * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
- * for its report and artifacts.
+ * What one spec run needs: the dev server it opens, the spec file by its path inside this package, the folder for its
+ * report and artifacts, and any environment variables of its own.
  */
 interface SpecRunOptions {
   readonly output: string;
   readonly siteOrigin: string;
   readonly spec: string;
+  readonly variables?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -55,13 +56,13 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
  * Runs one spec in a recorded browser against the dev server and returns its outcome. A failing spec is an outcome,
  * not a failure: Playwright's exit code is not read, only its report.
  */
-export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spec }: SpecRunOptions) {
+export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spec, variables = {} }: SpecRunOptions) {
   const config = yield* packagePath(PLAYWRIGHT_CONFIG);
   const cwd = yield* packagePath('.');
 
   const command = ChildProcess.make(PLAYWRIGHT, ['test', '--config', config, spec], {
     cwd,
-    env: specEnvironment(siteOrigin, output),
+    env: specEnvironment(siteOrigin, output, variables),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });

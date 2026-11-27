@@ -1,0 +1,117 @@
+/**
+ * Name of every performance mark of `observePage`.
+ */
+export const OBSERVED_MARK_PREFIX = 'capture:observed';
+
+/**
+ * The entry types `observePage` records: Largest Contentful Paint candidates, layout shifts, paints and long tasks.
+ */
+const OBSERVED_TYPES = ['largest-contentful-paint', 'layout-shift', 'paint', 'longtask'];
+
+/**
+ * Shortest event `observePage` records, the least the Event Timing API reports.
+ */
+const SHORTEST_EVENT = 16;
+
+/**
+ * Records, from before the page's own scripts run, every performance entry the Web Vitals are computed from as a
+ * performance mark named `prefix` whose detail is the entry: Largest Contentful Paint candidates, layout shifts,
+ * paints, long tasks and events of 16 ms or longer. A Playwright init script runs inside the page, where neither
+ * imports nor this module's constants exist, so its arguments carry what it needs and it keeps its state in the page's
+ * performance timeline.
+ */
+export const observePage = ({ prefix, shortestEvent, types }: { readonly prefix: string; readonly shortestEvent: number; readonly types: readonly string[] }) => {
+  /**
+   * Marks every entry of a list.
+   */
+  const mark = (list: PerformanceObserverEntryList) => {
+    list.getEntries().forEach((entry) => {
+      const detail: unknown = entry.toJSON();
+
+      performance.mark(prefix, {
+        detail,
+      });
+    });
+  };
+
+  types.forEach((type) => {
+    const observer = new PerformanceObserver(mark);
+
+    observer.observe({
+      buffered: true,
+      type,
+    });
+  });
+
+  const events = new PerformanceObserver(mark);
+
+  // The DOM types of TypeScript do not list the Event Timing API's `durationThreshold` yet.
+  const eventOptions = {
+    buffered: true,
+    durationThreshold: shortestEvent,
+    type: 'event',
+  };
+
+  events.observe(eventOptions);
+};
+
+/**
+ * The arguments of `observePage`: its marks are named `prefix`.
+ */
+export const observePageArguments = (prefix: string) => {
+  return {
+    prefix,
+    shortestEvent: SHORTEST_EVENT,
+    types: OBSERVED_TYPES,
+  };
+};
+
+/**
+ * The details of the page's marks named `prefix` (a mark's JSON leaves its detail out), its navigation and the resources it loaded, as the JSON of their entries, to be
+ * decoded outside the page. Runs inside the page.
+ */
+export const readPerformance = (prefix: string): unknown => {
+  /**
+   * The JSON of one entry.
+   */
+  const toJson = (entry: PerformanceEntry): unknown => {
+    return entry.toJSON();
+  };
+
+  return {
+    marks: performance.getEntriesByName(prefix, 'mark').map((mark) => {
+      return {
+        detail: 'detail' in mark ? mark.detail : null,
+      };
+    }),
+    navigation: performance.getEntriesByType('navigation').map(toJson),
+    resources: performance.getEntriesByType('resource').map(toJson),
+  };
+};
+
+/**
+ * The time since the page's navigation began, which `readPerformance` reads entries after. Runs inside the page.
+ */
+export const pageNow = () => {
+  return performance.now();
+};
+
+/**
+ * Waits until the page's fonts are ready and every image, a lazy one included, is loaded and decoded, so a
+ * screenshot shows the whole page as it ends up. An image that fails to load counts as settled. Runs inside the page.
+ */
+export const settleImages = async () => {
+  await document.fonts.ready;
+
+  const images = [...document.images];
+
+  images.forEach((image) => {
+    image.setAttribute('loading', 'eager');
+  });
+
+  await Promise.allSettled(
+    images.map((image) => {
+      return image.decode();
+    }),
+  );
+};

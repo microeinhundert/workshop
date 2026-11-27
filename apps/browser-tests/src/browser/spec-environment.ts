@@ -11,16 +11,23 @@ export const SITE_ORIGIN_VARIABLE = 'BROWSER_TESTS_SITE_ORIGIN';
 export const SPEC_OUTPUT_VARIABLE = 'BROWSER_TESTS_SPEC_OUTPUT';
 
 /**
+ * Environment variable that names the folder a capture spec writes its screenshots and measurements to.
+ */
+export const CAPTURE_FOLDER_VARIABLE = 'BROWSER_TESTS_CAPTURE_FOLDER';
+
+/**
  * Name of the JSON report inside the output folder.
  */
 export const REPORT_FILE = 'report.json';
 
 /**
- * The environment a Playwright run reads its task from, on top of the caller's without its secrets.
+ * The environment a Playwright run reads its task from, on top of the caller's without its secrets, with the run's
+ * own variables.
  */
-export const specEnvironment = (siteOrigin: string, output: string) => {
+export const specEnvironment = (siteOrigin: string, output: string, variables: Readonly<Record<string, string>>) => {
   return {
     ...WITHHELD_SECRETS,
+    ...variables,
     [SITE_ORIGIN_VARIABLE]: siteOrigin,
     [SPEC_OUTPUT_VARIABLE]: output,
   };
