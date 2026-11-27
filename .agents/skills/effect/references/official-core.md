@@ -181,7 +181,7 @@ Sources: `ai-docs/src/01_effect/03_services/20_layer-unwrap.ts`, https://effect.
 - Sources: default `ConfigProvider.fromEnv`. For Workers `env` bindings use `ConfigProvider.fromUnknown(env)`: `fromEnvRecord` requires string values, while `env` also holds binding objects. `ConfigProvider.ConfigProvider` is a `Context.Reference`, so a per-request provider goes into the request context (`Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))`) and every `Config` yielded in that request resolves against it; do not install a request's env with a module-scope `ConfigProvider.layer`.
 - Verified in 4.1.4: `Config.schema(Schema.Redacted(Schema.String.check(Schema.isPattern(re))), 'KEY')` reads a validated secret; `Config.option` turns an absent (or empty-string) key into `None` while a present invalid value still fails; the `ConfigError` message names the path and the expected pattern, never the value.
 - `Config<A>` is an `Effect<A, ConfigError>` with no requirements; map the `ConfigError` into the domain's typed configuration error at the composition root.
-- `Redacted.make(value)`, `Redacted.value(secret)` only where the secret leaves Effect; logs print `<redacted>`. In schemas: `Schema.Redacted(S)` / `Schema.RedactedFromValue`.
+- `Redacted.make(value)`, `Redacted.value(secret)` only where the secret leaves Effect or must be checked (a trim or length rule, `bfl-key-input.ts`), returning a new `Redacted`; logs print `<redacted>`. In schemas: `Schema.Redacted(S)` / `Schema.RedactedFromValue`.
 
 ## Observability
 
