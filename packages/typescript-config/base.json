@@ -26,6 +26,7 @@
       {
         "name": "@effect/language-service",
         "diagnosticSeverity": {
+          "experimentalApiUsage": "off",
           "unstableApiUsage": "off"
         },
         "ignoreEffectSuggestionsInTscExitCode": false

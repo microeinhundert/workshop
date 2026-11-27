@@ -28,6 +28,8 @@
     "test": "vp test"
   },
   "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@remix-run/ui": "0.14.0",
     "effect": "4.1.6",
     "remix": "3.3.0"

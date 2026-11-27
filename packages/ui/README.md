@@ -1,6 +1,6 @@
 # @studio/ui
 
-A thin, Effect-based frontend framework on top of Remix and a design system, reusable by any Remix and Effect application: at runtime it depends on nothing but `effect`, `remix` and Remix's UI kit `@remix-run/ui` (for its animation helpers). The Studio Site builds its shell on it (`apps/site/src/shared/ui/`) and bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
+A thin, Effect-based frontend framework on top of Remix and a design system, reusable by any Remix and Effect application: at runtime it depends on nothing but `effect`, `remix` and Remix's UI kit `@remix-run/ui` (for its animation helpers). The Studio Site builds its shell on it (`apps/site/src/shared/ui/`) and bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`. Effect UI (`@effect/ui`, `@effect/ui-kit`) is installed for the kit's rewrite on it (#240, `docs/adr/0006-frontend-on-effect-ui-snapshot.md`); no module imports it yet.
 
 ## Modules
 
