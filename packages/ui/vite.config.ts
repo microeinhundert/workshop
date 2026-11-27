@@ -51,7 +51,7 @@ const UI_LINT: OxlintConfig = {
  * popover API that the kit's dialogs and drawers open in, real focus and layout, and default actions a listener can
  * cancel, such as following a link. Each stays beside its module as `<name>.test.ts`; list it here to move it.
  */
-const BROWSER_SUITES = ['src/primitives/alert-modal/alert-modal.test.ts', 'src/primitives/modal/modal.test.ts', 'src/primitives/snap-strip/follow-slides.test.ts'];
+const BROWSER_SUITES = ['src/primitives/alert-modal/alert-modal.test.ts', 'src/primitives/modal/modal.test.ts', 'src/primitives/sheet/sheet.test.ts', 'src/primitives/snap-strip/follow-slides.test.ts'];
 
 /**
  * The preinstalled Chromium the browser suites run in, which Playwright finds under `PLAYWRIGHT_BROWSERS_PATH`.
@@ -89,7 +89,7 @@ export default defineConfig({
         extends: true,
         // Bundled before the run starts, since Vite reloads the page when it finds a dependency to bundle mid-run.
         optimizeDeps: {
-          include: ['axe-core'],
+          include: ['axe-core', 'remix/component/test'],
         },
         test: {
           browser: {

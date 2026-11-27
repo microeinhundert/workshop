@@ -1,0 +1,112 @@
+import { type Component, View } from '@effect/ui';
+import { Drawer, type DrawerProps } from '@effect/ui-kit';
+import type { Html } from '@effect/ui/html';
+import { CloseIcon } from '@studio/icons/views/close.ts';
+import { Function, Option } from 'effect';
+
+import { IconButton } from '#src/primitives/icon-button/icon-button.ts';
+import { ProgressiveBlur } from '#src/primitives/progressive-blur/progressive-blur.ts';
+
+import styles from '#src/primitives/sheet/sheet.module.css';
+
+/**
+ * Props of {@link Sheet}: whether it is open, which the caller owns.
+ */
+export interface SheetProps {
+  readonly open: boolean;
+}
+
+/**
+ * What the view of a {@link Sheet} gets: the parts and plain values of Effect UI kit's `Drawer`, such as `trigger`,
+ * `title` and `swiping`.
+ */
+export type SheetParts = Component.Headless.Parts<typeof Drawer>;
+
+/**
+ * How the Remix sheet behaved, as the kit's `Drawer` takes it: drawn in place, not modal, closed neither by a press
+ * outside nor by focus leaving it, leaving focus where it is as it opens, and swiped down to close.
+ */
+const IN_PLACE: Omit<DrawerProps, 'open'> = {
+  disablePointerDismissal: true,
+  initialFocus: false,
+  modal: false,
+  swipeDirection: 'down',
+  topLayer: false,
+};
+
+/**
+ * The close button of a sheet, named `label`: a bare icon in its top right corner on wide screens.
+ */
+const SheetClose = <Msg>(h: Html.H<Msg>, drawer: SheetParts, label: string) => {
+  return drawer
+    .close(
+      IconButton(h, {
+        props: {
+          label,
+        },
+      }),
+    )
+    .class(styles.close)
+    .children(CloseIcon(h));
+};
+
+/**
+ * The glass sheet with `content` scrolling in it: docked at the right with a close button named `closeLabel` on wide
+ * screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It slides in from
+ * its side and back out, without motion under reduced motion, and draws nothing while the sheet is closed.
+ */
+export const SheetPanel = <Msg, Requirements>(
+  h: Html.H<Msg>,
+  drawer: SheetParts,
+  options: {
+    readonly closeLabel: string;
+    readonly content: View.Children<Msg, Requirements>;
+  },
+) => {
+  return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog)), {
+    onNone: () => {
+      return View.text('');
+    },
+    onSome: (portal) => {
+      return portal.children(
+        drawer.popup(h.div.class(styles.sheet)).children(ProgressiveBlur(h).class(styles.blur), h.span.attr('aria-hidden', 'true').class(styles.handle), SheetClose(h, drawer, options.closeLabel), h.div.class(styles.body).children(options.content)),
+      );
+    },
+  });
+};
+
+/**
+ * A sheet on Effect UI kit's `Drawer`, which the Remix sheet in a `<details>` disclosure becomes. It is drawn in place
+ * and not modal, so the page stays usable and the toasts stay above it, and a press outside or focus leaving it does
+ * not close it, as the disclosure did not; opening it leaves focus on its trigger. Its trigger, Escape, its close
+ * button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet, closes it past half its height
+ * or on a fast flick, where the Remix handle closed it after 96 pixels. As the close starts, focus inside goes back to
+ * the trigger. The view draws the trigger and the sheet with {@link SheetPanel}, from the parts.
+ */
+export const Sheet = <Msg, Requirements>(
+  h: Html.H<Msg>,
+  options: {
+    readonly onClose: Msg;
+    readonly onOpen?: Msg;
+    readonly props: SheetProps;
+    readonly view: (drawer: SheetParts) => View.Content<Msg, Requirements>;
+  },
+) => {
+  return Drawer(h, {
+    onEmit: {
+      RequestedClose: () => {
+        return options.onClose;
+      },
+      RequestedOpen: () => {
+        return options.onOpen;
+      },
+      Settled: Function.constUndefined,
+      Snapped: Function.constUndefined,
+    },
+    props: {
+      ...IN_PLACE,
+      open: options.props.open,
+    },
+    view: options.view,
+  });
+};
