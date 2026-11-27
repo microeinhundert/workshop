@@ -49,9 +49,9 @@ const UI_LINT: OxlintConfig = {
 /**
  * The suites that run in a real browser rather than in happy-dom, because they need what happy-dom does not have: the
  * popover API that the kit's dialogs and drawers open in, real focus and layout, and default actions a listener can
- * cancel, such as following a link. Each stays beside its module as `<name>.test.ts`; list it here to move it.
+ * cancel, such as following a link. Each mirrors its module in `tests/` as `<name>.test.ts`; list it here to move it.
  */
-const BROWSER_SUITES = ['src/primitives/alert-modal/alert-modal.test.ts', 'src/primitives/modal/modal.test.ts', 'src/primitives/sheet/sheet.test.ts', 'src/primitives/snap-strip/follow-slides.test.ts'];
+const BROWSER_SUITES = ['tests/primitives/alert-modal/alert-modal.test.ts', 'tests/primitives/modal/modal.test.ts', 'tests/primitives/sheet/sheet.test.ts', 'tests/primitives/snap-strip/follow-slides.test.ts'];
 
 /**
  * The preinstalled Chromium the browser suites run in, which Playwright finds under `PLAYWRIGHT_BROWSERS_PATH`.
@@ -79,7 +79,7 @@ export default defineConfig({
         extends: true,
         test: {
           exclude: [...configDefaults.exclude, ...BROWSER_SUITES],
-          include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+          include: ['tests/**/*.test.ts'],
           // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
           isolate: false,
           name: 'node',

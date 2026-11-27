@@ -37,10 +37,9 @@ const SOURCE_FOLDERS: readonly string[] = [
 ];
 
 /**
- * Test support a package publishes in its source folder and tests colocated with the modules they test, which no
- * production module imports.
+ * Test support a package publishes in its source folder, which no production module imports.
  */
-const TEST_SUPPORT = /\/testing\/|\.test\.ts$/u;
+const TEST_SUPPORT = /\/testing\//u;
 
 /**
  * Whether a graph path names a production module: one in the Site's `src` or in a package's source folder.
@@ -52,7 +51,7 @@ export const isProductionPath = (path: string) => {
 };
 
 /**
- * Site-relative paths of every TypeScript module of one source folder, excluding declarations, test support and tests.
+ * Site-relative paths of every TypeScript module of one source folder, excluding declarations and test support.
  */
 const modulesBelow = Effect.fn('modulesBelow')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
