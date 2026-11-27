@@ -3,8 +3,8 @@ import type { Handle } from 'remix/component';
 
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx';
-import { FavoriteToggle } from '#src/features/generations/ui/favorite-toggle/favorite-toggle.tsx';
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { FavoriteToggle } from '#src/features/results/ui/favorite-toggle/favorite-toggle.remix.tsx';
 import { ViewerDetails } from '#src/features/results/ui/viewer-details/viewer-details.tsx';
 
 import styles from '#src/features/results/ui/viewer-actions/viewer-actions.module.css';

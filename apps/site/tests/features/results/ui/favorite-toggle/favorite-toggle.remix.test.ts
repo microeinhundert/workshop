@@ -5,7 +5,7 @@ import { DateTime, Effect, Exit } from 'effect';
 import { createElement } from 'remix/component';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { FavoriteToggle } from '#src/features/generations/ui/favorite-toggle/favorite-toggle.tsx';
+import { FavoriteToggle } from '#src/features/results/ui/favorite-toggle/favorite-toggle.remix.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';

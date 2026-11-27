@@ -7,7 +7,7 @@ import { decodeRef, generationPath, viewUrl } from '#tests/helpers/addresses.ts'
 import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
-import toggle from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';
+import toggle from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**

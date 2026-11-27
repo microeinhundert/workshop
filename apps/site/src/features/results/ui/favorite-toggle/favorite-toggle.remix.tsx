@@ -13,7 +13,7 @@ import { FAVORITE_KEYS } from '#src/shared/rpc/client/reactivity-keys.ts';
 import { StudioClient } from '#src/shared/rpc/client/studio-client.ts';
 import { useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
-import styles from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';
+import styles from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 
 /**
  * Props of {@link FavoriteToggle}: the generation it stars, with its saved favorite time when it is a favorite.

@@ -1,67 +1,16 @@
-import { Command, UiSchema } from '@effect/ui';
+import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
-import { DateTime, Option, Predicate, Schema } from 'effect';
+import { Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites } from '#src/features/generations/client/listing-queries.ts';
-import { SetFavorite } from '#src/features/results/client/favorite-commands.ts';
+import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * The time the harness marks a favorite at, in place of the clock reading a star takes.
- */
-export const MARKED_AT = DateTime.makeUnsafe('2026-01-01T00:00:00Z');
-
-/**
- * What the harness is told: a press of one of its buttons, and how the command it issued ended.
- */
-const HarnessMessage = UiSchema.TaggedEnum({
-  Answered: {
-    favorite: Schema.Boolean,
-  },
-  ClickedMark: {},
-  ClickedMarkThenUnmark: {},
-  ClickedUnmark: {},
-  Failed: {
-    message: Schema.String,
-  },
-});
-
-/**
- * The answer a favorite command ended with, as the harness shows it.
- */
-const answered = Command.match({
-  onFailure: (failure: CallFailure) => {
-    return HarnessMessage.Failed({
-      message: callFailureMessage(failure),
-    });
-  },
-  onSuccess: (state: typeof SetFavorite.success.Type) => {
-    return HarnessMessage.Answered({
-      favorite: Predicate.isNotUndefined(state.favoritedAt),
-    });
-  },
-});
-
-/**
- * The command that marks the generation the harness addresses a favorite.
- */
-const mark = (ref: GenerationRef) => {
-  return SetFavorite.make({
-    ...ref,
-    favoritedAt: MARKED_AT,
-  }).pipe(answered);
-};
-
-/**
- * The command that unmarks the generation the harness addresses.
- */
-const unmark = (ref: GenerationRef) => {
-  return SetFavorite.make(ref).pipe(answered);
-};
+import { FavoriteToggleNoDeps } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Whether the generation's details show a favorite, or `loading` before they arrive.
@@ -96,15 +45,13 @@ const countOf = (favorites: AsyncResult.AsyncResult<typeof ListFavorites.success
 };
 
 /**
- * A component that sets the favorite state of the generation its props address and shows whether its details show a
- * favorite and how many favorites the favorites query holds.
+ * A page that shows the star of the generation its props address, fed by the generation's details, with whether the
+ * details show a favorite and how many favorites the favorites query holds.
  */
-export const FavoriteHarness = Html.component({
-  message: HarnessMessage,
-  model: Schema.Struct({
-    answer: Schema.String,
-  }),
-  name: 'FavoriteHarness',
+export const StarredPage = Html.component({
+  message: UiSchema.TaggedEnum({}),
+  model: Schema.Struct({}),
+  name: 'StarredPage',
   props: GenerationRefSchema,
   queries: {
     details: {
@@ -122,51 +69,42 @@ export const FavoriteHarness = Html.component({
   },
 }).make({
   init: () => {
-    return {
-      answer: '',
-    };
+    return {};
   },
-  update: ($, message) => {
-    return HarnessMessage.match(message, {
-      Answered: ({ favorite }) => {
-        return {
-          answer: favorite ? 'favorite' : 'not a favorite',
-        };
+  update: {},
+  view: (h) => {
+    const generation = Option.match(AsyncResult.value(h.queries.details), {
+      onNone: () => {
+        return h.props;
       },
-      ClickedMark: () => {
-        return $.run(mark($.props));
-      },
-      ClickedMarkThenUnmark: () => {
-        return $.run(mark($.props), unmark($.props));
-      },
-      ClickedUnmark: () => {
-        return $.run(unmark($.props));
-      },
-      Failed: ({ message: failure }) => {
-        return {
-          answer: failure,
-        };
+      onSome: (details): typeof FavoriteStateSchema.Type => {
+        return Struct.pick(details, ['draftId', 'favoritedAt', 'requestId']);
       },
     });
-  },
-  view: (h, model) => {
-    return h.div(
+
+    return h.main.children(
       h.p.attr('data-testid', 'star').children(starOf(h.queries.details)),
       h.p.attr('data-testid', 'count').children(countOf(h.queries.favorites)),
-      h.output.children(model.answer),
-      h.button.on('click', HarnessMessage.ClickedMark()).children('Mark'),
-      h.button.on('click', HarnessMessage.ClickedUnmark()).children('Unmark'),
-      h.button.on('click', HarnessMessage.ClickedMarkThenUnmark()).children('Choose twice'),
+      FavoriteToggleNoDeps(h, {
+        props: {
+          generation,
+        },
+      }),
     );
   },
 });
 
 /**
- * Whether the harness's generation shows a favorite.
+ * Whether the page's generation details show a favorite.
  */
 export const STAR = Locator.testId('star');
 
 /**
- * The favorites count the harness shows.
+ * The favorites count the page shows.
  */
 export const COUNT = Locator.testId('count');
+
+/**
+ * The star.
+ */
+export const TOGGLE = HtmlLocator.role('button');
