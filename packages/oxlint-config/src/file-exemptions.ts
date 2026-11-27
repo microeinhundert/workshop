@@ -15,7 +15,7 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    files: ['tests/**/*.test.ts'],
+    files: ['**/*.test.ts'],
     rules: {
       // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
       'eslint/max-lines-per-function': 'off',
@@ -25,8 +25,9 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Tests and published test support (`testing/` modules) take their test APIs from @effect/vitest.
-    files: ['tests/**', 'testing/**'],
+    // Tests, colocated or below `tests/`, and published test support (`testing/` modules) take their test APIs from
+    // @effect/vitest.
+    files: ['src/**/*.test.ts', 'tests/**', 'testing/**'],
     rules: {
       'eslint/no-restricted-imports': [
         'error',

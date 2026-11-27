@@ -40,6 +40,8 @@ export const STUDIO_LINT: OxlintConfig = {
     ...EFFECT_REPLACEMENT_RULES,
     // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
     'effecttsgo/api-stability-leak': 'off',
+    // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
+    'effecttsgo/experimental-api-usage': 'off',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
@@ -51,11 +53,12 @@ export const STUDIO_LINT: OxlintConfig = {
     'eslint/complexity': ['error', 10],
     'eslint/func-names': 'off',
     'eslint/func-style': ['error', 'expression'],
-    // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets.
+    // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets; `h` and `$` are the view
+    // helper and update builder Effect UI hands every view and update function.
     'eslint/id-length': [
       'error',
       {
-        exceptions: ['_', 'x', 'y'],
+        exceptions: ['$', '_', 'h', 'x', 'y'],
         min: 2,
       },
     ],

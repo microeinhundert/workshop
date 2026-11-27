@@ -56,7 +56,7 @@ export default defineConfig({
         classNameStrategy: 'scoped',
       },
     },
-    include: ['tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
     isolate: false,
     restoreMocks: true,

@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
 
-import styles from '#src/components/spinner/spinner.module.css';
+import styles from '#src/primitives/spinner/spinner.module.css';
 
 /**
  * Props of {@link Spinner}: whether it is drawn at the larger size of a full-screen state.
