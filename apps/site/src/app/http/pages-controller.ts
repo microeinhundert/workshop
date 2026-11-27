@@ -47,9 +47,13 @@ const libraryHydration = (filter: LibraryFilter) => {
 
 /**
  * The library page at the requested cursor, showing every image or only the favorites, seeded with the page the
- * server loaded.
+ * server loaded; with the library page switched to Effect UI, its Effect UI page, which checks the query the same way.
  */
 const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
+  if (yield* rendersWithEffectUi('library')) {
+    return yield* renderEffectUiPage(page);
+  }
+
   const query = yield* libraryQuery(page.url);
   const hydration = yield* libraryHydration(query.filter)(libraryStart(query));
 

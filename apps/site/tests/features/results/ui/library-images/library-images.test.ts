@@ -1,0 +1,199 @@
+// @vitest-environment happy-dom
+import { UiSchema } from '@effect/ui';
+import { Html } from '@effect/ui/html';
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Cause, Data, Effect, Option, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import type { LibraryQuery } from '#src/features/generations/model/library-query.ts';
+import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
+import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
+
+/**
+ * A page of two images made on different days, and a group whose members the library lists on their own.
+ */
+const TWO_IMAGES: ListingPage = {
+  generations: [
+    imageCard('newer', {
+      created: '2026-11-19',
+    }),
+    groupCard('group'),
+    imageCard('older', {
+      status: 'Generating',
+    }),
+  ],
+  nextCursor: Option.none(),
+};
+
+/**
+ * A page that lists no image.
+ */
+const NO_IMAGES: ListingPage = {
+  generations: [],
+  nextCursor: Option.none(),
+};
+
+/**
+ * The failure of a listing that never held a page.
+ */
+const UNLISTED: AsyncResult.AsyncResult<ListingPage, OperationError> = AsyncResult.failure(
+  Cause.fail(
+    OperationError.make({
+      message: 'Studio could not list the images',
+    }),
+  ),
+);
+
+/**
+ * The constructors and matcher of {@link LibraryImagesProps}.
+ */
+const LIBRARY_IMAGES = Data.taggedEnum<LibraryImagesProps>();
+
+/**
+ * The listing states a host draws, by name.
+ */
+const LISTINGS = {
+  empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}, 'none'),
+  failed: libraryImagesProps(UNLISTED, {}, 'none'),
+  loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}, 'none'),
+  loading: libraryImagesProps(AsyncResult.initial(true), {}, 'none'),
+};
+
+/**
+ * What the host is told: the listing opened the image at a position.
+ */
+const ListingHostMessage = UiSchema.TaggedEnum({
+  OpenedImage: {
+    index: Schema.Finite,
+  },
+});
+
+/**
+ * A component that draws the count and the listing a page header and its content draw for the listing state its props
+ * name, and keeps the position it last opened.
+ */
+const ListingHost = Html.component({
+  message: ListingHostMessage,
+  model: Schema.Struct({
+    opened: Schema.Finite,
+  }),
+  name: 'ListingHost',
+  props: Schema.Struct({
+    listing: Schema.Literals(['empty', 'failed', 'loaded', 'loading']),
+  }),
+}).make({
+  init: () => {
+    return {
+      opened: -1,
+    };
+  },
+  update: {
+    OpenedImage: ($, { index }) => {
+      return $.evolve({
+        opened: index,
+      });
+    },
+  },
+  view: (h, model) => {
+    const props = LISTINGS[h.props.listing];
+
+    return h.main.children(
+      h.p.children(...LibraryImagesCount(h, props)),
+      h.output.children(`Opened image ${model.opened}`),
+      ...LibraryImages(h, props, (index) => {
+        return ListingHostMessage.OpenedImage({
+          index,
+        });
+      }),
+    );
+  },
+});
+
+/**
+ * The host drawn on the server and hydrated for the named listing state.
+ */
+const renderedListing = Effect.fn('renderedListing')(function* (listing: keyof typeof LISTINGS) {
+  const { container } = yield* ssr(ListingHost, {
+    listing,
+  });
+
+  return container;
+});
+
+layer(TestHost.layer())('Library images', (it) => {
+  it('stands in a page of blank images while the listing loads', () => {
+    const props = libraryImagesProps(AsyncResult.initial(true), {}, 'none');
+
+    assert.isTrue(LIBRARY_IMAGES.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
+  });
+
+  it('shows the failure only while the listing never held a page', () => {
+    assert.deepStrictEqual(
+      libraryImagesProps(UNLISTED, {}, 'none'),
+      LIBRARY_IMAGES.Failed({
+        message: 'Studio could not list the images',
+      }),
+    );
+  });
+
+  it('shows the empty state of its filter for a loaded page without images', () => {
+    const query: LibraryQuery = {
+      filter: 'favorites',
+    };
+
+    assert.deepStrictEqual(
+      libraryImagesProps(AsyncResult.success(NO_IMAGES), query, 'rise'),
+      LIBRARY_IMAGES.Empty({
+        enter: 'rise',
+        page: NO_IMAGES,
+        query,
+      }),
+    );
+  });
+
+  it.effect('draws one tile per image of the page in a section per day, marked with its state, under the count', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedListing('loaded');
+
+      assert.strictEqual(view.querySelector('main > p')?.textContent, '2 images');
+      assert.strictEqual(view.querySelectorAll('section h2').length, 2);
+      assert.deepStrictEqual(
+        Array.from(view.querySelectorAll<HTMLElement>('[data-state]'), (tile) => {
+          return [tile.getAttribute('href'), tile.dataset.state];
+        }),
+        [
+          ['/results/draft/newer', 'ready'],
+          ['/results/draft/older', 'generating'],
+        ],
+      );
+    });
+  });
+
+  it.effect('draws 24 inert stand-in tiles and a shimmering count while the listing loads', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedListing('loading');
+
+      assert.strictEqual(view.querySelectorAll('[inert] button[data-state]').length, 24);
+      assert.isNotNull(view.querySelector('main > p > [data-placeholder]'));
+    });
+  });
+
+  it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
+    return Effect.gen(function* () {
+      const loading = yield* renderedListing('loading');
+      const loaded = yield* renderedListing('loaded');
+      const empty = yield* renderedListing('empty');
+      const failed = yield* renderedListing('failed');
+
+      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(empty)), ...(yield* accessibilityViolations(failed))];
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+});

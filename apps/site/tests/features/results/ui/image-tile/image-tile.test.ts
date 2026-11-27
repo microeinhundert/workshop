@@ -174,13 +174,13 @@ const TILE = Locator.attr('data-state');
 const OPENED = Locator.tag('output');
 
 layer(TestHost.layer())('Image tile', (it) => {
-  it.effect('links to a ready image by its name, marked ready, over its preview', () => {
+  it.effect('links to a ready image by its name, marked ready and named for view transitions, over its preview', () => {
     return Effect.gen(function* () {
       const tile = yield* renderedTile('ready');
 
       assert.deepStrictEqual(
-        [tile?.tagName, tile?.getAttribute('href'), tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector('img')?.getAttribute('src')],
-        ['A', '/results/draft/ready', `Open ${READY.label}`, 'ready', '/image/draft/ready'],
+        [tile?.tagName, tile?.getAttribute('href'), tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.style.viewTransitionName, tile?.querySelector('img')?.getAttribute('src')],
+        ['A', '/results/draft/ready', `Open ${READY.label}`, 'ready', 'image-draft-ready', '/image/draft/ready'],
       );
       assert.isNull(tile?.querySelector(`.${styles.star}`));
     });

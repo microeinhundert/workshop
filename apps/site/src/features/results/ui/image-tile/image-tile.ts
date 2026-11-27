@@ -113,8 +113,9 @@ const ImageTileTarget = <Msg>(h: Html.H<Msg>, image: ViewerImage, onOpen: Msg) =
 
 /**
  * One image of a grid as a tile: its preview, with an overlay while it generates or once it failed and a star on a
- * favorite, named after the image and marked with its state. It enters as `enter` says and glides to its new place
- * when the grid reflows.
+ * favorite, named after the image and marked with its state. It enters as `enter` says, glides to its new place
+ * when the grid reflows and carries a view transition name of its own (`image-<imageKey>`), so a page that swaps its
+ * listing under a view transition fades out only the images that left.
  */
 export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
   const { image } = props;
@@ -126,6 +127,9 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
       'data-state': imageState(image),
     })
     .class(styles.tile)
+    .style({
+      viewTransitionName: `image-${imageKey(image)}`,
+    })
     .onMount(
       Motion.Animate({
         enter: props.enter,

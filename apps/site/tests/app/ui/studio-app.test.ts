@@ -96,7 +96,20 @@ layer(appAt('/groups'), {
   });
 });
 
-layer(appAt('/library'), {
+layer(appAt('/library?filter=favorites'), {
+  buildPerTest: true,
+})('Studio app on the library', (it) => {
+  it.effect('server-renders the library page of the filter its URL names, keyed by its path alone', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.include(page.adopted, '/StudioApp/ToastProvider[]/LibraryPage[/library]');
+      assert.strictEqual(page.head.title, 'Favorites · FLUX Person Compose Studio');
+    });
+  });
+});
+
+layer(appAt('/results/draft/request'), {
   buildPerTest: true,
 })('Studio app on a page Effect UI does not render', (it) => {
   it.effect('renders only the main landmark', () => {

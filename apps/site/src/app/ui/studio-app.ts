@@ -8,6 +8,7 @@ import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.t
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 
 /**
  * What the Studio root is told: the route the Router moved to.
@@ -73,8 +74,32 @@ const rejectionProps = (rejection: string | undefined) => {
 };
 
 /**
- * The page of a route: the groups and connection pages keyed by their path, so a new path mounts a fresh page while a
- * search change updates it in place, the connection page with the server's rejection at the key form's action, and
+ * A route the library page renders: the root and `/library`, both with the library query in their search.
+ */
+type LibraryRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Home' | 'Library';
+  }
+>;
+
+/**
+ * The view of the library page of a library route, keyed by its path, so a change of filter or cursor updates it in place.
+ */
+const libraryPageIn = <Msg>(h: Html.H<Msg>) => {
+  return (library: LibraryRoute) => {
+    return LibraryPage(h, {
+      key: StudioRoute.printPath(library),
+      props: {
+        query: library.search,
+      },
+    });
+  };
+};
+
+/**
+ * The page of a route: the library, groups and connection pages keyed by their path, so a new path mounts a fresh
+ * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
 const StudioPage = <Msg>(h: Html.H<Msg>, { rejection, route }: typeof StudioAppModel.Type) => {
@@ -102,8 +127,8 @@ const StudioPage = <Msg>(h: Html.H<Msg>, { rejection, route }: typeof StudioAppM
         },
       });
     },
-    Home: unported,
-    Library: unported,
+    Home: libraryPageIn(h),
+    Library: libraryPageIn(h),
     NotFound: unported,
     Result: unported,
   });
