@@ -1,6 +1,7 @@
-import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Inspectable, Path, pipe, Schema, String } from 'effect';
 
 import { type CapturedPage, CapturedPageFileSchema, MEASUREMENTS_FOLDER } from '#src/capture/captured-page.ts';
+import { ToolFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * Writes a measurement file.
@@ -55,11 +56,27 @@ export const readCapturedPages = Effect.fn('readCapturedPages')(function* (outpu
 });
 
 /**
+ * Runs a step of a capture that calls Playwright or the platform and may reject; its rejection becomes a tool failure
+ * naming the step.
+ */
+export const attempt = <Success>(step: string, evaluate: () => Promise<Success>) => {
+  return Effect.tryPromise({
+    catch: (cause) => {
+      return ToolFailed.make({
+        message: `The capture could not ${step}: ${Inspectable.toStringUnknown(cause)}`,
+        output: '',
+      });
+    },
+    try: evaluate,
+  });
+};
+
+/**
  * The size of some bytes once gzipped, as a server compresses a script or stylesheet it sends.
  */
 export const gzippedSize = (bytes: Uint8Array<ArrayBuffer>) => {
   return Effect.map(
-    Effect.promise(() => {
+    attempt('gzip a file', () => {
       return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
     }),
     (buffer) => {

@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
+import { NodePath, NodeServices } from '@effect/platform-node';
 import { test as base, type Page } from '@playwright/test';
 import { Array, Config, Duration, Effect, Path } from 'effect';
 
 import { CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
-import { gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
+import { attempt, gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
 import { CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS } from '#src/capture/capture-viewports.ts';
 import { CapturedInteractionSchema, CapturedLoadSchema } from '#src/capture/captured-page.ts';
 import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/capture/observed-performance.ts';
@@ -33,6 +33,11 @@ const CAPTURE_FOLDER = Effect.runSync(Config.String(CAPTURE_FOLDER_VARIABLE));
  * Folder of the run's report and artifacts, where the measurement files go.
  */
 const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
+
+/**
+ * Node's path functions, provided once.
+ */
+const nodePath = Effect.runSync(Effect.provide(Path.Path, NodePath.layer));
 
 /**
  * What a capture spec does with the page.
@@ -79,17 +84,13 @@ const observed = async (page: Page) => {
  * viewport the page is measured at.
  */
 const takeScreenshots = async (page: Page, name: string) => {
-  const folder = await run(
-    Effect.map(Path.Path, (path) => {
-      return path.join(CAPTURE_FOLDER, name);
-    }),
-  );
+  const folder = nodePath.join(CAPTURE_FOLDER, name);
 
   await Effect.runPromise(
     Effect.forEach(
       CAPTURE_VIEWPORTS,
       (viewport) => {
-        return Effect.promise(async () => {
+        return attempt(`screenshot ${name} at ${viewport.width} px`, async () => {
           await page.setViewportSize(viewport);
           await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
           await page.evaluate(settleImages);
@@ -120,17 +121,17 @@ const loadedAssets = async (page: Page, origin: string) => {
   return await Effect.runPromise(
     Effect.forEach(
       paths,
-      (path) => {
+      (assetPath) => {
         return Effect.flatMap(
-          Effect.promise(async () => {
-            return new Uint8Array(await (await page.request.get(path)).body());
+          attempt(`load ${assetPath}`, async () => {
+            return new Uint8Array(await (await page.request.get(assetPath)).body());
           }),
           (body) => {
             return Effect.map(gzippedSize(body), (gzipBytes) => {
               return {
                 bytes: body.byteLength,
                 gzipBytes,
-                path,
+                path: assetPath,
               };
             });
           },
@@ -171,7 +172,7 @@ const measureLoads = (page: Page, path: string) => {
       return path;
     }),
     (address) => {
-      return Effect.promise(() => {
+      return attempt(`load ${address}`, () => {
         return measureLoad(page, address);
       });
     },
@@ -247,11 +248,7 @@ const preparePage = async (page: Page) => {
  * The state of a capture spec, named after its file `<state>.spec.ts`.
  */
 const stateOf = (file: string) => {
-  return run(
-    Effect.map(Path.Path, (path) => {
-      return path.basename(file, '.spec.ts');
-    }),
-  );
+  return nodePath.basename(file, '.spec.ts');
 };
 
 /**
@@ -265,7 +262,7 @@ export const test = base.extend<{
     const target: CaptureTarget = {
       origin: baseURL ?? '',
       page,
-      state: await stateOf(testInfo.file),
+      state: stateOf(testInfo.file),
     };
 
     testInfo.setTimeout(Duration.toMillis(CAPTURE_TIMEOUT));
