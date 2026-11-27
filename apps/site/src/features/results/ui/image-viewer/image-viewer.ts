@@ -59,7 +59,7 @@ const ImageViewerDialog = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts, { actio
     onSome: (portal) => {
       return portal.children(
         imageViewer.backdrop(h.div.class(styles.backdrop)),
-        imageViewer.popup(h.div.class(styles.popup)).children(
+        imageViewer.initialFocus(imageViewer.popup(h.div.class(styles.popup))).children(
           ViewerStage(h, {
             actions,
             close: ImageViewerClose(h, imageViewer),
@@ -75,8 +75,8 @@ const ImageViewerDialog = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts, { actio
 /**
  * The full-screen viewer a grid opens over itself, as a modal dialog (`#viewer`, named "Image viewer") on the kit
  * `Dialog` of `Modal`: its back button (`#viewer-close`), the Escape key and Android's back gesture close it. Opening
- * it moves focus to the strip of its stage, so the arrow keys move between the images at once, and closing it gives
- * focus back to the tile that opened it. It grows and fades in as it opens and back out as it closes, without motion
+ * it moves focus to its popup (the kit's `initialFocus` part), from which the strip of its stage is the next tab stop,
+ * and closing it gives focus back to the tile that opened it. It grows and fades in as it opens and back out as it closes, without motion
  * under reduced motion, and stays on screen until its close has played out, so the page keeps its images in props
  * until then. `actions` fills the stage's slot for the image on screen.
  */

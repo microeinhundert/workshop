@@ -147,11 +147,12 @@ const boxes = (view: Element) => {
 /**
  * The album as the person sees it before its title has loaded, or once it has.
  */
-const renderedAlbum = (isPlaceholder: boolean) => {
+const renderedAlbum = (isPlaceholder: boolean, isWaiting = false) => {
   return renderedView((h) => {
     return Loading.Region(h, {
       props: {
         isLoading: isPlaceholder,
+        isWaiting,
         label: 'Loading the album',
       },
       view: [
@@ -199,6 +200,19 @@ layer(TestHost.layer())('Loading region', (it) => {
       assert.strictEqual(announcements.length, 1);
       assert.strictEqual(announcements[0]?.textContent, 'Loading the album');
       assert.isNull(announcements[0]?.closest('[inert]'));
+    });
+  });
+
+  it.effect('while its loaded content is fetched again, is busy only: its content stays live and nothing is announced', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedAlbum(false, true);
+
+      const region = view.querySelector('[aria-busy]');
+
+      assert.strictEqual(region?.getAttribute('aria-busy'), 'true');
+      assert.isNull(view.querySelector('[inert]'));
+      assert.strictEqual(view.querySelector('output')?.textContent, '');
+      assert.strictEqual(view.querySelector('a')?.getAttribute('href'), '/albums');
     });
   });
 

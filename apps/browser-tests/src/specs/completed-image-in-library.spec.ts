@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 
+import { imageViewer, viewerImages } from '#src/specs/image-viewer.ts';
 import { test } from '#src/specs/recorded-test.ts';
 
 test('shows the completed image in the library and opens it in the viewer', async ({ page, rest }) => {
@@ -15,8 +16,8 @@ test('shows the completed image in the library and opens it in the viewer', asyn
 
   await page.locator('main a[data-state="ready"]').click();
 
-  const viewer = page.getByRole('dialog');
+  const viewer = imageViewer(page);
 
-  await expect(viewer).toBeVisible();
+  await expect(viewerImages(page)).toBeVisible();
   await expect(viewer.getByRole('img').first()).toHaveJSProperty('complete', true);
 });

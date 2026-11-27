@@ -52,7 +52,8 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, {
 /**
  * The full-screen stage of the viewer: one slide per image on a `SnapStrip`, so a swipe, a trackpad scroll, an arrow
  * key on the focused strip or an arrow at either side moves to the neighbouring image, as the APG carousel pattern
- * has it. While its images load or are fetched again, the strip is busy, inert and announced as loading, while the
+ * has it. While its images load, the strip is busy, inert and announced as loading; while they are fetched again, it is
+ * only busy, so focus stays on it; either way the
  * control that leaves the viewer stays live. It opens at the image shown, reports every image it is moved to with `onShow`, floats the control that
  * leaves it (`close`) in the top left corner and draws what `actions` gives for the image on screen over the slides,
  * so it stays in place while they move: the slot the viewer's actions and details fill, whose presses the page
@@ -72,7 +73,8 @@ export const ViewerStage = <Msg>(
   return h.div.class(styles.stage).children(
     Loading.Region(h, {
       props: {
-        isLoading: props.isPlaceholder || props.isWaiting,
+        isLoading: props.isPlaceholder,
+        isWaiting: props.isWaiting,
         label: 'Loading images',
       },
       view: [ViewerStageStrip(h, options.onShow, props)],

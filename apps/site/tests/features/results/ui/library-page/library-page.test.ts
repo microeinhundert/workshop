@@ -4,17 +4,13 @@ import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator, Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
-import { LibraryPageMessage, LibraryPageModel, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
+import { LibraryPageModel, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageAnswering, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 import topbar from '#src/shared/ui/page-topbar/page-topbar.module.css';
 
@@ -61,36 +57,6 @@ const BUSY = Locator.attr('aria-busy', 'true');
  */
 const READY_TILE = Locator.attr('data-state', 'ready');
 
-/**
- * The arrow named `name`, a link.
- */
-const arrow = (name: string) => {
-  return HtmlLocator.role('link', {
-    name,
-  });
-};
-
-/**
- * The image viewer's dialog.
- */
-const VIEWER = HtmlLocator.role('dialog', {
-  name: 'Image viewer',
-});
-
-/**
- * The viewer's slide of the first image, the second of {@link TWO_IMAGES}.
- */
-const FIRST_SLIDE = Locator.attr('id', 'slide-draft-first');
-
-/**
- * The zoom of a viewer slide, on screen or off it.
- */
-const zoom = (isShown: boolean) => {
-  return TrackZoomGestures({
-    isShown,
-  });
-};
-
 layer(TestHost.layer())('Library page', (it) => {
   it.effect('announces the loading images over the stand-in tiles', () => {
     return Effect.gen(function* () {
@@ -124,8 +90,7 @@ layer(TestHost.layer())('Library page', (it) => {
           LibraryPageNoDeps,
           LibraryPageModel.make({
             listed: 'once',
-            opened: Option.none(),
-            viewing: false,
+            shownAt: Option.none(),
           }),
           newest('favorites'),
         ),
@@ -165,7 +130,7 @@ layer(TestHost.layer())('Library page', (it) => {
     });
   });
 
-  it.effect('keeps the page it held, busy and announced, while the older images load', () => {
+  it.effect('keeps the page it held busy but live while the older images load', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();
 
@@ -181,9 +146,11 @@ layer(TestHost.layer())('Library page', (it) => {
         .expect(BUSY)
         .toExist()
         .expect(STATUS)
-        .toHaveText('Loading images')
-        .expect(Locator.inside(Locator.attr('inert'), READY_TILE))
+        .toHaveText('')
+        .expect(Locator.inside(BUSY, READY_TILE))
         .toHaveAttribute('href', '/results/draft/first')
+        .expect(Locator.attr('inert'))
+        .toBeAbsent()
         .expect(FACTS)
         .toHaveText('1 image');
     });
@@ -213,7 +180,7 @@ layer(TestHost.layer())('Library page', (it) => {
     });
   });
 
-  it.effect('saves itself as never listed and closed, so the page restored after Back draws in place without the viewer', () => {
+  it.effect('saves itself as never listed, so the page restored after Back draws in place', () => {
     return Effect.gen(function* () {
       const { restore } = LibraryPageNoDeps.definition;
       const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
@@ -222,17 +189,13 @@ layer(TestHost.layer())('Library page', (it) => {
         save(
           {
             listed: 'again',
-            opened: Option.some({
-              index: 0,
-              key: 'first',
-            }),
-            viewing: true,
+            shownAt: Option.some(0),
           },
           newest(),
         ),
       );
 
-      assert.deepStrictEqual([saved.listed, saved.viewing], ['never', false]);
+      assert.deepStrictEqual([saved.listed, saved.shownAt], ['never', Option.some(0)]);
 
       const scene = yield* libraryScene();
 
@@ -244,69 +207,6 @@ layer(TestHost.layer())('Library page', (it) => {
         .loaded('images', ONE_IMAGE)
         .loaded('images', TWO_IMAGES)
         .expectMount(placedTile('none', 0));
-    });
-  });
-
-  it.effect('opens the viewer at the tile pressed and follows the image its strip moves to', () => {
-    return Effect.gen(function* () {
-      const scene = yield* libraryScene();
-
-      scene
-        .loaded('images', TWO_IMAGES)
-        .expectMount(placedTile('none', 0))
-        .expectMount(placedTile('none', 1))
-        .click(Locator.attr('href', '/results/draft/first'))
-        .expectMount(
-          Slides.FollowSlides({
-            start: 1,
-          }),
-        )
-        .expectMount(zoom(false))
-        .expectMount(zoom(true))
-        .expect(VIEWER)
-        .toExist()
-        .expect(FIRST_SLIDE)
-        .toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`)
-        .mounted(Slides.FollowSlides, 0)
-        .expectMount(zoom(true))
-        .expectMount(zoom(false))
-        .expect(arrow('Next image'))
-        .toHaveAttribute('href', '#slide-draft-first');
-    });
-  });
-
-  it.effect('keeps the place of the image shown and closes the viewer when asked', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryPageNoDeps, newest());
-
-      story
-        .loaded('images', TWO_IMAGES)
-        .send(
-          LibraryPageMessage.OpenedImage({
-            index: 1,
-          }),
-        )
-        .send(
-          LibraryPageMessage.ShowedImage({
-            index: 0,
-          }),
-        );
-
-      const shown = story.model;
-
-      story.send(LibraryPageMessage.ClosedViewer());
-
-      assert.deepStrictEqual(
-        [shown.opened, shown.viewing, story.model.viewing],
-        [
-          Option.some({
-            index: 0,
-            key: 'draft-newer',
-          }),
-          true,
-          false,
-        ],
-      );
     });
   });
 

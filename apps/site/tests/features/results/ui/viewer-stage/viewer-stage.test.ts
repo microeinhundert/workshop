@@ -144,7 +144,7 @@ layer(TestHost.layer())('Viewer stage', (it) => {
     });
   });
 
-  it.effect('marks its images busy while they load or are fetched again, and keeps its close button live', () => {
+  it.effect('marks its images busy while they load or are fetched again, inert only while they are stand-ins, and keeps its close button live', () => {
     return Effect.gen(function* () {
       const stages = yield* Effect.forEach(
         [
@@ -160,7 +160,7 @@ layer(TestHost.layer())('Viewer stage', (it) => {
         ],
         (props) => {
           return Effect.map(ssr(StageHost, props), ({ container }) => {
-            return [container.querySelector('[aria-busy]')?.getAttribute('aria-busy'), container.querySelector('button')?.closest('[inert]')];
+            return [container.querySelector('[aria-busy]')?.getAttribute('aria-busy'), container.querySelector('[aria-busy] [inert]') !== null, container.querySelector('button')?.closest('[inert]')];
           });
         },
         {
@@ -169,9 +169,9 @@ layer(TestHost.layer())('Viewer stage', (it) => {
       );
 
       assert.deepStrictEqual(stages, [
-        ['true', null],
-        ['true', null],
-        [undefined, null],
+        ['true', true, null],
+        ['true', false, null],
+        [undefined, false, null],
       ]);
     });
   });

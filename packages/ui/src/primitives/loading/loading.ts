@@ -4,11 +4,13 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/primitives/loading/loading.module.css';
 
 /**
- * Props of {@link Region}: whether its content is still loading, and what loads, which the region announces once while
- * it loads, such as `Loading images`.
+ * Props of {@link Region}: whether its content is still loading, drawn from stand-in values, what loads, which the
+ * region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded is
+ * being fetched again (`isWaiting`), as on every refetch after an invalidation or a change of page.
  */
 export interface RegionProps {
   readonly isLoading: boolean;
+  readonly isWaiting?: boolean;
   readonly label: string;
 }
 
@@ -31,8 +33,9 @@ export interface ImageProps extends LeafProps {
  * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`, shown through `Placeholder.of`) while it
  * loads, so nothing moves when it arrives. While it loads, the region is busy (`aria-busy`), its content is inert, so
  * nothing in it can be focused or pressed, and its one polite status announces the label; once loaded, the status is
- * empty and the content is live. The caller chains the class that lays the content out: the content's own box passes
- * layout through to it.
+ * empty and the content is live. While loaded content is fetched again (`isWaiting`), the region is only busy: its
+ * content stays live, so focus stays where it is and a press still reaches it, and nothing is announced. The caller
+ * chains the class that lays the content out: the content's own box passes layout through to it.
  */
 const Region = <Msg, Content extends View.Children<Msg>>(
   h: Html.H<Msg>,
@@ -41,9 +44,9 @@ const Region = <Msg, Content extends View.Children<Msg>>(
     readonly view: Content;
   },
 ) => {
-  const { isLoading, label } = options.props;
+  const { isLoading, isWaiting, label } = options.props;
 
-  return h.div.attr('aria-busy', isLoading ? 'true' : undefined).children(
+  return h.div.attr('aria-busy', isLoading || isWaiting === true ? 'true' : undefined).children(
     h.div
       .attr('inert', isLoading ? '' : undefined)
       .class(styles.content)

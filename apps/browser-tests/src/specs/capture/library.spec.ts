@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 
 import { CAPTURE_OPTIONS, linkOf, test } from '#src/specs/capture/capture-test.ts';
+import { imageViewer, viewerImages } from '#src/specs/image-viewer.ts';
 
 test.use(CAPTURE_OPTIONS);
 
@@ -26,18 +27,18 @@ test('captures the viewer of a failed image, which has no page of its own', asyn
 
   await capture.interaction('viewer-failed', async () => {
     await page.locator('main button[data-state]').first().click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(viewerImages(page)).toBeVisible();
   });
 });
 
 test('captures the viewer of the library, its details, a favorite and the delete dialog', async ({ capture, page }) => {
-  const viewer = page.getByRole('dialog');
+  const viewer = imageViewer(page);
 
   await capture.load('library', '/library');
 
   await capture.interaction('viewer', async () => {
     await page.locator(READY_IMAGE).first().click();
-    await expect(viewer).toBeVisible();
+    await expect(viewerImages(page)).toBeVisible();
   });
 
   await capture.interaction('viewer-details', async () => {

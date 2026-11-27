@@ -224,9 +224,11 @@ layer(TestHost.layer())('Groups page', (it) => {
         .expect(BUSY)
         .toExist()
         .expect(STATUS)
-        .toHaveText('Loading groups')
-        .expect(Locator.inside(Locator.attr('inert'), Locator.attr('href', '/groups/draft/group')))
+        .toHaveText('')
+        .expect(Locator.inside(BUSY, Locator.attr('href', '/groups/draft/group')))
         .toExist()
+        .expect(Locator.attr('inert'))
+        .toBeAbsent()
         .expect(FACTS)
         .toHaveText('1 group');
     });

@@ -181,14 +181,15 @@ interface LibraryImagesGridProps {
 
 /**
  * The page's images in a grid sectioned by day, with the links to older and newest images below: the stand-in images
- * while the page loads, and the page held before while another loads, such as after "Older", both inert and announced
- * as loading. Pressing an image reports its position with `openAt`.
+ * while the page loads, inert and announced as loading, and the page held before while the query fetches it again or
+ * another, such as after "Older", only busy, so focus and presses survive every refetch. Pressing an image reports its position with `openAt`.
  */
 const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, query, shown }: LibraryImagesGridProps, openAt: (index: number) => Msg) => {
   return [
     Loading.Region(h, {
       props: {
-        isLoading: Placeholder.isPlaceholder(shown) || isWaiting,
+        isLoading: Placeholder.isPlaceholder(shown),
+        isWaiting,
         label: 'Loading images',
       },
       view: [

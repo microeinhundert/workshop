@@ -127,6 +127,14 @@ layer(TestHost.layer())('Image viewer', (it) => {
     });
   });
 
+  it.effect('moves focus to its popup as it opens, as the dialog itself took it, so no control shows a focus ring', () => {
+    return Effect.gen(function* () {
+      const scene = yield* openViewer;
+
+      scene.expect(Locator.inside(VIEWER, Locator.attr('tabindex', '-1'))).toHaveAttribute('autofocus', '');
+    });
+  });
+
   it.effect('asks its page to close when its dialog asks to close', () => {
     return Effect.gen(function* () {
       const scene = yield* openViewer;

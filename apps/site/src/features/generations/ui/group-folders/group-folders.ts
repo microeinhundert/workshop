@@ -153,8 +153,34 @@ interface GroupFoldersGridProps {
 }
 
 /**
+ * What the folder grid draws: the groups of the page, how a folder that joins it enters, and whether they are stand-ins.
+ */
+interface GroupFolderTilesProps {
+  readonly cards: readonly (typeof GroupCardSchema.Type)[];
+  readonly enter: Enter;
+  readonly isPlaceholder: boolean;
+}
+
+/**
+ * The folder grid of the given groups, each entering as `enter` says, drawn as stand-ins while the page loads.
+ */
+const GroupFolderTiles = <Msg>(h: Html.H<Msg>, { cards, enter, isPlaceholder }: GroupFolderTilesProps) => {
+  return TileGrid(h, 'folders').children(
+    Array.map(cards, (card, index) => {
+      return GroupFolder(h, {
+        card,
+        enter,
+        index,
+        isPlaceholder,
+      });
+    }),
+  );
+};
+
+/**
  * The page's folders in the folder grid, with its pagination below: the stand-in folders while the page loads, and the
- * page held before while another loads, such as after "Older", both inert and announced as loading.
+ * page held before while the query fetches it again or another, such as after "Older": the stand-ins inert and
+ * announced as loading, the page held only busy, so focus and presses survive every refetch.
  */
 const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, shown, start }: GroupFoldersGridProps) => {
   const isPlaceholder = Placeholder.isPlaceholder(shown);
@@ -163,20 +189,16 @@ const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, shown, start 
     PageInset(h, 'full').children(
       Loading.Region(h, {
         props: {
-          isLoading: isPlaceholder || isWaiting,
+          isLoading: isPlaceholder,
+          isWaiting,
           label: 'Loading groups',
         },
         view: [
-          TileGrid(h, 'folders').children(
-            Array.map(pageGroups(shown.value), (card, index) => {
-              return GroupFolder(h, {
-                card,
-                enter,
-                index,
-                isPlaceholder,
-              });
-            }),
-          ),
+          GroupFolderTiles(h, {
+            cards: pageGroups(shown.value),
+            enter,
+            isPlaceholder,
+          }),
         ],
       }),
     ),

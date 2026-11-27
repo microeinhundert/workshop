@@ -3,7 +3,17 @@ import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-place.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+
+/**
+ * The search of a library URL: the library query, and the image its viewer shows, if one is open (`?image=`), which
+ * the page writes as the viewer moves without leaving the page.
+ */
+const LIBRARY_SEARCH = {
+  ...LibraryQuerySchema.fields,
+  image: Schema.optionalKey(ImageKeySchema),
+};
 
 /**
  * The Studio pages as one route table, over the URLs and query parameters of `studioRoutes.pages`: the library at the
@@ -27,10 +37,10 @@ export const StudioRoute = Route.union({
     search: ListingStartSchema.fields,
   }),
   Home: Route.make('/', {
-    search: LibraryQuerySchema.fields,
+    search: LIBRARY_SEARCH,
   }),
   Library: Route.make('/library', {
-    search: LibraryQuerySchema.fields,
+    search: LIBRARY_SEARCH,
   }),
   NotFound: Route.make('/*'),
   Result: Route.make('/results/:draftId/:requestId', {

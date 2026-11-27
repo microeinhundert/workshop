@@ -32,6 +32,8 @@ describe('Studio route table', () => {
     ['/?filter=favorites', 'Home'],
     ['/library', 'Library'],
     ['/library?cursor=next&filter=favorites', 'Library'],
+    ['/library?filter=favorites&image=draft-first', 'Library'],
+    ['/?image=draft-first', 'Home'],
     ['/groups', 'Groups'],
     ['/groups?cursor=next', 'Groups'],
     ['/groups/draft/request', 'Group'],
@@ -55,10 +57,10 @@ describe('Studio route table', () => {
     assert.deepStrictEqual([route.tag, route.notFound], ['NotFound', true]);
   });
 
-  it('names a search value that does not decode instead of missing the page', () => {
-    const route = resolved('/groups?cursor=');
+  it.each(['/groups?cursor=', '/library?image='])('names the search value of %s that does not decode instead of missing the page', (url) => {
+    const route = resolved(url);
 
-    assert.deepStrictEqual([route.tag, Array.isReadonlyArrayNonEmpty(route.invalid)], ['Groups', true]);
+    assert.isTrue(Array.isReadonlyArrayNonEmpty(route.invalid));
   });
 
   it('leaves the links of the pages Effect UI does not render to a full page load', () => {

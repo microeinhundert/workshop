@@ -2,13 +2,13 @@
 import { Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
-import { TestHost } from '@effect/ui/testing';
+import { Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioApp } from '#src/app/ui/studio-app.ts';
+import { StudioApp, StudioAppMessage } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
@@ -24,6 +24,20 @@ const appAt = (url: string) => {
     }),
     studioClientLayer,
   ).pipe(Layer.provideMerge(TestHost.layer()));
+};
+
+/**
+ * The patch of the search of `route` that names `image` in place of the image it names, if any.
+ */
+const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined) => {
+  return Router.PatchSearch.make({
+    history: 'replace',
+    patch: {
+      image,
+    },
+    route,
+    scroll: false,
+  });
 };
 
 /**
@@ -105,6 +119,31 @@ layer(appAt('/library?filter=favorites'), {
 
       assert.include(page.adopted, '/StudioApp/ToastProvider[]/LibraryPage[/library]');
       assert.strictEqual(page.head.title, 'Favorites · FLUX Person Compose Studio');
+    });
+  });
+
+  it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
+    return Effect.gen(function* () {
+      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/library?filter=favorites')));
+      const { route } = resolution;
+
+      const story = yield* Story.make(StudioApp, {
+        route,
+      });
+
+      story
+        .send(
+          StudioAppMessage.RequestedImageLibrary({
+            image: 'draft-first',
+          }),
+        )
+        .resolve(patchedImage(route, 'draft-first'), 'navigated')
+        .send(
+          StudioAppMessage.RequestedImageLibrary({
+            image: undefined,
+          }),
+        )
+        .resolve(patchedImage(route, undefined), 'navigated');
     });
   });
 });

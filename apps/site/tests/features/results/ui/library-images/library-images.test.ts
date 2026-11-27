@@ -207,14 +207,15 @@ layer(TestHost.layer())('Library images', (it) => {
     });
   });
 
-  it.effect('keeps the page it held, busy, inert and announced, while the query fetches another, as after "Older"', () => {
+  it.effect('keeps the page it held busy but live, unannounced, while the query fetches it again or another, as after "Older"', () => {
     return Effect.gen(function* () {
       const waiting = yield* renderedListing('waiting');
       const loaded = yield* renderedListing('loaded');
 
       assert.strictEqual(waiting.querySelector('main > p')?.textContent, '2 images');
-      assert.strictEqual(waiting.querySelectorAll('[aria-busy="true"] [inert] [data-state]').length, 2);
-      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, 'Loading images');
+      assert.strictEqual(waiting.querySelectorAll('[aria-busy="true"] [data-state]').length, 2);
+      assert.isNull(waiting.querySelector('[inert]'));
+      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, '');
       assert.isNull(loaded.querySelector('[aria-busy], [inert]'));
     });
   });

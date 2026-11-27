@@ -121,14 +121,15 @@ layer(TestHost.layer())('Group folders', (it) => {
     });
   });
 
-  it.effect('keeps the page it held, busy, inert and announced, while the query fetches another, as after "Older"', () => {
+  it.effect('keeps the page it held busy but live, unannounced, while the query fetches it again or another, as after "Older"', () => {
     return Effect.gen(function* () {
       const waiting = yield* renderedListing(WAITING);
       const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
 
       assert.strictEqual(waiting.querySelector('main > p')?.textContent, '2 groups');
-      assert.strictEqual(waiting.querySelectorAll(`[aria-busy="true"] [inert] .${folder.folder}[href]`).length, 2);
-      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, 'Loading groups');
+      assert.strictEqual(waiting.querySelectorAll(`[aria-busy="true"] .${folder.folder}[href]`).length, 2);
+      assert.isNull(waiting.querySelector('[inert]'));
+      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, '');
       assert.isNull(loaded.querySelector('[aria-busy], [inert]'));
     });
   });

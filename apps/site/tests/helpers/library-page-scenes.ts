@@ -84,11 +84,23 @@ export const placedTile = (enter: 'none' | 'rise', index: number) => {
 };
 
 /**
- * A scene of the library page for the newest images of the given filter, with the motion of its 24 stand-in tiles
- * acknowledged.
+ * A scene of the library page for the newest images of the given filter, its address naming the given image if any,
+ * with the motion of its 24 stand-in tiles acknowledged.
  */
-export const libraryScene = (filter?: LibraryFilter) => {
-  return Effect.map(HtmlScene.make(LibraryPageNoDeps, newest(filter)), (scene) => {
+export const libraryScene = (filter?: LibraryFilter, image?: string) => {
+  const props = Option.match(Option.fromUndefinedOr(image), {
+    onNone: () => {
+      return newest(filter);
+    },
+    onSome: (named) => {
+      return {
+        ...newest(filter),
+        image: named,
+      };
+    },
+  });
+
+  return Effect.map(HtmlScene.make(LibraryPageNoDeps, props), (scene) => {
     return Array.reduce(Array.range(0, 23), scene, (steps, index) => {
       return steps.expectMount(placedTile('none', index));
     });

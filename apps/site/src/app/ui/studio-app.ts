@@ -1,21 +1,26 @@
-import { Head, Router, UiSchema } from '@effect/ui';
+import { Command, Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
-import { Function, Option, Schema } from 'effect';
+import { Function, Option, Predicate, Schema, Struct } from 'effect';
 
 import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-place.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 
 /**
- * What the Studio root is told: the route the Router moved to.
+ * What the Studio root is told: the route the Router moved to, and the library page's request that its address name
+ * the image its viewer shows, or none.
  */
-const StudioAppMessage = UiSchema.TaggedEnum({
+export const StudioAppMessage = UiSchema.TaggedEnum({
   ChangedRoute: {
     route: StudioRoute,
+  },
+  RequestedImageLibrary: {
+    image: Schema.UndefinedOr(ImageKeySchema),
   },
 });
 
@@ -84,14 +89,30 @@ type LibraryRoute = Extract<
 >;
 
 /**
- * The view of the library page of a library route, keyed by its path, so a change of filter or cursor updates it in place.
+ * Whether a route is a library route.
  */
-const libraryPageIn = <Msg>(h: Html.H<Msg>) => {
+const isLibraryRoute = (route: typeof StudioRoute.Type): route is LibraryRoute => {
+  return Predicate.isTagged(route, 'Home') || Predicate.isTagged(route, 'Library');
+};
+
+/**
+ * The view of the library page of a library route, keyed by its path, so a change of filter, cursor or open image
+ * updates it in place; its requests for the image its address names come up as {@link StudioAppMessage}s.
+ */
+const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
   return (library: LibraryRoute) => {
     return LibraryPage(h, {
       key: StudioRoute.printPath(library),
+      onEmit: {
+        RequestedImage: ({ image }) => {
+          return StudioAppMessage.RequestedImageLibrary({
+            image,
+          });
+        },
+      },
       props: {
-        query: library.search,
+        ...Struct.pick(library.search, ['image']),
+        query: Struct.omit(library.search, ['image']),
       },
     });
   };
@@ -102,7 +123,7 @@ const libraryPageIn = <Msg>(h: Html.H<Msg>) => {
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
-const StudioPage = <Msg>(h: Html.H<Msg>, { rejection, route }: typeof StudioAppModel.Type) => {
+const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppModel.Type) => {
   const unported = Function.constant(UnportedPage(h));
 
   return StudioRoute.match(route, {
@@ -165,14 +186,25 @@ export const StudioApp = Html.component({
       }),
     ];
   },
-  update: (_$, message) => {
-    return StudioAppMessage.match(message, {
-      ChangedRoute: ({ route }) => {
-        return {
-          route,
-        };
-      },
-    });
+  update: {
+    ChangedRoute: (_$, { route }) => {
+      return {
+        route,
+      };
+    },
+    RequestedImageLibrary: ($, { image }) => {
+      const { route } = $.model;
+
+      if (!isLibraryRoute(route)) {
+        return $.model;
+      }
+
+      return $.run(
+        Router.patchSearch(StudioRoute, route, {
+          image,
+        }).pipe(Command.asNoop),
+      );
+    },
   },
   view: (h, model) => {
     return StudioToasts(h, {

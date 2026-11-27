@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { placeAt, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
@@ -15,27 +15,25 @@ const images = (...requestIds: readonly string[]) => {
 };
 
 /**
- * The position a viewer opened at `index` of `opened` shows among `current`.
+ * The position a viewer that showed `index` of `opened` shows among `current`.
  */
 const positionAfter = (opened: readonly ViewerImage[], index: number, current: readonly ViewerImage[]) => {
-  return viewerPosition(placeAt(opened, index), current);
+  return viewerPosition(
+    {
+      index: Option.some(index),
+      key: keyAt(opened, index),
+    },
+    current,
+  );
 };
 
 describe('Viewer place', () => {
-  it('places the viewer at the key and position of the image opened', () => {
-    const shown = images('a', 'b');
-
-    assert.deepStrictEqual(
-      placeAt(shown, 1),
-      Option.some({
-        index: 1,
-        key: imageKey(cardImage(imageCard('b'))),
-      }),
-    );
+  it('names the image at a position by its key', () => {
+    assert.deepStrictEqual(keyAt(images('a', 'b'), 1), Option.some(imageKey(cardImage(imageCard('b')))));
   });
 
-  it('places the viewer nowhere at a position without an image', () => {
-    assert.deepStrictEqual(placeAt(images('a'), 1), Option.none());
+  it('names no image at a position without one', () => {
+    assert.deepStrictEqual(keyAt(images('a'), 1), Option.none());
   });
 
   it('shows the image opened where images added before it moved it', () => {
@@ -54,7 +52,29 @@ describe('Viewer place', () => {
     assert.deepStrictEqual(positionAfter(images('a'), 0, []), Option.none());
   });
 
-  it('shows no position for a viewer never opened', () => {
-    assert.deepStrictEqual(viewerPosition(Option.none(), images('a')), Option.none());
+  it('shows the image a link names without a position shown before', () => {
+    assert.deepStrictEqual(
+      viewerPosition(
+        {
+          index: Option.none(),
+          key: keyAt(images('b'), 0),
+        },
+        images('a', 'b'),
+      ),
+      Option.some(1),
+    );
+  });
+
+  it('shows no position for a key not among the images without a position shown before', () => {
+    assert.deepStrictEqual(
+      viewerPosition(
+        {
+          index: Option.none(),
+          key: Option.some('gone'),
+        },
+        images('a'),
+      ),
+      Option.none(),
+    );
   });
 });
