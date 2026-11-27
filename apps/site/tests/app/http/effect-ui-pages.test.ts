@@ -114,7 +114,7 @@ describe('Effect UI page rendering', () => {
     });
   });
 
-  it.effect('answers an invalid groups query with the Remix pages 400', () => {
+  it.effect('answers an invalid groups query on the Effect UI path with the Remix pages 400', () => {
     return Effect.gen(function* () {
       const fixture = yield* effectUiStudio;
 

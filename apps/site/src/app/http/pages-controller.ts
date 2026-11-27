@@ -67,14 +67,14 @@ const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
 
 /**
  * The groups page at the requested cursor, seeded with the page the server loaded; with the groups page switched
- * to Effect UI, its Effect UI page, after the same query check.
+ * to Effect UI, its Effect UI page, which checks the query the same way.
  */
 const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const start = yield* groupsQuery(page.url);
-
   if (yield* rendersWithEffectUi('groups')) {
     return yield* renderEffectUiPage(page);
   }
+
+  const start = yield* groupsQuery(page.url);
 
   const hydration = yield* PAGE_HYDRATION.groups(start);
 
