@@ -37,6 +37,15 @@
 }
 
 /**
+ * An action while the details load: a shimmering pill of a control's height, as wide as the action's label.
+ */
+.pendingAction {
+  display: grid;
+  place-items: center;
+  height: var(--size-control);
+}
+
+/**
  * The loading notice, read by screen readers while the skeleton shows the state to everyone else.
  */
 .status {

@@ -51,7 +51,7 @@ export const causeFailureMessage = (cause: Cause.Cause<StreamFailure>) => {
 /**
  * The message a page shows while its query has no result yet.
  */
-const LOADING_MESSAGE = 'Loading…';
+export const LOADING_MESSAGE = 'Loading…';
 
 /**
  * The notice a page shows about its query's result: why the query failed, also while an earlier result is still

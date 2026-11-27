@@ -10,7 +10,7 @@ import { Effect } from 'effect';
 import { Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
-import { ResultDetails } from '#src/features/results/ui/result-details/result-details.tsx';
+import { ResultDetails } from '#src/features/results/ui/result-details/result-details.remix.tsx';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/features/results/ui/viewer-details/viewer-details.module.css';

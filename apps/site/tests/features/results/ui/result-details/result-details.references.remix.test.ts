@@ -7,7 +7,7 @@ import { createElement } from 'remix/component';
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { ResultDetails } from '#src/features/results/ui/result-details/result-details.tsx';
+import { ResultDetails } from '#src/features/results/ui/result-details/result-details.remix.tsx';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';

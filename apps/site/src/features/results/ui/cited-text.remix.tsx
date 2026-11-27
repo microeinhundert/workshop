@@ -2,8 +2,8 @@ import { Array, Struct } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { PROMPT_SEGMENT, type PromptCitations, promptSegments } from '#src/features/results/model/prompt-segments.ts';
-import { LayoutChip } from '#src/features/results/ui/layout-chip/layout-chip.tsx';
-import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.tsx';
+import { LayoutChip } from '#src/features/results/ui/layout-chip/layout-chip.remix.tsx';
+import { ReferenceChip } from '#src/features/results/ui/reference-chip/reference-chip.remix.tsx';
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**

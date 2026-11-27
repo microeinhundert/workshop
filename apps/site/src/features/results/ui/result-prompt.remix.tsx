@@ -3,8 +3,8 @@ import type { Handle } from 'remix/component';
 
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
-import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.tsx';
-import { PromptCardSection } from '#src/shared/ui/prompt-card/prompt-card.tsx';
+import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.remix.tsx';
+import { PromptCardSection } from '#src/shared/ui/prompt-card/prompt-card.remix.tsx';
 
 /**
  * Props of {@link ResultPrompt}: the details with the prompt and the reference images and layout rows that prompt

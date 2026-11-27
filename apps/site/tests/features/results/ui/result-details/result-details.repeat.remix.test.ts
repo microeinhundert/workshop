@@ -9,7 +9,7 @@ import { createElement } from 'remix/component';
 import { PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { LineageLinkSchema } from '#src/features/results/model/result-views.ts';
-import { ResultDetails } from '#src/features/results/ui/result-details/result-details.tsx';
+import { ResultDetails } from '#src/features/results/ui/result-details/result-details.remix.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';

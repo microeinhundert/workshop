@@ -1,0 +1,122 @@
+import type { Html } from '@effect/ui/html';
+import { DownloadIcon } from '@studio/icons/views/download.ts';
+import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { Array } from 'effect';
+
+import { scopedId } from '#src/features/results/model/details-scope.ts';
+import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
+import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import { REFERENCE_TILE_SIZES } from '#src/shared/ui/grid-sizes.ts';
+
+import styles from '#src/features/results/ui/result-references/result-references.module.css';
+
+/**
+ * Props of {@link ResultReferences}: the reference images the generation was submitted with, whether they are
+ * stand-ins while the details load, and the scope the section stands in, if any.
+ */
+export interface ResultReferencesProps {
+  readonly isPlaceholder: boolean;
+  readonly references: readonly ResultReference[];
+  readonly scope: string | undefined;
+}
+
+/**
+ * The preview of a loaded reference with the icon-only button over its corner that downloads the original as it was
+ * uploaded. The figure's caption names the picture, so its own text is empty: the Remix tile repeated the caption as
+ * its alt text, which a screen reader read twice.
+ */
+const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, reference: ResultReference, scope: string | undefined) => {
+  const label = referenceLabel(reference);
+
+  return [
+    PreviewImage(h, {
+      key: `reference-${reference.tag}`,
+      props: {
+        alt: '',
+        class: styles.picture,
+        fallback: 'labelled',
+        sizes: REFERENCE_TILE_SIZES,
+        src: reference.previewUrl,
+        srcset: previewSourceSet(reference.previewUrl, 'tile'),
+      },
+    }),
+    h.a
+      .attrs({
+        'aria-label': `Download the original ${label} image`,
+        download: '',
+        href: reference.downloadUrl,
+        id: scopedId(scope, `reference-download-${reference.imageNumber}`),
+      })
+      .class(styles.download)
+      .children(DownloadIcon(h)),
+  ];
+};
+
+/**
+ * The picture of a reference tile: its preview with its download, or a shimmering block of the tile's size while the
+ * details load.
+ */
+const ResultReferencesPicture = <Msg>(h: Html.H<Msg>, reference: ResultReference, { isPlaceholder, scope }: ResultReferencesProps) => {
+  if (!isPlaceholder) {
+    return ResultReferencesPreview(h, reference, scope);
+  }
+
+  return [
+    Loading.Image(h, {
+      props: {
+        alt: '',
+        isPlaceholder,
+        src: '',
+      },
+    }).class(styles.picture),
+  ];
+};
+
+/**
+ * One reference image as a square tile with its label below, and an icon-only button over its corner that downloads
+ * the original as it was uploaded.
+ */
+const ResultReferencesTile = <Msg>(h: Html.H<Msg>, reference: ResultReference, props: ResultReferencesProps) => {
+  return h.li
+    .key(reference.tag)
+    .class(styles.item)
+    .children(
+      h.figure.class(styles.figure).children(
+        h.span.class(styles.tile).children(ResultReferencesPicture(h, reference, props)),
+        h.figcaption.class(styles.caption).children(
+          Loading.Text(h, {
+            props: {
+              isPlaceholder: props.isPlaceholder,
+            },
+          }).children(referenceLabel(reference)),
+        ),
+      ),
+    );
+};
+
+/**
+ * The reference images a generation was submitted with, scene and person first, as a grid under their heading;
+ * nothing when it has none.
+ */
+export const ResultReferences = <Msg>(h: Html.H<Msg>, props: ResultReferencesProps) => {
+  const titleId = scopedId(props.scope, 'references-title');
+
+  if (!Array.isReadonlyArrayNonEmpty(props.references)) {
+    return [];
+  }
+
+  return [
+    h.section
+      .attr('aria-labelledby', titleId)
+      .class(styles.references)
+      .children(
+        h.h3.attr('id', titleId).class(styles.heading).children('References'),
+        h.ul.class(styles.grid).children(
+          Array.map(props.references, (reference) => {
+            return ResultReferencesTile(h, reference, props);
+          }),
+        ),
+      ),
+  ];
+};

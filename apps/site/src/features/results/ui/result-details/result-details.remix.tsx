@@ -11,17 +11,17 @@ import type { Handle } from 'remix/component';
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { ResultFacts, ResultFactsPending } from '#src/features/results/ui/result-facts/result-facts.tsx';
-import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.tsx';
-import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.tsx';
-import { ResultPrompt } from '#src/features/results/ui/result-prompt.tsx';
-import { ResultReferences, ResultReferencesPending } from '#src/features/results/ui/result-references/result-references.tsx';
-import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.tsx';
+import { ResultFacts, ResultFactsPending } from '#src/features/results/ui/result-facts/result-facts.remix.tsx';
+import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.remix.tsx';
+import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.remix.tsx';
+import { ResultPrompt } from '#src/features/results/ui/result-prompt.remix.tsx';
+import { ResultReferences, ResultReferencesPending } from '#src/features/results/ui/result-references/result-references.remix.tsx';
+import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.remix.tsx';
 import { queryNotice } from '#src/shared/model/call-failure.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { resultInfoQuery } from '#src/shared/rpc/client/studio-queries.ts';
-import { PromptCardPending } from '#src/shared/ui/prompt-card/prompt-card.tsx';
+import { PromptCardPending } from '#src/shared/ui/prompt-card/prompt-card.remix.tsx';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
