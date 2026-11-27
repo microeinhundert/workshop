@@ -57,6 +57,7 @@ describe('Effect UI page rendering', () => {
       const [state] = capturesOf(page, /<script type="application\/json" id="state">([^<]*)<\/script>/gu);
       assert.strictEqual(response.status, 200);
       assert.isTrue(String.startsWith('<!DOCTYPE html>')(page));
+      assert.match(page, /<script nonce="[^"]+" src="\/assets\/hydrate\.js\?v=[^"]+" type="module"><\/script>/u);
       assert.match(page, /<title[^>]*>Groups · FLUX Person Compose Studio<\/title>/u);
       assert.match(page, /<div id="app">.*<main id="main">.*1 group.*2 images/su);
       assert.include(state, '"~query"');
@@ -71,6 +72,21 @@ describe('Effect UI page rendering', () => {
       const page = yield* Effect.flatMap(fixture.get('/groups'), responseText);
 
       assert.include(page, 'No groups yet');
+    });
+  });
+
+  it.effect('links the deployed script that hydrates the page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* effectUiStudio;
+      const page = yield* Effect.flatMap(fixture.get('/groups'), responseText);
+      const [href] = capturesOf(page, /<script nonce="[^"]+" src="([^"]+)" type="module">/gu);
+
+      const script = yield* fixture.get(href ?? '');
+
+      const source = yield* responseText(script);
+      assert.strictEqual(script.status, 200);
+      assert.include(script.headers.get('content-type'), 'javascript');
+      assert.isNotEmpty(source);
     });
   });
 

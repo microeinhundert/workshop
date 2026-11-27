@@ -45,6 +45,13 @@ export const bootHref = (assets: FrontendAssets) => {
 };
 
 /**
+ * The versioned URL of the script that hydrates a page Effect UI rendered.
+ */
+export const hydrateHref = (assets: FrontendAssets) => {
+  return versionedHref(studioRoutes.assets.hydrate.href(), assets);
+};
+
+/**
  * The content-hashed URL of the stylesheet every page links.
  */
 export const stylesheetHref = (assets: FrontendAssets) => {

@@ -1,7 +1,7 @@
 import { Array, Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
-import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
+import { assetVersion, browserBoot, browserFiles, browserHydrate, browserScript, stylesheet } from 'studio:assets';
 
 import { applicationLayer } from '#src/app/application-layer.ts';
 import type { EffectBoundary } from '#src/app/http/effect-boundary.ts';
@@ -47,6 +47,7 @@ const disposing = (dispose: () => Promise<void>) => {
 const BROWSER_ASSETS = {
   boot: browserBoot,
   files: browserFiles,
+  hydrate: browserHydrate,
   script: browserScript,
   stylesheet,
   version: assetVersion,

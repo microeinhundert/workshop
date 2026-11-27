@@ -3,7 +3,7 @@ import { HtmlServer } from '@effect/ui/html';
 import { Array, Context, Duration, Effect, Function, Layer, Option, String } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { bootHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
+import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import { notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
@@ -169,7 +169,7 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
   return yield* effectUiPageResponse(
     {
       nonce: page.nonce,
-      scriptHref: bootHref(page.assets),
+      scriptHref: hydrateHref(page.assets),
       stylesheetHref: stylesheetHref(page.assets),
     },
     rendered,

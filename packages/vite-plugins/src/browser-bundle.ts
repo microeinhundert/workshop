@@ -5,12 +5,14 @@ import { STUDIO_CSS, studioCssModules } from '#src/css-modules.ts';
 
 /**
  * Sources of the browser build's entries, relative to the project root or resolvable from it: the boot loader, the
- * hydrated components and the server-rendered document shell. The document's script is never served; it is an entry
- * so that the stylesheets of the components only the server renders join the page stylesheet.
+ * hydrated components, the server-rendered document shell and the module that hydrates the pages Effect UI renders.
+ * The document's script is never served; it is an entry so that the stylesheets of the components only the server
+ * renders join the page stylesheet.
  */
 export interface BrowserEntries {
   readonly boot: string;
   readonly document: string;
+  readonly hydrate: string;
   readonly studio: string;
 }
 

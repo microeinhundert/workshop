@@ -14,6 +14,7 @@ export const studioRoutes = route({
     boot: get('/assets/boot.js'),
     // Content-hashed shared chunks and the stylesheet, by file name; a wildcard, since variables stop at `.`.
     file: get('/assets/*file'),
+    hydrate: get('/assets/hydrate.js'),
     script: get('/assets/studio.js'),
   },
   data: {

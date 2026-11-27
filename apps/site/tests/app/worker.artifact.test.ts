@@ -30,9 +30,10 @@ interface WorkerBundle {
 }
 
 /**
- * Browser entry modules every Studio page loads.
+ * Browser entry modules the Studio pages load: the Remix pages' boot and Studio scripts and the script that hydrates
+ * the pages Effect UI renders.
  */
-const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`];
+const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/hydrate.js`, `${ORIGIN}/assets/studio.js`];
 
 /**
  * The page's link to its content-hashed stylesheet, which carries the CSP nonce.

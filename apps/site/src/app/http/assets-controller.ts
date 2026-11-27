@@ -79,6 +79,9 @@ export const assetsController = (assets: FrontendAssets) => {
       file: (context) => {
         return serveBuiltFile(assets, context.request, context.params.file);
       },
+      hydrate: (context) => {
+        return serveScript(assets, context, assets.hydrate);
+      },
       script: (context) => {
         return serveScript(assets, context, assets.script);
       },

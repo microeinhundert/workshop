@@ -33,12 +33,14 @@ const WORKER = {
 };
 
 /**
- * The browser entries the Worker embeds: the boot loader, the hydrated components and the server-rendered document
- * shell, whose entry brings the styles of the components only the server renders into the page stylesheet.
+ * The browser entries the Worker embeds: the boot loader, the hydrated components, the server-rendered document
+ * shell, whose entry brings the styles of the components only the server renders into the page stylesheet, and the
+ * module that hydrates the pages Effect UI renders.
  */
 const BROWSER_ENTRIES = {
   boot: 'src/app/ui/entry.ts',
   document: 'src/shared/ui/studio-document.tsx',
+  hydrate: 'src/app/ui/hydrate-entry.ts',
   studio: 'src/app/ui/client-components.ts',
 };
 
