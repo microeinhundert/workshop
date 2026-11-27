@@ -106,6 +106,16 @@ const isShown = () => {
 };
 
 /**
+ * Whether the sheet is on the page and no close of it has started: the kit keeps a closing sheet drawn through its
+ * exit, marked by its ending style, a swipe's dismissal or `inert`.
+ */
+const isSteadilyShown = () => {
+  const sheet = document.querySelector(`.${styles.sheet}`);
+
+  return sheet !== null && !sheet.matches('[data-ending-style], [data-swipe-dismiss], [inert]');
+};
+
+/**
  * The element of an id in the page.
  */
 const byId = (id: string) => {
@@ -225,9 +235,9 @@ describe('Sheet in the browser', () => {
 
       yield* swipeDown(sheet, 30);
       yield* quiet(() => {
-        return !isShown();
+        return !isSteadilyShown();
       });
-      const afterShort = isShown();
+      const afterShort = isSteadilyShown();
       yield* swipeDown(sheet, sheet.getBoundingClientRect().height * 0.8);
       yield* settled(() => {
         return !isShown();
