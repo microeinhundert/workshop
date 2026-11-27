@@ -1,0 +1,62 @@
+import type { View } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
+import { IconButtonLink } from '@studio/ui/primitives/icon-button/icon-button.ts';
+
+import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
+
+/**
+ * Props of {@link PageHeader}: the page's title, on a page opened from another one where its back button leads, and
+ * whether the head sticks in the page's flow.
+ */
+export interface PageHeaderProps {
+  readonly back?: string;
+  readonly sticky?: boolean;
+  readonly title: string;
+}
+
+/**
+ * The round glass button that leads back to the page this one was opened from, `href`.
+ */
+export const PageHeaderBack = <Msg>(h: Html.H<Msg>, href: string) => {
+  return IconButtonLink(h, {
+    props: {
+      href,
+      label: 'Back',
+    },
+  })
+    .class(styles.back)
+    .children(ChevronLeftIcon(h));
+};
+
+/**
+ * The back button of a head whose props name where it leads, or nothing.
+ */
+const backOf = <Msg>(h: Html.H<Msg>, back: string | undefined) => {
+  if (back === undefined) {
+    return [];
+  }
+
+  return [PageHeaderBack(h, back)];
+};
+
+/**
+ * The head of a page, floating above its content: the title and the line of `facts` under it on the left, the page's
+ * `controls` on the right. It lies on a scrim that darkens what scrolls beneath it, without blurring it, and fades out
+ * towards its bottom edge; a sticky head, for a page of text, takes its own room in the page so the text starts below
+ * it.
+ */
+export const PageHeader = <Msg, const Facts extends View.Children<Msg> = readonly [], const Controls extends View.Children<Msg> = readonly []>(
+  h: Html.H<Msg>,
+  options: {
+    readonly controls?: Controls;
+    readonly facts?: Facts;
+    readonly props: PageHeaderProps;
+  },
+) => {
+  const { back, sticky, title } = options.props;
+
+  return h.header
+    .class(styles.topbar, sticky === true && styles.sticky)
+    .children(...backOf(h, back), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(...(options.facts ?? []))), h.div.class(styles.controls).children(...(options.controls ?? [])));
+};

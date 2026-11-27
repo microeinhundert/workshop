@@ -1,6 +1,7 @@
 import { Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
+import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
 import { Function, Schema } from 'effect';
 
 import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
@@ -84,7 +85,8 @@ const StudioPage = <Msg>(h: Html.H<Msg>, route: typeof StudioRoute.Type) => {
 
 /**
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
- * English and renders the route's page between the skip link and the dock that every Studio page shares.
+ * English and renders the route's page between the skip link and the dock that every Studio page shares, followed by
+ * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`.
  */
 export const StudioApp = Html.component({
   message: StudioAppMessage,
@@ -124,15 +126,20 @@ export const StudioApp = Html.component({
     });
   },
   view: (h, { route }) => {
-    return h.div(
-      SkipLink(h),
-      StudioPage(h, route),
-      ...StudioDock(h, {
-        props: {
-          active: dockPageOf(route),
-        },
-      }),
-    );
+    return StudioToasts(h, {
+      view: (stack) => {
+        return h.div(
+          SkipLink(h),
+          StudioPage(h, route),
+          stack,
+          ...StudioDock(h, {
+            props: {
+              active: dockPageOf(route),
+            },
+          }),
+        );
+      },
+    });
   },
 });
 

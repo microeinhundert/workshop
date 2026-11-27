@@ -4,6 +4,7 @@ import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect, Layer, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
@@ -40,7 +41,7 @@ layer(appAt('/groups'), {
       const page = yield* ssr(StudioApp, Router.props(StudioRoute));
 
       assert.match(page.html, /1 group.*2 images/su);
-      assert.include(page.adopted, '/StudioApp/GroupsPage[/groups]');
+      assert.include(page.adopted, '/StudioApp/ToastProvider[]/GroupsPage[/groups]');
       assert.lengthOf(page.root.fetches(), 0);
       assert.strictEqual(page.head.title, 'Groups · FLUX Person Compose Studio');
     });
@@ -55,6 +56,29 @@ layer(appAt('/groups'), {
       assert.strictEqual(shell?.firstElementChild?.getAttribute('href'), '#main');
       assert.strictEqual(shell?.lastElementChild?.getAttribute('aria-label'), 'Studio');
       assert.strictEqual(page.container.querySelector('nav a[aria-current="page"]')?.getAttribute('href'), '/groups');
+    });
+  });
+
+  it.effect('holds the stack of toasts between the page and the dock', () => {
+    return Effect.gen(function* () {
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      const stack = page.container.querySelector('[aria-label="Notifications"]');
+
+      assert.strictEqual(stack?.parentElement, page.container.firstElementChild);
+      assert.strictEqual(stack?.previousElementSibling?.tagName, 'MAIN');
+    });
+  });
+
+  it.effect('passes every accessibility check', () => {
+    return Effect.gen(function* () {
+      yield* requestedGroup(2);
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      const violations = yield* accessibilityViolations(page.container);
+
+      assert.deepStrictEqual(violations, []);
     });
   });
 

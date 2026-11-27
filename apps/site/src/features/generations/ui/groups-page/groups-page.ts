@@ -5,6 +5,8 @@ import { Schema } from 'effect';
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { GroupFolders, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
+import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
+import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
  * The groups page without its query layer: it reads one page of the groups listing at the start its props name and
@@ -36,7 +38,16 @@ export const GroupsPageNoDeps = Html.component({
     return $.model;
   },
   view: (h) => {
-    return h.main.attr('id', 'main').children(h.h1.children('Groups'), GroupFolders(h, groupFoldersProps(h.queries.groups)));
+    return PageShell(h, {
+      content: [GroupFolders(h, groupFoldersProps(h.queries.groups))],
+      heading: [
+        PageHeader(h, {
+          props: {
+            title: 'Groups',
+          },
+        }),
+      ],
+    });
   },
 });
 

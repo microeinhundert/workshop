@@ -71,7 +71,7 @@ describe('Effect UI page rendering', () => {
       assert.isTrue(String.startsWith('<!DOCTYPE html>')(page));
       assert.match(page, /<script nonce="[^"]+" src="\/assets\/hydrate\.js\?v=[^"]+" type="module"><\/script>/u);
       assert.match(page, /<title[^>]*>Groups · FLUX Person Compose Studio<\/title>/u);
-      assert.match(page, /<div id="app">.*<main id="main">.*1 group.*2 images/su);
+      assert.match(page, /<div id="app">.*<main id="main"[^>]*>.*1 group.*2 images/su);
       assert.include(state, '"~query"');
       assert.include(state, 'group-request');
     });
