@@ -95,7 +95,8 @@ const shownListing = <Result>(query: LibraryQuery, listings: { readonly favorite
  * The library page without its query layers: every image, newest first, in an edge-to-edge grid sectioned by day, or
  * only the favorites; its head carries the count and the switch between the two. It reads one page of the listing of
  * its filter at the start its props name and derives the listing's props from the query's result on every render, so
- * its Model holds no copy of fetched data.
+ * its Model holds no copy of fetched data. A history entry saves it as never listed, so after Back the page it restores
+ * is simply there again.
  */
 export const LibraryPageNoDeps = Html.component({
   message: LibraryPageMessage,
@@ -121,6 +122,12 @@ export const LibraryPageNoDeps = Html.component({
       },
       query: ListImages,
     },
+  },
+  restore: (model) => {
+    return LibraryPageModel.make({
+      ...model,
+      listed: 'never',
+    });
   },
 }).make({
   head: ($) => {

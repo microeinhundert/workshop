@@ -63,6 +63,13 @@ const LISTINGS = {
   failed: libraryImagesProps(UNLISTED, {}, 'none'),
   loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}, 'none'),
   loading: libraryImagesProps(AsyncResult.initial(true), {}, 'none'),
+  waiting: libraryImagesProps(
+    AsyncResult.success(TWO_IMAGES, {
+      waiting: true,
+    }),
+    {},
+    'none',
+  ),
 };
 
 /**
@@ -85,7 +92,7 @@ const ListingHost = Html.component({
   }),
   name: 'ListingHost',
   props: Schema.Struct({
-    listing: Schema.Literals(['empty', 'failed', 'loaded', 'loading']),
+    listing: Schema.Literals(['empty', 'failed', 'loaded', 'loading', 'waiting']),
   }),
 }).make({
   init: () => {
@@ -184,14 +191,27 @@ layer(TestHost.layer())('Library images', (it) => {
     });
   });
 
-  it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
+  it.effect('keeps the page it held, busy, inert and announced, while the query fetches another, as after "Older"', () => {
+    return Effect.gen(function* () {
+      const waiting = yield* renderedListing('waiting');
+      const loaded = yield* renderedListing('loaded');
+
+      assert.strictEqual(waiting.querySelector('main > p')?.textContent, '2 images');
+      assert.strictEqual(waiting.querySelectorAll('[aria-busy="true"] [inert] [data-state]').length, 2);
+      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, 'Loading images');
+      assert.isNull(loaded.querySelector('[aria-busy], [inert]'));
+    });
+  });
+
+  it.effect('passes every accessibility check, loading, loaded, waiting, empty and failed', () => {
     return Effect.gen(function* () {
       const loading = yield* renderedListing('loading');
       const loaded = yield* renderedListing('loaded');
+      const waiting = yield* renderedListing('waiting');
       const empty = yield* renderedListing('empty');
       const failed = yield* renderedListing('failed');
 
-      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(empty)), ...(yield* accessibilityViolations(failed))];
+      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(waiting)), ...(yield* accessibilityViolations(empty)), ...(yield* accessibilityViolations(failed))];
 
       assert.deepStrictEqual(violations, []);
     });

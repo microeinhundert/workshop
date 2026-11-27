@@ -75,6 +75,7 @@ export type GroupFoldersProps = Data.TaggedEnum<{
   };
   readonly Listed: {
     readonly enter: Enter;
+    readonly isWaiting: boolean;
     readonly shown: Shown<ListingPage>;
     readonly start: ListingStart;
   };
@@ -110,6 +111,7 @@ export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, S
 
   return GROUP_FOLDERS.Listed({
     enter,
+    isWaiting: result.waiting,
     shown,
     start,
   });
@@ -140,26 +142,28 @@ export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps)
 };
 
 /**
- * What the folder grid draws: the page shown, where it starts and how a group that joins it enters.
+ * What the folder grid draws: the page shown, whether it is the page the listing held while the query fetches another,
+ * where it starts and how a group that joins it enters.
  */
 interface GroupFoldersGridProps {
   readonly enter: Enter;
+  readonly isWaiting: boolean;
   readonly shown: Shown<ListingPage>;
   readonly start: ListingStart;
 }
 
 /**
- * The page's folders in the folder grid, with its pagination below: the stand-in folders, inert and announced as
- * loading, while the page loads.
+ * The page's folders in the folder grid, with its pagination below: the stand-in folders while the page loads, and the
+ * page held before while another loads, such as after "Older", both inert and announced as loading.
  */
-const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, { enter, shown, start }: GroupFoldersGridProps) => {
+const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, shown, start }: GroupFoldersGridProps) => {
   const isPlaceholder = Placeholder.isPlaceholder(shown);
 
   return [
     PageInset(h, 'full').children(
       Loading.Region(h, {
         props: {
-          isLoading: isPlaceholder,
+          isLoading: isPlaceholder || isWaiting,
           label: 'Loading groups',
         },
         view: [
@@ -216,6 +220,7 @@ export const GroupFolders = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps) => {
         content.children(
           GroupFoldersGrid(h, {
             enter,
+            isWaiting: false,
             shown: Placeholder.loaded(page),
             start,
           }),

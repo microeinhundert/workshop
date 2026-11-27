@@ -43,8 +43,9 @@ export const FavoriteToggleProps = Schema.Struct({
 });
 
 /**
- * What the star holds beside the saved state its props carry: the favorite state the owner last chose, until a save
- * fails, and the failure of the last save, which its title names.
+ * What the star holds beside the saved state its props carry: the favorite state the owner last chose, until the
+ * press time of that choice is read and its save is issued, whose optimistic patch then carries the choice in the
+ * props until the save settles, and the failure of the last save, which its title names.
  */
 export const FavoriteToggleModel = Schema.Struct({
   choice: Schema.Option(Schema.Boolean),
@@ -141,9 +142,10 @@ export const ReadPressTime = Command.make(
  * none when they carry none. Every press of a star issues it, so runs of one generation queue in the order they were
  * chosen and the last choice is the one saved.
  *
- * While a run is queued or running, the details and group state of the generation show the chosen state; a failed
- * run drops its patch, so they show the saved state again. Once a run ends, every query that shows favorite marks is
- * refreshed and shows the time the Worker saved. It answers with the star's own message, a failure included.
+ * From the moment a run is issued, the details and group state of the generation show the chosen state, and keep
+ * showing it until their entries settle on the refetch the run's end starts; a failed run drops its patch, so they
+ * show the saved state again. Once a run ends, every query that shows favorite marks is refreshed and shows the time
+ * the Worker saved. It answers with the star's own message, a failure included.
  */
 export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/features/results/ui/favorite-toggle/favorite-toggle/SetFavorite', {
   args: FavoriteStateSchema,
@@ -190,7 +192,8 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
 }
 
 /**
- * Whether the star shows a favorite: the state the owner last chose, else the saved state its props carry.
+ * Whether the star shows a favorite: the state the owner last chose while its save is not yet issued, else the state
+ * its props carry, which the save's optimistic patch holds at the choice until the save settles.
  */
 const shownFavorite = (props: typeof FavoriteToggleProps.Type, model: typeof FavoriteToggleModel.Type) => {
   return Option.getOrElse(model.choice, () => {
@@ -236,7 +239,11 @@ export const FavoriteToggleNoDeps = Html.component({
       );
     },
     CompletedReadPressTime: ($, { choice }) => {
-      return $.run(SetFavorite.make(choice));
+      const isLastChoice = Option.contains($.model.choice, isFavorite(choice));
+
+      return $.evolve({
+        choice: isLastChoice ? Option.none() : $.model.choice,
+      }).run(SetFavorite.make(choice));
     },
     FailedSetFavorite: ($, { message }) => {
       return $.evolve({

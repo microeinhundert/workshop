@@ -71,6 +71,7 @@ export type LibraryImagesProps = Data.TaggedEnum<{
   };
   readonly Listed: {
     readonly enter: Enter;
+    readonly isWaiting: boolean;
     readonly query: LibraryQuery;
     readonly shown: Shown<ListingPage>;
   };
@@ -105,6 +106,7 @@ export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, 
 
   return LIBRARY_IMAGES.Listed({
     enter,
+    isWaiting: result.waiting,
     query,
     shown,
   });
@@ -135,23 +137,26 @@ export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProp
 };
 
 /**
- * What the image grid draws: the page shown, its library query and how an image that joins it enters.
+ * What the image grid draws: the page shown, whether it is the page the listing held while the query fetches another,
+ * its library query and how an image that joins it enters.
  */
 interface LibraryImagesGridProps {
   readonly enter: Enter;
+  readonly isWaiting: boolean;
   readonly query: LibraryQuery;
   readonly shown: Shown<ListingPage>;
 }
 
 /**
- * The page's images in a grid sectioned by day, with the links to older and newest images below: the stand-in images,
- * inert and announced as loading, while the page loads. Pressing an image reports its position with `openAt`.
+ * The page's images in a grid sectioned by day, with the links to older and newest images below: the stand-in images
+ * while the page loads, and the page held before while another loads, such as after "Older", both inert and announced
+ * as loading. Pressing an image reports its position with `openAt`.
  */
-const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, query, shown }: LibraryImagesGridProps, openAt: (index: number) => Msg) => {
+const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, query, shown }: LibraryImagesGridProps, openAt: (index: number) => Msg) => {
   return [
     Loading.Region(h, {
       props: {
-        isLoading: Placeholder.isPlaceholder(shown),
+        isLoading: Placeholder.isPlaceholder(shown) || isWaiting,
         label: 'Loading images',
       },
       view: [
@@ -221,6 +226,7 @@ export const LibraryImages = <Msg>(h: Html.H<Msg>, props: LibraryImagesProps, op
             h,
             {
               enter,
+              isWaiting: false,
               query,
               shown: Placeholder.loaded(page),
             },

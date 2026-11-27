@@ -32,6 +32,17 @@ const NO_GROUPS: ListingPage = {
 };
 
 /**
+ * The listing's props while the query fetches another page and still holds `TWO_GROUPS`.
+ */
+const WAITING = groupFoldersProps(
+  AsyncResult.success(TWO_GROUPS, {
+    waiting: true,
+  }),
+  {},
+  'none',
+);
+
+/**
  * The constructors and matcher of the listing's props.
  */
 const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
@@ -110,13 +121,26 @@ layer(TestHost.layer())('Group folders', (it) => {
     });
   });
 
-  it.effect('passes every accessibility check, loading, loaded and empty', () => {
+  it.effect('keeps the page it held, busy, inert and announced, while the query fetches another, as after "Older"', () => {
+    return Effect.gen(function* () {
+      const waiting = yield* renderedListing(WAITING);
+      const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+
+      assert.strictEqual(waiting.querySelector('main > p')?.textContent, '2 groups');
+      assert.strictEqual(waiting.querySelectorAll(`[aria-busy="true"] [inert] .${folder.folder}[href]`).length, 2);
+      assert.strictEqual(waiting.querySelector('[aria-busy="true"] output')?.textContent, 'Loading groups');
+      assert.isNull(loaded.querySelector('[aria-busy], [inert]'));
+    });
+  });
+
+  it.effect('passes every accessibility check, loading, loaded, waiting and empty', () => {
     return Effect.gen(function* () {
       const loading = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}, 'none'));
       const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+      const waiting = yield* renderedListing(WAITING);
       const empty = yield* renderedListing(groupFoldersProps(AsyncResult.success(NO_GROUPS), {}, 'none'));
 
-      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(empty))];
+      const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(waiting)), ...(yield* accessibilityViolations(empty))];
 
       assert.deepStrictEqual(violations, []);
     });

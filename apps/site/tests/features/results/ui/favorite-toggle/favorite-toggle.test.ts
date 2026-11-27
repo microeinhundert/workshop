@@ -113,10 +113,7 @@ layer(withQueries(SetFavorite.layer), {
       });
 
       const pressed = yield* ssr(FavoriteToggle, {
-        generation: {
-          ...GENERATION,
-          favoritedAt: MARKED_AT,
-        },
+        generation: MARKED,
       });
 
       const violations = [...(yield* accessibilityViolations(unpressed.container)), ...(yield* accessibilityViolations(pressed.container))];
@@ -164,15 +161,48 @@ layer(withQueries(SetFavorite.layer), {
         .resolve(SetFavorite, FavoriteToggleMessage.SucceededSetFavorite())
         .resolve(SetFavorite, FavoriteToggleMessage.SucceededSetFavorite());
 
+      assert.deepStrictEqual(story.model.choice, Option.none());
+    });
+  });
+
+  it.effect('keeps a choice only until its save is issued, so the star then follows its props', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(FavoriteToggleNoDeps, {
+        generation: GENERATION,
+      });
+
+      story
+        .send(FavoriteToggleMessage.ClickedToggle())
+        .send(FavoriteToggleMessage.ClickedToggle())
+        .resolve(
+          ReadPressTime,
+          FavoriteToggleMessage.CompletedReadPressTime({
+            choice: MARKED,
+          }),
+        );
+
       assert.deepStrictEqual(story.model.choice, Option.some(false));
+
+      story.resolve(
+        ReadPressTime,
+        FavoriteToggleMessage.CompletedReadPressTime({
+          choice: GENERATION,
+        }),
+      );
+
+      assert.deepStrictEqual(story.model.choice, Option.none());
+
+      story.resolve(SetFavorite, FavoriteToggleMessage.SucceededSetFavorite()).resolve(SetFavorite, FavoriteToggleMessage.SucceededSetFavorite());
+
+      assert.deepStrictEqual(story.model, {
+        choice: Option.none(),
+        failure: Option.none(),
+      });
     });
   });
 
   it('invalidates the favorites and queues the presses and choices of one generation', () => {
-    const mark = SetFavorite.make({
-      ...GENERATION,
-      favoritedAt: MARKED_AT,
-    });
+    const mark = SetFavorite.make(MARKED);
 
     const unmark = SetFavorite.make(GENERATION);
 

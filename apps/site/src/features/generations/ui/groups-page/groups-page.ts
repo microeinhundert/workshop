@@ -52,7 +52,8 @@ const JOINED_GROUP_ENTER: Readonly<Record<GroupsListed, Enter>> = {
 
 /**
  * The groups page without its query layer: it reads one page of the groups listing at the start its props name and
- * derives the listing's props from the query's result on every render, so its model holds no copy of fetched data.
+ * derives the listing's props from the query's result on every render, so its model holds no copy of fetched data. A
+ * history entry saves it as never listed, so after Back the page it restores is simply there again.
  */
 export const GroupsPageNoDeps = Html.component({
   message: GroupsPageMessage,
@@ -71,6 +72,12 @@ export const GroupsPageNoDeps = Html.component({
       },
       query: ListGroups,
     },
+  },
+  restore: (model) => {
+    return GroupsPageModel.make({
+      ...model,
+      listed: 'never',
+    });
   },
 }).make({
   head: () => {
