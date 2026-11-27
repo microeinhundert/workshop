@@ -1,0 +1,146 @@
+import { Mount, type View } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
+import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
+import { Array, Option, Schema } from 'effect';
+
+import { IconButtonLink } from '#src/primitives/icon-button/icon-button.ts';
+import { Slides } from '#src/primitives/snap-strip/follow-slides.ts';
+import { STEP_ATTRIBUTE } from '#src/primitives/snap-strip/slide-steps.ts';
+
+import styles from '#src/primitives/snap-strip/snap-strip.module.css';
+
+/**
+ * The id of a slide's element, which its neighbours' arrows link to.
+ */
+export const SlideIdSchema = Schema.NonEmptyString.pipe(Schema.brand('SlideId'));
+
+/**
+ * The id of a slide's element, as {@link SlideIdSchema} reads it.
+ */
+export type SlideId = typeof SlideIdSchema.Type;
+
+/**
+ * Props of {@link SnapStrip}: the carousel's name, the ids of its slides in order, the slide it opens at (`start`,
+ * which also sends it to a slide from outside), the slide it shows, which the caller keeps from `onShow`, and the
+ * names of its arrows.
+ */
+export interface SnapStripProps {
+  readonly label: string;
+  readonly nextLabel: string;
+  readonly previousLabel: string;
+  readonly shown: number;
+  readonly slides: readonly SlideId[];
+  readonly start: number;
+}
+
+/**
+ * The arrow that steps the strip one slide back or on: a link to the neighbouring slide, which the carousel scrolls to
+ * in place once the page runs, or nothing at the strip's end.
+ */
+const Arrow = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly label: string;
+    readonly step: -1 | 1;
+    readonly target: Option.Option<SlideId>;
+  },
+) => {
+  return Option.match(options.target, {
+    onNone: () => {
+      return [];
+    },
+    onSome: (id) => {
+      return IconButtonLink(h, {
+        props: {
+          href: `#${id}`,
+          label: options.label,
+          size: 'large',
+        },
+      })
+        .attr(STEP_ATTRIBUTE, `${options.step}`)
+        .class(options.step < 0 ? styles.previous : styles.next)
+        .children(options.step < 0 ? ChevronLeftIcon(h) : ChevronRightIcon(h));
+    },
+  });
+};
+
+/**
+ * The scroll-snap strip the slides sit on, named and announced as a carousel, and focusable, so the arrow keys move it.
+ */
+const Strip = <Msg>(h: Html.H<Msg>, label: string) => {
+  return h.div
+    .attrs({
+      'aria-label': label,
+      'aria-roledescription': 'carousel',
+      tabindex: '0',
+    })
+    .class(styles.strip);
+};
+
+/**
+ * A carousel of whole-width slides on a horizontal strip that snaps to one slide at a time, as the APG carousel
+ * pattern has it: a swipe, a trackpad scroll, the left and right arrow keys on the focused strip, or an arrow at
+ * either side moves it to the neighbouring slide. It opens at `start` and reports each slide brought into view
+ * through `onShow`. Its arrows stay in place while the slides move under them, and are hidden on a screen without a
+ * pointer. The caller draws the slides with {@link SnapStripSlide}.
+ */
+export const SnapStrip = <Msg, Content extends View.Children<Msg>>(
+  h: Html.H<Msg>,
+  options: {
+    readonly onShow: (index: number) => Msg;
+    readonly props: SnapStripProps;
+    readonly view: Content;
+  },
+) => {
+  const { label, nextLabel, previousLabel, shown, slides, start } = options.props;
+
+  return h.div
+    .class(styles.carousel)
+    .onMount(
+      Slides.FollowSlides({
+        start,
+      }).pipe(Mount.map(options.onShow)),
+    )
+    .children(
+      Strip(h, label).children(options.view),
+      Arrow(h, {
+        label: previousLabel,
+        step: -1,
+        target: Array.get(slides, shown - 1),
+      }),
+      Arrow(h, {
+        label: nextLabel,
+        step: 1,
+        target: Array.get(slides, shown + 1),
+      }),
+    );
+};
+
+/**
+ * Props of {@link SnapStripSlide}: its id, which its neighbours' arrows link to, and its name, such as the slide's
+ * title and its place among the others ("Summer, 2 of 5").
+ */
+export interface SnapStripSlideProps {
+  readonly id: SlideId;
+  readonly label: string;
+}
+
+/**
+ * One slide of a {@link SnapStrip}, as wide and tall as the strip; the caller chains its content and the class that
+ * lays it out.
+ */
+export const SnapStripSlide = <Msg>(
+  h: Html.H<Msg>,
+  options: {
+    readonly props: SnapStripSlideProps;
+  },
+) => {
+  return h.section
+    .attrs({
+      'aria-label': options.props.label,
+      'aria-roledescription': 'slide',
+      id: options.props.id,
+    })
+    .class(styles.slide);
+};
