@@ -15,6 +15,7 @@
     "lint": "effect-tsgo --tsrs-lint vp lint"
   },
   "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "remix": "3.3.0"
   },
   "devDependencies": {

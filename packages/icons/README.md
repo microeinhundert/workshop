@@ -1,10 +1,10 @@
 # @studio/icons
 
-The Studio Site's icons, one Remix component per icon. Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but Remix's JSX runtime (`remix/component`). The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
+The Studio Site's icons, one Remix component per icon, and each again as an Effect UI view function (`src/views/`, #242) for the kit's rewrite on Effect UI (#240); the Remix components stay until the Site's pages move to Effect UI. Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but Remix's JSX runtime (`remix/component`) and, for the views, the types of `@effect/ui`. The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
 
 ## Icons
 
-An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` but the frame (`outline-icon.tsx`) holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props:
+An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` but the frame (`outline-icon.tsx`) holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props. Its Effect UI view sits in `src/views/<name>.ts` under the same name, a function of the caller's view helper that returns the `<svg>` builder: `import { StarIcon } from '@studio/icons/views/star.ts'`, then `StarIcon(h)` among a view's children. The views draw the same markup as the components, on the frame of `src/views/outline-icon.ts`:
 
 | Icon               | Shape                                              |
 | ------------------ | -------------------------------------------------- |
@@ -61,11 +61,33 @@ export const AlertIcon = () => {
 };
 ```
 
+Its view draws the same shapes:
+
+```ts
+import type { Html } from '@effect/ui/html';
+
+import { OutlineIcon, OutlineIconDot } from '#src/views/outline-icon.ts';
+
+/**
+ * Exclamation-in-a-circle icon of something that went wrong.
+ */
+export const AlertIcon = <Msg>(h: Html.H<Msg>) => {
+  return OutlineIcon(h).children(
+    h.circle.attr('cx', '12').attr('cy', '12').attr('r', '8.5'),
+    h.path.attr('d', 'M12 7.75v5'),
+    OutlineIconDot(h, {
+      x: 12,
+      y: 16.25,
+    }),
+  );
+};
+```
+
 Before adding an icon, render it next to the existing ones at 16 px and at a large size, and compare its weight and extent with them.
 
 ## Development
 
-The package follows the Site's code rules (`apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`). It has no suites of its own: the Site's component suites render the icons inside the controls that use them.
+The package follows the Site's code rules (`apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`). It has no suites of its own: the Site's component suites and the UI kit's primitive suites render the icons inside the controls that use them.
 
 ```sh
 npm run fmt          # format

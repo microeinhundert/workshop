@@ -38,6 +38,7 @@
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
     "@studio/architecture-lint": "*",
+    "@studio/icons": "*",
     "@studio/oxlint-config": "*",
     "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
