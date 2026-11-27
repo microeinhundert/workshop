@@ -1,0 +1,112 @@
+import type { View } from '@effect/ui';
+import { AlertDialog } from '@effect/ui-kit';
+import type { Html } from '@effect/ui/html';
+import { Function, Option } from 'effect';
+
+import { Button } from '#src/primitives/button/button.ts';
+import { Eyebrow } from '#src/primitives/eyebrow/eyebrow.ts';
+import { ModalPanel, type ModalParts } from '#src/primitives/modal/modal.ts';
+
+import styles from '#src/primitives/alert-modal/alert-modal.module.css';
+
+/**
+ * Props of {@link AlertModal}: whether it is open, its copy, whether the confirmed action is in flight and how its
+ * last attempt failed.
+ */
+export interface AlertModalProps {
+  readonly confirmLabel: string;
+  readonly description: string;
+  readonly eyebrow: string;
+  readonly failure: Option.Option<string>;
+  readonly isBusy: boolean;
+  readonly keepLabel: string;
+  readonly open: boolean;
+  readonly title: string;
+}
+
+/**
+ * What {@link AlertModal} takes: the caller's mark, its props and the messages of its two choices.
+ */
+export interface AlertModalOptions<Msg> {
+  readonly icon: View.Content<Msg>;
+  readonly onConfirm: Msg;
+  readonly onKeep: Msg;
+  readonly props: AlertModalProps;
+}
+
+/**
+ * The keep and confirm choices, both disabled while the action is in flight; the keep choice, the least destructive,
+ * has focus when the alert opens.
+ */
+const AlertChoices = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModalOptions<Msg>) => {
+  const { confirmLabel, isBusy, keepLabel } = options.props;
+
+  return h.div.class(styles.actions).children(
+    alert
+      .initialFocus(
+        Button(h, {
+          onPress: options.onKeep,
+          props: {
+            disabled: isBusy,
+            variant: 'secondary',
+          },
+        }),
+      )
+      .children(keepLabel),
+    Button(h, {
+      onPress: options.onConfirm,
+      props: {
+        disabled: isBusy,
+        variant: 'danger',
+      },
+    }).children(confirmLabel),
+  );
+};
+
+/**
+ * What the panel of an alert shows: the caller's mark, the eyebrow, the title, the description, the failure of the last
+ * attempt and the choices.
+ */
+const AlertContent = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModalOptions<Msg>) => {
+  const { description, eyebrow, failure, title } = options.props;
+
+  return [
+    h.span.attr('aria-hidden', 'true').class(styles.icon).children(options.icon),
+    Eyebrow(h, {
+      props: {
+        isCompact: true,
+      },
+    })
+      .class(styles.eyebrow)
+      .children(eyebrow),
+    alert.title(h.h2.class(styles.title)).children(title),
+    alert.description(h.p.class(styles.text)).children(description),
+    h.p.attr('role', 'alert').class(styles.text, styles.error).children(Option.getOrUndefined(failure)),
+    AlertChoices(h, alert, options),
+  ];
+};
+
+/**
+ * A destructive confirmation on Effect UI kit's `AlertDialog`, laid out as the Remix delete dialog is: the caller's
+ * mark in a danger ring, the eyebrow, the title and the description that name the alert, the failure of the last
+ * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
+ * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
+ * the close starts. Keep its props while it closes, since it stays on screen until its close has played out.
+ */
+export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>) => {
+  return AlertDialog(h, {
+    onEmit: {
+      RequestedClose: () => {
+        return options.onKeep;
+      },
+      RequestedOpen: Function.constUndefined,
+      Settled: Function.constUndefined,
+    },
+    props: {
+      open: options.props.open,
+    },
+    view: (alert) => {
+      return ModalPanel(h, alert, AlertContent(h, alert, options));
+    },
+  });
+};

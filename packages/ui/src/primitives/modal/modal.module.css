@@ -1,0 +1,74 @@
+@value phone from '#breakpoints';
+
+/**
+ * The page's dimming veil, under the popup.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  backdrop-filter: var(--blur-veil);
+}
+
+/**
+ * The layer that centres the popup on the screen, as a modal `<dialog>` is.
+ */
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/**
+ * The glass panel, as wide as a dialog but inside the screen's gutters, and no larger than a modal `<dialog>` gets.
+ */
+.popup {
+  width: min(var(--size-dialog), calc(100% - var(--space-8)));
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+  overflow: auto;
+  padding: var(--space-8);
+  border: var(--glass-border);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
+  color: var(--color-ink);
+  box-shadow: var(--lens-shadow);
+}
+
+/**
+ * The popup scales up and fades in as it opens and back out as it closes, its backdrop fading with it; the dialog
+ * stays shown until the close has played out.
+ */
+.popup,
+.backdrop {
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-bouncy);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style],
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: scale(var(--scale-enter));
+}
+
+@media phone {
+  .popup {
+    padding: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup,
+  .backdrop {
+    transition: none;
+  }
+}
