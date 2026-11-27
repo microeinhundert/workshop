@@ -154,6 +154,14 @@ export const Unfavorite = Rpc.make('Unfavorite', {
 });
 
 /**
+ * Whether the signed-in user has saved a key, as the connection page shows it.
+ */
+export const ConnectionStatus = Rpc.make('ConnectionStatus', {
+  ...STUDIO_FAILURES,
+  success: ConnectionStateSchema,
+});
+
+/**
  * Saves the signed-in user's key.
  */
 export const Connect = Rpc.make('Connect', {
@@ -174,4 +182,4 @@ export const Disconnect = Rpc.make('Disconnect', {
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
-export class StudioRpcs extends RpcGroup.make(ListFavorites, ListImages, ListGroups, GroupStatus, GroupProgress, ResultInfo, GenerationProgress, Repeat, AddToGroup, DeleteGeneration, DeleteGroup, Favorite, Unfavorite, Connect, Disconnect) {}
+export class StudioRpcs extends RpcGroup.make(ListFavorites, ListImages, ListGroups, GroupStatus, GroupProgress, ResultInfo, GenerationProgress, Repeat, AddToGroup, DeleteGeneration, DeleteGroup, Favorite, Unfavorite, ConnectionStatus, Connect, Disconnect) {}

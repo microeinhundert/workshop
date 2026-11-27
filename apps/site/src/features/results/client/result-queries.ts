@@ -1,0 +1,29 @@
+import { Query } from '@effect/ui';
+import { Duration } from 'effect';
+
+import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+
+/**
+ * The details of the finished generation its arguments address. A finished result does not change, so no command
+ * invalidates it.
+ */
+export class ResultInfo extends Query.Service<ResultInfo>()('@studio/site/features/results/client/result-queries/ResultInfo', {
+  args: GenerationRefSchema,
+  error: CallFailureSchema,
+  staleTime: Duration.infinity,
+  success: ResultInfoSchema,
+}) {
+  /**
+   * The query answered by the Studio RPC client.
+   */
+  static readonly layer = this.toLayer(
+    StudioRpcClient.useSync((client) => {
+      return (address) => {
+        return client.ResultInfo(address);
+      };
+    }),
+  );
+}

@@ -1,0 +1,23 @@
+import { Layer } from 'effect';
+
+import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { studio, StudioFixture } from '#tests/helpers/studio-fixture.ts';
+
+/**
+ * The Studio RPC client a server render reads through, on the in-memory application, called as the fixture user; the
+ * application's services stay available to seed what a test reads.
+ */
+export const studioClientLayer = inProcessRpcClient.pipe(Layer.provideMerge(applicationLayer));
+
+/**
+ * The Studio RPC client a browser calls the fixture Worker with, as the fixture user, over HTTP; the fixture stays
+ * available to seed what a test reads. Commands that submit generations run to their end only over this client.
+ */
+export const fixtureClientLayer = Layer.effect(
+  StudioRpcClient,
+  StudioFixture.use((fixture) => {
+    return fixture.rpc();
+  }),
+).pipe(Layer.provideMerge(Layer.effect(StudioFixture, studio())));

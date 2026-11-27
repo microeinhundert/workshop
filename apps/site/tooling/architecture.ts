@@ -34,7 +34,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel'],
   },
   inbound: {
-    packages: ['effect', 'remix'],
+    packages: ['@effect/ui', 'effect', 'remix'],
     roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
   },
   kernel: {
@@ -46,7 +46,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['effect', 'remix'],
+    packages: ['@effect/ui', '@effect/ui-kit', 'effect', 'remix'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 };
@@ -81,6 +81,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/app\/(?:http|mcp|rpc|views)\//u, 'inbound'],
   [/^src\/shared\/rpc\/contract\//u, 'contract'],
   [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
+  [/^src\/features\/[^/]+\/client\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],

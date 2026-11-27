@@ -15,6 +15,9 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   Connect: (request) => {
     return asViewer(view(LINKED_VIEWS.connect, request));
   },
+  ConnectionStatus: (payload) => {
+    return asViewer(view(LINKED_VIEWS.connectionStatus, payload));
+  },
   DeleteGeneration: (address) => {
     return asViewer(view(LINKED_VIEWS.deleteGeneration, address));
   },
