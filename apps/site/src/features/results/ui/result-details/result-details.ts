@@ -21,7 +21,7 @@ import { ResultLineage } from '#src/features/results/ui/result-lineage/result-li
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
 import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/result-repeat/result-repeat.ts';
-import { causeFailureMessage, LOADING_MESSAGE } from '#src/shared/model/call-failure.ts';
+import { causeFailureMessage, LOADING_MESSAGE, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { DraftIdSchema, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
@@ -219,22 +219,33 @@ const ResultDetailsContent = <Msg>(h: Html.H<Msg>, props: ResultDetailsContentPr
 
 /**
  * Why the details could not load, under an alert icon in a danger-tinted lens, with the button that loads them again.
+ * While they load again the failure stays, busy, and a press of the button asks nothing more: every press would restart
+ * the fetch in flight.
  */
-const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, message: string, onRetry: Msg) => {
-  return h.div.class(styles.failure).children(
-    h.span.class(styles.alert).children(AlertIcon(h)),
-    h.p.class(styles.failureTitle).children('Details unavailable'),
-    h.output.class(styles.message).children(message),
-    Button(h, {
-      onPress: onRetry,
-      props: {
-        type: 'button',
-        variant: 'secondary',
-      },
-    })
-      .attr('id', 'details-retry')
-      .children('Try again'),
-  );
+const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, info: AsyncResult.Failure<unknown, StreamFailure>, onRetry: Msg) => {
+  return Loading.Region(h, {
+    props: {
+      isLoading: false,
+      isWaiting: info.waiting,
+      label: LOADING_MESSAGE,
+    },
+    view: [
+      h.div.class(styles.failure).children(
+        h.span.class(styles.alert).children(AlertIcon(h)),
+        h.p.class(styles.failureTitle).children('Details unavailable'),
+        h.output.class(styles.message).children(causeFailureMessage(info.cause)),
+        Button(h, {
+          onPress: onRetry,
+          props: {
+            type: 'button',
+            variant: 'secondary',
+          },
+        })
+          .attr('id', 'details-retry')
+          .children('Try again'),
+      ),
+    ],
+  });
 };
 
 /**
@@ -275,6 +286,10 @@ export const ResultDetailsNoDeps = Html.component({
       return $.emit(ResultDetailsEvents.RequestedRepeat());
     },
     ClickedRetry: ($) => {
+      if ($.queries.info.waiting) {
+        return $.model;
+      }
+
       return $.run(RefetchResultInfo.make($.props.address));
     },
   },
@@ -284,7 +299,7 @@ export const ResultDetailsNoDeps = Html.component({
     const isPlaceholder = Placeholder.isPlaceholder(shown);
 
     if (AsyncResult.isFailure(info) && isPlaceholder) {
-      return ResultDetailsFailure(h, causeFailureMessage(info.cause), ResultDetailsMessage.ClickedRetry());
+      return ResultDetailsFailure(h, info, ResultDetailsMessage.ClickedRetry());
     }
 
     return Loading.Region(h, {

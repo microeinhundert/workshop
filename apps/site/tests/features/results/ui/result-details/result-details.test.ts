@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Component } from '@effect/ui';
+import { Component, Query } from '@effect/ui';
 import { HtmlLocator, HtmlScene, ssr } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
@@ -116,6 +116,31 @@ layer(TestHost.layer())('Image details', (it) => {
         .toExist()
         .click(Locator.attr('id', 'details-retry'))
         .resolve(RefetchResultInfo, Component.noop);
+
+      assert.isTrue(Query.invalidatesEntry(RefetchResultInfo.make(CITING_ADDRESS), ResultInfo, CITING_ADDRESS));
+    });
+  });
+
+  it.effect('keeps the failure busy while the details load again, and asks nothing more of a press', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(ResultDetailsNoDeps, IDLE_PROPS);
+
+      scene
+        .loadFailed(
+          'info',
+          OperationError.make({
+            message: 'Studio could not load the image',
+          }),
+          {
+            waiting: true,
+          },
+        )
+        .expect(Locator.text('Studio could not load the image'))
+        .toExist()
+        .expect(Locator.attr('aria-busy', 'true'))
+        .toExist()
+        .click(Locator.attr('id', 'details-retry'))
+        .expectNone();
     });
   });
 
