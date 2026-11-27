@@ -3,7 +3,7 @@ import type { Handle, Props, RemixNode } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
 
-import styles from '#src/components/button/button.module.css';
+import styles from '#src/primitives/button/button.module.css';
 
 /**
  * How a button looks: a filled primary, outlined secondary or destructive danger button, or an underlined text button.

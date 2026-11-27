@@ -3,7 +3,7 @@ import type { Handle, MixInput, Props, RemixNode } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
 
-import styles from '#src/components/icon-button/icon-button.module.css';
+import styles from '#src/primitives/icon-button/icon-button.module.css';
 
 /**
  * What every icon button takes besides its element's attributes: the label that names it, since it shows only its

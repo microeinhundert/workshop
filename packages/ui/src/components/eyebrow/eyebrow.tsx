@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
 
-import styles from '#src/components/eyebrow/eyebrow.module.css';
+import styles from '#src/primitives/eyebrow/eyebrow.module.css';
 
 /**
  * Props of {@link Eyebrow}: its text, whether it uses the smaller size at every width, and the class that places it.

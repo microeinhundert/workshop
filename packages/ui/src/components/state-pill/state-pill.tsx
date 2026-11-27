@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component';
 
-import styles from '#src/components/state-pill/state-pill.module.css';
+import styles from '#src/primitives/state-pill/state-pill.module.css';
 
 /**
  * Props of {@link StatePill}: its label, its tone (`ready` and `error` are colored) and its id when other elements

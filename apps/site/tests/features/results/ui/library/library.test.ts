@@ -18,7 +18,7 @@ import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import grid from '#src/features/results/ui/image-grid/image-grid.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
-import aura from '@studio/ui/components/thinking-aura/thinking-aura.module.css';
+import aura from '@studio/ui/primitives/thinking-aura/thinking-aura.module.css';
 
 /**
  * The Worker behind the library's Studio RPCs.

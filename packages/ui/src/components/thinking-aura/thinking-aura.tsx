@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import styles from '#src/components/thinking-aura/thinking-aura.module.css';
+import styles from '#src/primitives/thinking-aura/thinking-aura.module.css';
 
 /**
  * Props of {@link ThinkingAura}: whether it fills a whole screen, where it glows brighter, breathes and reaches the

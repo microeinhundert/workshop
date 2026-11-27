@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
 
-import styles from '#src/components/progressive-blur/progressive-blur.module.css';
+import styles from '#src/primitives/progressive-blur/progressive-blur.module.css';
 
 /**
  * Props of {@link ProgressiveBlur}: the class that places and sizes it, and the edge it is strongest at (`top` unless
