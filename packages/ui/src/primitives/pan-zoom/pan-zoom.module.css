@@ -1,0 +1,29 @@
+/**
+ * The frame a picture zooms and pans in: `ZoomGestures` sets its scale and offsets. Unzoomed it leaves sideways swipes
+ * to the page, such as a strip that moves between images; zoomed it takes every touch gesture, so a drag pans the
+ * picture instead. Its one cell is exactly its container, never the picture's own height, so a contained picture fits
+ * whatever its aspect ratio.
+ */
+.zoom {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  touch-action: pan-x;
+  cursor: zoom-in;
+  transform: translate(var(--zoom-x, 0), var(--zoom-y, 0)) scale(var(--zoom-scale, 1));
+  transition: transform var(--spring-smooth);
+}
+
+.zoom[data-zoomed] {
+  touch-action: none;
+  cursor: grab;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom {
+    transition: none;
+  }
+}

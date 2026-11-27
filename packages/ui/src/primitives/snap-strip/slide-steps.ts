@@ -101,18 +101,24 @@ const snapTo = (strip: ScrollingStrip, index: number) => {
 };
 
 /**
- * Moves the strip a whole slide back or on for an arrow key, leaving every other key to the browser.
+ * Moves the strip a whole slide back or on for an arrow key, leaving every other key to the browser and an arrow key a
+ * slide's content already took (such as a zoomed picture's pan) to that content.
  */
-const stepByKey = (strip: ScrollingStrip, event: Pick<KeyboardEvent, 'key' | 'preventDefault'>) => {
-  Option.match(slideStep(event.key), {
-    onNone: Function.constVoid,
-    onSome: (slides) => {
-      event.preventDefault();
-      strip.scrollBy({
-        left: slides * strip.clientWidth,
-      });
+const stepByKey = (strip: ScrollingStrip, event: Pick<KeyboardEvent, 'defaultPrevented' | 'key' | 'preventDefault'>) => {
+  Option.match(
+    Option.filter(slideStep(event.key), () => {
+      return !event.defaultPrevented;
+    }),
+    {
+      onNone: Function.constVoid,
+      onSome: (slides) => {
+        event.preventDefault();
+        strip.scrollBy({
+          left: slides * strip.clientWidth,
+        });
+      },
     },
-  });
+  );
 };
 
 /**

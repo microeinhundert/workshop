@@ -77,13 +77,15 @@ const stripDouble = (scrollLeft: number) => {
 };
 
 /**
- * A key press double of `key`, which records whether the strip took it from the browser.
+ * A key press double of `key`, which records whether the strip took it from the browser; `taken` marks one a slide's
+ * content already took.
  */
-const keyPress = (key: string) => {
+const keyPress = (key: string, taken = false) => {
   const prevented = MutableRef.make(false);
 
   return {
     event: {
+      defaultPrevented: taken,
       key,
       preventDefault: () => {
         MutableRef.set(prevented, true);
@@ -136,6 +138,14 @@ layer(TestHost.layer())('SnapStrip steps', (it) => {
       ],
     ]);
     assert.deepStrictEqual([MutableRef.get(left.prevented), MutableRef.get(right.prevented), MutableRef.get(down.prevented)], [true, true, false]);
+  });
+
+  it('leaves an arrow key that the content of a slide already took to that content', () => {
+    const { requests, strip } = stripDouble(400);
+
+    Slides.stepByKey(strip, keyPress('ArrowRight', true).event);
+
+    assert.deepStrictEqual(MutableRef.get(requests).scrolls, []);
   });
 
   it('reports a slide once, when a scroll brings it into view, and none before the strip is laid out', () => {
