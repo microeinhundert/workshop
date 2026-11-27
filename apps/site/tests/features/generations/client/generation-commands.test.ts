@@ -13,6 +13,7 @@ import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifi
 import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { fixtureClientLayer, studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
 
@@ -142,12 +143,12 @@ const GenerationHarness = Html.component({
 /**
  * The generation commands and the listing queries over the in-process Studio RPC client, on the test host.
  */
-const harnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(Layer.merge(studioClientLayer, TestHost.layer())));
+const harnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer()));
 
 /**
  * The generation commands and the listing queries over the fixture Worker, on the test host.
  */
-const httpHarnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(Layer.merge(fixtureClientLayer, TestHost.layer())));
+const httpHarnessLayer = Layer.mergeAll(ListGroups.layer, ListImages.layer, AddToGroup.layer, DeleteGeneration.layer, DeleteGroup.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
 
 /**
  * The image count the harness shows.
@@ -230,8 +231,10 @@ layer(harnessLayer, {
 });
 
 /*
- * A submitting command runs over the Worker's HTTP endpoint here, as it does in the browser: through the in-process
- * client, its run does not end under the test host.
+ * A submitting command runs over the Worker's HTTP endpoint here, as it does in the browser. Its handler re-encodes the
+ * stored references with the image codecs, whose Promise-based work can outlast the few macrotasks `TestHost.settle`
+ * grants work outside the scheduler, so each test settles until the command has answered (`settledRuns`) before it
+ * checks the answer.
  */
 layer(httpHarnessLayer, {
   buildPerTest: true,
@@ -255,6 +258,7 @@ layer(httpHarnessLayer, {
       yield* play.expect(IMAGES).toHaveText('1 images');
 
       yield* play.click('Add');
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(ANSWER).toHaveText('done');
       yield* play.expect(IMAGES).toHaveText('3 images');
@@ -270,6 +274,7 @@ layer(httpHarnessLayer, {
       yield* play.expect(GROUPS).toHaveText('0 groups');
 
       yield* play.click('Repeat');
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(ANSWER).toHaveText('done');
       yield* play.expect(GROUPS).toHaveText('1 groups');

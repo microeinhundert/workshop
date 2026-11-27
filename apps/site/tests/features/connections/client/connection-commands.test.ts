@@ -6,7 +6,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { Connect, Disconnect } from '#src/features/connections/client/connection-commands.ts';
+import { SetConnection } from '#src/features/connections/client/connection-commands.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
@@ -18,6 +18,7 @@ const HarnessMessage = UiSchema.TaggedEnum({
   ClickedConnect: {
     key: Schema.String,
   },
+  ClickedConnectThenDisconnect: {},
   ClickedDisconnect: {},
   Failed: {
     message: Schema.String,
@@ -38,6 +39,27 @@ const settled = Command.match({
     return HarnessMessage.Succeeded();
   },
 });
+
+/**
+ * A key the fixture Worker accepts.
+ */
+const VALID_KEY = 'bfl-test-private-key';
+
+/**
+ * The command that connects `key`.
+ */
+const connect = (key: string) => {
+  return SetConnection.make({
+    key: Redacted.make(key),
+  }).pipe(settled);
+};
+
+/**
+ * The command that removes the saved key.
+ */
+const disconnect = () => {
+  return SetConnection.make().pipe(settled);
+};
 
 /**
  * A component that connects and disconnects and shows the connection status query, which each command writes with
@@ -66,14 +88,13 @@ const ConnectionHarness = Html.component({
   update: ($, message) => {
     return HarnessMessage.match(message, {
       ClickedConnect: ({ key }) => {
-        return $.run(
-          Connect.make({
-            key: Redacted.make(key),
-          }).pipe(settled),
-        );
+        return $.run(connect(key));
+      },
+      ClickedConnectThenDisconnect: () => {
+        return $.run(connect(VALID_KEY), disconnect());
       },
       ClickedDisconnect: () => {
-        return $.run(Disconnect.make().pipe(settled));
+        return $.run(disconnect());
       },
       Failed: ({ message: failure }) => {
         return {
@@ -108,7 +129,7 @@ const ConnectionHarness = Html.component({
         .on(
           'click',
           HarnessMessage.ClickedConnect({
-            key: 'bfl-test-private-key',
+            key: VALID_KEY,
           }),
         )
         .children('Connect the key'),
@@ -121,14 +142,15 @@ const ConnectionHarness = Html.component({
         )
         .children('Connect a short key'),
       h.button.on('click', HarnessMessage.ClickedDisconnect()).children('Disconnect'),
+      h.button.on('click', HarnessMessage.ClickedConnectThenDisconnect()).children('Choose twice'),
     );
   },
 });
 
 /**
- * The connection commands and status query over the fixture Worker, on the test host.
+ * The connection command and status query over the fixture Worker, on the test host.
  */
-const harnessLayer = Layer.mergeAll(ConnectionStatus.layer, Connect.layer, Disconnect.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
+const harnessLayer = SetConnection.layer.pipe(Layer.provideMerge(ConnectionStatus.layer), Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer()));
 
 /**
  * The connection status the harness shows.
@@ -166,6 +188,18 @@ layer(harnessLayer, {
     });
   });
 
+  it.effect('saves the last of two choices issued at once', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionHarness, {});
+      yield* play.expect(STATUS).toHaveText('not connected');
+
+      yield* play.click('Choose twice');
+
+      yield* play.expect(ANSWER).toHaveText('done');
+      yield* play.expect(STATUS).toHaveText('not connected');
+    });
+  });
+
   it.effect('maps a rejected key to the failure’s copy', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionHarness, {});
@@ -178,12 +212,13 @@ layer(harnessLayer, {
   });
 
   it('keeps the key out of the arguments it logs and covers its write of the status', () => {
-    const connect = Connect.make({
-      key: Redacted.make('bfl-test-private-key'),
+    const connecting = SetConnection.make({
+      key: Redacted.make(VALID_KEY),
     });
 
-    assert.isTrue(Predicate.hasProperty(connect.args, 'key') && Redacted.isRedacted(connect.args.key));
-    assert.deepStrictEqual([connect.invalidates, Disconnect.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
-    assert.isDefined(connect.writes);
+    assert.isTrue(Predicate.hasProperty(connecting.args, 'key') && Redacted.isRedacted(connecting.args.key));
+    assert.deepStrictEqual([connecting.invalidates, SetConnection.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
+    assert.isDefined(connecting.writes);
+    assert.strictEqual(connecting.mode, 'queue');
   });
 });

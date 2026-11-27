@@ -7,66 +7,41 @@ import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 /**
- * What a connection command makes stale: the connection status. Its own write covers it, so the status is not
- * fetched again.
+ * Saves the connection its arguments choose for the signed-in user: the key they carry, or no saved key when they
+ * carry none. The key is redacted in its arguments, so the message log never records it. Runs queue in the order
+ * they were chosen, so the last choice is the one saved.
+ *
+ * The Worker verifies a key before it saves it, so the page shows the new state only once the Worker answers: the
+ * answer is written into the connection status, which is therefore not fetched again. The issuing component maps its
+ * answer and failure with `Command.match`.
  */
-const invalidatesConnection = () => {
-  return [ConnectionStatus];
-};
-
-/**
- * Writes the connection state a command answered with into the connection status, so the page shows it without
- * asking again.
- */
-const writesConnection = (state: typeof ConnectionStateSchema.Type) => {
-  return [ConnectionStatus.set({}, state)];
-};
-
-/**
- * Saves the key of its arguments for the signed-in user. The key is redacted in its arguments, so the message log never
- * records it. The issuing component maps its answer and failure with `Command.match`.
- */
-export class Connect extends Command.Service<Connect>()('@studio/site/features/connections/client/connection-commands/Connect', {
+export class SetConnection extends Command.Service<SetConnection>()('@studio/site/features/connections/client/connection-commands/SetConnection', {
   args: {
-    key: Schema.Redacted(Schema.String),
+    key: Schema.optionalKey(Schema.Redacted(Schema.String)),
   },
   error: CallFailureSchema,
-  invalidates: invalidatesConnection,
+  invalidates: () => {
+    return [ConnectionStatus];
+  },
   mode: 'queue',
   success: ConnectionStateSchema,
-  writes: writesConnection,
+  writes: (state) => {
+    return [ConnectionStatus.set({}, state)];
+  },
 }) {
   /**
-   * The command answered by the Studio RPC client.
+   * The command answered by the Studio RPC client: it connects the key the choice carries and disconnects otherwise.
    */
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((client) => {
       return ({ key }) => {
+        if (key === undefined) {
+          return client.Disconnect();
+        }
+
         return client.Connect({
           key: Redacted.value(key),
         });
-      };
-    }),
-  );
-}
-
-/**
- * Removes the signed-in user's saved key.
- */
-export class Disconnect extends Command.Service<Disconnect>()('@studio/site/features/connections/client/connection-commands/Disconnect', {
-  error: CallFailureSchema,
-  invalidates: invalidatesConnection,
-  mode: 'queue',
-  success: ConnectionStateSchema,
-  writes: writesConnection,
-}) {
-  /**
-   * The command answered by the Studio RPC client.
-   */
-  static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
-      return () => {
-        return client.Disconnect();
       };
     }),
   );
