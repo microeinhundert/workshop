@@ -1,0 +1,171 @@
+import { type Component, UiSchema, type View } from '@effect/ui';
+import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
+import type { Html } from '@effect/ui/html';
+import { AlertIcon } from '@studio/icons/views/alert.ts';
+import { CloseIcon } from '@studio/icons/views/close.ts';
+import { Array, Match, pipe, Schema } from 'effect';
+
+import { Spinner } from '#src/primitives/spinner/spinner.ts';
+
+import styles from '#src/primitives/toasts/toasts.module.css';
+
+/**
+ * The most toasts the stack shows at once; older ones wait behind them.
+ */
+const VISIBLE_TOASTS = 3;
+
+/**
+ * What a toast tells: that something failed (`failure`), or that work is under way (`progress`).
+ */
+export const ToastToneSchema = Schema.Literals(['failure', 'progress']);
+
+/**
+ * What a toast tells, as {@link ToastToneSchema} reads it.
+ */
+export type ToastTone = typeof ToastToneSchema.Type;
+
+/**
+ * The id of a toast, which a page picks, so it can replace or close the toast later.
+ */
+export const ToastIdSchema = Schema.NonEmptyString.pipe(Schema.brand('ToastId'));
+
+/**
+ * The id of a toast, as {@link ToastIdSchema} reads it.
+ */
+export type ToastId = typeof ToastIdSchema.Type;
+
+/**
+ * A toast as a page posts it: the id it later closes it by, its message and its tone.
+ */
+export interface ToastMessage {
+  readonly id: ToastId;
+  readonly message: string;
+  readonly tone: ToastTone;
+}
+
+/**
+ * The requests a page sends the toasts' provider with `$.send(ToastProvider, …)`, those of its own that the Studio
+ * uses: showing a toast and closing one.
+ */
+const ToastRequestSchema = UiSchema.TaggedEnum({
+  RequestedAdd: {
+    toast: ToastData,
+  },
+  RequestedClose: {
+    id: ToastIdSchema,
+  },
+});
+
+/**
+ * A request a page sends the toasts' provider.
+ */
+export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
+
+/**
+ * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed.
+ */
+const show = (toast: ToastMessage): ToastRequest => {
+  return ToastRequestSchema.RequestedAdd({
+    toast: {
+      id: toast.id,
+      title: toast.message,
+      type: toast.tone,
+    },
+  });
+};
+
+/**
+ * The request that closes the toast `id`, if it shows.
+ */
+const close = (id: ToastId): ToastRequest => {
+  return ToastRequestSchema.RequestedClose({
+    id,
+  });
+};
+
+/**
+ * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
+ */
+const ToneMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
+  return Match.value(tone).pipe(
+    Match.when('progress', () => {
+      return Spinner(h);
+    }),
+    Match.orElse(() => {
+      return AlertIcon(h);
+    }),
+  );
+};
+
+/**
+ * The parts of the toasts' provider, as its view hands them over.
+ */
+type ToastParts<Msg> = Parameters<Parameters<typeof ToastProvider<Msg>>[1]['view']>[0];
+
+/**
+ * One toast: its mark, its message, and the button that dismisses it.
+ */
+const StudioToast = <Msg>(h: Html.H<Msg>, parts: ToastParts<Msg>, toast: ToastItem) => {
+  return parts
+    .root({
+      element: h.div.class(styles.toast),
+      toast,
+    })
+    .children(
+      h.span.class(styles.mark).children(ToneMark(h, toast.type)),
+      parts
+        .title({
+          element: h.p.class(styles.message),
+          toast,
+        })
+        .children(toast.title ?? ''),
+      parts
+        .close({
+          element: h.button.attr('aria-label', 'Dismiss').class(styles.dismiss),
+          toast,
+        })
+        .children(CloseIcon(h)),
+    );
+};
+
+/**
+ * The page's toasts, stacked at the top of the screen under the status bar, newest first, and kept until they are
+ * dismissed: a region named "Notifications" that a keyboard reaches with F6, which announces each toast once, politely,
+ * as it arrives. It owns the toasts any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view`
+ * draws the page with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, as the
+ * Remix kit's is, not a popover in the top layer.
+ */
+export const StudioToasts = <Msg, Requirements>(
+  h: Html.H<Msg>,
+  options: {
+    readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
+  },
+) => {
+  return ToastProvider(h, {
+    props: {
+      limit: VISIBLE_TOASTS,
+      timeout: 0,
+      topLayer: false,
+    },
+    view: (parts) => {
+      return options.view(
+        parts.viewport(h.div.class(styles.stack)).children(
+          ...pipe(
+            parts.toasts,
+            Array.map((toast) => {
+              return StudioToast(h, parts, toast);
+            }),
+          ),
+        ),
+      );
+    },
+  });
+};
+
+/**
+ * The requests a page sends the toasts' provider: {@link show} and {@link close}.
+ */
+export const Toasts = {
+  close,
+  show,
+};
