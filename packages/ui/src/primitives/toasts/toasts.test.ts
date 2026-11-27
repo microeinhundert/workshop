@@ -5,7 +5,8 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Duration, Effect, Schema } from 'effect';
+import { settled } from '@studio/test-kit/component-views.ts';
+import { Duration, Effect, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
@@ -207,9 +208,13 @@ describe('StudioToasts in the document', () => {
       );
 
       yield* BrowserHost.mountEffect(Page, {}, container);
-      yield* Effect.sleep(Duration.millis(60));
+      yield* settled(() => {
+        return container.querySelector('#fail') !== null;
+      });
       container.querySelector<HTMLElement>('#fail')?.click();
-      yield* Effect.sleep(Duration.millis(60));
+      yield* settled(() => {
+        return String.includes('Failure 1')(container.textContent);
+      });
 
       const violations = yield* accessibilityViolations(container);
 

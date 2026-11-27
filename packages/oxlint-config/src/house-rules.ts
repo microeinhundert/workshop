@@ -56,6 +56,9 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
         'Layer.makeMemoMapUnsafe',
         // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
         'Semaphore.makeUnsafe',
+        // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
+        // `Stream.fromEventListener` does (`reportEach` of `@studio/ui`'s event streams).
+        'Queue.offerUnsafe',
       ],
     },
   ],

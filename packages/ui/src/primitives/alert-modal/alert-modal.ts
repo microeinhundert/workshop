@@ -38,11 +38,11 @@ export interface AlertModalOptions<Msg> {
  * The keep and confirm choices, both disabled while the action is in flight; the keep choice, the least destructive,
  * has focus when the alert opens.
  */
-const AlertChoices = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModalOptions<Msg>) => {
+const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
   const { confirmLabel, isBusy, keepLabel } = options.props;
 
   return h.div.class(styles.actions).children(
-    alert
+    alertDialog
       .initialFocus(
         Button(h, {
           onPress: options.onKeep,
@@ -67,7 +67,7 @@ const AlertChoices = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModa
  * What the panel of an alert shows: the caller's mark, the eyebrow, the title, the description, the failure of the last
  * attempt and the choices.
  */
-const AlertContent = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModalOptions<Msg>) => {
+const AlertContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
   const { description, eyebrow, failure, title } = options.props;
 
   return [
@@ -79,10 +79,10 @@ const AlertContent = <Msg>(h: Html.H<Msg>, alert: ModalParts, options: AlertModa
     })
       .class(styles.eyebrow)
       .children(eyebrow),
-    alert.title(h.h2.class(styles.title)).children(title),
-    alert.description(h.p.class(styles.text)).children(description),
+    alertDialog.title(h.h2.class(styles.title)).children(title),
+    alertDialog.description(h.p.class(styles.text)).children(description),
     h.p.attr('role', 'alert').class(styles.text, styles.error).children(Option.getOrUndefined(failure)),
-    AlertChoices(h, alert, options),
+    AlertChoices(h, alertDialog, options),
   ];
 };
 
@@ -105,8 +105,8 @@ export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>)
     props: {
       open: options.props.open,
     },
-    view: (alert) => {
-      return ModalPanel(h, alert, AlertContent(h, alert, options));
+    view: (alertDialog) => {
+      return ModalPanel(h, alertDialog, AlertContent(h, alertDialog, options));
     },
   });
 };

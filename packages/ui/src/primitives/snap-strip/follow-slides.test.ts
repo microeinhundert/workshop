@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
+import { settled } from '@studio/test-kit/component-views.ts';
 import { Array, Duration, Effect, Option, pipe, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
@@ -89,6 +90,11 @@ const mountAlbum = Effect.gen(function* () {
   );
 
   yield* BrowserHost.mountEffect(Album, {}, container);
+  yield* settled(() => {
+    return container.querySelector('[aria-roledescription="carousel"]') !== null;
+  });
+  // The mount's listeners attach on its own fiber once the element is drawn, which nothing on the page shows, so the
+  // test gives them this long.
   yield* Effect.sleep(Duration.millis(100));
 
   return {
@@ -98,9 +104,13 @@ const mountAlbum = Effect.gen(function* () {
 });
 
 /**
- * Waits for the strip's smooth scroll to come to rest.
+ * Waits for the strip's smooth scroll to come to rest at `left`.
  */
-const REST = Effect.sleep(Duration.millis(1200));
+const restAt = (strip: HTMLElement, left: number) => {
+  return settled(() => {
+    return strip.scrollLeft === left;
+  });
+};
 
 describe('FollowSlides in the browser', () => {
   it.live('scrolls to the next slide for an arrow press without following its link', () => {
@@ -116,7 +126,7 @@ describe('FollowSlides in the browser', () => {
       // A screen without hover hides the arrows, so the press is the arrow's own activation, which follows its link unless
       // a listener cancels it.
       next.click();
-      yield* REST;
+      yield* restAt(strip, 400);
 
       assert.deepStrictEqual(
         {
@@ -140,7 +150,7 @@ describe('FollowSlides in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{ArrowRight}');
       });
-      yield* REST;
+      yield* restAt(strip, 400);
 
       assert.strictEqual(strip.scrollLeft, 400);
     }).pipe(Effect.scoped);

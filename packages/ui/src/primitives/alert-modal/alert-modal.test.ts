@@ -3,7 +3,8 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Duration, Effect, Option, Schema } from 'effect';
+import { quiet, settled } from '@studio/test-kit/component-views.ts';
+import { Effect, Option, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
@@ -15,8 +16,8 @@ import modalStyles from '#src/primitives/modal/modal.module.css';
  */
 const LibraryMessage = UiSchema.TaggedEnum({
   ClickedDelete: {},
-  Confirmed: {},
-  Kept: {},
+  ConfirmedDeleteAlert: {},
+  KeptDeleteAlert: {},
 });
 
 /**
@@ -49,14 +50,14 @@ const Library = Html.component({
         },
       });
     },
-    Confirmed: ($) => {
+    ConfirmedDeleteAlert: ($) => {
       return $.evolve({
         isDeleting: () => {
           return true;
         },
       });
     },
-    Kept: ($) => {
+    KeptDeleteAlert: ($) => {
       return $.evolve({
         open: () => {
           return false;
@@ -69,8 +70,8 @@ const Library = Html.component({
       h.button.attr('id', 'delete').on('click', LibraryMessage.ClickedDelete()).children('Delete'),
       AlertModal(h, {
         icon: TrashIcon(h),
-        onConfirm: LibraryMessage.Confirmed(),
-        onKeep: LibraryMessage.Kept(),
+        onConfirm: LibraryMessage.ConfirmedDeleteAlert(),
+        onKeep: LibraryMessage.KeptDeleteAlert(),
         props: {
           confirmLabel: 'Delete image',
           description: 'The image goes for good.',
@@ -87,9 +88,18 @@ const Library = Html.component({
 });
 
 /**
- * Lets a render and the dialog's focus moves settle.
+ * The text of the element with focus.
  */
-const SETTLE = Effect.sleep(Duration.millis(150));
+const focused = () => {
+  return document.activeElement?.textContent;
+};
+
+/**
+ * Whether the alert is on the page.
+ */
+const isShown = () => {
+  return document.querySelector('dialog') !== null;
+};
 
 /**
  * Mounts the library in the document for as long as the scope lives, opens its alert from the delete button, and
@@ -112,22 +122,19 @@ const openAlert = Effect.gen(function* () {
   );
 
   yield* BrowserHost.mountEffect(Library, {}, container);
-  yield* SETTLE;
+  yield* settled(() => {
+    return document.querySelector('#delete') !== null;
+  });
   const button = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#delete')));
 
   button.focus();
   button.click();
-  yield* SETTLE;
+  yield* settled(() => {
+    return focused() === 'Keep image' && document.querySelector(`.${modalStyles.popup}:not([data-starting-style])`) !== null;
+  });
 
   return Option.getOrThrow(Option.fromNullOr(document.querySelector('dialog')));
 });
-
-/**
- * The text of the element with focus.
- */
-const focused = () => {
-  return document.activeElement?.textContent;
-};
 
 /**
  * The text of the element an `aria-labelledby` or `aria-describedby` of the alert points at.
@@ -172,12 +179,14 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Escape}');
       });
-      yield* SETTLE;
+      yield* settled(() => {
+        return !isShown() && focused() === 'Delete';
+      });
 
       assert.deepStrictEqual(
         {
           focus: focused(),
-          shown: document.querySelector('dialog') !== null,
+          shown: isShown(),
         },
         {
           focus: 'Delete',
@@ -202,9 +211,11 @@ describe('AlertModal in the browser', () => {
           },
         });
       });
-      yield* SETTLE;
+      yield* quiet(() => {
+        return !isShown();
+      });
 
-      assert.isNotNull(document.querySelector('dialog'));
+      assert.isTrue(isShown());
     }).pipe(Effect.scoped);
   });
 
@@ -215,7 +226,9 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Tab}{Enter}');
       });
-      yield* SETTLE;
+      yield* settled(() => {
+        return alert.querySelector('[role="alert"]')?.textContent !== '';
+      });
 
       assert.deepStrictEqual(
         {

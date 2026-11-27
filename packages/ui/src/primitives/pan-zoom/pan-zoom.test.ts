@@ -5,10 +5,11 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { settled } from '@studio/test-kit/component-views.ts';
 import { Duration, Effect, Option, Schema } from 'effect';
 
 import { PanZoom } from '#src/primitives/pan-zoom/pan-zoom.ts';
-import { ZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
+import { TrackZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/pan-zoom/pan-zoom.module.css';
@@ -62,7 +63,7 @@ layer(TestHost.layer())('PanZoom', (it) => {
 
       scene
         .expectMount(
-          ZoomGestures({
+          TrackZoomGestures({
             isShown: true,
           }),
         )
@@ -84,7 +85,7 @@ layer(TestHost.layer())('PanZoom', (it) => {
           }),
         )
         .expectMount(
-          ZoomGestures({
+          TrackZoomGestures({
             isShown: false,
           }),
         );
@@ -112,6 +113,11 @@ const mountGallery = Effect.gen(function* () {
   );
 
   yield* BrowserHost.mountEffect(Gallery, {}, container);
+  yield* settled(() => {
+    return container.querySelector('#frame') !== null;
+  });
+  // The mount's listeners attach on its own fiber once the element is drawn, which nothing on the page shows, so the
+  // test gives them this long.
   yield* Effect.sleep(Duration.millis(20));
 
   return {
@@ -258,7 +264,9 @@ describe('PanZoom in the document', () => {
 
       send(frame, DOUBLE_CLICK());
       container.querySelector<HTMLElement>('#away')?.click();
-      yield* Effect.sleep(Duration.millis(20));
+      yield* settled(() => {
+        return frame.dataset.zoomed === undefined;
+      });
 
       assert.deepStrictEqual(drawn(frame), ['1', false]);
     }).pipe(Effect.scoped);

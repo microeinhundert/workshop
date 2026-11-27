@@ -102,17 +102,17 @@ const gestureSteps = (zooming: Zooming) => {
 };
 
 /**
- * The args of {@link ZoomGestures}: whether the host is the one on screen; a host taken off screen is drawn as it is
+ * The args of {@link TrackZoomGestures}: whether the host is the one on screen; a host taken off screen is drawn as it is
  * again.
  */
-export interface ZoomGesturesArgs {
+export interface TrackZoomGesturesArgs {
   readonly isShown: boolean;
 }
 
 /**
  * Draws a host taken off screen as it is again, each time its args change.
  */
-const resetOffScreen = (zooming: Zooming, changes: Stream.Stream<ZoomGesturesArgs>) => {
+const resetOffScreen = (zooming: Zooming, changes: Stream.Stream<TrackZoomGesturesArgs>) => {
   return changes.pipe(
     Stream.runForEach(({ isShown }) => {
       return Effect.sync(() => {
@@ -133,8 +133,8 @@ const resetOffScreen = (zooming: Zooming, changes: Stream.Stream<ZoomGesturesArg
  * gap at its container's edges. The host's stylesheet transforms it by `--zoom-scale`, `--zoom-x` and `--zoom-y` and,
  * under `[data-zoomed]`, sets `touch-action: none`. It reports nothing; the view maps it to `Component.noop`.
  */
-export const ZoomGestures = Mount.makeStream(
-  'ZoomGestures',
+export const TrackZoomGestures = Mount.makeStream(
+  'TrackZoomGestures',
   {
     args: {
       isShown: Schema.Boolean,

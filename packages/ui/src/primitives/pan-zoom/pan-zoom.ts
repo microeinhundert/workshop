@@ -1,7 +1,7 @@
 import { Component, Mount, type View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 
-import { ZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
+import { TrackZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
 
 import styles from '#src/primitives/pan-zoom/pan-zoom.module.css';
 
@@ -20,7 +20,7 @@ export interface PanZoomProps {
 const ZOOM_KEYS = '+ - 0';
 
 /**
- * A frame its content is zoomed and panned in, in place (the gestures of {@link ZoomGestures}): focusable, so the keys
+ * A frame its content is zoomed and panned in, in place (the gestures of {@link TrackZoomGestures}): focusable, so the keys
  * zoom and pan it, and named by `label` as a group whose zoom keys it announces. It fills its container, which neither
  * zooms nor pans and bounds how far a zoomed frame moves. Returns the frame's builder, so a caller may add to it.
  */
@@ -40,7 +40,7 @@ export const PanZoom = <Msg, Requirements>(
     })
     .class(styles.zoom)
     .onMount(
-      ZoomGestures({
+      TrackZoomGestures({
         isShown: options.props.isShown,
       }).pipe(
         Mount.map(() => {

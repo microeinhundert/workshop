@@ -140,7 +140,9 @@ const openSheet = Effect.gen(function* () {
 
   byId('details').focus();
   byId('details').click();
-  yield* settled(isShown);
+  yield* settled(() => {
+    return document.querySelector(`.${styles.sheet}:not([data-starting-style])`) !== null;
+  });
 });
 
 /**

@@ -2,7 +2,8 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Duration, Effect, Option, Schema, String } from 'effect';
+import { settled } from '@studio/test-kit/component-views.ts';
+import { Effect, Option, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalPanel } from '#src/primitives/modal/modal.ts';
@@ -14,8 +15,8 @@ import styles from '#src/primitives/modal/modal.module.css';
  * What the settings page under test hears: its modal asked to open or to close.
  */
 const SettingsMessage = UiSchema.TaggedEnum({
-  Closed: {},
-  Opened: {},
+  RequestedCloseModal: {},
+  RequestedOpenModal: {},
 });
 
 /**
@@ -30,26 +31,26 @@ const Settings = Html.component({
     return false;
   },
   update: {
-    Closed: ($) => {
+    RequestedCloseModal: ($) => {
       return $.set(false);
     },
-    Opened: ($) => {
+    RequestedOpenModal: ($) => {
       return $.set(true);
     },
   },
   view: (h, open) => {
     return h.main.children(
       Modal(h, {
-        onClose: SettingsMessage.Closed(),
-        onOpen: SettingsMessage.Opened(),
+        onClose: SettingsMessage.RequestedCloseModal(),
+        onOpen: SettingsMessage.RequestedOpenModal(),
         props: {
           open,
         },
-        view: (modal) => {
+        view: (dialog) => {
           return h.div.children(
             h.button.attr('id', 'elsewhere').children('Elsewhere'),
-            modal.trigger(h.button.attr('id', 'open')).children('Settings'),
-            ModalPanel(h, modal, [modal.title(h.h2).children('Settings'), h.label.children('Name', h.input.attr('id', 'name')), modal.close(h.button.attr('id', 'done')).children('Done')]),
+            dialog.trigger(h.button.attr('id', 'open')).children('Settings'),
+            ModalPanel(h, dialog, [dialog.title(h.h2).children('Settings'), h.label.children('Name', h.input.attr('id', 'name')), dialog.close(h.button.attr('id', 'done')).children('Done')]),
           );
         },
       }),
@@ -58,9 +59,18 @@ const Settings = Html.component({
 });
 
 /**
- * Lets a render and the dialog's focus moves settle.
+ * Whether the dialog is on the page.
  */
-const SETTLE = Effect.sleep(Duration.millis(150));
+const isShown = () => {
+  return document.querySelector('dialog') !== null;
+};
+
+/**
+ * Whether the popup is on the page with the attribute `attribute`.
+ */
+const popupHas = (attribute: string) => {
+  return document.querySelector(`.${styles.popup}[${attribute}]`) !== null;
+};
 
 /**
  * Mounts the settings page in the document for as long as the scope lives, and gives the element of an id in it.
@@ -82,7 +92,9 @@ const mountSettings = Effect.gen(function* () {
   );
 
   yield* BrowserHost.mountEffect(Settings, {}, container);
-  yield* SETTLE;
+  yield* settled(() => {
+    return document.querySelector('#open') !== null;
+  });
 
   return (id: string) => {
     return Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`#${id}`)));
@@ -90,12 +102,10 @@ const mountSettings = Effect.gen(function* () {
 });
 
 /**
- * Presses keys on the focused element and lets the page settle.
+ * Whether the dialog has finished opening: on the page, past its starting style.
  */
-const press = (keys: string) => {
-  return Effect.promise(() => {
-    return userEvent.keyboard(keys);
-  }).pipe(Effect.andThen(SETTLE));
+const isOpen = () => {
+  return isShown() && !popupHas('data-starting-style');
 };
 
 /**
@@ -105,17 +115,33 @@ const focused = () => {
   return document.activeElement?.id;
 };
 
+/**
+ * Presses keys on the focused element, then waits until the element of the id `focus` has focus.
+ */
+const press = (keys: string, focus: string) => {
+  return Effect.promise(() => {
+    return userEvent.keyboard(keys);
+  }).pipe(
+    Effect.andThen(
+      settled(() => {
+        return focused() === focus;
+      }),
+    ),
+  );
+};
+
 describe('Modal in the browser', () => {
   it.live('opens from its trigger by keyboard, moves focus in, keeps Tab inside and hides the page', () => {
     return Effect.gen(function* () {
       const byId = yield* mountSettings;
 
       byId('open').focus();
-      yield* press('{Enter}');
+      yield* press('{Enter}', 'name');
+      yield* settled(isOpen);
       const first = focused();
-      yield* press('{Tab}');
+      yield* press('{Tab}', 'done');
       const second = focused();
-      yield* press('{Tab}');
+      yield* press('{Tab}', 'name');
       const third = focused();
 
       assert.deepStrictEqual(
@@ -136,13 +162,14 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').focus();
-      yield* press('{Enter}');
-      yield* press('{Escape}');
+      yield* press('{Enter}', 'name');
+      yield* settled(isOpen);
+      yield* press('{Escape}', 'open');
 
       assert.deepStrictEqual(
         {
           focus: focused(),
-          shown: document.querySelector('dialog') !== null,
+          shown: isShown(),
         },
         {
           focus: 'open',
@@ -157,14 +184,16 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* SETTLE;
+      yield* settled(isOpen);
       byId('done').click();
-      yield* SETTLE;
+      yield* settled(() => {
+        return !isShown() && focused() === 'open';
+      });
 
       assert.deepStrictEqual(
         {
           focus: focused(),
-          shown: document.querySelector('dialog') !== null,
+          shown: isShown(),
         },
         {
           focus: 'open',
@@ -179,7 +208,7 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* SETTLE;
+      yield* settled(isOpen);
       const backdrop = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`.${styles.backdrop}`)));
 
       yield* Effect.promise(() => {
@@ -192,9 +221,11 @@ describe('Modal in the browser', () => {
           },
         });
       });
-      yield* SETTLE;
+      yield* settled(() => {
+        return !isShown();
+      });
 
-      assert.isNull(document.querySelector('dialog'));
+      assert.isFalse(isShown());
     }).pipe(Effect.scoped);
   });
 
@@ -211,16 +242,20 @@ describe('Modal in the browser', () => {
         });
       });
       byId('open').click();
-      yield* Effect.sleep(Duration.millis(500));
+      yield* settled(isOpen);
       byId('done').click();
-      yield* Effect.sleep(Duration.millis(50));
-      const closing = document.querySelector<HTMLElement>(`.${styles.popup}`)?.dataset.endingStyle !== undefined;
-      yield* Effect.sleep(Duration.millis(600));
+      yield* settled(() => {
+        return popupHas('data-ending-style');
+      });
+      const closing = popupHas('data-ending-style');
+      yield* settled(() => {
+        return !isShown();
+      });
 
       assert.deepStrictEqual(
         {
           closing,
-          shown: document.querySelector('dialog') !== null,
+          shown: isShown(),
         },
         {
           closing: true,
@@ -235,7 +270,7 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* SETTLE;
+      yield* settled(isOpen);
       const violations = yield* accessibilityViolations(document.body);
 
       assert.deepStrictEqual(

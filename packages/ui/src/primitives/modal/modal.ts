@@ -22,13 +22,13 @@ export type ModalParts = AlertDialogParts;
  * The glass panel of a modal, centred over a veil of the page, with `content` in it: scaling up and fading in as it
  * opens and back out as it closes, without motion under reduced motion. It draws nothing while the modal is closed.
  */
-export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, modal: ModalParts, content: View.Children<Msg, Requirements>) => {
-  return Option.match(Option.fromUndefinedOr(modal.portal(h.dialog)), {
+export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts, content: View.Children<Msg, Requirements>) => {
+  return Option.match(Option.fromUndefinedOr(dialog.portal(h.dialog)), {
     onNone: () => {
       return View.text('');
     },
     onSome: (portal) => {
-      return portal.children(modal.backdrop(h.div.class(styles.backdrop)), modal.viewport(h.div.class(styles.viewport)).children(modal.popup(h.div.class(styles.popup)).children(content)));
+      return portal.children(dialog.backdrop(h.div.class(styles.backdrop)), dialog.viewport(h.div.class(styles.viewport)).children(dialog.popup(h.div.class(styles.popup)).children(content)));
     },
   });
 };
@@ -47,7 +47,7 @@ export const Modal = <Msg, Requirements>(
     readonly onClose: Msg;
     readonly onOpen?: Msg;
     readonly props: ModalProps;
-    readonly view: (modal: ModalParts) => View.Content<Msg, Requirements>;
+    readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
   },
 ) => {
   return Dialog(h, {

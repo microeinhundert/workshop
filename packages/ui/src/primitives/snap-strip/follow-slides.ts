@@ -1,7 +1,7 @@
 import { Mount } from '@effect/ui';
 import { Effect, MutableRef, Option, Schema, Stream } from 'effect';
 
-import { onEach } from '#src/lib/event-streams.ts';
+import { onEach, reportEach } from '#src/lib/event-streams.ts';
 import { type Progress, type ScrollingStrip, SlideSteps } from '#src/primitives/snap-strip/slide-steps.ts';
 
 /**
@@ -25,15 +25,9 @@ const shownSlides = (node: Stream.EventListener<MouseEvent>, strip: Strip, progr
       onEach(strip, 'scrollend', () => {
         MutableRef.set(progress.heading, Option.none());
       }),
-      Stream.fromEventListener(strip, 'scroll').pipe(
-        Stream.map(() => {
-          return SlideSteps.reportShown(strip, progress);
-        }),
-        Stream.filter(Option.isSome),
-        Stream.map(({ value }) => {
-          return value;
-        }),
-      ),
+      reportEach(strip, 'scroll', () => {
+        return SlideSteps.reportShown(strip, progress);
+      }),
     ],
     {
       concurrency: 'unbounded',
