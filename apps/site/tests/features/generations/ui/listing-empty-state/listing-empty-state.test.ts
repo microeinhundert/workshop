@@ -1,0 +1,59 @@
+// @vitest-environment happy-dom
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { GroupsIcon } from '@studio/icons/views/groups.ts';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
+import { Effect } from 'effect';
+
+import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';
+import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.ts';
+
+import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
+
+/**
+ * The empty groups listing, pointing to the library.
+ */
+const renderedEmptyState = () => {
+  return renderedView((h) => {
+    return h.main.children(
+      ListingEmptyState(h, {
+        action: [h.a.attr('href', '/library').children('Open library')],
+        copy: EMPTY_GROUPS_COPY,
+        icon: [GroupsIcon(h)],
+      }),
+    );
+  });
+};
+
+/**
+ * The text of the element `selector` finds in `root`, if any.
+ */
+const textIn = (root: ParentNode, selector: string) => {
+  return root.querySelector(selector)?.textContent;
+};
+
+layer(TestHost.layer())('Listing empty state', (it) => {
+  it.effect('says why the listing is empty, under its icon over the ghost tiles, and offers the way on', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedEmptyState();
+
+      assert.deepStrictEqual(
+        [textIn(view, '#empty-state h2'), textIn(view, `#empty-state .${styles.text}`), textIn(view, `#empty-state .${styles.note}`), view.querySelector('#empty-state a')?.getAttribute('href')],
+        [EMPTY_GROUPS_COPY.title, EMPTY_GROUPS_COPY.text, EMPTY_GROUPS_COPY.note, '/library'],
+      );
+      assert.strictEqual(view.querySelectorAll(`#empty-state .${styles.ghost}`).length, 9);
+      assert.isNotNull(view.querySelector(`#empty-state .${styles.art} svg`));
+    });
+  });
+
+  it.effect('passes every accessibility check', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedEmptyState();
+
+      const violations = yield* accessibilityViolations(view);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+});

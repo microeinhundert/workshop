@@ -3,9 +3,9 @@ import type { Handle } from 'remix/component';
 import { type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
+import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.remix.tsx';
 import { pageImages } from '#src/features/results/model/library-images.ts';
-import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.tsx';
+import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.remix.tsx';
 
 import styles from '#src/features/results/ui/library-content/library-content.module.css';
 

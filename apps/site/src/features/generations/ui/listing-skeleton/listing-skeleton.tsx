@@ -3,7 +3,7 @@ import { Array, Match } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
-import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.tsx';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.remix.tsx';
 
 import styles from '#src/features/generations/ui/listing-skeleton/listing-skeleton.module.css';
 

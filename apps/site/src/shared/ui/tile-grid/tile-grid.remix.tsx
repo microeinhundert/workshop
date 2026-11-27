@@ -1,12 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component';
 
-import styles from '#src/shared/ui/tile-grid/tile-grid.module.css';
+import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
-/**
- * The layouts of the tile grid: image tiles as wide as the screen, image tiles in a page's centered column, and group
- * folders.
- */
-export type TileGridLayout = 'column' | 'folders' | 'images';
+import styles from '#src/shared/ui/tile-grid/tile-grid.module.css';
 
 /**
  * Props of {@link TileGrid}: the tiles it lays out, and the layout it gives them.

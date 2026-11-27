@@ -9,7 +9,7 @@ import { EMPTY_GROUPS_COPY, groupsCount } from '#src/features/generations/model/
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { GroupsContent } from '#src/features/generations/ui/groups-content/groups-content.tsx';
-import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
+import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.remix.tsx';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/listing-skeleton.tsx';
 import { groupsQuery } from '#src/shared/rpc/client/studio-queries.ts';

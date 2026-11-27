@@ -1,0 +1,57 @@
+import type { View } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
+import { Array } from 'effect';
+
+import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+
+import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
+
+/**
+ * How many faded tiles the backdrop of an empty listing shows, three rows of three.
+ */
+const GHOST_TILES = 9;
+
+/**
+ * The faded grid of empty tiles behind an empty listing, the outline of what will fill it.
+ */
+const ListingEmptyStateGhosts = <Msg>(h: Html.H<Msg>) => {
+  return h.span
+    .attr('aria-hidden', 'true')
+    .class(styles.ghosts)
+    .children(
+      Array.makeBy(GHOST_TILES, (index) => {
+        return h.span.key(`${index}`).class(styles.ghost);
+      }),
+    );
+};
+
+/**
+ * The placeholder shown while a listing, such as the library, its favorites or the groups, is empty: the listing's
+ * `icon` in a glowing glass lens over a faded grid of empty tiles, the note, the title and the explanation of its
+ * `copy`, and the `action` onward, if the listing has one.
+ */
+export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, const Action extends View.Children<Msg> = readonly []>(
+  h: Html.H<Msg>,
+  options: {
+    readonly action?: Action;
+    readonly copy: EmptyListingCopy;
+    readonly icon: Icon;
+  },
+) => {
+  const { copy } = options;
+
+  return PageInset(h, 'full').children(
+    h.section
+      .attr('id', 'empty-state')
+      .class(styles.empty)
+      .children(
+        h.div.class(styles.art).children(ListingEmptyStateGhosts(h), h.span.attr('aria-hidden', 'true').class(styles.lens).children(options.icon)),
+        Eyebrow(h).class(styles.note).children(copy.note),
+        h.h2.class(styles.title).children(copy.title),
+        h.p.class(styles.text).children(copy.text),
+        ...(options.action ?? []),
+      ),
+  );
+};

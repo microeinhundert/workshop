@@ -10,12 +10,12 @@ import { emptyLibraryCopy, libraryLabel } from '#src/features/generations/model/
 import { type LibraryFilter, type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
-import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.tsx';
+import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.remix.tsx';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingSkeleton } from '#src/features/generations/ui/listing-skeleton/listing-skeleton.tsx';
 import { pageCount } from '#src/features/results/model/library-images.ts';
 import { LibraryContent } from '#src/features/results/ui/library-content/library-content.tsx';
-import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.tsx';
+import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.remix.tsx';
 import { favoritesQuery, imagesQuery } from '#src/shared/rpc/client/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';

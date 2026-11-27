@@ -4,7 +4,7 @@ import { Schema } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
-import { GroupFolders, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
+import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -38,10 +38,13 @@ export const GroupsPageNoDeps = Html.component({
     return $.model;
   },
   view: (h) => {
+    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start);
+
     return PageShell(h, {
-      content: [GroupFolders(h, groupFoldersProps(h.queries.groups))],
+      content: GroupFolders(h, groupFolders),
       heading: [
         PageHeader(h, {
+          facts: GroupFoldersCount(h, groupFolders),
           props: {
             title: 'Groups',
           },

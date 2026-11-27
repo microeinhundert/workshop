@@ -4,11 +4,11 @@ import type { Handle } from 'remix/component';
 import { pageGroups } from '#src/features/generations/model/group-folders.ts';
 import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.tsx';
+import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.remix.tsx';
 import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.tsx';
+import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.remix.tsx';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
-import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.tsx';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.remix.tsx';
 
 import styles from '#src/features/generations/ui/groups-content/groups-content.module.css';
 

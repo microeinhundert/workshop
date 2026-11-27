@@ -1,0 +1,139 @@
+import { Component, Mount } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { StarIcon } from '@studio/icons/views/star.ts';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
+import { Match, Option } from 'effect';
+
+import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
+
+import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
+
+/**
+ * Props of {@link ImageTile}: the image, the message opening it, its place in the grid, how eagerly its preview loads
+ * and the widths the grid draws it at.
+ */
+export interface ImageTileProps<Msg> {
+  readonly image: ViewerImage;
+  readonly index: number;
+  readonly onOpen: Msg;
+  readonly priority: PreviewPriority;
+  readonly sizes: string;
+}
+
+/**
+ * Whether a click on the tile is a plain primary click, which opens the viewer in place; any other click on a linked
+ * tile keeps the browser's own handling, such as opening the image's page in a new tab.
+ */
+const isPlainClick = (click: Html.PointerPayload) => {
+  return click.button === 0 && !click.alt && !click.ctrl && !click.meta && !click.shift;
+};
+
+/**
+ * The overlay of an image still generating or one that did not finish; a ready image has none.
+ */
+const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
+  return Match.value(imageState(image)).pipe(
+    Match.when('ready', () => {
+      return [];
+    }),
+    Match.when('generating', () => {
+      return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children('Generating'))];
+    }),
+    Match.when('failed', () => {
+      return [h.span.class(styles.state, styles.failed).children(h.span.class(styles.stateText).children("Didn't finish"))];
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * What the tile shows: the image's preview, its state overlay and, on a favorite, the star.
+ */
+const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
+  const { image } = props;
+
+  const picture = Option.match(image.imageUrl, {
+    onNone: () => {
+      return [];
+    },
+    onSome: (src) => {
+      return [
+        PreviewImage(h, {
+          key: src,
+          props: {
+            alt: '',
+            class: styles.picture,
+            fallback: 'labelled',
+            priority: props.priority,
+            sizes: props.sizes,
+            src,
+            srcset: previewSourceSet(src, 'tile'),
+          },
+        }),
+      ];
+    },
+  });
+
+  return [...picture, ...ImageTileState(h, image), ...(isFavorite(image.favorite) ? [h.span.class(styles.star).children(StarIcon(h))] : [])];
+};
+
+/**
+ * The element the tile is: a link to the image's page when it has one, which a plain click opens in place, and
+ * otherwise a button opening it.
+ */
+const ImageTileTarget = <Msg>(h: Html.H<Msg>, image: ViewerImage, onOpen: Msg) => {
+  return Option.match(image.viewUrl, {
+    onNone: () => {
+      return h.button.attr('type', 'button').on('click', onOpen);
+    },
+    onSome: (href) => {
+      return h.a.attr('href', href).on(
+        'click',
+        (click) => {
+          return Option.some(onOpen).pipe(
+            Option.filter(() => {
+              return isPlainClick(click);
+            }),
+            Option.getOrUndefined,
+          );
+        },
+        {
+          preventDefault: true,
+        },
+      );
+    },
+  });
+};
+
+/**
+ * One image of a grid as a tile: its preview, with an overlay while it generates or once it failed and a star on a
+ * favorite, named after the image and marked with its state. It glides to its new place when the grid reflows.
+ */
+export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
+  const { image } = props;
+
+  return ImageTileTarget(h, image, props.onOpen)
+    .key(imageKey(image))
+    .attrs({
+      'aria-label': `Open ${image.label}`,
+      'data-state': imageState(image),
+    })
+    .class(styles.tile)
+    .onMount(
+      Motion.Animate({
+        enter: 'none',
+        isLeaving: false,
+        layout: String(props.index),
+      }).pipe(
+        Mount.map(() => {
+          return Component.noop;
+        }),
+      ),
+    )
+    .children(ImageTileContent(h, props));
+};

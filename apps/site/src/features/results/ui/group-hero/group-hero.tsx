@@ -13,7 +13,7 @@ import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx'
 import { GroupAddition } from '#src/features/generations/ui/group-addition.tsx';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.tsx';
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
-import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.tsx';
+import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.remix.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.remix.tsx';
 import { PageTopbarBack } from '#src/shared/ui/page-topbar/page-topbar.tsx';

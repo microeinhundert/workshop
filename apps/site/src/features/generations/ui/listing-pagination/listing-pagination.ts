@@ -1,0 +1,66 @@
+import type { Html } from '@effect/ui/html';
+import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
+import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
+import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
+import { Option } from 'effect';
+
+import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
+import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+
+import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
+
+/**
+ * Props of {@link ListingPagination}: the address of the listing's page after a cursor or, without one, of its newest
+ * page, the cursor of the next page, if any, and where the shown page starts.
+ */
+export interface ListingPaginationProps {
+  readonly hrefAfter: (cursor?: ListingCursor) => string;
+  readonly next: Option.Option<ListingCursor>;
+  readonly start: ListingStart;
+}
+
+/**
+ * The secondary pill link of the pagination to `href`; the caller chains its label and chevron.
+ */
+const ListingPaginationLink = <Msg>(h: Html.H<Msg>, href: string) => {
+  return ButtonLink(h, {
+    props: {
+      href,
+      variant: 'secondary',
+    },
+  }).class(styles.link);
+};
+
+/**
+ * The link back to the newest entries, on a page that starts later.
+ */
+const newestLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
+  if (startsAtNewest(props.start)) {
+    return [];
+  }
+
+  return [ListingPaginationLink(h, props.hrefAfter()).children(ChevronLeftIcon(h), 'Newest')];
+};
+
+/**
+ * The link on to older entries, when more follow.
+ */
+const olderLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
+  return Option.match(props.next, {
+    onNone: () => {
+      return [];
+    },
+    onSome: (cursor) => {
+      return [ListingPaginationLink(h, props.hrefAfter(cursor)).attr('id', 'more').children('Older', ChevronRightIcon(h))];
+    },
+  });
+};
+
+/**
+ * The paging links under a listing, as glass pills pointing the way they page: back to the newest entries when the page
+ * starts later, and on to older entries when more follow.
+ */
+export const ListingPagination = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
+  return PageInset(h, 'full').children(h.div.class(styles.pagination).children(...newestLink(h, props), ...olderLink(h, props)));
+};

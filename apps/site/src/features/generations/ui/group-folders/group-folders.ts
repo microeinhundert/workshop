@@ -1,4 +1,6 @@
 import type { Html } from '@effect/ui/html';
+import { GroupsIcon } from '@studio/icons/views/groups.ts';
+import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, Data, DateTime, Option } from 'effect';
@@ -6,9 +8,18 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { EMPTY_GROUPS_COPY, groupsCount, pageGroups } from '#src/features/generations/model/group-folders.ts';
 import { type EmptyListingCopy, isEmptyListing } from '#src/features/generations/model/listing-display.ts';
+import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { type GroupCardSchema, type ListingPage, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
+import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.ts';
+import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.ts';
+import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
+import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
+
+import styles from '#src/features/generations/ui/groups-content/groups-content.module.css';
 
 /**
  * A group card of typical size, the stand-in for each group while the listing loads.
@@ -48,17 +59,21 @@ const STAND_IN_PAGE = Placeholder.make(ListingPageSchema, {
 
 /**
  * What the groups listing shows: the failure's copy when the query failed before it held a page, the empty state when
- * the loaded page lists no group, and otherwise the page, or its stand-in while it loads.
+ * the loaded page lists no group, and otherwise the page, or its stand-in while it loads. A listing names where its
+ * page starts, so its pagination can link back to the newest groups.
  */
 export type GroupFoldersProps = Data.TaggedEnum<{
   readonly Empty: {
     readonly copy: EmptyListingCopy;
+    readonly page: ListingPage;
+    readonly start: ListingStart;
   };
   readonly Failed: {
     readonly message: string;
   };
   readonly Listed: {
     readonly shown: Shown<ListingPage>;
+    readonly start: ListingStart;
   };
 }>;
 
@@ -68,10 +83,10 @@ export type GroupFoldersProps = Data.TaggedEnum<{
 const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
 
 /**
- * The props of the groups listing for the listing query's result. A refetch that fails keeps the page it held, so only
- * a query that never held one shows its failure.
+ * The props of the groups listing for the listing query's result and the start of the page it asked for. A refetch
+ * that fails keeps the page it held, so only a query that never held one shows its failure.
  */
-export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>): GroupFoldersProps => {
+export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, start: ListingStart): GroupFoldersProps => {
   const shown = Placeholder.of(result, STAND_IN_PAGE);
 
   if (AsyncResult.isFailure(result) && Placeholder.isPlaceholder(shown)) {
@@ -83,76 +98,111 @@ export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, S
   if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
     return GROUP_FOLDERS.Empty({
       copy: EMPTY_GROUPS_COPY,
+      page: shown.value,
+      start,
     });
   }
 
   return GROUP_FOLDERS.Listed({
     shown,
+    start,
   });
 };
 
 /**
- * One group of the listing: its prompt and member count, linking to the group's page once loaded. A stand-in links
- * nowhere and draws its text as shimmering bars.
+ * The groups count for the page header: the loaded page's count, a shimmering bar while it loads and nothing once the
+ * listing failed.
  */
-const GroupFolder = <Msg>(h: Html.H<Msg>, group: typeof GroupCardSchema.Type, isPlaceholder: boolean) => {
-  const leaf = {
-    isPlaceholder,
-  };
-
-  return h.li.key(group.requestId).children(
-    h.a.attr('href', isPlaceholder ? undefined : group.viewUrl).children(
-      Loading.Text(h, {
-        props: leaf,
-      }).children(group.input?.prompt ?? 'Untitled group'),
-      Loading.Text(h, {
-        props: leaf,
-      }).children(`${group.count} images`),
-    ),
-  );
-};
-
-/**
- * The groups listing while it lists groups: the count and one folder per group, drawn from the stand-in page and
- * inert while it loads.
- */
-const ListedGroupFolders = <Msg>(h: Html.H<Msg>, shown: Shown<ListingPage>) => {
-  const isPlaceholder = Placeholder.isPlaceholder(shown);
-
-  return Loading.Region(h, {
-    props: {
-      isLoading: isPlaceholder,
-      label: 'Loading groups',
-    },
-    view: [
-      Loading.Text(h, {
-        props: {
-          isPlaceholder,
-        },
-      }).children(groupsCount(shown.value)),
-      h.ul.children(
-        Array.map(pageGroups(shown.value), (group) => {
-          return GroupFolder(h, group, isPlaceholder);
-        }),
-      ),
-    ],
-  });
-};
-
-/**
- * The groups listing: a presentational view of {@link GroupFoldersProps}, which holds no query of its own. A failure
- * shows its copy as an alert and an empty listing its empty state.
- */
-export const GroupFolders = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps) => {
+export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps) => {
   return GROUP_FOLDERS.$match(props, {
-    Empty: ({ copy }) => {
-      return h.section.children(h.h2.children(copy.title), h.p.children(copy.text), h.p.children(copy.note));
+    Empty: ({ page }) => {
+      return [groupsCount(page)];
     },
-    Failed: ({ message }) => {
-      return h.p.attr('role', 'alert').children(message);
+    Failed: () => {
+      return [];
     },
     Listed: ({ shown }) => {
-      return ListedGroupFolders(h, shown);
+      return [
+        Loading.Text(h, {
+          props: {
+            isPlaceholder: Placeholder.isPlaceholder(shown),
+          },
+        }).children(groupsCount(shown.value)),
+      ];
+    },
+  });
+};
+
+/**
+ * The page's folders in the folder grid, with its pagination below: the stand-in folders, inert and announced as
+ * loading, while the page loads.
+ */
+const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, shown: Shown<ListingPage>, start: ListingStart) => {
+  const isPlaceholder = Placeholder.isPlaceholder(shown);
+
+  return [
+    PageInset(h, 'full').children(
+      Loading.Region(h, {
+        props: {
+          isLoading: isPlaceholder,
+          label: 'Loading groups',
+        },
+        view: [
+          TileGrid(h, 'folders').children(
+            Array.map(pageGroups(shown.value), (card, index) => {
+              return GroupFolder(h, {
+                card,
+                index,
+                isPlaceholder,
+              });
+            }),
+          ),
+        ],
+      }),
+    ),
+    ListingPagination(h, {
+      hrefAfter: groupsPageHref,
+      next: shown.value.nextCursor,
+      start,
+    }),
+  ];
+};
+
+/**
+ * The empty state of the groups listing, pointing to the library.
+ */
+const GroupFoldersEmptyState = <Msg>(h: Html.H<Msg>, copy: EmptyListingCopy) => {
+  return ListingEmptyState(h, {
+    action: [
+      ButtonLink(h, {
+        props: {
+          href: libraryPageHref(undefined),
+          variant: 'secondary',
+        },
+      }).children('Open library'),
+    ],
+    copy,
+    icon: [GroupsIcon(h)],
+  });
+};
+
+/**
+ * The groups listing: a presentational view of {@link GroupFoldersProps}, which holds no query of its own. The content
+ * sits below the page header; a failure shows its copy there as an alert, and an empty listing follows it with its
+ * empty state.
+ */
+export const GroupFolders = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps) => {
+  const content = h.div.class(styles.content);
+
+  return GROUP_FOLDERS.$match(props, {
+    Empty: ({ copy, page, start }) => {
+      return [content.children(GroupFoldersGrid(h, Placeholder.loaded(page), start)), GroupFoldersEmptyState(h, copy)];
+    },
+    Failed: ({ message }) => {
+      return [content.children(PageInset(h, 'full').children(h.p.attr('role', 'alert').children(message)))];
+    },
+    Listed: ({ shown, start }) => {
+      return [content.children(GroupFoldersGrid(h, shown, start))];
     },
   });
 };

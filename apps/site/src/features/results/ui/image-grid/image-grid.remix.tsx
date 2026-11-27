@@ -7,13 +7,14 @@ import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { tilePriority } from '#src/features/results/model/image-priority.ts';
-import { daySections, type ImageSection } from '#src/features/results/model/image-sections.ts';
+import { gridSections, type ImageSection } from '#src/features/results/model/image-sections.ts';
 import { imageAddress, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { type OpenedViewer, showImage, viewerStart } from '#src/features/results/model/viewer-start.ts';
-import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.tsx';
+import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.remix.tsx';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.tsx';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
-import { TileGrid, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.tsx';
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.remix.tsx';
+import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 
@@ -37,29 +38,6 @@ interface ImageGridProps {
  * viewer shows it.
  */
 type AtImage = (index: number) => ComponentProgram;
-
-/**
- * The sections a grid lays out: one per day when it sections by day, otherwise one without a label.
- */
-const sectionsOf = (props: ImageGridProps): readonly ImageSection[] => {
-  if (props.byDay) {
-    return daySections(props.images);
-  }
-
-  const entries = Array.map(props.images, (image, index) => {
-    return {
-      image,
-      index,
-    };
-  });
-
-  return [
-    {
-      entries,
-      label: Option.none(),
-    },
-  ];
-};
 
 /**
  * Shows an address in the browser, when there is one.
@@ -198,7 +176,7 @@ export const ImageGrid = (handle: Handle<ImageGridProps>) => {
 
     return (
       <div class={styles.sections}>
-        {Array.map(sectionsOf(handle.props), (section) => {
+        {Array.map(gridSections(images, handle.props.byDay), (section) => {
           return <ImageGridSection key={Option.getOrElse(section.label, Function.constant('all'))} layout={layout} openAt={openAt} section={section} />;
         })}
         {Option.match(viewerStart(opened.read(), images), {

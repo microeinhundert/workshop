@@ -1,0 +1,124 @@
+import { Component, Mount } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { Spinner } from '@studio/ui/primitives/spinner/spinner.ts';
+import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
+import { Option } from 'effect';
+
+import { groupTitle } from '#src/features/generations/model/group-display.ts';
+import { folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
+import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
+import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
+
+import styles from '#src/features/generations/ui/group-folder/group-folder.module.css';
+
+/**
+ * A group of the groups listing.
+ */
+type GroupCard = typeof GroupCardSchema.Type;
+
+/**
+ * Props of {@link GroupFolder}: the group it opens, its place in the listing and whether it stands in for a group
+ * while the listing loads.
+ */
+export interface GroupFolderProps {
+  readonly card: GroupCard;
+  readonly index: number;
+  readonly isPlaceholder: boolean;
+}
+
+/**
+ * A card of the pile, from the back to the front.
+ */
+type GroupFolderLayer = 'back' | 'front' | 'middle';
+
+/**
+ * One card of the pile: the group's cover, or, on the front card of a group still generating without one, the thinking
+ * aura.
+ */
+const GroupFolderCard = <Msg>(h: Html.H<Msg>, card: GroupCard, layer: GroupFolderLayer) => {
+  const content = Option.match(Option.fromUndefinedOr(card.imageUrl), {
+    onNone: () => {
+      if (layer !== 'front' || !isFolderGenerating(card)) {
+        return [];
+      }
+
+      return [ThinkingAura(h)];
+    },
+    onSome: (src) => {
+      return [
+        PreviewImage(h, {
+          key: `${card.requestId}-${layer}`,
+          props: {
+            alt: '',
+            class: styles.cover,
+            fallback: 'icon',
+            sizes: TILE_GRID_SIZES.folders,
+            src,
+            srcset: previewSourceSet(src, 'tile'),
+          },
+        }),
+      ];
+    },
+  });
+
+  return h.div.key(layer).class(styles[layer]).children(content);
+};
+
+/**
+ * The pile of the group's images, one card deep for a single image and up to three for more, hidden from assistive
+ * technology since the folder's name says what it holds.
+ */
+const GroupFolderStack = <Msg>(h: Html.H<Msg>, card: GroupCard) => {
+  const depth = stackDepth(card);
+
+  return h.span
+    .attr('aria-hidden', 'true')
+    .class(styles.stack)
+    .children(depth > 2 ? [GroupFolderCard(h, card, 'back')] : [], depth > 1 ? [GroupFolderCard(h, card, 'middle')] : [], GroupFolderCard(h, card, 'front'));
+};
+
+/**
+ * The caption under the pile: the group's title, then its day, or its progress beside a spinner while it generates,
+ * drawn as shimmering bars on a stand-in.
+ */
+const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: boolean) => {
+  const leaf = {
+    props: {
+      isPlaceholder,
+    },
+  };
+
+  return h.span.class(styles.label).children(h.strong.children(Loading.Text(h, leaf).children(groupTitle(card))), h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], Loading.Text(h, leaf).children(folderSummary(card))));
+};
+
+/**
+ * One group of the groups listing as a folder: a pile of its images and a caption, linking to the group's page. It
+ * glides to its new place when the listing reflows; a stand-in links nowhere and carries no name.
+ */
+export const GroupFolder = <Msg>(h: Html.H<Msg>, props: GroupFolderProps) => {
+  const { card, index, isPlaceholder } = props;
+
+  return h.a
+    .key(card.requestId)
+    .attrs({
+      'aria-label': isPlaceholder ? undefined : folderName(card),
+      href: isPlaceholder ? undefined : card.viewUrl,
+    })
+    .class(styles.folder)
+    .onMount(
+      Motion.Animate({
+        enter: 'none',
+        isLeaving: false,
+        layout: String(index),
+      }).pipe(
+        Mount.map(() => {
+          return Component.noop;
+        }),
+      ),
+    )
+    .children(GroupFolderStack(h, card), GroupFolderLabel(h, card, isPlaceholder));
+};

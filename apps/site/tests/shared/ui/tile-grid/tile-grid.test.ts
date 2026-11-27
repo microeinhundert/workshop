@@ -1,0 +1,39 @@
+// @vitest-environment happy-dom
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { renderedView } from '@studio/test-kit/rendered-view.ts';
+import { Effect } from 'effect';
+
+import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
+
+import styles from '#src/shared/ui/tile-grid/tile-grid.module.css';
+
+layer(TestHost.layer())('Tile grid', (it) => {
+  it.effect('lays its tiles out in the layout it is given', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedView((h) => {
+        return h.div(TileGrid(h, 'images').children(h.p.children('A tile')), TileGrid(h, 'column'), TileGrid(h, 'folders'));
+      });
+
+      const grids = Array.from(view.querySelectorAll(':scope > div > div'), (grid) => {
+        return grid.className;
+      });
+
+      assert.deepStrictEqual(grids, [styles.images, styles.column, styles.folders]);
+      assert.strictEqual(view.querySelector(`.${styles.images} > p`)?.textContent, 'A tile');
+    });
+  });
+
+  it.effect('passes every accessibility check', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedView((h) => {
+        return TileGrid(h, 'folders').children(h.p.children('A tile'));
+      });
+
+      const violations = yield* accessibilityViolations(view);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+});

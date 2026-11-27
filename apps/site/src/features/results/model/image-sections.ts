@@ -1,4 +1,4 @@
-import { Array, Equal, type Option } from 'effect';
+import { Array, Equal, Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
@@ -51,4 +51,28 @@ export const daySections = (images: readonly ViewerImage[]): readonly ImageSecti
   }
 
   return Array.map(Array.groupWith(entries, isSameDay), sectionOf);
+};
+
+/**
+ * The sections a grid draws its images in: one per day when it groups them by day, and otherwise one unlabelled
+ * section holding every image, each entry keeping its place in the whole listing.
+ */
+export const gridSections = (images: readonly ViewerImage[], byDay: boolean): readonly ImageSection[] => {
+  if (byDay) {
+    return daySections(images);
+  }
+
+  const entries = Array.map(images, (image, index) => {
+    return {
+      image,
+      index,
+    };
+  });
+
+  return [
+    {
+      entries,
+      label: Option.none(),
+    },
+  ];
 };

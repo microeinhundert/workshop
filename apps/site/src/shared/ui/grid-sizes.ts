@@ -1,4 +1,4 @@
-import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.tsx';
+import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 

@@ -16,6 +16,13 @@ const effectUiStudio = studio({
 });
 
 /**
+ * A Studio whose pages all render with Remix.
+ */
+const remixStudio = studio({
+  replacements: Layer.succeed(EffectUiPages, []),
+});
+
+/**
  * Starts a group of the given size on the fixture's prepared draft.
  */
 const startGroup = Effect.fnUntraced(function* (fixture: Studio, count: number) {
@@ -48,7 +55,7 @@ const redirectOf = (response: Response) => {
 describe('Effect UI page rendering', () => {
   it.effect('renders the groups page with Remix while the switch is off', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* remixStudio;
 
       const response = yield* fixture.get('/groups');
 
@@ -123,7 +130,7 @@ describe('Effect UI page rendering', () => {
 
   it.effect('keeps the Remix pages CSP and headers', () => {
     return Effect.gen(function* () {
-      const remix = yield* Effect.flatMap(studio(), (fixture) => {
+      const remix = yield* Effect.flatMap(remixStudio, (fixture) => {
         return fixture.get('/groups');
       });
 
@@ -171,7 +178,7 @@ const answerOf = Effect.fnUntraced(function* (response: Response) {
  * The Remix pages' answer to the given path.
  */
 const remixAnswer = Effect.fnUntraced(function* (path: string) {
-  const fixture = yield* studio();
+  const fixture = yield* remixStudio;
 
   return yield* Effect.flatMap(fixture.get(path), answerOf);
 });
