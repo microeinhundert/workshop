@@ -101,7 +101,7 @@ const observed = (page: Page) => {
 const takeScreenshots = async (page: Page, name: string) => {
   const folder = nodePath.join(CAPTURE_FOLDER, name);
 
-  await Effect.runPromise(
+  await run(
     Effect.forEach(
       CAPTURE_VIEWPORTS,
       (viewport) => {
@@ -133,7 +133,7 @@ const takeScreenshots = async (page: Page, name: string) => {
 const loadedAssets = async (page: Page, origin: string) => {
   const paths = assetPaths(await observed(page), origin);
 
-  return await Effect.runPromise(
+  return await run(
     Effect.forEach(
       paths,
       (assetPath) => {
