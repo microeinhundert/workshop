@@ -33,7 +33,7 @@
     "remix": "3.3.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.73.2",
+    "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.5",
     "@studio/architecture-lint": "*",
     "@studio/oxlint-config": "*",
