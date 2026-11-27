@@ -228,4 +228,4 @@ export const StudioApp = Html.component({
  * The routes the browser Router takes over: only those an Effect UI page renders, so a link to any other page loads
  * the Remix page from the server.
  */
-export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Groups']);
+export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Groups', 'Home', 'Library']);

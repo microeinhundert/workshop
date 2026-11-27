@@ -63,12 +63,12 @@ describe('Studio route table', () => {
     assert.isTrue(Array.isReadonlyArrayNonEmpty(route.invalid));
   });
 
-  it('leaves the links of the pages Effect UI does not render to a full page load', () => {
+  it('takes over the links of the pages Effect UI renders and leaves the others to a full page load', () => {
     assert.deepStrictEqual(
-      Array.map(['/groups?cursor=next', '/library', '/groups/draft/request'], (url) => {
+      Array.map(['/groups?cursor=next', '/', '/library?filter=favorites', '/groups/draft/request'], (url) => {
         return Option.isSome(STUDIO_CLIENT_ROUTES.resolve(url));
       }),
-      [true, false, false],
+      [true, true, true, false],
     );
   });
 });

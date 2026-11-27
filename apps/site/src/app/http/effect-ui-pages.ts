@@ -18,13 +18,12 @@ import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/stu
 export type EffectUiPage = 'connection' | 'groups' | 'library';
 
 /**
- * The pages the server renders with Effect UI instead of Remix: by default the connection and groups pages, and every
- * other page keeps its Remix render until its Effect UI page is switched on here. The library page and the stage and
- * slides of its image viewer are ported, but the page stays off until the viewer's details and actions are.
+ * The pages the server renders with Effect UI instead of Remix: by default the connection, groups and library pages,
+ * and every other page keeps its Remix render until its Effect UI page is switched on here.
  */
 export class EffectUiPages extends Context.Reference<readonly EffectUiPage[]>('@studio/site/app/http/effect-ui-pages/EffectUiPages', {
   defaultValue: () => {
-    return ['connection', 'groups'];
+    return ['connection', 'groups', 'library'];
   },
 }) {}
 

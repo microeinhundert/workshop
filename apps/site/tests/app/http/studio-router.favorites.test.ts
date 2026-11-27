@@ -4,7 +4,8 @@ import { Effect } from 'effect';
 
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { decodeRef, generationPath, viewUrl } from '#tests/helpers/addresses.ts';
-import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
+import { html } from '#tests/helpers/response-bodies.ts';
+import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 import toggle from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
@@ -119,18 +120,15 @@ describe('Favorites across reloads', () => {
     });
   });
 
-  it.effect('answers an unknown filter with a 400 and its JSON error body', () => {
+  it.effect('redirects an unknown filter temporarily to the library without it', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const response = yield* fixture.get('/library?filter=everything');
 
-      const answer = yield* errorAnswer(response);
-      assert.deepStrictEqual(answer, {
-        body: {
-          error: 'Invalid library query',
-        },
-        status: 400,
+      assert.deepStrictEqual(redirectOf(response), {
+        location: '/library',
+        status: 307,
       });
     });
   });

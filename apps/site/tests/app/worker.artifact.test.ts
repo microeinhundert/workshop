@@ -272,13 +272,11 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
     it.effect.each([
       {
         path: '/connect',
-        script: /src="\/assets\/hydrate\.js\?v=/u,
       },
       {
         path: '/library',
-        script: /src="\/assets\/boot\.js\?v=/u,
       },
-    ])('renders the page and compiled asset links for $path', ({ path, script }) => {
+    ])('renders the page and compiled asset links for $path', ({ path }) => {
       return Effect.gen(function* () {
         const response = yield* fetchPage(path);
 
@@ -286,7 +284,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         assert.strictEqual(response.status, 200);
         assert.match(html, /^<!DOCTYPE html>/iu);
         assert.match(html, STYLESHEET_LINK);
-        assert.match(html, script);
+        assert.match(html, /src="\/assets\/hydrate\.js\?v=/u);
         assert.notMatch(html, /__PAGE_(?:SCRIPT|STYLES)__/u);
       });
     });

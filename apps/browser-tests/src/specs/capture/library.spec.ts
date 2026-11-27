@@ -42,7 +42,12 @@ test('captures the viewer of the library, its details, a favorite and the delete
   });
 
   await capture.interaction('viewer-details', async () => {
-    await viewer.locator('summary[aria-label="Details"]').click();
+    await viewer.locator('button[aria-label="Details"]').click();
+    await expect(
+      viewer.getByRole('button', {
+        name: 'Close details',
+      }),
+    ).toBeVisible();
   });
 
   await capture.interaction('viewer-favorite', async () => {
@@ -52,7 +57,11 @@ test('captures the viewer of the library, its details, a favorite and the delete
 
   await capture.interaction('delete-dialog', async () => {
     await page.locator('button[aria-label="Delete"]').first().click();
-    await expect(page.locator('#delete-dialog')).toBeVisible();
+    await expect(
+      page.locator('#delete-dialog').getByRole('button', {
+        name: 'Delete image',
+      }),
+    ).toBeVisible();
   });
 
   await capture.load('favorites', '/library?filter=favorites');

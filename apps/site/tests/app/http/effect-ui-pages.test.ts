@@ -6,6 +6,7 @@ import { Url } from 'effect/http';
 import { effectUiPageResponse, EffectUiPages, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
+import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -40,16 +41,6 @@ const startGroup = Effect.fnUntraced(function* (fixture: Studio, count: number) 
  */
 const policyWithoutNonce = (response: Response) => {
   return Option.fromNullishOr(response.headers.get('content-security-policy')).pipe(Option.map(String.replaceAll(/'nonce-[^']+'/gu, "'nonce'")));
-};
-
-/**
- * The status and location of a redirect.
- */
-const redirectOf = (response: Response) => {
-  return {
-    location: response.headers.get('location'),
-    status: response.status,
-  };
 };
 
 describe('Effect UI page rendering', () => {

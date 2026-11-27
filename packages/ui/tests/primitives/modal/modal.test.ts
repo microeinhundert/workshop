@@ -166,6 +166,9 @@ describe('Modal in the browser', () => {
       yield* press('{Enter}', 'name');
       yield* settled(isOpen);
       yield* press('{Escape}', 'open');
+      yield* settled(() => {
+        return !isShown();
+      });
 
       assert.deepStrictEqual(
         {

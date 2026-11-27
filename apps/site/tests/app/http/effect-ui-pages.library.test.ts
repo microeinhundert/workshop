@@ -6,10 +6,10 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * A Studio whose library page renders with Effect UI.
+ * A Studio whose pages all render with Remix.
  */
-const effectUiStudio = studio({
-  replacements: Layer.succeed(EffectUiPages, ['library']),
+const remixStudio = studio({
+  replacements: Layer.succeed(EffectUiPages, []),
 });
 
 /**
@@ -20,9 +20,9 @@ const pageAt = Effect.fnUntraced(function* (fixture: Studio, path: string) {
 });
 
 describe('Effect UI library page', () => {
-  it.effect('renders the library with Remix while its switch is off, until the viewer it opens is ported', () => {
+  it.effect('renders the Remix library while the switch is off', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* remixStudio;
 
       const page = yield* pageAt(fixture, '/library');
 
@@ -30,9 +30,9 @@ describe('Effect UI library page', () => {
     });
   });
 
-  it.effect('server-renders the empty library and the empty favorites with the state the client adopts', () => {
+  it.effect('server-renders the empty library and the empty favorites with Effect UI by default, with the state the client adopts', () => {
     return Effect.gen(function* () {
-      const fixture = yield* effectUiStudio;
+      const fixture = yield* studio();
 
       const library = yield* pageAt(fixture, '/');
       const favorites = yield* pageAt(fixture, '/library?filter=favorites');
@@ -48,7 +48,7 @@ describe('Effect UI library page', () => {
 
   it.effect('server-renders the stored images with their count', () => {
     return Effect.gen(function* () {
-      const fixture = yield* effectUiStudio;
+      const fixture = yield* studio();
       yield* fixture.completed;
 
       const page = yield* pageAt(fixture, '/library');

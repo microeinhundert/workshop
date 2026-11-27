@@ -92,7 +92,8 @@ const AlertContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
  * mark in a danger ring, the eyebrow, the title and the description that name the alert, the failure of the last
  * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
  * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
- * the close starts. Keep its props while it closes, since it stays on screen until its close has played out.
+ * the close starts. It veils what is behind it even when drawn inside another dialog, such as an image viewer, whose
+ * nested dialogs the kit draws without a backdrop. Keep its props while it closes, since it stays on screen until its close has played out.
  */
 export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>) => {
   return AlertDialog(h, {
@@ -104,6 +105,7 @@ export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>)
       Settled: Function.constUndefined,
     },
     props: {
+      forceRenderBackdrop: true,
       id: options.props.id,
       open: options.props.open,
     },

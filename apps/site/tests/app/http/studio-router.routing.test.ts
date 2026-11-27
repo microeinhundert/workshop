@@ -12,7 +12,7 @@ describe('Request routing', () => {
       const response = yield* fixture.get('/');
 
       const page = yield* responseText(response);
-      assert.include(page, '<title>Library · FLUX Person Compose Studio</title>');
+      assert.match(page, /<title[^>]*>Library · FLUX Person Compose Studio<\/title>/u);
     });
   });
 

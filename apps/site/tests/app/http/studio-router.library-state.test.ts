@@ -5,7 +5,8 @@ import { Array, Effect, String } from 'effect';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
-import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
+import { html } from '#tests/helpers/response-bodies.ts';
+import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { storedGenerationEncoded, storeGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -111,18 +112,15 @@ describe('Server-owned Remix library state', () => {
       cursor: String.repeat(4097)('x'),
       label: 'an oversized',
     },
-  ])('answers $label cursor with a 400 and its JSON error body', ({ cursor }) => {
+  ])('redirects $label cursor temporarily to the library without it', ({ cursor }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const response = yield* fixture.get(`/library?cursor=${cursor}`);
 
-      const answer = yield* errorAnswer(response);
-      assert.deepStrictEqual(answer, {
-        body: {
-          error: 'Invalid library query',
-        },
-        status: 400,
+      assert.deepStrictEqual(redirectOf(response), {
+        location: '/library',
+        status: 307,
       });
     });
   });
