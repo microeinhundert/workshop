@@ -221,8 +221,8 @@ live in each slice's `ui/` and in `@studio/ui`. `studioAssets` of `@studio/vite-
 `boot`, `studio`, `document` and `hydrate` entries with shared runtime chunks and one content-hashed stylesheet through Vite and embeds them in the Worker;
 `npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/boot.js?v=<hash>` boots Remix, `/assets/studio.js?v=<hash>` serves
 side-effect-free client entries imported at their requested version from the same Site, `/assets/hydrate.js?v=<hash>`
-hydrates the pages Effect UI renders (`src/app/ui/hydrate-entry.ts`: it stops the app on `pagehide` and reloads a
-page restored from the back/forward cache), and the chunks and the stylesheet
+hydrates the pages Effect UI renders (`src/app/ui/hydrate-entry.ts`: it logs a failure with its cause, and `watchPageLifecycle` of
+`src/app/ui/page-lifecycle.ts` stops the app on `pagehide` and reloads a page restored from the back/forward cache), and the chunks and the stylesheet
 are served by their content-hashed names under `/assets/<file>`.
 
 Version detail pages show the generation prompt below the image. New jobs save the

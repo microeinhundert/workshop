@@ -1,5 +1,6 @@
-import { Cause, Console, Effect, Fiber } from 'effect';
+import { Cause, Console, Effect } from 'effect';
 
+import { watchPageLifecycle } from '#src/app/ui/page-lifecycle.ts';
 import { hydrateStudio } from '#src/app/ui/studio-hydrate.ts';
 
 /**
@@ -8,14 +9,14 @@ import { hydrateStudio } from '#src/app/ui/studio-hydrate.ts';
 const UPDATE_FAILURE_MESSAGE = 'Studio could not update the page. Please reload to try again.';
 
 /**
- * Logs the failure message for every way the app can end except being stopped as the page is left.
+ * Logs the failure message with its cause for every way the app can end except being stopped as the page is left.
  */
 const reportFailure = (cause: Cause.Cause<unknown>) => {
   if (Cause.hasInterruptsOnly(cause)) {
     return Effect.void;
   }
 
-  return Console.error(UPDATE_FAILURE_MESSAGE);
+  return Console.error(UPDATE_FAILURE_MESSAGE, Cause.pretty(cause));
 };
 
 /**
@@ -23,12 +24,6 @@ const reportFailure = (cause: Cause.Cause<unknown>) => {
  */
 const app = Effect.runFork(hydrateStudio.pipe(Effect.tapCause(reportFailure)));
 
-window.addEventListener('pagehide', () => {
-  Effect.runFork(Fiber.interrupt(app));
-});
-
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted) {
-    location.reload();
-  }
+watchPageLifecycle(app, () => {
+  location.reload();
 });

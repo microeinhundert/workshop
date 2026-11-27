@@ -31,7 +31,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The browser has no application runtime: these entry points start the page's effects.
-    files: ['src/app/ui/entry.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/module-loader.ts', 'src/app/ui/page-transitions.ts'],
+    files: ['src/app/ui/entry.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/module-loader.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/page-transitions.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
     },
