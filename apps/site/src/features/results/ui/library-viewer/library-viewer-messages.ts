@@ -1,28 +1,24 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What the viewer is told: its strip moved to an image or asked to close; the star of the image on screen was pressed,
- * the time of the press was read into the choice it saves and the save ended; the Details sheet asked to open or close
- * and its details asked to repeat the image, whose request ID was minted and whose repeat ended; and the Delete button,
- * the keep and confirm choices of its dialog were pressed and the deletion ended. A result about an image carries its
- * key, so one that ends after the viewer moved on leaves the image on screen alone.
+ * What the viewer is told: its images asked to close the viewer or showed another image; they asked to repeat an
+ * image, whose request ID was minted and whose repeat ended; and they asked to delete an image, kept it or confirmed
+ * its deletion, and the deletion ended. A repeat's result carries the key of the image repeated, so it reaches that
+ * image whichever image is on screen.
  */
 export const LibraryViewerMessage = UiSchema.TaggedEnum({
   ClickedConfirmDelete: {},
-  ClickedDelete: {},
-  ClickedFavorite: {},
+  ClickedDelete: {
+    generation: GenerationRefSchema,
+  },
   ClickedKeepImage: {},
   CompletedMintRequestId: {
     generation: GenerationRefSchema,
     requestId: RequestIdSchema,
-  },
-  CompletedReadPressTime: {
-    choice: FavoriteStateSchema,
   },
   FailedDeleteGeneration: {
     message: Schema.String,
@@ -31,14 +27,10 @@ export const LibraryViewerMessage = UiSchema.TaggedEnum({
     image: ImageKeySchema,
     message: Schema.String,
   },
-  FailedSetFavorite: {
-    image: ImageKeySchema,
-    message: Schema.String,
-  },
-  RequestedCloseDetails: {},
   RequestedCloseViewer: {},
-  RequestedOpenDetails: {},
-  RequestedRepeatDetails: {},
+  RequestedRepeat: {
+    generation: GenerationRefSchema,
+  },
   ShowedViewerImage: {
     index: Schema.Int,
   },
@@ -47,7 +39,6 @@ export const LibraryViewerMessage = UiSchema.TaggedEnum({
     image: ImageKeySchema,
     repeated: GenerationRefSchema,
   },
-  SucceededSetFavorite: {},
 });
 
 /**

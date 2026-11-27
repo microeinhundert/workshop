@@ -7,8 +7,8 @@ import { Array, Effect, Layer, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
-import { DeleteGeneration, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer-commands.ts';
 import type { LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { DeleteGeneration, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';

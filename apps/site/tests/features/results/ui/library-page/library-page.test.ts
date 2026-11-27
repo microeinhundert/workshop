@@ -61,7 +61,7 @@ const READY_TILE = Locator.attr('data-state', 'ready');
 /**
  * The test host, with the Studio RPC client the viewer's commands issue through.
  */
-const pageLayer = Layer.mergeAll(TestHost.layer(), studioClientLayer);
+const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
 
 layer(pageLayer)('Library page', (it) => {
   it.effect('announces the loading images over the stand-in tiles', () => {

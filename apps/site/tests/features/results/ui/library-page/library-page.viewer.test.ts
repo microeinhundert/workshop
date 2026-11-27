@@ -53,7 +53,7 @@ const READY_TILES = Locator.attr('data-state', 'ready');
 /**
  * The test host, with the Studio RPC client the viewer's commands issue through.
  */
-const pageLayer = Layer.mergeAll(TestHost.layer(), studioClientLayer);
+const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
 
 layer(pageLayer)('Library page viewer', (it) => {
   it.effect('asks for the image of the tile pressed in its address and opens the viewer at the image the address names', () => {

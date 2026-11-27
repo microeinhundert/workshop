@@ -1,28 +1,45 @@
-import { IDLE, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
-import { Option, Schema } from 'effect';
+import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
+import { Option, Record, Schema, Struct } from 'effect';
 
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { type GenerationRef, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What the viewer holds of the actions of its images, as long as the page: the image the action state is about
- * (`subject`), and of it the favorite state last chosen until its save is issued, the failure of its last save,
- * whether its Details sheet is open, the repeat it submitted, the request ID of a repeat not yet accepted, which a
- * retry reuses, and how the repeat's submission goes; then whether the delete dialog is open, the generation it would
- * delete, kept after it closes so its copy holds while its close plays out, and how the deletion goes. An image other
- * than the subject starts from no state of its own, as each slide's actions did on the Remix page.
+ * The repeat of one image: the generation it submitted, the request ID of a repeat not yet accepted, which a retry
+ * reuses, and how its submission goes.
  */
-export const LibraryViewerModel = Schema.Struct({
-  choice: Schema.Option(Schema.Boolean),
-  deletion: Schema.Option(GenerationRefSchema),
-  deletionProgress: MutationProgressSchema,
-  favoriteFailure: Schema.Option(Schema.String),
-  isDeleting: Schema.Boolean,
-  isDetailsOpen: Schema.Boolean,
+export const LibraryViewerRepeatModel = Schema.Struct({
   repeated: Schema.Option(GenerationRefSchema),
   requestId: Schema.Option(RequestIdSchema),
-  subject: Schema.Option(ImageKeySchema),
   submission: MutationProgressSchema,
+});
+
+/**
+ * The repeat of one image, as {@link LibraryViewerRepeatModel} reads it.
+ */
+export type LibraryViewerRepeat = typeof LibraryViewerRepeatModel.Type;
+
+/**
+ * The repeat of every image the viewer repeated, by its key.
+ */
+export const LibraryViewerRepeatsSchema = Schema.Record(ImageKeySchema, LibraryViewerRepeatModel);
+
+/**
+ * The repeats of the viewer's images, as {@link LibraryViewerRepeatsSchema} reads them.
+ */
+export type LibraryViewerRepeats = typeof LibraryViewerRepeatsSchema.Type;
+
+/**
+ * What the viewer holds of its images' saves, as long as the page: the repeat of every image it repeated, kept by the
+ * image's key so a repeat in flight stays busy whichever image is on screen and its answer reaches its own image;
+ * then whether the delete dialog is open, the generation it would delete, kept after it closes so its copy holds while
+ * its close plays out, and how the deletion goes.
+ */
+export const LibraryViewerModel = Schema.Struct({
+  deletion: Schema.Option(GenerationRefSchema),
+  deletionProgress: MutationProgressSchema,
+  isDeleting: Schema.Boolean,
+  repeats: LibraryViewerRepeatsSchema,
 });
 
 /**
@@ -31,54 +48,95 @@ export const LibraryViewerModel = Schema.Struct({
 export type LibraryViewerState = typeof LibraryViewerModel.Type;
 
 /**
- * The action state of an image no action was taken on yet.
+ * The repeat of an image the viewer never repeated.
  */
-export const FRESH_ACTIONS = {
-  choice: Option.none<boolean>(),
-  favoriteFailure: Option.none<string>(),
-  isDetailsOpen: false,
+const FRESH_REPEAT: LibraryViewerRepeat = {
   repeated: Option.none<GenerationRef>(),
-  requestId: Option.none<typeof RequestIdSchema.Type>(),
+  requestId: Option.none(),
   submission: IDLE,
-} satisfies Partial<LibraryViewerState>;
-
-/**
- * The Model with `image` the subject of its action state: unchanged when it already is, else with a fresh one.
- */
-export const actionsOf = (model: LibraryViewerState, image: ImageKey): LibraryViewerState => {
-  if (Option.contains(model.subject, image)) {
-    return model;
-  }
-
-  return {
-    ...model,
-    ...FRESH_ACTIONS,
-    subject: Option.some(image),
-  };
 };
 
 /**
- * Whether the action state of the Model is about the image `image`, so a result about it still applies.
+ * The repeat of the image `image`: the one the viewer holds of it, else a fresh one.
  */
-export const isSubject = (model: LibraryViewerState, image: ImageKey) => {
-  return Option.contains(model.subject, image);
+export const repeatOf = (repeats: LibraryViewerRepeats, image: ImageKey): LibraryViewerRepeat => {
+  return Option.getOrElse(Record.get(repeats, image), () => {
+    return FRESH_REPEAT;
+  });
 };
 
 /**
- * What the viewer saves for Back and forward: the action state without what only a running command or an open
- * surface held. A submission or a deletion in flight is not running after Back, so both read idle, and the request ID
- * of a repeat not yet accepted stays, so a retry still reuses it; the star's pending choice and failure go, and the
- * Details sheet and the delete dialog read closed, since the kit's `restore: false` covers their own state but not the
- * `open` the viewer passes them.
+ * The Model with the repeat of the image `image` changed by `change`.
+ */
+const withRepeat = (model: LibraryViewerState, image: ImageKey, change: (repeat: LibraryViewerRepeat) => LibraryViewerRepeat): LibraryViewerState => {
+  return Struct.assign(model, {
+    repeats: Record.set(model.repeats, image, change(repeatOf(model.repeats, image))),
+  });
+};
+
+/**
+ * The Model with the repeat of the image `image` submitted and in flight.
+ */
+export const submittedRepeat = (model: LibraryViewerState, image: ImageKey) => {
+  return withRepeat(model, image, (repeat) => {
+    return Struct.assign(repeat, {
+      submission: BUSY,
+    });
+  });
+};
+
+/**
+ * The Model with the request ID `requestId` minted for the repeat of the image `image`, which a retry reuses.
+ */
+export const mintedRepeat = (model: LibraryViewerState, image: ImageKey, requestId: RequestId) => {
+  return withRepeat(model, image, (repeat) => {
+    return Struct.assign(repeat, {
+      requestId: Option.some(requestId),
+    });
+  });
+};
+
+/**
+ * The Model with the repeat of the image `image` failed for `message`.
+ */
+export const failedRepeat = (model: LibraryViewerState, image: ImageKey, message: string) => {
+  return withRepeat(model, image, (repeat) => {
+    return Struct.assign(repeat, {
+      submission: failedFor(message),
+    });
+  });
+};
+
+/**
+ * The Model with the repeat of the image `image` accepted as the generation `repeated`, so the next repeat of the image
+ * is a new intent.
+ */
+export const acceptedRepeat = (model: LibraryViewerState, image: ImageKey, repeated: GenerationRef) => {
+  return withRepeat(model, image, () => {
+    return {
+      repeated: Option.some(repeated),
+      requestId: Option.none(),
+      submission: IDLE,
+    };
+  });
+};
+
+/**
+ * What the viewer saves for Back and forward: its saves without what only a running command or an open surface held.
+ * A submission or a deletion in flight is not running after Back, so both read idle, and the request ID of a repeat
+ * not yet accepted stays, so a retry still reuses it; the delete dialog reads closed, since the kit's `restore: false`
+ * covers its own state but not the `open` the viewer passes it.
  */
 export const restoredViewer = (model: LibraryViewerState): LibraryViewerState => {
   return {
     ...model,
-    choice: Option.none(),
     deletionProgress: IDLE,
-    favoriteFailure: Option.none(),
     isDeleting: false,
-    isDetailsOpen: false,
-    submission: IDLE,
+    repeats: Record.map(model.repeats, (repeat) => {
+      return {
+        ...repeat,
+        submission: IDLE,
+      };
+    }),
   };
 };

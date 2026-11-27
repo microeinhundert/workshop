@@ -8,7 +8,7 @@ import { deletionChoices, deletionDescription, deletionTitle } from '#src/featur
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { imageGeneration, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer/library-viewer-images-messages.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -68,11 +68,11 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): Ale
  * The details of the image on screen in its Details sheet, which ask the viewer to repeat the image, since the repeat
  * must outlive the sheet.
  */
-const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
   return ResultDetails(h, {
     onEmit: {
       RequestedRepeat: () => {
-        return LibraryViewerMessage.RequestedRepeatDetails();
+        return LibraryViewerImagesMessage.RequestedRepeatDetails();
       },
     },
     props: {
@@ -89,24 +89,24 @@ const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerMessage.Type>, image
  * The actions of the image on screen, from the action state of `model`, which is about that image: its star, its
  * Details sheet and its delete dialog.
  */
-export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
   return ViewerActions(h, {
     deletion: {
-      onConfirm: LibraryViewerMessage.ClickedConfirmDelete(),
-      onDelete: LibraryViewerMessage.ClickedDelete(),
-      onKeep: LibraryViewerMessage.ClickedKeepImage(),
+      onConfirm: LibraryViewerImagesMessage.ClickedConfirmDelete(),
+      onDelete: LibraryViewerImagesMessage.ClickedDelete(),
+      onKeep: LibraryViewerImagesMessage.ClickedKeepImage(),
       props: deletionProps(image, model),
     },
     details: {
       content: [LibraryViewerDetails(h, image, model)],
       isOpen: model.isDetailsOpen,
-      onClose: LibraryViewerMessage.RequestedCloseDetails(),
-      onOpen: LibraryViewerMessage.RequestedOpenDetails(),
+      onClose: LibraryViewerImagesMessage.RequestedCloseDetails(),
+      onOpen: LibraryViewerImagesMessage.RequestedOpenDetails(),
     },
     favorite: {
       failure: model.favoriteFailure,
       isFavorite: shownFavorite(image, model),
-      onPress: LibraryViewerMessage.ClickedFavorite(),
+      onPress: LibraryViewerImagesMessage.ClickedFavorite(),
     },
     image,
   });

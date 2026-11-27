@@ -1,17 +1,12 @@
-// @vitest-environment happy-dom
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator, Story, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
-import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
-import { DateTime, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { cardImage, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { DeleteGeneration, MintRequestId, ReadPressTime, RepeatGeneration, SetFavorite } from '#src/features/results/ui/library-viewer/library-viewer-commands.ts';
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
-import { restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
-import { LibraryViewerNoDeps } from '#src/features/results/ui/library-viewer/library-viewer.ts';
+import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
+import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -25,6 +20,16 @@ const FIRST = generationRef('draft', 'first');
  * The key of {@link FIRST}.
  */
 const FIRST_KEY = ImageKeySchema.make('draft-first');
+
+/**
+ * The generation of the newer image, the first of the viewer's.
+ */
+const NEWER = generationRef('draft', 'newer');
+
+/**
+ * The key of {@link NEWER}.
+ */
+const NEWER_KEY = ImageKeySchema.make('draft-newer');
 
 /**
  * The request ID the repeat of {@link FIRST} was minted.
@@ -45,92 +50,49 @@ const REPEAT = RepeatGeneration.make({
 const REPEATED = generationRef('draft', 'repeated');
 
 /**
- * {@link FIRST}, chosen a favorite.
+ * The viewer's props, open at the first image.
  */
-const MARKED = {
-  ...FIRST,
-  favoritedAt: DateTime.makeUnsafe('2026-01-01T00:00:00Z'),
+const VIEWING = {
+  images: [cardImage(imageCard('newer')), cardImage(imageCard('first'))],
+  isPlaceholder: false,
+  isWaiting: false,
+  open: true,
+  shown: 1,
 };
 
 /**
- * The viewer's props, open at the image at `shown` of the newer image and the first.
+ * A story of the viewer whose images asked to repeat {@link FIRST}, whose request ID was minted {@link INTENT}.
  */
-const viewing = (shown: number) => {
-  return {
-    images: [cardImage(imageCard('newer')), cardImage(imageCard('first'))],
-    isPlaceholder: false,
-    isWaiting: false,
-    open: true,
-    shown,
-  };
-};
+const repeating = Effect.gen(function* () {
+  const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
 
-/**
- * The image viewer's dialog.
- */
-const VIEWER = HtmlLocator.role('dialog', {
-  name: 'Image viewer',
+  return story
+    .send(
+      LibraryViewerMessage.RequestedRepeat({
+        generation: FIRST,
+      }),
+    )
+    .expectExact(MintRequestId.make(FIRST))
+    .resolve(
+      MintRequestId,
+      LibraryViewerMessage.CompletedMintRequestId({
+        generation: FIRST,
+        requestId: INTENT,
+      }),
+    );
 });
 
-/**
- * The button of the given name.
- */
-const button = (name: string) => {
-  return HtmlLocator.role('button', {
-    name,
-  });
-};
-
-/**
- * The zoom of a viewer slide, on screen or off it.
- */
-const zoom = (isShown: boolean) => {
-  return TrackZoomGestures({
-    isShown,
-  });
-};
-
-layer(TestHost.layer())('Library viewer', (it) => {
-  it.effect('opens at the image shown, with its star, its Details sheet and its Delete button', () => {
-    return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(LibraryViewerNoDeps, viewing(1));
-
-      scene
-        .expectMount(
-          Slides.FollowSlides({
-            start: 1,
-          }),
-        )
-        .expectMount(zoom(false))
-        .expectMount(zoom(true))
-        .expect(VIEWER)
-        .toExist()
-        .expect(Locator.attr('id', 'slide-draft-first'))
-        .toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`)
-        .expect(button('Add to favorites'))
-        .toExist()
-        .expect(button('Details'))
-        .toExist()
-        .expect(button('Delete'))
-        .toExist();
-    });
-  });
-
+describe('Library viewer', () => {
   it.effect('submits a repeat under the request ID it mints, ignores another while it runs and reuses the ID on a retry', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryViewerNoDeps, viewing(1));
+      const story = yield* repeating;
 
       story
-        .send(LibraryViewerMessage.RequestedRepeatDetails())
-        .expectExact(MintRequestId.make(FIRST))
-        .resolve(
-          MintRequestId,
-          LibraryViewerMessage.CompletedMintRequestId({
+        .send(
+          LibraryViewerMessage.RequestedRepeat({
             generation: FIRST,
-            requestId: INTENT,
           }),
         )
-        .send(LibraryViewerMessage.RequestedRepeatDetails())
         .expectExact(REPEAT)
         .resolve(
           REPEAT,
@@ -140,10 +102,18 @@ layer(TestHost.layer())('Library viewer', (it) => {
           }),
         );
 
-      assert.deepStrictEqual([story.model.submission, story.model.requestId], [failedFor('The Worker broke.'), Option.some(INTENT)]);
+      assert.deepStrictEqual(repeatOf(story.model.repeats, FIRST_KEY), {
+        repeated: Option.none(),
+        requestId: Option.some(INTENT),
+        submission: failedFor('The Worker broke.'),
+      });
 
       story
-        .send(LibraryViewerMessage.RequestedRepeatDetails())
+        .send(
+          LibraryViewerMessage.RequestedRepeat({
+            generation: FIRST,
+          }),
+        )
         .expectExact(REPEAT)
         .resolve(
           REPEAT,
@@ -153,25 +123,32 @@ layer(TestHost.layer())('Library viewer', (it) => {
           }),
         );
 
-      assert.deepStrictEqual([story.model.submission, story.model.requestId, story.model.repeated], [IDLE, Option.none(), Option.some(REPEATED)]);
+      assert.deepStrictEqual(repeatOf(story.model.repeats, FIRST_KEY), {
+        repeated: Option.some(REPEATED),
+        requestId: Option.none(),
+        submission: IDLE,
+      });
     });
   });
 
-  it.effect('drops the answer of a repeat once another image is on screen, whose actions start fresh', () => {
+  it.effect('keeps a repeat in flight busy while another image is repeated, issues no second repeat of it and gives its answer to its own image', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryViewerNoDeps, viewing(1));
+      const story = yield* repeating;
 
       story
-        .send(LibraryViewerMessage.RequestedRepeatDetails())
-        .resolve(
-          MintRequestId,
-          LibraryViewerMessage.CompletedMintRequestId({
-            generation: FIRST,
-            requestId: INTENT,
+        .send(
+          LibraryViewerMessage.RequestedRepeat({
+            generation: NEWER,
           }),
         )
-        .props(viewing(0))
-        .send(LibraryViewerMessage.RequestedOpenDetails())
+        .expectExact(REPEAT, MintRequestId.make(NEWER))
+        .keepPending(MintRequestId.make(NEWER))
+        .send(
+          LibraryViewerMessage.RequestedRepeat({
+            generation: FIRST,
+          }),
+        )
+        .expectExact(REPEAT, MintRequestId.make(NEWER))
         .resolve(
           REPEAT,
           LibraryViewerMessage.SucceededRepeatGeneration({
@@ -180,51 +157,50 @@ layer(TestHost.layer())('Library viewer', (it) => {
           }),
         );
 
-      assert.deepStrictEqual([story.model.subject, story.model.submission, story.model.repeated, story.model.isDetailsOpen], [Option.some(ImageKeySchema.make('draft-newer')), IDLE, Option.none(), true]);
-    });
-  });
-
-  it.effect('shows the favorite chosen until its save is issued, and the failure of the save', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryViewerNoDeps, viewing(1));
-
-      story.send(LibraryViewerMessage.ClickedFavorite()).expectExact(
-        ReadPressTime.make({
-          ...FIRST,
-          favorite: true,
-        }),
+      assert.deepStrictEqual(
+        [repeatOf(story.model.repeats, FIRST_KEY), repeatOf(story.model.repeats, NEWER_KEY).submission],
+        [
+          {
+            repeated: Option.some(REPEATED),
+            requestId: Option.none(),
+            submission: IDLE,
+          },
+          BUSY,
+        ],
       );
-
-      assert.deepStrictEqual(story.model.choice, Option.some(true));
 
       story
         .resolve(
-          ReadPressTime,
-          LibraryViewerMessage.CompletedReadPressTime({
-            choice: MARKED,
+          MintRequestId,
+          LibraryViewerMessage.CompletedMintRequestId({
+            generation: NEWER,
+            requestId: INTENT,
           }),
         )
-        .expectExact(SetFavorite.make(MARKED));
-
-      assert.deepStrictEqual(story.model.choice, Option.none());
-
-      story.resolve(
-        SetFavorite,
-        LibraryViewerMessage.FailedSetFavorite({
-          image: FIRST_KEY,
-          message: 'Generation not found',
-        }),
-      );
-
-      assert.deepStrictEqual(story.model.favoriteFailure, Option.some('Generation not found'));
+        .resolve(
+          RepeatGeneration,
+          LibraryViewerMessage.FailedRepeatGeneration({
+            image: NEWER_KEY,
+            message: 'The Worker broke.',
+          }),
+        );
     });
   });
 
-  it.effect('deletes the image on screen once confirmed, keeping the dialog while the deletion runs and its target once it closes', () => {
+  it.effect('deletes the image its dialog was opened on once confirmed, keeping the dialog while the deletion runs and its target once it closes', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryViewerNoDeps, viewing(1));
+      const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
 
-      story.send(LibraryViewerMessage.ClickedDelete()).send(LibraryViewerMessage.ClickedConfirmDelete()).send(LibraryViewerMessage.ClickedKeepImage()).send(LibraryViewerMessage.ClickedConfirmDelete()).expectExact(DeleteGeneration.make(FIRST));
+      story
+        .send(
+          LibraryViewerMessage.ClickedDelete({
+            generation: FIRST,
+          }),
+        )
+        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .send(LibraryViewerMessage.ClickedKeepImage())
+        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .expectExact(DeleteGeneration.make(FIRST));
 
       assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
 
@@ -243,12 +219,11 @@ layer(TestHost.layer())('Library viewer', (it) => {
     });
   });
 
-  it.effect('asks to close, and reports the image its strip moves to, closing the Details sheet of the image it leaves', () => {
+  it.effect('asks its page to close and reports the image its images moved to', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(LibraryViewerNoDeps, viewing(1));
+      const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
 
       story
-        .send(LibraryViewerMessage.RequestedOpenDetails())
         .send(
           LibraryViewerMessage.ShowedViewerImage({
             index: 0,
@@ -258,41 +233,37 @@ layer(TestHost.layer())('Library viewer', (it) => {
           LibraryViewerEvents.Showed({
             index: 0,
           }),
-        );
-
-      assert.isFalse(story.model.isDetailsOpen);
-
-      story.send(LibraryViewerMessage.RequestedOpenDetails()).send(LibraryViewerMessage.RequestedCloseViewer()).emitted(LibraryViewerEvents.RequestedClose());
-
-      assert.isFalse(story.model.isDetailsOpen);
+        )
+        .send(LibraryViewerMessage.RequestedCloseViewer())
+        .emitted(LibraryViewerEvents.RequestedClose());
     });
   });
 
-  it('saves for history neither a save, a repeat or a deletion in flight nor an open dialog or sheet, keeping the repeat request ID', () => {
+  it('saves for history neither a repeat nor a deletion in flight nor an open dialog, keeping the repeat request ID', () => {
     const restored = restoredViewer({
-      choice: Option.some(true),
       deletion: Option.some(FIRST),
       deletionProgress: BUSY,
-      favoriteFailure: Option.some('Generation not found'),
       isDeleting: true,
-      isDetailsOpen: true,
-      repeated: Option.some(REPEATED),
-      requestId: Option.some(INTENT),
-      subject: Option.some(FIRST_KEY),
-      submission: BUSY,
+      repeats: {
+        [FIRST_KEY]: {
+          repeated: Option.some(REPEATED),
+          requestId: Option.some(INTENT),
+          submission: BUSY,
+        },
+      },
     });
 
     assert.deepStrictEqual(restored, {
-      choice: Option.none(),
       deletion: Option.some(FIRST),
       deletionProgress: IDLE,
-      favoriteFailure: Option.none(),
       isDeleting: false,
-      isDetailsOpen: false,
-      repeated: Option.some(REPEATED),
-      requestId: Option.some(INTENT),
-      subject: Option.some(FIRST_KEY),
-      submission: IDLE,
+      repeats: {
+        [FIRST_KEY]: {
+          repeated: Option.some(REPEATED),
+          requestId: Option.some(INTENT),
+          submission: IDLE,
+        },
+      },
     });
   });
 });
