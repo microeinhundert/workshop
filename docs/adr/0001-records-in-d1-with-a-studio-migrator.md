@@ -16,7 +16,7 @@ ChatGPT Sites binds a D1 database to the Worker (`"d1": "DB"` in `.openai/hostin
 hosted database from outside the Worker. Its guidance is not to change the schema while handling requests; that
 guidance targets the Drizzle migrations Sites applies itself, which Studio does not use.
 
-Effect 4.1.5's `effect/sql/Migrator` runs SQLite migrations inside `sql.withTransaction`, and `@effect/sql-d1` has no
+Effect 4.1.6's `effect/sql/Migrator` runs SQLite migrations inside `sql.withTransaction`, and `@effect/sql-d1` has no
 transactions: on a local D1 the Migrator dies with `transactions are not supported in D1`.
 
 ## Decision

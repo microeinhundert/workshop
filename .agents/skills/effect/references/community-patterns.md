@@ -1,19 +1,19 @@
-# Effect community patterns (production-proven, adapted to Effect 4.1.5)
+# Effect community patterns (production-proven, adapted to Effect 4.1.6)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Remix 3 and `effect@4.1.5`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Remix 3 and `effect@4.1.6`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
-- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.1.5).
+- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.1.6).
 - ⚠️ means it was not verified; check it before use.
 
 Snippets follow Studio conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code.
 
-## 0. Read this first: community material drifts from 4.1.5
+## 0. Read this first: community material drifts from 4.1.6
 
 Most "v4" posts and repos were written against the 4.0 betas. Translate them as follows:
 
-| You will see (beta / v3)                                                   | Use in 4.1.5                                                                                            |
+| You will see (beta / v3)                                                   | Use in 4.1.6                                                                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `effect/unstable/http`, `effect/unstable/httpapi`, `effect/unstable/rpc`   | `effect/http`, `effect/http-api` (hyphen), `effect/rpc`, `effect/reactivity`, `effect/observability` ✅ |
 | `ServiceMap.Service` (beta), `Context.Tag`, `Effect.Tag`, `Effect.Service` | `Context.Service<Self, Shape>()("id")` ✅ plus an explicit `Layer.effect` (no auto `.Default`)          |

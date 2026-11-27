@@ -1,6 +1,6 @@
-# Schema v4 (effect 4.1.5), from official sources
+# Schema v4 (effect 4.1.6), from official sources
 
-All names verified against `node_modules/effect` 4.1.5 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
+All names verified against `node_modules/effect` 4.1.6 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
 
 Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.ts`, `node_modules/effect/dist/Schema.d.ts` (JSDoc examples), https://effect.website/docs/v4/schema/introduction (and siblings: filters, transformations, classes, json-schema, arbitrary), https://github.com/Effect-TS/effect/blob/main/migration/schema.md, full guide https://github.com/Effect-TS/effect/blob/main/packages/effect/SCHEMA.md (read in chunks).
 

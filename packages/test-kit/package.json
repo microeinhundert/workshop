@@ -16,12 +16,12 @@
     "test": "vp test"
   },
   "dependencies": {
-    "effect": "4.1.5",
+    "effect": "4.1.6",
     "remix": "3.3.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.5",
+    "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",

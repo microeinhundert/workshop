@@ -16,7 +16,7 @@
     "lint": "effect-tsgo --tsrs-lint vp lint"
   },
   "dependencies": {
-    "effect": "4.1.5",
+    "effect": "4.1.6",
     "postcss": "8.5.33",
     "vite-css-modules": "1.16.1",
     "vite-plus": "1.7.0"

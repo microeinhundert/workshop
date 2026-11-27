@@ -15,13 +15,13 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@effect/ai-anthropic": "4.1.5",
-    "@effect/platform-node": "4.1.5",
-    "effect": "4.1.5"
+    "@effect/ai-anthropic": "4.1.6",
+    "@effect/platform-node": "4.1.6",
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.5",
+    "@effect/vitest": "4.1.6",
     "@playwright/test": "1.65.1",
     "@studio/oxlint-config": "*",
     "@studio/site": "*",

@@ -23,7 +23,7 @@ Layers depend only downward: `@studio/ui` and `@studio/icons` → `shared` → `
 
 `dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix, Effect, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
-The runtime uses Effect 4.1.5, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns server rendering, page routing, native actions and selective hydration.
+The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns server rendering, page routing, native actions and selective hydration.
 
 ## Development
 
