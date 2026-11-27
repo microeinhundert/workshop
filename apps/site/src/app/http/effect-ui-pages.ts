@@ -1,7 +1,7 @@
-import { Router } from '@effect/ui';
+import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
-import { Array, Context, Duration, Effect, Function, Layer, Option, String } from 'effect';
-import { HttpServerResponse } from 'effect/http';
+import { Array, Context, Duration, Effect, Layer, Option, String } from 'effect';
+import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import { notFoundResponse } from '#src/app/http/error-responses.ts';
@@ -11,7 +11,6 @@ import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
 import { StudioApp } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/studio-ssr-document.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A Studio page an Effect UI page can render in place of its Remix page.
@@ -59,21 +58,6 @@ const openedUserData = Layer.effect(
 const RENDER_BUDGET = Duration.millis(500);
 
 /**
- * The 400 message of a URL whose search does not decode, the one its Remix page answers with.
- */
-const invalidSearchMessage = (route: typeof StudioRoute.Type) => {
-  return StudioRoute.match(route, {
-    Connection: Function.constant('Invalid connection query'),
-    Group: Function.constant('Invalid group query'),
-    Groups: Function.constant('Invalid groups query'),
-    Home: Function.constant('Invalid library query'),
-    Library: Function.constant('Invalid library query'),
-    NotFound: Function.constant('Invalid page query'),
-    Result: Function.constant('Invalid result query'),
-  });
-};
-
-/**
  * What an Effect UI page renders from its request: the URL, the request's CSP nonce and the deployed assets its
  * document links. A Remix page request carries them, so the Remix pages controller hands its request on unchanged.
  */
@@ -99,26 +83,71 @@ const PAGE_HEADERS = {
 const PAGE_CONTENT_TYPE = 'text/html; charset=UTF-8';
 
 /**
- * The answer the Remix pages give a URL before any page renders, if they give one: the Worker's 404 for a URL no page
- * route matches exactly, which includes one Effect UI would redirect to its printed form, such as a trailing slash,
- * and the validation error of the route when the URL's search names a value it cannot decode, where Effect UI would
- * redirect to the URL without it.
+ * The path and search of a URL, the form the Studio routes resolve and a same-origin redirect names.
  */
-export const routeAnswer = Effect.fnUntraced(function* (url: string) {
-  const resolution = StudioRoute.resolve(url);
+const pathAndSearch = (url: URL) => {
+  return String.concat(url.pathname, url.search);
+};
 
-  if (Option.isNone(resolution) || resolution.value.notFound || resolution.value.redirected) {
+/**
+ * The URL without the given search keys, the others kept.
+ */
+const withoutSearchKeys = (url: URL, keys: readonly string[]) => {
+  return Url.modifyUrlParams(url, (params) => {
+    return Array.reduce(keys, params, UrlParams.remove);
+  });
+};
+
+/**
+ * Where a URL whose search names values its route cannot decode is redirected: the printed route when the URL was
+ * also redirected, which leaves those keys out, else the URL without those keys.
+ */
+const decodableLocation = (url: URL, resolved: Route.Resolved<typeof StudioRoute.Type>) => {
+  if (resolved.redirected) {
+    return StudioRoute.print(resolved.route);
+  }
+
+  return pathAndSearch(withoutSearchKeys(url, resolved.invalid));
+};
+
+/**
+ * A redirect of a page request to the given same-origin location, uncached like the pages themselves.
+ */
+const pageRedirect = (location: string, status: number) => {
+  return HttpServerResponse.toWeb(
+    HttpServerResponse.redirect(location, {
+      headers: PAGE_HEADERS,
+      status,
+    }),
+  );
+};
+
+/**
+ * The answer the Effect UI pages give a URL before any page renders, if they give one, as `Route.Resolved` and the
+ * Gotchas of `HtmlServer.renderToHtml` prescribe: a URL whose search names a value its route cannot decode is a
+ * temporary redirect (307), since the same value may decode later, to the URL without those keys, or to the printed
+ * route when the URL was also redirected; a redirected or normalised URL, such as one with a trailing slash, is a
+ * permanent redirect (308) to the printed route; a URL no page route matches is the Worker's 404. Where the Remix
+ * pages answer the first with the route's 400 and the second with a 404, the Effect UI pages redirect, a documented
+ * behaviour change (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
+ */
+export const routeAnswer = (url: URL): Option.Option<Response> => {
+  const resolution = StudioRoute.resolve(pathAndSearch(url));
+
+  if (Option.isNone(resolution) || resolution.value.notFound) {
     return Option.some(notFoundResponse());
   }
 
   if (Array.isReadonlyArrayNonEmpty(resolution.value.invalid)) {
-    return yield* ValidationError.make({
-      message: invalidSearchMessage(resolution.value.route),
-    });
+    return Option.some(pageRedirect(decodableLocation(url, resolution.value), 307));
   }
 
-  return Option.none<Response>();
-});
+  if (resolution.value.redirected) {
+    return Option.some(pageRedirect(StudioRoute.print(resolution.value.route), 308));
+  }
+
+  return Option.none();
+};
 
 /**
  * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and a 200.
@@ -147,8 +176,8 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
  * carry.
  */
 export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPageRequest) {
-  const url = String.concat(page.url.pathname, page.url.search);
-  const answer = yield* routeAnswer(url);
+  const url = pathAndSearch(page.url);
+  const answer = routeAnswer(page.url);
 
   if (Option.isSome(answer)) {
     return answer.value;

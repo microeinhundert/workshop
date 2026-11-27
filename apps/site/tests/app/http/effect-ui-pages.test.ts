@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
 import { Array, Cause, Effect, Exit, Layer, Option, String } from 'effect';
+import { Url } from 'effect/http';
 
 import { effectUiPageResponse, EffectUiPages, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
-import { errorAnswer, responseText } from '#tests/helpers/response-bodies.ts';
+import { ORIGIN } from '#tests/helpers/addresses.ts';
+import { responseText } from '#tests/helpers/response-bodies.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -31,6 +33,16 @@ const startGroup = Effect.fnUntraced(function* (fixture: Studio, count: number) 
  */
 const policyWithoutNonce = (response: Response) => {
   return Option.fromNullishOr(response.headers.get('content-security-policy')).pipe(Option.map(String.replaceAll(/'nonce-[^']+'/gu, "'nonce'")));
+};
+
+/**
+ * The status and location of a redirect.
+ */
+const redirectOf = (response: Response) => {
+  return {
+    location: response.headers.get('location'),
+    status: response.status,
+  };
 };
 
 describe('Effect UI page rendering', () => {
@@ -131,18 +143,15 @@ describe('Effect UI page rendering', () => {
     });
   });
 
-  it.effect('answers an invalid groups query on the Effect UI path with the Remix pages 400', () => {
+  it.effect('redirects an invalid groups query on the Effect UI path to the groups page without it', () => {
     return Effect.gen(function* () {
       const fixture = yield* effectUiStudio;
 
       const response = yield* fixture.get('/groups?cursor=');
 
-      const answer = yield* errorAnswer(response);
-      assert.deepStrictEqual(answer, {
-        body: {
-          error: 'Invalid groups query',
-        },
-        status: 400,
+      assert.deepStrictEqual(redirectOf(response), {
+        location: '/groups',
+        status: 307,
       });
     });
   });
@@ -168,33 +177,41 @@ const remixAnswer = Effect.fnUntraced(function* (path: string) {
 });
 
 /**
+ * The answer the Effect UI pages give the given path of the fixture's origin before rendering it.
+ */
+const routeAnswerAt = (path: string) => {
+  return Effect.map(Effect.fromResult(Url.fromString(path, ORIGIN)), routeAnswer);
+};
+
+/**
  * The answer the Effect UI pages give the given path before rendering it; a path they leave to its page ends the test
  * as a defect.
  */
 const routeAnswerOf = Effect.fnUntraced(function* (path: string) {
-  const answer = yield* routeAnswer(path);
+  const answer = yield* routeAnswerAt(path);
 
   if (Option.isNone(answer)) {
     return yield* Effect.die(`No route answer for ${path}`);
   }
 
-  return yield* answerOf(answer.value);
+  return answer.value;
 });
 
 describe('Effect UI page route answers', () => {
-  it.effect('answers a URL Effect UI would redirect with the Remix pages 404', () => {
+  it.effect('redirects a URL Effect UI normalises permanently to its printed route', () => {
     return Effect.gen(function* () {
       const answer = yield* routeAnswerOf('/groups/');
-      const remix = yield* remixAnswer('/groups/');
 
-      assert.deepStrictEqual(answer, remix);
-      assert.strictEqual(answer.status, 404);
+      assert.deepStrictEqual(redirectOf(answer), {
+        location: '/groups',
+        status: 308,
+      });
     });
   });
 
   it.effect('answers a path no page matches with the Remix pages 404', () => {
     return Effect.gen(function* () {
-      const answer = yield* routeAnswerOf('/nope');
+      const answer = yield* Effect.flatMap(routeAnswerOf('/nope'), answerOf);
       const remix = yield* remixAnswer('/nope');
 
       assert.deepStrictEqual(answer, remix);
@@ -202,17 +219,31 @@ describe('Effect UI page route answers', () => {
     });
   });
 
-  it.effect('fails a search its route cannot decode with the route’s validation error', () => {
+  it.effect('redirects a search its route cannot decode temporarily to the URL without the keys it cannot decode', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(routeAnswer('/groups?cursor='));
+      const answer = yield* routeAnswerOf('/groups?cursor=&x=1');
 
-      assert.strictEqual(failure.message, 'Invalid groups query');
+      assert.deepStrictEqual(redirectOf(answer), {
+        location: '/groups?x=1',
+        status: 307,
+      });
+    });
+  });
+
+  it.effect('redirects a normalised URL with a search it cannot decode temporarily to its printed route', () => {
+    return Effect.gen(function* () {
+      const answer = yield* routeAnswerOf('/groups/?cursor=');
+
+      assert.deepStrictEqual(redirectOf(answer), {
+        location: '/groups',
+        status: 307,
+      });
     });
   });
 
   it.effect('leaves a URL its page renders to the page', () => {
     return Effect.gen(function* () {
-      const answer = yield* routeAnswer('/groups?x=1');
+      const answer = yield* routeAnswerAt('/groups?x=1');
 
       assert.isTrue(Option.isNone(answer));
     });
