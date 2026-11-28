@@ -127,6 +127,78 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
 
+  # Every package's suites with coverage, one package at a time as in the test shards: a package below 90% of the
+  # lines or of the branches of its source fails the job (`coverage.thresholds` in its vite.config.ts).
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      # The UI kit's browser suites run in Playwright's Chromium, as in the test shards.
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: packages/ui
+      - name: Test with coverage
+        run: npx turbo run test:coverage --concurrency=1 --continue --output-logs=new-only --ui=stream
+
+  # The Site in a real browser against the stand-in BFL, on one runner, since every step starts the Site's dev server
+  # on the same local storage: the hand-written fixed case, the seeding of every scenario builder, the end-to-end flows
+  # and the visual, accessibility and budget check of every captured page against apps/site/tests/visual. `verify`
+  # leaves out LCP, TTFB and INP, which only a quiet machine measures comparably. `run` records a failed case as a
+  # result and still succeeds, so the manifest's verdicts are checked here. See apps/browser-tests/README.md.
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/browser-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Run the fixed case
+        run: |
+          npm run browser-tests -- run --results results
+          jq -e '.cases | length > 0 and all(.verdict == "passed")' results/manifest.json
+      - name: Seed every scenario
+        run: npx vp test tests/seeding
+      - name: Walk the critical flows
+        run: npm run browser-tests -- e2e
+      - name: Check the screenshots, accessibility and budget
+        run: npm run browser-tests -- verify
+      - name: Upload the results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-results
+          path: apps/browser-tests/results
+          if-no-files-found: ignore
+          retention-days: 7
+
   # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @studio/sites-checkout.
   sites-checkout:
     name: Sites checkout

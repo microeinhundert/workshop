@@ -57,9 +57,23 @@ export const CapturedInteractionSchema = Schema.TaggedStruct('Interaction', {
 });
 
 /**
- * What a capture spec measured of one page or state, under its name `<state>/<page>`.
+ * What `verify` checked of a page or state at one capture width, under its name `<state>/<page>.<width>`: how its
+ * screenshot differs from the baseline and the WCAG 2.2 AA violations axe found, none when it passed both.
  */
-const CapturedPageSchema = Schema.Union([CapturedLoadSchema, CapturedInteractionSchema]);
+export const CapturedCheckSchema = Schema.TaggedStruct('Check', {
+  name: Schema.NonEmptyString,
+  problems: Schema.Array(Schema.NonEmptyString),
+});
+
+/**
+ * What `verify` checked of a page or state at one capture width.
+ */
+export type CapturedCheck = typeof CapturedCheckSchema.Type;
+
+/**
+ * What a capture spec measured of one page or state, under its name `<state>/<page>`, or checked of it at one width.
+ */
+const CapturedPageSchema = Schema.Union([CapturedLoadSchema, CapturedInteractionSchema, CapturedCheckSchema]);
 
 /**
  * What a capture spec measured of one page or state.

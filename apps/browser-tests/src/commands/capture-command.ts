@@ -21,7 +21,7 @@ const DEFAULT_CAPTURE_FOLDER = 'tests/visual';
 /**
  * Folder of the screenshots inside the capture folder, one folder per state.
  */
-const BASELINE_FOLDER = 'baseline';
+export const BASELINE_FOLDER = 'baseline';
 
 /**
  * What `capture` is started with: the dev server's port and the folder the capture goes to, if not the default.
@@ -37,37 +37,29 @@ interface CaptureCommandOptions {
 const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 
 /**
- * Options of {@link captureState}: the baseline folder, the folder of the state's outputs and the port of its Site.
+ * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
+ * tell its spec whether to write its screenshots or compare them.
  */
 interface CaptureStateOptions {
-  readonly baseline: string;
   readonly outputs: string;
   readonly port: number;
+  readonly variables: Readonly<Record<string, string>>;
 }
 
 /**
- * Captures one state on a Site of its own: its spec takes the screenshots into the state's folder of the baseline
- * and writes its measurements into its output, which this returns. A failing spec fails the capture, since a
- * reference must show every page.
+ * Captures one state on a Site of its own and returns what its spec measured and checked, which it writes into its
+ * output. A failing spec fails the capture, since a reference or a verification must reach every page.
  */
-const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: CaptureStateOptions) {
-  const fileSystem = yield* FileSystem.FileSystem;
+export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, variables }: CaptureStateOptions) {
   const path = yield* Path.Path;
-  const folder = path.join(baseline, state.name);
   const output = path.join(outputs, state.name);
-
-  yield* fileSystem.makeDirectory(folder, {
-    recursive: true,
-  });
 
   const outcome = yield* onFreshSite(state, port, (siteOrigin) => {
     return runSpec({
       output,
       siteOrigin,
       spec: captureSpec(state),
-      variables: {
-        [CAPTURE_FOLDER_VARIABLE]: folder,
-      },
+      variables,
     });
   });
 
@@ -81,6 +73,36 @@ const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)
   yield* Console.log(`Captured ${state.name}.`);
 
   return yield* readCapturedPages(output);
+});
+
+/**
+ * Options of {@link captureBaseline}: the baseline folder, the folder of the state's outputs and the port of its Site.
+ */
+interface CaptureBaselineOptions {
+  readonly baseline: string;
+  readonly outputs: string;
+  readonly port: number;
+}
+
+/**
+ * Captures one state into its folder of the baseline: its spec writes the screenshots there.
+ */
+const captureBaseline = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: CaptureBaselineOptions) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(baseline, state.name);
+
+  yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
+
+  return yield* captureState(state, {
+    outputs,
+    port,
+    variables: {
+      [CAPTURE_FOLDER_VARIABLE]: folder,
+    },
+  });
 });
 
 /**
@@ -101,7 +123,7 @@ const writeBudget = Effect.fnUntraced(function* (folder: string, captured: reado
 /**
  * The capture folder: the one given, or the Site's visual reference.
  */
-const captureFolder = Effect.fnUntraced(function* (out: Option.Option<string>) {
+export const captureFolder = Effect.fnUntraced(function* (out: Option.Option<string>) {
   const path = yield* Path.Path;
 
   return yield* Option.match(out, {
@@ -134,7 +156,7 @@ const capture = Effect.fn('capture')(
     const captured = yield* Effect.forEach(
       CAPTURE_STATES,
       (state) => {
-        return captureState(state, {
+        return captureBaseline(state, {
           baseline,
           outputs,
           port,

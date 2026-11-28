@@ -32,6 +32,14 @@ const renderedFolder = Effect.fn('renderedFolder')(function* (card: typeof Group
 });
 
 layer(TestHost.layer())('Group folder', (it) => {
+  it.effect('captions its title and day as separate words, which its name holds', () => {
+    return Effect.gen(function* () {
+      const folder = yield* renderedFolder(COVERED, false);
+
+      assert.strictEqual(folder?.querySelector(`.${styles.label}`)?.textContent, '4 images Nov 18, 2026');
+    });
+  });
+
   it.effect('links to the group by its name and piles its cover three deep over its size and day', () => {
     return Effect.gen(function* () {
       const folder = yield* renderedFolder(COVERED, false);

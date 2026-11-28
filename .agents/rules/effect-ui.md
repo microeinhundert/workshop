@@ -32,6 +32,10 @@ The kit has no motion. The Studio's motion is `Motion` of `@studio/ui` (`motion/
 
 These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`pan-zoom/`), `SnapStrip` (`snap-strip/`), `PreviewImage` (`preview-image/`, image retries), `Loading` and `Placeholder` (`loading/`, `placeholder/`, the loading pattern of `apps/site/ARCHITECTURE.md`), `SkipLink`, `ProgressiveBlur`, `Spinner`, `StatePill`, `ThinkingAura`, `PrivacyDot` and `Eyebrow`.
 
+## Verification
+
+A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@studio/test-kit/accessibility.ts`) and, on its page, in a real browser by `verify` of `apps/browser-tests/` (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size, and the page's screenshots at every capture width). A flow it adds or changes belongs in the end-to-end flows of `e2e` (`apps/browser-tests/src/specs/e2e/`).
+
 ## Upgrades
 
 The kit is versioned with `@effect/ui`, both pinned to the same build in `packages/ui/package.json` and `apps/site/package.json`: upgrade them together, then re-read the changed components' source and update this table.

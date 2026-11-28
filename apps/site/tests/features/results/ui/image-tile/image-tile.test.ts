@@ -8,7 +8,7 @@ import { Effect, Function, Option, Schema } from 'effect';
 
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
-import { READY, TileHost, TileHostMessage, type TileHostProps } from '#tests/helpers/image-tile-fixtures.ts';
+import { FAILED, GENERATING, READY, TileHost, TileHostMessage, type TileHostProps } from '#tests/helpers/image-tile-fixtures.ts';
 
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
@@ -77,20 +77,23 @@ layer(TestHost.layer())('Image tile', (it) => {
     });
   });
 
-  it.effect('opens a generating image without a page from a button, under the thinking aura', () => {
+  it.effect('opens a generating image without a page from a button named for what it shows, under the thinking aura', () => {
     return Effect.gen(function* () {
       const tile = yield* renderedTile('generating');
 
-      assert.deepStrictEqual([tile?.tagName, tile?.getAttribute('type'), tile?.dataset.state, tile?.querySelector(`.${styles.stateText}`)?.textContent], ['BUTTON', 'button', 'generating', 'Generating']);
+      assert.deepStrictEqual(
+        [tile?.tagName, tile?.getAttribute('type'), tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector(`.${styles.stateText}`)?.textContent],
+        ['BUTTON', 'button', `Open ${GENERATING.label}, Generating`, 'generating', 'Generating'],
+      );
       assert.isNull(tile?.querySelector('img'));
     });
   });
 
-  it.effect("says an image didn't finish", () => {
+  it.effect("says an image didn't finish, in its name too", () => {
     return Effect.gen(function* () {
       const tile = yield* renderedTile('failed');
 
-      assert.deepStrictEqual([tile?.dataset.state, tile?.querySelector(`.${styles.failed}`)?.textContent], ['failed', "Didn't finish"]);
+      assert.deepStrictEqual([tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector(`.${styles.failed}`)?.textContent], [`Open ${FAILED.label}, Didn't finish`, 'failed', "Didn't finish"]);
     });
   });
 

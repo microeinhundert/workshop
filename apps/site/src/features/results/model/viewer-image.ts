@@ -1,4 +1,4 @@
-import { Array, DateTime, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Match, Option, Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -111,6 +111,49 @@ export const imageState = (image: ViewerImage): ViewerImageState => {
   }
 
   return 'failed';
+};
+
+/**
+ * What the overlay of an image still generating says.
+ */
+export const GENERATING_TEXT = 'Generating';
+
+/**
+ * What the overlay of an image that did not finish says.
+ */
+export const FAILED_TEXT = "Didn't finish";
+
+/**
+ * What the overlay of an image says, none for a ready image, which has no overlay.
+ */
+export const imageStateText = (image: ViewerImage) => {
+  return Match.value(imageState(image)).pipe(
+    Match.when('ready', () => {
+      return Option.none();
+    }),
+    Match.when('generating', () => {
+      return Option.some(GENERATING_TEXT);
+    }),
+    Match.when('failed', () => {
+      return Option.some(FAILED_TEXT);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The name a tile is read by: that it opens the image, and what its overlay says, so the name holds every word the
+ * tile shows (WCAG 2.5.3, Label in Name).
+ */
+export const imageTileName = (image: ViewerImage) => {
+  return Option.match(imageStateText(image), {
+    onNone: () => {
+      return `Open ${image.label}`;
+    },
+    onSome: (text) => {
+      return `Open ${image.label}, ${text}`;
+    },
+  });
 };
 
 /**

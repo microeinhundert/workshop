@@ -1,13 +1,17 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import { NodePath, NodeServices } from '@effect/platform-node';
-import { test as base, type Page } from '@playwright/test';
-import { Array, Config, Duration, Effect, Function, ManagedRuntime, Path } from 'effect';
+import { test as base, expect, type Page, type PageScreenshotOptions } from '@playwright/test';
+import { Array, Config, Duration, Effect, Function, Inspectable, ManagedRuntime, Option, Path, Predicate } from 'effect';
 
-import { CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
 import { attempt, gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
 import { CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS } from '#src/capture/capture-viewports.ts';
-import { CapturedInteractionSchema, CapturedLoadSchema } from '#src/capture/captured-page.ts';
+import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/capture/captured-page.ts';
 import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/capture/observed-performance.ts';
-import { OBSERVED_MARK_PREFIX, observePage, observePageArguments, pageNow, readPerformance, settleImages } from '#src/specs/capture/in-page.ts';
+import { axeProblems, SCREENSHOT_TOLERANCE, screenshotProblem, WCAG_22_AA } from '#src/capture/page-checks.ts';
+import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/specs/capture/in-page.ts';
+import { settlePageImages } from '#src/specs/capture/page-images.ts';
+import { preparePage } from '#src/specs/capture/prepare-page.ts';
 
 /**
  * How long a page is left after it loaded or after an interaction, so late paints, shifts and events are observed.
@@ -27,7 +31,22 @@ const CAPTURE_TIMEOUT = Duration.minutes(5);
 /**
  * Folder the screenshots of the capture spec go to, set by the `capture` command.
  */
-const CAPTURE_FOLDER = Effect.runSync(Config.String(CAPTURE_FOLDER_VARIABLE));
+const CAPTURE_FOLDER = Effect.runSync(Config.option(Config.String(CAPTURE_FOLDER_VARIABLE)));
+
+/**
+ * Whether the spec checks its pages against the baseline (`verify`, which sets the baseline folder for Playwright's
+ * `toHaveScreenshot`) instead of writing their screenshots.
+ */
+const VERIFYING = Option.isSome(Effect.runSync(Config.option(Config.String(BASELINE_FOLDER_VARIABLE))));
+
+/**
+ * How every screenshot is taken: of the full page, with animations at their end and without the caret.
+ */
+const SCREENSHOT_OPTIONS: Pick<PageScreenshotOptions, 'animations' | 'caret' | 'fullPage'> = {
+  animations: 'disabled',
+  caret: 'hide',
+  fullPage: true,
+};
 
 /**
  * Folder of the run's report and artifacts, where the measurement files go.
@@ -45,12 +64,13 @@ const nodePath = Effect.runSync(Effect.provide(Path.Path, NodePath.layer));
 interface Capture {
   /**
    * Records the state the last action left the page in as `name`: runs `act`, then measures the Interaction to Next
-   * Paint it took and takes the screenshots.
+   * Paint it took and takes the screenshots (or checks them, under `verify`).
    */
   readonly interaction: (name: string, act: () => Promise<void>) => Promise<void>;
   /**
    * Records the page at `path` as `name`: loads it as a first visit three times for the median of its Web Vitals,
-   * measures the scripts and stylesheets it loaded and takes the screenshots of the last load.
+   * measures the scripts and stylesheets it loaded and takes the screenshots of the last load (or checks them, under
+   * `verify`).
    */
   readonly load: (name: string, path: string) => Promise<void>;
 }
@@ -95,11 +115,98 @@ const observed = (page: Page) => {
 };
 
 /**
- * Takes a full-page screenshot of the page at every capture width, named `<page>.<width>.png`, and restores the
- * viewport the page is measured at.
+ * Where a capture records: the page, the state of its spec and the Site's origin.
  */
-const takeScreenshots = async (page: Page, name: string) => {
-  const folder = nodePath.join(CAPTURE_FOLDER, name);
+interface CaptureTarget {
+  readonly origin: string;
+  readonly page: Page;
+  readonly state: string;
+}
+
+/**
+ * Writes the page's screenshot at the current width into the capture folder as `<page>.<width>.png`.
+ */
+const writeScreenshot = async (page: Page, name: string, width: number) => {
+  const folder = Option.getOrThrow(CAPTURE_FOLDER);
+
+  await page.screenshot({
+    ...SCREENSHOT_OPTIONS,
+    path: nodePath.join(folder, `${name}.${width}.png`),
+  });
+};
+
+/**
+ * How the page's screenshot at the current width differs from the baseline `<state>/<page>.<width>.png`, none when it
+ * matches: Playwright retakes it until two shots agree before comparing, and keeps the expected, actual and diff
+ * images among the run's artifacts.
+ */
+const screenshotDifference = (page: Page, name: string, width: number) => {
+  return run(
+    Effect.tryPromise({
+      catch: (cause) => {
+        return Option.match(Option.liftPredicate(cause, Predicate.isError), {
+          onNone: () => {
+            return Inspectable.toStringUnknown(cause);
+          },
+          onSome: Function.identity,
+        });
+      },
+      try: () => {
+        return expect(page).toHaveScreenshot([`${name}.${width}.png`], {
+          ...SCREENSHOT_OPTIONS,
+          maxDiffPixelRatio: SCREENSHOT_TOLERANCE,
+        });
+      },
+    }).pipe(
+      Effect.match({
+        onFailure: (thrown) => {
+          return [screenshotProblem(thrown)];
+        },
+        onSuccess: (): readonly string[] => {
+          return [];
+        },
+      }),
+    ),
+  );
+};
+
+/**
+ * The WCAG 2.2 AA violations axe finds on the page as it is.
+ */
+const accessibilityProblems = async (page: Page) => {
+  const results = await new AxeBuilder({
+    page,
+  })
+    .withTags(WCAG_22_AA)
+    .analyze();
+
+  return axeProblems(results.violations);
+};
+
+/**
+ * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot with the baseline and runs
+ * axe on it, and writes what failed into the run's measurements.
+ */
+const checkPage = async ({ page, state }: CaptureTarget, name: string, width: number) => {
+  const problems = [...(await screenshotDifference(page, `${state}/${name}`, width)), ...(await accessibilityProblems(page))];
+
+  await run(
+    writeCapturedPage(
+      OUTPUT,
+      CapturedCheckSchema.make({
+        name: `${state}/${name}.${width}`,
+        problems,
+      }),
+    ),
+  );
+};
+
+/**
+ * Takes the page at every capture width and restores the viewport it is measured at: writes its full-page screenshot
+ * (`capture`), or checks it against the baseline and axe (`verify`).
+ */
+const takeScreenshots = async (target: CaptureTarget, name: string) => {
+  const { page } = target;
 
   await run(
     Effect.forEach(
@@ -108,13 +215,9 @@ const takeScreenshots = async (page: Page, name: string) => {
         return attempt(`screenshot ${name} at ${viewport.width} px`, async () => {
           await page.setViewportSize(viewport);
           await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
-          await page.evaluate(settleImages);
-          await page.screenshot({
-            animations: 'disabled',
-            caret: 'hide',
-            fullPage: true,
-            path: `${folder}.${viewport.width}.png`,
-          });
+          await run(settlePageImages(page));
+
+          await (VERIFYING ? checkPage(target, name, viewport.width) : writeScreenshot(page, name, viewport.width));
         });
       },
       {
@@ -160,15 +263,6 @@ const loadedAssets = async (page: Page, origin: string) => {
 };
 
 /**
- * Where a capture records: the page, the state of its spec and the Site's origin.
- */
-interface CaptureTarget {
-  readonly origin: string;
-  readonly page: Page;
-  readonly state: string;
-}
-
-/**
  * Loads a page as a first visit, waits for it to settle and returns the Web Vitals of the load.
  */
 const measureLoad = Effect.fnUntraced(function* (page: Page, path: string) {
@@ -200,7 +294,9 @@ const measureLoads = (page: Page, path: string) => {
 /**
  * `Capture.load` for a target.
  */
-const captureLoad = ({ origin, page, state }: CaptureTarget): Capture['load'] => {
+const captureLoad = (target: CaptureTarget): Capture['load'] => {
+  const { origin, page, state } = target;
+
   return async (name, path) => {
     const loads = await run(measureLoads(page, path));
     const assets = await loadedAssets(page, origin);
@@ -216,14 +312,16 @@ const captureLoad = ({ origin, page, state }: CaptureTarget): Capture['load'] =>
         }),
       ),
     );
-    await takeScreenshots(page, name);
+    await takeScreenshots(target, name);
   };
 };
 
 /**
  * `Capture.interaction` for a target.
  */
-const captureInteraction = ({ page, state }: CaptureTarget): Capture['interaction'] => {
+const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
+  const { page, state } = target;
+
   return async (name, act) => {
     const since = await page.evaluate(pageNow);
 
@@ -241,22 +339,8 @@ const captureInteraction = ({ page, state }: CaptureTarget): Capture['interactio
         }),
       ),
     );
-    await takeScreenshots(page, name);
+    await takeScreenshots(target, name);
   };
-};
-
-/**
- * Prepares the page for a capture: it loads without the browser's cache, observes its own performance from its first
- * script on and has the viewport it is measured at.
- */
-const preparePage = async (page: Page) => {
-  const session = await page.context().newCDPSession(page);
-
-  await session.send('Network.setCacheDisabled', {
-    cacheDisabled: true,
-  });
-  await page.addInitScript(observePage, observePageArguments(OBSERVED_MARK_PREFIX));
-  await page.setViewportSize(MEASURE_VIEWPORT);
 };
 
 /**
@@ -303,14 +387,4 @@ export const CAPTURE_OPTIONS: Parameters<typeof test.use>[0] = {
  */
 export const linkOf = async (page: Page, selector: string) => {
   return (await page.locator(selector).first().getAttribute('href')) ?? '/';
-};
-
-/**
- * Types a key into the connection page's key field in place of what it held.
- */
-export const enterKey = async (page: Page, key: string) => {
-  const field = page.locator('#key');
-
-  await field.clear();
-  await field.pressSequentially(key);
 };

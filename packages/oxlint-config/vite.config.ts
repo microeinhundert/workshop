@@ -31,6 +31,15 @@ export default defineConfig({
     overrides: [...(STUDIO_LINT.overrides ?? []), TOOLING_EXEMPTIONS],
   },
   test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     globals: true,
     include: ['tests/**/*.test.ts'],

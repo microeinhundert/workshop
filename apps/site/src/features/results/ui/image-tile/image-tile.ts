@@ -7,7 +7,7 @@ import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.
 import { Function, Match, Option, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
-import { imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { FAILED_TEXT, GENERATING_TEXT, imageKey, imageState, imageTileName, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 
@@ -74,10 +74,10 @@ const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
   return Match.value(imageState(image)).pipe(
     Match.when('ready', Function.constant([])),
     Match.when('generating', () => {
-      return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children('Generating'))];
+      return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children(GENERATING_TEXT))];
     }),
     Match.when('failed', () => {
-      return [h.span.class(styles.state, styles.failed).children(h.span.class(styles.stateText).children("Didn't finish"))];
+      return [h.span.class(styles.state, styles.failed).children(h.span.class(styles.stateText).children(FAILED_TEXT))];
     }),
     Match.exhaustive,
   );
@@ -152,7 +152,7 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
   return ImageTileTarget(h, image, props.onOpen)
     .key(imageKey(image))
     .attrs({
-      'aria-label': `Open ${image.label}`,
+      'aria-label': imageTileName(image),
       'data-state': imageState(image),
     })
     .class(styles.tile)

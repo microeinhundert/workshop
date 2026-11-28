@@ -1,7 +1,8 @@
 import { expect } from '@playwright/test';
 
 import { INVALID_BFL_KEY } from '#src/bfl/bfl-behaviour.ts';
-import { CAPTURE_OPTIONS, enterKey, test } from '#src/specs/capture/capture-test.ts';
+import { CAPTURE_OPTIONS, test } from '#src/specs/capture/capture-test.ts';
+import { enterKey } from '#src/specs/connection-form.ts';
 
 test.use(CAPTURE_OPTIONS);
 
