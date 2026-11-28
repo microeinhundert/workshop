@@ -1,5 +1,6 @@
 import { Cause, Console, Effect } from 'effect';
 
+import { afterFirstPaint, browserFrames } from '#src/app/ui/first-paint.ts';
 import { loadHydrationChunk } from '#src/app/ui/hydration-chunk.ts';
 import { watchPageLifecycle } from '#src/app/ui/page-lifecycle.ts';
 
@@ -20,8 +21,8 @@ const reportFailure = (cause: Cause.Cause<unknown>) => {
 };
 
 /**
- * Loads the program that hydrates the page from a chunk of its own, so the browser parses and paints the server's HTML
- * before it compiles the app; a chunk that fails to load reloads the page once and is logged.
+ * Loads the program that hydrates the page from a chunk of its own once the browser has painted the server's HTML, so
+ * compiling the app does not hold the first paint back; a chunk that fails to load reloads the page once and is logged.
  */
 const loadHydration = () => {
   return loadHydrationChunk(
@@ -41,7 +42,8 @@ const loadHydration = () => {
  * The running Effect UI app that hydrates the server-rendered Studio page in `#app` and keeps it running.
  */
 const app = Effect.runFork(
-  loadHydration().pipe(
+  afterFirstPaint(browserFrames).pipe(
+    Effect.andThen(loadHydration),
     Effect.flatMap(({ hydrateStudio }) => {
       return hydrateStudio;
     }),
