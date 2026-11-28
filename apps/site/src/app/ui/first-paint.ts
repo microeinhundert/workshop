@@ -13,8 +13,9 @@ export type FrameSchedule = (resume: () => void) => () => void;
 const FRAME_FALLBACK = Duration.millis(100);
 
 /**
- * The shortest sleep that the clock runs as a timer task rather than a yield, so it waits until the frame before it
- * has been presented.
+ * A sleep that posts a timer task after the frame callback, so the frame's rendering finishes before hydration starts.
+ * A sleep of 0 would post one too in a browser (the scheduler's `setImmediate` falls back to `setTimeout`); 1 ms keeps
+ * the wait visible under `TestClock`.
  */
 const NEXT_TASK = Duration.millis(1);
 
