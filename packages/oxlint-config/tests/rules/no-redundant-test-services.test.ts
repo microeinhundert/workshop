@@ -130,8 +130,36 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [HOST_ERROR],
       filename: 'tests/ui/sheet.story.test.ts',
     },
+    {
+      code: "import { layer } from '@effect/vitest'; const HostLayer = TestHost.layer().pipe(Layer.provideMerge(Rpc.layer)); layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
+      errors: [HOST_ERROR],
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer(), { excludeTestServices: false })('scenes', (it) => { it.effect('opens', () => open); });",
+      errors: [HOST_ERROR],
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(Service.layer, { excludeTestServices: false })('plays', (it) => { it.effect('ticks', () => Effect.provide(tick, TestClock.layer())); });",
+      errors: [SERVICE_ERROR],
+    },
   ],
   valid: [
+    {
+      code: "import { layer } from '@effect/vitest'; const HostLayer = Database.layer; layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; import { HostLayer } from './host.ts'; layer(HostLayer)('scenes', (it) => { it.effect('opens', () => open); });",
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(Service.layer, { excludeTestServices: true })('plays', (it) => { it.effect('ticks', () => Effect.provide(tick, TestClock.layer())); });",
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(Service.pipe(Layer.provide(TestConsole.layer)), { excludeTestServices: true })('plays', (it) => { it.effect('logs', () => log); });",
+    },
     'const lines = TestConsole.logLines;',
     'const adjusted = TestClock.adjust(Duration.seconds(1));',
     'const host = TestHost.layer();',

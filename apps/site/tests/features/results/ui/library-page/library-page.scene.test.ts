@@ -2,7 +2,7 @@
 import { Head } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator, Story } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
@@ -10,7 +10,7 @@ import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { FACTS, heading, link, pageLayer, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
+import { FACTS, heading, link, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
 import { libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 
 /**
@@ -28,7 +28,7 @@ const BUSY = Locator.attr('aria-busy', 'true');
  */
 const FIRST_TILE = Locator.attr('href', '/results/draft/first');
 
-layer(pageLayer)('Library page scene', (it) => {
+describe('Library page scene', () => {
   it.effect('announces the loading images over the stand-in tiles', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();
@@ -171,7 +171,7 @@ layer(pageLayer)('Library page scene', (it) => {
   });
 });
 
-layer(pageLayer)('Library page viewer scene', (it) => {
+describe('Library page viewer scene', () => {
   it.effect('asks for the image of the tile pressed in its address', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();
