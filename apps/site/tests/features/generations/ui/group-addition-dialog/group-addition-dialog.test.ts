@@ -20,7 +20,7 @@ const OwnerMessage = UiSchema.TaggedEnum({
   EnteredCount: {
     entry: Schema.String,
   },
-  RequestedClose: {},
+  RequestedCloseDialog: {},
   SteppedCount: {
     step: Schema.Literals([-1, 1]),
   },
@@ -53,7 +53,7 @@ const Owner = Html.component({
   view: (h, model) => {
     return h.div.children(
       GroupAdditionDialog(h, {
-        onClose: OwnerMessage.RequestedClose(),
+        onClose: OwnerMessage.RequestedCloseDialog(),
         onConfirm: OwnerMessage.ClickedConfirm(),
         onEnter: (entry) => {
           return OwnerMessage.EnteredCount({

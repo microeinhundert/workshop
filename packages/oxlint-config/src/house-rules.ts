@@ -4,6 +4,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
  * The Studio's house rules (the `studio` plugin, `src/studio-plugin.ts`), every one enabled as an error.
  */
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
+  'studio/child-named-messages': 'error',
   'studio/command-in-issuer-file': 'error',
   'studio/consistent-service-definition': 'error',
   'studio/effect-fn-span-name': 'error',

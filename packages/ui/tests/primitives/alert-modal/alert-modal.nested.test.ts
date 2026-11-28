@@ -16,7 +16,9 @@ import modalStyles from '#src/primitives/modal/modal.module.css';
  * changes it.
  */
 const ViewerMessage = UiSchema.TaggedEnum({
-  Ignored: {},
+  ConfirmedDeleteAlert: {},
+  KeptDeleteAlert: {},
+  RequestedCloseModal: {},
 });
 
 /**
@@ -31,13 +33,19 @@ const Viewer = Html.component({
     return {};
   },
   update: {
-    Ignored: ($) => {
+    ConfirmedDeleteAlert: ($) => {
+      return $.model;
+    },
+    KeptDeleteAlert: ($) => {
+      return $.model;
+    },
+    RequestedCloseModal: ($) => {
       return $.model;
     },
   },
   view: (h) => {
     return Modal<typeof ViewerMessage.Type, never>(h, {
-      onClose: ViewerMessage.Ignored(),
+      onClose: ViewerMessage.RequestedCloseModal(),
       props: {
         id: ModalIdSchema.make('viewer'),
         open: true,
@@ -46,8 +54,8 @@ const Viewer = Html.component({
         return ModalPanel<typeof ViewerMessage.Type, never>(h, dialog, [
           AlertModal(h, {
             icon: TrashIcon(h),
-            onConfirm: ViewerMessage.Ignored(),
-            onKeep: ViewerMessage.Ignored(),
+            onConfirm: ViewerMessage.ConfirmedDeleteAlert(),
+            onKeep: ViewerMessage.KeptDeleteAlert(),
             props: {
               confirmLabel: 'Delete image',
               description: 'The image goes for good.',
