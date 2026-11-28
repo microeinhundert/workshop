@@ -76,9 +76,18 @@ export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_
 });
 
 /**
+ * Options of {@link captureBaseline}: the baseline folder, the folder of the state's outputs and the port of its Site.
+ */
+interface CaptureBaselineOptions {
+  readonly baseline: string;
+  readonly outputs: string;
+  readonly port: number;
+}
+
+/**
  * Captures one state into its folder of the baseline: its spec writes the screenshots there.
  */
-const captureBaseline = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: { readonly baseline: string; readonly outputs: string; readonly port: number }) {
+const captureBaseline = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: CaptureBaselineOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.join(baseline, state.name);
