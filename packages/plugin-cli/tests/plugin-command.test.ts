@@ -76,7 +76,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const denied = unreadableDirectory(fileSystem, path.join(root, 'blocked'));
-      const failure = yield* Effect.flip(runPlugin(['validate', root]).pipe(Effect.provideService(FileSystem.FileSystem, denied)));
+      const failure = yield* runPlugin(['validate', root]).pipe(Effect.provideService(FileSystem.FileSystem, denied), Effect.flip);
       assert.strictEqual(failure._tag, 'ValidationFailed');
       assert.include(failure.message, 'PermissionDenied');
     });

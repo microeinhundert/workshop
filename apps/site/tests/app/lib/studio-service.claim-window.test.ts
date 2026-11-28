@@ -15,7 +15,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
  */
 const whilePreparing = Effect.fnUntraced(function* <Requirements>(images: ImageStore, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
   const context = yield* Effect.context<Requirements>();
-  const once = yield* Effect.cached(other.pipe(Effect.provideContext(context)));
+  const once = yield* other.pipe(Effect.provideContext(context), Effect.cached);
 
   return Images.of({
     ...images,

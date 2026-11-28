@@ -37,7 +37,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const denied = unreadableDirectory(fileSystem, path.join(root, 'blocked'));
-      const failure = yield* Effect.flip(directoryFiles(root).pipe(Effect.provideService(FileSystem.FileSystem, denied)));
+      const failure = yield* directoryFiles(root).pipe(Effect.provideService(FileSystem.FileSystem, denied), Effect.flip);
       assert.strictEqual(failure.reason._tag, 'PermissionDenied');
     });
   });
