@@ -9,9 +9,13 @@ import { importedName } from '../shared/module-imports.ts';
 const UTILS = '@effect/vitest/utils';
 
 /**
- * The `assert` method of Chai that does what each helper of `@effect/vitest/utils` does, by the helper's name. The
- * helpers for Effect data (`assertSome`, `assertSuccess`, `assertExitFailure`, …), `assertEquals` (which compares with
- * `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have none.
+ * The `assert` method of Chai that checks the same as each helper of `@effect/vitest/utils`, by the helper's name. A
+ * helper whose check differs has none, so it stays: `deepStrictEqual` and `notDeepStrictEqual` (Node's, which compare
+ * prototypes where Chai's alias of `deepEqual` does not), `strictEqual` (`Object.is`, where Chai's uses `===` and
+ * differs for `NaN` and `-0`) and `throws` (whose second argument is an `Error` or a validator function, which Chai reads
+ * as a constructor). The helpers for Effect data (`assertSome`, `assertSuccess`, `assertExitFailure`, …), `assertEquals`
+ * (which compares with `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have
+ * none either.
  */
 const CHAI_EQUIVALENTS: Record.ReadonlyRecord<string, string> = {
   assertDefined: 'assert.isDefined',
@@ -20,17 +24,13 @@ const CHAI_EQUIVALENTS: Record.ReadonlyRecord<string, string> = {
   assertInstanceOf: 'assert.instanceOf',
   assertMatch: 'assert.match',
   assertUndefined: 'assert.isUndefined',
-  deepStrictEqual: 'assert.deepStrictEqual',
   doesNotThrow: 'assert.doesNotThrow',
   fail: 'assert.fail',
-  notDeepStrictEqual: 'assert.notDeepStrictEqual',
-  strictEqual: 'assert.strictEqual',
-  throws: 'assert.throws',
 };
 
 /**
  * Keeps one spelling for each assertion: a helper of `@effect/vitest/utils` that Chai's `assert` (re-exported by
- * `@effect/vitest`) also has is imported as that `assert` method, so the helpers left are the ones for Effect data and
+ * `@effect/vitest`) checks identically is imported as that `assert` method, so the helpers left are the ones for Effect data and
  * the narrowing `assertTrue`.
  */
 export const preferChaiAssert = defineRule({
