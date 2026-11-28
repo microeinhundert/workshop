@@ -3,6 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Deferred, Effect, Exit, Fiber, MutableRef } from 'effect';
 
 import { watchPageLifecycle } from '#src/app/ui/page-lifecycle.ts';
+import { countedReload } from '#tests/helpers/counted-reload.ts';
 
 /**
  * The `pageshow` event of a page, restored from the back-forward cache or loaded afresh; happy-dom has no
@@ -42,20 +43,6 @@ const runningApp = Effect.gen(function* () {
     released,
   };
 });
-
-/**
- * A reload that records how often it was called.
- */
-const countedReload = () => {
-  const reloads = MutableRef.make(0);
-
-  return {
-    reload: () => {
-      MutableRef.increment(reloads);
-    },
-    reloads,
-  };
-};
 
 describe('page lifecycle', () => {
   it.effect('interrupts the app as the page is left, which releases its root', () => {

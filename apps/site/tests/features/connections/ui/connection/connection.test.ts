@@ -1,22 +1,18 @@
 // @vitest-environment happy-dom
 import { Component, type MessageLog } from '@effect/ui';
-import { HtmlLocator, HtmlPlay, HtmlScene, ssr } from '@effect/ui/html/testing';
-import { Locator, Story, TestHost } from '@effect/ui/testing';
+import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
+import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ClearKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
-import { ConnectionPage, ConnectionPageMessage, ConnectionPageModel, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
+import { ConnectionPage, ConnectionPageModel, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { KEY_FORM, submitted } from '#tests/helpers/connection-harness.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
-
-/**
- * A key the fixture Worker accepts.
- */
-const VALID_KEY = 'bfl-test-private-key';
+import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
 /**
  * The connection page with its status query answered by the given fetch and its changes saved by the fixture Worker.
@@ -64,11 +60,6 @@ const STATE = Locator.attr('id', 'connection-state');
 const CONNECT = Locator.attr('id', 'connect');
 
 /**
- * The key form.
- */
-const KEY_FORM = Locator.attr('id', 'connection-form');
-
-/**
  * The key field.
  */
 const KEY = HtmlLocator.label('API key');
@@ -88,16 +79,6 @@ const BUSY = Locator.attr('aria-busy', 'true');
  */
 const fetchesOf = (log: readonly MessageLog.Entry[]) => {
   return Array.filter(log, Predicate.isTagged('FetchStarted')).length;
-};
-
-/**
- * The message the key form sends with the given key. The key field has no input handler, since only the form's submit
- * reads it, so a play sends the submitted key the way the form does.
- */
-const submitted = (key: string) => {
-  return ConnectionPageMessage.SubmittedKey({
-    key: Redacted.make(key),
-  });
 };
 
 layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
@@ -131,7 +112,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
       yield* play.expect(STATE).toHaveText('Not connected');
 
-      play.root.send(submitted(VALID_KEY));
+      play.root.send(submitted(TEST_KEY));
 
       yield* play.expect(NOTICE).toHaveText(CONNECTED_NOTICE);
       yield* play.expect(NOTICE).toHaveAttribute('data-state', 'success');
@@ -176,7 +157,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       const play = yield* HtmlPlay.make(pageNeverSaving, {});
       yield* play.expect(STATE).toHaveText('Not connected');
 
-      play.root.send(submitted(VALID_KEY));
+      play.root.send(submitted(TEST_KEY));
 
       yield* play.expect(CONNECT).toHaveText('Verifying…');
       yield* play.expect(CONNECT).toBeDisabled();
@@ -263,65 +244,12 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
 
   it('keeps the key out of the arguments it logs and queues the choices', () => {
     const connecting = SetConnection.make({
-      key: Redacted.make(VALID_KEY),
+      key: Redacted.make(TEST_KEY),
     });
 
     assert.isTrue(Predicate.hasProperty(connecting.args, 'key') && Redacted.isRedacted(connecting.args.key));
     assert.deepStrictEqual([connecting.invalidates, SetConnection.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
     assert.strictEqual(connecting.mode, 'queue');
-  });
-
-  it.effect('ignores a key or a disconnect submitted while a change is pending, and stays busy', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(ConnectionPageNoDeps, {});
-
-      story
-        .loaded('status', {
-          connected: false,
-        })
-        .send(submitted(VALID_KEY))
-        .expectExact(SetConnection)
-        .send(submitted(''))
-        .send(ConnectionPageMessage.SubmittedDisconnect())
-        .expectExact(SetConnection);
-
-      assert.deepStrictEqual(story.model, {
-        busy: true,
-        notice: Option.none(),
-        submittedKeys: 1,
-      });
-      story.resolve(
-        SetConnection,
-        ConnectionPageMessage.SucceededSetConnection({
-          confirmation: CONNECTED_NOTICE,
-          state: {
-            connected: true,
-          },
-        }),
-      );
-    });
-  });
-
-  it.effect('clears the key form once for each submitted key', () => {
-    return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(ConnectionPageNoDeps, {});
-
-      scene
-        .loaded('status', {
-          connected: false,
-        })
-        .expectMount(
-          ClearKeyForm({
-            submittedKeys: 0,
-          }),
-        )
-        .submit(KEY_FORM)
-        .expectMount(
-          ClearKeyForm({
-            submittedKeys: 1,
-          }),
-        );
-    });
   });
 
   it.effect('saves the submitted keys for history without a pending change', () => {

@@ -1,5 +1,6 @@
 import { Cause, Console, Effect } from 'effect';
 
+import { loadHydrationChunk } from '#src/app/ui/hydration-chunk.ts';
 import { watchPageLifecycle } from '#src/app/ui/page-lifecycle.ts';
 
 /**
@@ -20,15 +21,18 @@ const reportFailure = (cause: Cause.Cause<unknown>) => {
 
 /**
  * Loads the program that hydrates the page from a chunk of its own, so the browser parses and paints the server's HTML
- * before it compiles the app; a chunk that fails to load is a defect the entry logs.
+ * before it compiles the app; a chunk that fails to load reloads the page once and is logged.
  */
 const loadHydration = () => {
-  return Effect.tryPromise({
-    catch: Cause.die,
-    try: () => {
+  return loadHydrationChunk(
+    () => {
       return import('#src/app/ui/studio-hydrate.ts');
     },
-  }).pipe(Effect.catch(Effect.failCause));
+    sessionStorage,
+    () => {
+      location.reload();
+    },
+  );
 };
 
 /**
