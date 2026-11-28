@@ -1,10 +1,11 @@
 import { Command, Component, Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
+import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
 import { Function, Option, Predicate, Schema } from 'effect';
 
-import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
+import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -53,12 +54,15 @@ export const StudioAppProps = Schema.Struct({
 
 /**
  * What the Studio root holds: the route, first from its props and then from every navigation, the server's rejection
- * of a posted key until the first navigation, and the failure of a group or result page whose record could not be loaded, until
- * the next navigation, which the server answers with the failure's status.
+ * of a posted key until the first navigation, the failure of a group or result page whose record could not be loaded, until
+ * the next navigation, which the server answers with the failure's status, and whether the page shown enters: false for
+ * the page the document was loaded with, so neither the server render nor the hydrated page plays it, and true from
+ * the first navigation to another page.
  */
 export const StudioAppModel = Schema.Struct({
   ...StudioAppProps.fields,
   failedLookup: Schema.Option(LookupFailureSchema),
+  isEntering: Schema.Boolean,
 });
 
 /**
@@ -70,20 +74,11 @@ const UnportedPage = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page
- * and the library for every other page.
+ * Whether a change of route leads to another page: a path of its own, which mounts a fresh page, rather than a change
+ * to the search of the page shown, which updates it in place.
  */
-const dockPageOf = (route: typeof StudioRoute.Type) => {
-  return StudioRoute.match(route, {
-    Connection: Function.constant<DockPage>('connection'),
-    ConnectionAnswer: Function.constant<DockPage>('connection'),
-    Group: Function.constant<DockPage>('groups'),
-    Groups: Function.constant<DockPage>('groups'),
-    Home: Function.constant<DockPage>('library'),
-    Library: Function.constant<DockPage>('library'),
-    NotFound: Function.constant<DockPage>('library'),
-    Result: Function.constant<DockPage>('library'),
-  });
+const isOtherPage = (shown: typeof StudioRoute.Type, next: typeof StudioRoute.Type) => {
+  return StudioRoute.printPath(shown) !== StudioRoute.printPath(next);
 };
 
 /**
@@ -268,7 +263,8 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
 
 /**
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
- * English and renders the route's page between the skip link and the dock that every Studio page shares, followed by
+ * English and renders the route's page between the skip link and the dock that every Studio page shares, in a
+ * `PageTransition` that lets every page after the first rise in, followed by
  * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
  * queries of the page a link or a push leads to (`studioPrefetch`). Without the query layers that prefetch needs.
  */
@@ -290,6 +286,7 @@ export const StudioAppNoDeps = Html.component({
     return {
       ...$.props,
       failedLookup: Option.none(),
+      isEntering: false,
     };
   },
   subscriptions: ({ model }) => {
@@ -303,9 +300,10 @@ export const StudioAppNoDeps = Html.component({
     ];
   },
   update: {
-    ChangedRoute: (_$, { route }) => {
+    ChangedRoute: ($, { route }) => {
       return {
         failedLookup: Option.none(),
+        isEntering: $.model.isEntering || isOtherPage($.model.route, route),
         route,
       };
     },
@@ -325,7 +323,12 @@ export const StudioAppNoDeps = Html.component({
       view: (stack) => {
         return h.div(
           SkipLink(h),
-          StudioPage(h, model),
+          PageTransition(h, {
+            props: {
+              isEntering: model.isEntering,
+              path: StudioRoute.printPath(model.route),
+            },
+          }).children(StudioPage(h, model)),
           stack,
           ...StudioDock(h, {
             props: {

@@ -3,6 +3,7 @@ import { ConnectionIcon } from '@studio/icons/views/connection.ts';
 import { GroupsIcon } from '@studio/icons/views/groups.ts';
 import { LibraryIcon } from '@studio/icons/views/library.ts';
 import { ProgressiveBlur } from '@studio/ui/primitives/progressive-blur/progressive-blur.ts';
+import { Function } from 'effect';
 
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 
@@ -12,6 +13,23 @@ import styles from '#src/app/ui/studio-dock/studio-dock.module.css';
  * The dock entry marked as the current page.
  */
 export type DockPage = 'connection' | 'groups' | 'library';
+
+/**
+ * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page
+ * and the library for every other page.
+ */
+export const dockPageOf = (route: typeof StudioRoute.Type) => {
+  return StudioRoute.match(route, {
+    Connection: Function.constant<DockPage>('connection'),
+    ConnectionAnswer: Function.constant<DockPage>('connection'),
+    Group: Function.constant<DockPage>('groups'),
+    Groups: Function.constant<DockPage>('groups'),
+    Home: Function.constant<DockPage>('library'),
+    Library: Function.constant<DockPage>('library'),
+    NotFound: Function.constant<DockPage>('library'),
+    Result: Function.constant<DockPage>('library'),
+  });
+};
 
 /**
  * Props of {@link StudioDock}: the page whose entry is marked as current.

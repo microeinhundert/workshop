@@ -41,13 +41,11 @@ interface Playing {
 }
 
 /**
- * What the motion needs of the element it moves, which an `HTMLElement` is: a way to play keyframes, where it sits in
- * its offset parent, and the window that says whether its viewer asks to reduce motion.
+ * What a motion needs of the element it plays on, which every `Element` is: a way to play keyframes, and the window
+ * that says whether its viewer asks to reduce motion.
  */
-export interface MovingNode {
+export interface AnimatedNode {
   readonly animate: (keyframes: PropertyIndexedKeyframes, options: KeyframeAnimationOptions) => Playing;
-  readonly offsetLeft: number;
-  readonly offsetTop: number;
   readonly ownerDocument: {
     readonly defaultView: null | {
       readonly matchMedia: (query: string) => {
@@ -56,6 +54,30 @@ export interface MovingNode {
     };
   };
 }
+
+/**
+ * What the motion needs of the element it moves, which an `HTMLElement` is: what it plays on (`AnimatedNode`) and
+ * where it sits in its offset parent.
+ */
+export interface MovingNode extends AnimatedNode {
+  readonly offsetLeft: number;
+  readonly offsetTop: number;
+}
+
+/**
+ * What a page's entrance needs of the element that holds the page, which an `HTMLElement` is: a way to find the
+ * parts of the page that enter.
+ */
+export interface PageNode {
+  readonly querySelectorAll: (selectors: string) => Iterable<AnimatedNode>;
+}
+
+/**
+ * The parts of a page that enter: every child of the main landmark the page holder holds but the page's head, which
+ * floats fixed over the page and swaps in place. Each part moves on its own, so the glass of the head keeps blurring
+ * what lies beneath it, which an ancestor fading or moving as one would cut it off from.
+ */
+const ENTERING_PARTS = ':scope > main > :not(header)';
 
 /**
  * One motion: its keyframes, the spring it moves on and whether its last frame holds once it ends.
@@ -151,14 +173,14 @@ const moving = (from: Offset, to: Offset): Movement => {
 /**
  * Whether the person viewing the element's document asks to reduce motion.
  */
-const prefersReducedMotion = (node: MovingNode) => {
+const prefersReducedMotion = (node: AnimatedNode) => {
   return node.ownerDocument.defaultView?.matchMedia(Springs.REDUCED_MOTION).matches ?? false;
 };
 
 /**
  * Starts a motion on an element, unless the person asks to reduce motion; the running animation, if one started.
  */
-const start = (node: MovingNode, motion: Movement) => {
+const start = (node: AnimatedNode, motion: Movement) => {
   return Effect.sync(() => {
     if (prefersReducedMotion(node)) {
       return Option.none<Playing>();
@@ -177,12 +199,10 @@ const start = (node: MovingNode, motion: Movement) => {
 };
 
 /**
- * Plays a motion on an element and waits until it has played out; a motion cut short, by another or by the element
- * leaving, ends the wait as well. Under reduced motion it plays nothing and ends at once.
+ * Waits until a started motion has played out; a motion cut short, by another or by the element leaving, ends the
+ * wait as well, and a motion that never started, as under reduced motion, ends it at once.
  */
-const play = Effect.fn('Motion.play')(function* (node: MovingNode, motion: Movement) {
-  const animation = yield* start(node, motion);
-
+const playedOut = Effect.fn('Motion.playedOut')(function* (animation: Option.Option<Playing>) {
   if (Option.isNone(animation)) {
     return;
   }
@@ -195,6 +215,38 @@ const play = Effect.fn('Motion.play')(function* (node: MovingNode, motion: Movem
       return animation.value.finished;
     },
   }).pipe(Effect.ignore);
+});
+
+/**
+ * Plays a motion on an element and waits until it has played out (`playedOut`). Under reduced motion it plays nothing
+ * and ends at once.
+ */
+const play = Effect.fn('Motion.play')(function* (node: AnimatedNode, motion: Movement) {
+  const animation = yield* start(node, motion);
+
+  yield* playedOut(animation);
+});
+
+/**
+ * Lets the parts of the page an element holds (`ENTERING_PARTS`) rise into place together and waits until they have
+ * played out: each part fades in and lifts by `RISE_DISTANCE` pixels on the smooth spring, all started in one go.
+ * Under reduced motion they are simply there.
+ */
+const enterPage = Effect.fn('Motion.enterPage')(function* (page: PageNode) {
+  const animations = yield* Effect.forEach(
+    page.querySelectorAll(ENTERING_PARTS),
+    (part) => {
+      return start(part, ENTERING.rise);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  yield* Effect.forEach(animations, playedOut, {
+    concurrency: 'unbounded',
+    discard: true,
+  });
 });
 
 /**
@@ -264,19 +316,22 @@ const Animate = Mount.make(
 );
 
 /**
- * A newly shown page rises into place, as `enterPage` of the Remix kit lets it; under reduced motion it is simply there.
+ * A newly shown page rises into place (`enterPage`) on the element that holds it, once that element is committed, so
+ * the entrance never holds the page back; under reduced motion it is simply there.
  */
 const EnterPage = Mount.make('EnterPage', {}, (node: HTMLElement) => {
-  return play(node, ENTERING.rise).pipe(Effect.as(Component.noop));
+  return enterPage(node).pipe(Effect.as(Component.noop));
 });
 
 /**
  * The Studio's motion as Effect UI mounts: {@link Animate}, an element's entrance, layout moves and exit, and
- * {@link EnterPage}, a page's entrance; `follow` and `play` are their bodies, for a test or a host that drives them.
+ * {@link EnterPage}, a page's entrance; `follow`, `enterPage` and `play` are their bodies, for a test or a host that
+ * drives them.
  */
 export const Motion = {
   Animate,
   EnterPage,
+  enterPage,
   follow,
   play,
 };

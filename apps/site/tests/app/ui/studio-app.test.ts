@@ -52,7 +52,7 @@ layer(studioAppAt('/groups'), {
       const stack = page.container.querySelector('[aria-label="Notifications"]');
 
       assert.strictEqual(stack?.parentElement, page.container.firstElementChild);
-      assert.strictEqual(stack?.previousElementSibling?.tagName, 'MAIN');
+      assert.strictEqual(stack?.previousElementSibling?.firstElementChild?.tagName, 'MAIN');
     });
   });
 
@@ -76,6 +76,7 @@ layer(studioAppAt('/groups'), {
 
       const model = yield* Schema.encodeEffect(Schema.toCodecJson(StudioAppModel))({
         failedLookup: Option.none(),
+        isEntering: false,
         route: StudioRoute.Groups(),
       });
 
