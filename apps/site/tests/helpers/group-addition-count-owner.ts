@@ -25,20 +25,19 @@ const OwnerProps = Schema.Struct({
 });
 
 /**
- * An owner that draws the group addition count and shows what the count last reported.
+ * An owner that draws the group addition count from its props and keeps in its Model only what the count last
+ * reported.
  */
 export const Owner = Html.component({
   message: OwnerMessage,
   model: Schema.Struct({
-    ...OwnerProps.fields,
     reported: Schema.String,
   }),
   name: 'Owner',
   props: OwnerProps,
 }).make({
-  init: ($) => {
+  init: () => {
     return {
-      ...$.props,
       reported: '',
     };
   },
@@ -67,7 +66,7 @@ export const Owner = Html.component({
             step,
           });
         },
-        props: model,
+        props: h.props,
       }),
       h.output.children(model.reported),
     );

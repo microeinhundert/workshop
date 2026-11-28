@@ -42,7 +42,7 @@ export const EMPTY_GROUP = group({
 });
 
 /**
- * What the hero is given, and what its controls last reported.
+ * What the hero is given: its group, whether it stands in for a group still loading and whether it is refreshing.
  */
 export const HeroHostProps = Schema.Struct({
   group: GroupStateSchema,

@@ -5,48 +5,80 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Layer, Schema } from 'effect';
+import { Array, Effect, Layer, Option, Schema } from 'effect';
 
-import { GroupPageContent, groupPageContentProps } from '#src/features/results/ui/group-page/group-page-content.ts';
+import { GroupPageContent, groupPageContentProps, isStatusRefreshing, settledImages, shownGroup } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { CONTENT_RESULTS, ContentState } from '#tests/helpers/group-page-content-results.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 import heroStyles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
 /**
- * What the content reports, which the host ignores.
+ * What the content reports: a click on "Add images", on "Delete group" or on "Refresh", and the image opened.
  */
 const ContentHostMessage = UiSchema.TaggedEnum({
-  Reported: {},
+  ClickedAddImages: {},
+  ClickedDeleteGroup: {},
+  ClickedRefresh: {},
+  OpenedImage: {
+    index: Schema.Int,
+  },
 });
 
 /**
- * A component that draws the content of the group's page for its queries in the given state.
+ * A component that draws the content of the group's page for its queries in the given state and keeps in its Model
+ * only what the content last reported.
  */
 const ContentHost = Html.component({
   message: ContentHostMessage,
-  model: Schema.Struct({}),
+  model: Schema.Struct({
+    reported: Schema.String,
+  }),
   name: 'ContentHost',
   props: Schema.Struct({
     state: ContentState,
   }),
 }).make({
   init: () => {
-    return {};
+    return {
+      reported: '',
+    };
   },
-  update: ($) => {
-    return $.model;
+  update: {
+    ClickedAddImages: ($) => {
+      return $.evolve({
+        reported: 'clicked add images',
+      });
+    },
+    ClickedDeleteGroup: ($) => {
+      return $.evolve({
+        reported: 'clicked delete group',
+      });
+    },
+    ClickedRefresh: ($) => {
+      return $.evolve({
+        reported: 'clicked refresh',
+      });
+    },
+    OpenedImage: ($, { index }) => {
+      return $.evolve({
+        reported: `opened image ${index}`,
+      });
+    },
   },
-  view: (h) => {
+  view: (h, model) => {
     return h.main.children(
       GroupPageContent(h, groupPageContentProps(CONTENT_RESULTS[h.props.state], false), {
-        onAdded: ContentHostMessage.Reported(),
-        onDelete: ContentHostMessage.Reported(),
-        onRefresh: ContentHostMessage.Reported(),
-        openAt: () => {
-          return ContentHostMessage.Reported();
+        onAdded: ContentHostMessage.ClickedAddImages(),
+        onDelete: ContentHostMessage.ClickedDeleteGroup(),
+        onRefresh: ContentHostMessage.ClickedRefresh(),
+        openAt: (index) => {
+          return ContentHostMessage.OpenedImage({
+            index,
+          });
         },
       }),
+      h.output.children(model.reported),
     );
   },
 });
@@ -165,6 +197,21 @@ layer(contentLayer, {
         tiles: 0,
       });
     });
+  });
+
+  it('offers the delete dialog and the followed images only for a loaded group', () => {
+    const states = Array.map(ContentState.literals, (state) => {
+      const props = groupPageContentProps(CONTENT_RESULTS[state], false);
+
+      return [state, Option.isSome(shownGroup(props)), Option.isSome(settledImages(props)), isStatusRefreshing(props)];
+    });
+
+    assert.deepStrictEqual(states, [
+      ['empty', true, true, false],
+      ['failed', false, false, false],
+      ['loaded', true, true, false],
+      ['loading', false, false, false],
+    ]);
   });
 
   it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
