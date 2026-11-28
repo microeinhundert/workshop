@@ -23,6 +23,18 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       errors: [ERROR],
     },
     {
+      code: 'const FIELDS = { cause: Schema.Unknown, message: Schema.String };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.optionalKey(Schema.Unknown) };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.Any };',
+      errors: [ERROR],
+    },
+    {
       code: "const FIELDS = { 'cause': Schema.Defect() };",
       errors: [ERROR],
     },
@@ -32,5 +44,7 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
     'const FIELDS = { cause: ServerOnlyCause, message: Schema.String };',
     'const failure = OperationError.make({ cause, message });',
     'const Reported = Schema.Struct({ defect: Schema.Defect() });',
+    'const Loose = Schema.Struct({ payload: Schema.Unknown });',
+    'const Loose = Schema.Struct({ cause: Schema.String, details: Schema.Any });',
   ],
 });

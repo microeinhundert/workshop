@@ -86,7 +86,23 @@ const isSettledBinding = (context: Context, arrow: ESTree.ArrowFunctionExpressio
  * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated helper
  * tables list only `dual` helpers, which these are not, so the list is written out.
  */
-const FRESH_VALUE_FUNCTIONS: readonly string[] = ['Array.makeBy', 'Effect.suspend', 'Effect.sync', 'Layer.suspend', 'Layer.sync', 'Stream.suspend', 'Stream.sync'];
+const FRESH_VALUE_FUNCTIONS: readonly string[] = [
+  'Array.makeBy',
+  'Channel.suspend',
+  'Channel.sync',
+  'Chunk.makeBy',
+  'Effect.orElseSucceed',
+  'Effect.suspend',
+  'Effect.sync',
+  'Iterable.makeBy',
+  'Layer.suspend',
+  'Layer.sync',
+  'Sink.suspend',
+  'Sink.sync',
+  'Stream.orElseSucceed',
+  'Stream.suspend',
+  'Stream.sync',
+];
 
 /**
  * Whether an arrow function is an argument of a call of one of the `FRESH_VALUE_FUNCTIONS`, as an import of `effect`

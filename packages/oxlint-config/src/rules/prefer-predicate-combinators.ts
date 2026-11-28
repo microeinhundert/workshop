@@ -40,30 +40,37 @@ const guardCalls = (context: Context, operands: readonly ESTree.Expression[], pa
 };
 
 /**
- * What guard calls joined by an operator are: guards of the parameter itself, or, only joined by `&&`, of its fields.
+ * What guard calls joined by an operator are: guards of the parameter itself or mixed with fields of it, which a chain
+ * of `and`/`or` joins, or, only joined by `&&`, guards that each check a different field of the parameter, which
+ * `Predicate.Struct` checks.
  */
 const joinKind = (calls: readonly GuardCall[], operator: ESTree.LogicalExpression['operator']): Option.Option<Kind> => {
-  const hasField = Array.some(calls, ({ field }) => {
-    return Option.isSome(field);
-  });
+  const fields = Array.getSomes(
+    Array.map(calls, ({ field }) => {
+      return field;
+    }),
+  );
+
+  const allFields = fields.length === calls.length;
+  const areDistinct = Array.dedupe(fields).length === fields.length;
 
   return Match.value({
-    hasField,
+    allFields,
+    areDistinct,
+    hasFields: Array.isReadonlyArrayNonEmpty(fields),
     operator,
   }).pipe(
     Match.when(
       {
-        hasField: false,
+        allFields: true,
       },
-      Function.constant(Option.some<Kind>('combine')),
-    ),
-    Match.when(
-      {
-        operator: '&&',
+      () => {
+        return Option.liftPredicate<Kind>('field', () => {
+          return areDistinct && operator === '&&';
+        });
       },
-      Function.constant(Option.some<Kind>('field')),
     ),
-    Match.orElse(Function.constant(Option.none())),
+    Match.orElse(Function.constant(Option.some<Kind>('combine'))),
   );
 };
 

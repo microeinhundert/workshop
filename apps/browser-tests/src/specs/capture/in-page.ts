@@ -9,16 +9,6 @@ export const OBSERVED_MARK_PREFIX = 'capture:observed';
 export const IMAGE_MARK = 'capture:image';
 
 /**
- * The entry types `observePage` records: Largest Contentful Paint candidates, layout shifts, paints and long tasks.
- */
-const OBSERVED_TYPES = ['largest-contentful-paint', 'layout-shift', 'paint', 'longtask'];
-
-/**
- * Shortest event `observePage` records, the least the Event Timing API reports.
- */
-const SHORTEST_EVENT = 16;
-
-/**
  * Options of {@link observePage}: the prefix of its marks, the shortest event it records and the entry types it observes.
  */
 interface ObservePageOptions {
@@ -91,17 +81,6 @@ export const observeImages = (images: string) => {
 
   document.addEventListener('error', markLoad, true);
   document.addEventListener('load', markLoad, true);
-};
-
-/**
- * The arguments of `observePage`: its marks are named `prefix`.
- */
-export const observePageArguments = (prefix: string) => {
-  return {
-    prefix,
-    shortestEvent: SHORTEST_EVENT,
-    types: OBSERVED_TYPES,
-  };
 };
 
 /**
