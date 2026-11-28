@@ -10,7 +10,6 @@ import { imageState, type ViewerImage } from '#src/features/results/model/viewer
 import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
 
 import styles from '#src/features/results/ui/viewer-actions/viewer-actions.module.css';
-import detailsStyles from '#src/features/results/ui/viewer-details/viewer-details.module.css';
 
 /**
  * What the Details sheet of {@link ViewerActions} draws: whether it is open, the messages that open and close it, and
@@ -66,8 +65,8 @@ const ViewerDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: ViewerAc
       open: details.isOpen,
     },
     view: (drawer) => {
-      return h.div.class(detailsStyles.details).children(
-        drawer.trigger(h.button.attr('aria-label', 'Details').class(detailsStyles.summary)).children(InfoIcon(h)),
+      return h.div.children(
+        drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
         SheetPanel<Msg, Requirements>(h, drawer, {
           closeLabel: 'Close details',
           content: details.content,

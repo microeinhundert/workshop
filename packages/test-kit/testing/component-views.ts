@@ -1,7 +1,4 @@
-import { onTestFinished } from '@effect/vitest';
 import { Duration, Effect, Function, Schedule } from 'effect';
-import type { RemixNode } from 'remix/component';
-import { render, type RenderResult } from 'remix/component/test';
 
 /**
  * How often a test looks at the page again while it waits for the outcome of an interaction.
@@ -15,14 +12,9 @@ const SETTLE_ATTEMPTS = 200;
 
 /**
  * How many times a test looks for an event that must not happen before it accepts that it did not: twenty looks
- * five milliseconds apart, long enough for a request a component starts on mount to reach the stubbed Worker.
+ * five milliseconds apart, long enough for work a component starts on mount to show itself.
  */
 const QUIET_ATTEMPTS = 20;
-
-/**
- * A component rendered into the test document.
- */
-export type ComponentView = RenderResult;
 
 /**
  * Looks at the page until the condition holds, at most the given number of times.
@@ -36,38 +28,9 @@ const pollUntil = (holds: () => boolean, attempts: number) => {
 };
 
 /**
- * Renders a component for the rest of the test: the component is removed when the test's scope closes, also when an
- * assertion failed, so no subscription outlives its test.
- */
-export const renderScoped = (node: RemixNode) => {
-  return Effect.acquireRelease(
-    Effect.sync(() => {
-      return render(node);
-    }),
-    (view) => {
-      return Effect.sync(() => {
-        view.cleanup();
-      });
-    },
-  );
-};
-
-/**
- * Renders a component for the rest of a synchronous test: the component is removed when the test finishes, also when
- * an assertion failed.
- */
-export const renderForTest = (node: RemixNode) => {
-  const view = render(node);
-
-  onTestFinished(view.cleanup);
-
-  return view;
-};
-
-/**
- * Waits until the page shows what the test expects, looking again shortly after each miss. Component programs run
- * on their own fibers, so their outcome reaches the page after `act` returns; after a bounded number of looks the
- * test continues and its assertions report what the page shows instead. It waits on real time, so it runs under
+ * Waits until the page shows what the test expects, looking again shortly after each miss. A component's commands and
+ * subscriptions run on their own fibers, so their outcome reaches the page after the interaction returns; after a
+ * bounded number of looks the test continues and its assertions report what the page shows instead. It waits on real time, so it runs under
  * `it.live`: under the `TestClock` of `it.effect` the schedule never advances.
  */
 export const settled = (shows: () => boolean) => {
@@ -82,32 +45,4 @@ export const settled = (shows: () => boolean) => {
  */
 export const quiet = (happened: () => boolean) => {
   return pollUntil(happened, QUIET_ATTEMPTS);
-};
-
-/**
- * Performs an interaction on the page inside `act`, then waits until the page shows its outcome.
- */
-export const interact = Effect.fnUntraced(function* (view: ComponentView, action: (view: ComponentView) => void, shows: (view: ComponentView) => boolean) {
-  yield* Effect.promise(() => {
-    return view.act(() => {
-      action(view);
-    });
-  });
-
-  yield* settled(() => {
-    return shows(view);
-  });
-});
-
-/**
- * Clicks the first element matching the selector, then waits until the page shows the click's outcome.
- */
-export const click = (view: ComponentView, selector: string, shows: (view: ComponentView) => boolean) => {
-  return interact(
-    view,
-    (current) => {
-      current.$(selector)?.click();
-    },
-    shows,
-  );
 };

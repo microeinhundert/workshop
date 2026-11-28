@@ -20,7 +20,7 @@ import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
-import styles from '#src/features/generations/ui/groups-content/groups-content.module.css';
+import styles from '#src/features/generations/ui/group-folders/group-folders.module.css';
 
 /**
  * A group card of typical size, the stand-in for each group while the listing loads.

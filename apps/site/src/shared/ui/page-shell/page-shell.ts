@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 
-import styles from '#src/shared/ui/page-frame/page-frame.module.css';
+import styles from '#src/shared/ui/page-shell/page-shell.module.css';
 
 /**
  * Every Studio page: the main landmark, which the skip link jumps to, with the page's floating `heading` and its

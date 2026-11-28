@@ -6,7 +6,7 @@ import { ProgressiveBlur } from '@studio/ui/primitives/progressive-blur/progress
 
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 
-import styles from '#src/shared/ui/studio-dock/studio-dock.module.css';
+import styles from '#src/app/ui/studio-dock/studio-dock.module.css';
 
 /**
  * The dock entry marked as the current page.

@@ -8,7 +8,7 @@ import { Effect, Schema } from 'effect';
 
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
-import styles from '#src/shared/ui/page-frame/page-frame.module.css';
+import styles from '#src/shared/ui/page-shell/page-shell.module.css';
 
 /**
  * A component that renders a page frame with a heading and one paragraph of content.

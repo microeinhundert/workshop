@@ -9,17 +9,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // happy-dom cannot parse the cascade layer every rule of Remix's UI kit stands in, so this setup file stubs the
-    // stylesheet before each test with one that unwraps a layer it rejects, and Vitest restores the native one after
-    // it. A setup file holds no tests, so its hook stands outside any suite.
-    files: ['testing/css-layers.ts'],
-    rules: {
-      'studio/no-vitest-spies': 'off',
-      'vitest/no-hooks': 'off',
-      'vitest/require-top-level-describe': 'off',
-    },
-  },
-  {
     // Effect defines `Metric.MetricRegistry` as a native `Map`, so a test's fresh registry is constructed as one.
     files: ['testing/metric-registry.ts'],
     rules: {

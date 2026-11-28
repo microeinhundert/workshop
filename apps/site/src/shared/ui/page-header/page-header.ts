@@ -3,7 +3,7 @@ import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
 import { IconButtonLink } from '@studio/ui/primitives/icon-button/icon-button.ts';
 
-import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
+import styles from '#src/shared/ui/page-header/page-header.module.css';
 
 /**
  * Props of {@link PageHeader}: the page's title, on a page opened from another one where its back button leads, and

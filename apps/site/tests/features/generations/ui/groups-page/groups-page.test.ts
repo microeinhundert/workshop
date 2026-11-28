@@ -15,7 +15,7 @@ import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
-import topbar from '#src/shared/ui/page-topbar/page-topbar.module.css';
+import topbar from '#src/shared/ui/page-header/page-header.module.css';
 
 /**
  * A ready group of two images.

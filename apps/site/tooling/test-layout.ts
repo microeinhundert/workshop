@@ -3,7 +3,7 @@ import { Array, Option, String } from 'effect';
 /**
  * A test file below `tests/`: its directory, the name of the module it tests and an optional aspect.
  */
-const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.test\.tsx?$/u;
+const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.test\.ts$/u;
 
 /**
  * Test directories whose tests mirror the Node.js tooling at the same path instead of `src/`: `tooling/` and the
@@ -28,12 +28,12 @@ const moduleFiles = (modulePath: string) => {
     return [`${modulePath}.ts`];
   }
 
-  return [`src/${modulePath}.ts`, `src/${modulePath}.tsx`];
+  return [`src/${modulePath}.ts`];
 };
 
 /**
  * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts`
- * tests `src/<path>/<module>.ts(x)`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
+ * tests `src/<path>/<module>.ts`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
  * `tooling/<path>/<module>.ts` and `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts`.
  * None when the path is not a test file.
  */

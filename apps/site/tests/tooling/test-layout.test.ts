@@ -122,16 +122,16 @@ const testLayout = Effect.gen(function* () {
 layer(NodeServices.layer)('Test layout', (it) => {
   it.each([
     {
-      sources: ['src/shared/model/identifiers.ts', 'src/shared/model/identifiers.tsx'],
+      sources: ['src/shared/model/identifiers.ts'],
       testFile: 'tests/shared/model/identifiers.test.ts',
     },
     {
-      sources: ['src/app/http/studio-router.ts', 'src/app/http/studio-router.tsx'],
+      sources: ['src/app/http/studio-router.ts'],
       testFile: 'tests/app/http/studio-router.routing.test.ts',
     },
     {
-      sources: ['src/features/results/ui/result.ts', 'src/features/results/ui/result.tsx'],
-      testFile: 'tests/features/results/ui/result.test.tsx',
+      sources: ['src/features/results/ui/result-details/result-details.ts'],
+      testFile: 'tests/features/results/ui/result-details/result-details.scene.test.ts',
     },
     {
       sources: ['tooling/lint/rules/no-mutation.ts'],

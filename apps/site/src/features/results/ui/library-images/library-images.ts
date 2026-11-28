@@ -22,7 +22,7 @@ import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
-import styles from '#src/features/results/ui/library-content/library-content.module.css';
+import styles from '#src/features/results/ui/library-images/library-images.module.css';
 
 /**
  * How many stand-in images the library draws while its page loads, enough to fill a phone screen.

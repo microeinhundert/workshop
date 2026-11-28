@@ -13,7 +13,7 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageAnswering, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
-import topbar from '#src/shared/ui/page-topbar/page-topbar.module.css';
+import topbar from '#src/shared/ui/page-header/page-header.module.css';
 
 /**
  * The cursor of the page after the shown one.

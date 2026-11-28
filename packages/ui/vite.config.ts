@@ -6,40 +6,13 @@ import { playwright } from 'vite-plus/test/browser-playwright';
 import { configDefaults } from 'vite-plus/test/config';
 
 /**
- * Where a house rule does not apply in the UI kit, with its reason.
- */
-const UI_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
-  {
-    // The browser has no application runtime: component programs start the page's effects.
-    files: ['src/lib/component-programs.ts'],
-    rules: {
-      'studio/no-detached-effect-run': 'off',
-    },
-  },
-  {
-    // Only Node's own `getEventListeners` tells how many listeners a signal holds, which this suite states.
-    files: ['tests/lib/component-atoms.removal.test.ts'],
-    rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:events'],
-        },
-      ],
-    },
-  },
-];
-
-/**
- * The UI kit's Oxlint configuration: the Studio's shared preset, the kit's architecture rule (the `ui` plugin in
- * `tooling/lint/`) and its exemptions. The generated class-name typings are not linted.
+ * The UI kit's Oxlint configuration: the Studio's shared preset and the kit's architecture rule (the `ui` plugin in
+ * `tooling/lint/`). The generated class-name typings are not linted.
  */
 const UI_LINT: OxlintConfig = {
   ...STUDIO_LINT,
   ignorePatterns: ['src/**/*.module.css.d.ts'],
   jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...UI_EXEMPTIONS],
   rules: {
     ...STUDIO_LINT.rules,
     'ui/hexagonal-architecture': 'error',
@@ -75,7 +48,7 @@ export default defineConfig({
   lint: UI_LINT,
   plugins: [studioCssModules()],
   test: {
-    // Components render with the scoped class names of the deployed build.
+    // Primitives render with the scoped class names of the deployed build.
     css: {
       include: [/\.module\.css$/u],
       modules: {
@@ -97,7 +70,7 @@ export default defineConfig({
         extends: true,
         // Bundled before the run starts, since Vite reloads the page when it finds a dependency to bundle mid-run.
         optimizeDeps: {
-          include: ['axe-core', 'remix/component/test'],
+          include: ['axe-core'],
         },
         test: {
           browser: {

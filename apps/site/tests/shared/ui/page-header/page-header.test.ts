@@ -8,7 +8,7 @@ import { Effect, Schema } from 'effect';
 
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 
-import styles from '#src/shared/ui/page-topbar/page-topbar.module.css';
+import styles from '#src/shared/ui/page-header/page-header.module.css';
 
 /**
  * The head a test renders: where its back button leads, if anywhere, and whether it sticks.

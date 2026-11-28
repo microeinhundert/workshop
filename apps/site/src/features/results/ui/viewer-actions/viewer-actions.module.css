@@ -30,6 +30,34 @@
   box-shadow: var(--glass-shadow);
 }
 
+/**
+ * The round trigger of the Details sheet, which looks pressed while the sheet is open.
+ */
+.details {
+  display: grid;
+  place-items: center;
+  min-width: var(--size-round);
+  min-height: var(--size-round);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
+}
+
+.details svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.details:hover {
+  background: var(--color-hover);
+}
+
+.details[data-popup-open] {
+  background: var(--color-pressed);
+}
+
 .delete {
   display: grid;
   place-items: center;
