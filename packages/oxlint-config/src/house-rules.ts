@@ -79,6 +79,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',
   'studio/one-component-per-file': 'error',
+  'studio/package-layout': 'error',
   'studio/past-tense-messages': 'error',
   'studio/prefer-chai-assert': 'error',
   'studio/prefer-effect-match': 'error',
