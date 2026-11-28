@@ -1,5 +1,5 @@
 import { Component, Mount } from '@effect/ui';
-import { Effect, Option, Ref, Schema, Stream } from 'effect';
+import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
 import { type SpringPreset, Springs } from '#src/primitives/motion/springs.ts';
 
@@ -202,64 +202,83 @@ const start = (node: AnimatedNode, motion: Movement) => {
 
 /**
  * Waits until a started motion has played out; a motion cut short, by another or by the element leaving, ends the
- * wait as well, and a motion that never started, as under reduced motion, ends it at once. An interrupted wait cancels
- * the motion, so it lasts no longer than the scope that waits for it.
+ * wait as well, and a motion that never started, as under reduced motion, ends it at once.
  */
-const playedOut = Effect.fn('Motion.playedOut')(function* (animation: Option.Option<Playing>) {
-  if (Option.isNone(animation)) {
-    return;
-  }
-
-  yield* Effect.tryPromise({
-    catch: () => {
-      return MotionCutShort.make({});
-    },
-    try: (signal) => {
-      signal.addEventListener(
-        'abort',
-        () => {
-          animation.value.cancel();
+const playedOut = (animation: Option.Option<Playing>) => {
+  return Option.match(animation, {
+    onNone: Function.constant(Effect.void),
+    onSome: (started) => {
+      return Effect.tryPromise({
+        catch: () => {
+          return MotionCutShort.make({});
         },
-        {
-          once: true,
+        try: () => {
+          return started.finished;
         },
-      );
-
-      return animation.value.finished;
+      }).pipe(Effect.ignore);
     },
-  }).pipe(Effect.ignore);
-});
+  });
+};
 
 /**
- * Plays a motion on an element and waits until it has played out (`playedOut`). Under reduced motion it plays nothing
+ * Cancels every started motion once the wait for them was interrupted, so a motion lasts no longer than the scope
+ * that waits for it; a wait that ended otherwise leaves them be.
+ */
+const cancelInterrupted = (animations: readonly Option.Option<Playing>[], exit: Exit.Exit<void>) => {
+  return Effect.sync(() => {
+    if (!Exit.hasInterrupts(exit)) {
+      return;
+    }
+
+    Array.forEach(Array.getSomes(animations), (animation) => {
+      animation.cancel();
+    });
+  });
+};
+
+/**
+ * Starts motions (`starting`) and waits until they have all played out (`playedOut`). Starting cannot be
+ * interrupted, and an interruption from then on cancels every motion started (`cancelInterrupted`), so none outlives
+ * the wait, even when the interruption lands before the wait begins.
+ */
+const playAll = (starting: Effect.Effect<readonly Option.Option<Playing>[]>) => {
+  return Effect.acquireUseRelease(
+    starting,
+    (animations) => {
+      return Effect.forEach(animations, playedOut, {
+        concurrency: 'unbounded',
+        discard: true,
+      });
+    },
+    cancelInterrupted,
+  );
+};
+
+/**
+ * Plays a motion on an element and waits until it has played out (`playAll`). Under reduced motion it plays nothing
  * and ends at once.
  */
 const play = Effect.fn('Motion.play')(function* (node: AnimatedNode, motion: Movement) {
-  const animation = yield* start(node, motion);
-
-  yield* playedOut(animation);
+  yield* playAll(start(node, motion).pipe(Effect.map(Array.of)));
 });
 
 /**
  * Lets the parts of the page an element holds (`ENTERING_PARTS`) rise into place together and waits until they have
- * played out: each part fades in and lifts by `RISE_DISTANCE` pixels on the smooth spring, all started in one go.
- * Under reduced motion they are simply there.
+ * played out (`playAll`): each part fades in and lifts by `RISE_DISTANCE` pixels on the smooth spring, all started in
+ * one go. Under reduced motion they are simply there.
  */
 const enterPage = Effect.fn('Motion.enterPage')(function* (page: PageNode) {
-  const animations = yield* Effect.forEach(
-    page.querySelectorAll(ENTERING_PARTS),
-    (part) => {
-      return start(part, ENTERING.rise);
-    },
-    {
-      concurrency: 1,
-    },
+  yield* playAll(
+    Effect.forEach(
+      page.querySelectorAll(ENTERING_PARTS),
+      (part) => {
+        return start(part, ENTERING.rise);
+      },
+      {
+        concurrency: 1,
+      },
+    ),
   );
-
-  yield* Effect.forEach(animations, playedOut, {
-    concurrency: 'unbounded',
-    discard: true,
-  });
 });
 
 /**
