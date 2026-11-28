@@ -80,7 +80,7 @@ layer(TestHost.layer())('Library viewer images story', (it) => {
             generation: FIRST,
           }),
         )
-        .send(LibraryViewerImagesMessage.ClickedKeepImage())
+        .send(LibraryViewerImagesMessage.KeptImage())
         .emitted(LibraryViewerImagesEvents.KeptImage())
         .send(LibraryViewerImagesMessage.ClickedConfirmDelete())
         .emitted(LibraryViewerImagesEvents.ConfirmedDelete());

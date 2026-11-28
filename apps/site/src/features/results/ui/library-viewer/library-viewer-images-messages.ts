@@ -8,15 +8,14 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 /**
  * What the viewer's images are told: their strip moved to an image or asked to close; the star of the image on screen
  * was pressed, the time of the press was read into the choice it saves and the save ended; the Details sheet asked to
- * open or close and its details asked to repeat the image; and the Delete button, the keep and confirm choices of its
- * dialog were pressed. A favorite's result carries the key of its image, so one that ends after the viewer moved on
- * leaves the image on screen alone.
+ * open or close and its details asked to repeat the image; and the Delete button and the confirm choice of its dialog
+ * were pressed, and the image was kept, by the dialog's keep choice or Escape. A favorite's result carries the key of
+ * its image, so one that ends after the viewer moved on leaves the image on screen alone.
  */
 export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
   ClickedConfirmDelete: {},
   ClickedDelete: {},
   ClickedFavorite: {},
-  ClickedKeepImage: {},
   CompletedReadPressTime: {
     choice: FavoriteStateSchema,
   },
@@ -24,6 +23,7 @@ export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
     image: ImageKeySchema,
     message: Schema.String,
   },
+  KeptImage: {},
   RequestedCloseDetails: {},
   RequestedCloseViewer: {},
   RequestedOpenDetails: {},

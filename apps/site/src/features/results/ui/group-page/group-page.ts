@@ -105,7 +105,7 @@ const openedAt = (index: number) => {
  * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer,
  * whose image is the address's `?image=` (`RequestedImage`); "Delete group" asks in an alert dialog before it deletes
  * the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
- * cannot load reports its failure (`FailedLookupGroup`), which the server answers with.
+ * cannot load reports its failure (`FailedLookup`), which the server answers with.
  */
 export const GroupPageNoDeps = Html.component({
   events: GroupPageEvents,
@@ -201,15 +201,6 @@ export const GroupPageNoDeps = Html.component({
         isDeleting: true,
       });
     },
-    ClickedKeepGroup: ($) => {
-      if (isBusy($.model.deletionProgress)) {
-        return $.model;
-      }
-
-      return $.evolve({
-        isDeleting: false,
-      });
-    },
     ClickedRefresh: ($) => {
       if (isStatusRefreshing(contentOf($.queries))) {
         return $.model;
@@ -234,6 +225,15 @@ export const GroupPageNoDeps = Html.component({
     FoundGroupGenerating: ($) => {
       return $.evolve({
         isFollowing: true,
+      });
+    },
+    KeptGroup: ($) => {
+      if (isBusy($.model.deletionProgress)) {
+        return $.model;
+      }
+
+      return $.evolve({
+        isDeleting: false,
       });
     },
     OpenedImage: ($, { index }) => {

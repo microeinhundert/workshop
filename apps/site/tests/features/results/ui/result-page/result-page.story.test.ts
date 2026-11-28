@@ -48,7 +48,7 @@ describe('Result page', () => {
           }),
         )
         .emitted(
-          ResultPageEvents.FailedLookupResult({
+          ResultPageEvents.FailedLookup({
             failure: 'OperationError',
           }),
         );

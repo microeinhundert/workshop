@@ -25,7 +25,7 @@ const IMAGES = Array.map(['first', 'second'], (requestId) => {
  * What the host is told: its strip brought another image into view.
  */
 const StageHostMessage = UiSchema.TaggedEnum({
-  ShowedImage: {
+  ShowedViewerStage: {
     index: Schema.Finite,
   },
 });
@@ -56,7 +56,7 @@ const StageHost = Html.component({
     };
   },
   update: {
-    ShowedImage: ($, { index }) => {
+    ShowedViewerStage: ($, { index }) => {
       return $.set({
         shown: index,
       });
@@ -70,7 +70,7 @@ const StageHost = Html.component({
         },
         close: h.button.attr('type', 'button').children('Close viewer'),
         onShow: (index) => {
-          return StageHostMessage.ShowedImage({
+          return StageHostMessage.ShowedViewerStage({
             index,
           });
         },

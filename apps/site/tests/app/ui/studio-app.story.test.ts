@@ -34,13 +34,13 @@ layer(TestHost.layer())('Studio app story', (it) => {
 
       story
         .send(
-          StudioAppMessage.RequestedImage({
+          StudioAppMessage.RequestedImageLibraryPage({
             image: ImageKeySchema.make('draft-first'),
           }),
         )
         .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
         .send(
-          StudioAppMessage.RequestedImage({
+          StudioAppMessage.RequestedImageLibraryPage({
             image: undefined,
           }),
         )
@@ -58,7 +58,7 @@ layer(TestHost.layer())('Studio app story', (it) => {
 
       story
         .send(
-          StudioAppMessage.RequestedImage({
+          StudioAppMessage.RequestedImageGroupPage({
             image: ImageKeySchema.make('draft-first'),
           }),
         )
@@ -100,7 +100,7 @@ layer(TestHost.layer())('Studio app story', (it) => {
       });
 
       story.send(
-        StudioAppMessage.FailedLookup({
+        StudioAppMessage.FailedLookupGroupPage({
           failure: 'NotFoundError',
         }),
       );
@@ -109,6 +109,30 @@ layer(TestHost.layer())('Studio app story', (it) => {
       story.send(
         StudioAppMessage.ChangedRoute({
           route: StudioRoute.Groups(),
+        }),
+      );
+      assert.deepStrictEqual(story.model.failedLookup, Option.none());
+    });
+  });
+
+  it.effect('holds the failure of a result it cannot load until the route changes', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Result({
+          params: generationRef('draft', 'unfinished'),
+        }),
+      });
+
+      story.send(
+        StudioAppMessage.FailedLookupResultPage({
+          failure: 'GenerationNotReadyError',
+        }),
+      );
+      assert.deepStrictEqual(story.model.failedLookup, Option.some('GenerationNotReadyError'));
+
+      story.send(
+        StudioAppMessage.ChangedRoute({
+          route: StudioRoute.Library(),
         }),
       );
       assert.deepStrictEqual(story.model.failedLookup, Option.none());

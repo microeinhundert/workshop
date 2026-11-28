@@ -22,11 +22,11 @@ const IMAGES = Array.map(['first'], (requestId) => {
 });
 
 /**
- * What the host is told: its viewer asked to close.
+ * What the host is told: its viewer asked to close or showed another image.
  */
 const ViewerHostMessage = UiSchema.TaggedEnum({
   RequestedCloseViewer: {},
-  ShowedImage: {
+  ShowedViewer: {
     index: Schema.Finite,
   },
 });
@@ -53,7 +53,7 @@ const ViewerHost = Html.component({
         isOpen: false,
       });
     },
-    ShowedImage: ($) => {
+    ShowedViewer: ($) => {
       return $.model;
     },
   },
@@ -66,7 +66,7 @@ const ViewerHost = Html.component({
         },
         onClose: ViewerHostMessage.RequestedCloseViewer(),
         onShow: (index) => {
-          return ViewerHostMessage.ShowedImage({
+          return ViewerHostMessage.ShowedViewer({
             index,
           });
         },

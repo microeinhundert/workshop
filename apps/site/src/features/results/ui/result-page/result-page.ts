@@ -13,7 +13,7 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
  * favorite star, its details with the references and lineage, its repeat and its deletion, and the way back to the
  * library. It reads the result's details and derives what it shows from the query on every render, so its Model holds
  * no copy of fetched data. Deleting the image leaves for the library (`RequestedLibrary`); a result it cannot load
- * reports its failure (`FailedLookupResult`), which the server answers with.
+ * reports its failure (`FailedLookup`), which the server answers with.
  */
 export const ResultPageNoDeps = Html.component({
   events: ResultPageEvents,
@@ -47,7 +47,7 @@ export const ResultPageNoDeps = Html.component({
         },
         onSome: (failure) => {
           return $.emit(
-            ResultPageEvents.FailedLookupResult({
+            ResultPageEvents.FailedLookup({
               failure,
             }),
           );

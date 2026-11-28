@@ -57,7 +57,7 @@ export const contentOf = ({ progress, saved }: GroupPageQueries) => {
  */
 export const failedLookup = ({ progress, saved }: GroupPageQueries) => {
   return Option.map(lookupFailure(latestGroupResult(saved, progress)), (failure) => {
-    return GroupPageEvents.FailedLookupGroup({
+    return GroupPageEvents.FailedLookup({
       failure,
     });
   });

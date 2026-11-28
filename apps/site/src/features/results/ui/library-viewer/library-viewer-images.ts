@@ -187,9 +187,6 @@ export const LibraryViewerImagesNoDeps = Html.component({
         },
       });
     },
-    ClickedKeepImage: ($) => {
-      return $.emit(LibraryViewerImagesEvents.KeptImage());
-    },
     CompletedReadPressTime: ($, { choice }) => {
       const isLastChoice = isSubject($.model, generationKey(choice)) && Option.contains($.model.choice, isFavorite(choice));
 
@@ -210,6 +207,9 @@ export const LibraryViewerImagesNoDeps = Html.component({
         choice: Option.none(),
         favoriteFailure: Option.some(message),
       });
+    },
+    KeptImage: ($) => {
+      return $.emit(LibraryViewerImagesEvents.KeptImage());
     },
     RequestedCloseDetails: ($) => {
       return $.evolve({

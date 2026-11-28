@@ -65,7 +65,7 @@ describe('Result page scenes', () => {
           }),
         )
         .emitted(
-          ResultPageEvents.FailedLookupResult({
+          ResultPageEvents.FailedLookup({
             failure: 'NotFoundError',
           }),
         )

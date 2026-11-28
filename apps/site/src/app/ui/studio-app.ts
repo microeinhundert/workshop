@@ -10,27 +10,33 @@ import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
- * What the Studio root is told: the route the Router moved to, the request of the library or group page that its
- * address name the image its viewer shows, or none, the group page's request to leave for the groups, the result
- * page's request to leave for the library, and the report of the group or result page that its record could not be
- * loaded.
+ * What the Studio root is told: the route the Router moved to, the request of the library page and of the group page
+ * that its address name the image its viewer shows, or none, the group page's request to leave for the groups, the
+ * result page's request to leave for the library, and the report of the group page and of the result page that its
+ * record could not be loaded.
  */
 export const StudioAppMessage = UiSchema.TaggedEnum({
   ChangedRoute: {
     route: StudioRoute,
   },
-  FailedLookup: {
+  FailedLookupGroupPage: {
+    failure: LookupFailureSchema,
+  },
+  FailedLookupResultPage: {
     failure: LookupFailureSchema,
   },
   RequestedGroupsGroupPage: {},
-  RequestedImage: {
+  RequestedImageGroupPage: {
+    image: Schema.UndefinedOr(ImageKeySchema),
+  },
+  RequestedImageLibraryPage: {
     image: Schema.UndefinedOr(ImageKeySchema),
   },
   RequestedLibraryResultPage: {},
@@ -112,20 +118,45 @@ const isViewerRoute = (route: typeof StudioRoute.Type): route is ViewerRoute => 
 };
 
 /**
- * The root's message for a page's request that its address name the given image, or none.
+ * What an `update` of the Studio root is given; it must follow the component's queries and reads if those are added.
  */
-const requestedImage = ({ image }: { readonly image: ImageKey | undefined }) => {
-  return StudioAppMessage.RequestedImage({
-    image,
-  });
+type StudioAppUpdate = Component.Update<typeof StudioAppModel.Type, typeof StudioAppMessage.Type, never, typeof StudioAppProps.Type>;
+
+/**
+ * The messages of the Studio root with the given tags, so a handler shared by several of them is typed by the schema.
+ */
+type StudioAppMessageOf<Tag extends (typeof StudioAppMessage.Type)['_tag']> = Extract<
+  typeof StudioAppMessage.Type,
+  {
+    readonly _tag: Tag;
+  }
+>;
+
+/**
+ * The root's answer to a page's request that its address name the given image, or none: it patches the search of a
+ * viewer route and leaves any other route alone.
+ */
+const requestedImage = ($: StudioAppUpdate, { image }: StudioAppMessageOf<'RequestedImageGroupPage' | 'RequestedImageLibraryPage'>) => {
+  const { route } = $.model;
+
+  if (!isViewerRoute(route)) {
+    return $.model;
+  }
+
+  return $.run(
+    Router.patchSearch(StudioRoute, route, {
+      image,
+    }).pipe(Command.asNoop),
+  );
 };
 
 /**
- * The root's message for a page's report that the record its address names could not be loaded.
+ * The root's answer to a page's report that the record its address names could not be loaded: it holds the failure
+ * until the next navigation.
  */
-const failedLookup = ({ failure }: { readonly failure: typeof LookupFailureSchema.Type }) => {
-  return StudioAppMessage.FailedLookup({
-    failure,
+const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'FailedLookupGroupPage' | 'FailedLookupResultPage'>) => {
+  return $.evolve({
+    failedLookup: Option.some(failure),
   });
 };
 
@@ -138,7 +169,11 @@ const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return LibraryPage(h, {
       key: StudioRoute.printPath(library),
       onEmit: {
-        RequestedImage: requestedImage,
+        RequestedImage: ({ image }) => {
+          return StudioAppMessage.RequestedImageLibraryPage({
+            image,
+          });
+        },
       },
       props: libraryPageProps(library),
     });
@@ -154,11 +189,19 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return GroupPage(h, {
       key: StudioRoute.printPath(group),
       onEmit: {
-        FailedLookupGroup: failedLookup,
+        FailedLookup: ({ failure }) => {
+          return StudioAppMessage.FailedLookupGroupPage({
+            failure,
+          });
+        },
         RequestedGroups: () => {
           return StudioAppMessage.RequestedGroupsGroupPage();
         },
-        RequestedImage: requestedImage,
+        RequestedImage: ({ image }) => {
+          return StudioAppMessage.RequestedImageGroupPage({
+            image,
+          });
+        },
       },
       props: groupPageProps(group),
     });
@@ -174,7 +217,11 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return ResultPage(h, {
       key: StudioRoute.printPath(result),
       onEmit: {
-        FailedLookupResult: failedLookup,
+        FailedLookup: ({ failure }) => {
+          return StudioAppMessage.FailedLookupResultPage({
+            failure,
+          });
+        },
         RequestedLibrary: () => {
           return StudioAppMessage.RequestedLibraryResultPage();
         },
@@ -262,27 +309,13 @@ export const StudioAppNoDeps = Html.component({
         route,
       };
     },
-    FailedLookup: ($, { failure }) => {
-      return $.evolve({
-        failedLookup: Option.some(failure),
-      });
-    },
+    FailedLookupGroupPage: failedLookup,
+    FailedLookupResultPage: failedLookup,
     RequestedGroupsGroupPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
     },
-    RequestedImage: ($, { image }) => {
-      const { route } = $.model;
-
-      if (!isViewerRoute(route)) {
-        return $.model;
-      }
-
-      return $.run(
-        Router.patchSearch(StudioRoute, route, {
-          image,
-        }).pipe(Command.asNoop),
-      );
-    },
+    RequestedImageGroupPage: requestedImage,
+    RequestedImageLibraryPage: requestedImage,
     RequestedLibraryResultPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Library()).pipe(Command.asNoop));
     },

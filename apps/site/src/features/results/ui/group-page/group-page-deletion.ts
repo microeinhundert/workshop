@@ -31,7 +31,7 @@ const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, group:
   return AlertModal(h, {
     icon: TrashIcon(h),
     onConfirm: GroupPageMessage.ClickedConfirmDeleteGroup(),
-    onKeep: GroupPageMessage.ClickedKeepGroup(),
+    onKeep: GroupPageMessage.KeptGroup(),
     props: {
       choiceIds: {
         confirm: 'confirm',
