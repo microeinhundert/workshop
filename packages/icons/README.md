@@ -1,10 +1,10 @@
 # @studio/icons
 
-The Studio Site's icons, one Remix component per icon, and each again as an Effect UI view function (`src/views/`, #242) for the kit's rewrite on Effect UI (#240); the Remix components stay until the Site's pages move to Effect UI. Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but Remix's JSX runtime (`remix/component`) and, for the views, the types of `@effect/ui`. The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
+The Studio Site's icons, one Effect UI view function per icon (`src/views/`, #242). Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but the types of `@effect/ui`. The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
 
 ## Icons
 
-An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/star.tsx'`. Each file in `src/` but the frame (`outline-icon.tsx`) holds one icon. The file is named after the icon (`<name>.tsx`, in kebab case) and exports `<Name>Icon`, a component that takes no props. Its Effect UI view sits in `src/views/<name>.ts` under the same name, a function of the caller's view helper that returns the `<svg>` builder: `import { StarIcon } from '@studio/icons/views/star.ts'`, then `StarIcon(h)` among a view's children. The views draw the same markup as the components, on the frame of `src/views/outline-icon.ts`:
+An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/views/star.ts'`, then `StarIcon(h)` among a view's children. Each file in `src/views/` but the frame (`outline-icon.ts`) holds one icon. The file is named after the icon (`<name>.ts`, in kebab case) and exports `<Name>Icon`, a function of the caller's view helper that returns the `<svg>` builder, drawn on the frame of `src/views/outline-icon.ts`:
 
 | Icon               | Shape                                              |
 | ------------------ | -------------------------------------------------- |
@@ -26,7 +26,7 @@ An icon is imported by path, with its file's extension: `import { StarIcon } fro
 
 ## Style
 
-All icons share one outline style. `OutlineIcon` (`src/outline-icon.tsx`) holds that style, and every icon draws inside it. These are the constraints an icon meets:
+All icons share one outline style. `OutlineIcon` (`src/views/outline-icon.ts`) holds that style, and every icon draws inside it. These are the constraints an icon meets:
 
 | Constraint    | Rule                                                                                                                                                                                                                 |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,27 +41,6 @@ All icons share one outline style. `OutlineIcon` (`src/outline-icon.tsx`) holds 
 | Accessibility | Decorative (`aria-hidden="true"`). An icon has no accessible name; the control that holds it carries the label (`aria-label`, or visible text).                                                                      |
 
 A new icon follows the same structure as the existing ones:
-
-```tsx
-import { OutlineIcon, OutlineIconDot } from '#src/outline-icon.tsx';
-
-/**
- * Exclamation-in-a-circle icon of something that went wrong.
- */
-export const AlertIcon = () => {
-  return () => {
-    return (
-      <OutlineIcon>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.75v5" />
-        <OutlineIconDot x={12} y={16.25} />
-      </OutlineIcon>
-    );
-  };
-};
-```
-
-Its view draws the same shapes:
 
 ```ts
 import type { Html } from '@effect/ui/html';

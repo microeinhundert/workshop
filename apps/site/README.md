@@ -17,13 +17,13 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the general architecture rules: layer
 | `tests/`                | Vite+ suites mirroring `src/` and `tooling/` paths; typed fixtures in `tests/helpers/`; `tests/visual/` holds the screenshots and performance budget `browser-tests capture` takes                                                                |
 | `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                                                                                                                                                           |
 
-The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/ui`](../../packages/ui/README.md) (the Effect binding for Remix components and the design system) and [`@studio/icons`](../../packages/icons/README.md) (the icons) are bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
+The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/ui`](../../packages/ui/README.md) (the design system and the Effect UI primitives) and [`@studio/icons`](../../packages/icons/README.md) (the icons) are bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
 
 Layers depend only downward: `@studio/ui` and `@studio/icons` → `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `#src/` subpath imports. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
-`dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix, Effect, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
+`dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix's HTTP packages, Effect, Effect UI, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
-The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns server rendering, page routing, native actions and selective hydration.
+The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns HTTP routing, middleware and native actions until `effect/http` replaces it; Effect UI owns server rendering, hydration and page routing in the browser.
 
 ## Development
 
@@ -55,35 +55,31 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 
 `npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
-## Remix frontend
+## Effect UI frontend
 
-The complete frontend uses Remix 3.3.0, its own component runtime rather than
-React or React Router. `#src/shared/routes/studio-routes.ts` is the typed URL contract;
-`src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
-Effect use cases. Library, groups, group, connection and result pages arrive with
-their saved data already rendered.
+The frontend is Effect UI (`@effect/ui`, `@effect/ui-kit`), with no React, React Router or JSX.
+`#src/shared/routes/studio-routes.ts` is the typed URL contract of the Worker, and `#src/app/ui/studio-route.ts` the
+`Route` union of the pages; `src/app/http/studio-router.ts` maps requests to Remix controllers backed directly by
+Effect use cases, and the page controllers render the pages with Effect UI's `HtmlServer.renderToHtml`. Library,
+groups, group, connection and result pages arrive with their saved data already rendered.
 
 The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
 `Disconnect` RPCs with it. Deletions, stars (`Favorite`, `Unfavorite`) and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
-Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
-forms. Links between pages navigate in place through Remix frame navigation, and
-`resolveStudioFrame` (`#src/app/ui/page-transitions.ts`) animates each page change:
-the new page rises into place (`enterPage` of `@studio/ui`'s `motion.ts`) while the dock and the top bar stay put; readers who
-prefer reduced motion get no animation. It animates the page's own elements rather than a view transition's snapshot,
-which in Safari drops the blur behind the glass. Tiles and folders glide into place as a filter or a deletion changes the
-grid, and leave by shrinking away (`reflow`, `riseIn` and `shrinkOut` of `@studio/ui`'s
-`motion.ts`, on Remix's animation helpers); transitions run on Remix's spring timings. Pagination uses ordinary cursor URLs, so Older works without
-JavaScript. Dates use UTC consistently across server and browser.
+The page hydrates from the state the server rendered, and Effect UI's browser `Router` then navigates between pages in
+place while the dock stays put, moving focus and announcing the new page once the navigation settles. Elements enter
+and move with `Motion` of `@studio/ui`, on Web Animations springs, and stylesheet transitions run on the spring timings
+of the design tokens; readers who prefer reduced motion get no animation. Pagination uses
+ordinary cursor URLs, so Older works without JavaScript. Dates use UTC consistently across server and browser.
 
-The group component follows its group over RPC: a seeded status query and a
-progress stream that polls already-submitted members. It never submits queued
-work. Component signals own its Effect fibers. Pagehide disposes the app and its
-atom registry, which interrupts the stream; back/forward cache restoration fetches
-fresh saved state with a safe document GET. Script and style nonces share one CSP value.
-Prompts are rendered as escaped component text; credentials are never serialized
-into hydration props. Versioned assets use immutable caching; unversioned assets
+The group page follows its group over RPC: a status query the server settles and a
+progress query that polls already-submitted members. It never submits queued
+work. The page's commands and queries run on the app's fibers. `pagehide` stops the app,
+which interrupts the polling; back/forward cache restoration reloads the page for
+fresh saved state. Script and style nonces share one CSP value.
+Prompts are rendered as escaped text; credentials are never serialized
+into the shipped state. Versioned assets use immutable caching; unversioned assets
 are not cached and unknown versions return 404.
 
 ## Runtime configuration
@@ -164,10 +160,10 @@ image, group members included, sectioned by day, in pages of 50 (`ListImages`).
 Pressing a tile opens the viewer over the grid, where a swipe moves through the
 page's images. The image in view stays in view when a repeat adds an image or
 another image leaves the list; a deleted image gives way to the next one
-(`viewerStart`). While the viewer is open the address is the shown image's result page,
-replacing the current history entry on opening and every swipe and returning to the grid's own
-address on closing, so the image can be shared or reloaded and Back leaves the page as before
-(`showAddress` of `@studio/ui`'s `page-url.ts`, on Remix's `updateUrl`); the arrows scroll in
+(`viewerPosition` of `features/results/model/viewer-place.ts`). While the viewer is open the address names the shown image (`?image=<key>`),
+replaced without a new history entry on opening and every swipe and cleared on closing,
+so the image can be shared or reloaded and Back leaves the page as before
+(`Router.patchSearch` of Effect UI); the arrows scroll in
 place without adding history entries. Without JavaScript a tile links to its result page. Generating
 and failed images keep their tiles, marked with their state. `/groups` shows a folder
 per generation group (`ListGroups`); a folder opens the group page, whose images
@@ -218,9 +214,8 @@ the host stops the assistant turn or the user closes the conversation.
 Application services are split by workflow under each slice's `lib/`, with
 `StudioService` (`src/app/lib/studio-service.ts`) keeping the existing API entry point. Browser components and styles
 live in each slice's `ui/` and in `@studio/ui`. `studioAssets` of `@studio/vite-plugins` compiles the minified
-`boot`, `studio`, `document` and `hydrate` entries with shared runtime chunks and one content-hashed stylesheet through Vite and embeds them in the Worker;
-`npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/boot.js?v=<hash>` boots Remix, `/assets/studio.js?v=<hash>` serves
-side-effect-free client entries imported at their requested version from the same Site, `/assets/hydrate.js?v=<hash>`
+`document` and `hydrate` entries with shared runtime chunks and one content-hashed stylesheet through Vite and embeds them in the Worker;
+`npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/hydrate.js?v=<hash>`
 hydrates the pages Effect UI renders (`src/app/ui/hydrate-entry.ts`: it imports the hydrating program, `src/app/ui/studio-hydrate.ts`, from a chunk of its own, so the browser paints the server's HTML before it compiles the app, logs a failure with its cause, and `watchPageLifecycle` of
 `src/app/ui/page-lifecycle.ts` stops the app on `pagehide` and reloads a page restored from the back/forward cache), and the chunks and the stylesheet
 are served by their content-hashed names under `/assets/<file>`.
@@ -275,8 +270,8 @@ to BFL. Reference metadata includes `size` in bytes.
 
 The Studio opens on the private library at `/` and `/library`; the groups are at
 `/groups` and connection setup at `/connect`. All views share the document shell
-(`#src/shared/ui/studio-document.tsx`), its floating glass dock
-(`#src/shared/ui/studio-dock/studio-dock.tsx`: Library, Groups and Connection) and the
+(`#src/app/ui/studio-ssr-document.ts` and `#src/app/ui/studio-app.ts`), its floating glass dock
+(`#src/app/ui/studio-dock/studio-dock.ts`: Library, Groups and Connection) and the
 dark glass design tokens in `@studio/ui/styles/tokens.module.css`; component styles
 live in CSS modules, not in a global stylesheet. The layout is mobile-first: the grid
 grows from three columns on a phone to eight on a wide screen, and the viewer's
