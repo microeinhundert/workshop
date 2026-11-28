@@ -1,24 +1,11 @@
 // @vitest-environment happy-dom
-import { HtmlPlay, ssr } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect } from 'effect';
 
-import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
-import { submissionHost } from '#tests/helpers/submission-host.ts';
-
-/**
- * The disconnect row, busy or not.
- */
-const rowFor = (isBusy: boolean) => {
-  return submissionHost((h, sent) => {
-    return DisconnectRow(h, {
-      isBusy,
-      onSubmit: sent('disconnect'),
-    });
-  });
-};
+import { rowFor } from '#tests/helpers/disconnect-row-fixtures.ts';
 
 layer(TestHost.layer())('Disconnect row', (it) => {
   it.effect('confirms the saved key and posts its removal to the disconnect action', () => {
@@ -31,16 +18,6 @@ layer(TestHost.layer())('Disconnect row', (it) => {
       assert.strictEqual(form?.getAttribute('action'), '/actions/disconnect');
       assert.strictEqual(form?.getAttribute('method'), 'post');
       assert.strictEqual(container.querySelector('#disconnect')?.textContent, 'Remove saved key');
-    });
-  });
-
-  it.effect('sends its submit with JavaScript', () => {
-    return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(rowFor(false), {});
-
-      yield* play.submit(Locator.tag('form'));
-
-      yield* play.expect(Locator.testId('sent')).toHaveText('disconnect');
     });
   });
 

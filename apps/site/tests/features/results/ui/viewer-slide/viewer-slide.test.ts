@@ -1,75 +1,13 @@
 // @vitest-environment happy-dom
-import { Html } from '@effect/ui/html';
-import { HtmlScene, ssr } from '@effect/ui/html/testing';
+import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect } from 'effect';
 
-import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { IMAGES, SlideHost, type SlideHostProps } from '#tests/helpers/viewer-slide-fixtures.ts';
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
-
-/**
- * The images a test draws a slide of, by name: a ready one, one still generating and one that did not finish.
- */
-const IMAGES: Readonly<Record<'failed' | 'generating' | 'ready', ViewerImage>> = {
-  failed: cardImage(
-    imageCard('failed', {
-      status: 'Failed',
-    }),
-  ),
-  generating: cardImage(
-    imageCard('generating', {
-      status: 'Generating',
-    }),
-  ),
-  ready: cardImage(
-    imageCard('ready', {
-      created: '2026-11-19',
-    }),
-  ),
-};
-
-/**
- * Which of {@link IMAGES} the slide shows, whether as a stand-in, and whether it is on screen.
- */
-const SlideHostProps = Schema.Struct({
-  image: Schema.Literals(['failed', 'generating', 'ready']),
-  isPlaceholder: Schema.Boolean,
-  isShown: Schema.Boolean,
-});
-
-/**
- * A component that draws one slide, the second of three.
- */
-const SlideHost = Html.component({
-  message: Schema.Never,
-  model: SlideHostProps,
-  name: 'SlideHost',
-  props: SlideHostProps,
-}).make({
-  init: ($) => {
-    return $.props;
-  },
-  update: ($) => {
-    return $.model;
-  },
-  view: (h, model) => {
-    return h.main.children(
-      ViewerSlide(h, {
-        image: IMAGES[model.image],
-        isPlaceholder: model.isPlaceholder,
-        isShown: model.isShown,
-        position: '2 of 3',
-        priority: 'visible',
-      }),
-    );
-  },
-});
 
 /**
  * Renders the slide on the server and hydrates it; succeeds with the slide, and fails when it drew none.
@@ -99,33 +37,6 @@ layer(TestHost.layer())('Viewer slide', (it) => {
           slide.querySelector(`.${styles.position}`)?.textContent,
         ],
         ['slide-draft-ready', `${IMAGES.ready.label}, 2 of 3`, IMAGES.ready.label, 'true', 'Nov 19, 2026', '2 of 3'],
-      );
-    });
-  });
-
-  it.effect('zooms and pans its picture while it is on screen and draws it as it is again once it leaves', () => {
-    return Effect.gen(function* () {
-      const shown = yield* HtmlScene.make(SlideHost, {
-        image: 'ready',
-        isPlaceholder: false,
-        isShown: true,
-      });
-
-      const away = yield* HtmlScene.make(SlideHost, {
-        image: 'ready',
-        isPlaceholder: false,
-        isShown: false,
-      });
-
-      shown.expectMount(
-        TrackZoomGestures({
-          isShown: true,
-        }),
-      );
-      away.expectMount(
-        TrackZoomGestures({
-          isShown: false,
-        }),
       );
     });
   });

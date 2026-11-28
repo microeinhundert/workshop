@@ -2,6 +2,7 @@ import { definePlugin } from 'vite-plus/lint/plugins';
 
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
+import { effectUiTestFileKind } from './rules/effect-ui-test-file-kind.ts';
 import { noArrayFilterMap } from './rules/no-array-filter-map.ts';
 import { noAsConst } from './rules/no-as-const.ts';
 import { noCatchCause } from './rules/no-catch-cause.ts';
@@ -70,6 +71,7 @@ export default definePlugin({
   rules: {
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
+    'effect-ui-test-file-kind': effectUiTestFileKind,
     'no-array-filter-map': noArrayFilterMap,
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,

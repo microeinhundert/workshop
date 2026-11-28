@@ -6,6 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/consistent-service-definition': 'error',
   'studio/effect-fn-span-name': 'error',
+  'studio/effect-ui-test-file-kind': 'error',
   'studio/no-array-filter-map': 'error',
   'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',

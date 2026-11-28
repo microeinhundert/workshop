@@ -79,5 +79,12 @@ export const SITE_LINT: OxlintConfig = {
   rules: {
     ...STUDIO_LINT.rules,
     'site/hexagonal-architecture': 'error',
+    // `libraryScene` renders the library page with `HtmlScene.make`, so its tests are scenes.
+    'studio/effect-ui-test-file-kind': [
+      'error',
+      {
+        sceneHelpers: ['libraryScene'],
+      },
+    ],
   },
 };
