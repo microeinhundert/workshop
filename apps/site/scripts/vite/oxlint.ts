@@ -1,4 +1,6 @@
+import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { Array } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { GENERATED_PATHS } from './project-paths.ts';
@@ -27,6 +29,19 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['tests/app/http/studio-router.page-rendering.test.ts'],
     rules: {
       'studio/no-vitest-spies': 'off',
+    },
+  },
+  {
+    // The entry point hands the session storage getter to `loadHydrationChunk`, which reads it only inside
+    // `Effect.try`; its test clears and fills the storage it reads, as a browser session would.
+    files: ['src/app/ui/hydrate-entry.ts', 'tests/app/ui/hydration-chunk.test.ts'],
+    rules: {
+      'eslint/no-restricted-globals': [
+        'error',
+        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
+          return name !== 'sessionStorage';
+        }),
+      ],
     },
   },
   {
