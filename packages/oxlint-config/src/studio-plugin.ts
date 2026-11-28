@@ -1,5 +1,6 @@
 import { definePlugin } from 'vite-plus/lint/plugins';
 
+import { commandInIssuerFile } from './rules/command-in-issuer-file.ts';
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './rules/effect-ui-test-file-kind.ts';
@@ -72,6 +73,7 @@ export default definePlugin({
     name: 'studio',
   },
   rules: {
+    'command-in-issuer-file': commandInIssuerFile,
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
