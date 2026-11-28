@@ -84,7 +84,8 @@ const GroupFolderStack = <Msg>(h: Html.H<Msg>, card: GroupCard) => {
 
 /**
  * The caption under the pile: the group's title, then its day, or its progress beside a spinner while it generates,
- * drawn as shimmering bars on a stand-in.
+ * drawn as shimmering bars on a stand-in. A space parts the two, which the caption's grid does not draw, so they read
+ * as the separate words the folder's name holds (WCAG 2.5.3, Label in Name).
  */
 const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: boolean) => {
   const leaf = {
@@ -93,7 +94,7 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: b
     },
   };
 
-  return h.span.class(styles.label).children(h.strong.children(Loading.Text(h, leaf).children(groupTitle(card))), h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], Loading.Text(h, leaf).children(folderSummary(card))));
+  return h.span.class(styles.label).children(h.strong.children(Loading.Text(h, leaf).children(groupTitle(card))), ' ', h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], Loading.Text(h, leaf).children(folderSummary(card))));
 };
 
 /**
