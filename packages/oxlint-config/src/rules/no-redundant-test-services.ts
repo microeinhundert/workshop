@@ -3,8 +3,8 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../shared/child-nodes.ts';
 import { enclosingBoundary } from '../shared/function-boundary.ts';
-import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { memberName } from '../shared/member-name.ts';
+import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember } from '../shared/qualified-member.ts';
 import { resolveVariable } from '../shared/scope.ts';
 import { propertyName } from '../shared/tagged-values.ts';
