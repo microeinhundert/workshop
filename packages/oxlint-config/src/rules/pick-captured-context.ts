@@ -1,6 +1,7 @@
 import { Array, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember, qualifiedMemberName } from '../shared/qualified-member.ts';
 
 /**
@@ -34,6 +35,30 @@ const declaredBy = (parent: ESTree.Node): ESTree.Node => {
       return other;
     }),
   );
+};
+
+/**
+ * Whether a capture is of exactly what a generic function's effect requires, as `Effect.context<Requirements>()` with
+ * `Requirements` a type parameter of an enclosing function: there is no list of services to pick from, and the capture
+ * is provided to that one effect.
+ */
+const isGenericCapture = (capture: ESTree.CallExpression): boolean => {
+  const [argument] = capture.typeArguments?.params ?? [];
+
+  if (argument?.type !== 'TSTypeReference' || argument.typeName.type !== 'Identifier') {
+    return false;
+  }
+
+  const { name } = argument.typeName;
+
+  return Array.some(ancestorsBelowProgram(capture), (ancestor) => {
+    return (
+      (ancestor.type === 'FunctionDeclaration' || ancestor.type === 'FunctionExpression' || ancestor.type === 'ArrowFunctionExpression') &&
+      Array.some(ancestor.typeParameters?.params ?? [], (parameter) => {
+        return parameter.name.name === name;
+      })
+    );
+  });
 };
 
 /**
@@ -83,12 +108,13 @@ const isProvidedWhole = (sourceCode: SourceCode, declarator: ESTree.VariableDecl
  * Reports an `Effect.context<…>()` capture that is provided over an effect as it is. The capture holds the whole
  * context of the fiber that built the layer or ran the code, including the scope of a layer's build and every service
  * of the platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
+ * A capture of a generic function's own `Requirements` type parameter is exempt: it names no services to pick.
  */
 export const pickCapturedContext = defineRule({
   create: (context) => {
     return {
       CallExpression: (node) => {
-        if (!isContextCapture(node)) {
+        if (!isContextCapture(node) || isGenericCapture(node)) {
           return;
         }
 
