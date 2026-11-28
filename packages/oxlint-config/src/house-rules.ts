@@ -91,6 +91,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
   'studio/ui-definition-name': 'error',
+  'studio/view-function-case': 'error',
   'studio/vitest-environment-first': 'error',
 };
 
