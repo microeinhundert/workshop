@@ -13,6 +13,16 @@ const UI_LINT: OxlintConfig = {
   ...STUDIO_LINT,
   ignorePatterns: ['src/**/*.module.css.d.ts'],
   jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
+  overrides: [
+    ...(STUDIO_LINT.overrides ?? []),
+    {
+      // The kit's primitives and their event and gesture streams are where the DOM is read, so components need not.
+      files: ['src/primitives/**', 'src/lib/**'],
+      rules: {
+        'studio/no-dom-outside-primitives': 'off',
+      },
+    },
+  ],
   rules: {
     ...STUDIO_LINT.rules,
     'ui/hexagonal-architecture': 'error',

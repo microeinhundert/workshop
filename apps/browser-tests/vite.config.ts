@@ -17,6 +17,13 @@ const RELATIVE_IMPORT_PATTERN = {
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The capture script runs inside the page Playwright drives, where the document is what it measures.
+    files: ['src/specs/capture/in-page.ts'],
+    rules: {
+      'studio/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // The CLI is local tooling like the Site's `scripts/`: it has no application runtime and its failures cross no wire.
     files: ['src/**'],
     rules: {

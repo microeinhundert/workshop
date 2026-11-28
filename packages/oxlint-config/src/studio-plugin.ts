@@ -11,6 +11,7 @@ import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
 import { noDetachedEffectRun } from './rules/no-detached-effect-run.ts';
 import { noDiscardedOptionMap } from './rules/no-discarded-option-map.ts';
+import { noDomOutsidePrimitives } from './rules/no-dom-outside-primitives.ts';
 import { noDurationString } from './rules/no-duration-string.ts';
 import { noEffectGenWrapper } from './rules/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './rules/no-effect-promise.ts';
@@ -85,6 +86,7 @@ export default definePlugin({
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
     'no-detached-effect-run': noDetachedEffectRun,
     'no-discarded-option-map': noDiscardedOptionMap,
+    'no-dom-outside-primitives': noDomOutsidePrimitives,
     'no-duration-string': noDurationString,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,

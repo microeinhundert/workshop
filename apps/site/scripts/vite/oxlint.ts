@@ -10,6 +10,14 @@ import { GENERATED_PATHS } from './project-paths.ts';
  */
 const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The boot modules schedule the first paint, follow the page's lifecycle and hydrate the document, before and
+    // beneath every component.
+    files: ['src/app/ui/first-paint.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts'],
+    rules: {
+      'studio/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // The forwarding contract test executes the shipped plugin snippet in an isolated Node context.
     // Effect has no JavaScript VM primitive; production Worker code never imports this test helper.
     files: ['tests/helpers/image-forwarding.ts'],
