@@ -12,8 +12,9 @@ const UTILS = '@effect/vitest/utils';
  * The `assert` method of Chai that checks the same as each helper of `@effect/vitest/utils`, by the helper's name. A
  * helper whose check differs has none, so it stays: `deepStrictEqual` and `notDeepStrictEqual` (Node's, which compare
  * prototypes where Chai's alias of `deepEqual` does not), `strictEqual` (`Object.is`, where Chai's uses `===` and
- * differs for `NaN` and `-0`) and `throws` (whose second argument is an `Error` or a validator function, which Chai reads
- * as a constructor). The helpers for Effect data (`assertSome`, `assertSuccess`, `assertExitFailure`, …), `assertEquals`
+ * differs for `NaN` and `-0`), `throws` (whose second argument is an `Error` or a validator function, which Chai reads
+ * as a constructor) and `doesNotThrow` (whose second argument is a failure message, which Chai reads as a matcher of the
+ * error's message, so a converted test would pass while the function throws any other error). The helpers for Effect data (`assertSome`, `assertSuccess`, `assertExitFailure`, …), `assertEquals`
  * (which compares with `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have
  * none either.
  */
@@ -24,7 +25,6 @@ const CHAI_EQUIVALENTS: Record.ReadonlyRecord<string, string> = {
   assertInstanceOf: 'assert.instanceOf',
   assertMatch: 'assert.match',
   assertUndefined: 'assert.isUndefined',
-  doesNotThrow: 'assert.doesNotThrow',
   fail: 'assert.fail',
 };
 

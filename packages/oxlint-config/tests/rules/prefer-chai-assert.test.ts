@@ -16,8 +16,8 @@ const chaiError = (replacement: string) => {
 ruleTester.run('studio/prefer-chai-assert', preferChaiAssert, {
   invalid: [
     {
-      code: "import { assertDefined, doesNotThrow, fail } from '@effect/vitest/utils';",
-      errors: [chaiError('assert.isDefined'), chaiError('assert.doesNotThrow'), chaiError('assert.fail')],
+      code: "import { assertDefined, fail } from '@effect/vitest/utils';",
+      errors: [chaiError('assert.isDefined'), chaiError('assert.fail')],
     },
     {
       code: "import { assertInclude, assertSome } from '@effect/vitest/utils';",
@@ -30,6 +30,7 @@ ruleTester.run('studio/prefer-chai-assert', preferChaiAssert, {
   ],
   valid: [
     "import { deepStrictEqual, notDeepStrictEqual, strictEqual, throws } from '@effect/vitest/utils';",
+    "import { doesNotThrow } from '@effect/vitest/utils';",
     "import { 'deepStrictEqual' as same } from '@effect/vitest/utils';",
     "import { assertNone, assertSome, assertSuccess, assertTrue } from '@effect/vitest/utils';",
     "import { assertEquals, throwsAsync } from '@effect/vitest/utils';",
