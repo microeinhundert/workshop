@@ -213,7 +213,8 @@ export const preferPredicateCombinators = defineRule({
       field: 'This lambda only applies guards to fields of its parameter. Check the fields with `Predicate.Struct({ field: guard })` from `effect`.',
       list: 'Predicate.every and Predicate.some are for a list known only at run time. Chain a fixed set with `pipe(first, Predicate.and(second), Predicate.and(third))` or `Predicate.or`, which also keep refinement types.',
       negate: 'This lambda only negates a guard. Write `Predicate.not(guard)` from `effect`.',
-      nested: 'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))` or `Predicate.and`.',
+      nested:
+        'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))`, each step keeping its own combinator (`pipe(a, Predicate.or(b), Predicate.and(c))` for `Predicate.and(Predicate.or(a, b), c)`).',
     },
     type: 'suggestion',
   },

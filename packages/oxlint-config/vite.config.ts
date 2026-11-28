@@ -25,7 +25,10 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 
 /**
  * `studio/package-layout` finds a file's package by looking for a `package.json` above it, which a rule does
- * synchronously; Effect's `FileSystem` only runs inside an Effect.
+ * synchronously on every linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is
+ * asynchronous, so `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which
+ * the paths Oxlint hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer` for
+ * each pure path call would wrap plain string work in an Effect run. The test builds its fixture paths the same way.
  */
 const PACKAGE_LAYOUT_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/rules/package-layout.ts', 'tests/rules/package-layout.test.ts'],
