@@ -1,0 +1,32 @@
+import { Array } from 'effect';
+import { defineRule } from 'vite-plus/lint/plugins';
+
+import { componentDefinitions } from '../shared/effect-ui-components.ts';
+
+/**
+ * Keeps each Effect UI component in a module of its own, named for it, with its test at the mirrored path: a module
+ * that binds a second `Html.component(…)` at its top level is reported at every component after the first.
+ */
+export const oneComponentPerFile = defineRule({
+  create: (context) => {
+    return {
+      Program: (node) => {
+        Array.forEach(Array.drop(componentDefinitions(node), 1), (definition) => {
+          context.report({
+            messageId: 'secondComponent',
+            node: definition,
+          });
+        });
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Require one Effect UI component per module.',
+    },
+    messages: {
+      secondComponent: 'This module already defines a component; move this one to a module of its own, named for it.',
+    },
+    type: 'suggestion',
+  },
+});

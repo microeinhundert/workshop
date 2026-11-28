@@ -69,6 +69,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',
+  'studio/one-component-per-file': 'error',
   'studio/prefer-chai-assert': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-pipe': 'error',
@@ -111,6 +112,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // Fixtures build fixed instants and read test-owned state synchronously.
       'studio/no-unsafe-effect-apis': 'off',
       'studio/no-vitest-spies': 'error',
+      // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
+      'studio/one-component-per-file': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
     },
