@@ -16,6 +16,7 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
+    "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/effect-helper-names.ts",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "test": "vp test"
   },
@@ -30,6 +31,7 @@
     "@effect/vitest": "4.1.6",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
+    "oxc-parser": "0.160.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
   }
