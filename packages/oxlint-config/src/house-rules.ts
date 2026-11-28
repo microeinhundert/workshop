@@ -25,6 +25,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-encoded-failure-cause': 'error',
   'studio/no-fork-in-layer': 'error',
   'studio/no-immediate-data-last-call': 'error',
+  'studio/no-import-in-page-function': 'error',
   'studio/no-inline-codec': 'error',
   'studio/no-inline-parameter-types': 'error',
   'studio/no-instanceof': 'error',

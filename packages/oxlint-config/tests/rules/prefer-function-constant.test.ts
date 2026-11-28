@@ -55,6 +55,12 @@ ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
     "import { sync } from 'effect/Effect';\nsync(() => []);",
     "import * as Fx from 'effect/Effect';\nFx.sync(() => ({}));",
     "import { Layer } from 'effect';\nLayer.sync(Tag, () => ({}));",
+    "import { Sink } from 'effect';\nSink.sync(() => []);",
+    "import { Channel } from 'effect';\nChannel.suspend(() => []);",
+    "import { Chunk } from 'effect';\nChunk.makeBy(3, () => []);",
+    "import { Iterable } from 'effect';\nIterable.makeBy(3, () => ({}));",
+    "import { Effect } from 'effect';\npipe(effect, Effect.orElseSucceed(() => []));",
+    "import { Stream } from 'effect';\npipe(stream, Stream.orElseSucceed(() => ({})));",
     // A binding that can change or does not exist yet when the arrow is made.
     'let count = 0;\nconst f = () => count;\ncount = 1;',
     'const f = () => later;\nconst later = 1;',
