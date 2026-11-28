@@ -52,7 +52,7 @@ The agent harness lives here, at the repository root, for agents started anywher
 
   Third-party skills are installed from skills.sh with the skills CLI (`npx skills add`, run from the repository root), never copied in by hand; [`skills-lock.json`](skills-lock.json) pins them and [`.agents/VENDORED.md`](.agents/VENDORED.md) lists their sources, licenses and the install, pin and update commands. Do not edit them; reinstall or update them through the CLI. `effect` and `remix-playbook` are the Studio's own playbooks. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not installed here.
 
-- **Rules**: the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`, and the Studio's own [`.agents/rules/remix-ui.md`](.agents/rules/remix-ui.md): read it before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, to build on the `@remix-run/ui` module it names.
+- **Rules**: the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`, and the Studio's own [`.agents/rules/effect-ui.md`](.agents/rules/effect-ui.md): read it before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, to build on the `@effect/ui-kit` component or `@studio/ui` primitive it names.
 
 - **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below):
   - [`explorer`](.agents/agents/explorer.md) maps the files, symbols and call sites a task touches, read-only, CodeGraph first.

@@ -463,7 +463,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
 - Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
 
-**Fit for Studio?** Yes. One registry per page, `pageRegistry` in `@studio/ui/lib/page-registry.ts`, disposed on pagehide by `app/ui/entry.ts`.
+**Fit for Studio?** Not in use: the Studio's browser state is Effect UI Models and queries, not atoms. What this section asks of a registry, one per page and released as the page goes, the Studio gets from the app fiber: `watchPageLifecycle` (`apps/site/src/app/ui/page-lifecycle.ts`) interrupts it on `pagehide`, which releases the hydrated root and everything its scope holds.
 
 ### 6.3 Streaming RPC into atoms
 
