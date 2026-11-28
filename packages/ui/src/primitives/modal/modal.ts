@@ -3,6 +3,8 @@ import { type AlertDialogParts, Dialog } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Function, Option, Schema } from 'effect';
 
+import { InertPage } from '#src/primitives/modal/inert-page.ts';
+
 import styles from '#src/primitives/modal/modal.module.css';
 
 /**
@@ -31,8 +33,23 @@ export interface ModalProps {
 export type ModalParts = AlertDialogParts;
 
 /**
+ * The popup of a modal, as the kit's `popup` part on a `<div>`: while the modal is open the page behind it is inert
+ * ({@link InertPage}), so a view that draws its own panel takes its popup from here.
+ */
+export const ModalPopup = <Msg>(h: Html.H<Msg>, dialog: ModalParts) => {
+  return dialog.popup(
+    h.div.onMount(
+      InertPage({
+        open: dialog.open,
+      }),
+    ),
+  );
+};
+
+/**
  * The glass panel of a modal, centred over a veil of the page, with `content` in it: scaling up and fading in as it
- * opens and back out as it closes, without motion under reduced motion. It draws nothing while the modal is closed.
+ * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. It draws nothing
+ * while the modal is closed.
  */
 export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts, content: View.Children<Msg, Requirements>) => {
   return Option.match(Option.fromUndefinedOr(dialog.portal(h.dialog)), {
@@ -40,7 +57,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts
       return View.text('');
     },
     onSome: (portal) => {
-      return portal.children(dialog.backdrop(h.div.class(styles.backdrop)), dialog.viewport(h.div.class(styles.viewport)).children(dialog.popup(h.div.class(styles.popup)).children(content)));
+      return portal.children(dialog.backdrop(h.div.class(styles.backdrop)), dialog.viewport(h.div.class(styles.viewport)).children(ModalPopup(h, dialog).class(styles.popup).children(content)));
     },
   });
 };
@@ -57,7 +74,8 @@ export interface ModalOptions<Msg, Requirements> {
 
 /**
  * A modal dialog on Effect UI kit's `Dialog`: while `open`, the
- * page behind takes no presses, does not scroll and is hidden from screen readers, and focus moves in and stays
+ * page behind takes no presses, does not scroll and is hidden from screen readers (inert, from the
+ * {@link ModalPopup} the panel is drawn on), and focus moves in and stays
  * inside; Escape, a press outside and the `close` part send `onClose`, and the dialog's `trigger` sends `onOpen`. As
  * the close starts, focus goes back to the trigger that opened it, or else to what had focus before. The view draws
  * the trigger, if any, and the panel with {@link ModalPanel}, from the parts; keep what the panel shows in props
