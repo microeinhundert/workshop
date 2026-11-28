@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -57,18 +57,27 @@ const isScopedTestRegistration = (callee: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a callee registers a scoped property test: `<it>.effect.prop(name, arbitraries, body)`.
+ */
+const isScopedPropRegistration = (callee: ESTree.Node): boolean => {
+  return isMemberOf(callee, ['prop'], isScopedTester);
+};
+
+/**
  * The body of a call that registers a scoped Effect test: a scoped tester, or one of its modifiers or factories, called
  * with the test's name and its body, as `it.live('name', () => …)`, `it.effect.each(cases)('name', (c) => …)` or
- * `nodeIt.effect('name', () => …)` of a `layer(…)`; none for any other call.
+ * `nodeIt.effect('name', () => …)` of a `layer(…)`, or its `prop` called with the name, the arbitraries and the body,
+ * as `it.effect.prop('name', [arbitrary], (values) => …)`; none for any other call.
  */
 const scopedTestBody = (node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  const [name, body] = node.arguments;
+  const [name] = node.arguments;
+  const isProp = isScopedPropRegistration(node.callee);
 
-  if (!isScopedTestRegistration(node.callee) || (name?.type !== 'Literal' && name?.type !== 'TemplateLiteral') || body === undefined) {
+  if ((!isProp && !isScopedTestRegistration(node.callee)) || (name?.type !== 'Literal' && name?.type !== 'TemplateLiteral')) {
     return Option.none();
   }
 
-  return Option.some(body);
+  return Array.get(node.arguments, isProp ? 2 : 1);
 };
 
 /**
@@ -127,16 +136,10 @@ const pipedSteps = (node: ESTree.CallExpression): readonly ESTree.Node[] => {
 };
 
 /**
- * Whether a node calls `Effect.provide`.
- */
-const isProvideCall = (node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isQualifiedMember(node.callee, ['Effect.provide']);
-};
-
-/**
  * The `Effect.scoped` that directly wraps a returned expression: called on it (`Effect.scoped(body)`), or the last step
- * of its `pipe` but for trailing `Effect.provide(…)` (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped,
- * Effect.provide(layer))`). An `Effect.scoped` followed by any other step closes its scope before the test ends.
+ * of its `pipe` (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped)`). An `Effect.scoped` followed by any other
+ * step closes its scope before that step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of
+ * the scope the layer is built in, so the body's finalizers run while the layer's services are still open.
  */
 const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
   if (node.type === 'CallExpression' && isEffectScoped(node.callee)) {
@@ -147,11 +150,7 @@ const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
     return [];
   }
 
-  const lastStep = Array.findLast(pipedSteps(node), (step) => {
-    return !isProvideCall(step);
-  });
-
-  return Option.toArray(Option.filter(lastStep, isEffectScoped));
+  return pipe(pipedSteps(node), Array.last, Option.filter(isEffectScoped), Option.toArray);
 };
 
 /**
