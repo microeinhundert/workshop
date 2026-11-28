@@ -1,4 +1,4 @@
-import { Array, MutableRef } from 'effect';
+import { Array, Function, MutableRef } from 'effect';
 
 import type { AnimatedNode, MovingNode, Playing } from '#src/primitives/motion/motion.ts';
 
@@ -49,6 +49,9 @@ const playing = (isEndless: boolean, cancelled: MutableRef.MutableRef<number>): 
     MutableRef.increment(cancelled);
     reject(new DOMException('The motion was cancelled.', 'AbortError'));
   };
+
+  // A Web Animation marks its finished promise as handled when it cancels, so a cancel nobody waits for rejects quietly.
+  promise.catch(Function.constVoid);
 
   if (!isEndless) {
     resolve();
