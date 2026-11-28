@@ -32,7 +32,7 @@ const draftIdOf = (item: ListingEntry) => {
  * Distinct draft IDs of listing entries, sorted.
  */
 const distinctDraftIds = (items: readonly ListingEntry[]) => {
-  return Array.sort(pipe(items, Array.map(draftIdOf), Array.dedupe), String.Order);
+  return pipe(items, Array.map(draftIdOf), Array.dedupe, Array.sort(String.Order));
 };
 
 /**

@@ -14,13 +14,12 @@ export const LookupFailureSchema = Schema.UndefinedOr(Schema.Literals(StudioFail
  * The tag of the Studio failure a cause ends with, or none for a failed request, an interruption or a defect.
  */
 const studioFailureTag = (cause: Cause.Cause<StreamFailure>): typeof LookupFailureSchema.Type => {
-  return Option.getOrUndefined(
-    Cause.findErrorOption(cause).pipe(
-      Option.filter(Schema.is(StudioFailureSchema)),
-      Option.map((failure) => {
-        return failure._tag;
-      }),
-    ),
+  return Cause.findErrorOption(cause).pipe(
+    Option.filter(Schema.is(StudioFailureSchema)),
+    Option.map((failure) => {
+      return failure._tag;
+    }),
+    Option.getOrUndefined,
   );
 };
 

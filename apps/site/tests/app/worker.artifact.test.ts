@@ -178,7 +178,7 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
   const source = yield* responseText(response);
 
   const imports = yield* Effect.forEach(
-    Array.fromIterable(pipe(source, String.matchAll(RELATIVE_MODULE_IMPORT))),
+    pipe(source, String.matchAll(RELATIVE_MODULE_IMPORT), Array.fromIterable),
     (match) => {
       return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
         return resolved.href;
@@ -295,10 +295,13 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         const page = yield* fetchPage('/connect');
         const html = yield* responseText(page);
 
-        const href = yield* Effect.fromOption(
-          Option.flatMapNullishOr(pipe(html, String.match(STYLESHEET_LINK)), (match) => {
+        const href = yield* pipe(
+          html,
+          String.match(STYLESHEET_LINK),
+          Option.flatMapNullishOr((match) => {
             return match.groups?.href;
           }),
+          Effect.fromOption,
         );
 
         const response = yield* fetchBuilt(new Request(ORIGIN + href));

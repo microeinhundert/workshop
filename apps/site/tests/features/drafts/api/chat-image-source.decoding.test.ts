@@ -42,7 +42,7 @@ const truncatedPng = () => {
 const corruptPixelData = () => {
   const bytes = png();
   // Latin-1 decodes one character per byte, so string offsets are byte offsets.
-  const chunkType = Option.getOrThrow(pipe(new TextDecoder('latin1').decode(bytes), String.indexOf('IDAT')));
+  const chunkType = pipe(new TextDecoder('latin1').decode(bytes), String.indexOf('IDAT'), Option.getOrThrow);
 
   const lengthOffset = chunkType + 4;
 

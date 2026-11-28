@@ -55,7 +55,7 @@ export const requestTarget = (request: SiteRequest, secure: boolean): Option.Opt
  * URL of another origin.
  */
 export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
-  const hostname = String.toLowerCase(pipe(target.authority.hostname, String.replaceAll(/^\[|\]$/gu, '')));
+  const hostname = pipe(target.authority.hostname, String.replaceAll(/^\[|\]$/gu, ''), String.toLowerCase);
 
   const local = Option.exists(request.remoteAddress, (address) => {
     return HashSet.has(LOOPBACK_ADDRESSES, address);
@@ -70,9 +70,14 @@ export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
 export const requestPath = (request: SiteRequest, target: Option.Option<RequestTarget>) => {
   return Option.match(target, {
     onNone: () => {
-      return Option.getOrElse(pipe(request.url, String.split('?'), Array.head), () => {
-        return request.url;
-      });
+      return pipe(
+        request.url,
+        String.split('?'),
+        Array.head,
+        Option.getOrElse(() => {
+          return request.url;
+        }),
+      );
     },
     onSome: ({ url }) => {
       return url.pathname;

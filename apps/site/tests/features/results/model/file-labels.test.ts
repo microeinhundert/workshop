@@ -27,7 +27,7 @@ const SmallSize = Schema.Int.check(
  * The number of whole kilobytes a size label states.
  */
 const labelledKilobytes = (label: string) => {
-  return Option.map(Option.flatMap(pipe(label, String.match(/^(\d+) KB$/u)), Array.get(1)), Number);
+  return pipe(label, String.match(/^(\d+) KB$/u), Option.flatMap(Array.get(1)), Option.map(Number));
 };
 
 describe('File labels', () => {

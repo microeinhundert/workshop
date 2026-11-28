@@ -24,7 +24,7 @@ const subpathSegments = (source: string, packageName: string): Option.Option<rea
     return Option.none();
   }
 
-  return Option.some(String.split(pipe(source, String.slice(packageName.length + 1)), '/'));
+  return Option.some(pipe(source, String.slice(packageName.length + 1), String.split('/')));
 };
 
 /**
