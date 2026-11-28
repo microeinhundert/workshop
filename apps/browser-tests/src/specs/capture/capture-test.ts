@@ -126,12 +126,14 @@ interface CaptureTarget {
 /**
  * Writes the page's screenshot at the current width into the capture folder as `<page>.<width>.png`.
  */
-const writeScreenshot = async (page: Page, name: string, width: number) => {
+const writeScreenshot = (page: Page, name: string, width: number) => {
   const folder = Option.getOrThrow(CAPTURE_FOLDER);
 
-  await page.screenshot({
-    ...SCREENSHOT_OPTIONS,
-    path: nodePath.join(folder, `${name}.${width}.png`),
+  return attempt(`screenshot ${name} at ${width} px`, () => {
+    return page.screenshot({
+      ...SCREENSHOT_OPTIONS,
+      path: nodePath.join(folder, `${name}.${width}.png`),
+    });
   });
 };
 
@@ -141,65 +143,67 @@ const writeScreenshot = async (page: Page, name: string, width: number) => {
  * images among the run's artifacts.
  */
 const screenshotDifference = (page: Page, name: string, width: number) => {
-  return run(
-    Effect.tryPromise({
-      catch: (cause) => {
-        return Option.match(Option.liftPredicate(cause, Predicate.isError), {
-          onNone: () => {
-            return Inspectable.toStringUnknown(cause);
-          },
-          onSome: Function.identity,
-        });
-      },
-      try: () => {
-        return expect(page).toHaveScreenshot([`${name}.${width}.png`], {
-          ...SCREENSHOT_OPTIONS,
-          maxDiffPixelRatio: SCREENSHOT_TOLERANCE,
-        });
-      },
-    }).pipe(
-      Effect.match({
-        onFailure: (thrown) => {
-          return [screenshotProblem(thrown)];
+  return Effect.tryPromise({
+    catch: (cause) => {
+      return Option.match(Option.liftPredicate(cause, Predicate.isError), {
+        onNone: () => {
+          return Inspectable.toStringUnknown(cause);
         },
-        onSuccess: (): readonly string[] => {
-          return [];
-        },
-      }),
-    ),
+        onSome: Function.identity,
+      });
+    },
+    try: () => {
+      return expect(page).toHaveScreenshot([`${name}.${width}.png`], {
+        ...SCREENSHOT_OPTIONS,
+        maxDiffPixelRatio: SCREENSHOT_TOLERANCE,
+      });
+    },
+  }).pipe(
+    Effect.match({
+      onFailure: (thrown) => {
+        return [screenshotProblem(thrown)];
+      },
+      onSuccess: (): readonly string[] => {
+        return [];
+      },
+    }),
   );
 };
 
 /**
  * The WCAG 2.2 AA violations axe finds on the page as it is.
  */
-const accessibilityProblems = async (page: Page) => {
-  const results = await new AxeBuilder({
-    page,
-  })
-    .withTags(WCAG_22_AA)
-    .analyze();
-
-  return axeProblems(results.violations);
+const accessibilityProblems = (page: Page) => {
+  return Effect.map(
+    attempt('run axe', () => {
+      return new AxeBuilder({
+        page,
+      })
+        .withTags(WCAG_22_AA)
+        .analyze();
+    }),
+    (results) => {
+      return axeProblems(results.violations);
+    },
+  );
 };
 
 /**
  * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot with the baseline and runs
  * axe on it, and writes what failed into the run's measurements.
  */
-const checkPage = async ({ page, state }: CaptureTarget, name: string, width: number) => {
-  const problems = [...(await screenshotDifference(page, `${state}/${name}`, width)), ...(await accessibilityProblems(page))];
+const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, name: string, width: number) {
+  const difference = yield* screenshotDifference(page, `${state}/${name}`, width);
+  const violations = yield* accessibilityProblems(page);
 
-  await run(
-    writeCapturedPage(
-      OUTPUT,
-      CapturedCheckSchema.make({
-        name: `${state}/${name}.${width}`,
-        problems,
-      }),
-    ),
+  yield* writeCapturedPage(
+    OUTPUT,
+    CapturedCheckSchema.make({
+      name: `${state}/${name}.${width}`,
+      problems: [...difference, ...violations],
+    }),
   );
-};
+});
 
 /**
  * Takes the page at every capture width and restores the viewport it is measured at: writes its full-page screenshot
@@ -212,12 +216,13 @@ const takeScreenshots = async (target: CaptureTarget, name: string) => {
     Effect.forEach(
       CAPTURE_VIEWPORTS,
       (viewport) => {
-        return attempt(`screenshot ${name} at ${viewport.width} px`, async () => {
-          await page.setViewportSize(viewport);
-          await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
-          await run(settlePageImages(page));
-
-          await (VERIFYING ? checkPage(target, name, viewport.width) : writeScreenshot(page, name, viewport.width));
+        return Effect.gen(function* () {
+          yield* attempt(`resize ${name} to ${viewport.width} px`, async () => {
+            await page.setViewportSize(viewport);
+            await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
+          });
+          yield* settlePageImages(page);
+          yield* VERIFYING ? checkPage(target, name, viewport.width) : writeScreenshot(page, name, viewport.width);
         });
       },
       {
