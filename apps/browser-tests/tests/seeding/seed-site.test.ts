@@ -1,19 +1,15 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Layer, String } from 'effect';
+import { Duration, Effect, Layer, pipe, Schedule, String } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import type { Scenario } from '#src/scenarios/scenario.ts';
 import { seedSite } from '#src/seeding/seed-site.ts';
 import { SIGN_IN_COOKIE } from '#src/seeding/site-handler.ts';
+import { freePort } from '#src/site/free-port.ts';
 import { siteDevServer } from '#src/site/site-dev-server.ts';
 import { emptySiteState } from '#src/site/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/site/stand-in-server.ts';
-
-/**
- * Port of the dev server these cases start, one after another.
- */
-const PORT = 5187;
 
 /**
  * How long one case may take: a dev server start, a seeding run and three page loads.
@@ -24,6 +20,18 @@ const CASE_LIMIT = Duration.toMillis(Duration.minutes(2));
  * The stand-in and the platform the dev server and the seeding run on.
  */
 const seedingLayer = standInServerLayer.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici)));
+
+/**
+ * What a server render ships in place of data it could not load within its budget (`RENDER_BUDGET` of the Site's
+ * `effect-ui-pages.ts`, 500 ms), for the browser to load: a busy region holding a stand-in, which a dev server under
+ * load renders for a page whose queries it answers late.
+ */
+const LOADING_REGION = 'aria-busy="true"';
+
+/**
+ * Pause between two loads of a page whose server render shipped its loading state.
+ */
+const RELOAD_INTERVAL = Schedule.spaced(Duration.millis(250));
 
 /**
  * The text of a page of the app, loaded as the signed-in local user.
@@ -41,6 +49,18 @@ const pageText = Effect.fnUntraced(function* (siteOrigin: string, path: string) 
 });
 
 /**
+ * The text of a page of the app whose server render holds its data: loaded again while it ships its loading state.
+ */
+const renderedPageText = (siteOrigin: string, path: string) => {
+  return Effect.repeat(pageText(siteOrigin, path), {
+    schedule: RELOAD_INTERVAL,
+    until: (text) => {
+      return !pipe(text, String.includes(LOADING_REGION));
+    },
+  });
+};
+
+/**
  * Seeds a scenario on an empty Site and loads the library, the groups and the connection page through the app.
  */
 const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
@@ -48,7 +68,7 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   yield* emptySiteState;
 
   const site = yield* siteDevServer({
-    port: PORT,
+    port: yield* freePort,
     standInOrigin: standIn,
   });
 
@@ -61,9 +81,9 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   );
 
   return {
-    connection: yield* pageText(site.origin, '/connect'),
-    groups: yield* pageText(site.origin, '/groups'),
-    library: yield* pageText(site.origin, '/'),
+    connection: yield* renderedPageText(site.origin, '/connect'),
+    groups: yield* renderedPageText(site.origin, '/groups'),
+    library: yield* renderedPageText(site.origin, '/'),
   };
 }, Effect.scoped);
 
