@@ -90,6 +90,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-readable-spacing': 'error',
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
+  'studio/test-host-beneath-app-layers': 'error',
   'studio/ui-definition-name': 'error',
   'studio/view-function-case': 'error',
   'studio/vitest-environment-first': 'error',

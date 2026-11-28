@@ -67,6 +67,7 @@ import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './rules/require-service-of.ts';
+import { testHostBeneathAppLayers } from './rules/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './rules/ui-definition-name.ts';
 import { viewFunctionCase } from './rules/view-function-case.ts';
 import { vitestEnvironmentFirst } from './rules/vitest-environment-first.ts';
@@ -147,6 +148,7 @@ export default definePlugin({
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
+    'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
     'view-function-case': viewFunctionCase,
     'vitest-environment-first': vitestEnvironmentFirst,
