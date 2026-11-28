@@ -1,4 +1,4 @@
-import { Component } from '@effect/ui';
+import { Component, Subscription } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
@@ -6,6 +6,7 @@ import { Effect, Option, Schema } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/features/results/ui/group-page/group-page-messages.ts';
+import { GENERATING_GROUP } from '#src/features/results/ui/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/features/results/ui/group-page/group-page.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
@@ -21,6 +22,20 @@ const ADDRESS = generationRef('draft', 'group');
 const PAGE = {
   address: ADDRESS,
 };
+
+/**
+ * A saved group that generates.
+ */
+const GENERATING = group({
+  polling: {
+    continuePolling: true,
+  },
+});
+
+/**
+ * The key of the Subscription that tells the page its saved group generates.
+ */
+const FOUND_GENERATING = Subscription.keyOf(GENERATING_GROUP, []);
 
 describe('Group page', () => {
   it.effect('deletes the group once confirmed, keeping the dialog while the deletion runs, and leaves for the groups', () => {
@@ -70,7 +85,17 @@ describe('Group page', () => {
       refreshed.loaded('saved', group()).send(GroupPageMessage.ClickedRefresh()).expectExact(RefreshGroup.make(ADDRESS)).resolve(RefreshGroup, Component.noop).keepPending('progress');
       added.loaded('saved', group()).send(GroupPageMessage.AddedImages()).expectExact(RefreshGroup.make(ADDRESS)).resolve(RefreshGroup, Component.noop).keepPending('progress');
 
-      assert.deepStrictEqual([refreshed.model.isFollowRequested, added.model.isFollowRequested], [true, true]);
+      assert.deepStrictEqual([refreshed.model.isFollowing, added.model.isFollowing], [true, true]);
+    });
+  });
+
+  it.effect('follows the progress of a saved group the browser found generating', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story.loaded('saved', GENERATING).subscription(FOUND_GENERATING, GroupPageMessage.FoundGroupGenerating()).keepPending('progress');
+
+      assert.deepStrictEqual([story.model.isFollowing, story.subscriptions], [true, []]);
     });
   });
 
@@ -78,18 +103,7 @@ describe('Group page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupPageNoDeps, PAGE);
 
-      story
-        .loaded(
-          'saved',
-          group({
-            polling: {
-              continuePolling: true,
-            },
-          }),
-        )
-        .keepPending('progress')
-        .send(GroupPageMessage.ClickedRefresh())
-        .expectNone();
+      story.loaded('saved', GENERATING).subscription(FOUND_GENERATING, GroupPageMessage.FoundGroupGenerating()).keepPending('progress').send(GroupPageMessage.ClickedRefresh()).expectNone();
     });
   });
 
@@ -139,7 +153,7 @@ describe('Group page', () => {
           {
             deletionProgress: BUSY,
             isDeleting: true,
-            isFollowRequested: true,
+            isFollowing: true,
             shownAt: Option.some(1),
           },
           PAGE,
@@ -149,7 +163,7 @@ describe('Group page', () => {
       assert.deepStrictEqual(saved, {
         deletionProgress: IDLE,
         isDeleting: false,
-        isFollowRequested: true,
+        isFollowing: true,
         shownAt: Option.some(1),
       });
     });

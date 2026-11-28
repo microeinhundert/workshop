@@ -11,7 +11,7 @@ import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/features/results/ui/group-page/group-page-deletion.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps } from '#src/features/results/ui/group-page/group-page-messages.ts';
-import { contentOf, followsProgress } from '#src/features/results/ui/group-page/group-page-queries.ts';
+import { contentOf, generatingGroup } from '#src/features/results/ui/group-page/group-page-queries.ts';
 import { GroupPageViewer, placeOf } from '#src/features/results/ui/group-page/group-page-viewer.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { callFailureMessage } from '#src/shared/model/call-failure.ts';
@@ -100,9 +100,9 @@ const openedAt = (index: number) => {
 
 /**
  * The group's page without its layers: the hero with the group's status and controls, its images in a column and the
- * composition they share. It reads the saved group and, while the group generates or after a refresh or an addition,
- * follows its progress, deriving what it shows from the two queries on every render, so its Model holds no copy of
- * fetched data. Pressing an image opens it in the viewer, whose image is the address's `?image=`
+ * composition they share. It reads the saved group and, after a refresh or an addition and once the browser found the
+ * group generating, follows its progress, deriving what it shows from the two queries on every render, so its Model
+ * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer, whose image is the address's `?image=`
  * (`RequestedImage`); "Delete group" asks in an alert dialog before it deletes the group, and a deletion that empties
  * or deletes the group leaves for the groups (`RequestedGroups`).
  */
@@ -114,10 +114,10 @@ export const GroupPageNoDeps = Html.component({
   props: GroupPageProps,
   queries: {
     progress: {
-      args: ({ model, props, queries }) => {
+      args: ({ model, props }) => {
         return Option.getOrUndefined(
           Option.liftPredicate(props.address, () => {
-            return followsProgress(model, queries.saved);
+            return model.isFollowing;
           }),
         );
       },
@@ -151,21 +151,21 @@ export const GroupPageNoDeps = Html.component({
     return {
       deletionProgress: IDLE,
       isDeleting: false,
-      isFollowRequested: false,
+      isFollowing: false,
       shownAt: Option.none(),
     };
   },
   subscriptions: ($) => {
-    return Option.toArray(
-      Option.flatMap(settledImages(contentOf($.queries)), (images) => {
-        return replacedImage(placeOf($.props, $.model), images, replacedWith);
-      }),
-    );
+    const replaced = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
+      return replacedImage(placeOf($.props, $.model), images, replacedWith);
+    });
+
+    return [...Option.toArray(replaced), ...generatingGroup($.model, $.queries.saved, GroupPageMessage.FoundGroupGenerating())];
   },
   update: {
     AddedImages: ($) => {
       return $.evolve({
-        isFollowRequested: true,
+        isFollowing: true,
       }).run(RefreshGroup.make($.props.address));
     },
     ChangedGroup: ($) => {
@@ -212,7 +212,7 @@ export const GroupPageNoDeps = Html.component({
       }
 
       return $.evolve({
-        isFollowRequested: true,
+        isFollowing: true,
       }).run(RefreshGroup.make($.props.address));
     },
     EmptiedGroup: ($) => {
@@ -221,6 +221,11 @@ export const GroupPageNoDeps = Html.component({
     FailedDeleteGroup: ($, { message }) => {
       return $.evolve({
         deletionProgress: failedFor(message),
+      });
+    },
+    FoundGroupGenerating: ($) => {
+      return $.evolve({
+        isFollowing: true,
       });
     },
     OpenedImage: ($, { index }) => {

@@ -8,7 +8,9 @@ import { Effect, Layer, Stream } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
+import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
 import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/features/results/ui/group-page/group-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { decodeRef, generationRef } from '#tests/helpers/addresses.ts';
@@ -32,10 +34,10 @@ const PAGE = {
 };
 
 /**
- * The group's page with its saved group answered by the given fetch, its progress never answering, and its commands
- * issued through the Studio RPC client.
+ * The group's page with its saved group answered by the given fetch, its progress by the given stream, by default
+ * never, and its commands issued through the Studio RPC client.
  */
-const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>) => {
+const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>, progress: Stream.Stream<typeof GroupStateSchema.Type> = Stream.never) => {
   return GroupPageNoDeps.pipe(
     Component.provide([
       DeleteGroup.layer,
@@ -47,7 +49,7 @@ const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, O
       ),
       GroupProgress.toLayer(
         Effect.succeed(() => {
-          return Stream.never;
+          return progress;
         }),
       ),
     ]),
@@ -124,6 +126,33 @@ layer(pageLayer)('Group page', (it) => {
       });
 
       assert.strictEqual(reloaded.container.querySelector('[role="alert"]')?.textContent, 'Generation deleted');
+    });
+  });
+
+  it.effect('renders the details of the composition loading on the server, for the browser to fetch', () => {
+    return Effect.gen(function* () {
+      const rendered = yield* ssr(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+
+      assert.include(rendered.html, `id="group-composition-notice">${COMPOSITION_COPY.loading}<`);
+    });
+  });
+
+  it.effect('renders a generating group from its saved state on the server, its progress followed in the browser', () => {
+    return Effect.gen(function* () {
+      const saved = group({
+        count: 3,
+        polling: {
+          continuePolling: true,
+        },
+      });
+
+      const progressed = group({
+        count: 5,
+      });
+
+      const rendered = yield* ssr(groupPageAnswering(Effect.succeed(saved), Stream.make(progressed)), PAGE);
+
+      assert.include(rendered.html, groupTitle(saved));
     });
   });
 

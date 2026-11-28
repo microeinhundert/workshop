@@ -218,6 +218,13 @@ export const GroupCompositionNoDeps = Html.component({
 });
 
 /**
- * The composition, answering its query and its retry through the Studio RPC client the entry provides.
+ * The composition, answering its query and its retry through the Studio RPC client the entry provides. The server
+ * renders it with its member's details still loading, as the browser fetches them, so that their lookup, which waits
+ * for the group's, adds nothing to the page's time to first byte.
  */
-export const GroupComposition = GroupCompositionNoDeps.pipe(Component.provide([RefetchMemberInfo.layer, ResultInfo.layer]));
+export const GroupComposition = GroupCompositionNoDeps.pipe(
+  Component.provide(RefetchMemberInfo.layer),
+  Component.provide(ResultInfo.layer, {
+    server: false,
+  }),
+);

@@ -8,9 +8,9 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
  * position, the viewer was moved to another one or asked to close, the image the address names left the group for the
- * one that took its place, or none, and a deletion in the viewer emptied the group; the user asked to refresh the
- * status, the addition submitted every image, and the user asked to delete the group, kept it or confirmed its
- * deletion, which ended.
+ * one that took its place, or none, a deletion in the viewer emptied the group, and the saved group was found
+ * generating; the user asked to refresh the status, the addition submitted every image, and the user asked to delete
+ * the group, kept it or confirmed its deletion, which ended.
  */
 export const GroupPageMessage = UiSchema.TaggedEnum({
   AddedImages: {},
@@ -23,6 +23,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   FailedDeleteGroup: {
     message: Schema.String,
   },
+  FoundGroupGenerating: {},
   OpenedImage: {
     index: Schema.Int,
   },
@@ -56,13 +57,13 @@ export const GroupPageProps = Schema.Struct({
 });
 
 /**
- * The group page's UI state: whether the user asked to follow the group's progress, which it follows anyway while
- * the group generates; the position the viewer last showed an image at, never a copy of it, since the address names
- * the image; and whether the delete dialog is open, with the progress of the deletion.
+ * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition
+ * and once the browser found the saved group generating; the position the viewer last showed an image at, never a
+ * copy of it, since the address names the image; and whether the delete dialog is open, with the progress of the deletion.
  */
 export const GroupPageModel = Schema.Struct({
   deletionProgress: MutationProgressSchema,
   isDeleting: Schema.Boolean,
-  isFollowRequested: Schema.Boolean,
+  isFollowing: Schema.Boolean,
   shownAt: Schema.Option(Schema.Int),
 });

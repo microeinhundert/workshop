@@ -1,4 +1,5 @@
-import { Option } from 'effect';
+import { Subscription } from '@effect/ui';
+import { Option, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerating, latestGroupResult } from '#src/features/generations/model/group-display.ts';
@@ -21,11 +22,25 @@ export interface GroupPageQueries {
 }
 
 /**
- * Whether the page follows the group's progress: once the user asked to, and for as long as its saved state
- * generates.
+ * The name of the Subscription that tells the page its saved group generates.
  */
-export const followsProgress = (model: typeof GroupPageModel.Type, saved: GroupResult) => {
-  return model.isFollowRequested || Option.exists(AsyncResult.value(saved), isGenerating);
+export const GENERATING_GROUP = 'generating-group';
+
+/**
+ * Tells the page, once it runs in the browser, that its saved group generates, so that it follows the group's
+ * progress from then on; nothing once it follows, or while the saved group is not generating. A Subscription never
+ * runs on the server, whose render shows the saved group without waiting for its first progress report.
+ */
+export const generatingGroup = <Msg>(model: typeof GroupPageModel.Type, saved: GroupResult, found: Msg) => {
+  if (model.isFollowing || !Option.exists(AsyncResult.value(saved), isGenerating)) {
+    return [];
+  }
+
+  return [
+    Subscription.make(GENERATING_GROUP, [], () => {
+      return Stream.make(found);
+    }),
+  ];
 };
 
 /**
