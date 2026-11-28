@@ -1,24 +1,31 @@
-import { Command, Head, Router, UiSchema } from '@effect/ui';
+import { Command, Component, Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
-import { Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Function, Option, Predicate, Schema } from 'effect';
 
 import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
+import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute } from '#src/app/ui/studio-page-props.ts';
+import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { LookupFailureSchema } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 
 /**
  * What the Studio root is told: the route the Router moved to, the request of the library or group page that its
- * address name the image its viewer shows, or none, and the group page's request to leave for the groups.
+ * address name the image its viewer shows, or none, the group page's request to leave for the groups, and its report
+ * that its group could not be loaded.
  */
 export const StudioAppMessage = UiSchema.TaggedEnum({
   ChangedRoute: {
     route: StudioRoute,
+  },
+  FailedLookupGroup: {
+    failure: LookupFailureSchema,
   },
   RequestedGroups: {},
   RequestedImage: {
@@ -36,14 +43,18 @@ export const StudioAppProps = Schema.Struct({
 });
 
 /**
- * What the Studio root holds: the route, first from its props and then from every navigation, and the server's
- * rejection of a posted key until the first navigation.
+ * What the Studio root holds: the route, first from its props and then from every navigation, the server's rejection
+ * of a posted key until the first navigation, and the failure of a group page whose group could not be loaded, until
+ * the next navigation, which the server answers with the failure's status.
  */
-export const StudioAppModel = StudioAppProps;
+export const StudioAppModel = Schema.Struct({
+  ...StudioAppProps.fields,
+  failedLookup: Schema.Option(LookupFailureSchema),
+});
 
 /**
  * The page of a route no Effect UI page renders yet: the server answers those URLs with the Remix pages, and the
- * browser Router leaves their links to a full page load (`STUDIO_CLIENT_ROUTES`), so this only marks the gap.
+ * browser Router leaves their links to a full page load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`), so this only marks the gap.
  */
 const UnportedPage = <Msg>(h: Html.H<Msg>) => {
   return h.main.attr('id', 'main');
@@ -79,26 +90,6 @@ const rejectionProps = (rejection: string | undefined) => {
     },
   });
 };
-
-/**
- * A route the library page renders: the root and `/library`, both with the library query in their search.
- */
-type LibraryRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Home' | 'Library';
-  }
->;
-
-/**
- * The route of a group's page, with the image its viewer shows in its search.
- */
-type GroupRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Group';
-  }
->;
 
 /**
  * A route whose page holds a viewer: the library routes and a group, each naming the image it shows in its search.
@@ -137,10 +128,7 @@ const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
       onEmit: {
         RequestedImage: requestedImage,
       },
-      props: {
-        ...Struct.pick(library.search, ['image']),
-        query: Struct.omit(library.search, ['image']),
-      },
+      props: libraryPageProps(library),
     });
   };
 };
@@ -154,15 +142,17 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return GroupPage(h, {
       key: StudioRoute.printPath(group),
       onEmit: {
+        FailedLookupGroup: ({ failure }) => {
+          return StudioAppMessage.FailedLookupGroup({
+            failure,
+          });
+        },
         RequestedGroups: () => {
           return StudioAppMessage.RequestedGroups();
         },
         RequestedImage: requestedImage,
       },
-      props: {
-        ...group.search,
-        address: group.params,
-      },
+      props: groupPageProps(group),
     });
   };
 };
@@ -172,7 +162,7 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
-const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppModel.Type) => {
+const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppProps.Type) => {
   const unported = Function.constant(UnportedPage(h));
 
   return StudioRoute.match(route, {
@@ -192,9 +182,7 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
     Groups: (groups) => {
       return GroupsPage(h, {
         key: StudioRoute.printPath(groups),
-        props: {
-          start: groups.search,
-        },
+        props: groupsPageProps(groups),
       });
     },
     Home: libraryPageIn(h),
@@ -207,9 +195,10 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
 /**
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
  * English and renders the route's page between the skip link and the dock that every Studio page shares, followed by
- * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`.
+ * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
+ * queries of the page a link or a push leads to (`studioPrefetch`). Without the query layers that prefetch needs.
  */
-export const StudioApp = Html.component({
+const StudioAppNoDeps = Html.component({
   message: StudioAppMessage,
   model: StudioAppModel,
   name: 'StudioApp',
@@ -224,7 +213,10 @@ export const StudioApp = Html.component({
     ];
   },
   init: ($) => {
-    return $.props;
+    return {
+      ...$.props,
+      failedLookup: Option.none(),
+    };
   },
   subscriptions: ({ model }) => {
     return [
@@ -233,13 +225,20 @@ export const StudioApp = Html.component({
           route,
         });
       }),
+      studioPrefetch,
     ];
   },
   update: {
     ChangedRoute: (_$, { route }) => {
       return {
+        failedLookup: Option.none(),
         route,
       };
+    },
+    FailedLookupGroup: ($, { failure }) => {
+      return $.evolve({
+        failedLookup: Option.some(failure),
+      });
     },
     RequestedGroups: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
@@ -277,7 +276,6 @@ export const StudioApp = Html.component({
 });
 
 /**
- * The routes the browser Router takes over: only those an Effect UI page renders, so a link to any other page loads
- * the Remix page from the server.
+ * The root of the Effect UI Studio with the query layers of the pages it prefetches (`STUDIO_PAGE_QUERIES`).
  */
-export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Group', 'Groups', 'Home', 'Library']);
+export const StudioApp = StudioAppNoDeps.pipe(Component.provide(STUDIO_PAGE_QUERIES));

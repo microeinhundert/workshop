@@ -1,0 +1,131 @@
+// @vitest-environment happy-dom
+import { Router } from '@effect/ui';
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Option, pipe, String } from 'effect';
+
+import { StudioApp, StudioAppMessage } from '#src/app/ui/studio-app.ts';
+import { StudioRoute } from '#src/app/ui/studio-route.ts';
+import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
+import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
+
+/**
+ * Moves the app's Router to the page of the given group, opened on the given image, if any.
+ */
+const openGroup = Effect.fnUntraced(function* (group: typeof GenerationRefSchema.Type, image?: ImageKey) {
+  const { push } = yield* Router.Router;
+
+  yield* push(
+    StudioRoute.Group({
+      params: group,
+      search: Option.match(Option.fromUndefinedOr(image), {
+        onNone: () => {
+          return {};
+        },
+        onSome: (key) => {
+          return {
+            image: key,
+          };
+        },
+      }),
+    }),
+  );
+});
+
+layer(studioAppAt('/groups'), {
+  buildPerTest: true,
+})('Studio app server-rendering a group', (it) => {
+  it.effect('server-renders the saved group without its props in the state, and the browser fetches only its progress and its composition details', () => {
+    return Effect.gen(function* () {
+      const ref = yield* requestedGroup(2);
+
+      yield* openGroup(ref);
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.deepStrictEqual<unknown>(
+        {
+          adopted: Array.some(page.adopted, String.startsWith('/StudioApp/ToastProvider[]/GroupPage[')),
+          failedLookup: page.model?.failedLookup,
+          fetched: Array.map(page.root.fetches(), ({ query }) => {
+            return query;
+          }),
+          props: page.state['~props'],
+          summary: page.container.querySelector('#group-summary')?.textContent,
+          title: page.head.title,
+        },
+        {
+          adopted: true,
+          failedLookup: Option.none(),
+          fetched: ['@studio/site/features/generations/client/progress-queries/GroupProgress', '@studio/site/features/results/client/result-queries/ResultInfo'],
+          props: undefined,
+          summary: 'Jan 1, 1970 · 2 ready · 2k resolution',
+          title: 'Group · FLUX Person Compose Studio',
+        },
+      );
+    });
+  });
+
+  it.effect('prefetches the status of a group the groups page leads to, which its page then reads without fetching it again', () => {
+    return Effect.gen(function* () {
+      const ref = yield* requestedGroup(2);
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      yield* openGroup(ref);
+      yield* TestHost.settle;
+
+      assert.deepStrictEqual(
+        pipe(
+          page.root.fetches(),
+          Array.filter(({ query }) => {
+            return query === '@studio/site/features/generations/client/group-queries/GroupStatus';
+          }),
+          Array.map(({ trigger }) => {
+            return trigger;
+          }),
+        ),
+        ['prefetch'],
+      );
+    });
+  });
+
+  it.effect('holds the failure of a group it cannot find, which the server answers with its status', () => {
+    return Effect.gen(function* () {
+      yield* openGroup(generationRef('draft', 'missing'));
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      assert.deepStrictEqual(
+        {
+          alert: page.container.querySelector('main [role="alert"]') !== null,
+          failedLookup: page.model?.failedLookup,
+        },
+        {
+          alert: true,
+          failedLookup: Option.some('NotFoundError'),
+        },
+      );
+    });
+  });
+
+  it.effect('drops the failure of a group it cannot find once the route changes', () => {
+    return Effect.gen(function* () {
+      yield* openGroup(generationRef('draft', 'missing'));
+
+      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
+
+      page.root.send(
+        StudioAppMessage.ChangedRoute({
+          route: StudioRoute.Groups(),
+        }),
+      );
+      yield* TestHost.settle;
+
+      assert.deepStrictEqual(page.root.model()?.failedLookup, Option.none());
+    });
+  });
+});

@@ -4,6 +4,7 @@ import { Schema } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
@@ -38,10 +39,20 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
 });
 
 /**
+ * The tag of the Studio failure a lookup of the group ended with, or none when it failed without one, as when its
+ * request failed or it hit a defect.
+ */
+export const LookupFailureSchema = Schema.UndefinedOr(Schema.Literals(StudioFailureSchema.discriminants));
+
+/**
  * What the group's page asks of the page that holds its address: to name the image the viewer shows (`?image=`), or
- * none once the viewer closes, and to leave for the groups once the group is gone.
+ * none once the viewer closes, and to leave for the groups once the group is gone; and what it tells it: that the group
+ * could not be loaded, with the failure, so the page that holds it answers with its status.
  */
 export const GroupPageEvents = UiSchema.TaggedEnum({
+  FailedLookupGroup: {
+    failure: LookupFailureSchema,
+  },
   RequestedGroups: {},
   RequestedImage: {
     image: Schema.UndefinedOr(ImageKeySchema),

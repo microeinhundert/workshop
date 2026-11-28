@@ -11,7 +11,7 @@ import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/features/results/ui/group-page/group-page-deletion.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps } from '#src/features/results/ui/group-page/group-page-messages.ts';
-import { contentOf, generatingGroup } from '#src/features/results/ui/group-page/group-page-queries.ts';
+import { contentOf, failedLookup, generatingGroup } from '#src/features/results/ui/group-page/group-page-queries.ts';
 import { GroupPageViewer, placeOf } from '#src/features/results/ui/group-page/group-page-viewer.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { callFailureMessage } from '#src/shared/model/call-failure.ts';
@@ -102,9 +102,10 @@ const openedAt = (index: number) => {
  * The group's page without its layers: the hero with the group's status and controls, its images in a column and the
  * composition they share. It reads the saved group and, after a refresh or an addition and once the browser found the
  * group generating, follows its progress, deriving what it shows from the two queries on every render, so its Model
- * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer, whose image is the address's `?image=`
- * (`RequestedImage`); "Delete group" asks in an alert dialog before it deletes the group, and a deletion that empties
- * or deletes the group leaves for the groups (`RequestedGroups`).
+ * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer,
+ * whose image is the address's `?image=` (`RequestedImage`); "Delete group" asks in an alert dialog before it deletes
+ * the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
+ * cannot load reports its failure (`FailedLookupGroup`), which the server answers with.
  */
 export const GroupPageNoDeps = Html.component({
   events: GroupPageEvents,
@@ -169,17 +170,20 @@ export const GroupPageNoDeps = Html.component({
       }).run(RefreshGroup.make($.props.address));
     },
     ChangedGroup: ($) => {
-      return Option.match(settledImages(contentOf($.queries)), {
-        onNone: () => {
-          return $.model;
-        },
-        onSome: (images) => {
-          return $.evolve({
-            shownAt: Option.orElse(viewerPosition(placeOf($.props, $.model), images), () => {
-              return $.model.shownAt;
-            }),
-          });
-        },
+      const failed = failedLookup($.queries);
+
+      if (Option.isSome(failed)) {
+        return $.emit(failed.value);
+      }
+
+      const position = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
+        return viewerPosition(placeOf($.props, $.model), images);
+      });
+
+      return $.evolve({
+        shownAt: Option.orElse(position, () => {
+          return $.model.shownAt;
+        }),
       });
     },
     ClickedConfirmDeleteGroup: ($) => {

@@ -42,6 +42,13 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
 };
 
 /**
+ * The HTTP status of a typed failure.
+ */
+export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => {
+  return ERROR_STATUSES[tag];
+};
+
+/**
  * The JSON body of an error response: the failure's message, and for an unexpected failure the request id its report
  * is correlated by. It has no transformations, so a value it makes is already its JSON form; answering stays
  * synchronous for the Remix callbacks (`cop`'s `onDeny`, `requireAuth`'s `onFailure`) that need a response at once.
@@ -66,7 +73,7 @@ export const errorResponse = (error: InboundFailure | StudioFailure) => {
     {
       error: error.message,
     },
-    ERROR_STATUSES[error._tag],
+    failureStatus(error._tag),
   );
 };
 

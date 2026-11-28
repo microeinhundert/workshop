@@ -1,12 +1,13 @@
 import { Subscription } from '@effect/ui';
-import { Option, Stream } from 'effect';
+import { Cause, Option, Predicate, Schema, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerating, latestGroupResult } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { groupPageContentProps } from '#src/features/results/ui/group-page/group-page-content.ts';
-import type { GroupPageModel } from '#src/features/results/ui/group-page/group-page-messages.ts';
+import { GroupPageEvents, type GroupPageModel } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A result of a query of the group: its saved state, or its progress.
@@ -48,4 +49,36 @@ export const generatingGroup = <Msg>(model: typeof GroupPageModel.Type, saved: G
  */
 export const contentOf = ({ progress, saved }: GroupPageQueries) => {
   return groupPageContentProps(latestGroupResult(saved, progress), saved.waiting || progress.waiting);
+};
+
+/**
+ * The tag of the Studio failure a cause ends with, or none for a failed request, an interruption or a defect.
+ */
+const studioFailureTag = (cause: Cause.Cause<StreamFailure>) => {
+  return Option.getOrUndefined(
+    Cause.findErrorOption(cause).pipe(
+      Option.filter(Schema.is(StudioFailureSchema)),
+      Option.map((failure) => {
+        return failure._tag;
+      }),
+    ),
+  );
+};
+
+/**
+ * The page's report that the group could not be loaded, with the failure, while its queries failed before they held
+ * the group; none while the page shows the group or its stand-in.
+ */
+export const failedLookup = (queries: GroupPageQueries) => {
+  const group = latestGroupResult(queries.saved, queries.progress);
+
+  if (!AsyncResult.isFailure(group) || !Predicate.isTagged(contentOf(queries), 'Failed')) {
+    return Option.none();
+  }
+
+  return Option.some(
+    GroupPageEvents.FailedLookupGroup({
+      failure: studioFailureTag(group.cause),
+    }),
+  );
 };

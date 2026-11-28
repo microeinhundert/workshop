@@ -2,30 +2,17 @@
 import { Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
-import { Story, TestHost } from '@effect/ui/testing';
+import { Story } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Layer, Option, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioApp, StudioAppMessage } from '#src/app/ui/studio-app.ts';
+import { StudioApp, StudioAppMessage, StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
-import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
-
-/**
- * The Studio app at the given URL, answering its queries through the in-process Studio RPC client.
- */
-const appAt = (url: string) => {
-  return Layer.mergeAll(
-    Router.memory({
-      routes: StudioRoute,
-      url,
-    }),
-    studioClientLayer,
-  ).pipe(Layer.provideMerge(TestHost.layer()));
-};
+import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
 
 /**
  * The patch of the search of `route` that names `image` in place of the image it names, if any.
@@ -46,7 +33,7 @@ const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined)
  */
 const decodeShippedState = Schema.decodeUnknownEffect(Schema.fromJsonString(RenderedStateSchema));
 
-layer(appAt('/groups'), {
+layer(studioAppAt('/groups'), {
   buildPerTest: true,
 })('Studio app on a ported page', (it) => {
   it.effect('server-renders the groups and hydrates them without fetching again', () => {
@@ -102,16 +89,18 @@ layer(appAt('/groups'), {
       const page = yield* ssr(StudioApp, Router.props(StudioRoute));
 
       const state = yield* decodeShippedState(HtmlServer.serializeState(page.state));
-      const route = yield* Schema.encodeEffect(StudioRoute)(StudioRoute.Groups());
 
-      assert.deepStrictEqual(state['/StudioApp'], {
-        route,
+      const model = yield* Schema.encodeEffect(Schema.toCodecJson(StudioAppModel))({
+        failedLookup: Option.none(),
+        route: StudioRoute.Groups(),
       });
+
+      assert.deepStrictEqual(state['/StudioApp'], model);
     });
   });
 });
 
-layer(appAt('/library?image=draft-gone'), {
+layer(studioAppAt('/library?image=draft-gone'), {
   buildPerTest: true,
 })('Studio app on a deep link to an image the library no longer lists', (it) => {
   it.effect('server-renders the listing without issuing a command, leaving the correction of its address to the browser', () => {
@@ -126,7 +115,7 @@ layer(appAt('/library?image=draft-gone'), {
   });
 });
 
-layer(appAt('/library?filter=favorites'), {
+layer(studioAppAt('/library?filter=favorites'), {
   buildPerTest: true,
 })('Studio app on the library', (it) => {
   it.effect('server-renders the library page of the filter its URL names, keyed by its path alone', () => {
@@ -164,7 +153,7 @@ layer(appAt('/library?filter=favorites'), {
   });
 });
 
-layer(appAt('/groups/draft/group'), {
+layer(studioAppAt('/groups/draft/group'), {
   buildPerTest: true,
 })('Studio app on a group', (it) => {
   it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
@@ -194,7 +183,7 @@ layer(appAt('/groups/draft/group'), {
   });
 });
 
-layer(appAt('/results/draft/request'), {
+layer(studioAppAt('/results/draft/request'), {
   buildPerTest: true,
 })('Studio app on a page Effect UI does not render', (it) => {
   it.effect('renders only the main landmark', () => {

@@ -152,7 +152,22 @@ describe('Generation group tools and pages', () => {
     });
   });
 
-  it.effect('shows another user the group page as not found, without the group', () => {
+  it.effect('renders a deep link to an image of the group with the viewer open on it, without shipping the page props', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref, state } = yield* readyGroup(2);
+      const member = yield* firstOf(state.items);
+
+      const response = yield* fixture.get(`${generationPath('groups', ref)}?image=${member.draftId}-${member.requestId}`);
+
+      const page = yield* responseText(response);
+
+      assert.strictEqual(response.status, 200);
+      assert.match(page, /<dialog[^>]*id="viewer"/u);
+      assert.notInclude(page, '"~props"');
+    });
+  });
+
+  it.effect('answers another user the group page with a 404 that shows it as not found, without the group', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
@@ -162,6 +177,7 @@ describe('Generation group tools and pages', () => {
 
       const page = yield* responseText(response);
 
+      assert.strictEqual(response.status, 404);
       assert.match(page, /<p role="alert">[^<]*not found[^<]*<\/p>/iu);
       assert.notInclude(page, 'id="group-summary"');
     });

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
 import { Array, Option } from 'effect';
 
-import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-app.ts';
+import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 
 /**

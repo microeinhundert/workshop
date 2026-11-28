@@ -4,11 +4,11 @@ import { Array, Context, Duration, Effect, Function, Layer, Option, String, Stru
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
-import { notFoundResponse } from '#src/app/http/error-responses.ts';
+import { failureStatus, notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
-import { StudioApp } from '#src/app/ui/studio-app.ts';
+import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/studio-ssr-document.ts';
 
@@ -154,25 +154,6 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
 };
 
 /**
- * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and the given
- * status: a 200, or the rejection's status for a page that answers a rejected form. A render whose root never initialised has no page to show, so
- * it ends as a defect, which the Studio answers with the opaque 500 a failing Remix page gets.
- */
-export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<unknown>, status: number) {
-  if (rendered.model === undefined) {
-    return yield* Effect.die('An Effect UI page rendered without its root');
-  }
-
-  return HttpServerResponse.toWeb(
-    HttpServerResponse.text(studioSsrDocument(assets, rendered), {
-      contentType: PAGE_CONTENT_TYPE,
-      headers: PAGE_HEADERS,
-      status,
-    }),
-  );
-});
-
-/**
  * How the server answers a form posted without JavaScript that it rejected: with the failure the page shows, and the
  * status of the failure.
  */
@@ -182,14 +163,51 @@ export interface EffectUiRejection {
 }
 
 /**
- * The status of a rendered page: the rejection's, else a 200.
+ * The status of a page whose lookup failed: that of its Studio failure, as every Studio failure is answered (404 for
+ * a group that does not exist for the viewer), or the opaque 500 of a failing Remix page for a lookup that failed
+ * without one.
  */
-const pageStatus = (rejection: Option.Option<EffectUiRejection>) => {
+const lookupStatus = (failure: (typeof StudioAppModel.Type)['failedLookup']) => {
+  return Option.map(failure, (tag) => {
+    if (tag === undefined) {
+      return 500;
+    }
+
+    return failureStatus(tag);
+  });
+};
+
+/**
+ * The status of a rendered page: the rejection's, else that of the failed lookup its root holds, else a 200.
+ */
+const pageStatus = (rejection: Option.Option<EffectUiRejection>, model: typeof StudioAppModel.Type) => {
   return Option.match(rejection, {
-    onNone: Function.constant(200),
+    onNone: () => {
+      return Option.getOrElse(lookupStatus(model.failedLookup), Function.constant(200));
+    },
     onSome: Struct.get('status'),
   });
 };
+
+/**
+ * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and its
+ * status: a 200, the rejection's status for a page that answers a rejected form, or the failure's status for a page
+ * whose root holds a failed lookup. A render whose root never initialised has no page to show, so it ends as a defect,
+ * which the Studio answers with the opaque 500 a failing Remix page gets.
+ */
+export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<typeof StudioAppModel.Type>, rejection: Option.Option<EffectUiRejection>) {
+  if (rendered.model === undefined) {
+    return yield* Effect.die('An Effect UI page rendered without its root');
+  }
+
+  return HttpServerResponse.toWeb(
+    HttpServerResponse.text(studioSsrDocument(assets, rendered), {
+      contentType: PAGE_CONTENT_TYPE,
+      headers: PAGE_HEADERS,
+      status: pageStatus(rejection, rendered.model),
+    }),
+  );
+});
 
 /**
  * The props of the Studio root at the Router's route, with the server's rejection of a posted form when there is one.
@@ -214,8 +232,9 @@ const studioAppProps = (rejection: Option.Option<EffectUiRejection>) => {
  * Renders the requested URL with the Effect UI Studio app inside the Studio document, as the request's viewer: the
  * route comes from the URL through a Router fixed at it, and the queries answer through the Studio RPC handlers in the
  * same request. A form posted without JavaScript that the server rejected renders at its action with the `rejection`,
- * which the root's props carry and its status answers with. The render ships the root's props (`includeProps`), which
- * the browser hydrates with, so it holds the rejection too. A URL the pages answer before rendering gets its redirect
+ * which the root's props carry and its status answers with; a page whose group could not be loaded answers with the
+ * failure's status. Only a render with a rejection ships the root's props (`includeProps`), the one prop the URL does
+ * not carry, which the browser hydrates with; every other hydrates with the props of the URL. A URL the pages answer before rendering gets its redirect
  * or 404 (see `routeAnswer`); every other gets `effectUiPageResponse`. The CSP stays the page middleware's, whose nonce
  * the document's stylesheet and module script carry.
  */
@@ -229,7 +248,7 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
 
   const rendered = yield* HtmlServer.renderToHtml(StudioApp, studioAppProps(rejection), {
     budget: RENDER_BUDGET,
-    includeProps: true,
+    includeProps: Option.isSome(rejection),
   }).pipe(
     Effect.provide([
       Router.static({
@@ -247,6 +266,6 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
       stylesheetHref: stylesheetHref(page.assets),
     },
     rendered,
-    pageStatus(rejection),
+    rejection,
   );
 });
