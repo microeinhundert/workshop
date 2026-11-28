@@ -74,6 +74,10 @@ const Library = Html.component({
         onConfirm: LibraryMessage.ConfirmedDeleteAlert(),
         onKeep: LibraryMessage.KeptDeleteAlert(),
         props: {
+          choiceIds: {
+            confirm: 'confirm',
+            keep: 'cancel',
+          },
           confirmLabel: 'Delete image',
           description: 'The image goes for good.',
           eyebrow: 'MANAGE GENERATION',
@@ -151,13 +155,16 @@ const pointedText = (alert: Element, attribute: string) => {
 };
 
 describe('AlertModal in the browser', () => {
-  it.live('opens as an alert with the id its owner gave, named by its title and copy, with focus on the keep choice and no violations', () => {
+  it.live('opens as an alert with the ids its owner gave, named by its title and copy, with focus on the keep choice and no violations', () => {
     return Effect.gen(function* () {
       const alert = yield* openAlert;
       const violations = yield* accessibilityViolations(document.body);
 
       assert.deepStrictEqual(
         {
+          choiceIds: Array.from(alert.querySelectorAll('button'), (button) => {
+            return button.id;
+          }),
           description: pointedText(alert, 'aria-describedby'),
           focus: focused(),
           id: alert.id,
@@ -166,6 +173,7 @@ describe('AlertModal in the browser', () => {
           violations,
         },
         {
+          choiceIds: ['cancel', 'confirm'],
           description: 'The image goes for good.',
           focus: 'Keep image',
           id: 'delete-dialog',

@@ -10,10 +10,20 @@ import { type ModalId, ModalPanel, type ModalParts } from '#src/primitives/modal
 import styles from '#src/primitives/alert-modal/alert-modal.module.css';
 
 /**
- * Props of {@link AlertModal}: whether it is open, the id of its `<dialog>`, generated when left out, for a page whose
- * selectors name the dialog, its copy, whether the confirmed action is in flight and how its last attempt failed.
+ * The ids of the keep and confirm choices of an {@link AlertModal}, for a page whose selectors name them.
+ */
+export interface AlertChoiceIds {
+  readonly confirm: string;
+  readonly keep: string;
+}
+
+/**
+ * Props of {@link AlertModal}: whether it is open, the id of its `<dialog>`, generated when left out, and the ids of
+ * its choices, none when left out, for a page whose selectors name them, its copy, whether the confirmed action is in
+ * flight and how its last attempt failed.
  */
 export interface AlertModalProps {
+  readonly choiceIds?: AlertChoiceIds;
   readonly confirmLabel: string;
   readonly description: string;
   readonly eyebrow: string;
@@ -36,11 +46,11 @@ export interface AlertModalOptions<Msg> {
 }
 
 /**
- * The keep and confirm choices, both disabled while the action is in flight; the keep choice, the least destructive,
- * has focus when the alert opens.
+ * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight; the keep
+ * choice, the least destructive, has focus when the alert opens.
  */
 const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
-  const { confirmLabel, isBusy, keepLabel } = options.props;
+  const { choiceIds, confirmLabel, isBusy, keepLabel } = options.props;
 
   return h.div.class(styles.actions).children(
     alertDialog
@@ -51,7 +61,7 @@ const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
             disabled: isBusy,
             variant: 'secondary',
           },
-        }),
+        }).attr('id', choiceIds?.keep),
       )
       .children(keepLabel),
     Button(h, {
@@ -60,7 +70,9 @@ const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
         disabled: isBusy,
         variant: 'danger',
       },
-    }).children(confirmLabel),
+    })
+      .attr('id', choiceIds?.confirm)
+      .children(confirmLabel),
   );
 };
 

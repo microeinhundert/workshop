@@ -33,6 +33,10 @@ const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, group:
     onConfirm: GroupPageMessage.ClickedConfirmDeleteGroup(),
     onKeep: GroupPageMessage.ClickedKeepGroup(),
     props: {
+      choiceIds: {
+        confirm: 'confirm',
+        keep: 'cancel',
+      },
       confirmLabel: choices.confirm,
       description: deletionDescription(target),
       eyebrow: 'MANAGE GENERATION',

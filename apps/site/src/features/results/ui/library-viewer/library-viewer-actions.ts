@@ -52,6 +52,10 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): Ale
   const choices = deletionChoices(target);
 
   return {
+    choiceIds: {
+      confirm: 'confirm',
+      keep: 'cancel',
+    },
     confirmLabel: choices.confirm,
     description: deletionDescription(target),
     eyebrow: 'MANAGE GENERATION',
