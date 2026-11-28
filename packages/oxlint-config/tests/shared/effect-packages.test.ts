@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, HashMap, HashSet } from 'effect';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
 
 describe('the helpers of the other Effect packages', () => {
   it('lists the dual helpers of the other Effect packages the workspace imports, and what the reviewed list holds', () => {
@@ -12,11 +12,8 @@ describe('the helpers of the other Effect packages', () => {
     );
     assert.isTrue(HashSet.has(FIRST_ARGUMENTS, '@effect/platform-node/NodeRuntime.runMain'));
     assert.isFalse(HashSet.has(UNARY_STEPS, '@effect/platform-node/NodeRuntime.runMain'));
-    assert.isTrue(
-      Array.every(['Effect.catchTags', 'Layer.withSpan'], (name) => {
-        return HashSet.has(FIRST_ARGUMENTS, name);
-      }),
-    );
+    assert.isTrue(HashSet.has(FIRST_ARGUMENTS, 'Effect.catchTags'));
+    assert.isTrue(HashMap.has(STRING_ARGUMENTS, 'Layer.withSpan'));
     assert.isFalse(
       Array.some(['http.HttpClientRequest.bodyText', 'Effect.flatMap', 'Effect.findFirst', 'Effect.partition'], (name) => {
         return HashSet.has(FIRST_ARGUMENTS, name);

@@ -155,7 +155,7 @@ ruleTester.run('studio/prefer-pipe', preferPipe, {
       errors: [PIPED],
     },
     {
-      code: "import { Effect, pipe } from 'effect';\nEffect.forkIn(pipe(task, Effect.map(f)), scope);",
+      code: "import { Effect, pipe } from 'effect';\nEffect.forkIn(pipe(task, Effect.map(f)), scope, { startImmediately: true });",
       errors: [PIPED],
     },
     {

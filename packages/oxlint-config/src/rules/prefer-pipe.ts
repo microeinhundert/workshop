@@ -1,7 +1,7 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '../shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../shared/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../shared/effect-packages.ts';
 import { memberName } from '../shared/member-name.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
@@ -145,15 +145,47 @@ const isFunctionAt = (call: ESTree.CallExpression, index: number): boolean => {
 };
 
 /**
+ * Whether the argument at an index is a numeric literal, where the data-last form takes options.
+ */
+const isNumberAt = (call: ESTree.CallExpression, index: number): boolean => {
+  return Option.exists(Array.get(call.arguments, index), (argument) => {
+    return argument.type === 'Literal' && Predicate.isNumber(argument.value);
+  });
+};
+
+/**
+ * Whether the argument at an index is a string, a template literal or an array, where the data-last form takes a function
+ * or options.
+ */
+const isStringAt = (call: ESTree.CallExpression, index: number): boolean => {
+  return Option.exists(Array.get(call.arguments, index), (argument) => {
+    return Match.value(argument).pipe(
+      Match.discriminator('type')('Literal', ({ value }) => {
+        return Predicate.isString(value);
+      }),
+      Match.discriminator('type')('TemplateLiteral', 'ArrayExpression', () => {
+        return true;
+      }),
+      Match.orElse(() => {
+        return false;
+      }),
+    );
+  });
+};
+
+/**
  * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`
  * reads out of the installed sources of Effect:
  *
  * - it passes more arguments than the widest data-last overload takes, or as many as the `dual` asks for;
  * - it passes a function expression at the index where the `dual` tells a function from the data-last options
  *   (`typeof args[1] === "function"`);
- * - the helper is one of `FIRST_ARGUMENTS` (`Effect.forkChild`, `catchTag`, `withSpan`, `runMain`, …): its `dual` is told
- *   by the first argument, and the first argument of its data-last form is a kind of value the declarations show is no
- *   data (an options object, a literal) or one that the generator reviewed by hand (a tag, a span name, a scope, a count).
+ * - it passes a string literal, a template literal or an array at the index where the data-first form of `Effect.catchTag`
+ *   or `withSpan` has the tag or the span name, or a numeric literal where `replicateEffect` has its count: the data-last
+ *   form takes a function or options there;
+ * - the helper is one of `FIRST_ARGUMENTS` (`Effect.forkChild`, `catchTags`, `runMain`, …): its `dual` is told by the first
+ *   argument, and the first argument of its data-last form is a kind of value the declarations show is no data (an options
+ *   object, a literal) or one that the generator reviewed by hand (a record of handlers).
  *
  * A call that the count and the argument cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`, whose first
  * argument is the `that` of the data-last form) is left alone; so is a call of a helper that is no `dual` of Effect.
@@ -165,6 +197,12 @@ const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
     }) ||
     Option.exists(HashMap.get(FUNCTION_ARGUMENTS, helper), (index) => {
       return isFunctionAt(call, index);
+    }) ||
+    Option.exists(HashMap.get(STRING_ARGUMENTS, helper), (index) => {
+      return isStringAt(call, index);
+    }) ||
+    Option.exists(HashMap.get(NUMBER_ARGUMENTS, helper), (index) => {
+      return isNumberAt(call, index);
     }) ||
     HashSet.has(FIRST_ARGUMENTS, helper)
   );

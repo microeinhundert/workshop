@@ -58,6 +58,20 @@ const NUMBERED_TABLES: readonly NumberedTable[] = [
       return helper.functionAt;
     },
   },
+  {
+    documentation: ['The helpers whose data-last form takes a function or options at index N where the data-first form has a string, a template', 'literal or an array, by module and by N: a call whose argument N is one is data-first.'],
+    name: 'STRING_ARGUMENTS',
+    pick: (helper) => {
+      return helper.stringAt;
+    },
+  },
+  {
+    documentation: ['The helpers whose data-last form takes options at index N where the data-first form has a number, by module and by N: a call', 'whose argument N is a numeric literal is data-first.'],
+    name: 'NUMBER_ARGUMENTS',
+    pick: (helper) => {
+      return helper.numberAt;
+    },
+  },
 ];
 
 /**

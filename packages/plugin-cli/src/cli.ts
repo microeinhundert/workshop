@@ -13,11 +13,6 @@ const VERSION = '0.0.0';
 /**
  * Runs plugin validation on Node's platform services with Effect's CLI diagnostics and exit codes.
  */
-NodeRuntime.runMain(
-  Effect.provide(
-    Command.run(pluginCommand, {
-      version: VERSION,
-    }),
-    NodeServices.layer,
-  ),
-);
+Command.run(pluginCommand, {
+  version: VERSION,
+}).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

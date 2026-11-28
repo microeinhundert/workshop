@@ -996,6 +996,35 @@ export const FUNCTION_ARGUMENTS: Record.ReadonlyRecord<string, Record.ReadonlyRe
 };
 
 /**
+ * The helpers whose data-last form takes a function or options at index N where the data-first form has a string, a template
+ * literal or an array, by module and by N: a call whose argument N is one is data-first.
+ */
+export const STRING_ARGUMENTS: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>> = {
+  Effect: {
+    1: `
+      catchTag withSpan
+  `,
+  },
+  Layer: {
+    1: `
+      withSpan
+  `,
+  },
+};
+
+/**
+ * The helpers whose data-last form takes options at index N where the data-first form has a number, by module and by N: a call
+ * whose argument N is a numeric literal is data-first.
+ */
+export const NUMBER_ARGUMENTS: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>> = {
+  Effect: {
+    1: `
+      replicateEffect
+  `,
+  },
+};
+
+/**
  * The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a
  * call with a `pipe` as its first argument is data-first.
  */
@@ -1007,10 +1036,7 @@ export const FIRST_ARGUMENTS: Record.ReadonlyRecord<string, string> = {
       toQueue toQueueArray
   `,
   Effect: `
-      catchTag catchTags forkChild forkDetach forkIn forkScoped fromOption replicateEffect withSpan
-  `,
-  Layer: `
-      withSpan
+      catchTags forkChild forkDetach forkScoped
   `,
   Stream: `
       toReadableStream toReadableStreamEffect

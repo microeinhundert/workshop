@@ -1,6 +1,13 @@
 import { Array, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
 
-import { FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES, FUNCTION_ARGUMENTS as FUNCTION_ARGUMENT_NAMES, DUAL_THRESHOLDS as THRESHOLD_NAMES, UNARY_NAMES } from './effect-helper-names.ts';
+import {
+  FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES,
+  FUNCTION_ARGUMENTS as FUNCTION_ARGUMENT_NAMES,
+  NUMBER_ARGUMENTS as NUMBER_ARGUMENT_NAMES,
+  STRING_ARGUMENTS as STRING_ARGUMENT_NAMES,
+  DUAL_THRESHOLDS as THRESHOLD_NAMES,
+  UNARY_NAMES,
+} from './effect-helper-names.ts';
 
 /**
  * The names a list of helpers spells out, separated by white space.
@@ -63,6 +70,17 @@ export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(THRESHO
  * by `Module.helper`.
  */
 export const FUNCTION_ARGUMENTS: HashMap.HashMap<string, number> = numbered(FUNCTION_ARGUMENT_NAMES);
+
+/**
+ * The index of the argument that is a number when a call of the helper is data-first, by `Module.helper`.
+ */
+export const NUMBER_ARGUMENTS: HashMap.HashMap<string, number> = numbered(NUMBER_ARGUMENT_NAMES);
+
+/**
+ * The index of the argument that is a string, a template literal or an array when a call of the helper is data-first, by
+ * `Module.helper`.
+ */
+export const STRING_ARGUMENTS: HashMap.HashMap<string, number> = numbered(STRING_ARGUMENT_NAMES);
 
 /**
  * The helpers a call with a `pipe` as its first argument is data-first for, by `Module.helper`: the first argument of

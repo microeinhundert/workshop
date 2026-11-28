@@ -4,13 +4,27 @@ import { Url } from 'effect/http';
 import { ALIAS_PACKAGES, HELPER_PACKAGES, type HelperPackage } from './effect-packages.ts';
 import { type Classification, helpersOf } from './effect-signatures.ts';
 import type { ModuleFile, Resolve } from './effect-source-scope.ts';
+import { PackageUnresolved } from './package-unresolved.ts';
 
 /**
  * Where the sources of an installed package are.
  */
 const sourceRoot = Effect.fnUntraced(function* (packageName: string) {
   const path = yield* Path.Path;
-  const url = yield* Effect.fromResult(Url.fromString(import.meta.resolve(`${packageName}/package.json`)));
+
+  const specifier = yield* Effect.try({
+    catch: () => {
+      return PackageUnresolved.make({
+        message: `${packageName}/package.json cannot be resolved; install the workspace's dependencies`,
+        packageName,
+      });
+    },
+    try: () => {
+      return import.meta.resolve(`${packageName}/package.json`);
+    },
+  });
+
+  const url = yield* Effect.fromResult(Url.fromString(specifier));
   const manifest = yield* path.fromFileUrl(url);
 
   return path.join(path.dirname(manifest), 'src');
@@ -74,31 +88,42 @@ interface InstalledPackage {
 }
 
 /**
- * The sources of every package the tables list or an alias leads into.
+ * The installed package of a name: where its sources are and the source files in them.
+ */
+const readPackage = Effect.fnUntraced(function* (name: string) {
+  const root = yield* sourceRoot(name);
+
+  return {
+    files: yield* readSources(root),
+    name,
+    root,
+  };
+});
+
+/**
+ * Every package the tables list, each with the installed package it is, and the packages an alias leads into.
  */
 const readPackages = Effect.gen(function* () {
-  const names = [
-    ...Array.map(HELPER_PACKAGES, ({ name }) => {
-      return name;
-    }),
-    ...ALIAS_PACKAGES,
-  ];
+  const listed = yield* Effect.forEach(
+    HELPER_PACKAGES,
+    Effect.fnUntraced(function* (helperPackage) {
+      const installed = yield* readPackage(helperPackage.name);
 
-  return yield* Effect.forEach(
-    names,
-    Effect.fnUntraced(function* (name) {
-      const root = yield* sourceRoot(name);
-
-      return {
-        files: yield* readSources(root),
-        name,
-        root,
-      };
+      return Tuple.make(helperPackage, installed);
     }),
     {
       concurrency: 'unbounded',
     },
   );
+
+  const aliased = yield* Effect.forEach(ALIAS_PACKAGES, readPackage, {
+    concurrency: 'unbounded',
+  });
+
+  return {
+    aliased,
+    listed,
+  };
 });
 
 /**
@@ -161,22 +186,22 @@ const helpersOfPackage = ({ prefix }: HelperPackage, { files }: InstalledPackage
  */
 export const installedHelpers = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const packages = yield* readPackages;
-  const resolve = resolverOf(packages, path);
+  const { aliased, listed } = yield* readPackages;
+
+  const resolve = resolverOf(
+    [
+      ...Array.map(listed, ([, installed]) => {
+        return installed;
+      }),
+      ...aliased,
+    ],
+    path,
+  );
 
   return pipe(
-    HELPER_PACKAGES,
-    Array.flatMap((helperPackage) => {
-      return pipe(
-        packages,
-        Array.findFirst(({ name }) => {
-          return name === helperPackage.name;
-        }),
-        Option.toArray,
-        Array.flatMap((installed) => {
-          return helpersOfPackage(helperPackage, installed, resolve);
-        }),
-      );
+    listed,
+    Array.flatMap(([helperPackage, installed]) => {
+      return helpersOfPackage(helperPackage, installed, resolve);
     }),
     Record.fromEntries,
   );

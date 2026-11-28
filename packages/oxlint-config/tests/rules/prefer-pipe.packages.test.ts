@@ -11,6 +11,22 @@ const PIPED = {
 ruleTester.run('studio/prefer-pipe, helpers reviewed by hand and of the other Effect packages', preferPipe, {
   invalid: [
     {
+      code: "import { Effect } from 'effect';\nEffect.withSpan(x.pipe(f), 'name');",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect } from 'effect';\nEffect.withSpan(x.pipe(f), `name`);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect } from 'effect';\nEffect.replicateEffect(x.pipe(f), 3);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect } from 'effect';\nEffect.catchTag(x.pipe(f), ['NotFound', 'Missing'], recover);",
+      errors: [PIPED],
+    },
+    {
       code: "import { Effect, pipe } from 'effect';\nEffect.catchTags(pipe(task, Effect.map(f)), { NotFound: recover });",
       errors: [PIPED],
     },
@@ -48,6 +64,13 @@ ruleTester.run('studio/prefer-pipe, helpers reviewed by hand and of the other Ef
     },
   ],
   valid: [
+    "import { Effect, pipe } from 'effect';\nEffect.forkIn(pipe(context, Context.get(Scope.Scope)), scope);",
+    "import { Effect, pipe } from 'effect';\nEffect.withSpan(pipe(prefix, String.concat('.load')));",
+    "import { Effect, pipe } from 'effect';\nEffect.withSpan(pipe(prefix, String.concat('.load')), { attributes });",
+    "import { Effect, pipe } from 'effect';\nEffect.replicateEffect(pipe(n, Number.increment));",
+    "import { Effect, pipe } from 'effect';\nEffect.replicateEffect(pipe(n, Number.increment), { concurrency: 2 });",
+    "import { Effect, pipe } from 'effect';\nEffect.catchTag(pipe(tag, String.toUpperCase), recover);",
+    "import { Effect, pipe } from 'effect';\nEffect.forkIn(pipe(context, Context.get(Scope.Scope)), { startImmediately: true });",
     "import { HttpClientRequest } from 'effect/http';\nimport { Array, pipe } from 'effect';\nHttpClientRequest.bodyText(pipe(parts, Array.join('\\n')));",
     "import { HttpClientRequest } from 'effect/http';\nimport { Array, pipe } from 'effect';\nHttpClientRequest.bodyText(pipe(parts, Array.join('\\n')), 'text/plain');",
     "import { Effect, pipe } from 'effect';\nEffect.flatMap(pipe(xs, Array.map(f)));",
