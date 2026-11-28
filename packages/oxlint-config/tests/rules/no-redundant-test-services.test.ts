@@ -38,7 +38,43 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
-      code: 'it.scoped(`opens`, () => open.pipe(Effect.provide(TestLayer), Effect.scoped));',
+      code: 'it.effect(`opens`, () => open.pipe(Effect.provide(TestLayer), Effect.scoped));',
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.effect('opens', () => open.pipe(Effect.scoped, Effect.provide(TestLayer), Effect.provide(Logger.layer)));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.effect.skip('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.live.only('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.effect.fails('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.effect.skipIf(isCi)('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.live.runIf(isCi)('opens', () => Effect.scoped(open));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.effect.each(cases)('opens $name', ({ name }) => open(name).pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "layer(NodeServices.layer)('files', (nodeIt) => { nodeIt.effect.skip('opens', () => open.pipe(Effect.scoped)); });",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.layer(TestLayer)('files', (it) => { it.effect.each(cases)('opens', () => pipe(open, Effect.scoped)); });",
       errors: [SCOPE_ERROR],
     },
   ],
@@ -50,5 +86,9 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
     "it.effect('follows', () => { return Effect.gen(function* () { yield* Effect.scoped(follow); assert.isTrue(done); }); });",
     "it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",
     'const listed = Effect.fn(function* () { return yield* list; }, Effect.scoped);',
+    "it.effect('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
+    "it.effect('releases', () => pipe(body, Effect.scoped, Effect.andThen(assertReleased), Effect.provide(TestLayer)));",
+    "it.effect.each(cases)('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
+    "it.skip('opens', () => open.pipe(Effect.scoped, Effect.runPromise));",
   ],
 });

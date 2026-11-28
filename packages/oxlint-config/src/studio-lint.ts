@@ -233,7 +233,7 @@ export const STUDIO_LINT: OxlintConfig = {
     'vitest/no-standalone-expect': [
       'error',
       {
-        additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'],
+        additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.effect.each'],
       },
     ],
     'vitest/prefer-called-once': 'off',
