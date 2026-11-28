@@ -31,8 +31,8 @@ export const DATA_MODULES: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
- * The helpers defined with `dual` (`node_modules/effect/src/String.ts`, `Predicate.ts`, `Option.ts`), which also take the
- * data first, with the number of arguments of the data-first call. A call that passes that many arguments already
+ * The helpers defined with `dual` that this rule has met (`node_modules/effect/src/String.ts`, `Predicate.ts`, `Option.ts`;
+ * not every dual of those modules), which also take the data first, with the number of arguments of the data-first call. A call that passes that many arguments already
  * holds the data, so a function it returns is not a data-last helper applied on the spot (`Option.getOrElse(scripted, f)(…)`).
  */
 export const DUAL_ARITIES: HashMap.HashMap<string, number> = HashMap.make(

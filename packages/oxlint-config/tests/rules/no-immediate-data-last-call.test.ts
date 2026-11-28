@@ -100,7 +100,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       ],
     },
     {
-      code: "import { Equivalence, String } from 'effect';\nconst same = Equivalence.Tuple(String.Equivalence)(a, b);",
+      code: "import { Equivalence, String } from 'effect';\nconst same = Equivalence.Tuple([String.Equivalence])(a, b);",
       errors: [
         {
           messageId: 'hoist',

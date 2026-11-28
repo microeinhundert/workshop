@@ -49,9 +49,9 @@ const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: (owner
 };
 
 /**
- * Whether a node reads a scoped tester: `<it>.effect` or `<it>.live`, where `<it>` is the `it` of `@effect/vitest`
- * (imported under any name, or read from a namespace import as `Vitest.it`) or the one a `layer(…)` block passes its
- * body, as `nodeIt.effect`.
+ * Whether a node reads a scoped tester: `<it>.effect` or `<it>.live` of the `it` of `@effect/vitest` (imported under any
+ * name, or read from a namespace import as `Vitest.it`), or `<it>.effect` of the `it` a `layer(…)` block passes its body,
+ * as `nodeIt.effect` (that `it` is `MethodsNonLive` and has no `live`).
  */
 const isScopedTester = (references: VitestReferences, node: ESTree.Node): boolean => {
   return isMemberOf(node, SCOPED_TESTERS, (owner) => {
@@ -279,8 +279,7 @@ const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): bo
 
 /**
  * Whether a callee registers a test of the top-level `it.live` of `@effect/vitest`, which provides no `TestEnv`: `it.live`
- * itself, one of its modifiers or factories, or its `prop`, but not the `live` of the `it` a `layer(…)` block passes its
- * body.
+ * itself, one of its modifiers or factories, or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
  */
 const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
   return Match.value(callee).pipe(
