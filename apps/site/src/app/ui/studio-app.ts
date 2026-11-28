@@ -198,7 +198,7 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
  * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
  * queries of the page a link or a push leads to (`studioPrefetch`). Without the query layers that prefetch needs.
  */
-const StudioAppNoDeps = Html.component({
+export const StudioAppNoDeps = Html.component({
   message: StudioAppMessage,
   model: StudioAppModel,
   name: 'StudioApp',

@@ -5,64 +5,13 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Cause, Effect, Layer, Option, Schema } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Array, Effect, Layer, Schema } from 'effect';
 
-import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { GroupPageContent, groupPageContentProps, isStatusRefreshing, settledImages, shownGroup } from '#src/features/results/ui/group-page/group-page-content.ts';
-import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { counts, group } from '#tests/helpers/group-states.ts';
+import { GroupPageContent, groupPageContentProps } from '#src/features/results/ui/group-page/group-page-content.ts';
+import { CONTENT_RESULTS, ContentState } from '#tests/helpers/group-page-content-results.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 import heroStyles from '#src/features/results/ui/group-hero/group-hero.module.css';
-
-/**
- * A settled group of one ready image, the image without a preview.
- */
-const LOADED = group({
-  count: 1,
-  counts: counts({
-    ready: 1,
-  }),
-  items: [
-    {
-      draftId: group().draftId,
-      error: Option.none(),
-      index: 1,
-      requestId: group().requestId,
-      status: 'Ready',
-    },
-  ],
-});
-
-/**
- * A group that has no images yet.
- */
-const EMPTY = group({
-  count: 0,
-  counts: counts({}),
-});
-
-/**
- * The states of the group's queries the content is drawn for.
- */
-const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loading']);
-
-/**
- * The result of the group's queries in each state the content is drawn for.
- */
-const RESULTS: Readonly<Record<typeof ContentState.Type, AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError>>> = {
-  empty: AsyncResult.success(EMPTY),
-  failed: AsyncResult.failure(
-    Cause.fail(
-      OperationError.make({
-        message: 'Studio could not load the group',
-      }),
-    ),
-  ),
-  loaded: AsyncResult.success(LOADED),
-  loading: AsyncResult.initial(),
-};
 
 /**
  * What the content reports, which the host ignores.
@@ -90,7 +39,7 @@ const ContentHost = Html.component({
   },
   view: (h) => {
     return h.main.children(
-      GroupPageContent(h, groupPageContentProps(RESULTS[h.props.state], false), {
+      GroupPageContent(h, groupPageContentProps(CONTENT_RESULTS[h.props.state], false), {
         onAdded: ContentHostMessage.Reported(),
         onDelete: ContentHostMessage.Reported(),
         onRefresh: ContentHostMessage.Reported(),
@@ -117,10 +66,28 @@ const renderedContent = (state: typeof ContentState.Type) => {
 };
 
 /**
+ * What a rendered group page content shows: its alert, whether it is an inert stand-in, whether its hero is of the
+ * cover's height and how many tiles it draws.
+ */
+interface ShownContent {
+  readonly alert: string | undefined;
+  readonly busy: boolean;
+  readonly covered: boolean;
+  readonly tiles: number;
+}
+
+/**
+ * What a rendered group page content shows, with the queries it fetched.
+ */
+interface FetchedContent extends ShownContent {
+  readonly fetched: readonly string[];
+}
+
+/**
  * What the content shows: whether it is busy and inert, its tiles, whether the hero takes the cover's height and its
  * alert.
  */
-const shownContent = (view: Element) => {
+const shownContent = (view: Element): ShownContent => {
   return {
     alert: view.querySelector('[role="alert"]')?.textContent,
     busy: view.querySelector('[aria-busy="true"] > [inert]') !== null,
@@ -156,7 +123,7 @@ layer(contentLayer, {
     return Effect.gen(function* () {
       const page = yield* renderedContent('loaded');
 
-      assert.deepStrictEqual<unknown>(
+      assert.deepStrictEqual<FetchedContent>(
         {
           ...shownContent(page.container),
           fetched: Array.map(page.root.fetches(), ({ query }) => {
@@ -217,23 +184,6 @@ layer(contentLayer, {
       );
 
       assert.deepStrictEqual(violations.flat(), []);
-    });
-  });
-
-  it.effect('offers the delete dialog and the followed images only for a loaded group', () => {
-    return Effect.sync(() => {
-      const states = Array.map(ContentState.literals, (state) => {
-        const props = groupPageContentProps(RESULTS[state], false);
-
-        return [state, Option.isSome(shownGroup(props)), Option.isSome(settledImages(props)), isStatusRefreshing(props)];
-      });
-
-      assert.deepStrictEqual(states, [
-        ['empty', true, true, false],
-        ['failed', false, false, false],
-        ['loaded', true, true, false],
-        ['loading', false, false, false],
-      ]);
     });
   });
 });

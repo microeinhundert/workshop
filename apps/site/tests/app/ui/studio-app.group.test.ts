@@ -5,7 +5,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Option, pipe, String } from 'effect';
 
-import { StudioApp, StudioAppMessage } from '#src/app/ui/studio-app.ts';
+import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -36,6 +36,19 @@ const openGroup = Effect.fnUntraced(function* (group: typeof GenerationRefSchema
   );
 });
 
+/**
+ * What the server rendered of a group page: whether the browser adopts it, the failure the root holds, the queries the
+ * browser fetched, the props shipped in the state, the group's summary and the document title.
+ */
+interface ServerRenderedGroup {
+  readonly adopted: boolean;
+  readonly failedLookup: (typeof StudioAppModel.Type)['failedLookup'] | undefined;
+  readonly fetched: readonly string[];
+  readonly props: unknown;
+  readonly summary: null | string | undefined;
+  readonly title: string | undefined;
+}
+
 layer(studioAppAt('/groups'), {
   buildPerTest: true,
 })('Studio app server-rendering a group', (it) => {
@@ -47,7 +60,7 @@ layer(studioAppAt('/groups'), {
 
       const page = yield* ssr(StudioApp, Router.props(StudioRoute));
 
-      assert.deepStrictEqual<unknown>(
+      assert.deepStrictEqual<ServerRenderedGroup>(
         {
           adopted: Array.some(page.adopted, String.startsWith('/StudioApp/ToastProvider[]/GroupPage[')),
           failedLookup: page.model?.failedLookup,
@@ -109,23 +122,6 @@ layer(studioAppAt('/groups'), {
           failedLookup: Option.some('NotFoundError'),
         },
       );
-    });
-  });
-
-  it.effect('drops the failure of a group it cannot find once the route changes', () => {
-    return Effect.gen(function* () {
-      yield* openGroup(generationRef('draft', 'missing'));
-
-      const page = yield* ssr(StudioApp, Router.props(StudioRoute));
-
-      page.root.send(
-        StudioAppMessage.ChangedRoute({
-          route: StudioRoute.Groups(),
-        }),
-      );
-      yield* TestHost.settle;
-
-      assert.deepStrictEqual(page.root.model()?.failedLookup, Option.none());
     });
   });
 });

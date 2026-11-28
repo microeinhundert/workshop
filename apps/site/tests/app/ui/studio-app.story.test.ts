@@ -1,0 +1,100 @@
+import { Router } from '@effect/ui';
+import { Story, TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { Effect, Option } from 'effect';
+
+import { StudioAppMessage, StudioAppNoDeps } from '#src/app/ui/studio-app.ts';
+import { StudioRoute } from '#src/app/ui/studio-route.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+
+/**
+ * The patch of the search of `route` that names `image` in place of the image it names, if any.
+ */
+const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined) => {
+  return Router.PatchSearch.make({
+    history: 'replace',
+    patch: {
+      image,
+    },
+    route,
+    scroll: false,
+  });
+};
+
+layer(TestHost.layer())('Studio app story', (it) => {
+  it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
+    return Effect.gen(function* () {
+      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/library?filter=favorites')));
+      const { route } = resolution;
+
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route,
+      });
+
+      story
+        .send(
+          StudioAppMessage.RequestedImage({
+            image: ImageKeySchema.make('draft-first'),
+          }),
+        )
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
+        .send(
+          StudioAppMessage.RequestedImage({
+            image: undefined,
+          }),
+        )
+        .resolve(patchedImage(route, undefined), 'navigated');
+    });
+  });
+  it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
+    return Effect.gen(function* () {
+      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/groups/draft/group')));
+      const { route } = resolution;
+
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route,
+      });
+
+      story
+        .send(
+          StudioAppMessage.RequestedImage({
+            image: ImageKeySchema.make('draft-first'),
+          }),
+        )
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
+        .send(StudioAppMessage.RequestedGroups())
+        .resolve(
+          Router.Push.make({
+            route: StudioRoute.Groups(),
+          }),
+          'navigated',
+        );
+    });
+  });
+
+  it.effect('holds the failure of a group it cannot find until the route changes', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Group({
+          params: generationRef('draft', 'missing'),
+          search: {},
+        }),
+      });
+
+      story.send(
+        StudioAppMessage.FailedLookupGroup({
+          failure: 'NotFoundError',
+        }),
+      );
+      assert.deepStrictEqual(story.model.failedLookup, Option.some('NotFoundError'));
+
+      story.send(
+        StudioAppMessage.ChangedRoute({
+          route: StudioRoute.Groups(),
+        }),
+      );
+      assert.deepStrictEqual(story.model.failedLookup, Option.none());
+    });
+  });
+});

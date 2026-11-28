@@ -2,31 +2,15 @@
 import { Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
-import { Story } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioApp, StudioAppMessage, StudioAppModel } from '#src/app/ui/studio-app.ts';
+import { StudioApp, StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
-
-/**
- * The patch of the search of `route` that names `image` in place of the image it names, if any.
- */
-const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined) => {
-  return Router.PatchSearch.make({
-    history: 'replace',
-    patch: {
-      image,
-    },
-    route,
-    scroll: false,
-  });
-};
 
 /**
  * Decodes the state a server render ships, as the client entry reads it from its state script.
@@ -124,61 +108,6 @@ layer(studioAppAt('/library?filter=favorites'), {
 
       assert.include(page.adopted, '/StudioApp/ToastProvider[]/LibraryPage[/library]');
       assert.strictEqual(page.head.title, 'Favorites · FLUX Person Compose Studio');
-    });
-  });
-
-  it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
-    return Effect.gen(function* () {
-      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/library?filter=favorites')));
-      const { route } = resolution;
-
-      const story = yield* Story.make(StudioApp, {
-        route,
-      });
-
-      story
-        .send(
-          StudioAppMessage.RequestedImage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        )
-        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
-        .send(
-          StudioAppMessage.RequestedImage({
-            image: undefined,
-          }),
-        )
-        .resolve(patchedImage(route, undefined), 'navigated');
-    });
-  });
-});
-
-layer(studioAppAt('/groups/draft/group'), {
-  buildPerTest: true,
-})('Studio app on a group', (it) => {
-  it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
-    return Effect.gen(function* () {
-      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/groups/draft/group')));
-      const { route } = resolution;
-
-      const story = yield* Story.make(StudioApp, {
-        route,
-      });
-
-      story
-        .send(
-          StudioAppMessage.RequestedImage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        )
-        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
-        .send(StudioAppMessage.RequestedGroups())
-        .resolve(
-          Router.Push.make({
-            route: StudioRoute.Groups(),
-          }),
-          'navigated',
-        );
     });
   });
 });
