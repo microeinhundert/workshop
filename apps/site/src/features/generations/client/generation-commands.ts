@@ -1,10 +1,4 @@
-import { Command } from '@effect/ui';
-
-import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 /**
  * What every generation command does to the cache once its run ends, however it ends: it refreshes every query that
@@ -13,48 +7,3 @@ import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 export const invalidatesGenerations = () => {
   return [GENERATIONS_TAG];
 };
-
-/**
- * Deletes the group its arguments address with its members.
- */
-export class DeleteGroup extends Command.Service<DeleteGroup>()('@studio/site/features/generations/client/generation-commands/DeleteGroup', {
-  args: GenerationRefSchema,
-  error: CallFailureSchema,
-  invalidates: invalidatesGenerations,
-  mode: 'queue',
-  success: GroupDeletionSchema,
-}) {
-  /**
-   * The command answered by the Studio RPC client.
-   */
-  static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
-      return (address) => {
-        return client.DeleteGroup(address);
-      };
-    }),
-  );
-}
-
-/**
- * Submits the next images of a request that adds images to a group; the issuing component issues it again with the
- * same request ID while images of the request remain to be submitted.
- */
-export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/features/generations/client/generation-commands/AddToGroup', {
-  args: GroupAdditionRequestSchema,
-  error: CallFailureSchema,
-  invalidates: invalidatesGenerations,
-  mode: 'queue',
-  success: GroupSubmissionSchema,
-}) {
-  /**
-   * The command answered by the Studio RPC client.
-   */
-  static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
-      return (addition) => {
-        return client.AddToGroup(addition);
-      };
-    }),
-  );
-}

@@ -7,7 +7,7 @@ import { Url } from 'effect/http';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { readyGroup, setup, type WireGroupMember } from '#tests/helpers/group-scenarios.ts';
-import { responseBytes } from '#tests/helpers/response-bodies.ts';
+import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.
@@ -152,7 +152,7 @@ describe('Generation group tools and pages', () => {
     });
   });
 
-  it.effect('does not let another user open the group page', () => {
+  it.effect('shows another user the group page as not found, without the group', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
@@ -160,7 +160,10 @@ describe('Generation group tools and pages', () => {
         user: 'bob',
       });
 
-      assert.strictEqual(response.status, 404);
+      const page = yield* responseText(response);
+
+      assert.match(page, /<p role="alert">[^<]*not found[^<]*<\/p>/iu);
+      assert.notInclude(page, 'id="group-summary"');
     });
   });
 });

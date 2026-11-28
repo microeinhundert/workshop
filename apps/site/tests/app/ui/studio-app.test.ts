@@ -149,17 +149,47 @@ layer(appAt('/library?filter=favorites'), {
 
       story
         .send(
-          StudioAppMessage.RequestedImageLibrary({
+          StudioAppMessage.RequestedImage({
             image: ImageKeySchema.make('draft-first'),
           }),
         )
         .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
         .send(
-          StudioAppMessage.RequestedImageLibrary({
+          StudioAppMessage.RequestedImage({
             image: undefined,
           }),
         )
         .resolve(patchedImage(route, undefined), 'navigated');
+    });
+  });
+});
+
+layer(appAt('/groups/draft/group'), {
+  buildPerTest: true,
+})('Studio app on a group', (it) => {
+  it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
+    return Effect.gen(function* () {
+      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/groups/draft/group')));
+      const { route } = resolution;
+
+      const story = yield* Story.make(StudioApp, {
+        route,
+      });
+
+      story
+        .send(
+          StudioAppMessage.RequestedImage({
+            image: ImageKeySchema.make('draft-first'),
+          }),
+        )
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
+        .send(StudioAppMessage.RequestedGroups())
+        .resolve(
+          Router.Push.make({
+            route: StudioRoute.Groups(),
+          }),
+          'navigated',
+        );
     });
   });
 });

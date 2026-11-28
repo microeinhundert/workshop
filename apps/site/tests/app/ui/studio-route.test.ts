@@ -65,10 +65,10 @@ describe('Studio route table', () => {
 
   it('takes over the links of the pages Effect UI renders and leaves the others to a full page load', () => {
     assert.deepStrictEqual(
-      Array.map(['/groups?cursor=next', '/', '/library?filter=favorites', '/groups/draft/request'], (url) => {
+      Array.map(['/groups?cursor=next', '/', '/library?filter=favorites', '/groups/draft/request', '/results/draft/request'], (url) => {
         return Option.isSome(STUDIO_CLIENT_ROUTES.resolve(url));
       }),
-      [true, true, true, false],
+      [true, true, true, true, false],
     );
   });
 });

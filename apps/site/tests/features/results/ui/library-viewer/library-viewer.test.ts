@@ -213,9 +213,39 @@ describe('Library viewer', () => {
 
       assert.deepStrictEqual(story.model.deletionProgress, failedFor('Generation not found'));
 
-      story.send(LibraryViewerMessage.ClickedConfirmDelete()).resolve(DeleteGeneration, LibraryViewerMessage.SucceededDeleteGeneration()).send(LibraryViewerMessage.ClickedConfirmDelete()).expectNone();
+      story
+        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .resolve(
+          DeleteGeneration,
+          LibraryViewerMessage.SucceededDeleteGeneration({
+            emptiedGroup: false,
+          }),
+        )
+        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .expectNone();
 
       assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress, story.model.deletion], [false, IDLE, Option.some(FIRST)]);
+    });
+  });
+
+  it.effect('reports a deletion that emptied the group of the image', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
+
+      story
+        .send(
+          LibraryViewerMessage.ClickedDelete({
+            generation: FIRST,
+          }),
+        )
+        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .resolve(
+          DeleteGeneration,
+          LibraryViewerMessage.SucceededDeleteGeneration({
+            emptiedGroup: true,
+          }),
+        )
+        .emitted(LibraryViewerEvents.EmptiedGroup());
     });
   });
 

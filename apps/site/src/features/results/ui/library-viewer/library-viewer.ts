@@ -36,7 +36,8 @@ export const MintRequestId = Command.make(
 
 /**
  * Deletes the generation its arguments address, refreshing every query that shows generations, as the `generations`
- * reactivity key does for the Remix pages. It answers with the viewer's own message, a failure included.
+ * reactivity key does for the Remix pages. It answers with the viewer's own message, a failure included, which says
+ * whether the deletion emptied the generation's group.
  */
 export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@studio/site/features/results/ui/library-viewer/library-viewer/DeleteGeneration', {
   args: GenerationRefSchema,
@@ -57,8 +58,10 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
                 message: callFailureMessage(failure),
               });
             },
-            onSuccess: () => {
-              return LibraryViewerMessage.SucceededDeleteGeneration();
+            onSuccess: ({ emptiedGroup }) => {
+              return LibraryViewerMessage.SucceededDeleteGeneration({
+                emptiedGroup: emptiedGroup !== undefined,
+              });
             },
           }),
         );
@@ -162,7 +165,8 @@ const IMAGES_EVENTS = {
  * slide, the sheet and the dialog that asked for them. It repeats an image under one request ID per intent, reused on
  * a retry, and while an image's repeat runs it issues no other repeat of that image, whichever image is on screen in
  * the meantime, so an intent is paid once. It deletes the image its delete dialog was opened on, after which the
- * page's listing moves the viewer on to its neighbour.
+ * page's listing moves the viewer on to its neighbour; once that empties the image's group, it tells its page
+ * (`EmptiedGroup`).
  */
 export const LibraryViewerNoDeps = Html.component({
   events: LibraryViewerEvents,
@@ -256,11 +260,17 @@ export const LibraryViewerNoDeps = Html.component({
         }),
       );
     },
-    SucceededDeleteGeneration: ($) => {
-      return $.evolve({
+    SucceededDeleteGeneration: ($, { emptiedGroup }) => {
+      const deleted = $.evolve({
         deletionProgress: IDLE,
         isDeleting: false,
       });
+
+      if (!emptiedGroup) {
+        return deleted;
+      }
+
+      return deleted.emit(LibraryViewerEvents.EmptiedGroup());
     },
     SucceededRepeatGeneration: ($, { image, repeated }) => {
       return $.set(acceptedRepeat($.model, image, repeated));

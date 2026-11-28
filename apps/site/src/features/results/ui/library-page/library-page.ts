@@ -1,7 +1,7 @@
-import { Component, Head, Subscription, UiSchema } from '@effect/ui';
+import { Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Equal, Match, Option, Schema, Stream } from 'effect';
+import { Function, Match, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -9,11 +9,12 @@ import { libraryLabel } from '#src/features/generations/model/library-display.ts
 import { isSameLibraryQuery, LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { type ImageKey, ImageKeySchema, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { keyAt, type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
 import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
+import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -113,20 +114,6 @@ const placeOf = (props: typeof LibraryPageProps.Type, model: typeof LibraryPageM
 };
 
 /**
- * The key the address must name once a settled listing no longer holds the image it names: the image that took its
- * place, or none once no image is left; nothing while the address names no image or one the listing holds.
- */
-const followedKey = (place: ViewerPlace, images: readonly ViewerImage[]) => {
-  const shown = Option.flatMap(viewerPosition(place, images), (position) => {
-    return keyAt(images, position);
-  });
-
-  return Option.filter(Option.as(place.key, shown), (key) => {
-    return !Equal.equals(key, place.key);
-  });
-};
-
-/**
  * Whether the listing shown is the page held from another library query while that query's page loads, as after
  * "Older": its images are not the page the address names, so a press on one is not taken as opening it.
  */
@@ -135,20 +122,11 @@ const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPage
 };
 
 /**
- * The image that took the place of the one the address names once the settled listing no longer holds it, or none once
- * no image is left, as one message keyed on the image named and the one that follows it; nothing while the listing
- * loads or holds the named image. Subscriptions never run on the server, so the address is corrected only in the
- * browser, where the issuer of the correction runs.
+ * The request that the address name the image that took the place of the one it names.
  */
-const replacedImage = (place: ViewerPlace, images: readonly ViewerImage[]) => {
-  return Option.map(followedKey(place, images), (followed) => {
-    return Subscription.make('replaced-image', [Option.getOrNull(place.key), Option.getOrNull(followed)], ([, image]) => {
-      return Stream.make(
-        LibraryPageMessage.ReplacedImage({
-          image: Option.getOrUndefined(Option.fromNullOr(image)),
-        }),
-      );
-    });
+const replacedWith = (image: ImageKey | undefined) => {
+  return LibraryPageMessage.ReplacedImage({
+    image,
   });
 };
 
@@ -163,6 +141,7 @@ const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryIma
 
   return LibraryViewer(h, {
     onEmit: {
+      EmptiedGroup: Function.constUndefined,
       RequestedClose: () => {
         return LibraryPageMessage.RequestedCloseViewer();
       },
@@ -238,7 +217,7 @@ export const LibraryPageNoDeps = Html.component({
   subscriptions: ($) => {
     return Option.toArray(
       Option.flatMap(settledPage(shownListing($.props.query, $.queries)), (page) => {
-        return replacedImage(placeOf($.props, $.model), pageImages(page));
+        return replacedImage(placeOf($.props, $.model), pageImages(page), replacedWith);
       }),
     );
   },

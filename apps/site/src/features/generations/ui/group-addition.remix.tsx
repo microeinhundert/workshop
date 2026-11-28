@@ -4,7 +4,7 @@ import { onEvent } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
-import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.tsx';
+import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.remix.tsx';
 import { type GroupAdditionProps, useGroupAddition } from '#src/features/generations/ui/use-group-addition.ts';
 
 /**

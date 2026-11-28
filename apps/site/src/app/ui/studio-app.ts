@@ -8,18 +8,20 @@ import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.t
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 
 /**
- * What the Studio root is told: the route the Router moved to, and the library page's request that its address name
- * the image its viewer shows, or none.
+ * What the Studio root is told: the route the Router moved to, the request of the library or group page that its
+ * address name the image its viewer shows, or none, and the group page's request to leave for the groups.
  */
 export const StudioAppMessage = UiSchema.TaggedEnum({
   ChangedRoute: {
     route: StudioRoute,
   },
-  RequestedImageLibrary: {
+  RequestedGroups: {},
+  RequestedImage: {
     image: Schema.UndefinedOr(ImageKeySchema),
   },
 });
@@ -89,10 +91,39 @@ type LibraryRoute = Extract<
 >;
 
 /**
- * Whether a route is a library route.
+ * The route of a group's page, with the image its viewer shows in its search.
  */
-const isLibraryRoute = (route: typeof StudioRoute.Type): route is LibraryRoute => {
-  return Predicate.isTagged(route, 'Home') || Predicate.isTagged(route, 'Library');
+type GroupRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Group';
+  }
+>;
+
+/**
+ * A route whose page holds a viewer: the library routes and a group, each naming the image it shows in its search.
+ */
+type ViewerRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Group' | 'Home' | 'Library';
+  }
+>;
+
+/**
+ * Whether a route is a viewer route.
+ */
+const isViewerRoute = (route: typeof StudioRoute.Type): route is ViewerRoute => {
+  return Predicate.isTagged(route, 'Group') || Predicate.isTagged(route, 'Home') || Predicate.isTagged(route, 'Library');
+};
+
+/**
+ * The root's message for a page's request that its address name the given image, or none.
+ */
+const requestedImage = ({ image }: { readonly image: ImageKey | undefined }) => {
+  return StudioAppMessage.RequestedImage({
+    image,
+  });
 };
 
 /**
@@ -104,11 +135,7 @@ const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return LibraryPage(h, {
       key: StudioRoute.printPath(library),
       onEmit: {
-        RequestedImage: ({ image }) => {
-          return StudioAppMessage.RequestedImageLibrary({
-            image,
-          });
-        },
+        RequestedImage: requestedImage,
       },
       props: {
         ...Struct.pick(library.search, ['image']),
@@ -119,7 +146,29 @@ const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
- * The page of a route: the library, groups and connection pages keyed by their path, so a new path mounts a fresh
+ * The view of the group page of a group route, keyed by its path, so a change of open image updates it in place; its
+ * requests for the image its address names and to leave for the groups come up as {@link StudioAppMessage}s.
+ */
+const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
+  return (group: GroupRoute) => {
+    return GroupPage(h, {
+      key: StudioRoute.printPath(group),
+      onEmit: {
+        RequestedGroups: () => {
+          return StudioAppMessage.RequestedGroups();
+        },
+        RequestedImage: requestedImage,
+      },
+      props: {
+        ...group.search,
+        address: group.params,
+      },
+    });
+  };
+};
+
+/**
+ * The page of a route: the library, group, groups and connection pages keyed by their path, so a new path mounts a fresh
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
@@ -139,7 +188,7 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
         props: rejectionProps(rejection),
       });
     },
-    Group: unported,
+    Group: groupPageIn(h),
     Groups: (groups) => {
       return GroupsPage(h, {
         key: StudioRoute.printPath(groups),
@@ -192,10 +241,13 @@ export const StudioApp = Html.component({
         route,
       };
     },
-    RequestedImageLibrary: ($, { image }) => {
+    RequestedGroups: ($) => {
+      return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
+    },
+    RequestedImage: ($, { image }) => {
       const { route } = $.model;
 
-      if (!isLibraryRoute(route)) {
+      if (!isViewerRoute(route)) {
         return $.model;
       }
 
@@ -228,4 +280,4 @@ export const StudioApp = Html.component({
  * The routes the browser Router takes over: only those an Effect UI page renders, so a link to any other page loads
  * the Remix page from the server.
  */
-export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Groups', 'Home', 'Library']);
+export const STUDIO_CLIENT_ROUTES = StudioRoute.subset(['Connection', 'ConnectionAnswer', 'Group', 'Groups', 'Home', 'Library']);

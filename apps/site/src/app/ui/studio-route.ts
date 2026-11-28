@@ -17,8 +17,8 @@ const LIBRARY_SEARCH = {
 
 /**
  * The Studio pages as one route table, over the URLs and query parameters of `studioRoutes.pages`: the library at the
- * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group and a result by their
- * generation address, the connection page with the notice it confirms, the connection page the server answers a key form posted without
+ * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group by its generation address with the image its viewer shows, if one is
+ * open (`?image=`), a result by its generation address, the connection page with the notice it confirms, the connection page the server answers a key form posted without
  * JavaScript with at the form's action (`ConnectionAnswer`), and every other path. Query parameters are
  * optional, so a value that does not decode is named in `invalid` instead of making the page a 404; the server answers
  * such a URL with a temporary redirect to the URL without those keys (`routeAnswer`). Links print from it (`StudioRoute.print`), never by hand.
@@ -32,6 +32,9 @@ export const StudioRoute = Route.union({
   ConnectionAnswer: Route.make('/actions/connection'),
   Group: Route.make('/groups/:draftId/:requestId', {
     params: GenerationRefSchema.fields,
+    search: {
+      image: Schema.optionalKey(ImageKeySchema),
+    },
   }),
   Groups: Route.make('/groups', {
     search: ListingStartSchema.fields,

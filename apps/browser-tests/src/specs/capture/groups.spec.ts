@@ -67,6 +67,6 @@ test('captures a completed group, made by repeating a result, and its addition d
 
   await capture.interaction('addition-dialog', async () => {
     await page.locator('#add-images').click();
-    await expect(page.locator('#addition-dialog')).toBeVisible();
+    await expect(page.getByRole('dialog').locator('#addition-title')).toBeVisible();
   });
 });

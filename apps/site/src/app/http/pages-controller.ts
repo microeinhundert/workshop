@@ -132,9 +132,14 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
 });
 
 /**
- * The page of the group addressed by the route, seeded with its saved state.
+ * The page of the group addressed by the route, seeded with its saved state; with the group page switched to Effect
+ * UI, its Effect UI page, which decodes the address the same way.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
+  if (yield* rendersWithEffectUi('group')) {
+    return yield* renderEffectUiPage(page);
+  }
+
   const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.group(address);
 

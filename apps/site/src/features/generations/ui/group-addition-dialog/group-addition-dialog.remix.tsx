@@ -7,7 +7,7 @@ import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { additionChoices, additionCount, additionDescription, type AdditionDraft, additionTitle, countProblem } from '#src/features/generations/model/group-addition.ts';
-import { GroupAdditionCount } from '#src/features/generations/ui/group-addition-count/group-addition-count.tsx';
+import { GroupAdditionCount } from '#src/features/generations/ui/group-addition-count/group-addition-count.remix.tsx';
 
 import styles from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.module.css';
 
