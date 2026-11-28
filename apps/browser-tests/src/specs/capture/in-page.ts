@@ -4,6 +4,11 @@
 export const OBSERVED_MARK_PREFIX = 'capture:observed';
 
 /**
+ * Name of every performance mark of `observePage` for an image that loaded or failed to load.
+ */
+export const IMAGE_MARK = 'capture:image';
+
+/**
  * The entry types `observePage` records: Largest Contentful Paint candidates, layout shifts, paints and long tasks.
  */
 const OBSERVED_TYPES = ['largest-contentful-paint', 'layout-shift', 'paint', 'longtask'];
@@ -56,6 +61,30 @@ export const observePage = ({ prefix, shortestEvent, types }: { readonly prefix:
 };
 
 /**
+ * Marks, from before the page's own scripts run, every image that loads or fails to load as a performance mark named
+ * `images` whose detail is the image's address and whether it failed, so a capture can wait for an image the page
+ * tries again. A Playwright init script, like `observePage`.
+ */
+export const observeImages = (images: string) => {
+  /**
+   * Marks an element with an address that loaded or failed to load.
+   */
+  const markLoad = ({ target, type }: Event) => {
+    if (target !== null && 'src' in target) {
+      performance.mark(images, {
+        detail: {
+          failed: type === 'error',
+          src: target.src,
+        },
+      });
+    }
+  };
+
+  document.addEventListener('error', markLoad, true);
+  document.addEventListener('load', markLoad, true);
+};
+
+/**
  * The arguments of `observePage`: its marks are named `prefix`.
  */
 export const observePageArguments = (prefix: string) => {
@@ -94,6 +123,20 @@ export const readPerformance = (prefix: string): unknown => {
  */
 export const pageNow = () => {
   return performance.now();
+};
+
+/**
+ * What `observePage` marked of the page's images as they loaded or failed to load, as the JSON of the marks' details,
+ * to be decoded outside the page. Runs inside the page.
+ */
+export const readImageLoads = (images: string): unknown => {
+  return performance.getEntriesByName(images, 'mark').map((mark) => {
+    if (!('detail' in mark)) {
+      return null;
+    }
+
+    return mark.detail;
+  });
 };
 
 /**
