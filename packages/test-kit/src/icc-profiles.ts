@@ -1,6 +1,6 @@
 import { Array, Bytes, Number } from 'effect';
 
-import { int32, uint16, uint32 } from '#testing/big-endian.ts';
+import { int32, uint16, uint32 } from '#src/big-endian.ts';
 
 /**
  * Size of the fixed ICC profile header.

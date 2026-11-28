@@ -25,8 +25,8 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Tests and published test support (`testing/` modules) take their test APIs from @effect/vitest.
-    files: ['tests/**', 'testing/**'],
+    // Tests take their test APIs from @effect/vitest.
+    files: ['tests/**'],
     rules: {
       'eslint/no-restricted-imports': [
         'error',

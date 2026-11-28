@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { bodyText, createRequests, firstRequest, respondWith, scriptedFetch } from '#testing/fetch-stub.ts';
-import { stubClient } from '#testing/http-client-stub.ts';
-import { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedOperation } from '#testing/scripted-operation.ts';
+import { bodyText, createRequests, firstRequest, respondWith, scriptedFetch } from '#src/fetch-stub.ts';
+import { stubClient } from '#src/http-client-stub.ts';
+import { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedOperation } from '#src/scripted-operation.ts';
 
 /**
  * An operation that doubles its number unless a test scripts another answer.

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Bytes, Result } from 'effect';
 
-import { animatedGif } from '#testing/gif-animation.ts';
+import { animatedGif } from '#src/gif-animation.ts';
 
 /**
  * A GIF89a signature and the logical screen descriptor of a 1×1 image with a two-color global color table.

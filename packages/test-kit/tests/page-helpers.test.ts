@@ -2,9 +2,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { capturesOf } from '#testing/html-captures.ts';
-import { startedDialog } from '#testing/kit-dialogs.ts';
-import { placedServerMarkup } from '#testing/server-markup.ts';
+import { capturesOf } from '#src/html-captures.ts';
+import { startedDialog } from '#src/kit-dialogs.ts';
+import { placedServerMarkup } from '#src/server-markup.ts';
 
 /**
  * The fields of the started dialog a Scene relies on.

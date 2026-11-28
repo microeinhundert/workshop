@@ -40,7 +40,7 @@ A helper that knows the Site stays in `apps/site/tests/helpers/`, the R2 bucket 
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. Its modules live in `testing/`, which the lint preset treats as test code; `vite.config.ts` lifts `Map` for `testing/metric-registry.ts` (Effect's metric registry is a native `Map`) and `node:zlib` for `testing/png-images.ts` (synchronous deflate and CRC-32). Its suites in `tests/` cover the helpers with parsing logic of their own (`gif-animation.ts`); the other helpers are tested through the suites that use them.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. Its modules live in `src/`, like every package's source, and `vite.config.ts` applies the preset's test exemptions to them, since each is test support other packages' tests import; it also lifts `Map` for `src/metric-registry.ts` (Effect's metric registry is a native `Map`) and `node:zlib` for `src/png-images.ts` (synchronous deflate and CRC-32). Its suites in `tests/` cover the helpers with parsing logic of their own (`gif-animation.ts`); the other helpers are tested through the suites that use them.
 
 ```sh
 npm run fmt          # format

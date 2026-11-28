@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { readJson, temporaryDirectory, writeFiles } from '#testing/temporary-files.ts';
+import { readJson, temporaryDirectory, writeFiles } from '#src/temporary-files.ts';
 
 layer(NodeServices.layer)('Temporary files', (it) => {
   it.effect('writes text as it is and JSON indented, creating the folders', () => {

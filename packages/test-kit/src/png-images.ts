@@ -2,7 +2,7 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { Array, Bytes, Predicate } from 'effect';
 
-import { uint32 } from '#testing/big-endian.ts';
+import { uint32 } from '#src/big-endian.ts';
 
 /**
  * Bytes every PNG file starts with.
