@@ -16,7 +16,8 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 ## Layout
 
 - `src/rules/`: one house rule per file.
-- `src/shared/`: the AST and type helpers the rules share.
+- `src/shared/`: the AST and type helpers the rules share. `effect-helper-names.ts` is generated: the tables `studio/prefer-pipe` and `studio/no-immediate-data-last-call` read (which Effect helpers are duals, with how many arguments make a call data-first, and which are unary `pipe` steps), written by `scripts/generate-effect-helpers.ts` from the syntax trees of the installed `effect/src` (`effect-signatures.ts` and the modules it uses read them with `oxc-parser`).
+- `scripts/`: `generate-effect-helpers.ts`.
 - `src/spacing/`: the blank-line policy of `studio/require-readable-spacing`.
 - `tests/rules/`: one `RuleTester` suite per rule (`<rule>.test.ts`); `require-readable-spacing.cli.test.ts` also runs the rule through the Oxlint CLI.
 
@@ -41,4 +42,5 @@ npm run fmt          # format
 npm run fmt:check    # format check
 npm run lint         # house rules, the Effect language service and the type check
 npm test             # every suite
+npm run generate:effect-helpers   # rewrite the Effect helper tables after Effect is updated
 ```

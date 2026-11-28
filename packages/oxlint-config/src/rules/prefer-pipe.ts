@@ -1,7 +1,7 @@
-import { Array, Function, HashMap, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_ARITIES, UNARY_STEPS } from '../shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '../shared/effect-helpers.ts';
 import { memberName } from '../shared/member-name.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
@@ -134,35 +134,71 @@ interface PipedSubject {
 }
 
 /**
- * The helper a call takes a `pipe` as its subject of: a `dual` that passes the arguments of its data-first form, or a
- * unary helper that is itself a `pipe` step.
+ * Whether the argument at an index is a function written out on the spot, which a `dual` that checks
+ * `typeof args[N] === "function"` takes as the data-first form.
+ */
+const isFunctionAt = (call: ESTree.CallExpression, index: number): boolean => {
+  return Option.exists(Array.get(call.arguments, index), (argument) => {
+    return argument.type === 'ArrowFunctionExpression' || argument.type === 'FunctionExpression';
+  });
+};
+
+/**
+ * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`
+ * reads out of the installed sources of Effect:
+ *
+ * - it passes more arguments than the widest data-last overload takes, or as many as the `dual` asks for;
+ * - it passes a function expression at the index where the `dual` tells a function from the data-last options
+ *   (`typeof args[1] === "function"`);
+ * - the helper is one of `FIRST_ARGUMENTS` (`Effect.forkChild`, `catchTag`, `withSpan`, `forkIn`, `replicateEffect`, …):
+ *   a documented heuristic, since in a data-last call the first argument of these helpers is a tag string, a span name, a
+ *   scope, a number or an options object, never a `pipe`.
+ *
+ * A call that the count and the argument cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`, whose first
+ * argument is the `that` of the data-last form) is left alone; so is a call of a helper that is no `dual` of Effect.
+ */
+const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
+  return (
+    Option.exists(HashMap.get(DUAL_THRESHOLDS, helper), (threshold) => {
+      return call.arguments.length >= threshold;
+    }) ||
+    Option.exists(HashMap.get(FUNCTION_ARGUMENTS, helper), (index) => {
+      return isFunctionAt(call, index);
+    }) ||
+    HashSet.has(FIRST_ARGUMENTS, helper)
+  );
+};
+
+/**
+ * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
+ * itself a `pipe` step. The modules of `effect/unstable/*` read as the ones they were promoted to.
  */
 const pipedSubjectOf = (call: ESTree.CallExpression, imports: PackageImports): Option.Option<PipedSubject> => {
   if (!hasPipedSubject(call, imports)) {
     return Option.none();
   }
 
-  return Option.flatMap(importedPath(imports, call.callee), (helper): Option.Option<PipedSubject> => {
-    if (
-      Option.exists(HashMap.get(DUAL_ARITIES, helper), (arity) => {
-        return call.arguments.length >= arity;
-      })
-    ) {
+  return pipe(
+    importedPath(imports, call.callee),
+    Option.map(String.replace(/^unstable\./u, '')),
+    Option.flatMap((helper): Option.Option<PipedSubject> => {
+      if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
+        return Option.some({
+          helper,
+          messageId: 'pipedSubjectStep',
+        });
+      }
+
+      if (!isDataFirst(call, helper)) {
+        return Option.none();
+      }
+
       return Option.some({
         helper,
         messageId: 'pipedSubject',
       });
-    }
-
-    if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
-      return Option.some({
-        helper,
-        messageId: 'pipedSubjectStep',
-      });
-    }
-
-    return Option.none();
-  });
+    }),
+  );
 };
 
 /**

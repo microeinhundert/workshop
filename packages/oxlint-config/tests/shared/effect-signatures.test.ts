@@ -1,28 +1,97 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Option, type Record } from 'effect';
 
-import { helpersOf } from '#src/shared/effect-signatures.ts';
+import { type Classification, helpersOf } from '#src/shared/effect-signatures.ts';
+import type { ModuleFile } from '#src/shared/effect-source-scope.ts';
 
 /**
- * A module that declares a dual with overloads, a dual whose data-last form takes the same arguments, a unary helper,
- * a constructor and a curried helper.
+ * The internal module the sample module aliases, with the dual predicates the helpers of Effect decide by.
+ */
+const INTERNAL = `
+export const forEach = dual((args) => typeof args[1] === "function", (self, f) => 1)
+
+export const zip = dual((args) => isEffect(args[1]), (self, that) => 1)
+
+export const catchTag = dual((args) => isEffect(args[0]), (self, k, f) => 1)
+
+export const mapStream = dual((args) => isStream(args[0]), (self, f) => 1)
+
+export const merge = dual((args) => isStream(args[0]), (self, that) => 1)
+
+export const fromOption = dual((args) => args.length >= 2 || isOption(args[0]), (self, onNone) => 1)
+`;
+
+/**
+ * A module that declares duals in the several ways Effect does: an object type of overloads, a trailing line comment, an
+ * alias of an internal module, an aliased export, a function with overload signatures, an arrow function and a constructor.
  */
 const SOURCE = `
-/** Documented \`export const decoy: {}\` text. */
+import * as internal from "./internal/effect.ts"
+
 export const getOrElse: {
   <B>(onNone: () => B): <A>(self: Option<A>) => B | A
   <A, B>(self: Option<A>, onNone: () => B): A | B
 } = dual(2, () => 1)
 
-export const forEach: {
-  <A, B>(f: (a: A) => B, options?: Options): (self: Iterable<A>) => B
-  <A, B>(self: Iterable<A>, f: (a: A) => B, options?: Options): B
-} = dual((args) => true, () => 1)
+export const liftPredicate: { // Note: the refinement overloads come first
+  <A, B extends A>(refinement: Refinement<A, B>): (a: A) => Option<B>
+  <A, B extends A>(self: A, refinement: Refinement<A, B>): Option<B>
+} = dual(2, () => 1)
+
+export const replicate: {
+  (n: number): <A>(a: A) => Array<A>
+  <A>(a: A, n: number): Array<A>
+} = dual(2, () => 1)
 
 export const reduce: {
   <B, A>(b: B, f: (b: B, a: A) => B): (self: Iterable<A>) => B;
   <A, B>(self: Iterable<A>, b: B, f: (b: B, a: A) => B): B;
 } = dual(3, () => 1)
+
+const catch_: {
+  <E, B>(f: (e: E) => B): <A>(self: Effect<A, E>) => Effect<A | B>
+  <A, E, B>(self: Effect<A, E>, f: (e: E) => B): Effect<A | B>
+} = internal.catch_
+
+export { catch_ as catch }
+
+export const forEach: {
+  <A, B>(f: (a: A) => B, options?: Options): (self: Iterable<A>) => B
+  <A, B>(self: Iterable<A>, f: (a: A) => B, options?: Options): B
+} = internal.forEach
+
+export const zip: {
+  <B>(that: Effect<B>, options?: Options): <A>(self: Effect<A>) => Effect<[A, B]>
+  <A, B>(self: Effect<A>, that: Effect<B>, options?: Options): Effect<[A, B]>
+} = internal.zip
+
+export const catchTag: {
+  <const K extends Tags<E>, E, A1>(k: K, f: (e: E) => A1): <A>(self: Effect<A, E>) => Effect<A | A1>
+  <A, E, const K extends Tags<E>, A1>(self: Effect<A, E>, k: K, f: (e: E) => A1): Effect<A | A1>
+} = internal.catchTag
+
+export const mapStream: {
+  <A, B>(f: (a: A) => B): (self: Stream<A>) => Stream<B>
+  <A, B>(self: Stream<A>, f: (a: A) => B): Stream<B>
+} = internal.mapStream
+
+export const merge: {
+  <B>(that: Stream<B>): <A>(self: Stream<A>) => Stream<A | B>
+  <A, B>(self: Stream<A>, that: Stream<B>): Stream<A | B>
+} = internal.merge
+
+export const fromOption: <
+  Arg extends Option<unknown> | LazyArg<unknown>,
+  Rest extends [] | [onNone: LazyArg<unknown> | undefined] = []
+>(
+  arg: Arg & (Rest extends [] ? unknown : Option<unknown>),
+  ...rest: Rest
+) => [Arg] extends [Option<infer A>] ? Effect<A> : never = internal.fromOption
+
+export const forkChild: <Arg extends Effect<any> | { readonly startImmediately?: boolean } | undefined = {}>(
+  effectOrOptions?: Arg,
+  options?: { readonly startImmediately?: boolean } | undefined
+) => [Arg] extends [Effect<infer A>] ? Effect<Fiber<A>> : <A>(self: Effect<A>) => Effect<Fiber<A>> = internal.forkChild
 
 export const head = <A>(self: ReadonlyArray<A>): Option<A> => self[0]
 
@@ -30,45 +99,116 @@ export const fromIterable = <A>(collection: Iterable<A>): Array<A> => Array.from
 
 export const some: <A>(value: A) => Option<A> = option.some
 
+export function trim(self: string): string
+export function trim(self: string, ...rest: Array<string>): string
 export function trim(self: string): string {
   return self.trim()
+}
+
+export function build(self: Layer): Effect {
+  return self
 }
 
 export const endsWith = (searchString: string) => (self: string): boolean => self.endsWith(searchString)
 `;
 
-describe('the helpers of a module source', () => {
-  const helpers = helpersOf('Sample', SOURCE);
+/**
+ * The text of the files a module imports.
+ */
+const FILES: Record.ReadonlyRecord<string, ModuleFile> = {
+  './internal/effect.ts': {
+    path: '/effect/internal/effect.ts',
+    text: INTERNAL,
+  },
+};
 
-  it('reads the required arguments of the data-first form of a dual', () => {
-    assert.deepStrictEqual(helpers['Sample.getOrElse'], {
-      arity: Option.some(2),
-      unary: false,
-    });
-    assert.deepStrictEqual(helpers['Sample.reduce'], {
-      arity: Option.some(3),
-      unary: false,
-    });
+/**
+ * The helpers of the sample source as the module of that name.
+ */
+const helpersOfModule = (module: string): Record.ReadonlyRecord<string, Classification> => {
+  return helpersOf(
+    module,
+    {
+      path: `/effect/${module}.ts`,
+      text: SOURCE,
+    },
+    (specifier) => {
+      return Option.fromNullishOr(FILES[specifier]);
+    },
+  );
+};
+
+describe('the helpers of a module source', () => {
+  const helpers = helpersOfModule('Sample');
+
+  /**
+   * The fewest arguments that make a call of a helper of the sample data-first.
+   */
+  const threshold = (name: string): Option.Option<number> => {
+    return helpers[name]?.threshold ?? Option.none();
+  };
+
+  it('reads the arguments of the data-first form of a dual, whatever its first parameter is called', () => {
+    assert.deepStrictEqual(threshold('getOrElse'), Option.some(2));
+    assert.deepStrictEqual(threshold('replicate'), Option.some(2));
+    assert.deepStrictEqual(threshold('reduce'), Option.some(3));
   });
 
-  it('leaves out a dual whose data-last form takes as many arguments', () => {
-    assert.deepStrictEqual(helpers['Sample.forEach'], {
-      arity: Option.none(),
-      unary: false,
-    });
+  it('reads an overload after a trailing line comment', () => {
+    assert.deepStrictEqual(threshold('liftPredicate'), Option.some(2));
+  });
+
+  it('reads a helper exported under another name and an alias of an internal module', () => {
+    assert.deepStrictEqual(threshold('catch'), Option.some(2));
+    assert.isFalse('catch_' in helpers);
+    assert.deepStrictEqual(threshold('forEach'), Option.some(3));
+  });
+
+  it('counts the widest data-last form of a dual whose optional arguments make the forms overlap', () => {
+    assert.deepStrictEqual(threshold('zip'), Option.some(3));
+  });
+
+  it('reads the argument a dual tells a function by', () => {
+    assert.deepStrictEqual(helpers.forEach?.functionAt, Option.some(1));
+    assert.deepStrictEqual(helpers.zip?.functionAt, Option.none());
+  });
+
+  it('reads a first argument that is the data when the data-last form never takes a pipe there', () => {
+    assert.isTrue(helpers.mapStream?.firstArgument);
+  });
+
+  it('takes the helpers of Effect that were reviewed by hand as they are', () => {
+    const effect = helpersOfModule('Effect');
+
+    assert.isTrue(effect.forkChild?.firstArgument);
+    assert.isTrue(effect.fromOption?.firstArgument);
+    assert.isTrue(effect.catchTag?.firstArgument);
+    assert.isTrue(effect.fromOption?.unary);
+    assert.isTrue(effect.forkChild?.unary);
+    assert.isFalse(effect.catchTag?.unary);
+  });
+
+  it('leaves a first argument that a data-last form fills with data to the count', () => {
+    assert.isFalse(helpers.merge?.firstArgument);
+    assert.isFalse(helpers.zip?.firstArgument);
+    assert.isFalse(helpers.catchTag?.firstArgument);
+    assert.isFalse(helpers.fromOption?.firstArgument);
   });
 
   it('reads a function that takes its data alone as a unary step', () => {
-    assert.deepStrictEqual(helpers['Sample.head'], {
-      arity: Option.none(),
-      unary: true,
-    });
-    assert.isTrue(helpers['Sample.fromIterable']?.unary);
-    assert.isTrue(helpers['Sample.trim']?.unary);
+    assert.isTrue(helpers.head?.unary);
+    assert.isTrue(helpers.fromIterable?.unary);
+    assert.isTrue(helpers.build?.unary);
   });
 
-  it('leaves out a constructor and a curried helper', () => {
-    assert.isFalse(helpers['Sample.some']?.unary);
-    assert.isFalse(helpers['Sample.endsWith']?.unary);
+  it('leaves out a constructor, a curried helper and a function of several overloads', () => {
+    assert.isFalse(helpers.some?.unary);
+    assert.isFalse(helpers.endsWith?.unary);
+    assert.isFalse(helpers.trim?.unary);
+    assert.isFalse(helpers.getOrElse?.unary);
+  });
+
+  it('reads the arguments of fromOption from its predicate', () => {
+    assert.deepStrictEqual(threshold('fromOption'), Option.some(2));
   });
 });
