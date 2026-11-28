@@ -85,16 +85,22 @@ const bindingOf = (capture: ESTree.CallExpression): Option.Option<ESTree.Variabl
 };
 
 /**
- * Whether a node is an argument of a call to a provider.
+ * Whether a node is an argument of a call to a provider, or the returned expression of the thunk a provider takes
+ * (`Layer.syncContext(() => context)`).
  */
 const isProvidedNode = (node: ESTree.Node): boolean => {
   const { parent } = node;
 
-  if (Predicate.isNull(parent) || parent.type !== 'CallExpression') {
+  if (Predicate.isNull(parent)) {
     return false;
   }
 
+  if (parent.type === 'ArrowFunctionExpression' && parent.body === node) {
+    return isProvidedNode(parent);
+  }
+
   return (
+    parent.type === 'CallExpression' &&
     isQualifiedMember(parent.callee, PROVIDERS) &&
     Array.some(parent.arguments, (argument) => {
       return argument === node;
