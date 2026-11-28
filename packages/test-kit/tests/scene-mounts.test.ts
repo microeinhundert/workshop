@@ -2,7 +2,7 @@
 import { Component, Mount } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
-import { assert, describe, it } from '@effect/vitest';
+import { assert, chai, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 
 import { assertNoMount } from '#testing/scene-mounts.ts';
@@ -54,9 +54,13 @@ describe('Absent scene mounts', () => {
       items: ['First'],
     });
 
-    assert.throws(() => {
-      assertNoMount(scene, Mark());
-    });
+    assert.throws(
+      () => {
+        assertNoMount(scene, Mark());
+      },
+      chai.AssertionError,
+      /to throw an error$/u,
+    );
   });
 
   it('fails when several of the scene mounts match, which is no proof that none does', () => {
@@ -64,8 +68,12 @@ describe('Absent scene mounts', () => {
       items: ['First', 'Second'],
     });
 
-    assert.throws(() => {
-      assertNoMount(scene, Mark());
-    });
+    assert.throws(
+      () => {
+        assertNoMount(scene, Mark());
+      },
+      chai.AssertionError,
+      /but got 'HtmlScene\.expectMount: 2 rendered/u,
+    );
   });
 });
