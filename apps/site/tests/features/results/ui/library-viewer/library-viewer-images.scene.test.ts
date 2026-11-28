@@ -6,10 +6,8 @@ import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.
 import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer/library-viewer-images.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The image viewer's dialog.
@@ -52,7 +50,7 @@ layer(TestHost.layer())('Library viewer images scene', (it) => {
         .expect(VIEWER)
         .toExist()
         .expect(Locator.attr('id', 'slide-draft-first'))
-        .toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`)
+        .toHaveAttribute('aria-label', 'Image from Nov 18, 2026, 12:00 AM UTC, 2 of 2')
         .expect(button('Add to favorites'))
         .toExist()
         .expect(button('Details'))

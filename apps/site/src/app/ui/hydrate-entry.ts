@@ -28,7 +28,9 @@ const loadHydration = () => {
     () => {
       return import('#src/app/ui/studio-hydrate.ts');
     },
-    sessionStorage,
+    () => {
+      return sessionStorage;
+    },
     () => {
       location.reload();
     },

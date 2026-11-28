@@ -10,17 +10,39 @@ import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-unavailable.ts';
 const RELOAD_MARK = 'studio:chunk-reload';
 
 /**
- * Runs one access to the session storage, failing with {@link ReloadMarkUnavailable} when the browser refuses it.
+ * Reads the session storage when an access needs it: a browser that blocks site data throws from the `sessionStorage`
+ * getter itself, so the storage is only reached inside {@link accessStorage}.
  */
-const accessStorage = <Value>(access: () => Value) => {
+type StorageAccess = () => Storage;
+
+/**
+ * What a failed access to the reload mark logs, so the console says why a failed chunk did not reload the page.
+ */
+const MARK_UNAVAILABLE_MESSAGE = 'Studio could not read or write its reload mark';
+
+/**
+ * Drops the failure of an access to the reload mark once it is logged as a warning.
+ */
+const ignoreLogged = Effect.ignore({
+  log: 'Warn',
+  message: MARK_UNAVAILABLE_MESSAGE,
+});
+
+/**
+ * Runs one access to the session storage, failing with {@link ReloadMarkUnavailable} when the browser refuses the
+ * storage or the access.
+ */
+const accessStorage = <Value>(storage: StorageAccess, access: (store: Storage) => Value) => {
   return Effect.try({
     catch: (cause) => {
       return ReloadMarkUnavailable.make({
         cause,
-        message: 'Studio could not read or write its reload mark',
+        message: MARK_UNAVAILABLE_MESSAGE,
       });
     },
-    try: access,
+    try: () => {
+      return access(storage());
+    },
   });
 };
 
@@ -28,12 +50,15 @@ const accessStorage = <Value>(access: () => Value) => {
  * Whether this session already reloaded for a chunk that failed to load. Storage that cannot be read counts as
  * marked, since a reload it cannot record could repeat without end.
  */
-const isReloadMarked = (storage: Storage) => {
-  return accessStorage(() => {
-    return storage.getItem(RELOAD_MARK);
+const isReloadMarked = (storage: StorageAccess) => {
+  return accessStorage(storage, (store) => {
+    return store.getItem(RELOAD_MARK);
   }).pipe(
     Effect.map((mark) => {
       return Option.isSome(Option.fromNullishOr(mark));
+    }),
+    Effect.tapError((unavailable) => {
+      return Effect.logWarning(MARK_UNAVAILABLE_MESSAGE, unavailable);
     }),
     Effect.orElseSucceed(() => {
       return true;
@@ -45,38 +70,40 @@ const isReloadMarked = (storage: Storage) => {
  * Reloads the page once for a chunk that failed to load, marking the reload first; a session that already reloaded,
  * or whose mark cannot be written, keeps the page as it is.
  */
-const reloadOnce = Effect.fnUntraced(function* (storage: Storage, reload: () => void) {
+const reloadOnce = Effect.fnUntraced(function* (storage: StorageAccess, reload: () => void) {
   if (yield* isReloadMarked(storage)) {
     return;
   }
 
-  yield* accessStorage(() => {
-    storage.setItem(RELOAD_MARK, 'reloaded');
+  yield* accessStorage(storage, (store) => {
+    store.setItem(RELOAD_MARK, 'reloaded');
   }).pipe(
     Effect.andThen(
       Effect.sync(() => {
         reload();
       }),
     ),
-    Effect.ignore,
+    ignoreLogged,
   );
 });
 
 /**
  * Clears the reload mark once a chunk loaded, so a chunk retired by a later deploy may reload the page again.
  */
-const clearReloadMark = (storage: Storage) => {
-  return accessStorage(() => {
-    storage.removeItem(RELOAD_MARK);
-  }).pipe(Effect.ignore);
+const clearReloadMark = (storage: StorageAccess) => {
+  return accessStorage(storage, (store) => {
+    store.removeItem(RELOAD_MARK);
+  }).pipe(ignoreLogged);
 };
 
 /**
- * Loads the chunk that hydrates the page by its dynamic import, failing with {@link HydrationChunkUnavailable} when the import
- * rejects. The first failure of a session reloads the page, as the Effect UI guide advises for a chunk the browser may
- * keep failing; the reload is marked in `storage`, so a chunk that fails again after it does not reload in a loop.
+ * Loads the chunk that hydrates the page by its dynamic import, failing with {@link HydrationChunkUnavailable} when the
+ * import rejects. The first failure of a session reloads the page, since the browser may keep failing the chunk; Vite's
+ * preload helper rethrows after its `vite:preloadError` event, so this reload stands in for the listener the Effect UI
+ * guide advises. The reload is marked in the session storage `storage` reads, so a chunk that fails again after it
+ * does not reload in a loop.
  */
-export const loadHydrationChunk = <Module>(importChunk: () => Promise<Module>, storage: Storage, reload: () => void) => {
+export const loadHydrationChunk = <Module>(importChunk: () => Promise<Module>, storage: StorageAccess, reload: () => void) => {
   return Effect.tryPromise({
     catch: (cause) => {
       return HydrationChunkUnavailable.make({

@@ -22,6 +22,17 @@ describe('Viewer image', () => {
     assertSome(image.viewUrl, '/results/draft/job');
   });
 
+  it('tells the moment and the day of a card made late in the evening in UTC', () => {
+    const image = cardImage(
+      imageCard('job', {
+        created: '2026-11-18T23:05:00Z',
+      }),
+    );
+
+    assert.strictEqual(image.label, 'Image from Nov 18, 2026, 11:05 PM UTC');
+    assertSome(image.day, 'Nov 18, 2026');
+  });
+
   it('shows no preview of a card that is not ready yet', () => {
     assertNone(
       cardImage(

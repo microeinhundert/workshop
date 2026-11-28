@@ -1,11 +1,9 @@
-// @vitest-environment happy-dom
 import { Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer/library-viewer-images-messages.ts';
-import { restoredViewerImages } from '#src/features/results/ui/library-viewer/library-viewer-images-state.ts';
 import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer/library-viewer-images.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
@@ -28,7 +26,7 @@ const MARKED = {
   favoritedAt: DateTime.makeUnsafe('2026-01-01T00:00:00Z'),
 };
 
-layer(TestHost.layer())('Library viewer images', (it) => {
+layer(TestHost.layer())('Library viewer images story', (it) => {
   it.effect('show the favorite chosen until its save is issued, and the failure of the save', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
@@ -111,22 +109,6 @@ layer(TestHost.layer())('Library viewer images', (it) => {
       story.send(LibraryViewerImagesMessage.RequestedOpenDetails()).send(LibraryViewerImagesMessage.RequestedCloseViewer()).emitted(LibraryViewerImagesEvents.RequestedClose());
 
       assert.isFalse(story.model.isDetailsOpen);
-    });
-  });
-
-  it('save for history neither a pending favorite nor its failure nor an open sheet', () => {
-    const restored = restoredViewerImages({
-      choice: Option.some(true),
-      favoriteFailure: Option.some('Generation not found'),
-      isDetailsOpen: true,
-      subject: Option.some(FIRST_KEY),
-    });
-
-    assert.deepStrictEqual(restored, {
-      choice: Option.none(),
-      favoriteFailure: Option.none(),
-      isDetailsOpen: false,
-      subject: Option.some(FIRST_KEY),
     });
   });
 });

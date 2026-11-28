@@ -44,12 +44,33 @@ const blockedStorage: Storage = {
   },
 };
 
+/**
+ * The session storage as the entry reads it.
+ */
+const session = () => {
+  return sessionStorage;
+};
+
+/**
+ * The storage of a browser that blocks site data, where accesses throw.
+ */
+const blocked = () => {
+  return blockedStorage;
+};
+
+/**
+ * A `sessionStorage` getter that throws, as it does in a browser that blocks site data.
+ */
+const refusedStorage = (): Storage => {
+  throw new DOMException('blocked', 'SecurityError');
+};
+
 describe('hydration chunk', () => {
   it.effect('fails with a typed failure carrying the rejection when the chunk cannot be loaded', () => {
     return Effect.gen(function* () {
       sessionStorage.clear();
 
-      const error = yield* Effect.flip(loadHydrationChunk(retired, sessionStorage, countedReload().reload));
+      const error = yield* Effect.flip(loadHydrationChunk(retired, session, countedReload().reload));
       assert.instanceOf(error, HydrationChunkUnavailable);
       assert.instanceOf(error.cause, TypeError);
     });
@@ -60,8 +81,8 @@ describe('hydration chunk', () => {
       sessionStorage.clear();
       const { reload, reloads } = countedReload();
 
-      yield* Effect.flip(loadHydrationChunk(retired, sessionStorage, reload));
-      yield* Effect.flip(loadHydrationChunk(retired, sessionStorage, reload));
+      yield* Effect.flip(loadHydrationChunk(retired, session, reload));
+      yield* Effect.flip(loadHydrationChunk(retired, session, reload));
 
       assert.strictEqual(MutableRef.get(reloads), 1);
     });
@@ -72,9 +93,9 @@ describe('hydration chunk', () => {
       sessionStorage.clear();
       const { reload, reloads } = countedReload();
 
-      yield* Effect.flip(loadHydrationChunk(retired, sessionStorage, reload));
-      const module = yield* loadHydrationChunk(loaded, sessionStorage, reload);
-      yield* Effect.flip(loadHydrationChunk(retired, sessionStorage, reload));
+      yield* Effect.flip(loadHydrationChunk(retired, session, reload));
+      const module = yield* loadHydrationChunk(loaded, session, reload);
+      yield* Effect.flip(loadHydrationChunk(retired, session, reload));
 
       assert.property(module, 'hydrateStudio');
       assert.strictEqual(MutableRef.get(reloads), 2);
@@ -85,9 +106,22 @@ describe('hydration chunk', () => {
     return Effect.gen(function* () {
       const { reload, reloads } = countedReload();
 
-      const error = yield* Effect.flip(loadHydrationChunk(retired, blockedStorage, reload));
-      yield* loadHydrationChunk(loaded, blockedStorage, reload);
+      const error = yield* Effect.flip(loadHydrationChunk(retired, blocked, reload));
+      yield* loadHydrationChunk(loaded, blocked, reload);
 
+      assert.instanceOf(error, HydrationChunkUnavailable);
+      assert.strictEqual(MutableRef.get(reloads), 0);
+    });
+  });
+
+  it.effect('loads the chunk and keeps the page as it is when the session storage itself cannot be reached', () => {
+    return Effect.gen(function* () {
+      const { reload, reloads } = countedReload();
+
+      const module = yield* loadHydrationChunk(loaded, refusedStorage, reload);
+      const error = yield* Effect.flip(loadHydrationChunk(retired, refusedStorage, reload));
+
+      assert.property(module, 'hydrateStudio');
       assert.instanceOf(error, HydrationChunkUnavailable);
       assert.strictEqual(MutableRef.get(reloads), 0);
     });
