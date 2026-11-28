@@ -40,6 +40,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-runtime-typeof': 'error',
   'studio/no-service-constructor-imports': 'error',
   'studio/no-shape-in-symbol-names': 'error',
+  'studio/no-unknown-assertion-type': 'error',
   'studio/no-unknown-parameters': 'error',
   'studio/no-unknown-returns': 'error',
   'studio/no-unknown-type-aliases': 'error',

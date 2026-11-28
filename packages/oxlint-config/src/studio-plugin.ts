@@ -36,6 +36,7 @@ import { noReturnType } from './rules/no-return-type.ts';
 import { noRuntimeTypeof } from './rules/no-runtime-typeof.ts';
 import { noServiceConstructorImports } from './rules/no-service-constructor-imports.ts';
 import { noForbiddenTermInSymbolNames } from './rules/no-shape-in-symbol-names.ts';
+import { noUnknownAssertionType } from './rules/no-unknown-assertion-type.ts';
 import { noUnknownParameters } from './rules/no-unknown-parameters.ts';
 import { noUnknownReturns } from './rules/no-unknown-returns.ts';
 import { noUnknownTypeAliases } from './rules/no-unknown-type-aliases.ts';
@@ -103,6 +104,7 @@ export default definePlugin({
     'no-runtime-typeof': noRuntimeTypeof,
     'no-service-constructor-imports': noServiceConstructorImports,
     'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
+    'no-unknown-assertion-type': noUnknownAssertionType,
     'no-unknown-parameters': noUnknownParameters,
     'no-unknown-returns': noUnknownReturns,
     'no-unknown-type-aliases': noUnknownTypeAliases,
