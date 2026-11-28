@@ -10,7 +10,7 @@ import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
 import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
@@ -118,15 +118,25 @@ const isViewerRoute = (route: typeof StudioRoute.Type): route is ViewerRoute => 
 };
 
 /**
- * What an `update` of the Studio root is given.
+ * What an `update` of the Studio root is given; it must follow the component's queries and reads if those are added.
  */
 type StudioAppUpdate = Component.Update<typeof StudioAppModel.Type, typeof StudioAppMessage.Type, never, typeof StudioAppProps.Type>;
+
+/**
+ * The messages of the Studio root with the given tags, so a handler shared by several of them is typed by the schema.
+ */
+type StudioAppMessageOf<Tag extends (typeof StudioAppMessage.Type)['_tag']> = Extract<
+  typeof StudioAppMessage.Type,
+  {
+    readonly _tag: Tag;
+  }
+>;
 
 /**
  * The root's answer to a page's request that its address name the given image, or none: it patches the search of a
  * viewer route and leaves any other route alone.
  */
-const requestedImage = ($: StudioAppUpdate, { image }: { readonly image: ImageKey | undefined }) => {
+const requestedImage = ($: StudioAppUpdate, { image }: StudioAppMessageOf<'RequestedImageGroupPage' | 'RequestedImageLibraryPage'>) => {
   const { route } = $.model;
 
   if (!isViewerRoute(route)) {
@@ -144,7 +154,7 @@ const requestedImage = ($: StudioAppUpdate, { image }: { readonly image: ImageKe
  * The root's answer to a page's report that the record its address names could not be loaded: it holds the failure
  * until the next navigation.
  */
-const failedLookup = ($: StudioAppUpdate, { failure }: { readonly failure: typeof LookupFailureSchema.Type }) => {
+const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'FailedLookupGroupPage' | 'FailedLookupResultPage'>) => {
   return $.evolve({
     failedLookup: Option.some(failure),
   });
@@ -179,7 +189,7 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return GroupPage(h, {
       key: StudioRoute.printPath(group),
       onEmit: {
-        FailedLookupGroup: ({ failure }) => {
+        FailedLookup: ({ failure }) => {
           return StudioAppMessage.FailedLookupGroupPage({
             failure,
           });
@@ -207,7 +217,7 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return ResultPage(h, {
       key: StudioRoute.printPath(result),
       onEmit: {
-        FailedLookupResult: ({ failure }) => {
+        FailedLookup: ({ failure }) => {
           return StudioAppMessage.FailedLookupResultPage({
             failure,
           });

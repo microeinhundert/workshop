@@ -18,7 +18,7 @@ export const ResultPageMessage = UiSchema.TaggedEnum({
  * answers with its status.
  */
 export const ResultPageEvents = UiSchema.TaggedEnum({
-  FailedLookupResult: {
+  FailedLookup: {
     failure: LookupFailureSchema,
   },
   RequestedLibrary: {},

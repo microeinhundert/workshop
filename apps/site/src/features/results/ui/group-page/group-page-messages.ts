@@ -46,7 +46,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
  * could not be loaded, with the failure, so the page that holds it answers with its status.
  */
 export const GroupPageEvents = UiSchema.TaggedEnum({
-  FailedLookupGroup: {
+  FailedLookup: {
     failure: LookupFailureSchema,
   },
   RequestedGroups: {},

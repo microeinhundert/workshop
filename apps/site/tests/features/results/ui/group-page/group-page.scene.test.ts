@@ -125,7 +125,7 @@ layer(pageLayer)('Group page scenes', (it) => {
           }),
         )
         .emitted(
-          GroupPageEvents.FailedLookupGroup({
+          GroupPageEvents.FailedLookup({
             failure: 'OperationError',
           }),
         )
