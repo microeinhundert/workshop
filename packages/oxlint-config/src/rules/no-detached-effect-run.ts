@@ -3,7 +3,8 @@ import { bannedMembersRule } from '../shared/banned-members.ts';
 /**
  * Bans running an effect or a stream without the services of the application runtime: the fiber it starts has no
  * application loggers, error reporters or scheduler. A foreign Promise or stream callback is bridged on the calling
- * fiber's services instead. The browser entry points, which have no application runtime, are exempt in the lint
+ * fiber's services instead. Every spelling counts: an aliased or namespace import of `effect/Effect` or `effect`, and a
+ * function imported by name (`import { runPromise } from 'effect/Effect'`). The browser entry points, which have no application runtime, are exempt in the lint
  * configuration.
  */
 export const noDetachedEffectRun = bannedMembersRule({
