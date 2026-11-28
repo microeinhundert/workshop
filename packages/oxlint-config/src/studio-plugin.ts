@@ -67,6 +67,7 @@ import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './rules/require-service-of.ts';
+import { uiDefinitionName } from './rules/ui-definition-name.ts';
 import { vitestEnvironmentFirst } from './rules/vitest-environment-first.ts';
 
 /**
@@ -145,6 +146,7 @@ export default definePlugin({
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
+    'ui-definition-name': uiDefinitionName,
     'vitest-environment-first': vitestEnvironmentFirst,
   },
 });
