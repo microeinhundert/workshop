@@ -109,11 +109,7 @@ describe('Viewer image', () => {
       },
     );
 
-    assert.deepStrictEqual(names, [
-      'Open Image from Nov 18, 2026, 8:00 PM UTC',
-      'Open Image from Nov 18, 2026, 8:00 PM UTC, Generating',
-      "Open Image from Nov 18, 2026, 8:00 PM UTC, Didn't finish",
-    ]);
+    assert.deepStrictEqual(names, ['Open Image from Nov 18, 2026, 8:00 PM UTC', 'Open Image from Nov 18, 2026, 8:00 PM UTC, Generating', "Open Image from Nov 18, 2026, 8:00 PM UTC, Didn't finish"]);
   });
 
   it('names each slide by its image and counts its place among the slides from one', () => {
