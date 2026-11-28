@@ -31,8 +31,19 @@ ruleTester.run('studio/no-effect-run-in-components', noEffectRunInComponents, {
       code: "import { Html } from '@effect/ui/html';\nimport * as Fx from 'effect/Effect';\nconst Card = Html.component(definition).make(behaviour);\nFx.runPromise(Fx.void);",
       errors: [RUN_ERROR],
     },
+    {
+      code: "import { Html } from '@effect/ui/html';\nimport { runPromiseWith } from 'effect/Effect';\nconst Card = Html.component(definition).make(behaviour);\nrunPromiseWith(services)(task);",
+      errors: [RUN_ERROR],
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nimport { runFork as fork, succeed } from 'effect/Effect';\nconst Card = Html.component(definition).make(behaviour);",
+      errors: [RUN_ERROR],
+    },
   ],
   valid: [
+    "import { runPromiseWith } from 'effect/Effect';\nconst run = runPromiseWith(services);",
+    "import { Html } from '@effect/ui/html';\nimport { succeed } from 'effect/Effect';\nconst Card = Html.component(definition).make(behaviour);",
+    "import { Html } from '@effect/ui/html';\nimport { runPromise } from './runner.ts';\nconst Card = Html.component(definition).make(behaviour);",
     "import { Effect } from 'effect';\nconst run = Effect.runPromiseWith(services);",
     `${COMPONENT}const ready = Effect.succeed(1);`,
     "import { Html } from '@effect/ui/html';\nconst Effect = { runFork: (effect) => effect };\nconst Card = Html.component(definition).make(behaviour);\nEffect.runFork(task);",

@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 import { Story } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { FavoriteToggleMessage, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-import { GENERATION, MARKED, withQueries } from '#tests/helpers/favorite-toggle-fixtures.ts';
+import { GENERATION, MARKED } from '#tests/helpers/favorite-toggle-fixtures.ts';
 
-layer(withQueries(SetFavorite.layer), {
-  buildPerTest: true,
-})('Favorite toggle story', (it) => {
+describe('Favorite toggle story', () => {
   it.effect('reads the press time into the choice it saves, and every press in the order it came', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(FavoriteToggleNoDeps, {

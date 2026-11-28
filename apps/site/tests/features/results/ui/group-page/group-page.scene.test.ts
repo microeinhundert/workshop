@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
-import { Effect, Layer } from 'effect';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
+import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import { GroupPageNoDeps } from '#src/features/results/ui/group-page/group-page.ts';
@@ -11,7 +11,6 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { placedTile, withStandInTiles } from '#tests/helpers/library-page-scenes.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
-import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
  * The group the page addresses.
@@ -47,11 +46,6 @@ const button = (name: string) => {
 };
 
 /**
- * The test host, with the Studio RPC client the page's children query through.
- */
-const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
-
-/**
  * A scene of the page of the group, with the motion of the four tiles of its stand-in acknowledged.
  */
 const groupScene = Effect.map(
@@ -63,7 +57,7 @@ const groupScene = Effect.map(
   },
 );
 
-layer(pageLayer)('Group page scenes', (it) => {
+describe('Group page scenes', () => {
   it.effect('announces the loading group over its inert stand-in', () => {
     return Effect.gen(function* () {
       const scene = yield* groupScene;

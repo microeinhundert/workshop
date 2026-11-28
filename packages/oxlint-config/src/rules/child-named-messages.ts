@@ -228,7 +228,9 @@ const reportUnnamed = (context: Context, mapped: readonly Mapping[]): void => {
 };
 
 /**
- * Reports each mapping whose name for the child differs from the first mapping's of the same map.
+ * Reports each mapping whose name for the child neither equals nor extends, nor is extended by, the first mapping's of
+ * the same map. A name extends another when it starts with it and goes on: `SelectChoice` extends `Select`, so
+ * `RequestedOpenSelect`, `RequestedCloseSelect` and `PickedSelectChoice` of one child agree, in any order.
  */
 const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void => {
   const named = Array.filter(mapped, ({ event, tag }) => {
@@ -241,7 +243,9 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
       const child = first.tag.slice(first.event.length);
 
       Array.forEach(Array.drop(named, 1), ({ event, node, tag }) => {
-        if (tag.slice(event.length) === child) {
+        const name = tag.slice(event.length);
+
+        if (name.startsWith(child) || child.startsWith(name)) {
           return;
         }
 
@@ -286,8 +290,8 @@ const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
 
 /**
  * Requires a parent's message for a child's event to be the event's tag followed by the parent's name for the child,
- * the same name for every event of that child: `RequestedClose` → `RequestedCloseSettings`, `Picked` →
- * `PickedSelectChoice`. A child's `onClose` message is `RequestedClose` followed by that name, never a `Closed…` fact.
+ * the same name for every event of that child, which a message may extend with a suffix: `RequestedClose` →
+ * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onClose` message is `RequestedClose` followed by that name, never a `Closed…` fact.
  */
 export const childNamedMessages = defineRule({
   create: (context) => {
@@ -313,7 +317,7 @@ export const childNamedMessages = defineRule({
     },
     messages: {
       closeNotRequested: '`{{tag}}` answers a request to close. Name it `RequestedClose` followed by the child: `RequestedCloseSettings`.',
-      inconsistentChild: '`{{tag}}` names the child differently from the other messages of this map, which end in `{{child}}`.',
+      inconsistentChild: '`{{tag}}` names the child differently from the other messages of this map, whose child name is `{{child}}` or extends it.',
       unnamedChild: '`{{tag}}` answers the event `{{event}}`. Name it the event followed by the child: `{{event}}<Child>`.',
     },
     type: 'suggestion',

@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { Story } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageNoDeps } from '#src/features/results/ui/library-page/library-page.ts';
-import { pageLayer, replacing } from '#tests/helpers/library-page-fixtures.ts';
+import { replacing } from '#tests/helpers/library-page-fixtures.ts';
 import { newest, NO_IMAGES, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 
-layer(pageLayer)('Library page viewer story', (it) => {
+describe('Library page viewer story', () => {
   it.effect('asks its address to follow the image its strip moves to and to name none once the viewer closes', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, {

@@ -1,13 +1,20 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { childNodes } from '../shared/child-nodes.ts';
 import { enclosingBoundary } from '../shared/function-boundary.ts';
 import { memberName } from '../shared/member-name.ts';
+import { importedPath } from '../shared/module-imports.ts';
+import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember } from '../shared/qualified-member.ts';
+import { resolveVariable } from '../shared/scope.ts';
+import { propertyName } from '../shared/tagged-values.ts';
+import { constInitializer } from '../shared/variable-bindings.ts';
 import { isLayerOpener, isVitestIt, type VitestReferences, vitestReferences } from '../shared/vitest-testers.ts';
 
 /**
- * The test services `it.effect` and `layer(…)` of `@effect/vitest` already provide.
+ * The test services `it.effect` and `layer(…)` of `@effect/vitest` already provide, unless a `layer(…)` block passes
+ * `{ excludeTestServices: true }`; a top-level `it.live` provides none.
  */
 const PROVIDED_SERVICES = ['TestClock.layer', 'TestConsole.layer'];
 
@@ -194,19 +201,114 @@ const returnedScopes = (references: VitestReferences, node: ESTree.ReturnStateme
 const HOSTLESS_FILES = ['.scene.test.ts', '.story.test.ts'];
 
 /**
- * The `TestHost.layer(…)` a `layer(…)` block of a Scene or Story file is given, which neither needs.
+ * Whether a node reads `TestHost.layer`, or holds a node that does.
  */
-const providedHosts = (references: VitestReferences, filename: string, node: ESTree.CallExpression): readonly ESTree.Node[] => {
+const containsTestHost = (context: Context, node: ESTree.Node): boolean => {
+  return (
+    isQualifiedMember(node, ['TestHost.layer']) ||
+    Array.some(childNodes(node, context.sourceCode.visitorKeys), (child) => {
+      return containsTestHost(context, child);
+    })
+  );
+};
+
+/**
+ * Whether an argument of a `layer(…)` block is, or is bound to, a layer that builds `TestHost.layer(…)`: the call
+ * itself, or an identifier whose `const` initializer in this file contains one. A binding imported from another module
+ * has no initializer to read here.
+ */
+const isTestHostArgument = (context: Context, argument: ESTree.Argument): boolean => {
+  return Match.value(argument).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, identifier), constInitializer), (initializer) => {
+        return containsTestHost(context, initializer);
+      });
+    }),
+    Match.orElse((other) => {
+      return containsTestHost(context, other);
+    }),
+  );
+};
+
+/**
+ * The layer a `layer(…)` block of a Scene or Story file is given that builds a `TestHost.layer(…)`, which neither
+ * needs.
+ */
+const providedHosts = (context: Context, references: VitestReferences, node: ESTree.CallExpression): readonly ESTree.Node[] => {
   const isHostless = Array.some(HOSTLESS_FILES, (suffix) => {
-    return filename.endsWith(suffix);
+    return context.filename.endsWith(suffix);
   });
 
   if (!isHostless || !isLayerOpener(references, node.callee)) {
     return [];
   }
 
-  return Array.filter(node.arguments, (argument) => {
-    return argument.type === 'CallExpression' && isQualifiedMember(argument.callee, ['TestHost.layer']);
+  return Array.filter(Array.take(node.arguments, 1), (argument) => {
+    return isTestHostArgument(context, argument);
+  });
+};
+
+/**
+ * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
+ * the test console.
+ */
+const excludesTestServices = (references: VitestReferences, node: ESTree.Node): boolean => {
+  if (node.type !== 'CallExpression' || !isLayerOpener(references, node.callee)) {
+    return false;
+  }
+
+  const options = node.arguments[1];
+
+  return (
+    options?.type === 'ObjectExpression' &&
+    Array.some(options.properties, (property) => {
+      return property.type === 'Property' && Option.contains(propertyName(property), 'excludeTestServices') && property.value.type === 'Literal' && property.value.value === true;
+    })
+  );
+};
+
+/**
+ * Whether a node sits in a `layer(layer, { excludeTestServices: true })` block, in its layer or in the body of the
+ * block it opens, where the test clock and the test console are not provided.
+ */
+const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): boolean => {
+  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
+    return excludesTestServices(references, ancestor) || (ancestor.type === 'CallExpression' && excludesTestServices(references, ancestor.callee));
+  });
+};
+
+/**
+ * Whether a callee registers a test of the top-level `it.live` of `@effect/vitest`, which provides no `TestEnv`: `it.live`
+ * itself, one of its modifiers or factories, or its `prop`, but not the `live` of the `it` a `layer(…)` block passes its
+ * body.
+ */
+const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return isTopLevelLiveRegistration(references, call.callee);
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return (
+        (Option.contains(memberName(member), 'live') && Option.contains(importedPath(references.imports, member.object), 'it')) ||
+        (Option.exists(memberName(member), (name) => {
+          return Array.contains([...TESTER_MODIFIERS, ...TESTER_FACTORIES, 'prop'], name);
+        }) &&
+          isTopLevelLiveRegistration(references, member.object))
+      );
+    }),
+    Match.orElse(() => {
+      return false;
+    }),
+  );
+};
+
+/**
+ * Whether a node sits in the arguments of a top-level `it.live` test, whose body runs without the test clock and the
+ * test console, so providing them is the way to get them.
+ */
+const isInTopLevelLiveTest = (references: VitestReferences, node: ESTree.Node): boolean => {
+  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
+    return ancestor.type === 'CallExpression' && isTopLevelLiveRegistration(references, ancestor.callee);
   });
 };
 
@@ -226,7 +328,9 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
  * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again, which
  * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
  * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
- * `.prop`). A Scene or Story file also passes no `TestHost.layer()` to a `layer(…)` block: neither runs a host.
+ * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither runs a host.
+ * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` test (which provides no `TestEnv`; the
+ * `live` of a `layer(…)` block's `it` runs inside the block's) the test clock and console are not provided, so providing them is allowed.
  */
 export const noRedundantTestServices = defineRule({
   create: (context) => {
@@ -235,10 +339,10 @@ export const noRedundantTestServices = defineRule({
     return {
       CallExpression: (node) => {
         reportAll(context, 'redundantTestScope', pipe(scopedTestBody(references, node), Option.toArray, Array.flatMap(bodyScopes)));
-        reportAll(context, 'redundantTestHost', providedHosts(references, context.filename, node));
+        reportAll(context, 'redundantTestHost', providedHosts(context, references, node));
       },
       MemberExpression: (node) => {
-        if (!isQualifiedMember(node, PROVIDED_SERVICES)) {
+        if (!isQualifiedMember(node, PROVIDED_SERVICES) || isInExcludingBlock(references, node) || isInTopLevelLiveTest(references, node)) {
           return;
         }
 
@@ -257,9 +361,10 @@ export const noRedundantTestServices = defineRule({
       description: 'Disallow TestClock.layer and TestConsole.layer, Effect.scoped around a test body, which @effect/vitest already provides, and TestHost.layer in a Scene or Story file.',
     },
     messages: {
-      redundantTestHost: 'A Scene or a Story runs without a runtime, layers or a host; drop `TestHost.layer()` from the `layer(…)` block (use `describe`, or keep the block only for the layers its tests read).',
+      redundantTestHost: 'A Scene or a Story runs without a runtime, layers or a host; drop the layer that builds `TestHost.layer()` from the `layer(…)` block (use `describe`, or keep the block only for the layers its tests read).',
       redundantTestScope: '`it.effect`, `it.live` and their `.prop` already run their body in a scope that closes per run (per generated sample for `.prop`); drop `Effect.scoped`.',
-      redundantTestService: '`it.effect` and `layer(…)` already provide the test clock and the test console; read them with `TestClock.*` and `TestConsole.*` without providing another instance.',
+      redundantTestService:
+        '`it.effect` and `layer(…)` already provide the test clock and the test console (unless the block passes `{ excludeTestServices: true }`; a top-level `it.live` provides neither); read them with `TestClock.*` and `TestConsole.*` without providing another instance.',
     },
     type: 'problem',
   },

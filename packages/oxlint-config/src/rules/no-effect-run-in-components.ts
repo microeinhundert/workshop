@@ -25,6 +25,16 @@ export const noEffectRunInComponents = defineRule({
     const isComponentModule = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode.ast));
 
     return {
+      ImportSpecifier: (node) => {
+        if (!isComponentModule || !Option.exists(importedPath(imports, node.local), String.startsWith(RUN_PREFIX))) {
+          return;
+        }
+
+        context.report({
+          messageId: 'runInComponent',
+          node,
+        });
+      },
       MemberExpression: (node) => {
         if (!isComponentModule || !Option.exists(importedPath(imports, node), String.startsWith(RUN_PREFIX))) {
           return;

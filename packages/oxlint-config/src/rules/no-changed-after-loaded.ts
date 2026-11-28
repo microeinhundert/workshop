@@ -34,7 +34,10 @@ const isChangedMessage = (argument: ESTree.Node | undefined): boolean => {
 
 /**
  * Reports a Story step that sends a `Changed…` message right after `loaded(…)`, which writes the query's result and
- * already sends the message its `onChange` names.
+ * sends the message its `onChange` names, if the query has one. The query's `onChange` is declared in the component
+ * module, not in the Story file, so the rule cannot see whether it exists and stays conservative: a `Changed…` message
+ * sent by hand there is either redundant or sent where no `onChange` exists, and the Story states the first by
+ * dropping the `send`, the second by naming the message the query's own handler sends.
  */
 export const noChangedAfterLoaded = defineRule({
   create: (context) => {
@@ -53,10 +56,10 @@ export const noChangedAfterLoaded = defineRule({
   },
   meta: {
     docs: {
-      description: "Disallow sending a query's `Changed…` message right after the Story step `loaded(…)`, which already sends it.",
+      description: "Disallow sending a query's `Changed…` message right after the Story step `loaded(…)`, which may already send it.",
     },
     messages: {
-      changedAfterLoaded: "`loaded(…)` writes the query's result and already sends its `onChange` message. Drop this `send`.",
+      changedAfterLoaded: "`loaded(…)` writes the query's result and, when the query has an `onChange`, already sends its message. Drop this `send`, or give the query an `onChange` instead of sending its message by hand.",
     },
     type: 'suggestion',
   },
