@@ -4,7 +4,7 @@ import { StarIcon } from '@studio/icons/views/star.ts';
 import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
-import { Function, Match, Option } from 'effect';
+import { Function, Match, Option, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -27,12 +27,45 @@ export interface ImageTileProps<Msg> {
 }
 
 /**
+ * Whether the click is of the primary button.
+ */
+const isPrimaryButton: Predicate.Predicate<Html.PointerPayload> = ({ button }) => {
+  return button === 0;
+};
+
+/**
+ * Whether the Alt key was held during the click.
+ */
+const hasAlt: Predicate.Predicate<Html.PointerPayload> = ({ alt }) => {
+  return alt;
+};
+
+/**
+ * Whether the Ctrl key was held during the click.
+ */
+const hasCtrl: Predicate.Predicate<Html.PointerPayload> = ({ ctrl }) => {
+  return ctrl;
+};
+
+/**
+ * Whether the Meta key was held during the click.
+ */
+const hasMeta: Predicate.Predicate<Html.PointerPayload> = ({ meta }) => {
+  return meta;
+};
+
+/**
+ * Whether the Shift key was held during the click.
+ */
+const hasShift: Predicate.Predicate<Html.PointerPayload> = ({ shift }) => {
+  return shift;
+};
+
+/**
  * Whether a click on the tile is a plain primary click, which opens the viewer in place; any other click on a linked
  * tile keeps the browser's own handling, such as opening the image's page in a new tab.
  */
-const isPlainClick = (click: Html.PointerPayload) => {
-  return click.button === 0 && !click.alt && !click.ctrl && !click.meta && !click.shift;
-};
+const isPlainClick: Predicate.Predicate<Html.PointerPayload> = Predicate.every([isPrimaryButton, Predicate.not(hasAlt), Predicate.not(hasCtrl), Predicate.not(hasMeta), Predicate.not(hasShift)]);
 
 /**
  * The overlay of an image still generating or one that did not finish; a ready image has none.

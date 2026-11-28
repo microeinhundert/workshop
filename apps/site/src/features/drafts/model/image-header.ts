@@ -1,4 +1,4 @@
-import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result, Tuple } from 'effect';
+import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Predicate, Result, Tuple } from 'effect';
 
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -78,11 +78,30 @@ const hasPngSignature = (data: Uint8Array) => {
 };
 
 /**
+ * Whether the bytes are long enough for the signature and the complete IHDR chunk.
+ */
+const hasPngHeaderLength: Predicate.Predicate<Uint8Array> = ({ length }) => {
+  return length >= PNG_HEADER_LENGTH;
+};
+
+/**
+ * Whether the IHDR chunk declares its fixed data length.
+ */
+const hasIhdrLength: Predicate.Predicate<Uint8Array> = (data) => {
+  return dataView(data).getUint32(8) === PNG_IHDR_LENGTH;
+};
+
+/**
+ * Whether the chunk after the signature is of the IHDR type.
+ */
+const hasIhdrType: Predicate.Predicate<Uint8Array> = (data) => {
+  return Bytes.Equivalence(data.subarray(12, 16), PNG_IHDR_TYPE);
+};
+
+/**
  * Whether the bytes start with a PNG signature followed by a complete IHDR chunk.
  */
-const isPngHeader = (data: Uint8Array) => {
-  return data.length >= PNG_HEADER_LENGTH && hasPngSignature(data) && dataView(data).getUint32(8) === PNG_IHDR_LENGTH && Bytes.Equivalence(data.subarray(12, 16), PNG_IHDR_TYPE);
-};
+const isPngHeader: Predicate.Predicate<Uint8Array> = Predicate.every([hasPngHeaderLength, hasPngSignature, hasIhdrLength, hasIhdrType]);
 
 /**
  * Whether the bytes start with the JPEG start-of-image marker followed by the prefix of the next marker.

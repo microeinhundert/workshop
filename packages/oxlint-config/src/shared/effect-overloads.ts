@@ -1,4 +1,4 @@
-import { Array, Function, Match, Number, Option, pipe, Record, Tuple } from 'effect';
+import { Array, Function, Match, Number, Option, pipe, Predicate, Record, Tuple } from 'effect';
 import type { ArrowFunctionExpression, Function as FunctionNode, ParamPattern, TSCallSignatureDeclaration, TSFunctionType, TSType, TSTypeParameter } from 'oxc-parser';
 
 import { chainOf, type Located } from './effect-alias-chain.ts';
@@ -296,23 +296,55 @@ const isDataType = (type: TSType, typeParameters: readonly string[]): boolean =>
 };
 
 /**
+ * Whether an overload is a data-last form, the function a call of the helper with its options returns.
+ */
+const isCurried: Predicate.Predicate<Overload> = ({ curried }) => {
+  return curried;
+};
+
+/**
+ * Whether an overload declares exactly one parameter.
+ */
+const hasOneParameter: Predicate.Predicate<Overload> = ({ parameters }) => {
+  return Predicate.isTupleOf(parameters, 1);
+};
+
+/**
+ * Whether an overload requires exactly one argument.
+ */
+const requiresOneArgument: Predicate.Predicate<Overload> = (overload) => {
+  return requiredCount(overload) === 1;
+};
+
+/**
+ * Whether an overload names one of its parameters as the data a unary helper takes (`self`, `collection`).
+ */
+const namesItsData: Predicate.Predicate<Overload> = ({ parameters }) => {
+  return Array.some(parameters, ({ name }) => {
+    return Array.contains(UNARY_NAMES, name);
+  });
+};
+
+/**
+ * Whether the first parameter of an overload is typed as a data type of the module, not as a bare type parameter.
+ */
+const typesItsData: Predicate.Predicate<Overload> = ({ first, typeParameters }) => {
+  return Option.exists(first, (type) => {
+    return isDataType(type, typeParameters);
+  });
+};
+
+/**
+ * Whether an overload is the one function of a unary helper: not curried, one required parameter, and that parameter is
+ * the data.
+ */
+const isUnaryOverload: Predicate.Predicate<Overload> = Predicate.every([Predicate.not(isCurried), hasOneParameter, requiresOneArgument, Predicate.or(namesItsData, typesItsData)]);
+
+/**
  * Whether the overloads are one function that takes one argument, its data: a parameter named `self` or `collection`, or
  * one that is typed as a data type of the module (`Flag.optional(param: Flag<A>)`), and not as a bare type parameter,
  * which is the value a constructor wraps (`Effect.succeed(value: A)`).
  */
 export const isUnary = (overloads: readonly Overload[]): boolean => {
-  return Option.exists(Array.head(overloads), (only) => {
-    return (
-      overloads.length === 1 &&
-      !only.curried &&
-      only.parameters.length === 1 &&
-      requiredCount(only) === 1 &&
-      (Array.some(only.parameters, ({ name }) => {
-        return Array.contains(UNARY_NAMES, name);
-      }) ||
-        Option.exists(only.first, (type) => {
-          return isDataType(type, only.typeParameters);
-        }))
-    );
-  });
+  return Predicate.isTupleOf(overloads, 1) && isUnaryOverload(overloads[0]);
 };

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 
 import { ALIAS_PACKAGES, HELPER_PACKAGES, type HelperPackage } from './effect-packages.ts';
@@ -34,9 +34,7 @@ const sourceRoot = Effect.fnUntraced(function* (packageName: string) {
  * Whether a source file of the installed Effect is a module that holds helpers: not the index of a folder, an internal
  * module or a declaration file.
  */
-const isModule = (file: string): boolean => {
-  return pipe(file, String.endsWith('.ts')) && !pipe(file, String.endsWith('.d.ts')) && !pipe(file, String.endsWith('index.ts')) && !pipe(file, String.includes('internal/'));
-};
+const isModule: Predicate.Predicate<string> = Predicate.every([String.endsWith('.ts'), Predicate.not(String.endsWith('.d.ts')), Predicate.not(String.endsWith('index.ts')), Predicate.not(String.includes('internal/'))]);
 
 /**
  * The source files of the installed Effect below a folder, with their path below it.

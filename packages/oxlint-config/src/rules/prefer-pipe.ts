@@ -166,6 +166,59 @@ const isStringAt = (call: ESTree.CallExpression, index: number): boolean => {
 };
 
 /**
+ * A call of a helper of the tables, with the name the tables list the helper under.
+ */
+interface HelperCall {
+  readonly call: ESTree.CallExpression;
+  readonly helper: string;
+}
+
+/**
+ * The predicate that holds when the table lists the helper with an index and the call proves the data-first form there.
+ */
+const provedAtListedIndex = (table: HashMap.HashMap<string, number>, proves: (call: ESTree.CallExpression, index: number) => boolean): Predicate.Predicate<HelperCall> => {
+  return ({ call, helper }) => {
+    return Option.exists(HashMap.get(table, helper), (index) => {
+      return proves(call, index);
+    });
+  };
+};
+
+/**
+ * Whether the call passes as many arguments as the `dual` of the helper asks for.
+ */
+const passesThreshold = provedAtListedIndex(DUAL_THRESHOLDS, ({ arguments: passed }, threshold) => {
+  return passed.length >= threshold;
+});
+
+/**
+ * Whether the call passes a function expression where the `dual` of the helper tells a function from options.
+ */
+const passesFunction = provedAtListedIndex(FUNCTION_ARGUMENTS, isFunctionAt);
+
+/**
+ * Whether the call passes a string, a template literal or an array where the data-first form has a tag or a span name.
+ */
+const passesString = provedAtListedIndex(STRING_ARGUMENTS, isStringAt);
+
+/**
+ * Whether the call passes a numeric literal where the data-first form has a count.
+ */
+const passesNumber = provedAtListedIndex(NUMBER_ARGUMENTS, isNumberAt);
+
+/**
+ * Whether the helper is one whose `dual` is told by its first argument alone.
+ */
+const isFirstArgumentHelper: Predicate.Predicate<HelperCall> = ({ helper }) => {
+  return HashSet.has(FIRST_ARGUMENTS, helper);
+};
+
+/**
+ * Whether the syntax proves the call data-first, by any of the proofs above.
+ */
+const isDataFirstCall: Predicate.Predicate<HelperCall> = Predicate.some([passesThreshold, passesFunction, passesString, passesNumber, isFirstArgumentHelper]);
+
+/**
  * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`
  * reads out of the installed sources of Effect:
  *
@@ -183,21 +236,10 @@ const isStringAt = (call: ESTree.CallExpression, index: number): boolean => {
  * argument is the `that` of the data-last form) is left alone; so is a call of a helper that is no `dual` of Effect.
  */
 const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
-  return (
-    Option.exists(HashMap.get(DUAL_THRESHOLDS, helper), (threshold) => {
-      return call.arguments.length >= threshold;
-    }) ||
-    Option.exists(HashMap.get(FUNCTION_ARGUMENTS, helper), (index) => {
-      return isFunctionAt(call, index);
-    }) ||
-    Option.exists(HashMap.get(STRING_ARGUMENTS, helper), (index) => {
-      return isStringAt(call, index);
-    }) ||
-    Option.exists(HashMap.get(NUMBER_ARGUMENTS, helper), (index) => {
-      return isNumberAt(call, index);
-    }) ||
-    HashSet.has(FIRST_ARGUMENTS, helper)
-  );
+  return isDataFirstCall({
+    call,
+    helper,
+  });
 };
 
 /**

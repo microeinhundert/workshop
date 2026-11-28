@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EQUALITY_OPERATORS, isStringLiteral } from '../shared/tagged-values.ts';
@@ -64,11 +64,18 @@ const hasFollowingStatement = (node: ESTree.IfStatement): boolean => {
 };
 
 /**
+ * Whether an `if` statement goes on when its test fails: it has an `else` branch or statements after it.
+ */
+const continuesOtherwise: Predicate.Predicate<ESTree.IfStatement> = Predicate.or(({ alternate }) => {
+  return alternate !== null;
+}, hasFollowingStatement);
+
+/**
  * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the function when the
  * comparison holds and continues with an `else` branch or further statements otherwise.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
-  return Option.isSome(comparedValue(sourceCode, node.test)) && leaves(node.consequent) && (node.alternate !== null || hasFollowingStatement(node));
+  return Option.isSome(comparedValue(sourceCode, node.test)) && leaves(node.consequent) && continuesOtherwise(node);
 };
 
 /**
