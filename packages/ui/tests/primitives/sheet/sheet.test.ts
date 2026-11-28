@@ -4,7 +4,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Number, Option, pipe, Schema, String } from 'effect';
+import { Effect, Function, Number, Option, pipe, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
@@ -33,9 +33,7 @@ const Viewer = Html.component({
   model: Schema.Boolean,
   name: 'Viewer',
 }).make({
-  init: () => {
-    return false;
-  },
+  init: Function.constFalse,
   update: {
     ClickedNotify: ($) => {
       return $.send(
@@ -84,9 +82,7 @@ const Page = Html.component({
   model: Schema.Null,
   name: 'Page',
 }).make({
-  init: () => {
-    return null;
-  },
+  init: Function.constNull,
   update: ($) => {
     return $.model;
   },
@@ -162,11 +158,7 @@ const press = (keys: string, shows: () => boolean) => {
  * The stacking layer an element is drawn on, 0 for `auto`.
  */
 const layer = (element: HTMLElement) => {
-  return Number.parse(getComputedStyle(element).zIndex).pipe(
-    Option.getOrElse(() => {
-      return 0;
-    }),
-  );
+  return Number.parse(getComputedStyle(element).zIndex).pipe(Option.getOrElse(Function.constant(0)));
 };
 
 describe('Sheet in the browser', () => {

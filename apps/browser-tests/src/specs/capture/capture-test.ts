@@ -1,6 +1,6 @@
 import { NodePath, NodeServices } from '@effect/platform-node';
 import { test as base, type Page } from '@playwright/test';
-import { Array, Config, Duration, Effect, ManagedRuntime, Path } from 'effect';
+import { Array, Config, Duration, Effect, Function, ManagedRuntime, Path } from 'effect';
 
 import { CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
 import { attempt, gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
@@ -187,9 +187,7 @@ const measureLoad = Effect.fnUntraced(function* (page: Page, path: string) {
  */
 const measureLoads = (page: Page, path: string) => {
   return Effect.forEach(
-    Array.makeBy(MEASURED_LOADS, () => {
-      return path;
-    }),
+    Array.makeBy(MEASURED_LOADS, Function.constant(path)),
     (address) => {
       return measureLoad(page, address);
     },

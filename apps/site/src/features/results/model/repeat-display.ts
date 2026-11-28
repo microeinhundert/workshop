@@ -52,9 +52,7 @@ const repeatProgressText = (progress: RepeatProgress) => {
   }
 
   return Option.match(AsyncResult.value(progress), {
-    onNone: () => {
-      return 'Repeat submitted.';
-    },
+    onNone: Function.constant('Repeat submitted.'),
     onSome: outcomeText,
   });
 };

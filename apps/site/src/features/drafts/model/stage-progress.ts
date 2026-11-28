@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Result, Struct } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Result, Struct } from 'effect';
 
 import type { ReferenceImages, ReferenceSet } from '#src/features/drafts/model/reference-images.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
@@ -65,9 +65,7 @@ const isPending = (state: QuestionnaireState) => {
     Choice: (stage) => {
       return !stage.isOptional && appliesTo(stage, state.answers) && Predicate.isUndefined(state.answers[stage.id]);
     },
-    Final: () => {
-      return true;
-    },
+    Final: Function.constTrue,
     Upload: (stage) => {
       return Predicate.isUndefined(state[stage.id]);
     },

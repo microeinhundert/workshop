@@ -6,7 +6,7 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { startedDialog } from '@studio/test-kit/kit-dialogs.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
 
@@ -26,9 +26,7 @@ const Viewer = Html.component({
   model: Schema.Boolean,
   name: 'Viewer',
 }).make({
-  init: () => {
-    return true;
-  },
+  init: Function.constTrue,
   update: {
     RequestedCloseSheet: ($) => {
       return $.set(false);

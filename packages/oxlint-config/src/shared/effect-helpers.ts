@@ -1,4 +1,4 @@
-import { Array, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
+import { Array, Function, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
 
 import {
   FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES,
@@ -20,12 +20,7 @@ const names = (list: string): readonly string[] => {
  * The number a key of a table stands for.
  */
 const numberOf = (key: string): number => {
-  return pipe(
-    Number.parse(key),
-    Option.getOrElse(() => {
-      return 0;
-    }),
-  );
+  return pipe(Number.parse(key), Option.getOrElse(Function.constant(0)));
 };
 
 /**

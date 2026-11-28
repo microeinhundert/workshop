@@ -1,6 +1,6 @@
 import { Command, UiSchema, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Duration, Effect, Match, Option, Schema } from 'effect';
+import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
@@ -68,9 +68,7 @@ export const savedPreview = (model: typeof PreviewImageModel.Type): typeof Previ
         phase: 'loading',
       });
     }),
-    Match.orElse(() => {
-      return model;
-    }),
+    Match.orElse(Function.constant(model)),
   );
 };
 
@@ -144,9 +142,7 @@ const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImag
  */
 const Fallback = <Msg>(h: Html.H<Msg>, props: typeof PreviewImageProps.Type) => {
   return Match.value(props.fallback).pipe(
-    Match.when('blank', () => {
-      return NOTHING;
-    }),
+    Match.when('blank', Function.constant(NOTHING)),
     Match.orElse(() => {
       return PreviewImageFallback(h, {
         props: {
@@ -211,9 +207,7 @@ export const PreviewImage = Html.component({
       Match.when('loading', () => {
         return Picture(h, model.retries, props).on('error', PreviewImageMessage.ErroredImage());
       }),
-      Match.when('retrying', () => {
-        return NOTHING;
-      }),
+      Match.when('retrying', Function.constant(NOTHING)),
       Match.orElse(() => {
         return Fallback(h, props);
       }),

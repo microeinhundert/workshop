@@ -1,4 +1,4 @@
-import { Array, Option, String } from 'effect';
+import { Array, Function, Option, String } from 'effect';
 import { Headers, HttpMethod } from 'effect/http';
 import type { Connect } from 'vite-plus';
 
@@ -30,9 +30,7 @@ export const siteRequest = (request: IncomingMessage): SiteRequest => {
     headers: Headers.fromInput(request.headers),
     method: Option.filter(Option.fromUndefinedOr(request.method), HttpMethod.isHttpMethod),
     remoteAddress: Option.fromUndefinedOr(request.socket.remoteAddress),
-    url: Option.getOrElse(Option.fromUndefinedOr(request.url), () => {
-      return '/';
-    }),
+    url: Option.getOrElse(Option.fromUndefinedOr(request.url), Function.constant('/')),
   };
 };
 

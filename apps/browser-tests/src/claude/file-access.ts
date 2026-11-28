@@ -1,4 +1,4 @@
-import { Array, Match, type Option, pipe, String } from 'effect';
+import { Array, Function, Match, type Option, pipe, String } from 'effect';
 
 /**
  * What Claude may read during a task: the checkout and a scratch folder that holds the task's own files. Both are
@@ -16,9 +16,7 @@ export interface FileAccess {
 const pathSegments = (path: string) => {
   return Array.reduce(String.split(path, '/'), Array.empty<string>(), (segments, segment) => {
     return Match.value(segment).pipe(
-      Match.whenOr('', '.', () => {
-        return segments;
-      }),
+      Match.whenOr('', '.', Function.constant(segments)),
       Match.when('..', () => {
         return Array.dropRight(segments, 1);
       }),

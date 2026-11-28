@@ -52,9 +52,7 @@ const subjectCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpr
  */
 const nesting = (call: ESTree.CallExpression): number => {
   return Option.match(subjectCall(call), {
-    onNone: () => {
-      return 1;
-    },
+    onNone: Function.constant(1),
     onSome: (subject) => {
       return 1 + nesting(subject);
     },
@@ -111,9 +109,7 @@ const isPipeCall = (expression: ESTree.Node, imports: PackageImports): boolean =
         }),
       );
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -163,12 +159,8 @@ const isStringAt = (call: ESTree.CallExpression, index: number): boolean => {
       Match.discriminator('type')('Literal', ({ value }) => {
         return Predicate.isString(value);
       }),
-      Match.discriminator('type')('TemplateLiteral', 'ArrayExpression', () => {
-        return true;
-      }),
-      Match.orElse(() => {
-        return false;
-      }),
+      Match.discriminator('type')('TemplateLiteral', 'ArrayExpression', Function.constTrue),
+      Match.orElse(Function.constFalse),
     );
   });
 };

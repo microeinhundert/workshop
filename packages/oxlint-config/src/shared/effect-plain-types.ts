@@ -1,4 +1,4 @@
-import { Array, Match, Option, Record } from 'effect';
+import { Array, Function, Match, Option, Record } from 'effect';
 import type { TSType } from 'oxc-parser';
 
 import { MAX_ALIAS_DEPTH } from './effect-alias-chain.ts';
@@ -20,14 +20,9 @@ const PLAIN_TYPES: readonly string[] = ['TSBigIntKeyword', 'TSLiteralType', 'TSN
  */
 const isPlainType = (type: TSType, constraints: Record.ReadonlyRecord<string, TSType>, depth = 0): boolean => {
   return Match.value(type).pipe(
-    Match.when(
-      () => {
-        return depth > MAX_ALIAS_DEPTH;
-      },
-      () => {
-        return false;
-      },
-    ),
+    Match.when(() => {
+      return depth > MAX_ALIAS_DEPTH;
+    }, Function.constFalse),
     Match.discriminator('type')('TSUnionType', ({ types }) => {
       return Array.every(types, (member) => {
         return isPlainType(member, constraints, depth + 1);

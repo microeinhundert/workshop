@@ -4,7 +4,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
@@ -47,23 +47,17 @@ const Library = Html.component({
   update: {
     ClickedDelete: ($) => {
       return $.evolve({
-        open: () => {
-          return true;
-        },
+        open: Function.constTrue,
       });
     },
     ConfirmedDeleteAlert: ($) => {
       return $.evolve({
-        isDeleting: () => {
-          return true;
-        },
+        isDeleting: Function.constTrue,
       });
     },
     KeptDeleteAlert: ($) => {
       return $.evolve({
-        open: () => {
-          return false;
-        },
+        open: Function.constFalse,
       });
     },
   },

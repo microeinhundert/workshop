@@ -3,7 +3,7 @@ import { Router } from '@effect/ui';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, String } from 'effect';
 
 import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -23,9 +23,7 @@ const openGroup = Effect.fnUntraced(function* (group: typeof GenerationRefSchema
     StudioRoute.Group({
       params: group,
       search: Option.match(Option.fromUndefinedOr(image), {
-        onNone: () => {
-          return {};
-        },
+        onNone: Function.constant({}),
         onSome: (key) => {
           return {
             image: key,

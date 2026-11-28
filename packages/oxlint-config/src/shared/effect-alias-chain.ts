@@ -1,4 +1,4 @@
-import { Array, Match, Number, Option, pipe, Record, Tuple } from 'effect';
+import { Array, Function, Match, Number, Option, pipe, Record, Tuple } from 'effect';
 import type { Expression, TSTypeQueryExprName, VariableDeclarator } from 'oxc-parser';
 
 import { type Definition, definitionsOf, identifierName, type ImportedName, type Resolve, type Scope, scopeOf } from './effect-source-scope.ts';
@@ -108,17 +108,13 @@ const aliasReference = (declarator: VariableDeclarator): Option.Option<Reference
   const initializer = Option.flatMap(Option.fromNullishOr(declarator.init), referenceOf);
 
   return Option.match(Option.fromNullishOr(declarator.id.typeAnnotation?.typeAnnotation), {
-    onNone: () => {
-      return initializer;
-    },
+    onNone: Function.constant(initializer),
     onSome: (type) => {
       return Match.value(type).pipe(
         Match.discriminator('type')('TSTypeQuery', ({ exprName }) => {
           return referenceOf(exprName);
         }),
-        Match.orElse(() => {
-          return initializer;
-        }),
+        Match.orElse(Function.constant(initializer)),
       );
     },
   });
@@ -132,9 +128,7 @@ const referencesOf = (definition: Definition): readonly Reference[] => {
     Match.discriminator('type')('VariableDeclarator', (declarator) => {
       return Option.toArray(aliasReference(declarator));
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -173,9 +167,7 @@ const walk = (resolve: Resolve, depth: number) => {
    */
   const follow = (scope: Scope, reference: Reference): readonly Located[] => {
     return Option.match(aliasTarget(scope, resolve, reference), {
-      onNone: () => {
-        return [];
-      },
+      onNone: Function.constant([]),
       onSome: ([target, local]) => {
         return walk(resolve, depth + 1)(target, local);
       },
@@ -196,9 +188,7 @@ const walk = (resolve: Resolve, depth: number) => {
           }),
         ];
       }),
-      Match.orElse(() => {
-        return own;
-      }),
+      Match.orElse(Function.constant(own)),
     );
   };
 };
@@ -215,14 +205,10 @@ export const chainOf = (scope: Scope, name: string, resolve: Resolve): readonly 
  */
 export const chainOfCallee = (scope: Scope, callee: Expression, resolve: Resolve): readonly Located[] => {
   return Option.match(referenceOf(callee), {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (reference) => {
       return Option.match(aliasTarget(scope, resolve, reference), {
-        onNone: () => {
-          return [];
-        },
+        onNone: Function.constant([]),
         onSome: ([target, local]) => {
           return walk(resolve, 1)(target, local);
         },

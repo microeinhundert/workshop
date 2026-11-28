@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../shared/child-nodes.ts';
@@ -295,9 +295,7 @@ const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree
           isTopLevelLiveRegistration(references, member.object))
       );
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

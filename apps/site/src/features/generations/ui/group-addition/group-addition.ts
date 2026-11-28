@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { PlusIcon } from '@studio/icons/views/plus.ts';
 import { BUSY, failedFor, IDLE, isBusy, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { IconButton } from '@studio/ui/primitives/icon-button/icon-button.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { ADDITION_COPY, additionCount, AdditionDraftSchema, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
@@ -254,11 +254,7 @@ export const GroupAdditionNoDeps = Html.component({
       });
     },
     EnteredCount: ($, { entry }) => {
-      return $.set(
-        changedEntry($.model, () => {
-          return entry;
-        }),
-      );
+      return $.set(changedEntry($.model, Function.constant(entry)));
     },
     FailedAddToGroup: ($, { message }) => {
       return $.evolve({

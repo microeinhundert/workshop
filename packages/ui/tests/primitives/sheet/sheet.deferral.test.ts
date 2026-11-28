@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, MutableRef, Option, Schema } from 'effect';
+import { Array, Effect, Function, MutableRef, Option, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
 import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
@@ -25,9 +25,7 @@ const Viewer = Html.component({
   model: Schema.Boolean,
   name: 'Viewer',
 }).make({
-  init: () => {
-    return false;
-  },
+  init: Function.constFalse,
   update: {
     RequestedCloseSheet: ($) => {
       return $.set(false);

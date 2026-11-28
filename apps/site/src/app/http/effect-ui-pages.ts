@@ -191,9 +191,7 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
 const studioAppProps = (rejection: Option.Option<EffectUiRejection>) => {
   return Effect.map(Router.props(StudioRoute), (props) => {
     return Option.match(rejection, {
-      onNone: () => {
-        return props;
-      },
+      onNone: Function.constant(props),
       onSome: ({ message }) => {
         return {
           ...props,

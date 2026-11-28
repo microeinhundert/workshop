@@ -6,7 +6,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Duration, Effect, pipe, Schema, String } from 'effect';
+import { Duration, Effect, Function, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
@@ -39,9 +39,7 @@ const Uploader = Html.component({
   model: Schema.Finite,
   name: 'Uploader',
 }).make({
-  init: () => {
-    return 0;
-  },
+  init: Function.constant(0),
   update: {
     ClickedFail: ($) => {
       return $.set($.model + 1).send(
@@ -84,9 +82,7 @@ const Page = Html.component({
   model: Schema.Null,
   name: 'Page',
 }).make({
-  init: () => {
-    return null;
-  },
+  init: Function.constNull,
   update: ($) => {
     return $.model;
   },

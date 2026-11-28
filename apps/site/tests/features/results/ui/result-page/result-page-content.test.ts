@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Cause, Effect, Layer, pipe, Schema } from 'effect';
+import { Array, Cause, Effect, Function, Layer, pipe, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -55,9 +55,7 @@ const ContentHost = Html.component({
     state: ContentState,
   }),
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: ($) => {
     return $.model;
   },

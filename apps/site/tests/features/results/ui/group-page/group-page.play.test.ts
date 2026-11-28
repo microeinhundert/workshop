@@ -4,7 +4,7 @@ import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Function, Layer, Stream } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -38,22 +38,7 @@ const PAGE = {
  * never, and its commands issued through the Studio RPC client.
  */
 const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>, progress: Stream.Stream<typeof GroupStateSchema.Type> = Stream.never) => {
-  return GroupPageNoDeps.pipe(
-    Component.provide([
-      DeleteGroup.layer,
-      RefreshGroup.layer,
-      GroupStatus.toLayer(
-        Effect.succeed(() => {
-          return fetch;
-        }),
-      ),
-      GroupProgress.toLayer(
-        Effect.succeed(() => {
-          return progress;
-        }),
-      ),
-    ]),
-  );
+  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.toLayer(Effect.succeed(Function.constant(fetch))), GroupProgress.toLayer(Effect.succeed(Function.constant(progress)))]));
 };
 
 /**

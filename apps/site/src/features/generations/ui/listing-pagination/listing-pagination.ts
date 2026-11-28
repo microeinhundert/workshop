@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
 import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
 import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
@@ -48,9 +48,7 @@ const newestLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
  */
 const olderLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
   return Option.match(props.next, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (cursor) => {
       return [ListingPaginationLink(h, props.hrefAfter(cursor)).attr('id', 'more').children('Older', ChevronRightIcon(h))];
     },

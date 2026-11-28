@@ -1,4 +1,4 @@
-import { Option, pipe, Result, String } from 'effect';
+import { Function, Option, pipe, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { isAuthPath } from '#src/auth-routes.ts';
@@ -33,9 +33,7 @@ export const returnPath = (requested: Option.Option<string>) => {
       return url.origin === LOCAL_ORIGIN && !isAuthPath(url.pathname);
     }),
     Option.match({
-      onNone: () => {
-        return HOME;
-      },
+      onNone: Function.constant(HOME),
       onSome: (url) => {
         return pipe(url.pathname, String.concat(url.search), String.concat(url.hash));
       },

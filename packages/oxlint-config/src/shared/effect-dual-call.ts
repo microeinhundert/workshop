@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, CallExpression } from 'oxc-parser';
 
 import { chainOf, chainOfCallee } from './effect-alias-chain.ts';
@@ -41,9 +41,7 @@ const isDual = (callee: CallExpression['callee']): boolean => {
     Match.discriminator('type')('MemberExpression', ({ property }) => {
       return Option.contains(identifierName(property), 'dual');
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

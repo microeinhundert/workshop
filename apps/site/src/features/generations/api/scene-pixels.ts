@@ -1,4 +1,4 @@
-import { Array, Bytes, Effect, Option, Record, Stream } from 'effect';
+import { Array, Bytes, Effect, Function, Option, Record, Stream } from 'effect';
 import { type ImageDecoder, type ImageEncoder, MemorySource, type PixelBlock, type PreservedMetadata, Uint8ArraySink } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
@@ -90,9 +90,7 @@ const blockRows = (block: PixelBlock, rowBytes: number) => {
  */
 const sceneMetadata = (icc: Option.Option<Uint8Array>): PreservedMetadata => {
   return Option.match(icc, {
-    onNone: () => {
-      return {};
-    },
+    onNone: Function.constant({}),
     onSome: (profile) => {
       return {
         icc: profile,

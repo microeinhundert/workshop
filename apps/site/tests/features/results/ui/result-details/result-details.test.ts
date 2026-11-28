@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Stream } from 'effect';
+import { Array, Effect, Function, Stream } from 'effect';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
@@ -20,11 +20,7 @@ import { IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';
 const detailsAnswering = (fetch: Effect.Effect<typeof ResultInfoSchema.Type, OperationError>) => {
   return ResultDetailsNoDeps.pipe(
     Component.provide([
-      ResultInfo.toLayer(
-        Effect.succeed(() => {
-          return fetch;
-        }),
-      ),
+      ResultInfo.toLayer(Effect.succeed(Function.constant(fetch))),
       GenerationProgress.toLayer(
         Effect.succeed(() => {
           return Stream.never;

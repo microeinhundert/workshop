@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { firstOf } from '@studio/test-kit/first-of.ts';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -26,9 +26,7 @@ const lineup = (group: {
 }) => {
   return Array.map(group.items, (item) => {
     const repeated = Option.match(Option.fromUndefinedOr(item.repeatOf), {
-      onNone: () => {
-        return '';
-      },
+      onNone: Function.constant(''),
       onSome: (original) => {
         return ` of ${original}`;
       },

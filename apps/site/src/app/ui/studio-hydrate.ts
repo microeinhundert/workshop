@@ -1,5 +1,5 @@
 import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app.ts';
@@ -16,11 +16,7 @@ const decodeRenderedState = Schema.decodeUnknownEffect(Schema.fromJsonString(Ren
  * The text of the element the given selector finds, empty when the page has none.
  */
 const textOf = (selector: string) => {
-  return Option.fromNullishOr(document.querySelector(selector)?.textContent).pipe(
-    Option.getOrElse(() => {
-      return '';
-    }),
-  );
+  return Option.fromNullishOr(document.querySelector(selector)?.textContent).pipe(Option.getOrElse(Function.constant('')));
 };
 
 /**

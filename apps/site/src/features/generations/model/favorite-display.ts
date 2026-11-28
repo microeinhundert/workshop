@@ -1,4 +1,4 @@
-import { Option, Predicate } from 'effect';
+import { Function, Option, Predicate } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 
@@ -18,9 +18,7 @@ export const shownFavorite = (saved: boolean, choice: Option.Option<boolean>, ha
     return saved;
   }
 
-  return Option.getOrElse(choice, () => {
-    return saved;
-  });
+  return Option.getOrElse(choice, Function.constant(saved));
 };
 
 /**

@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 
 /**
  * A stateless Effect UI view, such as a primitive's or a presentational component's, drawn with the host's view helper;
@@ -18,9 +18,7 @@ const viewHost = (view: StatelessView) => {
     model: Schema.Struct({}),
     name: 'ViewHost',
   }).make({
-    init: () => {
-      return {};
-    },
+    init: Function.constant({}),
     update: ($) => {
       return $.model;
     },

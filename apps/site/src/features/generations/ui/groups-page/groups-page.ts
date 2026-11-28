@@ -1,7 +1,7 @@
 import { Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Match, Schema } from 'effect';
+import { Function, Match, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
@@ -99,9 +99,7 @@ export const GroupsPageNoDeps = Html.component({
       });
 
       return Match.value($.model.listed).pipe(
-        Match.when('never', () => {
-          return next;
-        }),
+        Match.when('never', Function.constant(next)),
         Match.orElse(() => {
           return next.viewTransition(['groups']);
         }),

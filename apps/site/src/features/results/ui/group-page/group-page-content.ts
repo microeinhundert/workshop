@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Data, Option } from 'effect';
+import { Data, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { acceptsAdditions, isGenerating } from '#src/features/generations/model/group-display.ts';
@@ -86,9 +86,7 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
  * the group is fetched again; a failed page has no image to show.
  */
 export const groupViewerImages = GROUP_PAGE_CONTENT.$match({
-  Failed: () => {
-    return NO_VIEWER_IMAGES;
-  },
+  Failed: Function.constant(NO_VIEWER_IMAGES),
   Shown: ({ isWaiting, shown }): Omit<ViewerStageProps, 'shown'> => {
     return {
       images: groupImages(shown.value),
@@ -114,9 +112,7 @@ export const settledImages = (props: GroupPageContentProps) => {
  * Whether "Refresh status" is off: while the group generates or is fetched again; a failed page has none.
  */
 export const isStatusRefreshing = GROUP_PAGE_CONTENT.$match({
-  Failed: () => {
-    return false;
-  },
+  Failed: Function.constFalse,
   Shown: (shown) => {
     return shown.isRefreshing;
   },
@@ -158,9 +154,7 @@ const GroupPageAddition = <Msg>(h: Html.H<Msg>, shown: Shown<Group>, onAdded: Ms
   return [
     GroupAddition(h, {
       onEmit: {
-        Added: () => {
-          return onAdded;
-        },
+        Added: Function.constant(onAdded),
       },
       props: {
         group: {

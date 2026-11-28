@@ -154,9 +154,7 @@ const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryIma
     props: {
       ...viewerImages,
       open: Option.isSome(place.key) && Option.isSome(position),
-      shown: Option.getOrElse(position, () => {
-        return 0;
-      }),
+      shown: Option.getOrElse(position, Function.constant(0)),
     },
   });
 };
@@ -241,9 +239,7 @@ export const LibraryPageNoDeps = Html.component({
       });
 
       return Match.value($.model.listed).pipe(
-        Match.when('never', () => {
-          return shown;
-        }),
+        Match.when('never', Function.constant(shown)),
         Match.orElse(() => {
           return shown.viewTransition(['library']);
         }),

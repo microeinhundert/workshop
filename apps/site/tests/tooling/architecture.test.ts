@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
-import { Array, Duration, Effect, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
+import { Array, Duration, Effect, Function, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 
 import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
@@ -67,9 +67,7 @@ const specifierOf = (path: string) => {
     Option.flatMapNullishOr((match) => {
       return match.groups?.name;
     }),
-    Option.getOrElse(() => {
-      return path;
-    }),
+    Option.getOrElse(Function.constant(path)),
   );
 };
 
@@ -103,9 +101,7 @@ const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
  */
 const dependenciesOf = (project: AnalyzedProject, file: string) => {
   return Option.match(Record.get(project.graph, file), {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (input) => {
       return Array.map(input.imports, (dependency) => {
         return dependency.path;

@@ -6,7 +6,7 @@ import { isBusy, MutationProgressSchema } from '@studio/ui/lib/mutation-progress
 import { Button, ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Effect, Option, Schema } from 'effect';
+import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -274,9 +274,7 @@ export const ResultDetailsNoDeps = Html.component({
     },
   },
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {
     ClickedRepeat: ($) => {
       if (isBusy($.props.repeat.submission)) {

@@ -3,7 +3,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
@@ -29,9 +29,7 @@ const Viewer = Html.component({
   model: Schema.Struct({}),
   name: 'Viewer',
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {
     ConfirmedDeleteAlert: ($) => {
       return $.model;

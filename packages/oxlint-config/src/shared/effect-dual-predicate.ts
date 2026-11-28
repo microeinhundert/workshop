@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, ArrowFunctionExpression, CallExpression, Function as FunctionNode, PrivateIdentifier } from 'oxc-parser';
 
 import { identifierName } from './effect-source-scope.ts';
@@ -74,9 +74,7 @@ const isLengthOf = (expression: Argument | PrivateIdentifier, parameter: string)
     Match.discriminator('type')('MemberExpression', ({ computed, object, property }) => {
       return !computed && Option.contains(identifierName(object), parameter) && Option.contains(identifierName(property), 'length');
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -145,9 +143,7 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
         return callArguments.length === 1 && Option.contains(argumentIndex(argument, parameter), 0);
       });
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -227,19 +223,10 @@ const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProo
  * What the predicate of a `dual` proves about a data-first call.
  */
 export const proofOfPredicate = (predicate: ArrowFunctionExpression | FunctionNode): DualProof => {
-  const parameter = pipe(
-    predicate.params,
-    Array.head,
-    Option.flatMap(identifierName),
-    Option.getOrElse(() => {
-      return '';
-    }),
-  );
+  const parameter = pipe(predicate.params, Array.head, Option.flatMap(identifierName), Option.getOrElse(Function.constant('')));
 
   return Option.match(returnedExpression(predicate), {
-    onNone: () => {
-      return NO_PROOF;
-    },
+    onNone: Function.constant(NO_PROOF),
     onSome: (expression) => {
       return proofOfLeaves(leavesOf(expression), parameter);
     },

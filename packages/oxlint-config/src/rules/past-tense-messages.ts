@@ -91,9 +91,7 @@ const tagName = (property: ESTree.ObjectExpression['properties'][number]): Optio
  */
 const isInstruction = (tag: string): boolean => {
   return Option.match(Option.fromNullishOr(FIRST_WORD.exec(tag)), {
-    onNone: () => {
-      return true;
-    },
+    onNone: Function.constTrue,
     onSome: ([word]) => {
       return !isPastTense(word);
     },

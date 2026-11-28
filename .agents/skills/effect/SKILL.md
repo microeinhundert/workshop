@@ -211,7 +211,7 @@ Other anti-patterns:
 - Accessors like `Service.method(...)` (v3 `Effect.Tag` proxies); use `yield* Service` or `Service.use(f)`.
 - A generator that only looks up a service and calls it; use `Service.use((s) => s.op(x))` or `Service.useSync(f)`, and build a layer from a dependency with `Layer.effect(Tag, HttpClient.HttpClient.useSync((client) => new Adapter(client)))`.
 - `null` from a port; adapters convert foreign `null` once (`Option.fromNullOr`) and ports return `Option`. Run an effect on an optional value with `Effect.transposeOption(Option.map(found, f))`, lift it into a guard with `Result.fromOption(found, onNone)`.
-- `() => { return constant; }`; use `Function.constant(x)`, `Function.constTrue`, `constFalse`, `constNull`. Keep a lambda when the value must be read at call time (component props).
+- `() => { return constant; }`; use `Function.constant(x)`, `Function.constTrue`, `constFalse`, `constNull`. Keep a lambda when the value must be read at call time (component props) or a fresh `[]`/`{}` is made per call (`Effect.sync`, `Array.makeBy`) (`studio/prefer-function-constant`).
 - `as const`; build a tuple or fixed list with `Tuple.make(…)`, a value with literal fields with its schema's `make`, and read a list of literals from `Schema.Literals(…).literals` (`studio/no-as-const`).
 
 Adapter classes and generic functions (verified in 4.1.6):

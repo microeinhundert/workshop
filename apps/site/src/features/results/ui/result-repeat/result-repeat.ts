@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { RepeatIcon } from '@studio/icons/views/repeat.ts';
 import { isBusy, type MutationProgress } from '@studio/ui/lib/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { REPEAT_COPY, repeatNotice, type RepeatProgress, repeatResultUrl } from '#src/features/results/model/repeat-display.ts';
 
@@ -22,9 +22,7 @@ export interface ResultRepeatProps {
  */
 const ResultRepeatLink = <Msg>(h: Html.H<Msg>, progress: Option.Option<RepeatProgress>) => {
   return Option.match(Option.flatMap(progress, repeatResultUrl), {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (url) => {
       return [
         ButtonLink(h, {

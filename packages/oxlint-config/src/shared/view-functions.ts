@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from './local-definitions.ts';
@@ -26,9 +26,7 @@ export const isView = (expression: ESTree.Node | null | undefined): boolean => {
       Match.discriminator('type')('MemberExpression', (member) => {
         return (member.object.type === 'Identifier' && member.object.name === BUILDERS) || isView(member.object);
       }),
-      Match.orElse(() => {
-        return false;
-      }),
+      Match.orElse(Function.constFalse),
     );
   });
 };
@@ -41,9 +39,7 @@ const returnArgument = (statement: ESTree.Node): readonly (ESTree.Node | null | 
     Match.discriminator('type')('ReturnStatement', (returned) => {
       return [returned.argument];
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -52,9 +48,7 @@ const returnArgument = (statement: ESTree.Node): readonly (ESTree.Node | null | 
  */
 const returned = (fn: FunctionLike): readonly (ESTree.Node | null | undefined)[] => {
   return Match.value(fn.body).pipe(
-    Match.when(Match.null, () => {
-      return [];
-    }),
+    Match.when(Match.null, Function.constant([])),
     Match.discriminator('type')('BlockStatement', (block) => {
       return Array.flatMap(block.body, returnArgument);
     }),

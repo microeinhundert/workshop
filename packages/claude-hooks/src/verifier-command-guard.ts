@@ -1,4 +1,4 @@
-import { Effect, Stdio, Stream } from 'effect';
+import { Effect, Function, Stdio, Stream } from 'effect';
 
 import { decodeBashToolCall } from '#src/bash-tool-call.ts';
 import { HookInputInvalid } from '#src/hook-failures.ts';
@@ -25,11 +25,7 @@ const hookInput = Effect.gen(function* () {
  * checks and fails otherwise, with a failure whose message the command line prints for the agent.
  */
 export const guardVerifierCommand = Effect.gen(function* () {
-  const call = yield* Effect.flatMap(hookInput, decodeBashToolCall).pipe(
-    Effect.mapError(() => {
-      return UNREADABLE_INPUT;
-    }),
-  );
+  const call = yield* Effect.flatMap(hookInput, decodeBashToolCall).pipe(Effect.mapError(Function.constant(UNREADABLE_INPUT)));
 
   yield* Effect.fromResult(admitVerifierCommand(call.tool_input.command));
 });

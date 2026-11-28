@@ -81,9 +81,7 @@ const statementTags = (statement: ESTree.Node): readonly string[] => {
     Match.discriminator('type')('ReturnStatement', (returned) => {
       return Option.toArray(messageTag(returned.argument));
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -108,15 +106,11 @@ const returnedTags = (handler: ESTree.Node): readonly string[] => {
   return Match.value(handler).pipe(
     Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (fn) => {
       return Option.match(Option.fromNullishOr(fn.body), {
-        onNone: () => {
-          return [];
-        },
+        onNone: Function.constant([]),
         onSome: bodyTags,
       });
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -163,9 +157,7 @@ const isEmitMap = (node: ESTree.ObjectExpression): boolean => {
     Match.discriminator('type')('TSSatisfiesExpression', (satisfies) => {
       return Option.contains(referencedTypeName(satisfies.typeAnnotation), EMIT_HANDLERS);
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -198,12 +190,7 @@ const handlerMappings = (handler: ESTree.ObjectProperty): readonly Mapping[] => 
  */
 const mappings = (map: ESTree.ObjectExpression): readonly Mapping[] => {
   return Array.flatMap(map.properties, (property) => {
-    return Match.value(property).pipe(
-      Match.discriminator('type')('Property', handlerMappings),
-      Match.orElse(() => {
-        return [];
-      }),
-    );
+    return Match.value(property).pipe(Match.discriminator('type')('Property', handlerMappings), Match.orElse(Function.constant([])));
   });
 };
 

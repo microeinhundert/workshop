@@ -5,7 +5,7 @@ import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Data, DateTime, Match, Option } from 'effect';
+import { Array, Data, DateTime, Function, Match, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
@@ -131,9 +131,7 @@ export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProp
     Empty: ({ page }) => {
       return [pageCount(page)];
     },
-    Failed: () => {
-      return [];
-    },
+    Failed: Function.constant([]),
     Listed: ({ shown }) => {
       return [
         Loading.Text(h, {
@@ -152,12 +150,8 @@ export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProp
  */
 export const libraryViewerImages = (props: LibraryImagesProps): Omit<ViewerStageProps, 'shown'> => {
   return LIBRARY_IMAGES.$match(props, {
-    Empty: () => {
-      return NO_VIEWER_IMAGES;
-    },
-    Failed: () => {
-      return NO_VIEWER_IMAGES;
-    },
+    Empty: Function.constant(NO_VIEWER_IMAGES),
+    Failed: Function.constant(NO_VIEWER_IMAGES),
     Listed: ({ isWaiting, shown }) => {
       return {
         images: pageImages(shown.value),

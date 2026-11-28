@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Function, Option } from 'effect';
 
 import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
 import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-unavailable.ts';
@@ -60,9 +60,7 @@ const isReloadMarked = (storage: StorageAccess) => {
     Effect.tapError((unavailable) => {
       return Effect.logWarning(MARK_UNAVAILABLE_MESSAGE, unavailable);
     }),
-    Effect.orElseSucceed(() => {
-      return true;
-    }),
+    Effect.orElseSucceed(Function.constTrue),
   );
 };
 

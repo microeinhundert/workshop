@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 
 import { tilePriority } from '#src/features/results/model/image-priority.ts';
 import { gridSections, type ImageSection } from '#src/features/results/model/image-sections.ts';
@@ -33,9 +33,7 @@ export interface ImageGridProps<Msg> {
  */
 const ImageGridLabel = <Msg>(h: Html.H<Msg>, section: ImageSection) => {
   return Option.match(section.label, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (label) => {
       return [h.h2.class(styles.label).children(h.span.children(label))];
     },
@@ -47,11 +45,7 @@ const ImageGridLabel = <Msg>(h: Html.H<Msg>, section: ImageSection) => {
  */
 const ImageGridSection = <Msg>(h: Html.H<Msg>, section: ImageSection, props: ImageGridProps<Msg>) => {
   return h.section
-    .key(
-      Option.getOrElse(section.label, () => {
-        return 'all';
-      }),
-    )
+    .key(Option.getOrElse(section.label, Function.constant('all')))
     .class(styles.section)
     .children(
       ...ImageGridLabel(h, section),

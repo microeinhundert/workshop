@@ -209,9 +209,7 @@ const indexSignatureValues = (literal: ESTree.TSTypeLiteral, substitutions: Subs
       Match.discriminator('type')('TSIndexSignature', (signature) => {
         return [dictionaryValue(substitutions, signature.typeAnnotation.typeAnnotation)];
       }),
-      Match.orElse(() => {
-        return [];
-      }),
+      Match.orElse(Function.constant([])),
     );
   });
 };
@@ -296,9 +294,7 @@ const dictionaryValueTypes = (type: ESTree.TSType, resolution: TypeResolution): 
         });
       },
     }),
-    Match.orElse((): readonly DictionaryValue[] => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 

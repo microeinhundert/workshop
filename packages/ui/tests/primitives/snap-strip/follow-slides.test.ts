@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Array, Duration, Effect, Option, pipe, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/primitives/snap-strip/snap-strip.ts';
@@ -35,9 +35,7 @@ const Album = Html.component({
   model: Schema.Finite,
   name: 'Album',
 }).make({
-  init: () => {
-    return 0;
-  },
+  init: Function.constant(0),
   update: {
     Showed: ($, { index }) => {
       return $.set(index);

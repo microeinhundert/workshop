@@ -1,4 +1,4 @@
-import { Array, Match, Option, Result, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, Result, Schema, Struct } from 'effect';
 
 import type { ReferenceImages, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { addressedInput, type ImageId } from '#src/shared/model/identifiers.ts';
@@ -104,18 +104,7 @@ export const requireStoredReference = <Asset>(found: Option.Option<Asset>): Resu
  * The short label a reference is shown by: Scene, Person, or the key of an additional reference.
  */
 export const referenceLabel = ({ key, role }: Pick<UnlinkedResultReference, 'key' | 'role'>) => {
-  return Match.value(role).pipe(
-    Match.when('scene', () => {
-      return 'Scene';
-    }),
-    Match.when('person', () => {
-      return 'Person';
-    }),
-    Match.when('reference', () => {
-      return key;
-    }),
-    Match.exhaustive,
-  );
+  return Match.value(role).pipe(Match.when('scene', Function.constant('Scene')), Match.when('person', Function.constant('Person')), Match.when('reference', Function.constant(key)), Match.exhaustive);
 };
 
 /**

@@ -4,7 +4,7 @@ import { StarIcon } from '@studio/icons/views/star.ts';
 import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
-import { Match, Option } from 'effect';
+import { Function, Match, Option } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -39,9 +39,7 @@ const isPlainClick = (click: Html.PointerPayload) => {
  */
 const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
   return Match.value(imageState(image)).pipe(
-    Match.when('ready', () => {
-      return [];
-    }),
+    Match.when('ready', Function.constant([])),
     Match.when('generating', () => {
       return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children('Generating'))];
     }),
@@ -59,9 +57,7 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
   const { image } = props;
 
   const picture = Option.match(image.imageUrl, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (src) => {
       return [
         PreviewImage(h, {

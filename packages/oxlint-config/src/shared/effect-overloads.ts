@@ -1,4 +1,4 @@
-import { Array, Match, Number, Option, pipe, Record, Tuple } from 'effect';
+import { Array, Function, Match, Number, Option, pipe, Record, Tuple } from 'effect';
 import type { ArrowFunctionExpression, Function as FunctionNode, ParamPattern, TSCallSignatureDeclaration, TSFunctionType, TSType, TSTypeParameter } from 'oxc-parser';
 
 import { chainOf, type Located } from './effect-alias-chain.ts';
@@ -73,15 +73,9 @@ const parameterOf = (param: ParamPattern): Parameter => {
         rest: false,
       };
     }),
-    Match.discriminator('type')('RestElement', () => {
-      return UNNAMED_REST;
-    }),
-    Match.discriminator('type')('AssignmentPattern', () => {
-      return UNNAMED_OPTIONAL;
-    }),
-    Match.orElse(() => {
-      return UNNAMED_REQUIRED;
-    }),
+    Match.discriminator('type')('RestElement', Function.constant(UNNAMED_REST)),
+    Match.discriminator('type')('AssignmentPattern', Function.constant(UNNAMED_OPTIONAL)),
+    Match.orElse(Function.constant(UNNAMED_REQUIRED)),
   );
 };
 
@@ -148,9 +142,7 @@ const overloadsOfType = (type: TSType): readonly Overload[] => {
           Match.discriminator('type')('TSCallSignatureDeclaration', (signature) => {
             return [overloadOf(signature)];
           }),
-          Match.orElse(() => {
-            return [];
-          }),
+          Match.orElse(Function.constant([])),
         );
       });
     }),
@@ -160,9 +152,7 @@ const overloadsOfType = (type: TSType): readonly Overload[] => {
     Match.discriminator('type')('TSIntersectionType', ({ types }) => {
       return Array.flatMap(types, overloadsOfType);
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -182,9 +172,7 @@ const overloadsOfDefinition = (definition: Definition): readonly Overload[] => {
             Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (signature) => {
               return [overloadOf(signature)];
             }),
-            Match.orElse(() => {
-              return [];
-            }),
+            Match.orElse(Function.constant([])),
           );
         },
         onSome: overloadsOfType,
@@ -209,9 +197,7 @@ const signatureOf = ([, definition]: Located): readonly Overload[] => {
     Match.when(isDeclaredSignature, (signature) => {
       return [overloadOf(signature)];
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -231,14 +217,10 @@ export const overloadsOfName = (scope: Scope, name: string, resolve: Resolve): r
           return overloadsOfDefinition(definition);
         }),
         Array.findFirst(Array.isReadonlyArrayNonEmpty),
-        Option.getOrElse((): readonly Overload[] => {
-          return [];
-        }),
+        Option.getOrElse(Function.constant([])),
       );
     },
-    onNonEmpty: () => {
-      return declared;
-    },
+    onNonEmpty: Function.constant(declared),
   });
 };
 
@@ -309,9 +291,7 @@ const isDataType = (type: TSType, typeParameters: readonly string[]): boolean =>
         return Array.contains(typeParameters, name);
       });
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

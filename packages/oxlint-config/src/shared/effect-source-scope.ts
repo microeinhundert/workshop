@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate, Record, Tuple } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Tuple } from 'effect';
 import { type ExportNamedDeclaration, type Function as FunctionNode, type ImportDeclaration, type ModuleExportName, parseSync, type Program, type Statement, type VariableDeclarator } from 'oxc-parser';
 
 /**
@@ -76,9 +76,7 @@ const declarationOf = (statement: Statement): Statement => {
   return Match.value(statement).pipe(
     Match.withReturnType<Statement>(),
     Match.discriminator('type')('ExportNamedDeclaration', ({ declaration }) => {
-      return Option.getOrElse(Option.fromNullishOr(declaration), () => {
-        return statement;
-      });
+      return Option.getOrElse(Option.fromNullishOr(declaration), Function.constant(statement));
     }),
     Match.orElse((other) => {
       return other;
@@ -100,9 +98,7 @@ const declaredNames = (statement: Statement): readonly string[] => {
     Match.when(isFunctionDeclaration, ({ id }) => {
       return pipe(id, Option.fromNullishOr, Option.flatMap(identifierName), Option.toArray);
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -142,9 +138,7 @@ const exportsOf = (program: Program): Scope['exports'] => {
             },
           });
         }),
-        Match.orElse(() => {
-          return [];
-        }),
+        Match.orElse(Function.constant([])),
       );
     }),
   );
@@ -158,9 +152,7 @@ const importedExport = (specifier: ImportDeclaration['specifiers'][number]): str
     Match.discriminator('type')('ImportSpecifier', ({ imported }) => {
       return specifierName(imported);
     }),
-    Match.orElse(() => {
-      return '*';
-    }),
+    Match.orElse(Function.constant('*')),
   );
 };
 
@@ -205,9 +197,7 @@ const importsOf = (program: Program): Scope['imports'] => {
         Match.withReturnType<readonly (readonly [string, ImportedName])[]>(),
         Match.discriminator('type')('ImportDeclaration', importEntries),
         Match.discriminator('type')('ExportNamedDeclaration', reexportEntries),
-        Match.orElse(() => {
-          return [];
-        }),
+        Match.orElse(Function.constant([])),
       );
     }),
   );
@@ -268,9 +258,7 @@ export const scopeOf = (file: ModuleFile): Scope => {
 export const definitionsOf = (scope: Scope, name: string): readonly Definition[] => {
   return pipe(
     Record.get(scope.declarations, name),
-    Option.getOrElse((): readonly Statement[] => {
-      return [];
-    }),
+    Option.getOrElse(Function.constant([])),
     Array.flatMap((statement) => {
       return Match.value(statement).pipe(
         Match.withReturnType<readonly Definition[]>(),
@@ -282,9 +270,7 @@ export const definitionsOf = (scope: Scope, name: string): readonly Definition[]
         Match.when(isFunctionDeclaration, (declared) => {
           return [declared];
         }),
-        Match.orElse(() => {
-          return [];
-        }),
+        Match.orElse(Function.constant([])),
       );
     }),
   );
