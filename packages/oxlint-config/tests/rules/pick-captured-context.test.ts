@@ -11,6 +11,26 @@ const ERROR = {
 ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
   invalid: [
     {
+      code: 'const layer = Layer.effectContext(Effect.context<Ports>());',
+      errors: [ERROR],
+    },
+    {
+      code: 'const provided = Effect.context<Ports>().pipe(Effect.andThen((context) => Effect.provideContext(run, context)));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const provided = Effect.context<Ports>().pipe(Effect.tap((context) => Effect.provideContext(run, context)));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const provided = Effect.contextWith((context: Context.Context<Requirements>) => Effect.succeed(Effect.provideContext(run, context)));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const provided = Effect.map(Effect.context<Ports>(), (context) => Sink.provideContext(run, context));',
+      errors: [ERROR],
+    },
+    {
       code: 'const ports = Effect.map(Effect.context<Ports>(), (context) => Effect.provideContext(run, context));',
       errors: [ERROR],
     },
@@ -51,11 +71,15 @@ ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
       errors: [ERROR],
     },
     {
-      code: 'const platform = Effect.context<Platform>(); const provided = Effect.provide(run, platform);',
+      code: 'const make = Effect.gen(function* () { const platform = yield* Effect.context<Platform>(); return Effect.provide(run, platform); });',
       errors: [ERROR],
     },
   ],
   valid: [
+    'const provided = Effect.context<Ports>().pipe(Effect.matchEffect({ onSuccess: (context) => Effect.provideContext(run, context) }));',
+    'const provided = Effect.context<Ports>().pipe(Effect.onExit(cleanup), Effect.map((context) => Effect.provideContext(run, context)));',
+    'const provided = pipe(Effect.context<Ports>(), Effect.map((context) => Effect.provideContext(run, context)));',
+    'const openedUserData = Layer.effect(UserData, Effect.map(Effect.context<UserPorts>(), (ports) => UserData.of({ open: () => Effect.succeed(ports) })));',
     'const once = Effect.fnUntraced(function* <Requirements>(other: Effect.Effect<unknown, never, Requirements>) { const context = yield* Effect.context<Requirements>(); return yield* other.pipe(Effect.provideContext(context)); });',
     'const make = Effect.gen(function* () { const platform = yield* Effect.map(Effect.context<Platform>(), Context.pick(Spawner, Path)); return { run: (spec) => run(spec).pipe(Effect.provide(platform)) }; });',
     'const make = Effect.gen(function* () { const services = yield* Effect.context<Services>(); return { run: (callback) => Effect.runPromiseWith(services)(callback) }; });',
@@ -64,7 +88,7 @@ ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
     'const ports = Effect.map(Effect.context<Ports>(), (context) => Context.get(context, Path));',
     'const ports = Effect.contextWith((context: Context.Context<Ports>) => Effect.succeed(Context.get(context, Path)));',
     'const ports = Effect.context<Ports>().pipe(Effect.map(Context.pick(Path)), Effect.map((context) => Effect.provideContext(run, context)));',
-    'const ports = Effect.map(Effect.context<Ports>(), Context.pick(Path)); const stream = Stream.provideContext(run, ports);',
+    'const make = Effect.gen(function* () { const ports = yield* Effect.map(Effect.context<Ports>(), Context.pick(Path)); return Stream.provideContext(run, ports); });',
     'const make = Effect.gen(function* () { const requirements = yield* Effect.context<Path>(); return Effect.runPromiseWith(requirements); });',
   ],
 });

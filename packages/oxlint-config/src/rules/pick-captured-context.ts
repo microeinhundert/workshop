@@ -5,15 +5,18 @@ import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember, qualifiedMemberName } from '../shared/qualified-member.ts';
 
 /**
- * The functions that give an effect, a stream, a channel or a layer a context.
+ * The functions that give an effect, a stream, a channel, a sink or a layer a context, a partial list of the ones the
+ * Studio uses: others that take a context are not reported.
  */
-const PROVIDERS = ['Effect.provide', 'Effect.provideContext', 'Stream.provideContext', 'Channel.provideContext', 'Layer.succeedContext'];
+const PROVIDERS = ['Effect.provide', 'Effect.provideContext', 'Stream.provide', 'Stream.provideContext', 'Channel.provide', 'Channel.provideContext', 'Sink.provideContext', 'Layer.succeedContext', 'Layer.syncContext', 'Layer.effectContext'];
 
 /**
- * The functions that hand the handler they are given the context they read: `Effect.map` and `Effect.flatMap` over an
- * `Effect.context<…>()` capture, and `Effect.contextWith` itself.
+ * The functions whose handler receives the result of the effect they are applied to, here the captured context:
+ * `Effect.map`, `Effect.flatMap`, `Effect.andThen` and `Effect.tap` over an `Effect.context<…>()` capture. Other
+ * handlers (`Effect.matchEffect`, `Effect.tapError`, …) are not followed. `Effect.contextWith` hands its handler the
+ * context too and is checked on its own.
  */
-const CONTEXT_HANDLERS = ['Effect.map', 'Effect.flatMap'];
+const CONTEXT_HANDLERS = ['Effect.map', 'Effect.flatMap', 'Effect.andThen', 'Effect.tap'];
 
 /**
  * Whether a node is a call of `Effect.context`, which reads the whole context of the running fiber.
@@ -167,7 +170,7 @@ const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | u
 const isCaptureProvided = (sourceCode: SourceCode, capture: ESTree.CallExpression): boolean => {
   const { parent } = capture;
 
-  if (parent.type === 'YieldExpression' && isProvidedNode(parent)) {
+  if (isProvidedNode(capture) || (parent.type === 'YieldExpression' && isProvidedNode(parent))) {
     return true;
   }
 
@@ -196,10 +199,13 @@ const isContextWithProvided = (sourceCode: SourceCode, node: ESTree.CallExpressi
 /**
  * Reports an `Effect.context<…>()` capture that is provided over an effect, a stream, a channel or a layer as it
  * is, whether through a variable, through the handler parameter of `Effect.map`, `Effect.flatMap` or
- * `Effect.contextWith`, or yielded straight into the provider. The capture holds the whole context of the running
+ * `Effect.contextWith`, or given or yielded straight into the provider. The capture holds the whole context of the running
  * fiber, whatever its type argument says: its scope, parent span, log annotations, loggers and every service of the
  * platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
- * A capture typed by a type parameter is exempt, because it names no services to pick (`isGenericCapture`).
+ * A capture typed by a type parameter is exempt, because it names no services to pick (`isGenericCapture`); a
+ * `contextWith` handler typed by a type parameter is still reported. The rule does not follow other handlers, later
+ * steps of a pipe, the function form `pipe(Effect.context<X>(), Effect.map(…))` or a context that leaves the function
+ * to be provided elsewhere.
  */
 export const pickCapturedContext = defineRule({
   create: (context) => {

@@ -1,4 +1,4 @@
-import { Context, Effect, Stream } from 'effect';
+import { Context, Effect, Stream, Tuple } from 'effect';
 
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -12,15 +12,21 @@ import { Results } from '#src/shared/model/result-store.ts';
 import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
 /**
+ * The services of the signed-in user's request-scoped repositories, the one list `UserPorts` and `pickUserPorts` derive
+ * from.
+ */
+const USER_PORTS = Tuple.make(Compositions, CorrectionBudgets, Credentials, Favorites, Generations, GroupMemberships, Images, Results);
+
+/**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.
  */
-export type UserPorts = Compositions | CorrectionBudgets | Credentials | Favorites | Generations | GroupMemberships | Images | Results;
+export type UserPorts = Context.Service.Identifier<(typeof USER_PORTS)[number]>;
 
 /**
  * Narrows a captured context to the user's repositories, so providing it re-provides nothing else of the capturing
  * fiber: not its scope, its parent span or its loggers.
  */
-export const pickUserPorts = Context.pick(Compositions, CorrectionBudgets, Credentials, Favorites, Generations, GroupMemberships, Images, Results);
+export const pickUserPorts = Context.pick(...USER_PORTS);
 
 /**
  * Opens the repositories of one signed-in user.
