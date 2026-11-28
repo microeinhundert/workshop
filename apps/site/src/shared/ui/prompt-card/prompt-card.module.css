@@ -41,26 +41,8 @@
   font: var(--font-size-small) / var(--line-height-body) var(--font-family-sans);
 }
 
-/**
- * The prompt while it loads: the line its note will stand on, and the text block with its lines as placeholders,
- * spaced like the lines of the text.
- */
-.pendingNote {
-  margin-block: calc((var(--font-size-label) * var(--line-height-body) - var(--size-skeleton-text)) / 2);
-}
-
-.pendingText {
-  display: grid;
-  gap: calc(var(--font-size-small) * var(--line-height-body) - var(--size-skeleton-text));
-  margin-top: var(--space-1);
-  padding: var(--space-5);
-  border-radius: var(--radius-medium);
-  background: var(--color-field);
-}
-
 @media tablet {
-  .text,
-  .pendingText {
+  .text {
     padding: var(--space-4);
   }
 }

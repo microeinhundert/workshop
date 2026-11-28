@@ -1,21 +1,3 @@
-.viewer {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: var(--color-viewer);
-  animation: open var(--spring-smooth);
-}
-
-.viewer::backdrop {
-  background: var(--color-viewer);
-}
-
 @keyframes open {
   from {
     opacity: 0;

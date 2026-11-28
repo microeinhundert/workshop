@@ -85,13 +85,6 @@
   transform: scale(var(--scale-pressed));
 }
 
-/**
- * The placeholder of a reference's name, centered on the line of the caption it stands for.
- */
-.pendingCaption {
-  margin-block: calc((var(--font-size-caption) * var(--line-height-body) - var(--size-skeleton-text)) / 2);
-}
-
 .caption {
   overflow: hidden;
   color: var(--color-muted);

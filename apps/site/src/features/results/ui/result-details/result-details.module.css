@@ -29,32 +29,12 @@
 }
 
 /**
- * The line the format and dimensions will stand on, centered on that line.
- */
-.pendingSubtitle {
-  margin-block: calc((1lh - var(--size-skeleton-text)) / 2);
-  font-size: var(--font-size-small);
-}
-
-/**
  * An action while the details load: a shimmering pill of a control's height, as wide as the action's label.
  */
 .pendingAction {
   display: grid;
   place-items: center;
   height: var(--size-control);
-}
-
-/**
- * The loading notice, read by screen readers while the skeleton shows the state to everyone else.
- */
-.status {
-  position: absolute;
-  width: var(--size-border);
-  height: var(--size-border);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /**

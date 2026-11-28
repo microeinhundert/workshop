@@ -221,8 +221,6 @@
     --size-sheet-handle-thickness: 5px;
     --size-empty-state: 56dvh;
     --size-empty-ghosts: 240px;
-    --size-skeleton-text: 12px;
-    --size-skeleton-heading: 20px;
     --size-shimmer: 300%;
     --size-orb: 70%;
     --size-orb-screen: 70cqmax;
@@ -323,9 +321,9 @@
     --layer-skip-link: 100;
 
     /**
-     * Motion: the durations and easing of looping animations. Transitions and entrances take their timing from Remix's
-     * springs instead, set on the document root as `--spring-snappy`, `--spring-bouncy` and `--spring-smooth`
-     * (`motion.ts`)
+     * Motion: the durations and easing of looping animations. Transitions and entrances take their timing from the
+     * Studio's springs instead, set on the document root as `--spring-snappy`, `--spring-bouncy` and `--spring-smooth`
+     * (`primitives/motion/springs.ts`)
      */
     --duration-spin: 900ms;
     --easing-loop: ease-in-out;
