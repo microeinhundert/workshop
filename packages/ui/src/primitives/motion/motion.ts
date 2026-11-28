@@ -34,9 +34,11 @@ export interface AnimateArgs {
 }
 
 /**
- * A motion playing on an element, which settles once it has played out or been cut short.
+ * A motion playing on an element, which settles once it has played out or been cut short, and which `cancel` cuts
+ * short at once.
  */
-interface Playing {
+export interface Playing {
+  readonly cancel: () => void;
   readonly finished: Promise<unknown>;
 }
 
@@ -200,7 +202,8 @@ const start = (node: AnimatedNode, motion: Movement) => {
 
 /**
  * Waits until a started motion has played out; a motion cut short, by another or by the element leaving, ends the
- * wait as well, and a motion that never started, as under reduced motion, ends it at once.
+ * wait as well, and a motion that never started, as under reduced motion, ends it at once. An interrupted wait cancels
+ * the motion, so it lasts no longer than the scope that waits for it.
  */
 const playedOut = Effect.fn('Motion.playedOut')(function* (animation: Option.Option<Playing>) {
   if (Option.isNone(animation)) {
@@ -211,7 +214,17 @@ const playedOut = Effect.fn('Motion.playedOut')(function* (animation: Option.Opt
     catch: () => {
       return MotionCutShort.make({});
     },
-    try: () => {
+    try: (signal) => {
+      signal.addEventListener(
+        'abort',
+        () => {
+          animation.value.cancel();
+        },
+        {
+          once: true,
+        },
+      );
+
       return animation.value.finished;
     },
   }).pipe(Effect.ignore);

@@ -6,7 +6,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
-import { Effect, MutableRef, Schema, Stream } from 'effect';
+import { Effect, Fiber, MutableRef, Schema, Stream } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { type AnimateArgs, Motion } from '#src/primitives/motion/motion.ts';
@@ -213,6 +213,38 @@ layer(TestHost.layer())('Motion', (it) => {
       );
 
       assert.deepStrictEqual(MutableRef.get(played), [SHRINK]);
+    });
+  });
+
+  it.effect('cancels an exit whose wait is interrupted', () => {
+    return Effect.gen(function* () {
+      const { cancelled, node } = recordingElement({
+        isEndless: true,
+        isReduced: false,
+      });
+
+      const settled: AnimateArgs = {
+        ...ENTERING,
+        enter: 'none',
+      };
+
+      const leaving = yield* Effect.forkChild(
+        Motion.follow(
+          node,
+          settled,
+          Stream.make({
+            ...settled,
+            isLeaving: true,
+          }),
+        ),
+        {
+          startImmediately: true,
+        },
+      );
+
+      yield* Fiber.interrupt(leaving);
+
+      assert.strictEqual(MutableRef.get(cancelled), 1);
     });
   });
 
