@@ -1,0 +1,148 @@
+import { Array, Function, Match, Option, pipe } from 'effect';
+import type { Context, ESTree } from 'vite-plus/lint/plugins';
+
+import { identifierName } from './effect-source-scope.ts';
+import { memberName } from './member-name.ts';
+import { unwrapParentheses } from './parentheses.ts';
+
+/**
+ * A call of a guard on the parameter of the arrow function around it: the guard as written, and the parameter field
+ * the guard is applied to, when it is not the parameter itself.
+ */
+export interface GuardCall {
+  readonly callee: string;
+  readonly field: Option.Option<string>;
+}
+
+/**
+ * The names that read as a guard: `isFoo`, `hasFoo`.
+ */
+const GUARD_NAME = /^(?:has|is)[A-Z]/u;
+
+/**
+ * The name a callee ends with: `isFoo` of `isFoo` and of `Predicate.isFoo`.
+ */
+const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<string> => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return Option.some(name);
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return memberName(member);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * The parameter an arrow function takes alone, when it is a plain identifier.
+ */
+export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+  return pipe(
+    Array.head(arrow.params),
+    Option.filter(() => {
+      return arrow.params.length === 1 && !arrow.async && arrow.returnType === null;
+    }),
+    Option.flatMap(identifierName),
+  );
+};
+
+/**
+ * The expression an arrow function returns: its expression body, or the argument of the one `return` of its block.
+ */
+export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
+  return Match.value(arrow.body).pipe(
+    Match.discriminator('type')('BlockStatement', ({ body }) => {
+      return pipe(
+        Option.liftPredicate(body, (statements) => {
+          return statements.length === 1;
+        }),
+        Option.flatMap(Array.head),
+        Option.flatMap((statement) => {
+          return Match.value(statement).pipe(
+            Match.discriminator('type')('ReturnStatement', ({ argument }) => {
+              return Option.fromNullishOr(argument);
+            }),
+            Match.orElse(Function.constant(Option.none())),
+          );
+        }),
+      );
+    }),
+    Match.orElse((expression) => {
+      return Option.some(expression);
+    }),
+  );
+};
+
+/**
+ * The field of the parameter an argument reads: `value.name` of the parameter `value`.
+ */
+const fieldOf = (argument: ESTree.Argument, parameter: string): Option.Option<Option.Option<string>> => {
+  return Match.value(argument).pipe(
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return Option.liftPredicate(Option.none<string>(), () => {
+        return name === parameter;
+      });
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Option.map(
+        Option.filter(memberName(member), () => {
+          return Option.contains(identifierName(member.object), parameter);
+        }),
+        Option.some,
+      );
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Whether a callee is a method of the parameter: `value.isFoo`.
+ */
+const isMemberOfParameter = (callee: ESTree.Expression | ESTree.Super, parameter: string): boolean => {
+  return callee.type === 'MemberExpression' && Option.contains(identifierName(callee.object), parameter);
+};
+
+/**
+ * Whether a callee ends with a name that reads as a guard.
+ */
+const isGuardName = (callee: ESTree.Expression | ESTree.Super): boolean => {
+  return Option.exists(calleeName(callee), (name) => {
+    return GUARD_NAME.test(name);
+  });
+};
+
+/**
+ * The guard call an expression is when it applies a guard (a name like `isFoo`) to the parameter or one of its fields.
+ */
+export const guardCallOn = (context: Context, expression: ESTree.Expression, parameter: string): Option.Option<GuardCall> => {
+  return Match.value(unwrapParentheses(expression)).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return pipe(
+        Option.liftPredicate(call.arguments, (passed) => {
+          return passed.length === 1 && !call.optional;
+        }),
+        Option.flatMap(Array.head),
+        Option.flatMap((argument) => {
+          return fieldOf(argument, parameter);
+        }),
+        Option.filter(() => {
+          return !isMemberOfParameter(call.callee, parameter) && isGuardName(call.callee);
+        }),
+        Option.map((field) => {
+          return {
+            callee: context.sourceCode.getText(call.callee),
+            field,
+          };
+        }),
+      );
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};

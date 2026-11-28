@@ -34,7 +34,6 @@ import { noModuleMocking } from './rules/no-module-mocking.ts';
 import { noMutation } from './rules/no-mutation.ts';
 import { noObjectParameters } from './rules/no-object-parameters.ts';
 import { noOptionalUndefined } from './rules/no-optional-undefined.ts';
-import { noPredicateList } from './rules/no-predicate-list.ts';
 import { noReExport } from './rules/no-re-export.ts';
 import { noReduceAccumulatorCopy } from './rules/no-reduce-accumulator-copy.ts';
 import { noRedundantTestServices } from './rules/no-redundant-test-services.ts';
@@ -61,6 +60,10 @@ import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { preferFunctionConstant } from './rules/prefer-function-constant.ts';
 import { preferPipe } from './rules/prefer-pipe.ts';
+import { preferPredicateCallback } from './rules/prefer-predicate-callback.ts';
+import { preferPredicateCombinators } from './rules/prefer-predicate-combinators.ts';
+import { preferPredicateGuard } from './rules/prefer-predicate-guard.ts';
+import { preferPredicateType } from './rules/prefer-predicate-type.ts';
 import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
@@ -119,7 +122,6 @@ export default definePlugin({
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
-    'no-predicate-list': noPredicateList,
     'no-re-export': noReExport,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
     'no-redundant-test-services': noRedundantTestServices,
@@ -146,6 +148,10 @@ export default definePlugin({
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,
     'prefer-pipe': preferPipe,
+    'prefer-predicate-callback': preferPredicateCallback,
+    'prefer-predicate-combinators': preferPredicateCombinators,
+    'prefer-predicate-guard': preferPredicateGuard,
+    'prefer-predicate-type': preferPredicateType,
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,

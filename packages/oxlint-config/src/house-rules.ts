@@ -38,7 +38,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-mutation': 'error',
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
-  'studio/no-predicate-list': 'error',
   'studio/no-re-export': 'error',
   'studio/no-reduce-accumulator-copy': 'error',
   'studio/no-redundant-test-services': 'error',
