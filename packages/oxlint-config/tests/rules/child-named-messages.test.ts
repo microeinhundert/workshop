@@ -62,8 +62,34 @@ ruleTester.run('studio/child-named-messages', childNamedMessages, {
         },
       ],
     },
+    {
+      code: 'Select(h, { onEmit: { RequestedOpen: () => PageMessage.RequestedOpenSelect(), Picked: () => PageMessage.PickedChoice() } });',
+      errors: [
+        {
+          data: {
+            child: 'Select',
+            tag: 'PickedChoice',
+          },
+          messageId: 'inconsistentChild',
+        },
+      ],
+    },
+    {
+      code: 'Select(h, { onEmit: { Picked: () => PageMessage.PickedSelectChoice(), RequestedClose: () => PageMessage.RequestedCloseMenu() } });',
+      errors: [
+        {
+          data: {
+            child: 'SelectChoice',
+            tag: 'RequestedCloseMenu',
+          },
+          messageId: 'inconsistentChild',
+        },
+      ],
+    },
   ],
   valid: [
+    'Select(h, { onEmit: { RequestedOpen: () => PageMessage.RequestedOpenSelect(), RequestedClose: () => PageMessage.RequestedCloseSelect(), Picked: () => PageMessage.PickedSelectChoice() } });',
+    'Select(h, { onEmit: { Picked: () => PageMessage.PickedSelectChoice(), RequestedOpen: () => PageMessage.RequestedOpenSelect(), RequestedClose: () => PageMessage.RequestedCloseSelect() } });',
     'Viewer(h, { onEmit: { RequestedClose: () => { return PageMessage.RequestedCloseViewer(); }, Showed: ({ index }) => PageMessage.ShowedViewer({ index }) } });',
     'Viewer(h, { onEmit: { DeletedImage: Function.constUndefined, Added: () => { return onAdded; } } });',
     'const EVENTS = { Picked: () => { return PageMessage.PickedSelectChoice(); } } satisfies View.Child.EmitHandlers<Events, Message>;',
