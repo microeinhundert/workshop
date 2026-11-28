@@ -111,7 +111,29 @@ describe('Group page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupPageNoDeps, PAGE);
 
-      story.loaded('saved', group()).send(GroupPageMessage.EmptiedGroup()).emitted(GroupPageEvents.RequestedGroups());
+      story
+        .loaded('saved', group())
+        .send(
+          GroupPageMessage.DeletedImageViewer({
+            emptiedGroup: true,
+          }),
+        )
+        .emitted(GroupPageEvents.RequestedGroups());
+    });
+  });
+
+  it.effect('stays once a deletion in the viewer left images in the group', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded('saved', group())
+        .send(
+          GroupPageMessage.DeletedImageViewer({
+            emptiedGroup: false,
+          }),
+        )
+        .expectNone();
     });
   });
 

@@ -219,7 +219,11 @@ export const GroupPageNoDeps = Html.component({
         isFollowing: true,
       }).run(RefreshGroup.make($.props.address));
     },
-    EmptiedGroup: ($) => {
+    DeletedImageViewer: ($, { emptiedGroup }) => {
+      if (!emptiedGroup) {
+        return $.model;
+      }
+
       return $.emit(GroupPageEvents.RequestedGroups());
     },
     FailedDeleteGroup: ($, { message }) => {

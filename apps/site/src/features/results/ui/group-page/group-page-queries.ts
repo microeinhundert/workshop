@@ -1,5 +1,5 @@
 import { Subscription } from '@effect/ui';
-import { Option, Predicate, Stream } from 'effect';
+import { Option, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerating, latestGroupResult } from '#src/features/generations/model/group-display.ts';
@@ -7,7 +7,7 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { groupPageContentProps } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { GroupPageEvents, type GroupPageModel } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import { studioFailureTag } from '#src/shared/model/lookup-failure.ts';
+import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 
 /**
  * A result of a query of the group: its saved state, or its progress.
@@ -55,16 +55,10 @@ export const contentOf = ({ progress, saved }: GroupPageQueries) => {
  * The page's report that the group could not be loaded, with the failure, while its queries failed before they held
  * the group; none while the page shows the group or its stand-in.
  */
-export const failedLookup = (queries: GroupPageQueries) => {
-  const group = latestGroupResult(queries.saved, queries.progress);
-
-  if (!AsyncResult.isFailure(group) || !Predicate.isTagged(contentOf(queries), 'Failed')) {
-    return Option.none();
-  }
-
-  return Option.some(
-    GroupPageEvents.FailedLookupGroup({
-      failure: studioFailureTag(group.cause),
-    }),
-  );
+export const failedLookup = ({ progress, saved }: GroupPageQueries) => {
+  return Option.map(lookupFailure(latestGroupResult(saved, progress)), (failure) => {
+    return GroupPageEvents.FailedLookupGroup({
+      failure,
+    });
+  });
 };

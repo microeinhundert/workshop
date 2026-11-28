@@ -29,11 +29,9 @@ export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content
   return LibraryViewer(h, {
     onEmit: {
       DeletedImage: ({ emptiedGroup }) => {
-        return Option.getOrUndefined(
-          Option.liftPredicate(GroupPageMessage.EmptiedGroup(), () => {
-            return emptiedGroup;
-          }),
-        );
+        return GroupPageMessage.DeletedImageViewer({
+          emptiedGroup,
+        });
       },
       RequestedClose: () => {
         return GroupPageMessage.RequestedCloseViewer();

@@ -9,8 +9,8 @@ import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
  * position, the viewer was moved to another one or asked to close, the image the address names left the group for the
- * one that took its place, or none, a deletion in the viewer emptied the group, and the saved group was found
- * generating; the user asked to refresh the status, the addition submitted every image, and the user asked to delete
+ * one that took its place, or none, the viewer deleted an image, emptying the group or not, and the saved group was
+ * found generating; the user asked to refresh the status, the addition submitted every image, and the user asked to delete
  * the group, kept it or confirmed its deletion, which ended.
  */
 export const GroupPageMessage = UiSchema.TaggedEnum({
@@ -20,7 +20,9 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   ClickedDeleteGroup: {},
   ClickedKeepGroup: {},
   ClickedRefresh: {},
-  EmptiedGroup: {},
+  DeletedImageViewer: {
+    emptiedGroup: Schema.Boolean,
+  },
   FailedDeleteGroup: {
     message: Schema.String,
   },

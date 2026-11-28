@@ -29,11 +29,11 @@ export const StudioAppMessage = UiSchema.TaggedEnum({
   FailedLookup: {
     failure: LookupFailureSchema,
   },
-  RequestedGroups: {},
+  RequestedGroupsGroupPage: {},
   RequestedImage: {
     image: Schema.UndefinedOr(ImageKeySchema),
   },
-  RequestedLibrary: {},
+  RequestedLibraryResultPage: {},
 });
 
 /**
@@ -156,7 +156,7 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
       onEmit: {
         FailedLookupGroup: failedLookup,
         RequestedGroups: () => {
-          return StudioAppMessage.RequestedGroups();
+          return StudioAppMessage.RequestedGroupsGroupPage();
         },
         RequestedImage: requestedImage,
       },
@@ -176,7 +176,7 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
       onEmit: {
         FailedLookupResult: failedLookup,
         RequestedLibrary: () => {
-          return StudioAppMessage.RequestedLibrary();
+          return StudioAppMessage.RequestedLibraryResultPage();
         },
       },
       props: resultPageProps(result),
@@ -267,7 +267,7 @@ export const StudioAppNoDeps = Html.component({
         failedLookup: Option.some(failure),
       });
     },
-    RequestedGroups: ($) => {
+    RequestedGroupsGroupPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
     },
     RequestedImage: ($, { image }) => {
@@ -283,7 +283,7 @@ export const StudioAppNoDeps = Html.component({
         }).pipe(Command.asNoop),
       );
     },
-    RequestedLibrary: ($) => {
+    RequestedLibraryResultPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Library()).pipe(Command.asNoop));
     },
   },

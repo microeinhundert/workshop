@@ -32,7 +32,7 @@ describe('Result page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ResultPageNoDeps, PAGE);
 
-      story.loaded('info', finishedResult(ADDRESS)).send(ResultPageMessage.ChangedResult()).expectNone();
+      story.loaded('info', finishedResult(ADDRESS)).expectNone();
     });
   });
 
@@ -59,7 +59,7 @@ describe('Result page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ResultPageNoDeps, PAGE);
 
-      story.loaded('info', finishedResult(ADDRESS)).send(ResultPageMessage.ChangedResult()).send(ResultPageMessage.DeletedImage()).emitted(ResultPageEvents.RequestedLibrary());
+      story.loaded('info', finishedResult(ADDRESS)).send(ResultPageMessage.DeletedImageViewer()).emitted(ResultPageEvents.RequestedLibrary());
     });
   });
 });

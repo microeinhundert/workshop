@@ -65,7 +65,7 @@ export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, prop
       return LibraryViewer(h, {
         onEmit: {
           DeletedImage: () => {
-            return ResultPageMessage.DeletedImage();
+            return ResultPageMessage.DeletedImageViewer();
           },
           RequestedClose: Function.constUndefined,
           Showed: Function.constUndefined,

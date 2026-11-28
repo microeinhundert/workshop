@@ -63,7 +63,7 @@ layer(TestHost.layer())('Studio app story', (it) => {
           }),
         )
         .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
-        .send(StudioAppMessage.RequestedGroups())
+        .send(StudioAppMessage.RequestedGroupsGroupPage())
         .resolve(
           Router.Push.make({
             route: StudioRoute.Groups(),
@@ -81,7 +81,7 @@ layer(TestHost.layer())('Studio app story', (it) => {
         }),
       });
 
-      story.send(StudioAppMessage.RequestedLibrary()).resolve(
+      story.send(StudioAppMessage.RequestedLibraryResultPage()).resolve(
         Router.Push.make({
           route: StudioRoute.Library(),
         }),

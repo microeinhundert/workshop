@@ -9,7 +9,7 @@ import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
  */
 export const ResultPageMessage = UiSchema.TaggedEnum({
   ChangedResult: {},
-  DeletedImage: {},
+  DeletedImageViewer: {},
 });
 
 /**

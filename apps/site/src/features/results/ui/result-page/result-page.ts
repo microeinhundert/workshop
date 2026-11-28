@@ -1,12 +1,11 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Predicate } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Option } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/features/results/ui/result-page/result-page-content.ts';
 import { ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/features/results/ui/result-page/result-page-messages.ts';
-import { studioFailureTag } from '#src/shared/model/lookup-failure.ts';
+import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
@@ -42,19 +41,20 @@ export const ResultPageNoDeps = Html.component({
   },
   update: {
     ChangedResult: ($) => {
-      const { info } = $.queries;
-
-      if (!AsyncResult.isFailure(info) || !Predicate.isTagged(resultPageContentProps(info), 'Failed')) {
-        return $.model;
-      }
-
-      return $.emit(
-        ResultPageEvents.FailedLookupResult({
-          failure: studioFailureTag(info.cause),
-        }),
-      );
+      return Option.match(lookupFailure($.queries.info), {
+        onNone: () => {
+          return $.model;
+        },
+        onSome: (failure) => {
+          return $.emit(
+            ResultPageEvents.FailedLookupResult({
+              failure,
+            }),
+          );
+        },
+      });
     },
-    DeletedImage: ($) => {
+    DeletedImageViewer: ($) => {
       return $.emit(ResultPageEvents.RequestedLibrary());
     },
   },
