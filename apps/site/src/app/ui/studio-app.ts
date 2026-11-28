@@ -66,8 +66,10 @@ export const StudioAppModel = Schema.Struct({
 });
 
 /**
- * The page of a route no Effect UI page renders (`NotFound`): the server answers those URLs with the Worker's 404,
- * and the browser Router leaves their links to a full page load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`), so this only marks the gap.
+ * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
+ * load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`), which the server answers with its own route where
+ * one exists, and with the Worker's 404 only when the page router matches the URL only through `NotFound`, after any
+ * redirect (`routeAnswer` of `app/http/effect-ui-pages.ts`), so this only marks the gap.
  */
 const UnportedPage = <Msg>(h: Html.H<Msg>) => {
   return h.main.attr('id', 'main');
