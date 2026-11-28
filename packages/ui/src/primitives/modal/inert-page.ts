@@ -9,8 +9,8 @@ import { Array, Effect, Equivalence, Function, MutableRef, Option, Schema, Strea
 const LIVE_REGIONS = '[aria-live]:not([aria-live="off"])';
 
 /**
- * Whether a list holds an element, by reference: `Array.contains` compares structurally, which walks a DOM element's
- * whole graph.
+ * Whether a list holds an element, by reference: `Array.contains` compares with `Equal.equals`, which takes a DOM
+ * element for a plain object and compares its own keys, so two distinct elements without own keys compare equal.
  */
 const holdsElement = Array.containsWith(Equivalence.strictEqual<Element>());
 

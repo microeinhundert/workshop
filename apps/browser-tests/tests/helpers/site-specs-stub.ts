@@ -1,4 +1,4 @@
-import { Effect, type FileSystem, Option, Path } from 'effect';
+import { Context, Effect, FileSystem, Option, Path } from 'effect';
 
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import { writeCapturedPage } from '#src/capture/capture-files.ts';
@@ -33,7 +33,7 @@ export const failedFor = (reason: string): SpecOutcome => {
  * Specs that start no Site and no browser: every run answers as `answer` says, on the test's file system.
  */
 export const siteSpecsStub = Effect.fnUntraced(function* (answer: SpecAnswer) {
-  const platform = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+  const platform = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
 
   return SiteSpecs.of({
     run: (_state, _port, spec) => {

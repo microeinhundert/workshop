@@ -57,6 +57,7 @@ import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { pastTenseMessages } from './rules/past-tense-messages.ts';
+import { pickCapturedContext } from './rules/pick-captured-context.ts';
 import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { preferFunctionConstant } from './rules/prefer-function-constant.ts';
@@ -146,6 +147,7 @@ export default definePlugin({
     'no-widen-then-assert': noWidenThenAssert,
     'one-component-per-file': oneComponentPerFile,
     'past-tense-messages': pastTenseMessages,
+    'pick-captured-context': pickCapturedContext,
     'prefer-chai-assert': preferChaiAssert,
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,

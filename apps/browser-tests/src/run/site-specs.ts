@@ -1,6 +1,6 @@
-import { Context, Effect, type FileSystem, Layer, type Path } from 'effect';
-import type { HttpClient } from 'effect/http';
-import type { ChildProcessSpawner } from 'effect/process';
+import { Context, Effect, FileSystem, Layer, Path } from 'effect';
+import { HttpClient } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { runSpec } from '#src/browser/spec-run.ts';
 import { onFreshSite, type SeededState } from '#src/run/fresh-site.ts';
@@ -26,7 +26,7 @@ type Platform = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem 
  * ({@link onFreshSite}), which runs in a recorded browser.
  */
 const make = Effect.gen(function* () {
-  const platform = yield* Effect.context<Platform>();
+  const platform = yield* Effect.map(Effect.context<Platform>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HttpClient.HttpClient, Path.Path));
 
   return {
     run: (state: SeededState, port: number, spec: SiteSpec) => {

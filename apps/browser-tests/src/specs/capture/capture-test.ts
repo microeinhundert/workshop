@@ -1,43 +1,17 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { NodePath, NodeServices } from '@effect/platform-node';
-import { test as base, expect, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { Array, Config, Duration, Effect, Function, Inspectable, ManagedRuntime, Option, Path, Predicate } from 'effect';
+import { test as base, type Browser, expect, type Page, type PageScreenshotOptions } from '@playwright/test';
+import { Array, Duration, Effect, Function, Inspectable, Option, Predicate } from 'effect';
 
-import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
 import { attempt, gzippedSize, writeCapturedPage } from '#src/capture/capture-files.ts';
-import { CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS } from '#src/capture/capture-viewports.ts';
+import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/capture/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/capture/captured-page.ts';
 import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/capture/observed-performance.ts';
 import { axeProblems, SCREENSHOT_TOLERANCE, screenshotProblem, WCAG_22_AA } from '#src/capture/page-checks.ts';
+import { CAPTURE_FOLDER, OUTPUT, VERIFYING } from '#src/specs/capture/capture-environment.ts';
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/specs/capture/in-page.ts';
+import { nodePath, run, RUNTIME } from '#src/specs/capture/node-runtime.ts';
 import { settlePageImages } from '#src/specs/capture/page-images.ts';
 import { preparePage } from '#src/specs/capture/prepare-page.ts';
-
-/**
- * How long a page is left after it loaded or after an interaction, so late paints, shifts and events are observed.
- */
-const SETTLE_TIME = Duration.millis(1000);
-
-/**
- * How long a page is left after it was resized, so its layout follows the new viewport.
- */
-const RESIZE_TIME = Duration.millis(300);
-
-/**
- * How long a capture spec may take: every page loads several times and is taken at every width.
- */
-const CAPTURE_TIMEOUT = Duration.minutes(5);
-
-/**
- * Folder the screenshots of the capture spec go to, set by the `capture` command.
- */
-const CAPTURE_FOLDER = Effect.runSync(Config.option(Config.String(CAPTURE_FOLDER_VARIABLE)));
-
-/**
- * Whether the spec checks its pages against the baseline (`verify`, which sets the baseline folder for Playwright's
- * `toHaveScreenshot`) instead of writing their screenshots.
- */
-const VERIFYING = Option.isSome(Effect.runSync(Config.option(Config.String(BASELINE_FOLDER_VARIABLE))));
 
 /**
  * How every screenshot is taken: of the full page, with animations at their end and without the caret.
@@ -47,16 +21,6 @@ const SCREENSHOT_OPTIONS: Pick<PageScreenshotOptions, 'animations' | 'caret' | '
   caret: 'hide',
   fullPage: true,
 };
-
-/**
- * Folder of the run's report and artifacts, where the measurement files go.
- */
-const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
-
-/**
- * Node's path functions, provided once.
- */
-const nodePath = Effect.runSync(Effect.provide(Path.Path, NodePath.layer));
 
 /**
  * What a capture spec does with the page.
@@ -74,18 +38,6 @@ interface Capture {
    */
   readonly load: (name: string, path: string) => Promise<void>;
 }
-
-/**
- * Node's services, built once for the spec's process, which ends with the spec and holds nothing to release.
- */
-const RUNTIME = ManagedRuntime.make(NodeServices.layer);
-
-/**
- * Runs an Effect of the capture with Node's services.
- */
-const run = <Success, Failure>(effect: Effect.Effect<Success, Failure, NodeServices.NodeServices>) => {
-  return RUNTIME.runPromise(effect);
-};
 
 /**
  * Waits until the page is loaded and the time to settle is over.
@@ -357,9 +309,14 @@ const stateOf = (file: string) => {
  * Playwright's `test` for capture specs: `capture` records the pages and states of the spec's state, each named
  * `<state>/<page>`, into the screenshots folder and the run's measurements.
  */
-export const test = base.extend<{
-  readonly capture: Capture;
-}>({
+export const test = base.extend<
+  {
+    readonly capture: Capture;
+  },
+  {
+    readonly runtime: Browser;
+  }
+>({
   capture: async ({ baseURL, page }, use, testInfo) => {
     const target: CaptureTarget = {
       origin: baseURL ?? '',
@@ -374,6 +331,16 @@ export const test = base.extend<{
       load: captureLoad(target),
     });
   },
+  runtime: [
+    async ({ browser }, use) => {
+      await use(browser);
+      await RUNTIME.dispose();
+    },
+    {
+      auto: true,
+      scope: 'worker',
+    },
+  ],
 });
 
 /**

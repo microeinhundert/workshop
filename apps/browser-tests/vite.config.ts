@@ -32,6 +32,21 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The specs run in Playwright's worker, whose Effects go through the worker's own runtime (`node-runtime.ts`).
+    files: ['src/specs/**'],
+    rules: {
+      'studio/no-detached-effect-run': 'error',
+    },
+  },
+  {
+    // The capture spec reads its run's folders from the environment once at module scope, before any test runs; the
+    // recorded case encodes one request body, a schema Effect that needs no service, in a Playwright fixture.
+    files: ['src/specs/capture/capture-environment.ts', 'src/specs/recorded-test.ts'],
+    rules: {
+      'studio/no-detached-effect-run': 'off',
+    },
+  },
+  {
     // Vite, Vitest and Playwright take their configuration as a default export.
     files: ['vite.config.ts', 'src/site/site-overlay.config.ts', 'src/seeding/seed.vitest.config.ts', 'src/browser/playwright.config.ts'],
     rules: {
