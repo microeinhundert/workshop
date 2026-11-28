@@ -29,11 +29,11 @@ export interface RequestCookies {
  * The value of a sign-in cookie pair, or the pair itself as the failure when it belongs to the application.
  */
 const signInValue = (pair: string) => {
-  if (!pair.startsWith(SIGN_IN_PAIR)) {
+  if (!pipe(pair, String.startsWith(SIGN_IN_PAIR))) {
     return Result.fail(pair);
   }
 
-  return Result.succeed(pair.slice(SIGN_IN_PAIR.length));
+  return Result.succeed(pipe(pair, String.slice(SIGN_IN_PAIR.length)));
 };
 
 /**

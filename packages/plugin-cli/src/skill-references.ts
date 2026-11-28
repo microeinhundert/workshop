@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, HashSet, Option, Path, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Option, Path, pipe, Record, Schema, String } from 'effect';
 
 import { directoryFiles } from '#src/directory-files.ts';
 import { markdownDocument, type MarkdownDocument } from '#src/markdown-document.ts';
@@ -45,7 +45,7 @@ const readDocuments = Effect.fnUntraced(function* (root: string) {
 
   const documents = yield* Effect.forEach(
     Array.filter(files, (file) => {
-      return file.endsWith('.md');
+      return pipe(file, String.endsWith('.md'));
     }),
     (file) => {
       return Effect.gen(function* () {
@@ -132,7 +132,7 @@ const checkLink = Effect.fnUntraced(function* ({ documents, root }: ReferenceCon
   const link = yield* resolveLink(root, document, destination);
   const relative = path.relative(root, link.target);
 
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+  if (relative === '..' || pipe(relative, String.startsWith(`..${path.sep}`)) || path.isAbsolute(relative)) {
     return {
       errors: [`${link.label}: outside skill`],
       targets: [],

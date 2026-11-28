@@ -1,4 +1,4 @@
-import { Array, Function, Match } from 'effect';
+import { Array, Function, Match, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -11,7 +11,7 @@ const ERROR_CLASS_SUFFIXES = ['Error', 'Exception'];
  */
 const isErrorClassName = (name: string) => {
   return Array.some(ERROR_CLASS_SUFFIXES, (suffix) => {
-    return name.endsWith(suffix);
+    return pipe(name, String.endsWith(suffix));
   });
 };
 

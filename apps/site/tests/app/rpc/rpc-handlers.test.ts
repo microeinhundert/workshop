@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Redacted, Stream, String } from 'effect';
+import { Array, Effect, Option, pipe, Redacted, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -31,7 +31,7 @@ layer(handlersLayer, {
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continuePolling, state.viewUrl.startsWith(ORIGIN)];
+        return [state.counts.ready, state.polling.continuePolling, pipe(state.viewUrl, String.startsWith(ORIGIN))];
       });
 
       assertSome(settled, [1, false, true]);

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
@@ -61,7 +61,7 @@ layer(NodeServices.layer, {
       assert.isTrue(Array.isReadonlyArrayEmpty(lines));
       assert.isTrue(
         Array.some(errors, (line) => {
-          return Predicate.isString(line) && line.includes('.app.json binds no app for example');
+          return Predicate.isString(line) && pipe(line, String.includes('.app.json binds no app for example'));
         }),
       );
     });

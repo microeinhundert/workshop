@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -212,7 +212,7 @@ const mappings = (map: ESTree.ObjectExpression): readonly Mapping[] => {
  */
 const reportUnnamed = (context: Context, mapped: readonly Mapping[]): void => {
   Array.forEach(mapped, ({ event, node, tag }) => {
-    if (tag.startsWith(event) && tag.length > event.length) {
+    if (pipe(tag, String.startsWith(event)) && tag.length > event.length) {
       return;
     }
 
@@ -234,18 +234,18 @@ const reportUnnamed = (context: Context, mapped: readonly Mapping[]): void => {
  */
 const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void => {
   const named = Array.filter(mapped, ({ event, tag }) => {
-    return tag.startsWith(event) && tag.length > event.length;
+    return pipe(tag, String.startsWith(event)) && tag.length > event.length;
   });
 
   Option.match(Array.head(named), {
     onNone: Function.constVoid,
     onSome: (first) => {
-      const child = first.tag.slice(first.event.length);
+      const child = pipe(first.tag, String.slice(first.event.length));
 
       Array.forEach(Array.drop(named, 1), ({ event, node, tag }) => {
-        const name = tag.slice(event.length);
+        const name = pipe(tag, String.slice(event.length));
 
-        if (name.startsWith(child) || child.startsWith(name)) {
+        if (pipe(name, String.startsWith(child)) || pipe(child, String.startsWith(name))) {
           return;
         }
 
@@ -271,7 +271,7 @@ const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
   }
 
   const unrequested = Option.filter(messageTag(node.value), (tag) => {
-    return !tag.startsWith(REQUESTED_CLOSE) || tag.length === REQUESTED_CLOSE.length;
+    return !pipe(tag, String.startsWith(REQUESTED_CLOSE)) || tag.length === REQUESTED_CLOSE.length;
   });
 
   Option.match(unrequested, {

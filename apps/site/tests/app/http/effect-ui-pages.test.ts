@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
-import { Array, Cause, Effect, Exit, Option } from 'effect';
+import { Array, Cause, Effect, Exit, Option, pipe, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { effectUiPageResponse, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
@@ -38,7 +38,7 @@ describe('Effect UI page rendering', () => {
       const page = yield* responseText(response);
       const [state] = capturesOf(page, /<script type="application\/json" id="state">([^<]*)<\/script>/gu);
       assert.strictEqual(response.status, 200);
-      assert.isTrue(page.startsWith('<!DOCTYPE html>'));
+      assert.isTrue(pipe(page, String.startsWith('<!DOCTYPE html>')));
       assert.match(page, /<script nonce="[^"]+" src="\/assets\/hydrate\.js\?v=[^"]+" type="module"><\/script>/u);
       assert.match(page, /<title[^>]*>Groups · FLUX Person Compose Studio<\/title>/u);
       assert.match(page, /<div id="app">.*<main id="main"[^>]*>.*1 group.*2 images/su);
@@ -85,7 +85,7 @@ describe('Effect UI page rendering', () => {
       assert.lengthOf(nonces, 2);
       assert.isTrue(
         Array.every(nonces, (nonce) => {
-          return (response.headers.get('content-security-policy') ?? '').includes(`script-src 'nonce-${nonce}'`);
+          return pipe(response.headers.get('content-security-policy') ?? '', String.includes(`script-src 'nonce-${nonce}'`));
         }),
       );
     });

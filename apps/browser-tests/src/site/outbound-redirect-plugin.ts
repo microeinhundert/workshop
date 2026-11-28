@@ -1,4 +1,4 @@
-import { Array, Effect, Result, Schema, String } from 'effect';
+import { Array, Effect, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import type { Plugin } from 'vite';
 
@@ -94,7 +94,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
     name: 'browser-tests:outbound-redirects',
     resolveId: resolveInstaller,
     transform: (code, id) => {
-      if (!id.endsWith(WORKER_ENTRY_SUFFIX)) {
+      if (!pipe(id, String.endsWith(WORKER_ENTRY_SUFFIX))) {
         return null;
       }
 

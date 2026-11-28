@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, HashMap, Option, String, Tuple } from 'effect';
+import { Array, HashMap, Option, pipe, String, Tuple } from 'effect';
 
 import { REPORT_MARKER, reportComment, type VideoPlacements } from '#src/report/report-comment.ts';
 import type { CaseResult, Manifest } from '#src/results/manifest.ts';
@@ -51,7 +51,7 @@ const NO_VIDEOS: VideoPlacements = HashMap.empty();
  */
 const sectionOf = (body: string, userStory: string) => {
   const section = Array.findFirst(String.split(body, '</details>'), (candidate) => {
-    return candidate.includes(`· ${userStory}</summary>`);
+    return pipe(candidate, String.includes(`· ${userStory}</summary>`));
   });
 
   return Option.getOrElse(section, () => {
@@ -63,7 +63,7 @@ describe('Report comment', () => {
   it('starts with the marker a later run finds the comment by', () => {
     const body = reportComment(manifest(result('one', 'passed')), NO_VIDEOS);
 
-    assert.isTrue(body.startsWith(`${REPORT_MARKER}\n`));
+    assert.isTrue(pipe(body, String.startsWith(`${REPORT_MARKER}\n`)));
   });
 
   it('summarizes every case and every case left out in one table', () => {

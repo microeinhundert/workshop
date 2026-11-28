@@ -17,7 +17,7 @@ const HOME = '/';
  * Whether a value is a path on this origin rather than a protocol-relative or absolute URL.
  */
 const isOriginPath = (value: string) => {
-  return value.startsWith('/') && !value.startsWith('//');
+  return pipe(value, String.startsWith('/')) && !pipe(value, String.startsWith('//'));
 };
 
 /**

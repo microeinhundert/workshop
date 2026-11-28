@@ -62,13 +62,13 @@ const undefinedPositions = (members: readonly ESTree.TSType[]) => {
  * member, such as its parenthesis.
  */
 const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): Span => {
-  const between = text.slice(member.range[1], next.range[0]);
+  const between = pipe(text, String.slice(member.range[1], next.range[0]));
 
   const barIndex = Option.getOrElse(pipe(between, String.indexOf('|')), () => {
     return 0;
   });
 
-  const afterPipe = between.slice(barIndex + 1);
+  const afterPipe = pipe(between, String.slice(barIndex + 1));
 
   return {
     end: next.range[0] - String.trimStart(afterPipe).length,
@@ -81,7 +81,7 @@ const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): 
  * previous member, such as its parenthesis.
  */
 const trailingSpan = (text: string, previous: ESTree.TSType, member: ESTree.TSType): Span => {
-  const between = text.slice(previous.range[1], member.range[0]);
+  const between = pipe(text, String.slice(previous.range[1], member.range[0]));
 
   const barIndex = Option.getOrElse(pipe(between, String.lastIndexOf('|')), () => {
     return 0;
@@ -89,7 +89,7 @@ const trailingSpan = (text: string, previous: ESTree.TSType, member: ESTree.TSTy
 
   return {
     end: member.range[1],
-    start: previous.range[1] + String.trimEnd(between.slice(0, barIndex)).length,
+    start: previous.range[1] + String.trimEnd(pipe(between, String.slice(0, barIndex))).length,
   };
 };
 

@@ -51,8 +51,8 @@ const PACKAGE_PATH = /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modul
  * Import specifier the architecture rules understand for a resolved graph path.
  */
 const specifierOf = (path: string) => {
-  if (path.startsWith('src/')) {
-    return `#src/${path.slice('src/'.length)}`;
+  if (pipe(path, String.startsWith('src/'))) {
+    return `#src/${pipe(path, String.slice('src/'.length))}`;
   }
 
   const workspaceSpecifier = workspaceSpecifierOf(path);
@@ -78,7 +78,7 @@ const specifierOf = (path: string) => {
  * of a workspace package. None when the architecture gives it no role.
  */
 const roleOfModule = (file: string): Option.Option<SourceRole> => {
-  if (file.startsWith('src/')) {
+  if (pipe(file, String.startsWith('src/'))) {
     return Option.map(classifySource(SITE_ARCHITECTURE, file), (source) => {
       return source.role;
     });
@@ -218,7 +218,7 @@ const parsedSource = (project: AnalyzedProject, file: string) => {
   const { comments } = parseSync(file, source);
 
   const code = Array.reduce(comments, source, (text, comment) => {
-    return pipe(text.slice(0, comment.start), String.concat(pipe(' ', String.repeat(comment.end - comment.start))), String.concat(text.slice(comment.end)));
+    return pipe(text, String.slice(0, comment.start), String.concat(pipe(' ', String.repeat(comment.end - comment.start))), String.concat(pipe(text, String.slice(comment.end))));
   });
 
   return {

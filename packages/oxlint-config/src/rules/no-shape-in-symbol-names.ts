@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import { pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -17,7 +17,7 @@ type NamedNode = ESTree.Node & {
  * Whether a symbol name contains the forbidden term in any letter case.
  */
 const containsForbiddenSymbolName = (name: string): boolean => {
-  return String.toLowerCase(name).includes(FORBIDDEN_SYMBOL_NAME);
+  return pipe(String.toLowerCase(name), String.includes(FORBIDDEN_SYMBOL_NAME));
 };
 
 /**

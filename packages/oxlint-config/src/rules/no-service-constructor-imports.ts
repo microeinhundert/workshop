@@ -1,4 +1,4 @@
-import { Array, Match } from 'effect';
+import { Array, Match, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -15,7 +15,7 @@ const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
  * Whether an import specifier refers to a module of this project rather than a package.
  */
 const isProjectLocalImport = (source: string): boolean => {
-  return source.startsWith('./') || source.startsWith('../');
+  return pipe(source, String.startsWith('./')) || pipe(source, String.startsWith('../'));
 };
 
 /**
@@ -46,7 +46,7 @@ const serviceConstructorImports = (declaration: ESTree.ImportDeclaration): reado
  */
 export const noServiceConstructorImports = defineRule({
   create: (context) => {
-    const isTestFile = TEST_FILE.test(context.filename.replaceAll('\\', '/'));
+    const isTestFile = TEST_FILE.test(pipe(context.filename, String.replaceAll('\\', '/')));
 
     return {
       ImportDeclaration: (node) => {

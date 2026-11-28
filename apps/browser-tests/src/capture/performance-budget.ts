@@ -1,4 +1,4 @@
-import { Array, Number, pipe, Record, Schema, Struct, Tuple } from 'effect';
+import { Array, Number, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/capture/captured-page.ts';
 
@@ -46,7 +46,7 @@ const totalOf = (files: Record.ReadonlyRecord<string, number>, extension: string
   return pipe(
     files,
     Record.filter((_, path) => {
-      return path.endsWith(extension);
+      return pipe(path, String.endsWith(extension));
     }),
     Record.values,
     Number.sumAll,

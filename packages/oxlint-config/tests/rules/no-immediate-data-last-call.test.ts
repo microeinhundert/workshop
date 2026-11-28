@@ -7,7 +7,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst ts = String.endsWith('.ts')(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -15,7 +15,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst tail = String.slice(2)(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -23,7 +23,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import * as Str from 'effect/String';\nconst ts = Str.startsWith('a')(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -31,7 +31,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import * as effect from 'effect';\nconst ts = effect.String.includes('a')(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -39,7 +39,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { endsWith } from 'effect/String';\nconst ts = endsWith('.ts')(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -47,7 +47,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String as Str } from 'effect';\nconst ts = Str.padStart(3, '0')(file);",
       errors: [
         {
-          messageId: 'nativeMethod',
+          messageId: 'pipe',
         },
       ],
     },
@@ -76,14 +76,6 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       ],
     },
     {
-      code: "import { Option } from 'effect';\nconst value = Option.getOrElse(() => 1)(maybe);",
-      errors: [
-        {
-          messageId: 'pipe',
-        },
-      ],
-    },
-    {
       code: "import { String } from 'effect';\nconst parts = String.split('/')(file);",
       errors: [
         {
@@ -100,6 +92,30 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       ],
     },
     {
+      code: "import { Order, String } from 'effect';\nconst cmp = Order.Array(String.Order)(a, b);",
+      errors: [
+        {
+          messageId: 'hoist',
+        },
+      ],
+    },
+    {
+      code: "import { Equivalence, String } from 'effect';\nconst same = Equivalence.Tuple(String.Equivalence)(a, b);",
+      errors: [
+        {
+          messageId: 'hoist',
+        },
+      ],
+    },
+    {
+      code: "import { Option } from 'effect';\nconst value = Option.getOrElse(() => 1)(maybe);",
+      errors: [
+        {
+          messageId: 'dataFirst',
+        },
+      ],
+    },
+    {
       code: "import { Array, String } from 'effect';\nconst same = Array.makeEquivalence(String.Equivalence)(a, b);",
       errors: [
         {
@@ -109,6 +125,10 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
     },
   ],
   valid: [
+    "import { Option } from 'effect';\nconst next = Option.getOrElse(scripted, () => usual)(...parameters);",
+    "import { Option } from 'effect';\nconst next = Option.map(scripted, (f) => f)(value);",
+    "import { String } from 'effect';\nconst parts = String.split(value, '/')(index);",
+    "import { pipe, String } from 'effect';\nconst ts = pipe(file, String.endsWith('.ts'));",
     "import { Array, String } from 'effect';\nconst ts = Array.filter(files, String.endsWith('.ts'));",
     "import { pipe, String } from 'effect';\nconst clean = pipe(value, String.trim);",
     "import { String } from 'effect';\nconst isTs = String.endsWith('.ts');",

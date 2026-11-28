@@ -284,7 +284,7 @@ const loadedPaths = (observed: ObservedPerformance, origin: string) => {
       return pipe(address, String.slice(origin.length), String.split('?'), Array.headNonEmpty);
     }),
     Array.filter((path) => {
-      return path.endsWith('.js') || path.endsWith('.css');
+      return pipe(path, String.endsWith('.js')) || pipe(path, String.endsWith('.css'));
     }),
     Array.dedupe,
   );

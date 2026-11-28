@@ -16,7 +16,7 @@ const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
  */
 const isToolingModule = (modulePath: string) => {
   return Array.some(TOOLING_DIRECTORIES, (directory) => {
-    return modulePath.startsWith(directory);
+    return pipe(modulePath, String.startsWith(directory));
   });
 };
 

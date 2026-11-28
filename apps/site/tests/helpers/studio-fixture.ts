@@ -2,7 +2,7 @@ import type { FetchStub } from '@studio/test-kit/fetch-stub.ts';
 import { freshMetricRegistry } from '@studio/test-kit/metric-registry.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { recordedConsole } from '@studio/test-kit/recorded-console.ts';
-import { Console, Context, Effect, Layer, Metric, Redacted } from 'effect';
+import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
@@ -19,7 +19,7 @@ import { createGet, createSend, type Handler } from '#tests/helpers/worker-reque
 /**
  * Credential encryption key of the fixture environment.
  */
-const ENCRYPTION_KEY = 'ab'.repeat(32);
+const ENCRYPTION_KEY = pipe('ab', String.repeat(32));
 
 /**
  * Migration token of the fixture environment, which the operator endpoints require.

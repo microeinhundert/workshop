@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -117,7 +117,7 @@ const commentTarget = (node: ESTree.Node): ESTree.Node => {
  * Single-line `/** ... *\/` comments are rejected so every description has room for a full sentence.
  */
 const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
-  return comment.type === 'Block' && comment.value.startsWith('*') && comment.value.includes('\n');
+  return comment.type === 'Block' && pipe(comment.value, String.startsWith('*')) && pipe(comment.value, String.includes('\n'));
 };
 
 /**

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, HashSet, Result, Schema, String } from 'effect';
+import { Array, Effect, HashSet, pipe, Result, Schema, String } from 'effect';
 
 import { groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
@@ -23,7 +23,7 @@ const RequestId = Schema.String.check(Schema.isPattern(/^(grp_)?[a-zA-Z0-9_-]{1,
 /**
  * The SHA-256 digest of a group request, as lowercase hex.
  */
-const DIGEST = 'a'.repeat(64);
+const DIGEST = pipe('a', String.repeat(64));
 
 /**
  * The draft the group belongs to.
@@ -47,7 +47,7 @@ describe('Group requests', () => {
       requestId: RequestId,
     },
     ({ requestId }) => {
-      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === requestId.startsWith('grp_');
+      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === pipe(requestId, String.startsWith('grp_'));
     },
   );
 

@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../shared/child-nodes.ts';
@@ -236,7 +236,7 @@ const isTestHostArgument = (context: Context, argument: ESTree.Argument): boolea
  */
 const providedHosts = (context: Context, references: VitestReferences, node: ESTree.CallExpression): readonly ESTree.Node[] => {
   const isHostless = Array.some(HOSTLESS_FILES, (suffix) => {
-    return context.filename.endsWith(suffix);
+    return pipe(context.filename, String.endsWith(suffix));
   });
 
   if (!isHostless || !isLayerOpener(references, node.callee)) {
@@ -329,8 +329,8 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
  * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
  * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
  * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither runs a host.
- * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` test (which provides no `TestEnv`; the
- * `live` of a `layer(…)` block's `it` runs inside the block's) the test clock and console are not provided, so providing them is allowed.
+ * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` test (which provides no `TestEnv`; the `it`
+ * of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and console are not provided, so providing them is allowed.
  */
 export const noRedundantTestServices = defineRule({
   create: (context) => {

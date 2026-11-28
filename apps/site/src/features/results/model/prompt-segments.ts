@@ -67,7 +67,7 @@ const citedSegment = ({ layout, references }: PromptCitations, tag: string): Opt
  * The segment a piece of a prompt reads as: what its tag cites, or its text when it cites nothing.
  */
 const segmentOf = (citations: PromptCitations, piece: string): PromptSegment => {
-  const tag = piece.replaceAll(TAG_BRACKETS_PATTERN, '');
+  const tag = pipe(piece, String.replaceAll(TAG_BRACKETS_PATTERN, ''));
 
   return Option.getOrElse(citedSegment(citations, tag), () => {
     return PROMPT_SEGMENT.Text({

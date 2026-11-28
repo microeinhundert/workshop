@@ -20,7 +20,7 @@ const frontmatter = (source: string) => {
  * Requires a skill whose questionnaire comes from the stage catalog to defer to it and list no stages of its own.
  */
 const requireCatalog = (name: string, source: string) => {
-  if (!source.includes('compose_stage_catalog')) {
+  if (!pipe(source, String.includes('compose_stage_catalog'))) {
     return Result.fail(validationFailed(`${name}/SKILL.md must defer to compose_stage_catalog`));
   }
 

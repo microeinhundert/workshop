@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String, Tuple } from 'effect';
+import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import type { Metafile } from 'esbuild';
 
@@ -14,7 +14,7 @@ const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/hydrate-entry.ts', 'src/a
  * Whether a project path names a TypeScript module rather than a declaration file.
  */
 const isSourceModule = (path: string) => {
-  return path.endsWith('.ts') && !path.endsWith('.d.ts');
+  return pipe(path, String.endsWith('.ts')) && !pipe(path, String.endsWith('.d.ts'));
 };
 
 /**
@@ -46,7 +46,7 @@ const TEST_SUPPORT = /\/testing\//u;
  */
 export const isProductionPath = (path: string) => {
   return Array.some(SOURCE_FOLDERS, (folder) => {
-    return path.startsWith(`${folder}/`);
+    return pipe(path, String.startsWith(`${folder}/`));
   });
 };
 
@@ -173,10 +173,10 @@ export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provid
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(
     Array.findFirst(PACKAGE_SOURCES, ([, folder]) => {
-      return path.startsWith(`${folder}/`);
+      return pipe(path, String.startsWith(`${folder}/`));
     }),
     ([name, folder]) => {
-      return `${name}/${path.slice(folder.length + 1)}`;
+      return `${name}/${pipe(path, String.slice(folder.length + 1))}`;
     },
   );
 };

@@ -1,4 +1,4 @@
-import { Array, Match, Option, Predicate, Record, String, Tuple } from 'effect';
+import { Array, Match, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -20,11 +20,11 @@ const subpathSegments = (source: string, packageName: string): Option.Option<rea
     return Option.some([]);
   }
 
-  if (!source.startsWith(`${packageName}/`)) {
+  if (!pipe(source, String.startsWith(`${packageName}/`))) {
     return Option.none();
   }
 
-  return Option.some(String.split(source.slice(packageName.length + 1), '/'));
+  return Option.some(String.split(pipe(source, String.slice(packageName.length + 1)), '/'));
 };
 
 /**

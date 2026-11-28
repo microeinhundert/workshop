@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { definesComponent, mirroredSources } from '#tooling/test-layout.ts';
@@ -140,7 +140,7 @@ const componentModules = Effect.fn('componentModules')(function* (root: string) 
       return `src/${entry}`;
     }),
     (file) => {
-      return file.endsWith('.ts') && !file.endsWith('.d.ts');
+      return pipe(file, String.endsWith('.ts')) && !pipe(file, String.endsWith('.d.ts'));
     },
   );
 

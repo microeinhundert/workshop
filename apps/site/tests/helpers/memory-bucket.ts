@@ -1,4 +1,4 @@
-import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, String, Struct } from 'effect';
+import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, pipe, Predicate, String, Struct } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectListOptions, ObjectMetadata, ObjectRange, ObjectReadOptions, ObjectValue, ObjectWriteCondition, ObjectWriteOptions } from '#src/shared/api/object-bucket.ts';
 
@@ -154,7 +154,7 @@ export class MemoryBucket implements ObjectBucket {
   readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ObjectListOptions) => {
     return Effect.sync(() => {
       const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
-        return key.startsWith(prefix) && (cursor === undefined || isAfterCursor(key, cursor));
+        return pipe(key, String.startsWith(prefix)) && (cursor === undefined || isAfterCursor(key, cursor));
       });
 
       return listingPage(Array.sort(keys, String.Order), limit);

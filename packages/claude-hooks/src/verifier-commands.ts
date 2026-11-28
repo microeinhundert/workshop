@@ -1,4 +1,4 @@
-import { Array, RegExp, Result, String } from 'effect';
+import { Array, pipe, RegExp, Result, String } from 'effect';
 
 import { CommandRefused } from '#src/hook-failures.ts';
 
@@ -31,7 +31,7 @@ export const VERIFIER_COMMANDS_TEXT = 'The verifier only runs npm run check|lint
  * Whether a trimmed command is one the verifier may run.
  */
 const isVerifierCommand = (command: string) => {
-  if (command.includes(FILE_WRITING_FLAG)) {
+  if (pipe(command, String.includes(FILE_WRITING_FLAG))) {
     return false;
   }
 

@@ -1,3 +1,4 @@
+import { pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -16,7 +17,7 @@ export const noSkeletonComponents = defineRule({
      * Reports a declaration whose name says it is a skeleton.
      */
     const report = (id: ESTree.Node | null) => {
-      if (id?.type !== 'Identifier' || !id.name.endsWith(SKELETON)) {
+      if (id?.type !== 'Identifier' || !pipe(id.name, String.endsWith(SKELETON))) {
         return;
       }
 

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { firstOf } from '@studio/test-kit/first-of.ts';
-import { Array, Effect, MutableRef } from 'effect';
+import { Array, Effect, MutableRef, pipe, String } from 'effect';
 
 import { GENERATION_MODE_OPTIONS, type GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
@@ -24,7 +24,7 @@ const REVISION_ANSWERS: StageAnswers = {
 /**
  * A complete caption retaining the source composition while replacing the short hairstyle.
  */
-const REVISION_PROMPT = SURPRISE_CAPTION.replace('short reference hairstyle', 'straight brown hair reaching her knees behind her shoulders');
+const REVISION_PROMPT = pipe(SURPRISE_CAPTION, String.replace('short reference hairstyle', 'straight brown hair reaching her knees behind her shoulders'));
 
 /**
  * A completed local source image in the selected mode, with no real provider requests.

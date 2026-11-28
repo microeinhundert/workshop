@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import { pipe, String } from 'effect';
 
 import { ruleTester } from '#src/rule-tester.ts';
 import { noInterpolatedJson } from '#src/rules/no-interpolated-json.ts';
@@ -14,7 +14,7 @@ const ERROR = {
  * Source whose `#{…}` holes become the placeholders of a template literal, which a plain string must not spell.
  */
 const interpolating = (code: string) => {
-  return code.replaceAll('#{', String.concat('$', '{'));
+  return pipe(code, String.replaceAll('#{', String.concat('$', '{')));
 };
 
 ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {

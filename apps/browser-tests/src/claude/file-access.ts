@@ -1,4 +1,4 @@
-import { Array, Match, type Option, String } from 'effect';
+import { Array, Match, type Option, pipe, String } from 'effect';
 
 /**
  * What Claude may read during a task: the checkout and a scratch folder that holds the task's own files. Both are
@@ -43,7 +43,7 @@ const isInside = (path: string) => {
   return (folder: string) => {
     const prefix = pathSegments(folder);
 
-    return path.startsWith('/') && SAME_SEGMENTS(Array.take(segments, prefix.length), prefix);
+    return pipe(path, String.startsWith('/')) && SAME_SEGMENTS(Array.take(segments, prefix.length), prefix);
   };
 };
 

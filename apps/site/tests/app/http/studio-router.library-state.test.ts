@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, pipe, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
@@ -109,7 +109,7 @@ describe('Server-owned library state', () => {
       label: 'an empty',
     },
     {
-      cursor: 'x'.repeat(4097),
+      cursor: pipe('x', String.repeat(4097)),
       label: 'an oversized',
     },
   ])('redirects $label cursor temporarily to the library without it', ({ cursor }) => {

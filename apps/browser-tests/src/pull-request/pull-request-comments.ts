@@ -1,4 +1,4 @@
-import { Array, Context, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
+import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/tools/github-cli.ts';
@@ -124,7 +124,7 @@ export const upsertComment = Effect.fn('upsertComment')(function* (pullRequest: 
   const existing = yield* comments.list(pullRequest);
 
   const marked = Array.findFirst(existing, (comment) => {
-    return comment.author === reporter && comment.body.startsWith(marker);
+    return comment.author === reporter && pipe(comment.body, String.startsWith(marker));
   });
 
   yield* Option.match(marked, {

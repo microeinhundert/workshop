@@ -3,7 +3,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option, pipe, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
@@ -278,7 +278,7 @@ describe('Modal in the browser', () => {
 
       assert.deepStrictEqual(
         {
-          reducedMotion: reducedMotionCss().includes(`.${styles.popup}`) && reducedMotionCss().includes(`.${styles.backdrop}`),
+          reducedMotion: pipe(reducedMotionCss(), String.includes(`.${styles.popup}`)) && pipe(reducedMotionCss(), String.includes(`.${styles.backdrop}`)),
           violations,
         },
         {

@@ -1,5 +1,5 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect } from 'effect';
+import { Array, Console, Effect, pipe, String } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { migrateSite, siteMigrationStatus, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
@@ -20,7 +20,7 @@ const targetFlag = Flag.Literals('target', ['local', 'hosted']).pipe(Flag.withDe
  */
 const migrationLine = (state: string) => {
   return (migration: Migration) => {
-    return `${state} ${`${migration.id}`.padStart(MIGRATION_ID_DIGITS, '0')} ${migration.name}`;
+    return `${state} ${pipe(`${migration.id}`, String.padStart(MIGRATION_ID_DIGITS, '0'))} ${migration.name}`;
   };
 };
 

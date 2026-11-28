@@ -20,7 +20,7 @@ interface OutboundRedirects {
  * Whether a hostname is the redirected domain itself or one of its subdomains.
  */
 const isRedirectedHost = (hostname: string, hostSuffix: string) => {
-  return hostname === hostSuffix || hostname.endsWith(`.${hostSuffix}`);
+  return hostname === hostSuffix || pipe(hostname, String.endsWith(`.${hostSuffix}`));
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 /**
@@ -76,7 +76,7 @@ const bindingText = (binding: ParameterBinding, sourceCode: SourceCode): string 
     return sourceText;
   }
 
-  return String.trimEnd(sourceText.slice(0, binding.typeAnnotation.start - binding.start));
+  return String.trimEnd(pipe(sourceText, String.slice(0, binding.typeAnnotation.start - binding.start)));
 };
 
 /**

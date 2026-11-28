@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
@@ -42,7 +42,7 @@ const deleteBeforeWrite = Effect.fn('deleteBeforeWrite')(function* (ref: Generat
   beforeFirstPut(
     fixture.ports.bucket,
     (write) => {
-      return Effect.succeed(write.key.startsWith(prefix));
+      return Effect.succeed(pipe(write.key, String.startsWith(prefix)));
     },
     action,
   );

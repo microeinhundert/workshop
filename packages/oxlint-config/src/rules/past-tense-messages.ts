@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../shared/effect-ui-components.ts';
@@ -62,7 +62,7 @@ const PRESENT_TENSES_IN_ED: readonly string[] = ['Bleed', 'Breed', 'Embed', 'Exc
  * Whether a word reads as a past-tense verb.
  */
 const isPastTense = (word: string): boolean => {
-  return Array.contains(IRREGULAR_PAST_TENSES, word) || (word.endsWith('ed') && !Array.contains(PRESENT_TENSES_IN_ED, word));
+  return Array.contains(IRREGULAR_PAST_TENSES, word) || (pipe(word, String.endsWith('ed')) && !Array.contains(PRESENT_TENSES_IN_ED, word));
 };
 
 /**
