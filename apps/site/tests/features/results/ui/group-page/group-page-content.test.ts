@@ -5,7 +5,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Layer, Option, Schema } from 'effect';
+import { Array, Effect, Layer, Option, Predicate, Schema } from 'effect';
 
 import { GroupPageContent, groupPageContentProps, isStatusRefreshing, settledImages, shownGroup } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { CONTENT_RESULTS, ContentState } from '#tests/helpers/group-page-content-results.ts';
@@ -122,8 +122,8 @@ interface FetchedContent extends ShownContent {
 const shownContent = (view: Element): ShownContent => {
   return {
     alert: view.querySelector('[role="alert"]')?.textContent,
-    busy: view.querySelector('[aria-busy="true"] > [inert]') !== null,
-    covered: view.querySelector(`.${heroStyles.stage}[data-covered]`) !== null,
+    busy: Predicate.isNotNull(view.querySelector('[aria-busy="true"] > [inert]')),
+    covered: Predicate.isNotNull(view.querySelector(`.${heroStyles.stage}[data-covered]`)),
     tiles: view.querySelectorAll('button[aria-label^="Open"]').length,
   };
 };

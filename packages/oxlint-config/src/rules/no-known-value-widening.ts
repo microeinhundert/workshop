@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../shared/function-names.ts';
@@ -150,7 +150,7 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
  */
 const checkDeclarator = (widening: WideningContext) => {
   return (declarator: ESTree.VariableDeclarator) => {
-    if (declarator.init === null || declarator.id.type !== 'Identifier') {
+    if (Predicate.isNull(declarator.init) || declarator.id.type !== 'Identifier') {
       return;
     }
 
@@ -167,7 +167,7 @@ const checkDeclarator = (widening: WideningContext) => {
  */
 const checkProperty = (widening: WideningContext) => {
   return (property: ESTree.AccessorProperty | ESTree.PropertyDefinition) => {
-    if (property.value === null) {
+    if (Predicate.isNull(property.value)) {
       return;
     }
 
@@ -246,7 +246,7 @@ const checkPredicateArgument = (widening: WideningContext) => {
  */
 const checkReturn = (widening: WideningContext) => {
   return (statement: ESTree.ReturnStatement) => {
-    if (statement.argument === null) {
+    if (Predicate.isNull(statement.argument)) {
       return;
     }
 

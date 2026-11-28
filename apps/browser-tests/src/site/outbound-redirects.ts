@@ -1,4 +1,4 @@
-import { pipe, String } from 'effect';
+import { pipe, Predicate, String } from 'effect';
 
 /**
  * One redirected destination: requests to a host with this suffix are answered by the stand-in below this path.
@@ -44,7 +44,7 @@ export const redirectedFetch = (upstream: typeof globalThis.fetch, { redirects, 
       return isRedirectedHost(url.hostname, hostSuffix);
     });
 
-    if (redirect === undefined) {
+    if (Predicate.isUndefined(redirect)) {
       return blocked(url);
     }
 

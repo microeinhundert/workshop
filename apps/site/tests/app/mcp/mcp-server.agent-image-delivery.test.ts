@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
@@ -94,7 +94,7 @@ layer(NodeServices.layer)('Agent-facing image delivery', (it) => {
       const [summary] = yield* decodeSummaries(emitted.texts);
       assert.isDefined(image);
 
-      if (image !== undefined) {
+      if (Predicate.isNotUndefined(image)) {
         const metadata = yield* metadataOf(image.data);
         assert.strictEqual(metadata.width, expected);
         assert.strictEqual(image.mimeType, mime);

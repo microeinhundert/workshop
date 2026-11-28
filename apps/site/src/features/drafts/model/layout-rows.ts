@@ -87,11 +87,11 @@ const isAttachedSource = (from: null | string, images: ReferenceImages) => {
  * reference have a source box.
  */
 const requireBoxPresence = (row: LayoutRow) => {
-  if (row.from === null && (row.srcBbox !== null || row.tgtBbox === null)) {
+  if (Predicate.isNull(row.from) && (Predicate.isNotNull(row.srcBbox) || Predicate.isNull(row.tgtBbox))) {
     return invalid('New rows require null source and a target box');
   }
 
-  if (row.from !== null && row.srcBbox === null) {
+  if (Predicate.isNotNull(row.from) && Predicate.isNull(row.srcBbox)) {
     return invalid('Reference rows need a source box');
   }
 
@@ -102,7 +102,7 @@ const requireBoxPresence = (row: LayoutRow) => {
  * Validates a box when one is present.
  */
 const requireOptionalBox = (box: BoundingBox | null) => {
-  if (box === null) {
+  if (Predicate.isNull(box)) {
     return Result.void;
   }
 

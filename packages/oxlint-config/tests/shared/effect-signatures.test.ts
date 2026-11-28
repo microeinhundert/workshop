@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, type Record } from 'effect';
+import { Option, Predicate, type Record } from 'effect';
 
 import { type Classification, helpersOf } from '#src/shared/effect-signatures.ts';
 import type { ModuleFile } from '#src/shared/effect-source-scope.ts';
@@ -210,7 +210,7 @@ describe('the helpers of a module source', () => {
 
   it('reads a helper exported under another name and an alias of an internal module', () => {
     assert.deepStrictEqual(threshold('catch'), Option.some(2));
-    assert.isFalse('catch_' in helpers);
+    assert.isFalse(Predicate.hasProperty(helpers, 'catch_'));
     assert.deepStrictEqual(threshold('forEach'), Option.some(3));
   });
 

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
-import { Array, Option, Struct } from 'effect';
+import { Array, Option, Predicate, Struct } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
@@ -96,7 +96,7 @@ const ResultLayoutOverview = <Msg>(h: Html.H<Msg>, { details, image }: ResultLay
  * Where a row takes its element from: the cited reference as a chip, or its tag as text; nothing for a new element.
  */
 const ResultLayoutSource = <Msg>(h: Html.H<Msg>, references: readonly ResultReference[], row: PromptLayoutRow) => {
-  if (row.from === null) {
+  if (Predicate.isNull(row.from)) {
     return [];
   }
 
@@ -137,7 +137,7 @@ const ResultLayoutBox = <Msg>(h: Html.H<Msg>, { number, row }: NumberedLayoutRow
             text: row.desc,
           }),
         ),
-        h.p.class(styles.meta).children(h.span.class(styles.id).children(row.id), row.tgtBbox === null ? [h.span.children('Removed')] : [], ResultLayoutSource(h, details.references, row)),
+        h.p.class(styles.meta).children(h.span.class(styles.id).children(row.id), Predicate.isNull(row.tgtBbox) ? [h.span.children('Removed')] : [], ResultLayoutSource(h, details.references, row)),
       ),
     );
 };

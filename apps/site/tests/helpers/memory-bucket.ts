@@ -26,7 +26,7 @@ const isAfterCursor = Order.isGreaterThan(String.Order);
  */
 const isListedAfter = (cursor: string | undefined): Predicate.Predicate<string> => {
   return (key) => {
-    return cursor === undefined || isAfterCursor(key, cursor);
+    return Predicate.isUndefined(cursor) || isAfterCursor(key, cursor);
   };
 };
 
@@ -45,7 +45,7 @@ const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
  * Narrows stored bytes to the requested range, or returns them whole when no range is given.
  */
 const selectRange = (data: Uint8Array<ArrayBuffer>, range: ObjectRange | undefined) => {
-  if (range === undefined) {
+  if (Predicate.isUndefined(range)) {
     return data;
   }
 
@@ -206,7 +206,7 @@ export class MemoryBucket implements ObjectBucket {
       return false;
     }
 
-    if (conditions.etagMatches === undefined) {
+    if (Predicate.isUndefined(conditions.etagMatches)) {
       return true;
     }
 

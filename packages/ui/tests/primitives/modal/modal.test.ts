@@ -3,7 +3,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Function, Option, pipe, Schema, String } from 'effect';
+import { Effect, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
@@ -62,14 +62,14 @@ const Settings = Html.component({
  * Whether the dialog is on the page.
  */
 const isShown = () => {
-  return document.querySelector('dialog') !== null;
+  return Predicate.isNotNull(document.querySelector('dialog'));
 };
 
 /**
  * Whether the popup is on the page with the attribute `attribute`.
  */
 const popupHas = (attribute: string) => {
-  return document.querySelector(`.${styles.popup}[${attribute}]`) !== null;
+  return Predicate.isNotNull(document.querySelector(`.${styles.popup}[${attribute}]`));
 };
 
 /**
@@ -80,7 +80,7 @@ const mountSettings = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Settings, {}, container);
   yield* settled(() => {
-    return document.querySelector('#open') !== null;
+    return Predicate.isNotNull(document.querySelector('#open'));
   });
 
   return (id: string) => {
@@ -134,7 +134,7 @@ describe('Modal in the browser', () => {
       assert.deepStrictEqual(
         {
           inside: [first, second, third],
-          pageHidden: byId('elsewhere').closest('[aria-hidden="true"]') !== null,
+          pageHidden: Predicate.isNotNull(byId('elsewhere').closest('[aria-hidden="true"]')),
         },
         {
           inside: ['name', 'done', 'name'],

@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { importedPath, packageImports } from '../shared/module-imports.ts';
@@ -147,7 +147,7 @@ const helperForLiteral = (literal: LiteralExpression): Option.Option<string> => 
     }),
     Match.orElse(() => {
       return Option.liftPredicate('Function.constant(value)', () => {
-        return !('regex' in literal);
+        return !Predicate.hasProperty(literal, 'regex');
       });
     }),
   );

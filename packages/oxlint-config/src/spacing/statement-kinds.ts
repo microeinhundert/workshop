@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isClosingBrace, isNotSemicolon, isSingleLine } from './blank-lines.ts';
@@ -119,13 +119,13 @@ const isImmediatelyInvokedFunction = (statement: ESTree.Node): boolean => {
 const endsWithBlock = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
   const lastToken = sourceCode.getLastToken(statement, isNotSemicolon);
 
-  if (lastToken === null || !isClosingBrace(lastToken)) {
+  if (Predicate.isNull(lastToken) || !isClosingBrace(lastToken)) {
     return false;
   }
 
   const owner = sourceCode.getNodeByRangeIndex(lastToken.range[0]);
 
-  return owner !== null && HashSet.has(BLOCK_TYPES, owner.type);
+  return Predicate.isNotNull(owner) && HashSet.has(BLOCK_TYPES, owner.type);
 };
 
 /**

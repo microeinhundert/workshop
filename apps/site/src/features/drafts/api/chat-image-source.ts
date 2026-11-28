@@ -1,4 +1,4 @@
-import { Duration, Effect, flow, Layer, Result, type Scope } from 'effect';
+import { Duration, Effect, flow, Layer, Predicate, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { ATTACHMENT_LIMIT, downloadFailed } from '#src/features/drafts/api/attachment-download-limit.ts';
@@ -25,7 +25,7 @@ const DOWNLOAD_TIMEOUT = Duration.seconds(20);
  * An image host's HTTP client: transport failures become download failures, and any status the given test refuses
  * fails with an attachment HTTP diagnostic before the body is read.
  */
-const imageHostClient = (client: HttpClient.HttpClient, isAnswered: (status: number) => boolean) => {
+const imageHostClient = (client: HttpClient.HttpClient, isAnswered: Predicate.Predicate<number>) => {
   return outboundClient(client).pipe(
     HttpClient.transformResponse(Effect.mapError(downloadFailed)),
     HttpClient.filterOrFail((response) => {
@@ -37,9 +37,7 @@ const imageHostClient = (client: HttpClient.HttpClient, isAnswered: (status: num
 /**
  * Whether a web image host answered with the image or a redirect toward it, which the download vets and follows.
  */
-const isSuccessOrRedirect = (status: number) => {
-  return isSuccessfulStatus(status) || isRedirectStatus(status);
-};
+const isSuccessOrRedirect: Predicate.Predicate<number> = Predicate.or(isSuccessfulStatus, isRedirectStatus);
 
 /**
  * Downloads the images ChatGPT hands to Studio, native chat attachments and public web images, validates them as

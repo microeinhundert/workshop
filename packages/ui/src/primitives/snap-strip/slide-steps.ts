@@ -169,7 +169,7 @@ const stepByArrow = (strip: ScrollingStrip, progress: Progress, step: number) =>
 
   const slide = strip.children.item(aimed + step);
 
-  if (slide === null) {
+  if (Predicate.isNull(slide)) {
     return;
   }
 

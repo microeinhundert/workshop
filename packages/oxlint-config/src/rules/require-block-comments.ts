@@ -47,7 +47,7 @@ const isGeneratorExpression = (argument: ESTree.Argument): boolean => {
  * Whether a call argument is a function expression, and a generator when `generatorOnly` is set.
  */
 const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly: boolean): boolean => {
-  if (argument === undefined || !HashSet.has(FUNCTION_TYPES, argument.type)) {
+  if (Predicate.isUndefined(argument) || !HashSet.has(FUNCTION_TYPES, argument.type)) {
     return false;
   }
 
@@ -80,7 +80,7 @@ const isFunctionWrapper = (call: ESTree.CallExpression): boolean => {
  * Missing initializers (`let value;`, `declare readonly field`) never define one.
  */
 const isFunctionValue = (node: ESTree.Expression | null): boolean => {
-  if (node === null) {
+  if (Predicate.isNull(node)) {
     return false;
   }
 

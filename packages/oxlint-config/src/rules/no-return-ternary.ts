@@ -1,3 +1,4 @@
+import { Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
@@ -10,7 +11,7 @@ export const noReturnTernary = defineRule({
   create: (context) => {
     return {
       ReturnStatement: (node) => {
-        if (node.argument === null || unwrapTypedExpression(node.argument).type !== 'ConditionalExpression') {
+        if (Predicate.isNull(node.argument) || unwrapTypedExpression(node.argument).type !== 'ConditionalExpression') {
           return;
         }
 

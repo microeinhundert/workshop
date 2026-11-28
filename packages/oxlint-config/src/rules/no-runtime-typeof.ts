@@ -17,7 +17,7 @@ type RuntimeFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
  * Nearest function that encloses a node, searched up to the program.
  */
 const enclosingRuntimeFunction = (node: ESTree.Node | null): Option.Option<RuntimeFunction> => {
-  if (node === null || node.type === 'Program') {
+  if (Predicate.isNull(node) || node.type === 'Program') {
     return Option.none();
   }
 

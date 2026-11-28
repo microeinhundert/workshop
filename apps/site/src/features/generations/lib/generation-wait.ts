@@ -61,9 +61,7 @@ const isPollable: Predicate.Predicate<Generation> = pipe(isStatusPending, Predic
 /**
  * Whether another check could change the state: it is an individual generation that is pollable.
  */
-const canContinue = (state: PollState) => {
-  return isSingleGeneration(state) && isPollable(state);
-};
+const canContinue = pipe(isSingleGeneration, Predicate.compose(isPollable));
 
 /**
  * Provider timeout for one check, capped by both the per-request limit and the time left in the wait.

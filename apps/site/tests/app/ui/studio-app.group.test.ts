@@ -3,7 +3,7 @@ import { Router } from '@effect/ui';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -112,7 +112,7 @@ layer(studioAppAt('/groups'), {
 
       assert.deepStrictEqual(
         {
-          alert: page.container.querySelector('main [role="alert"]') !== null,
+          alert: Predicate.isNotNull(page.container.querySelector('main [role="alert"]')),
           failedLookup: page.model?.failedLookup,
         },
         {

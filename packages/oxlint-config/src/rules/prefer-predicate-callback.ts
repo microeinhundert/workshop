@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { guardCallOn, returnedExpression, soleParameter } from '../shared/predicate-lambdas.ts';
@@ -7,7 +7,7 @@ import { resolveVariable } from '../shared/scope.ts';
 /**
  * Whether an argument is the global `Boolean`, which no binding of the module declares.
  */
-const isGlobalBoolean = (argument: ESTree.Argument, isDeclared: (identifier: ESTree.IdentifierReference) => boolean): boolean => {
+const isGlobalBoolean = (argument: ESTree.Argument, isDeclared: Predicate.Predicate<ESTree.IdentifierReference>): boolean => {
   return Match.value(argument).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return identifier.name === 'Boolean' && !isDeclared(identifier);
@@ -19,7 +19,7 @@ const isGlobalBoolean = (argument: ESTree.Argument, isDeclared: (identifier: EST
 /**
  * The check that an identifier is declared by a binding of the module.
  */
-const isDeclared = (context: Context): ((identifier: ESTree.IdentifierReference) => boolean) => {
+const isDeclared = (context: Context): Predicate.Predicate<ESTree.IdentifierReference> => {
   return (identifier) => {
     return Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
       return defs.length > 0;

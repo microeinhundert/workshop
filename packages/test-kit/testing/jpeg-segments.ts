@@ -1,4 +1,4 @@
-import { Array, Bytes, Option } from 'effect';
+import { Array, Bytes, Option, Predicate } from 'effect';
 
 import { uint16 } from '#testing/big-endian.ts';
 
@@ -97,7 +97,7 @@ export const iccSegments = (profile: Uint8Array): readonly JpegSegment[] => {
 const segmentAt = (jpeg: Uint8Array, offset: number): Option.Option<readonly [JpegSegment, number]> => {
   const marker = jpeg[offset + 1];
 
-  if (jpeg[offset] !== 0xff || marker === undefined || marker === START_OF_SCAN || offset + 4 > jpeg.length) {
+  if (jpeg[offset] !== 0xff || Predicate.isUndefined(marker) || marker === START_OF_SCAN || offset + 4 > jpeg.length) {
     return Option.none();
   }
 

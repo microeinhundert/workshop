@@ -125,7 +125,7 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
  * `notice` search parameter names, else none.
  */
 const initialNotice = (props: typeof ConnectionPageProps.Type) => {
-  if (props.rejection !== undefined) {
+  if (Predicate.isNotUndefined(props.rejection)) {
     return Option.some({
       failed: true,
       message: props.rejection,

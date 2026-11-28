@@ -1,7 +1,7 @@
 import { Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Function, Match, Option, Schema } from 'effect';
+import { Function, Match, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -272,7 +272,7 @@ export const LibraryPageNoDeps = Html.component({
     ShowedViewer: ($, { index }) => {
       const key = keyAt(listedImages(shownListing($.props.query, $.queries)), index);
 
-      if ($.props.image === undefined || Option.isNone(key)) {
+      if (Predicate.isUndefined($.props.image) || Option.isNone(key)) {
         return $.model;
       }
 

@@ -112,7 +112,7 @@ const isInside = (inner: BoundingBox, outer: BoundingBox) => {
 const requireMeasuredFace = (faceBox: BoundingBox, targetBox: BoundingBox | null) => {
   return Result.gen(function* () {
     yield* check(isValidBox(faceBox), 'faceBbox must be [top,left,bottom,right] integers on the 0–1000 grid with positive area');
-    yield* check(targetBox !== null && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
+    yield* check(Predicate.isNotNull(targetBox) && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
     yield* check(boxArea(faceBox) >= MIN_FACE_BOX_AREA, 'faceBbox is too small; measure a tight box around the whole face, without hair');
   });
 };
@@ -124,7 +124,7 @@ const requireMeasuredFace = (faceBox: BoundingBox, targetBox: BoundingBox | null
 export const requireFaceBox = (row: FaceBoxRow) => {
   const faceBox = row.faceBbox;
 
-  if (faceBox === undefined) {
+  if (Predicate.isUndefined(faceBox)) {
     return Result.void;
   }
 

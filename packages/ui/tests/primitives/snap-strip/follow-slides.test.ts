@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Array, Duration, Effect, Function, Option, pipe, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/primitives/snap-strip/snap-strip.ts';
@@ -78,7 +78,7 @@ const mountAlbum = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Album, {}, container);
   yield* settled(() => {
-    return container.querySelector('[aria-roledescription="carousel"]') !== null;
+    return Predicate.isNotNull(container.querySelector('[aria-roledescription="carousel"]'));
   });
   // The mount's listeners attach on its own fiber once the element is drawn, which nothing on the page shows, so the
   // test gives them this long.

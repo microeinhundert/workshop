@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isQualifiedMember } from '../shared/qualified-member.ts';
@@ -48,7 +48,7 @@ const onlyReturned = (block: ESTree.BlockStatement): Option.Option<ESTree.Node |
  * statement when that statement returns it.
  */
 const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | null> => {
-  if (body === null || body === undefined) {
+  if (Predicate.isNullish(body)) {
     return Option.none();
   }
 

@@ -6,7 +6,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Duration, Effect, Function, pipe, Schema, String } from 'effect';
+import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
@@ -193,7 +193,7 @@ describe('StudioToasts in the document', () => {
 
       yield* BrowserHost.mountEffect(Page, {}, container);
       yield* settled(() => {
-        return container.querySelector('#fail') !== null;
+        return Predicate.isNotNull(container.querySelector('#fail'));
       });
       container.querySelector<HTMLElement>('#fail')?.click();
       yield* settled(() => {

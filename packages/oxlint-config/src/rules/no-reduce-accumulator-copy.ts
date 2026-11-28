@@ -50,7 +50,7 @@ const ARRAY_COPY_METHODS = HashSet.make('concat', 'slice', 'toReversed', 'toSort
 const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunction> => {
   const { parent } = node;
 
-  if (parent === null || parent.type === 'FunctionDeclaration') {
+  if (Predicate.isNull(parent) || parent.type === 'FunctionDeclaration') {
     return Option.none();
   }
 
@@ -67,7 +67,7 @@ const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunct
 const reducerFunctionOwner = (node: ESTree.Node): ESTree.Node | null => {
   const { parent } = node;
 
-  if (parent !== null && isSyntaxWrapper(parent)) {
+  if (Predicate.isNotNull(parent) && isSyntaxWrapper(parent)) {
     return reducerFunctionOwner(parent);
   }
 

@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-import { Array, Bytes } from 'effect';
+import { Array, Bytes, Predicate } from 'effect';
 
 import { uint32 } from '#testing/big-endian.ts';
 
@@ -42,7 +42,7 @@ const imageHeader = (width: number, height: number, hasAlpha: boolean) => {
  * The chunks that tag the image with an embedded ICC profile, or none for an untagged image.
  */
 const colorProfileChunks = (icc: Uint8Array | undefined) => {
-  if (icc === undefined) {
+  if (Predicate.isUndefined(icc)) {
     return [];
   }
 
@@ -62,7 +62,7 @@ const scanlines = ({
 }: Required<Omit<PngOptions, 'alpha' | 'compression' | 'icc' | 'noise'>> & {
   readonly alpha: number | undefined;
 }) => {
-  const pixel = alpha === undefined ? [color, color, color] : [color, color, color, alpha];
+  const pixel = Predicate.isUndefined(alpha) ? [color, color, color] : [color, color, color, alpha];
   const row = Uint8Array.of(0, ...Array.flatten(Array.replicate(pixel, width)));
 
   return Bytes.concat(Array.replicate(row, height));
@@ -111,7 +111,7 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, icc, noi
 
   return Bytes.concat([
     PNG_SIGNATURE,
-    chunk('IHDR', imageHeader(width, height, alpha !== undefined)),
+    chunk('IHDR', imageHeader(width, height, Predicate.isNotUndefined(alpha))),
     ...colorProfileChunks(icc),
     chunk(
       'IDAT',

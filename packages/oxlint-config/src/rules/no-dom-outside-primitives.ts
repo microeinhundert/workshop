@@ -1,4 +1,4 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -17,7 +17,7 @@ const DOM_METHODS: readonly string[] = ['addEventListener', 'animate', 'attachSh
  * Whether a reference resolves to no binding, or to one that has no declaration.
  */
 const isUndeclared = ({ resolved }: Reference): boolean => {
-  return resolved === null || Array.isReadonlyArrayEmpty(resolved.defs);
+  return Predicate.isNull(resolved) || Array.isReadonlyArrayEmpty(resolved.defs);
 };
 
 /**

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 
 import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
 import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
@@ -74,7 +74,7 @@ describe('Correction budgets in SQL', () => {
         concurrency: 'unbounded',
       });
 
-      assert.lengthOf(Array.filter(reserved, Boolean), MAX_VERIFICATION_RETRIES);
+      assert.lengthOf(Array.filter(reserved, Predicate.isTruthy), MAX_VERIFICATION_RETRIES);
     });
   });
 

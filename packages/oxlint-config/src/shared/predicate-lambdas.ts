@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from './effect-source-scope.ts';
@@ -43,7 +43,7 @@ export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Opt
   return pipe(
     Array.head(arrow.params),
     Option.filter(() => {
-      return arrow.params.length === 1 && !arrow.async && arrow.returnType === null;
+      return arrow.params.length === 1 && !arrow.async && Predicate.isNull(arrow.returnType);
     }),
     Option.flatMap(identifierName),
   );

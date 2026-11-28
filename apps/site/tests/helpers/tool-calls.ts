@@ -158,7 +158,7 @@ const createToolError = (mcp: Mcp): ToolError => {
       user,
     );
 
-    if (reply.error !== undefined) {
+    if (Predicate.isNotUndefined(reply.error)) {
       return {
         message: reply.error.message,
       };

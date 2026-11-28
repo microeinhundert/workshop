@@ -93,7 +93,7 @@ const hasSafetyCommentFrom = (check: SafetyCheck, current: ESTree.Node): boolean
 
   const { parent } = current;
 
-  if (parent === null || parent.type === 'Program') {
+  if (Predicate.isNull(parent) || parent.type === 'Program') {
     return false;
   }
 

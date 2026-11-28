@@ -103,12 +103,7 @@ const isPlainIdType = (annotation: ESTree.TSTypeAnnotation): boolean => {
  * Whether a declarator names the schema of an id or a key and declares it as a plain text schema.
  */
 const isPlainIdSchemaConstant = (declarator: ESTree.VariableDeclarator): boolean => {
-  return (
-    isNamedLike(declarator.id, ID_SCHEMA_NAME) &&
-    Option.exists(Option.fromNullishOr(declarator.init), (init) => {
-      return isPlainTextSchema(init);
-    })
-  );
+  return isNamedLike(declarator.id, ID_SCHEMA_NAME) && Option.exists(Option.fromNullishOr(declarator.init), isPlainTextSchema);
 };
 
 /**

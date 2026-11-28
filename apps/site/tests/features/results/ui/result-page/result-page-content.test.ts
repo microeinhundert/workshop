@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Cause, Effect, Function, Layer, pipe, Schema } from 'effect';
+import { Array, Cause, Effect, Function, Layer, pipe, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -106,7 +106,7 @@ const shownContent = (view: Element): ShownContent => {
     ),
     alert: view.querySelector('[role="alert"]')?.textContent,
     back: view.querySelector('a[aria-label="Back"]')?.getAttribute('href'),
-    busy: view.querySelector('[aria-busy="true"] > [inert]') !== null,
+    busy: Predicate.isNotNull(view.querySelector('[aria-busy="true"] > [inert]')),
     image: view.querySelector('[aria-roledescription="slide"] img[alt="Generated image"]')?.getAttribute('src'),
   };
 };

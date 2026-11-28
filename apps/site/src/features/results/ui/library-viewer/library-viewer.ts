@@ -1,7 +1,7 @@
 import { Command, Component, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/lib/mutation-progress.ts';
-import { Effect, Option, Struct } from 'effect';
+import { Effect, Option, Predicate, Struct } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { RepeatRequestSchema } from '#src/features/generations/model/generation-views.ts';
@@ -60,7 +60,7 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
             },
             onSuccess: ({ emptiedGroup }) => {
               return LibraryViewerMessage.SucceededDeleteGeneration({
-                emptiedGroup: emptiedGroup !== undefined,
+                emptiedGroup: Predicate.isNotUndefined(emptiedGroup),
               });
             },
           }),

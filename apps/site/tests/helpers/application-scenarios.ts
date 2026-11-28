@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Struct, Tuple } from 'effect';
+import { Array, Effect, Option, Predicate, Struct, Tuple } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -112,7 +112,7 @@ export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
   const { generations } = yield* app.listGenerations({});
 
   const group = Array.findFirst(generations, (card) => {
-    if (!('coverRequestId' in card)) {
+    if (!Predicate.hasProperty(card, 'coverRequestId')) {
       return Option.none();
     }
 

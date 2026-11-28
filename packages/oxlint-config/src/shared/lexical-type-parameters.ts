@@ -54,7 +54,7 @@ const namesBoundAt = (ancestor: ESTree.Node, descendant: ESTree.Node, visitorKey
  * Type binders in scope at `descendant`, collected from `ancestor` outward up to the program.
  */
 const namesBoundFrom = (ancestor: ESTree.Node | null, descendant: ESTree.Node, visitorKeys: VisitorKeys): readonly string[] => {
-  if (ancestor === null || ancestor.type === 'Program') {
+  if (Predicate.isNull(ancestor) || ancestor.type === 'Program') {
     return [];
   }
 

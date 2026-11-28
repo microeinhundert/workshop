@@ -2,7 +2,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
-import { Effect, Struct } from 'effect';
+import { Effect, Predicate, Struct } from 'effect';
 
 import { PanZoom } from '#src/primitives/pan-zoom/pan-zoom.ts';
 
@@ -64,7 +64,7 @@ const wheelTurn = (init: WheelEventInit) => {
  * The scale the frame is drawn at, and whether it is marked zoomed.
  */
 const drawnScale = (frame: HTMLElement) => {
-  return [frame.style.getPropertyValue('--zoom-scale'), frame.dataset.zoomed !== undefined];
+  return [frame.style.getPropertyValue('--zoom-scale'), Predicate.isNotUndefined(frame.dataset.zoomed)];
 };
 
 /**

@@ -3,7 +3,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 
 import { IMAGES, SlideHost, type SlideHostProps } from '#tests/helpers/viewer-slide-fixtures.ts';
 
@@ -70,7 +70,7 @@ layer(TestHost.layer())('Viewer slide', (it) => {
         isShown: true,
       });
 
-      assert.deepStrictEqual([slide.querySelector(`.${styles.placeholder}`), slide.querySelector(`.${styles.title} [data-placeholder]`) === null], [null, false]);
+      assert.deepStrictEqual([slide.querySelector(`.${styles.placeholder}`), Predicate.isNull(slide.querySelector(`.${styles.title} [data-placeholder]`))], [null, false]);
     });
   });
 

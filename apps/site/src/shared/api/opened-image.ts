@@ -1,4 +1,4 @@
-import { Array, Effect, HashSet } from 'effect';
+import { Array, Effect, HashSet, Predicate } from 'effect';
 import { createImageLibrary, type Image, type ImageInput, type ImageMetadata, type ImageOpenOptions } from 'purejsimage/browser';
 import { allCodecs } from 'purejsimage/codecs/all';
 import { experimentalHeicCodec } from 'purejsimage/codecs/experimental/heic';
@@ -58,7 +58,7 @@ const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
  */
 const codecKeepsMetadata = (metadata: ImageMetadata) => {
   return Array.some(CODECS, (codec) => {
-    return codec.format === metadata.format && codec.preservedMetadata !== undefined;
+    return codec.format === metadata.format && Predicate.hasProperty(codec, 'preservedMetadata');
   });
 };
 

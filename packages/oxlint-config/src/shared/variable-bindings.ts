@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 import type { ESTree, Variable } from 'vite-plus/lint/plugins';
 
 /**
@@ -17,7 +17,7 @@ export const constInitializer = (variable: Variable): Option.Option<ESTree.Expre
   return Array.findFirst(variable.defs, (definition) => {
     const { node } = definition;
 
-    if (node.type !== 'VariableDeclarator' || definition.type !== 'Variable' || node.id.type !== 'Identifier' || node.init === null) {
+    if (node.type !== 'VariableDeclarator' || definition.type !== 'Variable' || node.id.type !== 'Identifier' || Predicate.isNull(node.init)) {
       return Option.none();
     }
 

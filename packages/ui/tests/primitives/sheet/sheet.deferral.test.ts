@@ -72,9 +72,9 @@ const sheetState = (): SheetState => {
   const sheet = document.querySelector<HTMLElement>(`.${styles.sheet}`);
 
   return {
-    hasContent: document.querySelector(`.${styles.sheet} p`) !== null,
-    isDrawn: sheet !== null,
-    isStarting: sheet?.dataset.startingStyle !== undefined,
+    hasContent: Predicate.isNotNull(document.querySelector(`.${styles.sheet} p`)),
+    isDrawn: Predicate.isNotNull(sheet),
+    isStarting: Predicate.isNotUndefined(sheet?.dataset.startingStyle),
   };
 };
 
@@ -110,7 +110,7 @@ const watchedViewer = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
   yield* settled(() => {
-    return document.querySelector('#details') !== null;
+    return Predicate.isNotNull(document.querySelector('#details'));
   });
 
   const states = MutableRef.make<readonly SheetState[]>([]);
@@ -146,7 +146,7 @@ describe('Sheet in the browser, as it opens', () => {
 
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#details'))).click();
       yield* settled(() => {
-        return document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`) !== null;
+        return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`));
       });
       const seen = MutableRef.get(states);
 

@@ -93,7 +93,7 @@ const numbersWhere = (helpers: Record.ReadonlyRecord<string, Classification>, pi
 /**
  * The names of the helpers a classification selects, sorted.
  */
-const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep: (helper: Classification) => boolean): readonly string[] => {
+const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep: Predicate.Predicate<Classification>): readonly string[] => {
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
 };
 

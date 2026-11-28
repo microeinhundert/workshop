@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Number, Option, Record } from 'effect';
+import { Array, Function, HashSet, Match, Number, Option, Predicate, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
@@ -26,7 +26,7 @@ const TYPE_SCOPE_TYPES = HashSet.make('BlockStatement', 'Program', 'StaticBlock'
  * Nearest ancestor of a declaration that opens a type scope, starting at `ancestor`; the declaration itself when none does.
  */
 const enclosingTypeScope = (ancestor: ESTree.Node | null, declaration: ESTree.Node): ESTree.Node => {
-  if (ancestor === null) {
+  if (Predicate.isNull(ancestor)) {
     return declaration;
   }
 
@@ -110,7 +110,7 @@ export const collectTypeBindings = (program: ESTree.Program, visitorKeys: Visito
  * Number of parent steps from a node up to a scope, or none when the scope does not enclose the node.
  */
 const scopeDistance = (scope: ESTree.Node, node: ESTree.Node | null): Option.Option<number> => {
-  if (node === null) {
+  if (Predicate.isNull(node)) {
     return Option.none();
   }
 

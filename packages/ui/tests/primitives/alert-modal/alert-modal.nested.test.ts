@@ -3,7 +3,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Function, Option, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, Schema } from 'effect';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
@@ -87,7 +87,7 @@ const openViewer = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
   yield* settled(() => {
-    return document.querySelector(`#delete-dialog .${modalStyles.popup}:not([data-starting-style])`) !== null;
+    return Predicate.isNotNull(document.querySelector(`#delete-dialog .${modalStyles.popup}:not([data-starting-style])`));
   });
 });
 

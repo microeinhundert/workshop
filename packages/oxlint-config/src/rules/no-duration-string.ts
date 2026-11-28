@@ -27,7 +27,7 @@ export const noDurationString = defineRule({
       TemplateLiteral: (node) => {
         const [quasi] = node.quasis;
 
-        if (node.expressions.length > 0 || quasi === undefined || !DURATION_STRING.test(quasi.value.raw)) {
+        if (node.expressions.length > 0 || Predicate.isUndefined(quasi) || !DURATION_STRING.test(quasi.value.raw)) {
           return;
         }
 

@@ -74,7 +74,7 @@ const hasFollowingStatement = (node: ESTree.IfStatement): boolean => {
  * Whether an `if` statement goes on when its test fails: it has an `else` branch or statements after it.
  */
 const continuesOtherwise: Predicate.Predicate<ESTree.IfStatement> = Predicate.or(({ alternate }) => {
-  return alternate !== null;
+  return Predicate.isNotNull(alternate);
 }, hasFollowingStatement);
 
 /**

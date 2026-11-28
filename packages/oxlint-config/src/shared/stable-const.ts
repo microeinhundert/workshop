@@ -14,7 +14,7 @@ const isConstDeclarator: Predicate.Predicate<ESTree.VariableDeclarator> = ({ par
  * Whether a declarator has an initializer.
  */
 const hasInitializer: Predicate.Predicate<ESTree.VariableDeclarator> = ({ init }) => {
-  return init !== null;
+  return Predicate.isNotNull(init);
 };
 
 /**

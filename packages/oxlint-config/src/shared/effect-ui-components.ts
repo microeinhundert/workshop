@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { importedPath, packageImports, type PackageImports } from './module-imports.ts';
@@ -57,6 +57,6 @@ export const componentDefinitions = (program: ESTree.Program): readonly ESTree.V
   const imports = packageImports(program, EFFECT_UI);
 
   return Array.filter(Array.flatMap(program.body, declarators), (declarator) => {
-    return declarator.init !== null && buildsComponent(imports, declarator.init);
+    return Predicate.isNotNull(declarator.init) && buildsComponent(imports, declarator.init);
   });
 };

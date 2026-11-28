@@ -1,4 +1,4 @@
-import { pipe, String } from 'effect';
+import { pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -26,7 +26,7 @@ const containsForbiddenSymbolName = (name: string): boolean => {
 const isBorrowedMemberName = (node: ESTree.Node): boolean => {
   const { parent } = node;
 
-  if (parent === null || parent.type !== 'MemberExpression') {
+  if (Predicate.isNull(parent) || parent.type !== 'MemberExpression') {
     return false;
   }
 

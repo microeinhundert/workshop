@@ -1,4 +1,4 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Predicate } from 'effect';
 import type { Comment, ESTree, Fix, Fixer, Location, SourceCode, Token } from 'vite-plus/lint/plugins';
 
 /**
@@ -55,7 +55,7 @@ const semicolonLessEnd = (statement: ESTree.Node, lastToken: Token, sourceCode: 
   const before = sourceCode.getTokenBefore(lastToken);
   const after = sourceCode.getTokenAfter(lastToken);
 
-  if (before === null || after === null || before.range[0] < statement.range[0] || isNotSemicolon(lastToken)) {
+  if (Predicate.isNull(before) || Predicate.isNull(after) || before.range[0] < statement.range[0] || isNotSemicolon(lastToken)) {
     return Option.none();
   }
 
@@ -83,7 +83,7 @@ const hasBlankLineAfter = (token: TokenOrComment, next: ESTree.Node, sourceCode:
     includeComments: true,
   });
 
-  if (following === null) {
+  if (Predicate.isNull(following)) {
     return false;
   }
 
@@ -115,7 +115,7 @@ const lineEnd = (token: TokenOrComment, next: ESTree.Node, sourceCode: SourceCod
     includeComments: true,
   });
 
-  if (following === null || following.range[0] >= next.range[0] || !isOnSameLine(token, following)) {
+  if (Predicate.isNull(following) || following.range[0] >= next.range[0] || !isOnSameLine(token, following)) {
     return token;
   }
 

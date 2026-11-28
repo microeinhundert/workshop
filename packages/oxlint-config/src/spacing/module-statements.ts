@@ -1,4 +1,4 @@
-import { Array, HashSet, Match } from 'effect';
+import { Array, HashSet, Match, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isSingleLine } from './blank-lines.ts';
@@ -42,7 +42,7 @@ export const isOverloadSignature = (statement: ESTree.Node): boolean => {
 export const isOverloadOrImplementation = (statement: ESTree.Node): boolean => {
   const declaration = declarationOf(statement);
 
-  return declaration !== null && HashSet.has(OVERLOAD_TYPES, declaration.type);
+  return Predicate.isNotNull(declaration) && HashSet.has(OVERLOAD_TYPES, declaration.type);
 };
 
 /**

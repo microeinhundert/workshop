@@ -1,4 +1,4 @@
-import { Array, HashSet, Match, Option } from 'effect';
+import { Array, HashSet, Match, Option, Predicate } from 'effect';
 import type { Definition, ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from './function-parameters.ts';
@@ -52,7 +52,7 @@ export const variableDeclarator = (variable: Variable): Option.Option<ESTree.Var
  */
 export const stableConstInitializer = (variable: Variable): Option.Option<ESTree.Expression> => {
   return Option.flatMap(variableDeclarator(variable), (declarator) => {
-    if (declarator.init === null || declarator.parent.type !== 'VariableDeclaration' || declarator.parent.kind !== 'const' || isReassigned(variable)) {
+    if (Predicate.isNull(declarator.init) || declarator.parent.type !== 'VariableDeclaration' || declarator.parent.kind !== 'const' || isReassigned(variable)) {
       return Option.none();
     }
 
@@ -70,7 +70,7 @@ const definedFunction = (definition: Definition): Option.Option<FunctionLike> =>
     return Option.some(node);
   }
 
-  if (definition.type !== 'Variable' || node.type !== 'VariableDeclarator' || node.init === null) {
+  if (definition.type !== 'Variable' || node.type !== 'VariableDeclarator' || Predicate.isNull(node.init)) {
     return Option.none();
   }
 

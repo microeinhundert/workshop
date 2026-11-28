@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { definesComponent, mirroredSources } from '#tooling/test-layout.ts';
@@ -51,7 +51,7 @@ const mirrorsSource = Effect.fn('mirrorsSource')(function* (root: string, testFi
     },
   );
 
-  return Array.some(existing, Boolean);
+  return Array.some(existing, Predicate.isTruthy);
 });
 
 /**

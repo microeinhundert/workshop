@@ -16,7 +16,7 @@ export interface TypeAliasEnvironment {
 /**
  * Decides whether a resolved type matches, calling `matches` to resolve and test a nested type.
  */
-export type ResolvedTypeMatcher = (type: ESTree.TSType, matches: (child: ESTree.TSType) => boolean) => boolean;
+export type ResolvedTypeMatcher = (type: ESTree.TSType, matches: Predicate.Predicate<ESTree.TSType>) => boolean;
 
 /**
  * A type argument bound to an alias parameter, with the substitutions in effect where the argument was written.
@@ -59,7 +59,7 @@ const ENVIRONMENTS_BY_PROGRAM = new WeakMap<ESTree.Program, TypeAliasEnvironment
 export const createTypeAliasEnvironment = (program: ESTree.Program, visitorKeys: VisitorKeys): TypeAliasEnvironment => {
   const cached = ENVIRONMENTS_BY_PROGRAM.get(program);
 
-  if (cached !== undefined) {
+  if (Predicate.isNotUndefined(cached)) {
     return cached;
   }
 

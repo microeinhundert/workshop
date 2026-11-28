@@ -1,3 +1,4 @@
+import { Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 /**
@@ -14,7 +15,7 @@ export const noReExport = defineRule({
         });
       },
       ExportNamedDeclaration: (node) => {
-        if (node.source === null) {
+        if (Predicate.isNull(node.source)) {
           return;
         }
 

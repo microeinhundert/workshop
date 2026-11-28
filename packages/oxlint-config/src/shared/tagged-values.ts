@@ -83,7 +83,7 @@ const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallEx
 const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
   const { parent } = node;
 
-  if (parent === null) {
+  if (Predicate.isNull(parent)) {
     return Option.none();
   }
 

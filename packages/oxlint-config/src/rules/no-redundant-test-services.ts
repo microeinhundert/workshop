@@ -39,7 +39,7 @@ const TESTER_FACTORIES = ['each', 'runIf', 'skipIf'];
 /**
  * Whether a node reads one of the given members of a node that passes `isOwner`.
  */
-const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: (owner: ESTree.Expression) => boolean): boolean => {
+const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predicate.Predicate<ESTree.Expression>): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
       return (
@@ -221,7 +221,7 @@ const returnedScopes = (references: VitestReferences, node: ESTree.ReturnStateme
   const boundary = enclosingBoundary(node);
   const { parent } = boundary;
 
-  if (node.argument === null || parent?.type !== 'CallExpression' || !Option.contains(scopedTestBody(references, parent), boundary)) {
+  if (Predicate.isNull(node.argument) || parent?.type !== 'CallExpression' || !Option.contains(scopedTestBody(references, parent), boundary)) {
     return [];
   }
 
@@ -341,7 +341,7 @@ const isItLive = (references: VitestReferences, member: ESTree.MemberExpression)
 /**
  * Whether a member read is a modifier, a factory or `prop` of a top-level `it.live` registration.
  */
-const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: (owner: ESTree.Expression) => boolean): boolean => {
+const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: Predicate.Predicate<ESTree.Expression>): boolean => {
   const isTesterMember = Option.exists(memberName(member), (name) => {
     return Array.contains([...TESTER_MODIFIERS, ...TESTER_FACTORIES, 'prop'], name);
   });

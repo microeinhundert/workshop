@@ -1,4 +1,4 @@
-import { Array, Match, Number, Option, Record } from 'effect';
+import { Array, Match, Number, Option, Predicate, Record } from 'effect';
 
 import type { Pointer, PointerMove, PressedPointers } from '#src/lib/pressed-pointers.ts';
 import { isZoomed, panBy, type ScreenPoint, UNZOOMED, zoomAround, type ZoomFrame, type ZoomView } from '#src/lib/zoom-view.ts';
@@ -155,7 +155,7 @@ const pinchOf = (before: readonly ScreenPoint[], after: readonly ScreenPoint[]):
   const [firstBefore, secondBefore] = before;
   const [firstAfter, secondAfter] = after;
 
-  if (firstBefore === undefined || secondBefore === undefined || firstAfter === undefined || secondAfter === undefined) {
+  if (Predicate.isUndefined(firstBefore) || Predicate.isUndefined(secondBefore) || Predicate.isUndefined(firstAfter) || Predicate.isUndefined(secondAfter)) {
     return Option.none();
   }
 

@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -8,7 +8,7 @@ const soleTypedParameter = (node: ESTree.TSFunctionType): Option.Option<ESTree.T
   return pipe(
     Array.head(node.params),
     Option.filter(() => {
-      return node.params.length === 1 && node.typeParameters === null;
+      return node.params.length === 1 && Predicate.isNull(node.typeParameters);
     }),
     Option.flatMap((parameter) => {
       return Match.value(parameter).pipe(
@@ -36,7 +36,7 @@ const replacement = (context: Context, node: ESTree.TSFunctionType, parameter: E
     }),
     Match.discriminator('type')('TSTypePredicate', ({ asserts, parameterName, typeAnnotation }) => {
       return Option.liftPredicate(`Predicate.Refinement<${input}, ${context.sourceCode.getText(typeAnnotation?.typeAnnotation ?? node)}>`, () => {
-        return !asserts && typeAnnotation !== null && parameterName.type === 'Identifier';
+        return !asserts && Predicate.isNotNull(typeAnnotation) && parameterName.type === 'Identifier';
       });
     }),
     Match.orElse(Function.constant(Option.none())),
