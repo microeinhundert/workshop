@@ -26,6 +26,7 @@ Modules are imported by path with their extension: `@studio/test-kit/<module>.ts
 | `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                                                          |
 | `component-views.ts`    | `renderScoped`, `renderForTest`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                                                    |
 | `rendered-view.ts`      | `renderedView`: server-renders a stateless Effect UI view in a host that holds nothing and hydrates it, succeeding with the element holding it.                                        |
+| `server-markup.ts`      | `placedServerMarkup`: places a server render's markup in the test document for the scope, unhydrated, for an open popover or modal dialog happy-dom cannot hydrate.                    |
 | `view-queries.ts`       | `textsOf`, `attributesOf`, `attributeOf`: read the text and attributes of the elements a selector matches in a rendered view.                                                          |
 | `accessibility.ts`      | `accessibilityViolations`: every axe-core rule an element breaks in the test document, as `<rule>: <selector>` (`color-contrast` and `region` left out, which happy-dom cannot judge). |
 | `html-captures.ts`      | `capturesOf`: the first capture group of every match of a pattern in a rendered page.                                                                                                  |
