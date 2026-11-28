@@ -9,12 +9,12 @@ import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
+import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 import { swipeDown } from '#tests/helpers/swipe.ts';
 
 import styles from '#src/primitives/sheet/sheet.module.css';
 import toastStyles from '#src/primitives/toasts/toasts.module.css';
-import tokens from '#src/styles/tokens.module.css';
 
 /**
  * What the viewer under test hears: its sheet asked to open or to close, and its button that posts a toast.
@@ -127,22 +127,8 @@ const byId = (id: string) => {
  * Mounts the page under the Studio's tokens for as long as the scope lives, and opens the sheet from its trigger.
  */
 const openSheet = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.documentElement.classList.add(tokens.tokens);
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-        document.documentElement.classList.remove(tokens.tokens);
-      });
-    },
-  );
+  yield* studioTokens;
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Page, {}, container);
   yield* settled(() => {
@@ -207,7 +193,7 @@ describe('Sheet in the browser', () => {
           violations: [],
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('closes on Escape and gives focus inside back to its trigger', () => {
@@ -229,7 +215,7 @@ describe('Sheet in the browser', () => {
           shown: false,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('closes for a swipe down past half its height, and stays for a short one', () => {
@@ -257,7 +243,7 @@ describe('Sheet in the browser', () => {
           afterShort: true,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('shows a toast posted while it is open above it, reachable and announced', () => {
@@ -284,7 +270,7 @@ describe('Sheet in the browser', () => {
           stacksAbove: true,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('drops its motion under reduced motion', () => {

@@ -48,7 +48,7 @@ describe('Capture files', () => {
         const pages = yield* readCapturedPages(output);
 
         assert.deepStrictEqual(pages, [LOAD, INTERACTION]);
-      }).pipe(Effect.scoped);
+      });
     });
 
     nodeIt.effect('names a file after the page with `--` for the slash of its name', () => {
@@ -62,7 +62,7 @@ describe('Capture files', () => {
         const files = yield* fileSystem.readDirectory(path.join(output, 'measurements'));
 
         assert.deepStrictEqual(files, ['library--home.json']);
-      }).pipe(Effect.scoped);
+      });
     });
   });
 

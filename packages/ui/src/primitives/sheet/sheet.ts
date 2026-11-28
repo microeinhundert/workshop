@@ -54,6 +54,8 @@ const SheetClose = <Msg>(h: Html.H<Msg>, drawer: SheetParts, label: string) => {
  * Whether the sheet's content waits: for the frames in which the kit holds an opening sheet at its starting style, out
  * of sight, so the press that opens it builds and lays out only the sheet's frame, its handle and its close button, and
  * the content arrives in the commit that lets the sheet in, as the Remix `<details>` drew its body after it opened.
+ * The kit lets the sheet in after its first open frame has rendered, which only a browser host does: under `TestHost`
+ * and in a server render the sheet stays `starting`, so an open sheet's content is never drawn there.
  */
 const isContentDeferred = (drawer: SheetParts) => {
   return drawer.transitionStatus === 'starting';
@@ -64,7 +66,8 @@ const isContentDeferred = (drawer: SheetParts) => {
  * `closeLabel` on wide screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It
  * slides in from its side and back out, without motion under reduced motion, and draws nothing while the sheet is
  * closed. The content waits while the opening sheet is held at its starting style (see {@link isContentDeferred}), and
- * stays through the close.
+ * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server render,
+ * which never leave the starting style, it draws the frame alone.
  */
 export const SheetPanel = <Msg, Requirements>(
   h: Html.H<Msg>,
@@ -98,7 +101,7 @@ export const SheetPanel = <Msg, Requirements>(
  * button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet, closes it past half its height
  * or on a fast flick, where the Remix handle closed it after 96 pixels. As the close starts, focus inside goes back to
  * the trigger. The view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet
- * from its first frame and draws its content once the kit lets the opening sheet in.
+ * from its first frame and draws its content once the kit lets the opening sheet in, which only a browser host does.
  */
 export const Sheet = <Msg, Requirements>(
   h: Html.H<Msg>,

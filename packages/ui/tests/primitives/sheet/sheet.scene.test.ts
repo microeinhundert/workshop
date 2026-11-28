@@ -5,6 +5,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { layer } from '@effect/vitest';
+import { startedDialog } from '@studio/test-kit/kit-dialogs.ts';
 import { Effect, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
@@ -81,20 +82,6 @@ const CAPTION = Locator.attr('id', 'caption');
  */
 const STARTING = Locator.attr('data-starting-style', '');
 
-/**
- * The Model of the kit's dialog under the sheet once its first open frame has rendered, so it no longer holds the
- * sheet at its starting style.
- */
-const STARTED = {
-  closeMethod: null,
-  mounted: true,
-  nestedOpen: 0,
-  openMethod: 'mouse',
-  reason: null,
-  started: true,
-  trigger: null,
-};
-
 layer(TestHost.layer())('Sheet scene', (it) => {
   it.effect('draws an opening sheet named, with its close button, and keeps its content back while it starts', () => {
     return Effect.gen(function* () {
@@ -107,8 +94,9 @@ layer(TestHost.layer())('Sheet scene', (it) => {
   it.effect('draws its content once the sheet has left its starting style', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(Viewer, {});
+      const started = yield* startedDialog;
 
-      scene.givenChild(Dialog, STARTED).expect(SHEET).toExist().expect(STARTING).toBeAbsent().expect(CAPTION).toHaveText('A lighthouse at dusk.');
+      scene.givenChild(Dialog, started).expect(SHEET).toExist().expect(STARTING).toBeAbsent().expect(CAPTION).toHaveText('A lighthouse at dusk.');
     });
   });
 });

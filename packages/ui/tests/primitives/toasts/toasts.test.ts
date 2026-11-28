@@ -10,6 +10,7 @@ import { Duration, Effect, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/toasts/toasts.module.css';
@@ -192,20 +193,7 @@ layer(TestHost.layer())('StudioToasts', (it) => {
 describe('StudioToasts in the document', () => {
   inDocument.live('passes every accessibility check with a toast on the page, and holds still under reduced motion', () => {
     return Effect.gen(function* () {
-      const container = yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          const element = document.createElement('div');
-
-          document.body.append(element);
-
-          return element;
-        }),
-        (element) => {
-          return Effect.sync(() => {
-            element.remove();
-          });
-        },
-      );
+      const container = yield* documentContainer;
 
       yield* BrowserHost.mountEffect(Page, {}, container);
       yield* settled(() => {

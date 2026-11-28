@@ -9,6 +9,7 @@ import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
 import { ModalIdSchema } from '#src/primitives/modal/modal.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 
 import modalStyles from '#src/primitives/modal/modal.module.css';
 
@@ -112,20 +113,7 @@ const isShown = () => {
  * gives the alert.
  */
 const openAlert = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-      });
-    },
-  );
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Library, {}, container);
   yield* settled(() => {
@@ -182,7 +170,7 @@ describe('AlertModal in the browser', () => {
           violations: [],
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('keeps the image on Escape and gives focus back to the delete button', () => {
@@ -205,7 +193,7 @@ describe('AlertModal in the browser', () => {
           shown: false,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('stays open for a press outside its panel', () => {
@@ -228,7 +216,7 @@ describe('AlertModal in the browser', () => {
       });
 
       assert.isTrue(isShown());
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('disables both choices while the confirmed deletion runs, and announces its failure', () => {
@@ -254,6 +242,6 @@ describe('AlertModal in the browser', () => {
           failure: 'The image could not be deleted.',
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 });

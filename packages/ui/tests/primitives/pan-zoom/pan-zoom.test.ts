@@ -10,6 +10,7 @@ import { Duration, Effect, Option, Schema } from 'effect';
 
 import { PanZoom } from '#src/primitives/pan-zoom/pan-zoom.ts';
 import { TrackZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/pan-zoom/pan-zoom.module.css';
@@ -97,20 +98,7 @@ layer(TestHost.layer())('PanZoom', (it) => {
  * Mounts the gallery in a container of the document for as long as the scope lives, and gives its frame.
  */
 const mountGallery = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-      });
-    },
-  );
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Gallery, {}, container);
   yield* settled(() => {
@@ -191,7 +179,7 @@ describe('PanZoom in the document', () => {
           ['1', false],
         ],
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('zooms by how far two pressed pointers spread', () => {
@@ -203,7 +191,7 @@ describe('PanZoom in the document', () => {
       send(frame, pointer('pointermove', 2, 20));
 
       assert.deepStrictEqual(drawn(frame), ['2', true]);
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('leaves a drag over a picture drawn as it is to the page and takes one over a zoomed picture', () => {
@@ -220,7 +208,7 @@ describe('PanZoom in the document', () => {
       const lifted = send(frame, pointer('pointermove', 1, 80));
 
       assert.deepStrictEqual([unzoomed.defaultPrevented, zoomed.defaultPrevented, lifted.defaultPrevented], [false, true, false]);
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('zooms with + and - and draws the picture as it is again with 0', () => {
@@ -242,7 +230,7 @@ describe('PanZoom in the document', () => {
           ['1', false],
         ],
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('leaves the arrow keys to the page until the picture is zoomed, then takes them to pan it', () => {
@@ -255,7 +243,7 @@ describe('PanZoom in the document', () => {
       const other = send(frame, key('Enter'));
 
       assert.deepStrictEqual([unzoomed.defaultPrevented, zoomed.defaultPrevented, other.defaultPrevented], [false, true, false]);
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('draws the picture as it is again once it is taken off screen', () => {
@@ -269,7 +257,7 @@ describe('PanZoom in the document', () => {
       });
 
       assert.deepStrictEqual(drawn(frame), ['1', false]);
-    }).pipe(Effect.scoped);
+    });
   });
 
   inDocument.live('passes every accessibility check and holds still under reduced motion', () => {
@@ -280,6 +268,6 @@ describe('PanZoom in the document', () => {
 
       assert.deepStrictEqual(violations, []);
       assert.include(reducedMotionCss(), `.${styles.zoom} { transition: none; }`);
-    }).pipe(Effect.scoped);
+    });
   });
 });

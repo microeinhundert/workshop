@@ -6,6 +6,7 @@ import { Array, Duration, Effect, Option, pipe, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/primitives/snap-strip/snap-strip.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 
 /**
  * The seasons the album under test shows, one slide each.
@@ -73,21 +74,9 @@ const Album = Html.component({
  * Mounts the album in a 400 by 300 box of the document for as long as the scope lives, and gives its strip.
  */
 const mountAlbum = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
+  const container = yield* documentContainer;
 
-      element.setAttribute('style', 'position: relative; width: 400px; height: 300px;');
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-      });
-    },
-  );
+  container.setAttribute('style', 'position: relative; width: 400px; height: 300px;');
 
   yield* BrowserHost.mountEffect(Album, {}, container);
   yield* settled(() => {
@@ -139,7 +128,7 @@ describe('FollowSlides in the browser', () => {
           left: 400,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('moves the strip exactly one slide for an arrow key', () => {
@@ -153,6 +142,6 @@ describe('FollowSlides in the browser', () => {
       yield* restAt(strip, 400);
 
       assert.strictEqual(strip.scrollLeft, 400);
-    }).pipe(Effect.scoped);
+    });
   });
 });

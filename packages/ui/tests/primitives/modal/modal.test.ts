@@ -7,6 +7,7 @@ import { Effect, Option, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/modal/modal.module.css';
@@ -77,20 +78,7 @@ const popupHas = (attribute: string) => {
  * Mounts the settings page in the document for as long as the scope lives, and gives the element of an id in it.
  */
 const mountSettings = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-      });
-    },
-  );
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Settings, {}, container);
   yield* settled(() => {
@@ -155,7 +143,7 @@ describe('Modal in the browser', () => {
           pageHidden: true,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('closes on Escape and gives focus back to its trigger', () => {
@@ -180,7 +168,7 @@ describe('Modal in the browser', () => {
           shown: false,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('closes from its close part and gives focus back to its trigger', () => {
@@ -204,7 +192,7 @@ describe('Modal in the browser', () => {
           shown: false,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('gives its dialog the id it is given', () => {
@@ -215,7 +203,7 @@ describe('Modal in the browser', () => {
       yield* settled(isOpen);
 
       assert.strictEqual(document.querySelector('dialog')?.id, 'settings');
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('closes for a press outside its panel', () => {
@@ -241,7 +229,7 @@ describe('Modal in the browser', () => {
       });
 
       assert.isFalse(isShown());
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('stays on screen in its ending style until its close has played out', () => {
@@ -277,7 +265,7 @@ describe('Modal in the browser', () => {
           shown: false,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 
   it.live('has no accessibility violations while open, and drops its motion under reduced motion', () => {
@@ -298,6 +286,6 @@ describe('Modal in the browser', () => {
           violations: [],
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 });

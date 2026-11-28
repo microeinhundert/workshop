@@ -5,9 +5,9 @@ import { settled } from '@studio/test-kit/component-views.ts';
 import { Array, Effect, MutableRef, Option, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
+import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
 
 import styles from '#src/primitives/sheet/sheet.module.css';
-import tokens from '#src/styles/tokens.module.css';
 
 /**
  * What the viewer under test hears: its sheet asked to open or to close.
@@ -81,26 +81,13 @@ const sheetState = (): SheetState => {
 };
 
 /**
- * Mounts the viewer under the Studio's tokens for as long as the scope lives, and records the page's state at every
- * change of it.
+ * Mounts the viewer under the Studio's tokens for as long as the scope lives, and records the page's state each time
+ * the browser delivers the changes made to it: a `MutationObserver` reports once per microtask checkpoint, so a state
+ * the page passes through and leaves within one task is not recorded, while every state a frame could paint is.
  */
 const watchedViewer = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.documentElement.classList.add(tokens.tokens);
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-        document.documentElement.classList.remove(tokens.tokens);
-      });
-    },
-  );
+  yield* studioTokens;
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
   yield* settled(() => {
@@ -149,6 +136,9 @@ describe('Sheet in the browser, as it opens', () => {
           contentWhileStarting: Array.some(seen, (state) => {
             return state.isStarting && state.hasContent;
           }),
+          shownWithContent: Array.some(seen, (state) => {
+            return state.isDrawn && !state.isStarting && state.hasContent;
+          }),
           shownWithoutContent: Array.some(seen, (state) => {
             return state.isDrawn && !state.isStarting && !state.hasContent;
           }),
@@ -158,10 +148,11 @@ describe('Sheet in the browser, as it opens', () => {
         },
         {
           contentWhileStarting: false,
+          shownWithContent: true,
           shownWithoutContent: false,
           startedEmpty: true,
         },
       );
-    }).pipe(Effect.scoped);
+    });
   });
 });

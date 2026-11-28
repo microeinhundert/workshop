@@ -7,6 +7,7 @@ import { Effect, Option, Schema } from 'effect';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '#src/primitives/modal/modal.ts';
+import { documentContainer } from '#tests/helpers/document-container.ts';
 
 import modalStyles from '#src/primitives/modal/modal.module.css';
 
@@ -76,20 +77,7 @@ const veilOf = (id: string) => {
  * Mounts the viewer in the document for as long as the scope lives, and waits until its alert is open.
  */
 const openViewer = Effect.gen(function* () {
-  const container = yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const element = document.createElement('div');
-
-      document.body.append(element);
-
-      return element;
-    }),
-    (element) => {
-      return Effect.sync(() => {
-        element.remove();
-      });
-    },
-  );
+  const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
   yield* settled(() => {
@@ -103,6 +91,6 @@ describe('AlertModal inside another dialog', () => {
       yield* openViewer;
 
       assert.isTrue(Option.isSome(veilOf('delete-dialog')));
-    }).pipe(Effect.scoped);
+    });
   });
 });
