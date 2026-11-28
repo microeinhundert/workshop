@@ -5,35 +5,23 @@ import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { creationDay } from '#src/shared/model/creation-day.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
- * How a creation day reads: the day of the month, the short month and the year.
+ * How the moment an image was made reads in its label: the day and the time of day in UTC, naming the zone it is told
+ * in, since the page is rendered before the viewer's own zone is known. The formatter is built once, since building
+ * one costs far more than formatting with it.
  */
-const DAY_FORMAT = {
-  day: 'numeric',
-  locale: 'en-US',
-  month: 'short',
-  year: 'numeric',
-} satisfies Intl.DateTimeFormatOptions & {
-  readonly locale: string;
-};
-
-/**
- * How the moment an image was made reads in its label: the day and the time of day, naming the zone it is told in, since
- * the page is rendered before the viewer's own zone is known.
- */
-const MOMENT_FORMAT = {
+const MOMENT_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: 'numeric',
-  locale: 'en-US',
   minute: '2-digit',
   month: 'short',
+  timeZone: 'UTC',
   timeZoneName: 'short',
   year: 'numeric',
-} satisfies Intl.DateTimeFormatOptions & {
-  readonly locale: string;
-};
+});
 
 /**
  * The label of an image nothing else tells apart: the one a result page is about.
@@ -65,23 +53,16 @@ export type ViewerImage = typeof ViewerImageSchema.Type;
 type ViewerImageState = 'failed' | 'generating' | 'ready';
 
 /**
- * The day an image was made, as its section and its viewer title read it.
- */
-const dayOf = (created: DateTime.Utc) => {
-  return DateTime.formatUtc(created, DAY_FORMAT);
-};
-
-/**
  * The image a single listing card shows.
  */
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {
-    day: Option.some(dayOf(card.created)),
+    day: Option.some(creationDay(card.created)),
     favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
       return isGenerationReady(card.status);
     }),
-    label: `Image from ${DateTime.formatUtc(card.created, MOMENT_FORMAT)}`,
+    label: `Image from ${DateTime.formatIntl(card.created, MOMENT_FORMAT)}`,
     status: card.status,
     viewUrl: Option.fromUndefinedOr(card.viewUrl),
   };
