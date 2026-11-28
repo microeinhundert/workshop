@@ -38,14 +38,13 @@ const forkWait = Effect.fnUntraced(function* () {
   const frames = manualFrames();
   const painted = MutableRef.make(false);
 
-  const wait = yield* Effect.forkChild(
-    afterFirstPaint(frames.schedule).pipe(
-      Effect.andThen(
-        Effect.sync(() => {
-          MutableRef.set(painted, true);
-        }),
-      ),
+  const wait = yield* afterFirstPaint(frames.schedule).pipe(
+    Effect.andThen(
+      Effect.sync(() => {
+        MutableRef.set(painted, true);
+      }),
     ),
+    Effect.forkChild,
   );
 
   return {

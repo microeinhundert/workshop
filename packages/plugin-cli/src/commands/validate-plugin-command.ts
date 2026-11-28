@@ -9,7 +9,7 @@ import { validatePlugin } from '#src/plugin-validation.ts';
 export const validatePluginCommand = Command.make(
   'validate',
   {
-    catalogSkill: Flag.optional(Flag.String('catalog-skill').pipe(Flag.withDescription('Skill that must defer to compose_stage_catalog instead of listing its stages'))),
+    catalogSkill: Flag.String('catalog-skill').pipe(Flag.withDescription('Skill that must defer to compose_stage_catalog instead of listing its stages'), Flag.optional),
     directory: Argument.Directory('plugin', {
       mustExist: true,
     }),

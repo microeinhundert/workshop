@@ -43,7 +43,7 @@ layer(applicationLayer, {
         repeatRequestId: REPEAT,
       };
 
-      const first = yield* Effect.forkChild(app.repeat(request).pipe(Effect.provideService(GroupMemberships, pausedStart(ports.groupMemberships, reached, released))));
+      const first = yield* app.repeat(request).pipe(Effect.provideService(GroupMemberships, pausedStart(ports.groupMemberships, reached, released)), Effect.forkChild);
       yield* Deferred.await(reached);
 
       const interruption = yield* Effect.forkChild(Fiber.interrupt(first), {
