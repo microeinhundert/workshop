@@ -66,8 +66,8 @@ export const StudioAppModel = Schema.Struct({
 });
 
 /**
- * The page of a route no Effect UI page renders yet: the server answers those URLs with the Remix pages, and the
- * browser Router leaves their links to a full page load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`), so this only marks the gap.
+ * The page of a route no Effect UI page renders (`NotFound`): the server answers those URLs with the Worker's 404,
+ * and the browser Router leaves their links to a full page load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`), so this only marks the gap.
  */
 const UnportedPage = <Msg>(h: Html.H<Msg>) => {
   return h.main.attr('id', 'main');

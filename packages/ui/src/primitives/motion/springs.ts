@@ -16,8 +16,7 @@ export interface SpringTiming {
 /**
  * The timing of each spring, sampled once from spring physics (SwiftUI's spring math, mass 1) until it settles:
  * `snappy` is 200 ms with no bounce, `bouncy` 400 ms with a bounce of 0.3, `smooth` 400 ms with a bounce of -0.3.
- * They are the timings Remix's animation helpers compute for the same presets, kept here so the Studio's motion
- * does not depend on them.
+ * They are kept here as constants, so the Studio's motion computes no spring at run time.
  */
 const SPRINGS: Readonly<Record<SpringPreset, SpringTiming>> = {
   bouncy: {

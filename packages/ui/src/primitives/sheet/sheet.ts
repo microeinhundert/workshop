@@ -23,7 +23,7 @@ export interface SheetProps {
 export type SheetParts = Component.Headless.Parts<typeof Drawer>;
 
 /**
- * How the Remix sheet behaved, as the kit's `Drawer` takes it: drawn in place, not modal, closed neither by a press
+ * How the Studio's sheet behaves, as the kit's `Drawer` takes it: drawn in place, not modal, closed neither by a press
  * outside nor by focus leaving it, leaving focus where it is as it opens, and swiped down to close.
  */
 const IN_PLACE: Omit<DrawerProps, 'open'> = {
@@ -53,7 +53,7 @@ const SheetClose = <Msg>(h: Html.H<Msg>, drawer: SheetParts, label: string) => {
 /**
  * Whether the sheet's content waits: for the frames in which the kit holds an opening sheet at its starting style, out
  * of sight, so the press that opens it builds and lays out only the sheet's frame, its handle and its close button, and
- * the content arrives in the commit that lets the sheet in, as the Remix `<details>` drew its body after it opened.
+ * the content arrives in the commit that lets the sheet in.
  * The kit lets the sheet in after its first open frame has rendered, which only a browser host does: under `TestHost`
  * and in a server render the sheet stays `starting`, so an open sheet's content is never drawn there.
  */
@@ -95,13 +95,12 @@ export const SheetPanel = <Msg, Requirements>(
 };
 
 /**
- * A sheet on Effect UI kit's `Drawer`, which the Remix sheet in a `<details>` disclosure becomes. It is drawn in place
- * and not modal, so the page stays usable and the toasts stay above it, and a press outside or focus leaving it does
- * not close it, as the disclosure did not; opening it leaves focus on its trigger. Its trigger, Escape, its close
- * button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet, closes it past half its height
- * or on a fast flick, where the Remix handle closed it after 96 pixels. As the close starts, focus inside goes back to
- * the trigger. The view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet
- * from its first frame and draws its content once the kit lets the opening sheet in, which only a browser host does.
+ * A sheet on Effect UI kit's `Drawer`. It is drawn in place and not modal, so the page stays usable and the toasts stay
+ * above it, and a press outside or focus leaving it does not close it; opening it leaves focus on its trigger. Its
+ * trigger, Escape, its close button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet,
+ * closes it past half its height or on a fast flick. As the close starts, focus inside goes back to the trigger. The
+ * view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet from its first
+ * frame and draws its content once the kit lets the opening sheet in, which only a browser host does.
  */
 export const Sheet = <Msg, Requirements>(
   h: Html.H<Msg>,

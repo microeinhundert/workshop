@@ -105,9 +105,8 @@ const pageRedirect = (location: string, status: number) => {
  * Gotchas of `HtmlServer.renderToHtml` prescribe: a URL whose search names a value its route cannot decode is a
  * temporary redirect (307), since the same value may decode later, to the URL without those keys, or to the printed
  * route when the URL was also redirected; a redirected or normalised URL, such as one with a trailing slash, is a
- * permanent redirect (308) to the printed route, a path only the catch-all matches included, as the HTTP server of Effect UI answers; a URL no page route matches, once any redirect is answered, is the Worker's 404. Where the Remix
- * pages answered the first with the route's 400 and the second with a 404, the Effect UI pages redirect, a documented
- * behaviour change (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
+ * permanent redirect (308) to the printed route, a path only the catch-all matches included, as the HTTP server of Effect UI answers; a URL no page route matches, once any redirect is answered, is the Worker's 404 (ARCHITECTURE.md,
+ * "Effect UI pages"). Every location is a same-origin path.
  */
 export const routeAnswer = (url: URL): Option.Option<Response> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));

@@ -17,7 +17,7 @@ const GROWTH = 1.5;
 
 /**
  * The pause before a preview that failed after `retries` retries is tried again: a second, then half as long again each
- * time (the Remix kit's `Schedule.exponential(1 second, 1.5)` up to eight times), or none once the retries are spent.
+ * time (`Schedule.exponential(1 second, 1.5)` up to eight times), or none once the retries are spent.
  */
 export const retryDelay = (retries: number) => {
   if (retries >= RETRIES) {

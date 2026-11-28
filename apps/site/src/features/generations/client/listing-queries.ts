@@ -10,7 +10,7 @@ import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 /**
  * One page of the favorites from the start its arguments name. A listing page replaces the one before it, as the
  * library's pagination links do, so the cursor is an argument of an ordinary query, not an infinite one. Pages stay
- * fresh until a command invalidates what they show, as the Remix page queries do.
+ * fresh until a command invalidates a tag they carry.
  */
 export class ListFavorites extends Query.Service<ListFavorites>()('@studio/site/features/generations/client/listing-queries/ListFavorites', {
   args: ListingStartSchema,

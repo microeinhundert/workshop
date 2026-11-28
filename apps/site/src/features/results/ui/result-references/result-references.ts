@@ -23,8 +23,8 @@ export interface ResultReferencesProps {
 
 /**
  * The preview of a loaded reference with the icon-only button over its corner that downloads the original as it was
- * uploaded. The figure's caption names the picture, so its own text is empty: the Remix tile repeated the caption as
- * its alt text, which a screen reader read twice.
+ * uploaded. The figure's caption names the picture, so its own alt text is empty: repeating the caption there would
+ * have a screen reader read it twice.
  */
 const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, reference: ResultReference, scope: string | undefined) => {
   const label = referenceLabel(reference);

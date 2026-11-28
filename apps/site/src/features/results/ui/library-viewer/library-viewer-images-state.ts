@@ -5,8 +5,8 @@ import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewe
 /**
  * What the viewer's images hold of the actions of the image on screen, as long as the page: the image the action state
  * is about (`subject`), and of it the favorite state last chosen until its save is issued, the failure of its last
- * save and whether its Details sheet is open. An image other than the subject starts from no state of its own, as each
- * slide's actions did on the Remix page.
+ * save and whether its Details sheet is open. An image other than the subject starts from no state of its own, so
+ * paging to another image shows that image's actions afresh.
  */
 export const LibraryViewerImagesModel = Schema.Struct({
   choice: Schema.Option(Schema.Boolean),

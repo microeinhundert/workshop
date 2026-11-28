@@ -46,7 +46,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts
 };
 
 /**
- * A modal dialog on Effect UI kit's `Dialog`, which the Remix `modal` mixin's `<dialog>` becomes: while `open`, the
+ * A modal dialog on Effect UI kit's `Dialog`: while `open`, the
  * page behind takes no presses, does not scroll and is hidden from screen readers, and focus moves in and stays
  * inside; Escape, a press outside and the `close` part send `onClose`, and the dialog's `trigger` sends `onOpen`. As
  * the close starts, focus goes back to the trigger that opened it, or else to what had focus before. The view draws

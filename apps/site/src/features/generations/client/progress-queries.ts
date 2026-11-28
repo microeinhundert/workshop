@@ -10,7 +10,7 @@ import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 /**
  * The live state of the group its arguments address, following each poll until the group settles. A server render
  * ships the first state; the browser opens the stream once hydration's fetch-free window closes. A command that
- * changes generations reopens it, as the `generations` reactivity key does for the Remix pages.
+ * changes generations invalidates its `GENERATIONS_TAG`, which reopens it.
  */
 export class GroupProgress extends Query.StreamService<GroupProgress>()('@studio/site/features/generations/client/progress-queries/GroupProgress', {
   args: GenerationRefSchema,

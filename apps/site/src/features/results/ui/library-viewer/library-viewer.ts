@@ -35,9 +35,9 @@ export const MintRequestId = Command.make(
 );
 
 /**
- * Deletes the generation its arguments address, refreshing every query that shows generations, as the `generations`
- * reactivity key does for the Remix pages. It answers with the viewer's own message, a failure included, which says
- * whether the deletion emptied the generation's group.
+ * Deletes the generation its arguments address and invalidates the `GENERATIONS_TAG`, so every query that shows
+ * generations reloads. It answers with the viewer's own message, a failure included, which says whether the deletion
+ * emptied the generation's group.
  */
 export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@studio/site/features/results/ui/library-viewer/library-viewer/DeleteGeneration', {
   args: GenerationRefSchema,

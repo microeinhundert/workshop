@@ -92,7 +92,7 @@ const ViewerDeleteButton = <Msg>(h: Html.H<Msg>, onDelete: Msg) => {
 };
 
 /**
- * The glass action bar under the image on screen, as the Remix bar lays it out: the favorite star and the Details sheet
+ * The glass action bar under the image on screen: the favorite star and the Details sheet
  * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar. Focus goes back to
  * the Delete button as the dialog closes, since it had focus as the dialog opened.
  */

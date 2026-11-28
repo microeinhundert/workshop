@@ -100,7 +100,7 @@ const AlertContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
 };
 
 /**
- * A destructive confirmation on Effect UI kit's `AlertDialog`, laid out as the Remix delete dialog is: the caller's
+ * A destructive confirmation on Effect UI kit's `AlertDialog`, which holds the caller's
  * mark in a danger ring, the eyebrow, the title and the description that name the alert, the failure of the last
  * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
  * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
