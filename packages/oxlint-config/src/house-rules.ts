@@ -113,11 +113,4 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/require-branded-ids': 'off',
     },
   },
-  {
-    files: ['**/*.tsx'],
-    rules: {
-      // Component props named `id` are HTML element ids, an attribute of the DOM rather than an id of the domain.
-      'studio/require-branded-ids': 'off',
-    },
-  },
 ];

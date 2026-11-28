@@ -54,7 +54,7 @@ ruleTester.run('hexagonal-architecture', hexagonalArchitectureRule(LAYERED_ARCHI
     },
     {
       code: "import { Contract } from '#src/shared/rpc/contract.ts';",
-      filename: 'src/features/drafts/ui/draft-form.tsx',
+      filename: 'src/features/drafts/ui/draft-form.ts',
     },
     {
       code: 'const DraftViewSchema = 1; export { DraftViewSchema };',

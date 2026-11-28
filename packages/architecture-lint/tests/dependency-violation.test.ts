@@ -19,8 +19,8 @@ describe('Dependency violations', () => {
       specifier: 'effect',
     },
     {
-      source: 'src/features/drafts/ui/draft-form.tsx',
-      specifier: 'remix/component',
+      source: 'src/features/drafts/ui/draft-form.ts',
+      specifier: '@effect/ui',
     },
     {
       source: 'src/features/drafts/model/draft.ts',
@@ -64,14 +64,14 @@ describe('Dependency violations', () => {
       specifier: '#src/features/drafts/lib/save-draft.ts',
     },
     {
-      reason: 'domain code may not import remix/component.',
+      reason: 'domain code may not import @effect/ui.',
       source: 'src/features/drafts/model/draft.ts',
-      specifier: 'remix/component',
+      specifier: '@effect/ui',
     },
     {
-      reason: 'outbound code may not depend on presentation code (src/shared/ui/button.tsx).',
+      reason: 'outbound code may not depend on presentation code (src/shared/ui/button.ts).',
       source: 'src/features/drafts/api/r2-drafts.ts',
-      specifier: '#src/shared/ui/button.tsx',
+      specifier: '#src/shared/ui/button.ts',
     },
     {
       reason: 'domain code may not import @studio/kernel/api/bucket.ts.',
@@ -102,7 +102,7 @@ describe('Dependency violations', () => {
         layer: 1,
         role: 'presentation',
       },
-      path: 'src/features/drafts/ui/draft-form.tsx',
+      path: 'src/features/drafts/ui/draft-form.ts',
     },
     {
       expected: {

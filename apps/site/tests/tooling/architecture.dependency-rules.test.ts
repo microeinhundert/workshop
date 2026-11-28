@@ -16,7 +16,7 @@ describe('Architecture dependency rules', () => {
       specifier: '#src/shared/model/studio-failures.ts',
     },
     {
-      source: 'src/features/connections/ui/connection/connection.remix.tsx',
+      source: 'src/features/connections/ui/connection/connection.ts',
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
@@ -24,15 +24,15 @@ describe('Architecture dependency rules', () => {
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
-      source: 'src/app/views/page-hydration.ts',
-      specifier: '#src/shared/rpc/client/studio-queries.ts',
+      source: 'src/features/connections/client/connection-queries.ts',
+      specifier: '#src/shared/rpc/client/studio-rpc-client.ts',
     },
     {
-      source: 'src/shared/rpc/client/studio-client.ts',
+      source: 'src/shared/rpc/client/studio-rpc-client.ts',
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
-      source: 'src/shared/rpc/client/studio-client.ts',
+      source: 'src/shared/rpc/client/studio-rpc-client.ts',
       specifier: '#src/shared/routes/studio-routes.ts',
     },
     {
@@ -56,11 +56,11 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/shared/rpc/contract/studio-rpcs.ts',
-      specifier: 'remix/component',
+      specifier: '@effect/ui',
     },
     {
       source: 'src/shared/rpc/contract/studio-rpcs.ts',
-      specifier: '#src/shared/rpc/client/studio-client.ts',
+      specifier: '#src/shared/rpc/client/studio-rpc-client.ts',
     },
     {
       source: 'src/features/generations/model/listing-views.ts',
@@ -78,7 +78,7 @@ describe('Architecture dependency rules', () => {
 
   it('classifies the RPC contract as a contract, the RPC client as presentation and the RPC server as inbound', () => {
     const contract = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/contract/studio-rpcs.ts');
-    const client = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/client/studio-client.ts');
+    const client = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/client/studio-rpc-client.ts');
     const server = classifySource(SITE_ARCHITECTURE, 'src/app/rpc/rpc-server.ts');
 
     assertSome(contract, {
