@@ -55,10 +55,13 @@ class BrowserBundleError extends Schema.TaggedError<
  * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports (an
  * application build would drop them, yet the boot script imports the hydrated components from the Studio entry),
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
- * the Worker's. The build ignores the project config, so the Worker's plugins never apply to browser code.
+ * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
+ * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
+ * apply to browser code.
  */
 const browserBuildConfig = ({ entries, root }: BrowserBuild) => {
   const config: InlineConfig = {
+    base: './',
     build: {
       cssCodeSplit: false,
       rolldownOptions: {

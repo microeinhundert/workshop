@@ -1,7 +1,6 @@
 import { Cause, Console, Effect } from 'effect';
 
 import { watchPageLifecycle } from '#src/app/ui/page-lifecycle.ts';
-import { hydrateStudio } from '#src/app/ui/studio-hydrate.ts';
 
 /**
  * Logged when the page could not be hydrated or stopped running, so the console tells the user how to recover.
@@ -20,9 +19,29 @@ const reportFailure = (cause: Cause.Cause<unknown>) => {
 };
 
 /**
+ * Loads the program that hydrates the page from a chunk of its own, so the browser parses and paints the server's HTML
+ * before it compiles the app; a chunk that fails to load is a defect the entry logs.
+ */
+const loadHydration = () => {
+  return Effect.tryPromise({
+    catch: Cause.die,
+    try: () => {
+      return import('#src/app/ui/studio-hydrate.ts');
+    },
+  }).pipe(Effect.catch(Effect.failCause));
+};
+
+/**
  * The running Effect UI app that hydrates the server-rendered Studio page in `#app` and keeps it running.
  */
-const app = Effect.runFork(hydrateStudio.pipe(Effect.tapCause(reportFailure)));
+const app = Effect.runFork(
+  loadHydration().pipe(
+    Effect.flatMap(({ hydrateStudio }) => {
+      return hydrateStudio;
+    }),
+    Effect.tapCause(reportFailure),
+  ),
+);
 
 watchPageLifecycle(app, () => {
   location.reload();
