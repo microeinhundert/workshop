@@ -58,6 +58,7 @@ import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { pastTenseMessages } from './rules/past-tense-messages.ts';
 import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
+import { preferFunctionConstant } from './rules/prefer-function-constant.ts';
 import { preferPipe } from './rules/prefer-pipe.ts';
 import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
@@ -141,6 +142,7 @@ export default definePlugin({
     'past-tense-messages': pastTenseMessages,
     'prefer-chai-assert': preferChaiAssert,
     'prefer-effect-match': preferEffectMatch,
+    'prefer-function-constant': preferFunctionConstant,
     'prefer-pipe': preferPipe,
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
