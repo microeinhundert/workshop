@@ -222,9 +222,12 @@ export const GroupCompositionNoDeps = Html.component({
 });
 
 /**
- * The composition, answering its query and its retry through the Studio RPC client the entry provides. The server
- * renders it with its member's details still loading, as the browser fetches them, so that their lookup, which waits
- * for the group's, adds nothing to the page's time to first byte.
+ * The composition, answering its query and its retry through the Studio RPC client the entry provides. Its
+ * `ResultInfo.layer` takes `server: false`, which `Component.provide` documents only for a Layer that is always
+ * asynchronous on the server (`ProvideOptions.server` in `Component.ts` of `@effect/ui`). This one is not: it is kept
+ * off the server to skip the member's lookup, which waits for the group's, so the server renders the member details
+ * loading and the browser fetches them. It stays because removing it measured slower (a median time to first byte of
+ * 34 ms against 30 ms). The browser builds the composition fresh instead of adopting the server's markup.
  */
 export const GroupComposition = GroupCompositionNoDeps.pipe(
   Component.provide(RefetchMemberInfo.layer),
