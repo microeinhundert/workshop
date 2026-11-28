@@ -21,6 +21,7 @@ import { noEffectRunInComponents } from './rules/no-effect-run-in-components.ts'
 import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
 import { noImmediateDataLastCall } from './rules/no-immediate-data-last-call.ts';
+import { noImportInPageFunction } from './rules/no-import-in-page-function.ts';
 import { noInlineCodec } from './rules/no-inline-codec.ts';
 import { noInlineParameterTypes } from './rules/no-inline-parameter-types.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
@@ -109,6 +110,7 @@ export default definePlugin({
     'no-encoded-failure-cause': noEncodedFailureCause,
     'no-fork-in-layer': noForkInLayer,
     'no-immediate-data-last-call': noImmediateDataLastCall,
+    'no-import-in-page-function': noImportInPageFunction,
     'no-inline-codec': noInlineCodec,
     'no-inline-parameter-types': noInlineParameterTypes,
     'no-instanceof': noInstanceof,

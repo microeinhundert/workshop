@@ -1,7 +1,28 @@
 import type { Page } from '@playwright/test';
 
 import { MEASURE_VIEWPORT } from '#src/capture/capture-viewports.ts';
-import { IMAGE_MARK, OBSERVED_MARK_PREFIX, observeImages, observePage, observePageArguments } from '#src/specs/capture/in-page.ts';
+import { IMAGE_MARK, OBSERVED_MARK_PREFIX, observeImages, observePage } from '#src/specs/capture/in-page.ts';
+
+/**
+ * The entry types `observePage` records: Largest Contentful Paint candidates, layout shifts, paints and long tasks.
+ */
+const OBSERVED_TYPES = ['largest-contentful-paint', 'layout-shift', 'paint', 'longtask'];
+
+/**
+ * Shortest event `observePage` records, the least the Event Timing API reports.
+ */
+const SHORTEST_EVENT = 16;
+
+/**
+ * The arguments of `observePage`: its marks are named `prefix`.
+ */
+export const observePageArguments = (prefix: string) => {
+  return {
+    prefix,
+    shortestEvent: SHORTEST_EVENT,
+    types: OBSERVED_TYPES,
+  };
+};
 
 /**
  * Prepares the page for a capture: it loads without the browser's cache, observes its own performance from its first

@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, Match, Option, pipe, String } from 'effect';
+import { Function, HashMap, Match, Option, pipe, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../shared/parentheses.ts';
@@ -8,7 +8,7 @@ import { resolveVariable } from '../shared/scope.ts';
  * A comparison of a value with `null` or `undefined`: the compared source, the guard that stands for it and for its
  * negation, and whether the operator holds when the value is that one.
  */
-interface Absence {
+export interface Absence {
   readonly guard: string;
   readonly holds: boolean;
   readonly subject: string;
@@ -17,7 +17,7 @@ interface Absence {
 /**
  * A `typeof` comparison against the string `object`: the compared source and whether the operator holds.
  */
-interface ObjectTypeof {
+export interface ObjectTypeof {
   readonly holds: boolean;
   readonly subject: string;
 }
@@ -29,19 +29,15 @@ interface ObjectTypeof {
 const TYPEOF_GUARDS = HashMap.make(['bigint', 'isBigInt'], ['boolean', 'isBoolean'], ['function', 'isFunction'], ['number', 'isNumber'], ['string', 'isString'], ['symbol', 'isSymbol']);
 
 /**
- * The classes `effect/Predicate` has a guard for, with the guard (`isPromise` also admits thenables).
+ * The classes `effect/Predicate` has a guard for, with the guard. `Promise` has none: `isPromise` checks for a callable `then` and `catch`, so it admits objects that are no
+ * `Promise`, and `instanceof Promise` is the stricter check; the guard for any thenable is `isPromiseLike`.
  */
-const INSTANCEOF_GUARDS = HashMap.make(['Date', 'isDate'], ['Error', 'isError'], ['Map', 'isMap'], ['Promise', 'isPromise'], ['RegExp', 'isRegExp'], ['Set', 'isSet']);
+const INSTANCEOF_GUARDS = HashMap.make(['Date', 'isDate'], ['Error', 'isError'], ['Map', 'isMap'], ['RegExp', 'isRegExp'], ['Set', 'isSet']);
 
 /**
  * The guards for a comparison with an absent value, by the value compared with (`nullish` for a loose comparison).
  */
 const ABSENCE_GUARDS = HashMap.make(['null', 'isNull'], ['nullish', 'isNullish'], ['undefined', 'isUndefined']);
-
-/**
- * The guards a loose or strict comparison with an absent value can stand for in a pair.
- */
-const NULL_OR_UNDEFINED = ['isNull', 'isUndefined'];
 
 /**
  * The equality operators, with whether each holds when the operands are equal.
@@ -51,7 +47,7 @@ const EQUALITY = HashMap.make(['!=', false], ['!==', false], ['==', true], ['===
 /**
  * The call of a guard, negated when the check holds for the other values.
  */
-const callOf = (guard: string, holds: boolean): string => {
+export const callOf = (guard: string, holds: boolean): string => {
   return Match.value(holds).pipe(
     Match.when(true, () => {
       return `Predicate.${guard}`;
@@ -63,14 +59,32 @@ const callOf = (guard: string, holds: boolean): string => {
 };
 
 /**
+ * Whether an identifier names no binding of the module: a global of the environment, or one that may not exist at all.
+ */
+const isUndeclared = (context: Context, identifier: ESTree.IdentifierReference): boolean => {
+  return !Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
+    return defs.length > 0;
+  });
+};
+
+/**
+ * Whether a `typeof` comparison probes a name that no binding declares (`typeof process`, `typeof Bun`), which only
+ * `typeof` can do without throwing.
+ */
+const probesUndeclared = (context: Context, node: ESTree.BinaryExpression): boolean => {
+  return Match.value(node.left).pipe(
+    Match.discriminator('type')('UnaryExpression', ({ argument }) => {
+      return argument.type === 'Identifier' && isUndeclared(context, argument);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether an identifier named `undefined` is the global one, no binding of the module.
  */
 const isGlobalUndefined = (context: Context, identifier: ESTree.IdentifierReference): boolean => {
-  const isDeclared = Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
-    return defs.length > 0;
-  });
-
-  return identifier.name === 'undefined' && !isDeclared;
+  return identifier.name === 'undefined' && isUndeclared(context, identifier);
 };
 
 /**
@@ -107,7 +121,7 @@ const absentValue = (context: Context, expression: ESTree.Expression): Option.Op
 /**
  * The comparison of a value with `null` or `undefined` that a binary expression is, with the value it compares.
  */
-const absenceOf = (context: Context, node: ESTree.BinaryExpression): Option.Option<Absence> => {
+export const absenceOf = (context: Context, node: ESTree.BinaryExpression): Option.Option<Absence> => {
   const left = absentValue(context, node.left);
   const subject = Option.isSome(left) ? node.right : node.left;
   const isStrict = node.operator.length === 3;
@@ -147,7 +161,7 @@ const typeofResult = (node: ESTree.BinaryExpression): Option.Option<string> => {
 /**
  * The `typeof` comparison against `object` that a binary expression is.
  */
-const objectTypeofOf = (context: Context, node: ESTree.BinaryExpression): Option.Option<ObjectTypeof> => {
+export const objectTypeofOf = (context: Context, node: ESTree.BinaryExpression): Option.Option<ObjectTypeof> => {
   return Match.value(node.left).pipe(
     Match.discriminator('type')('UnaryExpression', ({ argument }) => {
       return Option.flatMap(HashMap.get(EQUALITY, node.operator), (holds) => {
@@ -167,9 +181,9 @@ const objectTypeofOf = (context: Context, node: ESTree.BinaryExpression): Option
 };
 
 /**
- * The guard a `typeof` comparison against one of the `TYPEOF_GUARDS` stands for.
+ * The call of the guard a `typeof` comparison stands for, negated for the other operators.
  */
-const typeofGuard = (node: ESTree.BinaryExpression): Option.Option<string> => {
+const typeofCall = (node: ESTree.BinaryExpression): Option.Option<string> => {
   return Option.flatMap(HashMap.get(EQUALITY, node.operator), (holds) => {
     return pipe(
       typeofResult(node),
@@ -181,6 +195,18 @@ const typeofGuard = (node: ESTree.BinaryExpression): Option.Option<string> => {
       }),
     );
   });
+};
+
+/**
+ * The guard a `typeof` comparison against one of the `TYPEOF_GUARDS` stands for.
+ */
+const typeofGuard = (context: Context, node: ESTree.BinaryExpression): Option.Option<string> => {
+  return Option.flatMap(
+    Option.liftPredicate(node, () => {
+      return !probesUndeclared(context, node);
+    }),
+    typeofCall,
+  );
 };
 
 /**
@@ -226,7 +252,7 @@ const absenceCall = (guard: string, holds: boolean): string => {
 export const binaryGuard = (context: Context, node: ESTree.BinaryExpression): Option.Option<string> => {
   return Match.value(node.operator).pipe(
     Match.when('in', () => {
-      return Option.liftPredicate('Predicate.hasProperty(value, key)', () => {
+      return Option.liftPredicate("Predicate.hasProperty(value, 'key')", () => {
         return node.left.type === 'Literal' || node.left.type === 'TemplateLiteral';
       });
     }),
@@ -240,121 +266,9 @@ export const binaryGuard = (context: Context, node: ESTree.BinaryExpression): Op
           return absenceCall(guard, holds);
         }),
         Option.orElse(() => {
-          return typeofGuard(node);
+          return typeofGuard(context, node);
         }),
       );
     }),
-  );
-};
-
-/**
- * The binary expression an operand of a logical expression is, through parentheses.
- */
-const asBinary = (expression: ESTree.Expression): Option.Option<ESTree.BinaryExpression> => {
-  return Option.liftPredicate(unwrapParentheses(expression), (unwrapped): unwrapped is ESTree.BinaryExpression => {
-    return unwrapped.type === 'BinaryExpression';
-  });
-};
-
-/**
- * Whether two comparisons with absent values together say nullish: the same value is compared with `null` and with
- * `undefined`, both strictly and both for (`||`) or both against (`&&`).
- */
-const isNullishPair = (first: Absence, second: Absence, isAnd: boolean): boolean => {
-  const areCounterparts = first.subject === second.subject && first.guard !== second.guard;
-
-  return (
-    areCounterparts &&
-    Array.every([first, second], ({ guard, holds }) => {
-      return holds === !isAnd && Array.contains(NULL_OR_UNDEFINED, guard);
-    })
-  );
-};
-
-/**
- * Whether a `typeof` comparison against `object` and a comparison with `null` together say object-or-array.
- */
-const isObjectProbe = (typed: ObjectTypeof, absence: Absence, isAnd: boolean): boolean => {
-  const isSameCheck = typed.subject === absence.subject && typed.holds === isAnd;
-
-  return isSameCheck && absence.guard === 'isNull' && absence.holds === !isAnd;
-};
-
-/**
- * The guard of a pair that says nullish: the negated one for `&&` of two `!==` comparisons.
- */
-const nullishCall = (isAnd: boolean): string => {
-  return Match.value(isAnd).pipe(Match.when(true, Function.constant('Predicate.isNotNullish')), Match.orElse(Function.constant('Predicate.isNullish')));
-};
-
-/**
- * Whether the operands of a logical expression compare one value with `null` and with `undefined`.
- */
-const isNullishOperands = (context: Context, operands: Option.Option<readonly [ESTree.BinaryExpression, ESTree.BinaryExpression]>, isAnd: boolean): boolean => {
-  return Option.exists(
-    Option.flatMap(operands, ([left, right]) => {
-      return Option.all([absenceOf(context, left), absenceOf(context, right)]);
-    }),
-    ([first, second]) => {
-      return isNullishPair(first, second, isAnd);
-    },
-  );
-};
-
-/**
- * Whether the operands of a logical expression are a `typeof` comparison against `object` and a comparison with `null`.
- */
-const isObjectOperands = (context: Context, operands: Option.Option<readonly [ESTree.BinaryExpression, ESTree.BinaryExpression]>, isAnd: boolean): boolean => {
-  return Option.exists(
-    Option.flatMap(operands, ([left, right]) => {
-      return Option.firstSomeOf([Option.all([objectTypeofOf(context, left), absenceOf(context, right)]), Option.all([objectTypeofOf(context, right), absenceOf(context, left)])]);
-    }),
-    ([typed, absence]) => {
-      return isObjectProbe(typed, absence, isAnd);
-    },
-  );
-};
-
-/**
- * The guard that both operands of a logical expression together stand for: `x === null || x === undefined`,
- * `x !== null && x !== undefined` and `typeof x === 'object' && x !== null`, in either order.
- */
-export const pairedGuard = (context: Context, node: ESTree.LogicalExpression): Option.Option<string> => {
-  const isAnd = node.operator === '&&';
-  const operands = Option.all([asBinary(node.left), asBinary(node.right)]);
-
-  return Match.value({
-    isNullish: isNullishOperands(context, operands, isAnd),
-    isObject: isObjectOperands(context, operands, isAnd),
-  }).pipe(
-    Match.when(
-      {
-        isNullish: true,
-      },
-      () => {
-        return Option.some(nullishCall(isAnd));
-      },
-    ),
-    Match.when(
-      {
-        isObject: true,
-      },
-      () => {
-        return Option.some(callOf('isObjectOrArray', isAnd));
-      },
-    ),
-    Match.orElse(Function.constant(Option.none())),
-  );
-};
-
-/**
- * Whether a binary expression is one half of a pair a logical expression reports as a whole.
- */
-export const isPairHalf = (context: Context, node: ESTree.BinaryExpression): boolean => {
-  return Match.value(node.parent).pipe(
-    Match.discriminator('type')('LogicalExpression', (logical) => {
-      return Option.isSome(pairedGuard(context, logical));
-    }),
-    Match.orElse(Function.constFalse),
   );
 };

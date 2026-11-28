@@ -1,11 +1,30 @@
-import { Function, Option } from 'effect';
+import { Function, Match, Option, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { binaryGuard, isPairHalf, pairedGuard } from '../shared/predicate-guards.ts';
+import { binaryGuard } from '../shared/predicate-guards.ts';
+import { isPairHalf, pairedGuard } from '../shared/predicate-pairs.ts';
+
+/**
+ * The guard as it is written at the call: with the value, except where it already carries its arguments.
+ */
+const withArgument = (guard: string): string => {
+  return Match.value(guard).pipe(
+    Match.when(String.includes('('), (written: string) => {
+      return written;
+    }),
+    Match.orElse((bare) => {
+      return `${bare}(value)`;
+    }),
+  );
+};
 
 /**
  * Requires the guards of `effect/Predicate` for the checks they stand for: a comparison with `null` or `undefined`, a
- * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map`, `Set` or `Promise`.
+ * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map` or `Set`.
+ *
+ * Narrowing differs a little from the checks: `isObjectOrArray` narrows to a record or an array of unknowns where
+ * `typeof x === 'object' && x !== null` keeps the declared object type, and `hasProperty(x, 'key')` narrows to `x` with an
+ * `unknown` `key`, where `'key' in x` keeps the union members that declare `key`. The type check shows where that matters.
  */
 export const preferPredicateGuard = defineRule({
   create: (context) => {
@@ -18,7 +37,7 @@ export const preferPredicateGuard = defineRule({
         onSome: (name) => {
           context.report({
             data: {
-              guard: name,
+              guard: withArgument(name),
             },
             messageId: 'useGuard',
             node,
@@ -41,7 +60,7 @@ export const preferPredicateGuard = defineRule({
       description: 'Require the guards of effect/Predicate instead of hand-written null, undefined, typeof, in and instanceof checks.',
     },
     messages: {
-      useGuard: 'Use `{{guard}}(value)` from `effect` instead of this check; it narrows the same way.',
+      useGuard: 'Use `{{guard}}` from `effect` instead of this check.',
     },
     type: 'suggestion',
   },
