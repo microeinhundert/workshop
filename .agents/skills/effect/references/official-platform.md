@@ -82,6 +82,8 @@ export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: {
 
 Sources: `dist/reactivity/AtomRpc.d.ts`, `Reactivity.d.ts`, `Atom.d.ts`, `AtomRegistry.d.ts`, `Hydration.d.ts`, `AsyncResult.d.ts`, MIGRATION.md (`@effect/experimental/Reactivity` → `effect/reactivity/Reactivity`)
 
+The Studio uses none of this module's atoms: its client data is Effect UI's `Query.Service` and `Command.Service` over the `RpcClient` (SKILL.md, "Browser↔server data"). The notes below are for reading the codebases that do.
+
 - `Reactivity` service (`Reactivity.layer`): key-based invalidation. `Reactivity.mutation(keys)(effect)` invalidates keys after success (not on failure); `Reactivity.query(keys)(effect)` → `Queue` of results rerun on invalidation; `Reactivity.stream(keys)(effect)` → `Stream`; `Reactivity.invalidate(keys)`.
 - Atoms: `Atom.make(valueOrEffect)`, `Atom.family(key => atom)`, `Atom.fn(effectFn)` (writable result function), `Atom.runtime(layer)` (atoms with services), `Atom.keepAlive`, `Atom.setIdleTTL`, `Atom.withReactivity(keys)`, `Atom.serializable({ key, schema })`, `Atom.refresh`, `Atom.swr` _(semantics of `swr` unverified)_.
 - Registry: `AtomRegistry.make()`; `registry.get(atom)`, `registry.mount(atom)` (returns unmount), `registry.subscribe(atom, f)` (returns unsubscribe), `registry.set`, `registry.refresh`, `registry.dispose()`.
@@ -104,7 +106,6 @@ const saveDraft = StudioClient.mutation('UpdateDraft'); // registry.set(saveDraf
 - Mutations as Effects: `Atom.mount(m)` (scoped), `Atom.set(m, { payload, reactivityKeys })`, `Atom.getResult(m, { suspendOnWaiting: true })` waits for the call and its invalidations; `Atom.set(m, Atom.Reset)` clears it. `Atom.set`/`update`/`refresh`/`get` are Effects requiring `AtomRegistry`.
 - Streams: `client.query` of a stream RPC is a pull atom (each write pulls the next chunk). For "latest value of a server stream" use `Client.runtime.atom(Stream.unwrap(Effect.map(Client.asEffect(), (client) => client('Tag', payload))))`; add `Atom.withReactivity(keys)` to restart it on invalidation. Its error channel adds `Cause.NoSuchElementError`.
 - Reactivity keys: an array registers each string; a record `{ k: [id] }` registers `k` and `k:id`.
-- Remix binding (Studio: `@studio/ui/lib/component-atoms.ts`): subscribe in `handle.queueTask` (runs only in the browser, after commit), `handle.update()` on every value, release on `handle.signal` abort, and re-select the atom from `handle.props` on every render because a client entry keeps its instance across client navigation.
 
 ## effect/ai: MCP server, Tool, Toolkit
 

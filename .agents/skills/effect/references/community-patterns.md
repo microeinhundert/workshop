@@ -107,7 +107,7 @@ The per-user part of Studio's graph is not a layer: `UserData.open(userId)` retu
 
 **Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, Remix glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
-**Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser atom runtime.
+**Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser entry: `apps/site/src/app/ui/hydrate-entry.ts`, which forks the hydrated app, and `apps/site/src/app/ui/page-lifecycle.ts`, which interrupts it as the page goes.
 
 ### 1.5 Wrapping a Promise SDK
 
@@ -454,7 +454,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
-**Fit for Studio?** Yes. This is the mandated stack. Remix is not React, so bind atoms to the component `Handle` with an `AtomRegistry.make()` ✅ subscription. `@effect/atom-react` is not usable there.
+**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/rpc/client/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
 
 ### 6.2 Derived atoms, equality and lifetime
 
@@ -469,7 +469,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 
 **Rationale.** Barake's `effect-atom-chat` streams results into the UI. A `stream: true` RPC queried through `AtomRpc` yields an `Atom.Writable<PullResult>` ✅ that pulls chunks progressively.
 
-**Fit for Studio?** Good candidate for generation progress, replacing polling.
+**Fit for Studio?** Not in use: generation progress streams through Effect UI's `Query.StreamService` over a streamed RPC instead (`GroupProgress`, `GenerationProgress` in `apps/site/src/features/generations/client/progress-queries.ts`).
 
 ---
 

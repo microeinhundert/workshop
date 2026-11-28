@@ -33,7 +33,7 @@ Cover the request area by area. For each area, first inventory the distinct patt
 - **I/O**: `HttpClient` (status filtering, retries, timeouts, redirects, scopes, header redaction), RPC, MCP tools, streams, schedules and polling, `DateTime`/`Clock`, crypto and encoding.
 - **Observability**: loggers, log annotations and spans, tracing spans and whether anything exports them, metrics and whether anything reads them, error reporting.
 - **Tests**: `it.effect`/`it.live`/plain `it`, `layer(...)` and `buildPerTest`, assertions, property tests, `TestClock`/`TestConsole` against hand-written replacements, test layers against spies, scoped resources and their disposal, `Effect.run*` inside tests, `RpcTest`.
-- **Browser**: `Atom`, `AtomRegistry`, `AtomRpc`, `Reactivity`, hydration, how component programs are run and interrupted.
+- **Browser**: Effect UI's `Query` and `Command` services over the `RpcClient`, their invalidation tags, hydration, how the app and component mounts are run and interrupted.
 
 Also look for what the docs recommend and the code leaves unused where it would apply (for example `LayerMap`, `RequestResolver`, OTLP export). Report those only when the code has the problem the feature solves.
 
