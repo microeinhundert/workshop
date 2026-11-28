@@ -7,7 +7,7 @@ FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3 Imag
 | [`apps/site/`](apps/site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, library, groups, results), the BFL integration, D1 records and R2 image storage, and the MCP server at `POST /mcp`. |
 | [`apps/plugin/`](apps/plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.                          |
 
-The rest of the repository is development tooling that is never published: [`apps/browser-tests/`](apps/browser-tests/), a CLI that runs the Site locally against a fake BFL (see its [README](apps/browser-tests/README.md)), and the workspace packages in [`packages/`](packages/) (see [Development](#development)). One of those, `@studio/ui`, a reusable Effect binding for Remix and design system that depends on nothing but Effect and Remix, reaches users bundled into the Site's Worker.
+The rest of the repository is development tooling that is never published: [`apps/browser-tests/`](apps/browser-tests/), a CLI that runs the Site locally against a fake BFL (see its [README](apps/browser-tests/README.md)), and the workspace packages in [`packages/`](packages/) (see [Development](#development)). One of those, `@studio/ui`, the design system and kit of Effect UI primitives the Site's pages are built on, which depends on nothing but Effect, Effect UI and its kit, reaches users bundled into the Site's Worker.
 
 ## How the two parts fit together
 
@@ -45,6 +45,7 @@ npm ci                # install every package; patches TypeScript for Effect and
 npm run check         # format check, lint and type check (the plugin's lint validates it), every test suite (the Site's after its build), then package boundaries
 npm run build         # build the Site into apps/site/dist
 npm run watch         # rerun format check, lint and tests for the files you change
+npm run test:coverage # every package's tests with coverage, failing below 90% of the lines or branches of its source
 npm run dev           # the Site's dev server
 npm run fmt           # format every package and the files the root owns
 ```
@@ -56,6 +57,8 @@ npm run fmt           # format every package and the files the root owns
 - **Formatting.** One `fmt` block in the root [`vite.config.ts`](vite.config.ts) configures Oxfmt for the whole workspace: `vp fmt` finds it from any directory, so a package's `fmt` task and a run from the root format a file alike. The root task `fmt:root` (`fmt:root:check` in `npm run check`) covers the files outside `apps/` and `packages/`; vendored skills and generated files are ignored.
 - **Boundaries.** `turbo boundaries` fails when a package imports a file outside itself or an undeclared package; the browser tests package reaches the Site through the Site's `exports`. The Site and the plugin carry the tag `app`, the browser tests package and the Claude Code hooks (`@studio/claude-hooks`) `tooling`; in `packages/`, the code the Site runs or tests with (`@studio/ui`, `@studio/test-kit`) carries `library` and the build and lint configuration (the other packages) `config`. An `app` package may not depend on a `tooling` one, a `library` package on an `app` or `tooling` one, and a `config` package on any of the three.
 - **TypeScript.** Each TypeScript package has its own `tsconfig` files extending `@studio/typescript-config` (`base.json`, `worker.json` without Node types, `node.json` with them); there is no root `tsconfig.json`. Packages import their own modules through Node subpath imports (such as `#src/*` and `#tests/*`) instead of `paths`, so a package's imports resolve the same wherever another package type-checks them. A change to the shared configurations reruns every dependent `lint`, `test` and `build` (`^transit`).
+- **Coverage.** Every package with tests has a `test:coverage` task (`vp test --coverage`, V8 coverage) whose `coverage` block in its `vite.config.ts` includes all of its source (`src/`, `testing/` for `@studio/test-kit`) and fails below 90% of the lines or of the branches; the `coverage` job of CI runs them one package at a time.
+- **Browser checks.** The `browser` job of CI runs the browser tests package against the Site's dev server: the fixed case, the seeding tests, the end-to-end flows (`e2e`) and the comparison of every page with its screenshots, axe's WCAG 2.2 AA rules and the performance budget (`verify`); see its [README](apps/browser-tests/README.md).
 - **Single packages.** Inside a package's directory, `npx turbo run <task>` runs only that package's tasks (and what they depend on), as does `npm run check` in `apps/site/` and `apps/browser-tests/`; from the root, `--filter=<package name>` (for example `--filter=@studio/site`) selects packages. `npx turbo run <tasks> --affected` runs only the tasks whose inputs differ from `main`; `--dry` and `--summarize` show what would run and why a task missed the cache.
 
 ## Installing into ChatGPT
