@@ -1,4 +1,4 @@
-import { Array, Effect, MutableRef } from 'effect';
+import { Array, MutableRef } from 'effect';
 
 import type { AnimatedNode, MovingNode, Playing } from '#src/primitives/motion/motion.ts';
 
@@ -39,28 +39,24 @@ const viewedDocument = (isReduced: boolean): AnimatedNode['ownerDocument'] => {
  * cancelled, which cuts it short as a Web Animation's cancel does.
  */
 const playing = (isEndless: boolean, cancelled: MutableRef.MutableRef<number>): Playing => {
-  const cancelling = new AbortController();
+  const { promise, reject, resolve } = Promise.withResolvers<void>();
 
   /**
-   * Counts the cancel and cuts the motion short.
+   * Counts the cancel and cuts the motion short, which rejects a motion still running as a Web Animation's cancel
+   * does.
    */
   const cancel = () => {
     MutableRef.increment(cancelled);
-    cancelling.abort();
+    reject(new DOMException('The motion was cancelled.', 'AbortError'));
   };
 
   if (!isEndless) {
-    return {
-      cancel,
-      finished: Promise.resolve(),
-    };
+    resolve();
   }
 
   return {
     cancel,
-    finished: Effect.runPromise(Effect.never, {
-      signal: cancelling.signal,
-    }),
+    finished: promise,
   };
 };
 
