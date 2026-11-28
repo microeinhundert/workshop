@@ -127,30 +127,38 @@ interface FixtureControls {
 export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@studio/site/tests/helpers/application-fixture/ApplicationFixture') {}
 
 /**
- * Application-level fixture: the composition use cases wired to fresh in-memory ports and a fresh migrated database, with the fixture user's
- * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
- * `layer(applicationLayer, { buildPerTest: true })`; a test scripts the provider through `generator.submit`.
+ * Application-level fixture whose references and results are `bytes`: the composition use cases wired to fresh
+ * in-memory ports and a fresh migrated database, with the fixture user's repositories and viewer provided as the Worker
+ * provides them per request. Suites build it per test with `layer(applicationLayerOf(bytes), { buildPerTest: true })`;
+ * a test scripts the provider through `generator.submit`.
  */
-export const applicationLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const bytes = png();
-    const database = yield* migratedDatabase;
-    const ports = createPorts(bytes, database);
+export const applicationLayerOf = (bytes: Uint8Array<ArrayBuffer>) => {
+  return Layer.unwrap(
+    Effect.gen(function* () {
+      const database = yield* migratedDatabase;
+      const ports = createPorts(bytes, database);
 
-    return Layer.mergeAll(
-      fixtureLayer(ports),
-      requestLayer(ports),
-      Layer.succeed(
-        ApplicationFixture,
-        ApplicationFixture.of({
-          bytes,
-          generator: ports.generator,
-          ports,
-        }),
-      ),
-    );
-  }),
-);
+      return Layer.mergeAll(
+        fixtureLayer(ports),
+        requestLayer(ports),
+        Layer.succeed(
+          ApplicationFixture,
+          ApplicationFixture.of({
+            bytes,
+            generator: ports.generator,
+            ports,
+          }),
+        ),
+      );
+    }),
+  );
+};
+
+/**
+ * The application-level fixture on the test kit's default image, which every suite uses unless the size of its images
+ * costs it time it has no use for.
+ */
+export const applicationLayer = applicationLayerOf(png());
 
 /**
  * A use case bound to the calling test's facade and repositories, so a storage hook or provider stub can run it
