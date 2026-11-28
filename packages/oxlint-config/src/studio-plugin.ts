@@ -9,6 +9,7 @@ import { noArrayFilterMap } from './rules/no-array-filter-map.ts';
 import { noAsConst } from './rules/no-as-const.ts';
 import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
+import { noChangedAfterLoaded } from './rules/no-changed-after-loaded.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
 import { noDetachedEffectRun } from './rules/no-detached-effect-run.ts';
 import { noDiscardedOptionMap } from './rules/no-discarded-option-map.ts';
@@ -86,6 +87,7 @@ export default definePlugin({
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,
+    'no-changed-after-loaded': noChangedAfterLoaded,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
     'no-detached-effect-run': noDetachedEffectRun,
     'no-discarded-option-map': noDiscardedOptionMap,

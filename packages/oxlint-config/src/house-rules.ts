@@ -13,6 +13,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',
+  'studio/no-changed-after-loaded': 'error',
   'studio/no-conditional-empty-object-spread': 'error',
   'studio/no-detached-effect-run': 'error',
   'studio/no-discarded-option-map': 'error',
