@@ -50,6 +50,16 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, {
 };
 
 /**
+ * Options of {@link ViewerStage}: its actions, close control, the message a shown image sends and its props.
+ */
+export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>> {
+  readonly actions: (image: ViewerImage) => Actions;
+  readonly close: View.Content<Msg>;
+  readonly onShow: (index: number) => Msg;
+  readonly props: ViewerStageProps;
+}
+
+/**
  * The full-screen stage of the viewer: one slide per image on a `SnapStrip`, so a swipe, a trackpad scroll, an arrow
  * key on the focused strip or an arrow at either side moves to the neighbouring image, as the APG carousel pattern
  * has it. While its images load, the strip is busy, inert and announced as loading; while they are fetched again, it is
@@ -59,15 +69,7 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, {
  * so it stays in place while they move: the slot the viewer's actions and details fill, whose presses the page
  * handles, since a save must outlive the slide that asked for it.
  */
-export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(
-  h: Html.H<Msg>,
-  options: {
-    readonly actions: (image: ViewerImage) => Actions;
-    readonly close: View.Content<Msg>;
-    readonly onShow: (index: number) => Msg;
-    readonly props: ViewerStageProps;
-  },
-) => {
+export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerStageOptions<Msg, Actions>) => {
   const { props } = options;
 
   return h.div.class(styles.stage).children(

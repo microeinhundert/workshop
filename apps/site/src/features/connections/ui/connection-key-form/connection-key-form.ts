@@ -58,18 +58,20 @@ const ConnectSubmit = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
 };
 
 /**
+ * Options of {@link ConnectionKeyForm}: the message its submit sends, its props and the keys submitted so far.
+ */
+export interface ConnectionKeyFormOptions<Msg> {
+  readonly onSubmit: (submitted: Html.SubmitPayload) => Msg;
+  readonly props: ConnectionView;
+  readonly submittedKeys: number;
+}
+
+/**
  * The form that submits a new BFL API key for verification and storage: with JavaScript a submit sends `onSubmit` with
  * the form's fields, and without it the form posts to the server. It is locked while the page verifies a key, and
  * cleared whenever `submittedKeys`, the page's count of the keys it was sent, grows.
  */
-export const ConnectionKeyForm = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onSubmit: (submitted: Html.SubmitPayload) => Msg;
-    readonly props: ConnectionView;
-    readonly submittedKeys: number;
-  },
-) => {
+export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormOptions<Msg>) => {
   return h.form
     .attrs({
       action: studioRoutes.forms.connect.href(),

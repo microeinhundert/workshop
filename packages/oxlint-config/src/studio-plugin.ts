@@ -22,6 +22,7 @@ import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
 import { noImmediateDataLastCall } from './rules/no-immediate-data-last-call.ts';
 import { noInlineCodec } from './rules/no-inline-codec.ts';
+import { noInlineParameterTypes } from './rules/no-inline-parameter-types.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
 import { noInterpolatedJson } from './rules/no-interpolated-json.ts';
 import { noKnownValueWidening } from './rules/no-known-value-widening.ts';
@@ -104,6 +105,7 @@ export default definePlugin({
     'no-fork-in-layer': noForkInLayer,
     'no-immediate-data-last-call': noImmediateDataLastCall,
     'no-inline-codec': noInlineCodec,
+    'no-inline-parameter-types': noInlineParameterTypes,
     'no-instanceof': noInstanceof,
     'no-interpolated-json': noInterpolatedJson,
     'no-known-value-widening': noKnownValueWidening,

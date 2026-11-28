@@ -38,16 +38,18 @@ const lookAttributes = (look: IconButtonLook) => {
 };
 
 /**
+ * Options of {@link IconButton}: its `onPress` and its `props`.
+ */
+export interface IconButtonOptions<Msg> {
+  readonly onPress?: Msg;
+  readonly props: IconButtonProps;
+}
+
+/**
  * A round lens of glass holding only an icon, on the kit's `Button`: a press sends `onPress`. The caller chains the
  * icon, the class that places it and any further attributes.
  */
-export const IconButton = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onPress?: Msg;
-    readonly props: IconButtonProps;
-  },
-) => {
+export const IconButton = <Msg>(h: Html.H<Msg>, options: IconButtonOptions<Msg>) => {
   return KitButton(h, {
     onPress: options.onPress,
     props: options.props,
@@ -55,14 +57,16 @@ export const IconButton = <Msg>(
 };
 
 /**
+ * Options of {@link IconButtonLink}: its `props`.
+ */
+export interface IconButtonLinkOptions {
+  readonly props: IconButtonLinkProps;
+}
+
+/**
  * A link that looks like an {@link IconButton}; the caller chains the icon, the class that places it and any further
  * link attributes.
  */
-export const IconButtonLink = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: IconButtonLinkProps;
-  },
-) => {
+export const IconButtonLink = <Msg>(h: Html.H<Msg>, options: IconButtonLinkOptions) => {
   return h.a.attr('href', options.props.href).attrs(lookAttributes(options.props));
 };

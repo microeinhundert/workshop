@@ -53,18 +53,20 @@ const completed = Effect.fn('completed')(function* (resolution: string) {
 });
 
 /**
+ * Options of {@link editOf}: the completed generation's draft and reference, and the studio that edits it.
+ */
+interface EditOfOptions {
+  readonly draft: {
+    readonly id: string;
+  };
+  readonly fixture: Studio;
+  readonly ref: WireRef;
+}
+
+/**
  * Starts a fresh version of a completed generation.
  */
-const editOf = (
-  context: {
-    readonly draft: {
-      readonly id: string;
-    };
-    readonly fixture: Studio;
-    readonly ref: WireRef;
-  },
-  instruction: string,
-) => {
+const editOf = (context: EditOfOptions, instruction: string) => {
   return context.fixture.tool('compose_edit', {
     draftId: context.draft.id,
     instruction,

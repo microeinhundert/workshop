@@ -85,18 +85,20 @@ const isStatusLoading = (status: StatusResult) => {
 };
 
 /**
+ * Options of {@link ConnectionStatusCard}: the messages it sends and its props.
+ */
+export interface ConnectionStatusCardOptions<Msg> {
+  readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
+  readonly onDisconnect: Msg;
+  readonly props: ConnectionStatusCardProps;
+}
+
+/**
  * The connection card over the result of the connection status query, which it holds no query of: drawn from the
  * stand-in status and inert while the status loads, announced as "Loading connection", and live once it loaded or
  * failed. A status that failed before it held a value shows its failure as the card's notice.
  */
-export const ConnectionStatusCard = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
-    readonly onDisconnect: Msg;
-    readonly props: ConnectionStatusCardProps;
-  },
-) => {
+export const ConnectionStatusCard = <Msg>(h: Html.H<Msg>, options: ConnectionStatusCardOptions<Msg>) => {
   return Loading.Region(h, {
     props: {
       isLoading: isStatusLoading(options.props.status),

@@ -40,17 +40,19 @@ export interface SnapStripProps {
 }
 
 /**
+ * Options of {@link Arrow}: its label, its direction and the slide it steps to.
+ */
+interface ArrowOptions {
+  readonly label: string;
+  readonly step: -1 | 1;
+  readonly target: Option.Option<SlideId>;
+}
+
+/**
  * The arrow that steps the strip one slide back or on: a link to the neighbouring slide, which the carousel scrolls to
  * in place once the page runs, or nothing at the strip's end.
  */
-const Arrow = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly label: string;
-    readonly step: -1 | 1;
-    readonly target: Option.Option<SlideId>;
-  },
-) => {
+const Arrow = <Msg>(h: Html.H<Msg>, options: ArrowOptions) => {
   return Option.match(options.target, {
     onNone: () => {
       return [];
@@ -84,20 +86,22 @@ const Strip = <Msg>(h: Html.H<Msg>, label: string) => {
 };
 
 /**
+ * Options of {@link SnapStrip}: the message a shown slide sends, its props and its view.
+ */
+export interface SnapStripOptions<Msg, Content extends View.Children<Msg>> {
+  readonly onShow: (index: number) => Msg;
+  readonly props: SnapStripProps;
+  readonly view: Content;
+}
+
+/**
  * A carousel of whole-width slides on a horizontal strip that snaps to one slide at a time, as the APG carousel
  * pattern has it: a swipe, a trackpad scroll, the left and right arrow keys on the focused strip, or an arrow at
  * either side moves it to the neighbouring slide. It opens at `start` and reports each slide brought into view
  * through `onShow`. Its arrows stay in place while the slides move under them, and are hidden on a screen without a
  * pointer. The caller draws the slides with {@link SnapStripSlide}.
  */
-export const SnapStrip = <Msg, Content extends View.Children<Msg>>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onShow: (index: number) => Msg;
-    readonly props: SnapStripProps;
-    readonly view: Content;
-  },
-) => {
+export const SnapStrip = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: SnapStripOptions<Msg, Content>) => {
   const { label, nextLabel, previousLabel, shown, slides, start } = options.props;
 
   return h.div
@@ -132,15 +136,17 @@ export interface SnapStripSlideProps {
 }
 
 /**
+ * Options of {@link SnapStripSlide}: its `props`.
+ */
+export interface SnapStripSlideOptions {
+  readonly props: SnapStripSlideProps;
+}
+
+/**
  * One slide of a {@link SnapStrip}, as wide and tall as the strip; the caller chains its content and the class that
  * lays it out.
  */
-export const SnapStripSlide = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: SnapStripSlideProps;
-  },
-) => {
+export const SnapStripSlide = <Msg>(h: Html.H<Msg>, options: SnapStripSlideOptions) => {
   return h.section
     .attrs({
       'aria-label': options.props.label,

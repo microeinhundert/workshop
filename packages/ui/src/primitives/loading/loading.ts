@@ -30,6 +30,14 @@ export interface ImageProps extends LeafProps {
 }
 
 /**
+ * Options of {@link Region}: its `props` and its `view`.
+ */
+interface RegionOptions<Msg, Content extends View.Children<Msg>> {
+  readonly props: RegionProps;
+  readonly view: Content;
+}
+
+/**
  * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`, shown through `Placeholder.of`) while it
  * loads, so nothing moves when it arrives. While it loads, the region is busy (`aria-busy`), its content is inert, so
  * nothing in it can be focused or pressed, and its one polite status announces the label; once loaded, the status is
@@ -37,13 +45,7 @@ export interface ImageProps extends LeafProps {
  * content stays live, so focus stays where it is and a press still reaches it, and nothing is announced. The caller
  * chains the class that lays the content out: the content's own box passes layout through to it.
  */
-const Region = <Msg, Content extends View.Children<Msg>>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: RegionProps;
-    readonly view: Content;
-  },
-) => {
+const Region = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: RegionOptions<Msg, Content>) => {
   const { isLoading, isWaiting, label } = options.props;
 
   return h.div.attr('aria-busy', isLoading || isWaiting === true ? 'true' : undefined).children(
@@ -67,28 +69,32 @@ const placeholderAttributes = (props: LeafProps) => {
 };
 
 /**
+ * Options of {@link Text}: its `props`.
+ */
+interface TextOptions {
+  readonly props: LeafProps;
+}
+
+/**
  * A run of text that may be a stand-in: the caller chains the text, a stand-in's of typical length, which keeps its
  * size but is drawn as a shimmering bar.
  */
-const Text = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: LeafProps;
-  },
-) => {
+const Text = <Msg>(h: Html.H<Msg>, options: TextOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.text, options.props.isPlaceholder && styles.placeholder);
 };
+
+/**
+ * Options of {@link Image}: its `props`.
+ */
+interface ImageOptions {
+  readonly props: ImageProps;
+}
 
 /**
  * An image in a frame the caller's class sizes, such as by its aspect ratio: a shimmering block while it is a stand-in,
  * which loads no image, then the image filling the frame.
  */
-const Image = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: ImageProps;
-  },
-) => {
+const Image = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
   const { alt, isPlaceholder, src } = options.props;
 
   return h.span
@@ -105,28 +111,32 @@ const Image = <Msg>(
 };
 
 /**
+ * Options of {@link Avatar}: its `props`.
+ */
+interface AvatarOptions {
+  readonly props: LeafProps;
+}
+
+/**
  * A round frame the caller's class sizes, around the picture or initials the caller chains: a shimmering disc while it
  * is a stand-in.
  */
-const Avatar = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: LeafProps;
-  },
-) => {
+const Avatar = <Msg>(h: Html.H<Msg>, options: AvatarOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.avatar, options.props.isPlaceholder && styles.placeholder);
 };
+
+/**
+ * Options of {@link Icon}: its `props`.
+ */
+interface IconOptions {
+  readonly props: LeafProps;
+}
 
 /**
  * The box of the icon the caller chains, such as `StarIcon(h)`: a shimmering dot of the icon's size while it is a
  * stand-in.
  */
-const Icon = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: LeafProps;
-  },
-) => {
+const Icon = <Msg>(h: Html.H<Msg>, options: IconOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.icon, options.props.isPlaceholder && styles.placeholder);
 };
 
