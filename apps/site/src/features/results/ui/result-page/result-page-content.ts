@@ -1,0 +1,84 @@
+import type { Html } from '@effect/ui/html';
+import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Data, Function } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { infoImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
+import { ResultPageMessage } from '#src/features/results/ui/result-page/result-page-messages.ts';
+import { STAND_IN_IMAGE } from '#src/features/results/ui/result-page/result-page-stand-in.ts';
+import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+
+/**
+ * What the result's page shows: the failure's copy when its query failed before it held the result, and otherwise
+ * the result's image, or its stand-in while it loads, with whether it is fetched again.
+ */
+export type ResultPageContentProps = Data.TaggedEnum<{
+  readonly Failed: {
+    readonly message: string;
+  };
+  readonly Shown: {
+    readonly isWaiting: boolean;
+    readonly shown: Shown<ViewerImage>;
+  };
+}>;
+
+/**
+ * The constructors and matcher of {@link ResultPageContentProps}.
+ */
+const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
+
+/**
+ * The page's props for its query of the result. A refetch that fails keeps the result held, so only a query that
+ * never held one shows its failure.
+ */
+export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>): ResultPageContentProps => {
+  const shown = Placeholder.of(AsyncResult.map(info, infoImage), STAND_IN_IMAGE);
+
+  if (AsyncResult.isFailure(info) && Placeholder.isPlaceholder(shown)) {
+    return RESULT_PAGE_CONTENT.Failed({
+      message: causeFailureMessage(info.cause),
+    });
+  }
+
+  return RESULT_PAGE_CONTENT.Shown({
+    isWaiting: info.waiting,
+    shown,
+  });
+};
+
+/**
+ * The content of a result's page: a presentational view of {@link ResultPageContentProps}, which holds no query of
+ * its own. The image fills the page in the viewer's stage, led by the way back to the library, with its favorite
+ * star, details and deletion, whose saves the viewer owns; the stand-in draws the stage loading, and a failure shows
+ * its copy as an alert.
+ */
+export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, props: ResultPageContentProps) => {
+  return RESULT_PAGE_CONTENT.$match(props, {
+    Failed: ({ message }) => {
+      return PageInset(h, 'column').children(h.p.attr('role', 'alert').children(message));
+    },
+    Shown: ({ isWaiting, shown }) => {
+      return LibraryViewer(h, {
+        onEmit: {
+          DeletedImage: () => {
+            return ResultPageMessage.DeletedImage();
+          },
+          RequestedClose: Function.constUndefined,
+          Showed: Function.constUndefined,
+        },
+        props: {
+          back: studioRoutes.pages.library.href(),
+          images: [shown.value],
+          isPlaceholder: Placeholder.isPlaceholder(shown),
+          isWaiting,
+          open: true,
+          shown: 0,
+        },
+      });
+    },
+  });
+};

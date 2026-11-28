@@ -112,7 +112,7 @@ layer(studioAppAt('/library?filter=favorites'), {
   });
 });
 
-layer(studioAppAt('/results/draft/request'), {
+layer(studioAppAt('/no/such/page'), {
   buildPerTest: true,
 })('Studio app on a page Effect UI does not render', (it) => {
   it.effect('renders only the main landmark', () => {

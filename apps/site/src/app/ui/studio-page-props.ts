@@ -23,6 +23,16 @@ export type GroupRoute = Extract<
 >;
 
 /**
+ * The route of a result's page.
+ */
+export type ResultRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Result';
+  }
+>;
+
+/**
  * The route of the groups listing, with the start of the page it shows in its search.
  */
 type GroupsRoute = Extract<
@@ -58,5 +68,14 @@ export const groupPageProps = (group: GroupRoute) => {
 export const groupsPageProps = (groups: GroupsRoute) => {
   return {
     start: groups.search,
+  };
+};
+
+/**
+ * The props of the result page at a result route: the generation address of the result.
+ */
+export const resultPageProps = (result: ResultRoute) => {
+  return {
+    address: result.params,
   };
 };

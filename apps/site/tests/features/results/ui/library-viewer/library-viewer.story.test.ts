@@ -221,6 +221,11 @@ describe('Library viewer', () => {
             emptiedGroup: false,
           }),
         )
+        .emitted(
+          LibraryViewerEvents.DeletedImage({
+            emptiedGroup: false,
+          }),
+        )
         .send(LibraryViewerMessage.ClickedConfirmDelete())
         .expectNone();
 
@@ -228,7 +233,7 @@ describe('Library viewer', () => {
     });
   });
 
-  it.effect('reports a deletion that emptied the group of the image', () => {
+  it.effect('reports a deletion with whether it emptied the group of the image', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
 
@@ -245,7 +250,11 @@ describe('Library viewer', () => {
             emptiedGroup: true,
           }),
         )
-        .emitted(LibraryViewerEvents.EmptiedGroup());
+        .emitted(
+          LibraryViewerEvents.DeletedImage({
+            emptiedGroup: true,
+          }),
+        );
     });
   });
 

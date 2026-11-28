@@ -17,7 +17,7 @@ test('captures the library of completed and failed images and the page of a resu
   await capture.load('result', await linkOf(page, READY_IMAGE));
 
   await capture.interaction('result-details', async () => {
-    await page.locator('summary[aria-label="Details"]').click();
+    await page.locator('button[aria-label="Details"]').click();
     await expect(page.locator('#repeat')).toBeVisible();
   });
 });

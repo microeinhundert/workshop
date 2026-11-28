@@ -5,32 +5,35 @@ import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
 import { Function, Option, Predicate, Schema } from 'effect';
 
 import { type DockPage, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute } from '#src/app/ui/studio-page-props.ts';
+import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { LookupFailureSchema } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
+import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
+import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
  * What the Studio root is told: the route the Router moved to, the request of the library or group page that its
- * address name the image its viewer shows, or none, the group page's request to leave for the groups, and its report
- * that its group could not be loaded.
+ * address name the image its viewer shows, or none, the group page's request to leave for the groups, the result
+ * page's request to leave for the library, and the report of the group or result page that its record could not be
+ * loaded.
  */
 export const StudioAppMessage = UiSchema.TaggedEnum({
   ChangedRoute: {
     route: StudioRoute,
   },
-  FailedLookupGroup: {
+  FailedLookup: {
     failure: LookupFailureSchema,
   },
   RequestedGroups: {},
   RequestedImage: {
     image: Schema.UndefinedOr(ImageKeySchema),
   },
+  RequestedLibrary: {},
 });
 
 /**
@@ -44,7 +47,7 @@ export const StudioAppProps = Schema.Struct({
 
 /**
  * What the Studio root holds: the route, first from its props and then from every navigation, the server's rejection
- * of a posted key until the first navigation, and the failure of a group page whose group could not be loaded, until
+ * of a posted key until the first navigation, and the failure of a group or result page whose record could not be loaded, until
  * the next navigation, which the server answers with the failure's status.
  */
 export const StudioAppModel = Schema.Struct({
@@ -118,6 +121,15 @@ const requestedImage = ({ image }: { readonly image: ImageKey | undefined }) => 
 };
 
 /**
+ * The root's message for a page's report that the record its address names could not be loaded.
+ */
+const failedLookup = ({ failure }: { readonly failure: typeof LookupFailureSchema.Type }) => {
+  return StudioAppMessage.FailedLookup({
+    failure,
+  });
+};
+
+/**
  * The view of the library page of a library route, keyed by its path, so a change of filter, cursor or open image
  * updates it in place; its requests for the image its address names come up as {@link StudioAppMessage}s.
  */
@@ -142,11 +154,7 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
     return GroupPage(h, {
       key: StudioRoute.printPath(group),
       onEmit: {
-        FailedLookupGroup: ({ failure }) => {
-          return StudioAppMessage.FailedLookupGroup({
-            failure,
-          });
-        },
+        FailedLookupGroup: failedLookup,
         RequestedGroups: () => {
           return StudioAppMessage.RequestedGroups();
         },
@@ -158,7 +166,26 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
- * The page of a route: the library, group, groups and connection pages keyed by their path, so a new path mounts a fresh
+ * The view of the result page of a result route, keyed by its path; its request to leave for the library and its
+ * report that its result could not be loaded come up as {@link StudioAppMessage}s.
+ */
+const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
+  return (result: ResultRoute) => {
+    return ResultPage(h, {
+      key: StudioRoute.printPath(result),
+      onEmit: {
+        FailedLookupResult: failedLookup,
+        RequestedLibrary: () => {
+          return StudioAppMessage.RequestedLibrary();
+        },
+      },
+      props: resultPageProps(result),
+    });
+  };
+};
+
+/**
+ * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path mounts a fresh
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
@@ -188,7 +215,7 @@ const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route 
     Home: libraryPageIn(h),
     Library: libraryPageIn(h),
     NotFound: unported,
-    Result: unported,
+    Result: resultPageIn(h),
   });
 };
 
@@ -235,7 +262,7 @@ export const StudioAppNoDeps = Html.component({
         route,
       };
     },
-    FailedLookupGroup: ($, { failure }) => {
+    FailedLookup: ($, { failure }) => {
       return $.evolve({
         failedLookup: Option.some(failure),
       });
@@ -255,6 +282,9 @@ export const StudioAppNoDeps = Html.component({
           image,
         }).pipe(Command.asNoop),
       );
+    },
+    RequestedLibrary: ($) => {
+      return $.run(Router.push(StudioRoute, StudioRoute.Library()).pipe(Command.asNoop));
     },
   },
   view: (h, model) => {

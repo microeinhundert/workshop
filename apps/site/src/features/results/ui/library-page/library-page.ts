@@ -141,7 +141,7 @@ const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryIma
 
   return LibraryViewer(h, {
     onEmit: {
-      EmptiedGroup: Function.constUndefined,
+      DeletedImage: Function.constUndefined,
       RequestedClose: () => {
         return LibraryPageMessage.RequestedCloseViewer();
       },

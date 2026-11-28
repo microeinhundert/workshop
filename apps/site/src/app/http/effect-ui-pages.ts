@@ -15,15 +15,15 @@ import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/stu
 /**
  * A Studio page an Effect UI page can render in place of its Remix page.
  */
-export type EffectUiPage = 'connection' | 'group' | 'groups' | 'library';
+export type EffectUiPage = 'connection' | 'group' | 'groups' | 'library' | 'result';
 
 /**
- * The pages the server renders with Effect UI instead of Remix: by default the connection, group, groups and library pages,
+ * The pages the server renders with Effect UI instead of Remix: by default the connection, group, groups, library and result pages,
  * and every other page keeps its Remix render until its Effect UI page is switched on here.
  */
 export class EffectUiPages extends Context.Reference<readonly EffectUiPage[]>('@studio/site/app/http/effect-ui-pages/EffectUiPages', {
   defaultValue: () => {
-    return ['connection', 'group', 'groups', 'library'];
+    return ['connection', 'group', 'groups', 'library', 'result'];
   },
 }) {}
 

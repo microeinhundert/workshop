@@ -4,7 +4,7 @@ import { Schema } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
+import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
@@ -37,12 +37,6 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   },
   SucceededDeleteGroup: {},
 });
-
-/**
- * The tag of the Studio failure a lookup of the group ended with, or none when it failed without one, as when its
- * request failed or it hit a defect.
- */
-export const LookupFailureSchema = Schema.UndefinedOr(Schema.Literals(StudioFailureSchema.discriminants));
 
 /**
  * What the group's page asks of the page that holds its address: to name the image the viewer shows (`?image=`), or

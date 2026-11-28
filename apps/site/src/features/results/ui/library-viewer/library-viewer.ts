@@ -165,8 +165,8 @@ const IMAGES_EVENTS = {
  * slide, the sheet and the dialog that asked for them. It repeats an image under one request ID per intent, reused on
  * a retry, and while an image's repeat runs it issues no other repeat of that image, whichever image is on screen in
  * the meantime, so an intent is paid once. It deletes the image its delete dialog was opened on, after which the
- * page's listing moves the viewer on to its neighbour; once that empties the image's group, it tells its page
- * (`EmptiedGroup`).
+ * page's listing moves the viewer on to its neighbour, and it tells its page, with whether the deletion emptied the
+ * image's group (`DeletedImage`).
  */
 export const LibraryViewerNoDeps = Html.component({
   events: LibraryViewerEvents,
@@ -261,16 +261,14 @@ export const LibraryViewerNoDeps = Html.component({
       );
     },
     SucceededDeleteGeneration: ($, { emptiedGroup }) => {
-      const deleted = $.evolve({
+      return $.evolve({
         deletionProgress: IDLE,
         isDeleting: false,
-      });
-
-      if (!emptiedGroup) {
-        return deleted;
-      }
-
-      return deleted.emit(LibraryViewerEvents.EmptiedGroup());
+      }).emit(
+        LibraryViewerEvents.DeletedImage({
+          emptiedGroup,
+        }),
+      );
     },
     SucceededRepeatGeneration: ($, { image, repeated }) => {
       return $.set(acceptedRepeat($.model, image, repeated));

@@ -156,9 +156,14 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
 });
 
 /**
- * The detail page of one finished generation, seeded with its details.
+ * The detail page of one finished generation, seeded with its details; with the result page switched to Effect UI,
+ * its Effect UI page, which decodes the address the same way.
  */
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
+  if (yield* rendersWithEffectUi('result')) {
+    return yield* renderEffectUiPage(page);
+  }
+
   const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.result(address);
 

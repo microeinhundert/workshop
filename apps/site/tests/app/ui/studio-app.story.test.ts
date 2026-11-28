@@ -73,6 +73,23 @@ layer(TestHost.layer())('Studio app story', (it) => {
     });
   });
 
+  it.effect('leaves a result for the library once asked', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Result({
+          params: generationRef('draft', 'result'),
+        }),
+      });
+
+      story.send(StudioAppMessage.RequestedLibrary()).resolve(
+        Router.Push.make({
+          route: StudioRoute.Library(),
+        }),
+        'navigated',
+      );
+    });
+  });
+
   it.effect('holds the failure of a group it cannot find until the route changes', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(StudioAppNoDeps, {
@@ -83,7 +100,7 @@ layer(TestHost.layer())('Studio app story', (it) => {
       });
 
       story.send(
-        StudioAppMessage.FailedLookupGroup({
+        StudioAppMessage.FailedLookup({
           failure: 'NotFoundError',
         }),
       );

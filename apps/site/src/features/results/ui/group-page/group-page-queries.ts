@@ -1,5 +1,5 @@
 import { Subscription } from '@effect/ui';
-import { Cause, Option, Predicate, Schema, Stream } from 'effect';
+import { Option, Predicate, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerating, latestGroupResult } from '#src/features/generations/model/group-display.ts';
@@ -7,7 +7,7 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { groupPageContentProps } from '#src/features/results/ui/group-page/group-page-content.ts';
 import { GroupPageEvents, type GroupPageModel } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
+import { studioFailureTag } from '#src/shared/model/lookup-failure.ts';
 
 /**
  * A result of a query of the group: its saved state, or its progress.
@@ -49,20 +49,6 @@ export const generatingGroup = <Msg>(model: typeof GroupPageModel.Type, saved: G
  */
 export const contentOf = ({ progress, saved }: GroupPageQueries) => {
   return groupPageContentProps(latestGroupResult(saved, progress), saved.waiting || progress.waiting);
-};
-
-/**
- * The tag of the Studio failure a cause ends with, or none for a failed request, an interruption or a defect.
- */
-const studioFailureTag = (cause: Cause.Cause<StreamFailure>) => {
-  return Option.getOrUndefined(
-    Cause.findErrorOption(cause).pipe(
-      Option.filter(Schema.is(StudioFailureSchema)),
-      Option.map((failure) => {
-        return failure._tag;
-      }),
-    ),
-  );
 };
 
 /**

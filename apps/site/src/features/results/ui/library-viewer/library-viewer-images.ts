@@ -11,8 +11,10 @@ import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/feat
 import { actionsOf, FRESH_ACTIONS, isSubject, LibraryViewerImagesModel, restoredViewerImages } from '#src/features/results/ui/library-viewer/library-viewer-images-state.ts';
 import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
 import { LibraryViewerModel, repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
+import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 
 /**
  * The message of the viewer's images once a favorite save of the image `image` ended: saved, or failed with its
@@ -87,8 +89,47 @@ const shownImage = (props: typeof LibraryViewerImagesProps.Type): Option.Option<
 };
 
 /**
+ * The message of the viewer's images once their strip showed the image at the given position.
+ */
+const showedAt = (index: number) => {
+  return LibraryViewerImagesMessage.ShowedViewerImage({
+    index,
+  });
+};
+
+/**
+ * The actions of an image on screen: its star and Details sheet, which the images own, its repeat and the delete
+ * dialog, which the viewer owns.
+ */
+const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, model: typeof LibraryViewerImagesModel.Type, props: typeof LibraryViewerImagesProps.Type) => {
+  return (image: ViewerImage) => {
+    return LibraryViewerActions(h, image, {
+      ...actionsOf(model, imageKey(image)),
+      ...repeatOf(props.repeats, imageKey(image)),
+      deletion: props.deletion,
+      deletionProgress: props.deletionProgress,
+      isDeleting: props.isDeleting,
+    });
+  };
+};
+
+/**
+ * The actions of an image once it loaded, and none for its stand-in, which has nothing to save or delete.
+ */
+const loadedActions = <Actions>(isPlaceholder: boolean, actions: (image: ViewerImage) => Actions) => {
+  return (image: ViewerImage) => {
+    if (isPlaceholder) {
+      return [];
+    }
+
+    return actions(image);
+  };
+};
+
+/**
  * The viewer's images without their command layers, mounted for as long as the viewer: the full-screen `ImageViewer`,
- * open while its props say so, at the image they place on screen, with the actions of that image. They own the star
+ * open while its props say so, at the image they place on screen, with the actions of that image; or, with a `back`
+ * address, its stage as the page itself, led by the page's back link, whose actions wait for the image to load. They own the star
  * and the Details sheet, so a favorite save outlives the slide and the sheet that asked for it: the star saves the
  * favorite state chosen. A repeat and a deletion they hand up to the viewer, which outlives them both.
  */
@@ -223,27 +264,28 @@ export const LibraryViewerImagesNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const { deletion, deletionProgress, isDeleting, open, repeats, ...stage } = h.props;
+    const actions = imageActions(h, model, h.props);
+    const stage = Struct.pick(h.props, ['images', 'isPlaceholder', 'isWaiting', 'shown']);
 
-    return ImageViewer(h, {
-      actions: (image) => {
-        return LibraryViewerActions(h, image, {
-          ...actionsOf(model, imageKey(image)),
-          ...repeatOf(repeats, imageKey(image)),
-          deletion,
-          deletionProgress,
-          isDeleting,
+    return Option.match(Option.fromUndefinedOr(h.props.back), {
+      onNone: () => {
+        return ImageViewer(h, {
+          actions,
+          onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
+          onShow: showedAt,
+          props: {
+            ...stage,
+            isOpen: h.props.open,
+          },
         });
       },
-      onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
-      onShow: (index) => {
-        return LibraryViewerImagesMessage.ShowedViewerImage({
-          index,
+      onSome: (href) => {
+        return ViewerStage(h, {
+          actions: loadedActions(stage.isPlaceholder, actions),
+          close: PageHeaderBack(h, href),
+          onShow: showedAt,
+          props: stage,
         });
-      },
-      props: {
-        ...stage,
-        isOpen: open,
       },
     });
   },

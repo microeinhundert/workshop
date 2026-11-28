@@ -2,21 +2,23 @@ import { Router } from '@effect/ui';
 import { Function } from 'effect';
 
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
-import { groupPageProps, groupsPageProps, libraryPageProps } from '#src/app/ui/studio-page-props.ts';
+import { groupPageProps, groupsPageProps, libraryPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
 import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
+import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
 
 /**
  * The query layers of every page `studioPrefetch` names, which `Router.prefetch` runs in the declaring root's context:
  * the root provides them, and the pages, which provide them too, read the same cache entries, keyed by query and args.
  */
-export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer, GroupStatus.layer, ListFavorites.layer, ListGroups.layer, ListImages.layer];
+export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer, GroupStatus.layer, ListFavorites.layer, ListGroups.layer, ListImages.layer, ResultInfo.layer];
 
 /**
  * The prefetch of every route the browser Router takes over, with the props `StudioApp` gives its page: hovering,
@@ -39,5 +41,8 @@ export const studioPrefetch = Router.prefetch(STUDIO_CLIENT_ROUTES, {
   },
   Library: (library) => {
     return [Router.page(LibraryPage, libraryPageProps(library))];
+  },
+  Result: (result) => {
+    return [Router.page(ResultPage, resultPageProps(result))];
   },
 });

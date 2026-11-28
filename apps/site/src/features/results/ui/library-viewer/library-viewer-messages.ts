@@ -44,11 +44,13 @@ export const LibraryViewerMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the viewer tells the page that holds it: a deletion emptied the deleted image's group; and what it asks of it:
- * to close, or to show the image at another position.
+ * What the viewer tells the page that holds it: an image was deleted, emptying its group or not; and what it asks of
+ * it: to close, or to show the image at another position.
  */
 export const LibraryViewerEvents = UiSchema.TaggedEnum({
-  EmptiedGroup: {},
+  DeletedImage: {
+    emptiedGroup: Schema.Boolean,
+  },
   RequestedClose: {},
   Showed: {
     index: Schema.Int,

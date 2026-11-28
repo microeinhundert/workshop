@@ -26,7 +26,7 @@ const MOMENT_FORMAT = new Intl.DateTimeFormat('en-US', {
 /**
  * The label of an image nothing else tells apart: the one a result page is about.
  */
-const UNDATED_LABEL = 'Generated image';
+export const UNDATED_LABEL = 'Generated image';
 
 /**
  * What a grid tile and a viewer slide show of an image: the generation and its favorite state, its preview once it is
