@@ -46,6 +46,16 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts
 };
 
 /**
+ * Options of {@link Modal}: the messages it sends, its props and its view.
+ */
+export interface ModalOptions<Msg, Requirements> {
+  readonly onClose: Msg;
+  readonly onOpen?: Msg;
+  readonly props: ModalProps;
+  readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
+}
+
+/**
  * A modal dialog on Effect UI kit's `Dialog`: while `open`, the
  * page behind takes no presses, does not scroll and is hidden from screen readers, and focus moves in and stays
  * inside; Escape, a press outside and the `close` part send `onClose`, and the dialog's `trigger` sends `onOpen`. As
@@ -53,15 +63,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts
  * the trigger, if any, and the panel with {@link ModalPanel}, from the parts; keep what the panel shows in props
  * while it closes, since it stays on screen until its close has played out.
  */
-export const Modal = <Msg, Requirements>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onClose: Msg;
-    readonly onOpen?: Msg;
-    readonly props: ModalProps;
-    readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
-  },
-) => {
+export const Modal = <Msg, Requirements>(h: Html.H<Msg>, options: ModalOptions<Msg, Requirements>) => {
   return Dialog(h, {
     onEmit: {
       RequestedClose: () => {

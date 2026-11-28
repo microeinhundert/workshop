@@ -1,35 +1,6 @@
 import { Array, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
 
-import { DUAL_NAMES } from './effect-dual-names.ts';
-import { UNARY_NAMES } from './effect-unary-names.ts';
-
-/**
- * The Effect modules whose helpers read from a `pipe`: each is a data module or one of the data-carrying modules whose calls
- * a pipe lists step by step. `DUAL_ARITIES` and `UNARY_STEPS` list the helpers of these modules only.
- */
-export const HELPER_MODULES: HashSet.HashSet<string> = HashSet.make(
-  'Array',
-  'BigInt',
-  'Boolean',
-  'Chunk',
-  'DateTime',
-  'Duration',
-  'Effect',
-  'Equivalence',
-  'HashMap',
-  'HashSet',
-  'Iterable',
-  'Number',
-  'Option',
-  'Order',
-  'Predicate',
-  'Record',
-  'Result',
-  'Stream',
-  'String',
-  'Struct',
-  'Tuple',
-);
+import { FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES, FUNCTION_ARGUMENTS as FUNCTION_ARGUMENT_NAMES, DUAL_THRESHOLDS as THRESHOLD_NAMES, UNARY_NAMES } from './effect-helper-names.ts';
 
 /**
  * The names a list of helpers spells out, separated by white space.
@@ -39,9 +10,9 @@ const names = (list: string): readonly string[] => {
 };
 
 /**
- * The number of required arguments a dual helper's data-first call passes, read from the key of its list.
+ * The number a key of a table stands for.
  */
-const arityOf = (key: string): number => {
+const numberOf = (key: string): number => {
   return pipe(
     Number.parse(key),
     Option.getOrElse(() => {
@@ -51,39 +22,55 @@ const arityOf = (key: string): number => {
 };
 
 /**
- * The `Module.helper` names of a module's list, each with the arguments of its data-first call.
+ * The `Module.helper` names of a list, by module.
  */
-const dualsOf = (module: string, byArity: Record.ReadonlyRecord<string, string>): readonly (readonly [string, number])[] => {
+const qualified = (byModule: Record.ReadonlyRecord<string, string>): readonly string[] => {
   return pipe(
-    Record.toEntries(byArity),
-    Array.flatMap(([arity, list]) => {
+    Record.toEntries(byModule),
+    Array.flatMap(([module, list]) => {
       return Array.map(names(list), (name) => {
-        return Tuple.make(`${module}.${name}`, arityOf(arity));
+        return `${module}.${name}`;
       });
     }),
   );
 };
 
 /**
- * The number of required arguments of the data-first call of each dual helper, by `Module.helper`.
+ * The `Module.helper` names of a table keyed by module and by number, each with its number.
  */
-export const DUAL_ARITIES: HashMap.HashMap<string, number> = pipe(
-  Record.toEntries(DUAL_NAMES),
-  Array.flatMap(([module, byArity]) => {
-    return dualsOf(module, byArity);
-  }),
-  HashMap.fromIterable,
-);
+const numbered = (table: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>>): HashMap.HashMap<string, number> => {
+  return pipe(
+    Record.toEntries(table),
+    Array.flatMap(([module, byNumber]) => {
+      return Array.flatMap(Record.toEntries(byNumber), ([key, list]) => {
+        return Array.map(names(list), (name) => {
+          return Tuple.make(`${module}.${name}`, numberOf(key));
+        });
+      });
+    }),
+    HashMap.fromIterable,
+  );
+};
+
+/**
+ * The fewest arguments that make a call of each dual helper data-first, by `Module.helper`: the widest data-last overload
+ * takes fewer, or the `dual` of the helper asks for that many.
+ */
+export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(THRESHOLD_NAMES);
+
+/**
+ * The index of the argument that is a function when a call of the helper is data-first (`typeof args[N] === "function"`),
+ * by `Module.helper`.
+ */
+export const FUNCTION_ARGUMENTS: HashMap.HashMap<string, number> = numbered(FUNCTION_ARGUMENT_NAMES);
+
+/**
+ * The helpers a call with a `pipe` as its first argument is data-first for, by `Module.helper`: the first argument of
+ * their data-last form is never a `pipe`.
+ */
+export const FIRST_ARGUMENTS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(FIRST_ARGUMENT_NAMES));
 
 /**
  * The unary helpers that are a `pipe` step, by `Module.helper`.
  */
-export const UNARY_STEPS: HashSet.HashSet<string> = pipe(
-  Record.toEntries(UNARY_NAMES),
-  Array.flatMap(([module, list]) => {
-    return Array.map(names(list), (name) => {
-      return `${module}.${name}`;
-    });
-  }),
-  HashSet.fromIterable,
-);
+export const UNARY_STEPS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(UNARY_NAMES));

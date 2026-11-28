@@ -82,8 +82,6 @@ const statusCommand = Command.make(
  */
 const studioDb = Command.make('studio-db').pipe(Command.withDescription('Migrates the Site database through its operator endpoints'), Command.withSubcommands([migrateCommand, statusCommand]));
 
-NodeRuntime.runMain(
-  Command.run(studioDb, {
-    version: '1.0.0',
-  }).pipe(Effect.provide([NodeServices.layer, NodeHttpClient.layerUndici])),
-);
+Command.run(studioDb, {
+  version: '1.0.0',
+}).pipe(Effect.provide([NodeServices.layer, NodeHttpClient.layerUndici]), NodeRuntime.runMain());

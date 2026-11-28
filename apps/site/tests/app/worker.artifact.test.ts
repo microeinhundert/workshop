@@ -177,16 +177,20 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 
   const source = yield* responseText(response);
 
-  const imports = yield* Effect.forEach(
-    pipe(source, String.matchAll(RELATIVE_MODULE_IMPORT), Array.fromIterable),
-    (match) => {
-      return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
-        return resolved.href;
-      });
-    },
-    {
-      concurrency: 1,
-    },
+  const imports = yield* pipe(
+    source,
+    String.matchAll(RELATIVE_MODULE_IMPORT),
+    Array.fromIterable,
+    Effect.forEach(
+      (match) => {
+        return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
+          return resolved.href;
+        });
+      },
+      {
+        concurrency: 1,
+      },
+    ),
   );
 
   const module: BrowserModule = {

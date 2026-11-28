@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, HashSet, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_ARITIES } from '../shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS } from '../shared/effect-helpers.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 
 /**
@@ -50,7 +50,7 @@ export const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make(
  * The diagnostic for the helper a call applies on the spot.
  */
 const messageIdFor = (helper: string): string => {
-  if (HashMap.has(DUAL_ARITIES, helper)) {
+  if (HashMap.has(DUAL_THRESHOLDS, helper)) {
     return 'dataFirst';
   }
 
@@ -80,7 +80,7 @@ const moduleOf = (path: string): string => {
  */
 const passesData = (path: string, argumentCount: number): boolean => {
   return pipe(
-    HashMap.get(DUAL_ARITIES, path),
+    HashMap.get(DUAL_THRESHOLDS, path),
     Option.exists((arity) => {
       return argumentCount >= arity;
     }),

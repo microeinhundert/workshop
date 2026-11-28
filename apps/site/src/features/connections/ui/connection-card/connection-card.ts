@@ -40,19 +40,21 @@ const CardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
 };
 
 /**
+ * Options of {@link ConnectionCard}: the messages it sends, its props and the keys submitted so far.
+ */
+export interface ConnectionCardOptions<Msg> {
+  readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
+  readonly onDisconnect: Msg;
+  readonly props: ConnectionView;
+  readonly submittedKeys: number;
+}
+
+/**
  * The card showing the BFL connection state, the key form, the latest notice in a polite status region and, once
  * connected, the option to remove the saved key: a presentational view of {@link ConnectionView}, whose forms send
  * `onConnect` with the submitted fields and `onDisconnect`; the key form is cleared whenever `submittedKeys` grows.
  */
-export const ConnectionCard = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
-    readonly onDisconnect: Msg;
-    readonly props: ConnectionView;
-    readonly submittedKeys: number;
-  },
-) => {
+export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptions<Msg>) => {
   const view = options.props;
 
   return h.section

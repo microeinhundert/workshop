@@ -86,8 +86,8 @@ const report = Effect.fn('report')(function* ({ artifactUrl, out, pr, results }:
 export const reportCommand = Command.make(
   'report',
   {
-    artifactUrl: Flag.optional(Flag.String('artifact-url').pipe(Flag.withDescription('URL of the workflow artifact that holds the results, linked for recordings that are not played inline'))),
-    out: Flag.optional(Flag.String('out').pipe(Flag.withDescription('Render the report to this file instead of posting it; makes no GitHub calls'))),
+    artifactUrl: Flag.String('artifact-url').pipe(Flag.withDescription('URL of the workflow artifact that holds the results, linked for recordings that are not played inline'), Flag.optional),
+    out: Flag.String('out').pipe(Flag.withDescription('Render the report to this file instead of posting it; makes no GitHub calls'), Flag.optional),
     pr: Flag.optional(pullRequestFlag),
     results: resultsFlag('Folder the run command wrote'),
   },

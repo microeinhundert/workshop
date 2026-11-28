@@ -62,6 +62,15 @@ const isContentDeferred = (drawer: SheetParts) => {
 };
 
 /**
+ * Options of {@link SheetPanel}: the label of its close button, its content and its label.
+ */
+export interface SheetPanelOptions<Msg, Requirements> {
+  readonly closeLabel: string;
+  readonly content: View.Children<Msg, Requirements>;
+  readonly label: string;
+}
+
+/**
  * The glass sheet named `label` with `content` scrolling in it: docked at the right with a close button named
  * `closeLabel` on wide screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It
  * slides in from its side and back out, without motion under reduced motion, and draws nothing while the sheet is
@@ -69,15 +78,7 @@ const isContentDeferred = (drawer: SheetParts) => {
  * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server render,
  * which never leave the starting style, it draws the frame alone.
  */
-export const SheetPanel = <Msg, Requirements>(
-  h: Html.H<Msg>,
-  drawer: SheetParts,
-  options: {
-    readonly closeLabel: string;
-    readonly content: View.Children<Msg, Requirements>;
-    readonly label: string;
-  },
-) => {
+export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, drawer: SheetParts, options: SheetPanelOptions<Msg, Requirements>) => {
   return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog.attr('aria-label', options.label))), {
     onNone: () => {
       return View.text('');
@@ -95,6 +96,16 @@ export const SheetPanel = <Msg, Requirements>(
 };
 
 /**
+ * Options of {@link Sheet}: the messages it sends, its props and its view.
+ */
+export interface SheetOptions<Msg, Requirements> {
+  readonly onClose: Msg;
+  readonly onOpen?: Msg;
+  readonly props: SheetProps;
+  readonly view: (drawer: SheetParts) => View.Content<Msg, Requirements>;
+}
+
+/**
  * A sheet on Effect UI kit's `Drawer`. It is drawn in place and not modal, so the page stays usable and the toasts stay
  * above it, and a press outside or focus leaving it does not close it; opening it leaves focus on its trigger. Its
  * trigger, Escape, its close button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet,
@@ -102,15 +113,7 @@ export const SheetPanel = <Msg, Requirements>(
  * view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet from its first
  * frame and draws its content once the kit lets the opening sheet in, which only a browser host does.
  */
-export const Sheet = <Msg, Requirements>(
-  h: Html.H<Msg>,
-  options: {
-    readonly onClose: Msg;
-    readonly onOpen?: Msg;
-    readonly props: SheetProps;
-    readonly view: (drawer: SheetParts) => View.Content<Msg, Requirements>;
-  },
-) => {
+export const Sheet = <Msg, Requirements>(h: Html.H<Msg>, options: SheetOptions<Msg, Requirements>) => {
   return Drawer(h, {
     onEmit: {
       RequestedClose: () => {

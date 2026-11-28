@@ -1,34 +1,94 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, HashMap, HashSet, Option, Order, Path, pipe, Record, Tuple } from 'effect';
-import { Url } from 'effect/http';
+import { Array, Context, Duration, Effect, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, String, Tuple } from 'effect';
 
-import { DUAL_ARITIES, HELPER_MODULES, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
-import { type Classification, helpersOf, LISTED_BY_HAND } from '#src/shared/effect-signatures.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
+import { installedHelpers, splitName } from '#src/shared/effect-installed-helpers.ts';
+import { HELPER_PACKAGES } from '#src/shared/effect-packages.ts';
+import type { Classification } from '#src/shared/effect-signatures.ts';
 
 /**
- * The helpers of every module in the table, read from the installed sources of Effect.
+ * The helpers of the installed Effect, read from its syntax trees once for the suite.
  */
-const installedHelpers = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const url = yield* Effect.fromResult(Url.fromString(import.meta.resolve('effect/package.json')));
-  const manifest = yield* path.fromFileUrl(url);
+class InstalledHelpers extends Context.Service<InstalledHelpers, Record.ReadonlyRecord<string, Classification>>()('@studio/oxlint-config/tests/shared/effect-helpers.test/InstalledHelpers') {}
 
-  const perModule = yield* Effect.forEach(
-    Array.fromIterable(HELPER_MODULES),
-    (module) => {
-      return Effect.map(fileSystem.readFileString(path.join(path.dirname(manifest), 'src', `${module}.ts`)), (text) => {
-        return helpersOf(module, text);
-      });
-    },
-    {
-      concurrency: 'unbounded',
-    },
+/**
+ * How long the suite waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
+ */
+const PARSE_TIMEOUT = Duration.minutes(2);
+
+/**
+ * The data modules whose helpers are pure, so that every export of them can be called with a sentinel.
+ */
+const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 'DateTime', 'Duration', 'Equivalence', 'Function', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Order', 'Predicate', 'Record', 'Result', 'String', 'Struct', 'Tuple'];
+
+/**
+ * The listed dual helpers a sentinel does not tell apart at runtime, with the reason: `withSpan` decides by `typeof
+ * arguments[0] !== "string"`, so a sentinel in the place of the name is the data, and the others take a semaphore or a
+ * command name first and dispatch on it.
+ */
+const SENTINEL_EXEMPT: readonly string[] = ['Effect.withSpan', 'Effect.withSpanScoped', 'Layer.withSpan', 'Semaphore.withPermit', 'Semaphore.withPermits', 'Semaphore.withPermitsIfAvailable', 'process.ChildProcess.make'];
+
+/**
+ * The most arguments the runtime probe passes.
+ */
+const MAX_PROBE = 5;
+
+/**
+ * An argument no helper accepts as anything: calling a helper with it runs the data-first form only when the helper
+ * counts its arguments, and the data-first form fails or returns what is no function on it.
+ */
+const SENTINEL = Symbol('sentinel');
+
+/**
+ * A helper of the installed Effect at runtime, as far as the probe calls it: with sentinels, returning what it returns.
+ */
+type Callable = (...sentinels: readonly symbol[]) => boolean | Callable | null | number | object | string | undefined;
+
+/**
+ * The exports of a module of the installed Effect.
+ */
+type Exports = Record.ReadonlyRecord<string, Callable | undefined>;
+
+/**
+ * A helper with the number the table or the runtime gives it.
+ */
+type Numbered = readonly (readonly [string, number])[];
+
+/**
+ * The entries of a table of numbers, sorted by name.
+ */
+const sortedEntries = (table: HashMap.HashMap<string, number>): Numbered => {
+  return pipe(
+    HashMap.toEntries(table),
+    Array.sort(
+      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
+        return name;
+      }),
+    ),
   );
+};
 
-  return Record.fromEntries(Array.flatMap(perModule, Record.toEntries));
-});
+/**
+ * The numbers the classifications of the helpers give, sorted by name.
+ */
+const numbersWhere = (helpers: Record.ReadonlyRecord<string, Classification>, pick: (helper: Classification) => Option.Option<number>): Numbered => {
+  return pipe(
+    Record.toEntries(helpers),
+    Array.flatMap(([name, helper]) => {
+      return Option.toArray(
+        Option.map(pick(helper), (value) => {
+          return Tuple.make(name, value);
+        }),
+      );
+    }),
+    Array.sort(
+      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
+        return name;
+      }),
+    ),
+  );
+};
 
 /**
  * The names of the helpers a classification selects, sorted.
@@ -37,76 +97,252 @@ const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
 };
 
-layer(NodeServices.layer)('effect-helpers', (it) => {
-  it.effect('lists every dual helper of the installed Effect with the arguments of its data-first form', () => {
+/**
+ * What a module of the tables imports from at runtime: `effect/Array`, `effect/http/HttpClient`, or for a module of
+ * another package (`@effect/ui/Command`, `@effect/ui/html.Html`) its own path.
+ */
+const importSpecifier = (module: string): string => {
+  const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {
+    return prefix !== '' && pipe(module, String.startsWith(prefix));
+  });
+
+  return pipe(isOwned ? module : `effect/${module}`, String.replaceAll('.', '/'));
+};
+
+/**
+ * The exports of every module that the names belong to, imported at runtime.
+ */
+const runtimeModules = (names: readonly string[]): Effect.Effect<Record.ReadonlyRecord<string, Exports>> => {
+  return pipe(
+    names,
+    Array.map((name) => {
+      return splitName(name)[0];
+    }),
+    Array.dedupe,
+    Effect.forEach(
+      (module) => {
+        return Effect.promise((): Promise<Exports> => {
+          return import(importSpecifier(module));
+        }).pipe(
+          Effect.map((exports) => {
+            return Tuple.make(module, exports);
+          }),
+        );
+      },
+      {
+        concurrency: 'unbounded',
+      },
+    ),
+    Effect.map(Record.fromEntries),
+  );
+};
+
+/**
+ * Whether a runtime helper returns a function when called with a number of sentinels, none when it throws.
+ */
+const returnsFunction = (helper: Callable | undefined, count: number): Option.Option<boolean> => {
+  const attempt = Option.liftThrowable((callable: Callable) => {
+    return Predicate.isFunction(callable(...Array.replicate(SENTINEL, count)));
+  });
+
+  return Option.flatMap(Option.fromNullishOr(helper), attempt);
+};
+
+/**
+ * The fewest sentinels that make a helper run its data-first form: the count from which the call no longer returns a
+ * function, or none when it never stops returning one.
+ */
+const flipsAt = (helper: Callable | undefined): Option.Option<number> => {
+  return Array.findFirst(Array.range(1, MAX_PROBE), (count) => {
+    return !Option.getOrElse(returnsFunction(helper, count), () => {
+      return false;
+    });
+  });
+};
+
+/**
+ * The runtime export a `Module.helper` name stands for.
+ */
+const runtimeExport = (runtime: Record.ReadonlyRecord<string, Exports>, name: string): Callable | undefined => {
+  const [module, helper] = splitName(name);
+
+  return pipe(runtime, Record.get(module), Option.flatMap(Record.get(helper)), Option.getOrUndefined);
+};
+
+/**
+ * The helpers of the pure data modules that the installed Effect runs as a data-first form from some number of arguments
+ * on, with that number, sorted by name.
+ */
+const countedDuals = (runtime: Record.ReadonlyRecord<string, Exports>): Numbered => {
+  return pipe(
+    Record.toEntries(runtime),
+    Array.flatMap(([module, exports]) => {
+      return Array.flatMap(Record.toEntries(exports), ([helper, value]) => {
+        return Option.toArray(
+          Option.map(flipsAt(value), (count) => {
+            return Tuple.make(`${module}.${helper}`, count);
+          }),
+        );
+      });
+    }),
+    Array.filter(([, count]) => {
+      return count >= 2;
+    }),
+    Array.sort(
+      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
+        return name;
+      }),
+    ),
+  );
+};
+
+layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeServices.layer), {
+  timeout: PARSE_TIMEOUT,
+})('effect-helpers', (it) => {
+  it.effect('lists every dual helper of the installed Effect with the arguments that make its call data-first', () => {
     return Effect.gen(function* () {
-      const helpers = yield* installedHelpers;
+      const helpers = yield* InstalledHelpers;
 
-      const installed = Array.map(
-        namesWhere(helpers, (helper) => {
-          return Option.isSome(helper.arity);
+      assert.deepStrictEqual(
+        sortedEntries(DUAL_THRESHOLDS),
+        numbersWhere(helpers, (helper) => {
+          return helper.threshold;
         }),
-        (name) => {
-          return Tuple.make(
-            name,
-            Option.getOrElse(helpers[name]?.arity ?? Option.none(), () => {
-              return 0;
-            }),
-          );
-        },
       );
+    });
+  });
 
-      const listed = Array.sort(
-        HashMap.toEntries(DUAL_ARITIES),
-        Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
+  it.effect('lists the helpers that tell a function argument from the options of the data-last form', () => {
+    return Effect.gen(function* () {
+      const helpers = yield* InstalledHelpers;
+
+      assert.deepStrictEqual(
+        sortedEntries(FUNCTION_ARGUMENTS),
+        numbersWhere(helpers, (helper) => {
+          return helper.functionAt;
+        }),
+      );
+    });
+  });
+
+  it.effect('lists the helpers whose first argument is their data and the unary helpers that are a pipe step', () => {
+    return Effect.gen(function* () {
+      const helpers = yield* InstalledHelpers;
+
+      const firstArguments = namesWhere(helpers, (helper) => {
+        return helper.firstArgument;
+      });
+
+      const unary = namesWhere(helpers, (helper) => {
+        return helper.unary;
+      });
+
+      assert.deepStrictEqual(Array.sort(Array.fromIterable(FIRST_ARGUMENTS), Order.String), firstArguments);
+      assert.deepStrictEqual(Array.sort(Array.fromIterable(UNARY_STEPS), Order.String), unary);
+    });
+  });
+
+  it.effect('names only functions the installed Effect exports, and each dual returns a function from one argument fewer', () => {
+    return Effect.gen(function* () {
+      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...FIRST_ARGUMENTS, ...UNARY_STEPS];
+      const runtime = yield* runtimeModules(listed);
+
+      const missing = Array.filter(listed, (name) => {
+        return !Predicate.isFunction(runtimeExport(runtime, name));
+      });
+
+      const notCurried = pipe(
+        HashMap.toEntries(DUAL_THRESHOLDS),
+        Array.filter(([name]) => {
+          return !Array.contains(SENTINEL_EXEMPT, name);
+        }),
+        Array.filter(([name, threshold]) => {
+          return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), () => {
+            return false;
+          });
+        }),
+        Array.map(([name]) => {
           return name;
         }),
       );
 
-      assert.deepStrictEqual(listed, installed);
+      assert.deepStrictEqual(missing, []);
+      assert.deepStrictEqual(notCurried, []);
     });
   });
 
-  it.effect('lists every unary helper of the installed Effect that is a pipe step', () => {
+  it.effect('lists every dual of the pure data modules whose arity the installed Effect counts', () => {
     return Effect.gen(function* () {
-      const helpers = yield* installedHelpers;
-
-      const installed = Array.sort(
-        [
-          ...namesWhere(helpers, (helper) => {
-            return helper.unary;
-          }),
-          ...LISTED_BY_HAND,
-        ],
-        Order.String,
+      const runtime = yield* runtimeModules(
+        Array.map(PURE_MODULES, (module) => {
+          return `${module}.x`;
+        }),
       );
 
-      assert.deepStrictEqual(Array.sort(Array.fromIterable(UNARY_STEPS), Order.String), installed);
+      const counted = countedDuals(runtime);
+
+      assert.isAbove(counted.length, 300);
+      assert.deepStrictEqual(
+        counted,
+        Array.filter(sortedEntries(DUAL_THRESHOLDS), ([name]) => {
+          return Array.some(counted, ([countedName]) => {
+            return countedName === name;
+          });
+        }),
+      );
     });
   });
 
-  it.effect('reads the arguments of the data-first form of the helpers the house rules name', () => {
-    return Effect.gen(function* () {
-      const helpers = yield* installedHelpers;
+  it('lists the helpers the house rules and the audit name, whatever the parser reads', () => {
+    const expected: Numbered = [
+      ['Option.liftPredicate', 2],
+      ['Effect.catch', 2],
+      ['Stream.catch', 2],
+      ['Effect.let', 3],
+      ['Array.let', 3],
+      ['Option.let', 3],
+      ['Result.let', 3],
+      ['Stream.let', 3],
+      ['Option.getOrElse', 2],
+      ['Array.reduce', 3],
+      ['Array.replicate', 2],
+      ['Iterable.replicate', 2],
+      ['Boolean.match', 2],
+      ['Predicate.implies', 2],
+      ['Record.fromIterableBy', 2],
+      ['Stream.mergeAll', 2],
+      ['Effect.forEach', 3],
+      ['Effect.fromOption', 2],
+      ['Effect.zip', 3],
+    ];
 
-      const arities = Array.map(['Option.getOrElse', 'Array.sort', 'String.split', 'Option.flatMapNullishOr', 'Array.reduce', 'Effect.forEach'], (name) => {
-        return helpers[name]?.arity;
-      });
-
-      assert.deepStrictEqual(arities, [Option.some(2), Option.some(2), Option.some(2), Option.some(2), Option.some(3), Option.none()]);
-    });
+    assert.deepStrictEqual(
+      Array.map(expected, ([name]) => {
+        return HashMap.get(DUAL_THRESHOLDS, name);
+      }),
+      Array.map(expected, ([, threshold]) => {
+        return Option.some(threshold);
+      }),
+    );
+    assert.deepStrictEqual(HashMap.get(FUNCTION_ARGUMENTS, 'Effect.forEach'), Option.some(1));
   });
 
-  it('lists the helpers that convert or read their data as steps, and not the constructors that wrap a value', () => {
+  it('lists the helpers that take their data first or alone, and leaves out the constructors and the zips', () => {
     assert.isTrue(
-      Array.every(['String.trimEnd', 'Array.fromIterable', 'Option.getOrThrow'], (name) => {
+      Array.every(['Effect.forkChild', 'Effect.catchTag', 'Effect.fromOption', 'Effect.withSpan'], (name) => {
+        return HashSet.has(FIRST_ARGUMENTS, name);
+      }),
+    );
+    assert.isTrue(
+      Array.every(['Layer.build', 'Effect.fromOption', 'Effect.forkChild', 'String.trimEnd', 'cli.Flag.optional'], (name) => {
         return HashSet.has(UNARY_STEPS, name);
       }),
     );
     assert.isFalse(
-      Array.some(['Effect.succeed', 'Option.some', 'Result.succeed'], (name) => {
+      Array.some(['Effect.succeed', 'Option.some', 'Result.succeed', 'Effect.fail'], (name) => {
         return HashSet.has(UNARY_STEPS, name);
       }),
     );
+    assert.isFalse(HashSet.has(FIRST_ARGUMENTS, 'Effect.zip'));
   });
 });

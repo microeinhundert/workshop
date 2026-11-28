@@ -1,7 +1,8 @@
-import { Array, Function, HashMap, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_ARITIES, UNARY_STEPS } from '../shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '../shared/effect-helpers.ts';
+import { HELPER_PACKAGES } from '../shared/effect-packages.ts';
 import { memberName } from '../shared/member-name.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
@@ -134,41 +135,104 @@ interface PipedSubject {
 }
 
 /**
- * The helper a call takes a `pipe` as its subject of: a `dual` that passes the arguments of its data-first form, or a
- * unary helper that is itself a `pipe` step.
+ * Whether the argument at an index is a function written out on the spot, which a `dual` that checks
+ * `typeof args[N] === "function"` takes as the data-first form.
  */
-const pipedSubjectOf = (call: ESTree.CallExpression, imports: PackageImports): Option.Option<PipedSubject> => {
-  if (!hasPipedSubject(call, imports)) {
+const isFunctionAt = (call: ESTree.CallExpression, index: number): boolean => {
+  return Option.exists(Array.get(call.arguments, index), (argument) => {
+    return argument.type === 'ArrowFunctionExpression' || argument.type === 'FunctionExpression';
+  });
+};
+
+/**
+ * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`
+ * reads out of the installed sources of Effect:
+ *
+ * - it passes more arguments than the widest data-last overload takes, or as many as the `dual` asks for;
+ * - it passes a function expression at the index where the `dual` tells a function from the data-last options
+ *   (`typeof args[1] === "function"`);
+ * - the helper is one of `FIRST_ARGUMENTS` (`Effect.forkChild`, `catchTag`, `withSpan`, `runMain`, …): its `dual` is told
+ *   by the first argument, and the first argument of its data-last form is a kind of value the declarations show is no
+ *   data (an options object, a literal) or one that the generator reviewed by hand (a tag, a span name, a scope, a count).
+ *
+ * A call that the count and the argument cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`, whose first
+ * argument is the `that` of the data-last form) is left alone; so is a call of a helper that is no `dual` of Effect.
+ */
+const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
+  return (
+    Option.exists(HashMap.get(DUAL_THRESHOLDS, helper), (threshold) => {
+      return call.arguments.length >= threshold;
+    }) ||
+    Option.exists(HashMap.get(FUNCTION_ARGUMENTS, helper), (index) => {
+      return isFunctionAt(call, index);
+    }) ||
+    HashSet.has(FIRST_ARGUMENTS, helper)
+  );
+};
+
+/**
+ * What a program imports from each package whose helpers the tables list, with the prefix of that package in them.
+ */
+interface HelperImports {
+  readonly imports: PackageImports;
+  readonly prefix: string;
+}
+
+/**
+ * What a program imports of Effect: the `pipe` function of `effect`, and the helpers of each package the tables list.
+ */
+interface ProgramImports {
+  readonly helpers: readonly HelperImports[];
+  readonly pipe: PackageImports;
+}
+
+/**
+ * The name a callee has in the tables: its path below the Effect package it is imported from, with the prefix of that
+ * package. The modules of `effect/unstable/*` read as the ones they were promoted to.
+ */
+const helperName = (helperImports: readonly HelperImports[], callee: ESTree.Node): Option.Option<string> => {
+  return Array.findFirst(helperImports, ({ imports, prefix }) => {
+    return Option.map(importedPath(imports, callee), (path) => {
+      return pipe(prefix, String.concat(pipe(path, String.replace(/^unstable\./u, ''))));
+    });
+  });
+};
+
+/**
+ * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
+ * itself a `pipe` step.
+ */
+const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): Option.Option<PipedSubject> => {
+  if (!hasPipedSubject(call, imports.pipe)) {
     return Option.none();
   }
 
-  return Option.flatMap(importedPath(imports, call.callee), (helper): Option.Option<PipedSubject> => {
-    if (
-      Option.exists(HashMap.get(DUAL_ARITIES, helper), (arity) => {
-        return call.arguments.length >= arity;
-      })
-    ) {
+  return pipe(
+    helperName(imports.helpers, call.callee),
+    Option.flatMap((helper): Option.Option<PipedSubject> => {
+      if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
+        return Option.some({
+          helper,
+          messageId: 'pipedSubjectStep',
+        });
+      }
+
+      if (!isDataFirst(call, helper)) {
+        return Option.none();
+      }
+
       return Option.some({
         helper,
         messageId: 'pipedSubject',
       });
-    }
-
-    if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
-      return Option.some({
-        helper,
-        messageId: 'pipedSubjectStep',
-      });
-    }
-
-    return Option.none();
-  });
+    }),
+  );
 };
 
 /**
  * Reports a call that takes a `pipe` as its subject.
  */
-const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: PackageImports): void => {
+const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: ProgramImports): void => {
   Option.match(pipedSubjectOf(node, imports), {
     onNone: Function.constVoid,
     onSome: ({ helper, messageId }) => {
@@ -190,7 +254,15 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, impor
  */
 export const preferPipe = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, 'effect');
+    const imports: ProgramImports = {
+      helpers: Array.map(HELPER_PACKAGES, ({ name, prefix }) => {
+        return {
+          imports: packageImports(context.sourceCode.ast, name),
+          prefix,
+        };
+      }),
+      pipe: packageImports(context.sourceCode.ast, 'effect'),
+    };
 
     return {
       CallExpression: (node) => {

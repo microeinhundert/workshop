@@ -12,16 +12,18 @@ export interface ThinkingAuraProps {
 }
 
 /**
+ * Options of {@link ThinkingAura}: its `props`.
+ */
+export interface ThinkingAuraOptions {
+  readonly props?: ThinkingAuraProps;
+}
+
+/**
  * An animated gradient that fills its positioned parent while work is in progress: four heavily blurred, dim colored
  * orbs that drift, swell and morph behind the parent's centered text and fade into its background, in the style of an
  * AI that is thinking. Decorative, so the text over it names the state.
  */
-export const ThinkingAura = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props?: ThinkingAuraProps;
-  } = {},
-) => {
+export const ThinkingAura = <Msg>(h: Html.H<Msg>, options: ThinkingAuraOptions = {}) => {
   const props = options.props ?? {};
 
   return h.span

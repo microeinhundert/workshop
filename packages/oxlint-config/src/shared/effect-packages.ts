@@ -1,0 +1,36 @@
+/**
+ * An Effect package whose helpers `studio/prefer-pipe` knows: the name it is imported from and the prefix its helpers
+ * have in the generated tables (`Command.map` of `@effect/ui` is `@effect/ui/Command.map`; those of `effect` have none).
+ */
+export interface HelperPackage {
+  readonly name: string;
+  readonly prefix: string;
+}
+
+/**
+ * The Effect packages the workspace imports that define `dual` helpers. `effect` comes first.
+ */
+export const HELPER_PACKAGES: readonly HelperPackage[] = [
+  {
+    name: 'effect',
+    prefix: '',
+  },
+  {
+    name: '@effect/ai-anthropic',
+    prefix: '@effect/ai-anthropic/',
+  },
+  {
+    name: '@effect/platform-node',
+    prefix: '@effect/platform-node/',
+  },
+  {
+    name: '@effect/ui',
+    prefix: '@effect/ui/',
+  },
+];
+
+/**
+ * The packages whose sources are read to follow an alias into them without listing their own helpers
+ * (`@effect/platform-node`'s `runMain` is the one of `@effect/platform-node-shared`, which is `effect`'s).
+ */
+export const ALIAS_PACKAGES: readonly string[] = ['@effect/platform-node-shared'];

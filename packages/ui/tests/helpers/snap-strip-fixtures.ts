@@ -24,9 +24,17 @@ export const AlbumMessage = UiSchema.TaggedEnum({
 });
 
 /**
+ * Options of {@link SeasonStrip}: the slide it shows and the slide it opens at.
+ */
+export interface SeasonStripOptions {
+  readonly shown: number;
+  readonly start: number;
+}
+
+/**
  * The carousel of `SEASONS`, opened at `start` and showing `shown`.
  */
-export const SeasonStrip = (h: Html.H<typeof AlbumMessage.Type>, place: { readonly shown: number; readonly start: number }) => {
+export const SeasonStrip = (h: Html.H<typeof AlbumMessage.Type>, place: SeasonStripOptions) => {
   return SnapStrip(h, {
     onShow: (index) => {
       return AlbumMessage.Showed({

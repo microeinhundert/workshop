@@ -122,6 +122,98 @@ ruleTester.run('studio/prefer-pipe', preferPipe, {
       code: "import { Effect, Option, pipe } from 'effect';\nOption.getOrElse(Option.map(pipe(xs, Array.head), f), g);",
       errors: [PIPED],
     },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forEach(pipe(xs, Array.map(id)), f, { concurrency: 1 });",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forEach(pipe(xs, Array.map(id)), (x) => work(x));",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forEach(xs.pipe(Array.map(id)), function (x) { return work(x); });",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect } from 'effect';\nEffect.forkChild(task.pipe(Effect.map(f)));",
+      errors: [PIPED_STEP],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forkDetach(pipe(task, Effect.map(f)));",
+      errors: [PIPED_STEP],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forkChild(pipe(task, Effect.map(f)), { startImmediately: true });",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.catchTag(pipe(task, Effect.map(f)), 'NotFound', recover);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.withSpan(pipe(task, Effect.map(f)), 'load');",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.forkIn(pipe(task, Effect.map(f)), scope);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.replicateEffect(pipe(task, Effect.map(f)), 3);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.fromOption(pipe(xs, Array.head), () => 'missing');",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.catch(pipe(task, Effect.map(f)), recover);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Stream, pipe } from 'effect';\nStream.catch(pipe(source, Stream.map(f)), recover);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nEffect.let(pipe(task, Effect.map(f)), 'total', total);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Array, pipe } from 'effect';\nArray.let(pipe(xs, Array.map(f)), 'total', total);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Option, pipe } from 'effect';\nOption.liftPredicate(pipe(xs, Array.head), isLive);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Array, pipe } from 'effect';\nArray.replicate(pipe(xs, Array.head), 3);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Boolean, pipe } from 'effect';\nBoolean.match(pipe(xs, Array.isArrayEmpty), { onFalse, onTrue });",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Stream, pipe } from 'effect';\nStream.mergeAll(pipe(streams, Array.map(f)), { concurrency: 2 });",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Layer, pipe } from 'effect';\nLayer.provide(pipe(xs, Layer.merge), other);",
+      errors: [PIPED],
+    },
+    {
+      code: "import { Layer, pipe } from 'effect';\nLayer.build(pipe(xs, Layer.merge));",
+      errors: [PIPED_STEP],
+    },
+    {
+      code: "import { Flag } from 'effect/cli';\nFlag.optional(Flag.String('name').pipe(Flag.withDescription('The name')));",
+      errors: [PIPED_STEP],
+    },
+    {
+      code: "import { Flag } from 'effect/unstable/cli';\nFlag.optional(Flag.String('name').pipe(Flag.withDescription('The name')));",
+      errors: [PIPED_STEP],
+    },
   ],
   valid: [
     "import { Option, pipe } from 'effect';\nOption.getOrElse(f, pipe(xs, Array.head));",
@@ -137,10 +229,22 @@ ruleTester.run('studio/prefer-pipe', preferPipe, {
     "import { Option, pipe } from 'effect';\nOption.some(pipe(xs, Array.head));",
     "import { Effect, pipe } from 'effect';\nEffect.succeed(pipe(xs, Array.head));",
     "import { Effect, pipe } from 'effect';\nEffect.forEach(pipe(xs, Array.head), f);",
+    "import { Effect, pipe } from 'effect';\nEffect.forEach(f, { concurrency: 1 });",
+    "import { Effect, pipe } from 'effect';\nEffect.forEach((x) => work(pipe(x, Array.head)), { concurrency: 1 });",
+    "import { Effect } from 'effect';\nEffect.zip(other.pipe(Effect.map(f)), { concurrent: true });",
+    "import { Effect, pipe } from 'effect';\nEffect.zip(pipe(other, Effect.map(f)));",
+    "import { Effect } from 'effect';\nEffect.forkChild({ startImmediately: true });",
+    "import { Effect } from 'effect';\nEffect.forkChild(task);",
+    "import { Effect, pipe } from 'effect';\nEffect.catchTag('NotFound', pipe(xs, recover));",
+    "import { Effect, pipe } from 'effect';\nEffect.provide(pipe(layers, Layer.merge));",
+    "import { Effect } from 'effect';\nEffect.fromOption(option, () => 'missing');",
+    "import { Effect } from 'effect';\nEffect.catch(recover);",
+    "import { Array, pipe } from 'effect';\nArray.replicate(3)(pipe(xs, Array.head));",
+    "import { Layer, pipe } from 'effect';\nLayer.build(layer);",
+    "import { Flag } from 'effect/cli';\nFlag.optional(Flag.String('name'));",
     "import { Schema, pipe } from 'effect';\nSchema.decodeUnknownSync(pipe(xs, Array.head), f);",
     "import { Array, pipe } from 'effect';\nArray.sortBy(pipe(xs, Array.map(id)), byName, byAge);",
     "import { String, pipe } from 'effect';\nString.trimEnd(text);",
-    "import { Layer, pipe } from 'effect';\nLayer.provide(pipe(xs, Layer.merge), other);",
     "import { Array, Option, pipe } from 'effect';\nOption.getOrElse(Array.head(xs), f);",
     "import { Option, pipe } from 'effect';\nLocal.getOrElse(pipe(xs, Array.head), f);",
 

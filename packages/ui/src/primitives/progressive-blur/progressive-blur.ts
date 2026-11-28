@@ -10,16 +10,18 @@ export interface ProgressiveBlurProps {
 }
 
 /**
+ * Options of {@link ProgressiveBlur}: its `props`.
+ */
+export interface ProgressiveBlurOptions {
+  readonly props?: ProgressiveBlurProps;
+}
+
+/**
  * A blur and a tint over what lies beneath, strongest at one edge and fading out towards the other. It is decoration:
  * hidden from assistive technology and transparent to the pointer. The caller chains the class that places and sizes
  * it.
  */
-export const ProgressiveBlur = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props?: ProgressiveBlurProps;
-  } = {},
-) => {
+export const ProgressiveBlur = <Msg>(h: Html.H<Msg>, options: ProgressiveBlurOptions = {}) => {
   const props = options.props ?? {};
 
   return h.div

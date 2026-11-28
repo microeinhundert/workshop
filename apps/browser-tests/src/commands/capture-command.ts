@@ -37,10 +37,10 @@ interface CaptureCommandOptions {
 const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 
 /**
- * Where a capture of one state goes: the folder its run's outputs go to, the dev server's port, and the variables that
+ * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
  * tell its spec whether to write its screenshots or compare them.
  */
-interface StateCaptureOptions {
+interface CaptureStateOptions {
   readonly outputs: string;
   readonly port: number;
   readonly variables: Readonly<Record<string, string>>;
@@ -50,7 +50,7 @@ interface StateCaptureOptions {
  * Captures one state on a Site of its own and returns what its spec measured and checked, which it writes into its
  * output. A failing spec fails the capture, since a reference or a verification must reach every page.
  */
-export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, variables }: StateCaptureOptions) {
+export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, variables }: CaptureStateOptions) {
   const path = yield* Path.Path;
   const output = path.join(outputs, state.name);
 
