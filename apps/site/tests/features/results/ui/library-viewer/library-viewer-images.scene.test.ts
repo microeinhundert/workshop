@@ -6,14 +6,24 @@ import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.
 import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
+import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer/library-viewer-images.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The image viewer's dialog.
  */
 const VIEWER = HtmlLocator.role('dialog', {
   name: 'Image viewer',
+});
+
+/**
+ * The link that leads back from the page's stage.
+ */
+const BACK = HtmlLocator.role('link', {
+  name: 'Back',
 });
 
 /**
@@ -57,6 +67,29 @@ layer(TestHost.layer())('Library viewer images scene', (it) => {
         .toExist()
         .expect(button('Delete'))
         .toExist();
+    });
+  });
+
+  it.effect('draw the stage of a page at its one image, led by the way back, without a dialog', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, {
+        ...VIEWING_FIRST,
+        back: studioRoutes.pages.library.href(),
+        images: [cardImage(imageCard('first'))],
+        shown: 0,
+      });
+
+      scene
+        .expectMount(
+          Slides.FollowSlides({
+            start: 0,
+          }),
+        )
+        .expectMount(zoom(true))
+        .expect(BACK)
+        .toHaveAttribute('href', '/library')
+        .expect(VIEWER)
+        .toBeAbsent();
     });
   });
 });

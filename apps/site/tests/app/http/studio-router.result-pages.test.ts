@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
-import { decodeRef, generationPath, ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { decodeRef, generationPath, generationRef, ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import { NARROW_PREVIEW } from '#tests/helpers/preview-requests.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -49,6 +49,26 @@ const completedResultPage = Effect.gen(function* () {
     html: yield* responseText(response),
     ref,
   };
+});
+
+/**
+ * What the server answered a result page with: the response's status, and the alert of the Effect UI page's content.
+ */
+interface ResultPageAnswer {
+  readonly alert: string | undefined;
+  readonly status: number;
+}
+
+/**
+ * The status of a result page's response and the text of the alert in its main landmark, if any.
+ */
+const resultPageAnswer = Effect.fn('resultPageAnswer')(function* (response: Response) {
+  const html = yield* responseText(response);
+
+  return {
+    alert: /<main\b[^]*?role="alert">(?<alert>[^<]*)</u.exec(html)?.groups?.alert,
+    status: response.status,
+  } satisfies ResultPageAnswer;
 });
 
 describe('Result pages and files', () => {
@@ -141,14 +161,45 @@ describe('Result pages and files', () => {
     });
   });
 
-  it.effect('rejects a detail page for an unfinished generation', () => {
+  it.effect("answers a result that does not exist with a 404 and the Effect UI page's alert", () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.get(generationPath('results', generationRef('draft', 'missing')));
+
+      const answer = yield* resultPageAnswer(response);
+
+      assert.deepStrictEqual<ResultPageAnswer>(answer, {
+        alert: 'Composition not found',
+        status: 404,
+      });
+    });
+  });
+
+  it.effect("answers another user's result with a 404 and the Effect UI page's alert", () => {
+    return Effect.gen(function* () {
+      const response = yield* completedPage('results', '', 'bob');
+
+      const answer = yield* resultPageAnswer(response);
+
+      assert.deepStrictEqual<ResultPageAnswer>(answer, {
+        alert: 'Composition not found',
+        status: 404,
+      });
+    });
+  });
+
+  it.effect("answers an unfinished generation with a 409 and the Effect UI page's alert", () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
-
       const response = yield* fixture.get(generationPath('results', ref));
 
-      assert.strictEqual(response.status, 409);
+      const answer = yield* resultPageAnswer(response);
+
+      assert.deepStrictEqual<ResultPageAnswer>(answer, {
+        alert: 'The result is not ready; poll the existing job first',
+        status: 409,
+      });
     });
   });
 
