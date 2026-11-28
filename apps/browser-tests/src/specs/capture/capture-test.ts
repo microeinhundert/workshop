@@ -162,9 +162,7 @@ const screenshotDifference = (page: Page, name: string, width: number) => {
         onFailure: (thrown) => {
           return [screenshotProblem(thrown)];
         },
-        onSuccess: (): readonly string[] => {
-          return [];
-        },
+        onSuccess: Function.constant([]),
       }),
     ),
   );

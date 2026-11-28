@@ -1,5 +1,5 @@
 import { type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
-import { Config, Effect, Option } from 'effect';
+import { Config, Effect, Function, Option } from 'effect';
 
 import { BASELINE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/browser/spec-environment.ts';
 import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/site/sign-in-cookie.ts';
@@ -31,9 +31,7 @@ type SnapshotOptions = Pick<PlaywrightTestConfig, 'snapshotPathTemplate' | 'upda
  * folder Playwright's defaults stay, which no other spec reaches.
  */
 const SNAPSHOTS = Option.match(BASELINE_FOLDER, {
-  onNone: (): SnapshotOptions => {
-    return {};
-  },
+  onNone: Function.constant({}),
   onSome: (folder): SnapshotOptions => {
     return {
       snapshotPathTemplate: `${folder}/{arg}{ext}`,

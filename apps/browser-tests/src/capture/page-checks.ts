@@ -1,5 +1,5 @@
 import type { Result } from 'axe-core';
-import { Array, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 
 import { withoutTerminalColors } from '#src/browser/spec-outcome.ts';
 
@@ -49,14 +49,7 @@ export const axeProblems = (violations: readonly Result[]) => {
 export const screenshotProblem = (thrown: Error | string) => {
   const message = Predicate.isString(thrown) ? thrown : thrown.message;
 
-  const firstLine = pipe(
-    withoutTerminalColors(message),
-    String.split('\n'),
-    Array.head,
-    Option.getOrElse(() => {
-      return message;
-    }),
-  );
+  const firstLine = pipe(withoutTerminalColors(message), String.split('\n'), Array.head, Option.getOrElse(Function.constant(message)));
 
   return `screenshot: ${String.trim(firstLine)}`;
 };
