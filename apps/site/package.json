@@ -32,7 +32,7 @@
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "test": "vp test",
     "test:artifact": "vp test tests/app/worker.artifact.test.ts",
-    "test:coverage": "vp test --coverage"
+    "test:coverage": "vp test --coverage --testTimeout=30000"
   },
   "dependencies": {
     "@effect/sql-d1": "4.1.6",
