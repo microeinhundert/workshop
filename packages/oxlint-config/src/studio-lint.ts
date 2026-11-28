@@ -204,12 +204,9 @@ export const STUDIO_LINT: OxlintConfig = {
         allowExpressionStatement: false,
       },
     ],
-    'unicorn/no-array-sort': [
-      'error',
-      {
-        allowExpressionStatement: false,
-      },
-    ],
+    // Flags the data-last `Array.sort(order)` of Effect as a native `.sort`, which `studio/prefer-pipe` asks for once the
+    // sorted data is a `pipe`; `studio/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
+    'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
     'unicorn/no-null': 'off',
     'unicorn/no-useless-undefined': [

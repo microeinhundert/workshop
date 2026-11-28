@@ -64,9 +64,13 @@ const undefinedPositions = (members: readonly ESTree.TSType[]) => {
 const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): Span => {
   const between = pipe(text, String.slice(member.range[1], next.range[0]));
 
-  const barIndex = Option.getOrElse(pipe(between, String.indexOf('|')), () => {
-    return 0;
-  });
+  const barIndex = pipe(
+    between,
+    String.indexOf('|'),
+    Option.getOrElse(() => {
+      return 0;
+    }),
+  );
 
   const afterPipe = pipe(between, String.slice(barIndex + 1));
 
@@ -83,13 +87,17 @@ const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): 
 const trailingSpan = (text: string, previous: ESTree.TSType, member: ESTree.TSType): Span => {
   const between = pipe(text, String.slice(previous.range[1], member.range[0]));
 
-  const barIndex = Option.getOrElse(pipe(between, String.lastIndexOf('|')), () => {
-    return 0;
-  });
+  const barIndex = pipe(
+    between,
+    String.lastIndexOf('|'),
+    Option.getOrElse(() => {
+      return 0;
+    }),
+  );
 
   return {
     end: member.range[1],
-    start: previous.range[1] + String.trimEnd(pipe(between, String.slice(0, barIndex))).length,
+    start: previous.range[1] + pipe(between, String.slice(0, barIndex), String.trimEnd).length,
   };
 };
 

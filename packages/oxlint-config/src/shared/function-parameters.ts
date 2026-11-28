@@ -76,7 +76,7 @@ const bindingText = (binding: ParameterBinding, sourceCode: SourceCode): string 
     return sourceText;
   }
 
-  return String.trimEnd(pipe(sourceText, String.slice(0, binding.typeAnnotation.start - binding.start)));
+  return pipe(sourceText, String.slice(0, binding.typeAnnotation.start - binding.start), String.trimEnd);
 };
 
 /**

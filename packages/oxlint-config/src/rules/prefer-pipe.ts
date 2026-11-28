@@ -1,7 +1,9 @@
-import { Array, Match, Option } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, HashMap, HashSet, Match, Option } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { DUAL_ARITIES, UNARY_STEPS } from '../shared/effect-helpers.ts';
 import { memberName } from '../shared/member-name.ts';
+import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
 
 /**
@@ -85,13 +87,115 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Rejects data-first calls of Effect modules nested more than two deep through their subjects; a `pipe` lists the
- * steps in the order they run.
+ * Whether a callee is the `pipe` function of Effect, as `pipe`, `Function.pipe` or a local name of either.
+ */
+const isPipeFunction = (callee: ESTree.Node, imports: PackageImports): boolean => {
+  return Option.exists(importedPath(imports, callee), (path) => {
+    return path === 'pipe' || path === 'Function.pipe';
+  });
+};
+
+/**
+ * Whether an expression is a `pipe` call, written as `pipe(…)` of Effect or as the method `value.pipe(…)`.
+ */
+const isPipeCall = (expression: ESTree.Node, imports: PackageImports): boolean => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return Match.value(callee).pipe(
+        Match.discriminator('type')('MemberExpression', (member) => {
+          return Option.contains(memberName(member), 'pipe');
+        }),
+        Match.orElse((function_) => {
+          return isPipeFunction(function_, imports);
+        }),
+      );
+    }),
+    Match.orElse(() => {
+      return false;
+    }),
+  );
+};
+
+/**
+ * Whether the first argument of a call is a `pipe`, past any parentheses around it.
+ */
+const hasPipedSubject = (call: ESTree.CallExpression, imports: PackageImports): boolean => {
+  return Option.exists(Array.head(call.arguments), (argument) => {
+    return argument.type !== 'SpreadElement' && isPipeCall(unwrapParentheses(argument), imports);
+  });
+};
+
+/**
+ * A helper called with a `pipe` as its subject, and the message that tells how to write it.
+ */
+interface PipedSubject {
+  readonly helper: string;
+  readonly messageId: 'pipedSubject' | 'pipedSubjectStep';
+}
+
+/**
+ * The helper a call takes a `pipe` as its subject of: a `dual` that passes the arguments of its data-first form, or a
+ * unary helper that is itself a `pipe` step.
+ */
+const pipedSubjectOf = (call: ESTree.CallExpression, imports: PackageImports): Option.Option<PipedSubject> => {
+  if (!hasPipedSubject(call, imports)) {
+    return Option.none();
+  }
+
+  return Option.flatMap(importedPath(imports, call.callee), (helper): Option.Option<PipedSubject> => {
+    if (
+      Option.exists(HashMap.get(DUAL_ARITIES, helper), (arity) => {
+        return call.arguments.length >= arity;
+      })
+    ) {
+      return Option.some({
+        helper,
+        messageId: 'pipedSubject',
+      });
+    }
+
+    if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
+      return Option.some({
+        helper,
+        messageId: 'pipedSubjectStep',
+      });
+    }
+
+    return Option.none();
+  });
+};
+
+/**
+ * Reports a call that takes a `pipe` as its subject.
+ */
+const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: PackageImports): void => {
+  Option.match(pipedSubjectOf(node, imports), {
+    onNone: Function.constVoid,
+    onSome: ({ helper, messageId }) => {
+      context.report({
+        data: {
+          helper,
+        },
+        messageId,
+        node,
+      });
+    },
+  });
+};
+
+/**
+ * Rejects data-first calls of Effect modules nested more than two deep through their subjects, and, at any depth, a call
+ * whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the
+ * steps in the order they run, so the call is one more step of it.
  */
 export const preferPipe = defineRule({
   create: (context) => {
+    const imports = packageImports(context.sourceCode.ast, 'effect');
+
     return {
       CallExpression: (node) => {
+        reportPipedSubject(context, node, imports);
+
         if (Option.isNone(pipeableCall(node)) || isSubject(node)) {
           return;
         }
@@ -114,10 +218,12 @@ export const preferPipe = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require a pipe for data-first Effect module calls nested more than two deep.',
+      description: 'Require a pipe for data-first Effect module calls nested more than two deep or wrapped around a pipe.',
     },
     messages: {
       nestedCalls: 'These {{depth}} data-first calls nest inside-out. Write them as `pipe(subject, Module.step(…), …)` in the order they run, or with a short `.pipe(…)` suffix for an Effect; inside `Effect.gen`, `yield*` an intermediate Effect instead.',
+      pipedSubject: '`{{helper}}` takes a `pipe` as its subject. Make the call a step of that pipe: `pipe(…, {{helper}}(…))`, or `value.pipe(…, {{helper}}(…))` when the subject is a `.pipe`.',
+      pipedSubjectStep: '`{{helper}}` takes a `pipe` as its subject. Make the helper the last step of that pipe: `pipe(…, {{helper}})`, or `value.pipe(…, {{helper}})` when the subject is a `.pipe`.',
     },
     type: 'suggestion',
   },

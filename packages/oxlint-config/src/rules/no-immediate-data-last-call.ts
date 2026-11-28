@@ -1,6 +1,7 @@
 import { Array, Function, HashMap, HashSet, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { DUAL_ARITIES } from '../shared/effect-helpers.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 
 /**
@@ -28,28 +29,6 @@ export const DATA_MODULES: HashSet.HashSet<string> = HashSet.make(
   'String',
   'Struct',
   'Tuple',
-);
-
-/**
- * The helpers defined with `dual` that this rule has met (`node_modules/effect/src/String.ts`, `Predicate.ts`, `Option.ts`;
- * not every dual of those modules), which also take the data first, with the number of arguments of the data-first call. A call that passes that many arguments already
- * holds the data, so a function it returns is not a data-last helper applied on the spot (`Option.getOrElse(scripted, f)(…)`).
- */
-export const DUAL_ARITIES: HashMap.HashMap<string, number> = HashMap.make(
-  ['Option.flatMap', 2],
-  ['Option.getOrElse', 2],
-  ['Option.map', 2],
-  ['Predicate.isTagged', 2],
-  ['String.at', 2],
-  ['String.charAt', 2],
-  ['String.charCodeAt', 2],
-  ['String.codePointAt', 2],
-  ['String.concat', 2],
-  ['String.search', 2],
-  ['String.split', 2],
-  ['String.stripMarginWith', 2],
-  ['String.takeLeft', 2],
-  ['String.takeRight', 2],
 );
 
 /**
