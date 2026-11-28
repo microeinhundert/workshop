@@ -4,13 +4,13 @@ import type { HttpClient } from 'effect/http';
 import { completedGenerations } from '#src/scenarios/completed-generations.ts';
 import { failedGeneration } from '#src/scenarios/failed-generation.ts';
 import { groupInProgress } from '#src/scenarios/group-in-progress.ts';
+import type { ScenarioStudio } from '#src/scenarios/scenario-studio.ts';
 import type { Scenario, ScenarioStep } from '#src/scenarios/scenario.ts';
-import type { SeededStudio } from '#src/seeding/seeded-studio.ts';
 
 /**
  * Runs the builder a scenario step names, with the step's parameters. Builders script the fake BFL over HTTP.
  */
-const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void, never, HttpClient.HttpClient> => {
+const buildStep = (studio: ScenarioStudio, step: ScenarioStep): Effect.Effect<void, never, HttpClient.HttpClient> => {
   return Match.value(step).pipe(
     Match.discriminatorsExhaustive('builder')({
       'completed-generations': ({ count }) => {
@@ -33,7 +33,7 @@ const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void
 /**
  * Builds a scenario on an empty Site: its steps in order, each through the app's own tools.
  */
-export const buildScenario = (studio: SeededStudio, scenario: Scenario) => {
+export const buildScenario = (studio: ScenarioStudio, scenario: Scenario) => {
   return Effect.forEach(
     scenario,
     (step) => {

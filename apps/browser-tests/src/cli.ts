@@ -13,6 +13,7 @@ import { verifyCommand } from '#src/commands/verify-command.ts';
 import { PullRequestComments } from '#src/pull-request/pull-request-comments.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
 import { VideoUploads } from '#src/report/video-uploads.ts';
+import { SiteSpecs } from '#src/run/site-specs.ts';
 
 /**
  * Version the CLI reports; the package is private and unversioned.
@@ -30,10 +31,10 @@ const browserTests = Command.make('browser-tests').pipe(Command.withDescription(
 const platformLayer = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici);
 
 /**
- * The outside world the commands talk to, on the platform: Claude, GitHub's pull requests and their comments, and
- * the upload of recordings.
+ * The outside world the commands talk to, on the platform: Claude, GitHub's pull requests and their comments, the
+ * Sites and browsers specs run on, and the upload of recordings.
  */
-const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNoDeps, PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps).pipe(Layer.provideMerge(platformLayer));
+const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNoDeps, PullRequestComments.layerNoDeps, SiteSpecs.layerNoDeps, VideoUploads.layerNoDeps).pipe(Layer.provideMerge(platformLayer));
 
 /**
  * The CLI on its command-line arguments.

@@ -2,12 +2,11 @@ import { Effect, Path } from 'effect';
 
 import type { CaseAuthor } from '#src/authoring/case-author.ts';
 import type { SpecWorkspace } from '#src/authoring/spec-workspace.ts';
-import { runSpec } from '#src/browser/spec-run.ts';
 import type { PlannedCase } from '#src/plan/plan.ts';
 import { saveCaseFiles } from '#src/run/case-files.ts';
 import { caseResult } from '#src/run/case-result.ts';
 import { settleCase } from '#src/run/case-settlement.ts';
-import { onFreshSite } from '#src/run/fresh-site.ts';
+import { SiteSpecs } from '#src/run/site-specs.ts';
 
 /**
  * Where a run executes its cases: the port of the dev server, the results folder and the workspace of its throwaway
@@ -20,20 +19,17 @@ export interface RunOptions {
 }
 
 /**
- * Runs one spec of a case on a Site of its own (`onFreshSite`) in a recorded browser, so every spec, a repaired one
+ * Runs one spec of a case on a Site of its own ({@link SiteSpecs}) in a recorded browser, so every spec, a repaired one
  * included, starts from the same state.
  */
 const runOnFreshSite = (planned: PlannedCase, { port, workspace }: RunOptions) => {
   return Effect.fn('runOnFreshSite')(function* (spec: string) {
     const path = yield* Path.Path;
-    const output = path.join(workspace.folder, 'output', path.basename(spec, '.spec.ts'));
+    const siteSpecs = yield* SiteSpecs;
 
-    return yield* onFreshSite(planned, port, (siteOrigin) => {
-      return runSpec({
-        output,
-        siteOrigin,
-        spec,
-      });
+    return yield* siteSpecs.run(planned, port, {
+      output: path.join(workspace.folder, 'output', path.basename(spec, '.spec.ts')),
+      spec,
     });
   });
 };

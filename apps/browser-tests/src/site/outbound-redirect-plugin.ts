@@ -15,6 +15,13 @@ const WORKER_ENTRY_SUFFIX = '/src/app/worker.ts';
 const WORKER_ENVIRONMENT = 'server';
 
 /**
+ * What the plugin reads of a Vite environment: its name.
+ */
+interface NamedEnvironment {
+  readonly name: string;
+}
+
+/**
  * Name of the virtual module that installs the redirect, and the id Vite resolves it to.
  */
 const INSTALLER = {
@@ -80,12 +87,12 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
   const installer = yield* installerSource(standInOrigin);
   const installerImport = `import ${yield* encodeLiteral(INSTALLER.name)};\n`;
 
-  const plugin: Plugin = {
-    applyToEnvironment: (environment) => {
+  const plugin = {
+    applyToEnvironment: (environment: NamedEnvironment) => {
       return environment.name === WORKER_ENVIRONMENT;
     },
-    load: (id) => {
-      if (id !== INSTALLER.id) {
+    load: (modulePath: string) => {
+      if (modulePath !== INSTALLER.id) {
         return null;
       }
 
@@ -93,8 +100,8 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
     },
     name: 'browser-tests:outbound-redirects',
     resolveId: resolveInstaller,
-    transform: (code, id) => {
-      if (!pipe(id, String.endsWith(WORKER_ENTRY_SUFFIX))) {
+    transform: (code: string, modulePath: string) => {
+      if (!pipe(modulePath, String.endsWith(WORKER_ENTRY_SUFFIX))) {
         return null;
       }
 
@@ -103,7 +110,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
         map: null,
       };
     },
-  };
+  } satisfies Plugin;
 
   return plugin;
 });

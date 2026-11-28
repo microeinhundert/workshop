@@ -90,6 +90,20 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
 layer(seedingLayer, {
   excludeTestServices: true,
 })('Seeding a site', (it) => {
+  it.effect('starts no seeding run for a scenario without steps, so no Site needs to answer', () => {
+    return Effect.gen(function* () {
+      const standIn = yield* standInOrigin;
+
+      yield* seedSite(
+        {
+          siteOrigin: 'http://127.0.0.1:9',
+          standInOrigin: standIn,
+        },
+        [],
+      );
+    });
+  });
+
   it.effect(
     'leaves an empty library and no key for an empty scenario',
     () => {
