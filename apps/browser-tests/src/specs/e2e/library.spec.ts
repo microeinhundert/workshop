@@ -1,4 +1,5 @@
 import { expect, type Page, type Response, test } from '@playwright/test';
+import { pipe, String } from 'effect';
 
 import { imageViewer, viewerImages } from '#src/specs/image-viewer.ts';
 
@@ -17,7 +18,7 @@ const ANY_IMAGE = 'main [data-state]';
  */
 const answersRpc = (tag: string) => {
   return (response: Response) => {
-    return response.url().endsWith('/rpc/') && (response.request().postData() ?? '').includes(`"tag":"${tag}"`);
+    return pipe(response.url(), String.endsWith('/rpc/')) && pipe(response.request().postData() ?? '', String.includes(`"tag":"${tag}"`));
   };
 };
 
