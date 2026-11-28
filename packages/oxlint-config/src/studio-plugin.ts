@@ -41,7 +41,6 @@ import { noUnknownReturns } from './rules/no-unknown-returns.ts';
 import { noUnknownTypeAliases } from './rules/no-unknown-type-aliases.ts';
 import { noUnsafeDictionaryType } from './rules/no-unsafe-dictionary-type.ts';
 import { noUnsafeEffectApis } from './rules/no-unsafe-effect-apis.ts';
-import { noUnscopedAtomRegistry } from './rules/no-unscoped-atom-registry.ts';
 import { noUrlConstructor } from './rules/no-url-constructor.ts';
 import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
@@ -109,7 +108,6 @@ export default definePlugin({
     'no-unknown-type-aliases': noUnknownTypeAliases,
     'no-unsafe-dictionary-type': noUnsafeDictionaryType,
     'no-unsafe-effect-apis': noUnsafeEffectApis,
-    'no-unscoped-atom-registry': noUnscopedAtomRegistry,
     'no-url-constructor': noUrlConstructor,
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,

@@ -89,7 +89,7 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
   valid: [
     'const lines = TestConsole.logLines;',
     'const adjusted = TestClock.adjust(Duration.seconds(1));',
-    'const registry = AtomRegistry.layer;',
+    'const host = TestHost.layer();',
     "it.live('opens', () => { return Effect.gen(function* () { yield* open; }); });",
     "it.effect('follows', () => { return Effect.gen(function* () { yield* Effect.scoped(follow); assert.isTrue(done); }); });",
     "it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",

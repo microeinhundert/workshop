@@ -63,8 +63,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
       ],
     },
   ],
-  // Enabled for tests below; the page's registry and the server's dehydration own their registries.
-  'studio/no-unscoped-atom-registry': 'off',
   'studio/no-url-constructor': 'error',
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
@@ -109,7 +107,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-inline-codec': 'off',
       // Fixtures build fixed instants and read test-owned state synchronously.
       'studio/no-unsafe-effect-apis': 'off',
-      'studio/no-unscoped-atom-registry': 'error',
       'studio/no-vitest-spies': 'error',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
