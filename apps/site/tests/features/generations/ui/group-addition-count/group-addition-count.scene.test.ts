@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { HtmlScene } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
@@ -37,7 +37,7 @@ const countScene = (entry: string, isLocked = false) => {
   });
 };
 
-layer(TestHost.layer())('Group addition count', (it) => {
+describe('Group addition count', () => {
   it.effect('holds the entry between its steps, the fewer step off at the least count', () => {
     return Effect.gen(function* () {
       const scene = yield* countScene(`${ADDITION_COPY.min}`);

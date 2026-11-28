@@ -15,6 +15,13 @@ const SCOPE_ERROR = {
   messageId: 'redundantTestScope',
 };
 
+/**
+ * The diagnostic each rejected test host of a Scene or Story file reports.
+ */
+const HOST_ERROR = {
+  messageId: 'redundantTestHost',
+};
+
 ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
   invalid: [
     {
@@ -26,82 +33,132 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [SERVICE_ERROR],
     },
     {
-      code: "it.live('opens', () => { return Effect.gen(function* () { yield* open; }).pipe(Effect.scoped); });",
+      code: "import { it, layer } from '@effect/vitest'; it.live('opens', () => { return Effect.gen(function* () { yield* open; }).pipe(Effect.scoped); });",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect('opens', () => Effect.scoped(Effect.gen(function* () { yield* open; })));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect('opens', () => Effect.scoped(Effect.gen(function* () { yield* open; })));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "nodeIt.effect('reads', function () { return pipe(read, Effect.scoped); });",
+      code: "import { it, layer } from '@effect/vitest'; layer(TestLayer)('reads', (nodeIt) => { nodeIt.effect('reads', function () { return pipe(read, Effect.scoped); }); });",
       errors: [SCOPE_ERROR],
     },
     {
-      code: 'it.effect(`opens`, () => open.pipe(Effect.provide(TestLayer), Effect.scoped));',
+      code: 'import { it, layer } from "@effect/vitest"; it.effect(`opens`, () => open.pipe(Effect.provide(TestLayer), Effect.scoped));',
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect.skip('opens', () => open.pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect.skip('opens', () => open.pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.live.only('opens', () => open.pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.live.only('opens', () => open.pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect.fails('opens', () => open.pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect.fails('opens', () => open.pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect.skipIf(isCi)('opens', () => open.pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect.skipIf(isCi)('opens', () => open.pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.live.runIf(isCi)('opens', () => Effect.scoped(open));",
+      code: "import { it, layer } from '@effect/vitest'; it.live.runIf(isCi)('opens', () => Effect.scoped(open));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.effect.each(cases)('opens $name', ({ name }) => open(name).pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.effect.each(cases)('opens $name', ({ name }) => open(name).pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.live.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+      code: "import { it, layer } from '@effect/vitest'; it.live.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.layer(TestLayer)('files', (it) => { it.effect.prop('opens', [Schema.String], ([name]) => pipe(open(name), Effect.scoped)); });",
+      code: "import { it, layer } from '@effect/vitest'; it.layer(TestLayer)('files', (it) => { it.effect.prop('opens', [Schema.String], ([name]) => pipe(open(name), Effect.scoped)); });",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "layer(NodeServices.layer)('files', (nodeIt) => { nodeIt.effect.skip('opens', () => open.pipe(Effect.scoped)); });",
+      code: "import { it, layer } from '@effect/vitest'; layer(NodeServices.layer)('files', (nodeIt) => { nodeIt.effect.skip('opens', () => open.pipe(Effect.scoped)); });",
       errors: [SCOPE_ERROR],
     },
     {
-      code: "it.layer(TestLayer)('files', (it) => { it.effect.each(cases)('opens', () => pipe(open, Effect.scoped)); });",
+      code: "import { it, layer } from '@effect/vitest'; it.layer(TestLayer)('files', (it) => { it.effect.each(cases)('opens', () => pipe(open, Effect.scoped)); });",
       errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import * as Vitest from '@effect/vitest'; Vitest.it.effect('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it as test } from '@effect/vitest'; test.live('opens', () => Effect.scoped(open));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }, Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fnUntraced(function* () { yield* open; }, Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn('opens')(function* () { yield* open; }, Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', () => { if (ready) { return open.pipe(Effect.scoped); } return Effect.void; });",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', () => { try { return Effect.scoped(open); } finally { done(); } });",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer())('scenes', (it) => { it.effect('opens', () => open); });",
+      errors: [HOST_ERROR],
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
+    {
+      code: "import { it } from '@effect/vitest'; it.layer(TestHost.layer())('stories', (it) => { it.effect('opens', () => open); });",
+      errors: [HOST_ERROR],
+      filename: 'tests/ui/sheet.story.test.ts',
     },
   ],
   valid: [
     'const lines = TestConsole.logLines;',
     'const adjusted = TestClock.adjust(Duration.seconds(1));',
     'const host = TestHost.layer();',
-    "it.live('opens', () => { return Effect.gen(function* () { yield* open; }); });",
-    "it.effect('follows', () => { return Effect.gen(function* () { yield* Effect.scoped(follow); assert.isTrue(done); }); });",
-    "it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",
+    "import { it, layer } from '@effect/vitest'; it.live('opens', () => { return Effect.gen(function* () { yield* open; }); });",
+    "import { it, layer } from '@effect/vitest'; it.effect('follows', () => { return Effect.gen(function* () { yield* Effect.scoped(follow); assert.isTrue(done); }); });",
+    "import { it, layer } from '@effect/vitest'; it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",
     'const listed = Effect.fn(function* () { return yield* list; }, Effect.scoped);',
-    "it.effect('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
-    "it.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
-    "it.effect.prop('opens', [Schema.String]);",
+    "import { it, layer } from '@effect/vitest'; it.effect('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
+    "import { it, layer } from '@effect/vitest'; it.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+    "import { it, layer } from '@effect/vitest'; it.effect.prop('opens', [Schema.String]);",
     // `Effect.provide(layer)` builds the layer in a scope of its own that closes when the provided effect ends, so the
     // inner `Effect.scoped` runs the body's finalizers before the layer's: without it the order would reverse.
-    "it.effect('opens', () => open.pipe(Effect.scoped, Effect.provide(TestLayer), Effect.provide(Logger.layer)));",
-    "it.effect('releases', () => pipe(body, Effect.scoped, Effect.andThen(assertReleased), Effect.provide(TestLayer)));",
-    "it.effect.each(cases)('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
-    "it.skip('opens', () => open.pipe(Effect.scoped, Effect.runPromise));",
+    "import { it, layer } from '@effect/vitest'; it.effect('opens', () => open.pipe(Effect.scoped, Effect.provide(TestLayer), Effect.provide(Logger.layer)));",
+    "import { it, layer } from '@effect/vitest'; it.effect('releases', () => pipe(body, Effect.scoped, Effect.andThen(assertReleased), Effect.provide(TestLayer)));",
+    "import { it, layer } from '@effect/vitest'; it.effect.each(cases)('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
+    "import { it, layer } from '@effect/vitest'; it.skip('opens', () => open.pipe(Effect.scoped, Effect.runPromise));",
+    "foo.live('opens', () => open.pipe(Effect.scoped));",
+    "import { it } from 'vitest'; it.effect('opens', () => open.pipe(Effect.scoped));",
+    "import { it } from '@effect/vitest'; it.effect('opens', () => { const run = () => { return open.pipe(Effect.scoped); }; return run(); });",
+    "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }));",
+    {
+      code: "import { layer } from '@effect/vitest'; layer(TestHost.layer())('plays', (it) => { it.effect('opens', () => open); });",
+      filename: 'tests/ui/sheet.play.test.ts',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; layer(Database.layer)('scenes', (it) => { it.effect('opens', () => open); });",
+      filename: 'tests/ui/sheet.scene.test.ts',
+    },
   ],
 });

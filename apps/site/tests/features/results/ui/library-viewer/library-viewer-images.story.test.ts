@@ -1,5 +1,5 @@
-import { Story, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
@@ -26,7 +26,7 @@ const MARKED = {
   favoritedAt: DateTime.makeUnsafe('2026-01-01T00:00:00Z'),
 };
 
-layer(TestHost.layer())('Library viewer images story', (it) => {
+describe('Library viewer images story', () => {
   it.effect('show the favorite chosen until its save is issued, and the failure of the save', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);

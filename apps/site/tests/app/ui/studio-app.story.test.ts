@@ -1,6 +1,6 @@
 import { Router } from '@effect/ui';
-import { Story, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppNoDeps } from '#src/app/ui/studio-app.ts';
@@ -22,7 +22,7 @@ const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined)
   });
 };
 
-layer(TestHost.layer())('Studio app story', (it) => {
+describe('Studio app story', () => {
   it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
     return Effect.gen(function* () {
       const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/library?filter=favorites')));

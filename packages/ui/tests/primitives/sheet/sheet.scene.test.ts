@@ -3,8 +3,8 @@ import { UiSchema } from '@effect/ui';
 import { Dialog } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
 import { startedDialog } from '@studio/test-kit/kit-dialogs.ts';
 import { Effect, Schema } from 'effect';
 
@@ -82,7 +82,7 @@ const CAPTION = Locator.attr('id', 'caption');
  */
 const STARTING = Locator.attr('data-starting-style', '');
 
-layer(TestHost.layer())('Sheet scene', (it) => {
+describe('Sheet scene', () => {
   it.effect('draws an opening sheet named, with its close button, and keeps its content back while it starts', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(Viewer, {});

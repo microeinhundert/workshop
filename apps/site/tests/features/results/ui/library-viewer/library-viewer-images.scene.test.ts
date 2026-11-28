@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
 import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
 import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
@@ -44,7 +44,7 @@ const zoom = (isShown: boolean) => {
   });
 };
 
-layer(TestHost.layer())('Library viewer images scene', (it) => {
+describe('Library viewer images scene', () => {
   it.effect('open at the image shown, with its star, its Details sheet and its Delete button', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);

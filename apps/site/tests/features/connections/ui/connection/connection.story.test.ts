@@ -1,5 +1,5 @@
-import { Story, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { CONNECTED_NOTICE } from '#src/features/connections/model/connection-view.ts';
@@ -7,7 +7,7 @@ import { ConnectionPageMessage, ConnectionPageNoDeps, SetConnection } from '#src
 import { submitted } from '#tests/helpers/connection-harness.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
-layer(TestHost.layer())('Connection page story', (it) => {
+describe('Connection page story', () => {
   it.effect('ignores a key or a disconnect submitted while a change is pending, and stays busy', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ConnectionPageNoDeps, {});
