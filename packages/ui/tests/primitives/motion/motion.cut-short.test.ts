@@ -59,6 +59,7 @@ layer(TestHost.layer())('Motion cut short', (it) => {
           Option.match(MutableRef.get(leavingFiber), {
             onNone: Function.constVoid,
             onSome: (fiber) => {
+              // Interrupts without waiting: `animate` runs inside the exit's uninterruptible acquire, where waiting on the fiber never ends.
               fiber.interruptUnsafe();
             },
           });
