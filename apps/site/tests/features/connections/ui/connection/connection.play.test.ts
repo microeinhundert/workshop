@@ -11,6 +11,7 @@ import { ConnectionPage, ConnectionPageNoDeps, SetConnection } from '#src/featur
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { KEY_FORM, submitted } from '#tests/helpers/connection-harness.ts';
+import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
@@ -65,6 +66,10 @@ const fetchesOf = (log: readonly MessageLog.Entry[]) => {
   return Array.filter(log, Predicate.isTagged('FetchStarted')).length;
 };
 
+/**
+ * The page calls the fixture Worker over HTTP, Promise work outside the test scheduler, so a case settles until every
+ * load and command has answered (`settledRuns`) before it checks the page.
+ */
 layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   buildPerTest: true,
 })('Connection page play', (it) => {
@@ -81,6 +86,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('shows the loaded connection with its key form', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(STATE).toHaveText('Not connected');
       yield* play.expect(CONNECT).toHaveText('Connect BFL');
@@ -94,9 +100,11 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('connects a key, then removes it, writing each answer into the status without fetching it again', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* settledRuns(play.root.pending);
       yield* play.expect(STATE).toHaveText('Not connected');
 
       play.root.send(submitted(TEST_KEY));
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(NOTICE).toHaveText(CONNECTED_NOTICE);
       yield* play.expect(NOTICE).toHaveAttribute('data-state', 'success');
@@ -104,6 +112,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       yield* play.expect(CONNECT).toHaveText('Update connection');
 
       yield* play.submit(DISCONNECT_FORM);
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(NOTICE).toHaveText(REMOVED_NOTICE);
       yield* play.expect(STATE).toHaveText('Not connected');
@@ -114,9 +123,11 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('shows why the Worker rejected a key and keeps the connection', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* settledRuns(play.root.pending);
       yield* play.expect(STATE).toHaveText('Not connected');
 
       play.root.send(submitted('short'));
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
       yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
@@ -127,6 +138,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('asks for a valid key when the form is submitted empty, without calling the Worker', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* settledRuns(play.root.pending);
       yield* play.expect(STATE).toHaveText('Not connected');
 
       yield* play.submit(KEY_FORM);
@@ -139,6 +151,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('disables the key form and shows the verification while a key is verified', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(pageNeverSaving, {});
+      yield* settledRuns(play.root.pending);
       yield* play.expect(STATE).toHaveText('Not connected');
 
       play.root.send(submitted(TEST_KEY));
@@ -155,6 +168,8 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
         notice: 'removed',
       });
 
+      yield* settledRuns(play.root.pending);
+
       yield* play.expect(NOTICE).toHaveText(REMOVED_NOTICE);
       yield* play.expect(NOTICE).toHaveAttribute('data-state', 'success');
     });
@@ -166,6 +181,8 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
         notice: 'unknown',
       });
 
+      yield* settledRuns(play.root.pending);
+
       yield* play.expect(NOTICE).toHaveText('');
     });
   });
@@ -175,6 +192,8 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       const play = yield* HtmlPlay.make(ConnectionPage, {
         rejection: 'Enter a valid BFL key',
       });
+
+      yield* settledRuns(play.root.pending);
 
       yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
       yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');

@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Array, DateTime, Duration, Effect, Match, Order, Predicate, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -8,7 +9,7 @@ import type { UserPorts } from '#src/app/lib/user-data.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { applicationLayer, applicationLayerOf } from '#tests/helpers/application-fixture.ts';
 import { completed, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 
 /**
@@ -20,6 +21,15 @@ const FAVORITED = DateTime.makeUnsafe(0);
  * How many cards a listing answers per page.
  */
 const PAGE_SIZE = 50;
+
+/**
+ * The smallest image the Studio accepts as a reference (256 px a side): a page of the listings takes fifty-one
+ * submissions, each of which encodes its references, and the size of the images plays no part in the pagination.
+ */
+const SMALLEST_IMAGE = png({
+  height: 256,
+  width: 256,
+});
 
 /**
  * Something a listing card names: its draft and request.
@@ -144,24 +154,6 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('continues the images after their cursor, one page of fifty at a time', () => {
-    return Effect.gen(function* () {
-      const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
-        return studio.submitGroup({
-          ...ref,
-          count: 1,
-        });
-      });
-
-      const { first, second } = yield* twoPages(app.listImages);
-
-      assert.lengthOf(first.generations, PAGE_SIZE);
-      assert.lengthOf(second.generations, 1);
-      assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
-      assertNone(second.nextCursor);
-    });
-  });
-
   it.effect('lists only the groups, newest first, each with the projection of its members', () => {
     return Effect.gen(function* () {
       const standalone = yield* completed;
@@ -189,6 +181,28 @@ layer(applicationLayer, {
         [keyOf(older.ref), 1],
       ]);
       assertNone(groups.nextCursor);
+    });
+  });
+});
+
+layer(applicationLayerOf(SMALLEST_IMAGE), {
+  buildPerTest: true,
+})('Listing pages', (it) => {
+  it.effect('continues the images after their cursor, one page of fifty at a time', () => {
+    return Effect.gen(function* () {
+      const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
+        return studio.submitGroup({
+          ...ref,
+          count: 1,
+        });
+      });
+
+      const { first, second } = yield* twoPages(app.listImages);
+
+      assert.lengthOf(first.generations, PAGE_SIZE);
+      assert.lengthOf(second.generations, 1);
+      assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
+      assertNone(second.nextCursor);
     });
   });
 

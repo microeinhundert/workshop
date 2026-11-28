@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
+import { Duration, Effect, FileSystem, Path, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -91,13 +91,31 @@ const oxlint = (probe: Probe, flags: readonly string[]) => {
 };
 
 /**
- * Exit code of an Oxlint run on the probe files.
+ * Everything a stream of Oxlint output carried, as text.
  */
-const lintExitCode = Effect.fn('lintExitCode')(function* (probe: Probe, flags: readonly string[]) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
+  return Stream.mkString(Stream.decodeText(stream));
+};
 
-  return yield* spawner.exitCode(oxlint(probe, flags));
-});
+/**
+ * Exit code and printed report of one Oxlint run on the probe files: one process per run, since each start loads the
+ * whole plugin and a workspace under load runs few of them within the case limit.
+ */
+const lintRun = Effect.fn('lintRun')(function* (probe: Probe, flags: readonly string[]) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* spawner.spawn(oxlint(probe, flags));
+
+  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
+    concurrency: 2,
+  });
+
+  const exitCode = yield* handle.exitCode;
+
+  return {
+    exitCode,
+    output: String.concat(stdout, stderr),
+  };
+}, Effect.scoped);
 
 /**
  * Current contents of both probe files.
@@ -116,32 +134,25 @@ const FIXED_CONTENTS = ['export const a = 1;\n\n/** Attached to b. */\nexport co
 layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CLI', (it) => {
   it.effect('rejects unspaced statements in multiple files', () => {
     return Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const probe = yield* makeProbe();
-      const exitCode = yield* lintExitCode(probe, []);
+      const run = yield* lintRun(probe, []);
 
-      const output = yield* spawner.string(oxlint(probe, []), {
-        includeStderr: true,
-      });
-
-      assert.strictEqual(exitCode, 1);
-      assert.match(output, /require-readable-spacing/u);
+      assert.strictEqual(run.exitCode, 1);
+      assert.match(run.output, /require-readable-spacing/u);
     });
   });
 
   it.effect('fixes multiple files and leaves them stable', () => {
     return Effect.gen(function* () {
       const probe = yield* makeProbe();
-      const fixExitCode = yield* lintExitCode(probe, ['--fix']);
+      const fix = yield* lintRun(probe, ['--fix']);
       const fixedContents = yield* probeContents(probe);
-      const recheckExitCode = yield* lintExitCode(probe, []);
-      const refixExitCode = yield* lintExitCode(probe, ['--fix']);
+      const refix = yield* lintRun(probe, ['--fix']);
       const refixedContents = yield* probeContents(probe);
 
-      assert.strictEqual(fixExitCode, 0);
+      assert.strictEqual(fix.exitCode, 0);
       assert.deepStrictEqual(fixedContents, FIXED_CONTENTS);
-      assert.strictEqual(recheckExitCode, 0);
-      assert.strictEqual(refixExitCode, 0);
+      assert.strictEqual(refix.exitCode, 0);
       assert.deepStrictEqual(refixedContents, FIXED_CONTENTS);
     });
   });
