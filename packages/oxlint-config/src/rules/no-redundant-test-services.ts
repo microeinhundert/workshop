@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../shared/child-nodes.ts';
@@ -216,14 +216,17 @@ const containsTestHost = (context: Context, node: ESTree.Node): boolean => {
  * itself, or an identifier whose `const` initializer in this file contains one. A binding imported from another module
  * has no initializer to read here.
  */
-const isTestHostArgument = (context: Context, argument: ESTree.Node): boolean => {
-  if (argument.type !== 'Identifier') {
-    return containsTestHost(context, argument);
-  }
-
-  return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, argument), constInitializer), (initializer) => {
-    return containsTestHost(context, initializer);
-  });
+const isTestHostArgument = (context: Context, argument: ESTree.Argument): boolean => {
+  return Match.value(argument).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, identifier), constInitializer), (initializer) => {
+        return containsTestHost(context, initializer);
+      });
+    }),
+    Match.orElse((other) => {
+      return containsTestHost(context, other);
+    }),
+  );
 };
 
 /**
