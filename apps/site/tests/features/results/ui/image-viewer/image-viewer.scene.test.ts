@@ -3,6 +3,7 @@ import { Dialog, DialogEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
+import { InertPage } from '@studio/ui/primitives/modal/inert-page.ts';
 import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
 import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
@@ -24,7 +25,7 @@ const CLOSE = HtmlLocator.role('button', {
 });
 
 /**
- * The open viewer's scene, with the strip and the zoom of its one slide acknowledged.
+ * The open viewer's scene, with its inert page and the strip and the zoom of its one slide acknowledged.
  */
 const openViewer = Effect.map(
   HtmlScene.make(ViewerHost, {
@@ -32,6 +33,11 @@ const openViewer = Effect.map(
   }),
   (scene) => {
     return scene
+      .expectMount(
+        InertPage({
+          open: true,
+        }),
+      )
       .expectMount(
         Slides.FollowSlides({
           start: 0,

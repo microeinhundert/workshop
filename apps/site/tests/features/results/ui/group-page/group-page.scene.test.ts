@@ -2,6 +2,7 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
+import { InertPage } from '@studio/ui/primitives/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/features/results/ui/group-page/group-page-messages.ts';
@@ -134,7 +135,17 @@ describe('Group page scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* groupScene;
 
-      scene.loaded('saved', finishedGroup(ADDRESS)).expectMount(placedTile('none', 0)).click(button('Delete group')).expect(HtmlLocator.role('alertdialog')).toExist();
+      scene
+        .loaded('saved', finishedGroup(ADDRESS))
+        .expectMount(placedTile('none', 0))
+        .click(button('Delete group'))
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .expect(HtmlLocator.role('alertdialog'))
+        .toExist();
     });
   });
 });
