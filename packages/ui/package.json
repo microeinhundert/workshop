@@ -1,7 +1,7 @@
 {
   "name": "@studio/ui",
   "private": true,
-  "description": "A frontend framework on Remix and Effect (atom bindings, component programs, tracked mutations, page navigation) and a design system: tokens, base styles, breakpoints and generic components. It depends on nothing but Effect and Remix, with Remix's UI kit for animation.",
+  "description": "The Studio's Effect UI primitives and design system: tokens, base styles, breakpoints and generic primitives such as buttons, dialogs, sheets, toasts and gestures, with the helpers they share. It depends on nothing but Effect, Effect UI and the Studio's icons.",
   "type": "module",
   "imports": {
     "#breakpoints": "./src/styles/breakpoints.module.css",
@@ -30,9 +30,7 @@
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
-    "@remix-run/ui": "0.14.0",
-    "effect": "4.1.6",
-    "remix": "3.3.0"
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",

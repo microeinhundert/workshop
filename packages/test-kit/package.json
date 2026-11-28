@@ -1,7 +1,7 @@
 {
   "name": "@studio/test-kit",
   "private": true,
-  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures, component interaction helpers and accessibility checks.",
+  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
     "#testing/*": "./testing/*"
@@ -19,8 +19,7 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "axe-core": "4.14.1",
-    "effect": "4.1.6",
-    "remix": "3.3.0"
+    "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
