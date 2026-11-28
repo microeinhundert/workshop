@@ -1,10 +1,9 @@
 import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command } from 'effect/cli';
 
-import { runSpec } from '#src/browser/spec-run.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
 import { E2E_FLOWS, type E2eFlow, e2eSpec } from '#src/e2e/e2e-flows.ts';
-import { onFreshSite } from '#src/run/fresh-site.ts';
+import { SiteSpecs } from '#src/run/site-specs.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
 import { commandFailed, ToolFailed } from '#src/tools/tool-failed.ts';
 
@@ -20,13 +19,11 @@ interface E2eCommandOptions {
  */
 const walkFlow = Effect.fnUntraced(function* (flow: E2eFlow, outputs: string, port: number) {
   const path = yield* Path.Path;
+  const siteSpecs = yield* SiteSpecs;
 
-  const outcome = yield* onFreshSite(flow, port, (siteOrigin) => {
-    return runSpec({
-      output: path.join(outputs, flow.name),
-      siteOrigin,
-      spec: e2eSpec(flow),
-    });
+  const outcome = yield* siteSpecs.run(flow, port, {
+    output: path.join(outputs, flow.name),
+    spec: e2eSpec(flow),
   });
 
   const failure = Option.map(outcome.failure, (reason) => {

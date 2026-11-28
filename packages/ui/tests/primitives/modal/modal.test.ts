@@ -49,6 +49,8 @@ const Settings = Html.component({
         view: (dialog) => {
           return h.div.children(
             h.button.attr('id', 'elsewhere').children('Elsewhere'),
+            h.p.attr('id', 'announcements').attr('aria-live', 'polite'),
+            h.output.attr('id', 'progress'),
             dialog.trigger(h.button.attr('id', 'open')).children('Settings'),
             ModalPanel(h, dialog, [dialog.title(h.h2).children('Settings'), h.label.children('Name', h.input.attr('id', 'name')), dialog.close(h.button.attr('id', 'done')).children('Done')]),
           );
@@ -118,7 +120,7 @@ const press = (keys: string, focus: string) => {
 };
 
 describe('Modal in the browser', () => {
-  it.live('opens from its trigger by keyboard, moves focus in, keeps Tab inside and hides the page', () => {
+  it.live('opens from its trigger by keyboard, moves focus in, keeps Tab inside and makes the page inert but its stated live regions', () => {
     return Effect.gen(function* () {
       const byId = yield* mountSettings;
 
@@ -134,17 +136,23 @@ describe('Modal in the browser', () => {
       assert.deepStrictEqual(
         {
           inside: [first, second, third],
+          liveRegionInert: Predicate.isNotNull(byId('announcements').closest('[inert]')),
           pageHidden: Predicate.isNotNull(byId('elsewhere').closest('[aria-hidden="true"]')),
+          pageInert: Predicate.isNotNull(byId('elsewhere').closest('[inert]')),
+          pageStatusInert: Predicate.isNotNull(byId('progress').closest('[inert]')),
         },
         {
           inside: ['name', 'done', 'name'],
+          liveRegionInert: false,
           pageHidden: true,
+          pageInert: true,
+          pageStatusInert: true,
         },
       );
     });
   });
 
-  it.live('closes on Escape and gives focus back to its trigger', () => {
+  it.live('closes on Escape, gives focus back to its trigger and the page its presses', () => {
     return Effect.gen(function* () {
       const byId = yield* mountSettings;
 
@@ -159,10 +167,12 @@ describe('Modal in the browser', () => {
       assert.deepStrictEqual(
         {
           focus: focused(),
+          pageInert: Predicate.isNotNull(document.querySelector('[inert]')),
           shown: isShown(),
         },
         {
           focus: 'open',
+          pageInert: false,
           shown: false,
         },
       );

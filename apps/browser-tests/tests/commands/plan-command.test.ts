@@ -1,0 +1,41 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, pipe, Predicate, String } from 'effect';
+import { Command } from 'effect/cli';
+import { TestConsole } from 'effect/testing';
+
+import { Claude } from '#src/claude/claude.ts';
+import { planCommand } from '#src/commands/plan-command.ts';
+import { PullRequests } from '#src/pull-request/pull-requests.ts';
+import { claudeAnswering, documentationPullRequest, pullRequestsOf } from '#tests/helpers/pull-request-stubs.ts';
+
+/**
+ * The `plan` command line, run on the given arguments.
+ */
+const plan = Command.runWith(planCommand, {
+  version: '0.0.0',
+});
+
+layer(NodeServices.layer)('Plan command', (it) => {
+  it.effect("prints Claude's plan for a pull request", () => {
+    return Effect.gen(function* () {
+      yield* plan(['--pr', '7']).pipe(
+        Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))),
+        Effect.provideService(
+          Claude,
+          claudeAnswering({
+            nothingToTest: 'Only the README changes.',
+          }),
+        ),
+      );
+
+      const lines = yield* TestConsole.logLines;
+
+      assert.isTrue(
+        Array.some(lines, (line) => {
+          return Predicate.isString(line) && pipe(line, String.includes('Only the README changes.'));
+        }),
+      );
+    });
+  });
+});

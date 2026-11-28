@@ -2,14 +2,13 @@ import { Array, Console, Effect, FileSystem, Option, Path, Schema } from 'effect
 import { Command, Flag } from 'effect/cli';
 
 import { CAPTURE_FOLDER_VARIABLE } from '#src/browser/spec-environment.ts';
-import { runSpec } from '#src/browser/spec-run.ts';
 import { readCapturedPages } from '#src/capture/capture-files.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/capture/capture-states.ts';
 import type { CapturedPage } from '#src/capture/captured-page.ts';
 import { BUDGET_FILE, performanceBudget, PerformanceBudgetFileSchema } from '#src/capture/performance-budget.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
 import { sitePath } from '#src/package-paths.ts';
-import { onFreshSite } from '#src/run/fresh-site.ts';
+import { SiteSpecs } from '#src/run/site-specs.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
 import { commandFailed, ToolFailed } from '#src/tools/tool-failed.ts';
 
@@ -52,15 +51,13 @@ interface CaptureStateOptions {
  */
 export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, variables }: CaptureStateOptions) {
   const path = yield* Path.Path;
+  const siteSpecs = yield* SiteSpecs;
   const output = path.join(outputs, state.name);
 
-  const outcome = yield* onFreshSite(state, port, (siteOrigin) => {
-    return runSpec({
-      output,
-      siteOrigin,
-      spec: captureSpec(state),
-      variables,
-    });
+  const outcome = yield* siteSpecs.run(state, port, {
+    output,
+    spec: captureSpec(state),
+    variables,
   });
 
   if (Option.isSome(outcome.failure)) {

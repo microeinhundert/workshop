@@ -25,10 +25,10 @@ const forwardedHeaders = (incoming: Request, siteOrigin: string) => {
 };
 
 /**
- * A request handler for the Site's test helpers that forwards each fixture request to the running dev server, so the
- * helpers write through the app instead of into a test bucket.
+ * A request handler for the Site's test helpers that forwards each fixture request through `send` (the platform's
+ * `fetch`) to the running dev server, so the helpers write through the app instead of into a test bucket.
  */
-export const siteHandler = (siteOrigin: string): Handler => {
+export const siteHandler = (siteOrigin: string, send: typeof globalThis.fetch = fetch): Handler => {
   return (incoming) => {
     const target = Result.flatMap(Url.fromString(incoming.url), (url) => {
       return Url.fromString(String.concat(url.pathname, url.search), siteOrigin);
@@ -39,7 +39,7 @@ export const siteHandler = (siteOrigin: string): Handler => {
         return Promise.reject(cause);
       },
       onSuccess: (url) => {
-        return fetch(
+        return send(
           new Request(new Request(url, incoming), {
             headers: forwardedHeaders(incoming, siteOrigin),
           }),

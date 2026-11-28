@@ -2,7 +2,7 @@ import { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
 import { IconButton } from '@studio/ui/primitives/icon-button/icon-button.ts';
-import { Modal, ModalIdSchema, type ModalParts } from '@studio/ui/primitives/modal/modal.ts';
+import { Modal, ModalIdSchema, type ModalParts, ModalPopup } from '@studio/ui/primitives/modal/modal.ts';
 import { Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -59,7 +59,7 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
     onSome: (portal) => {
       return portal.children(
         imageViewer.backdrop(h.div.class(styles.backdrop)),
-        imageViewer.initialFocus(imageViewer.popup(h.div.class(styles.popup))).children(
+        imageViewer.initialFocus(ModalPopup(h, imageViewer).class(styles.popup)).children(
           ViewerStage(h, {
             actions,
             close: ImageViewerClose(h, imageViewer),
