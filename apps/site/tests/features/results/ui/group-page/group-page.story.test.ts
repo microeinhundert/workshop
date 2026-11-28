@@ -42,13 +42,7 @@ describe('Group page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupPageNoDeps, PAGE);
 
-      story
-        .loaded('saved', group())
-        .send(GroupPageMessage.ClickedDeleteGroup())
-        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
-        .send(GroupPageMessage.ClickedKeepGroup())
-        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
-        .expectExact(DeleteGroup.make(ADDRESS));
+      story.loaded('saved', group()).send(GroupPageMessage.ClickedDeleteGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).send(GroupPageMessage.KeptGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).expectExact(DeleteGroup.make(ADDRESS));
 
       assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
 

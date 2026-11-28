@@ -18,7 +18,6 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   ChangedGroup: {},
   ClickedConfirmDeleteGroup: {},
   ClickedDeleteGroup: {},
-  ClickedKeepGroup: {},
   ClickedRefresh: {},
   DeletedImageViewer: {
     emptiedGroup: Schema.Boolean,
@@ -27,6 +26,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
     message: Schema.String,
   },
   FoundGroupGenerating: {},
+  KeptGroup: {},
   OpenedImage: {
     index: Schema.Int,
   },

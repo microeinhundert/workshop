@@ -98,7 +98,7 @@ export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerImagesMessage
     deletion: {
       onConfirm: LibraryViewerImagesMessage.ClickedConfirmDelete(),
       onDelete: LibraryViewerImagesMessage.ClickedDelete(),
-      onKeep: LibraryViewerImagesMessage.ClickedKeepImage(),
+      onKeep: LibraryViewerImagesMessage.KeptImage(),
       props: deletionProps(image, model),
     },
     details: {

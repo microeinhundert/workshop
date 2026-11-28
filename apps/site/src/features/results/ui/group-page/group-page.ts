@@ -201,15 +201,6 @@ export const GroupPageNoDeps = Html.component({
         isDeleting: true,
       });
     },
-    ClickedKeepGroup: ($) => {
-      if (isBusy($.model.deletionProgress)) {
-        return $.model;
-      }
-
-      return $.evolve({
-        isDeleting: false,
-      });
-    },
     ClickedRefresh: ($) => {
       if (isStatusRefreshing(contentOf($.queries))) {
         return $.model;
@@ -234,6 +225,15 @@ export const GroupPageNoDeps = Html.component({
     FoundGroupGenerating: ($) => {
       return $.evolve({
         isFollowing: true,
+      });
+    },
+    KeptGroup: ($) => {
+      if (isBusy($.model.deletionProgress)) {
+        return $.model;
+      }
+
+      return $.evolve({
+        isDeleting: false,
       });
     },
     OpenedImage: ($, { index }) => {
