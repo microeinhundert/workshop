@@ -13,6 +13,7 @@ import { noDiscardedOptionMap } from './rules/no-discarded-option-map.ts';
 import { noDurationString } from './rules/no-duration-string.ts';
 import { noEffectGenWrapper } from './rules/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './rules/no-effect-promise.ts';
+import { noEffectRunInComponents } from './rules/no-effect-run-in-components.ts';
 import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
 import { noInlineCodec } from './rules/no-inline-codec.ts';
@@ -84,6 +85,7 @@ export default definePlugin({
     'no-duration-string': noDurationString,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
+    'no-effect-run-in-components': noEffectRunInComponents,
     'no-encoded-failure-cause': noEncodedFailureCause,
     'no-fork-in-layer': noForkInLayer,
     'no-inline-codec': noInlineCodec,

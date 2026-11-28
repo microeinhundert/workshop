@@ -17,6 +17,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-duration-string': 'error',
   'studio/no-effect-gen-wrapper': 'error',
   'studio/no-effect-promise': 'error',
+  'studio/no-effect-run-in-components': 'error',
   'studio/no-encoded-failure-cause': 'error',
   'studio/no-fork-in-layer': 'error',
   'studio/no-inline-codec': 'error',
