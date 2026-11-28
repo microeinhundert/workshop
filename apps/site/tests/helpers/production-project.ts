@@ -3,7 +3,7 @@ import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, pipe,
 import { Url } from 'effect/http';
 import type { Metafile } from 'esbuild';
 
-import { esbuild } from '#scripts/lib/esbuild.ts';
+import { esbuild } from '#tooling/esbuild.ts';
 
 /**
  * Runtime bundles whose graphs together reach every production module.

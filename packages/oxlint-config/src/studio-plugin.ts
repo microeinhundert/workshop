@@ -56,6 +56,7 @@ import { noUrlConstructor } from './rules/no-url-constructor.ts';
 import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
+import { packageLayout } from './rules/package-layout.ts';
 import { pastTenseMessages } from './rules/past-tense-messages.ts';
 import { pickCapturedContext } from './rules/pick-captured-context.ts';
 import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
@@ -146,6 +147,7 @@ export default definePlugin({
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
     'one-component-per-file': oneComponentPerFile,
+    'package-layout': packageLayout,
     'past-tense-messages': pastTenseMessages,
     'pick-captured-context': pickCapturedContext,
     'prefer-chai-assert': preferChaiAssert,
