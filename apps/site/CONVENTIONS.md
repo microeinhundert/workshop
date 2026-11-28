@@ -5,7 +5,6 @@ The conventions below are the ones no automated check enforces; reviewers enforc
 ## Module structure
 
 - A module sits where its role is, not where its caller is: a pure function (guard, `Result` validation, projection) is domain code in `model/` even when only `lib/` calls it, and `lib/` holds only code that runs effects or resolves services. A concept, port or error that one slice owns lives in that slice, in the lowest slice that uses it; the Site's `src/shared/` holds what no single slice owns, the Studio shell in `src/shared/ui/` included; `@studio/ui` holds only what any Effect UI application could use.
-- No re-export modules (barrels), with one exception a build contract requires: `src/app/ui/client-components.ts` is the browser bundle's entry and names the hydrated components by re-exporting them.
 - Each file holds exactly one concern, and its kebab-case file name names it. A concern is one nameable responsibility: one domain concept with its schema and rules, one service or port, one adapter, one component family, one test suite for one module, one test helper. Grab-bag files (`utils`, `common`, `misc`, `types`, `constants`) and unrelated exports side by side are rejected; constants, types and private helpers live with the concern they serve, and shared ones become their own named file. A file is split when it gains a second concern, regardless of its size.
 
 ## Functions and control flow

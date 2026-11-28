@@ -26,6 +26,7 @@ import { noModuleMocking } from './rules/no-module-mocking.ts';
 import { noMutation } from './rules/no-mutation.ts';
 import { noObjectParameters } from './rules/no-object-parameters.ts';
 import { noOptionalUndefined } from './rules/no-optional-undefined.ts';
+import { noReExport } from './rules/no-re-export.ts';
 import { noReduceAccumulatorCopy } from './rules/no-reduce-accumulator-copy.ts';
 import { noRedundantTestServices } from './rules/no-redundant-test-services.ts';
 import { noReflectApply } from './rules/no-reflect-apply.ts';
@@ -92,6 +93,7 @@ export default definePlugin({
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
+    'no-re-export': noReExport,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
     'no-redundant-test-services': noRedundantTestServices,
     'no-reflect-apply': noReflectApply,
