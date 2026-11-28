@@ -1,5 +1,5 @@
-import { Subscription } from '@effect/ui';
 // @vitest-environment happy-dom
+import { Subscription } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, Story, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';

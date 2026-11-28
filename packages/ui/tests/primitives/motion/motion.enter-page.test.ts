@@ -1,5 +1,5 @@
-import { TestHost } from '@effect/ui/testing';
 // @vitest-environment happy-dom
+import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, MutableRef } from 'effect';
 
