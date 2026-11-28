@@ -4,16 +4,13 @@ import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 import { STUDIO_CSS, studioCssModules } from '#src/css-modules.ts';
 
 /**
- * Sources of the browser build's entries, relative to the project root or resolvable from it: the boot loader, the
- * hydrated components, the server-rendered document shell and the module that hydrates the pages Effect UI renders.
- * The document's script is never served; it is an entry so that the stylesheets of the components only the server
- * renders join the page stylesheet.
+ * Sources of the browser build's entries, relative to the project root or resolvable from it: the classes of the
+ * server-rendered document and the module that hydrates the pages Effect UI renders. The document's script is never
+ * served; it is an entry so that the stylesheets only the server-rendered document uses join the page stylesheet.
  */
 export interface BrowserEntries {
-  readonly boot: string;
   readonly document: string;
   readonly hydrate: string;
-  readonly studio: string;
 }
 
 /**
@@ -52,8 +49,7 @@ class BrowserBundleError extends Schema.TaggedError<
 }) {}
 
 /**
- * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports (an
- * application build would drop them, yet the boot script imports the hydrated components from the Studio entry),
+ * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports,
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
  * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never

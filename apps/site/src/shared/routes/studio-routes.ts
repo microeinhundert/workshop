@@ -11,11 +11,9 @@ export const studioRoutes = route({
     migrations: get('/admin/migrations'),
   },
   assets: {
-    boot: get('/assets/boot.js'),
     // Content-hashed shared chunks and the stylesheet, by file name; a wildcard, since variables stop at `.`.
     file: get('/assets/*file'),
     hydrate: get('/assets/hydrate.js'),
-    script: get('/assets/studio.js'),
   },
   data: {
     // The RPC client takes its URL from here and its HTTP protocol posts to it with a trailing slash.

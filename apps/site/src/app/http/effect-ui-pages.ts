@@ -1,6 +1,6 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
-import { Array, Context, Duration, Effect, Function, Layer, Option, String, Struct } from 'effect';
+import { Array, Duration, Effect, Function, Layer, Option, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
@@ -11,30 +11,6 @@ import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
 import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/studio-ssr-document.ts';
-
-/**
- * A Studio page an Effect UI page can render in place of its Remix page.
- */
-export type EffectUiPage = 'connection' | 'group' | 'groups' | 'library' | 'result';
-
-/**
- * The pages the server renders with Effect UI instead of Remix: by default the connection, group, groups, library and result pages,
- * and every other page keeps its Remix render until its Effect UI page is switched on here.
- */
-export class EffectUiPages extends Context.Reference<readonly EffectUiPage[]>('@studio/site/app/http/effect-ui-pages/EffectUiPages', {
-  defaultValue: () => {
-    return ['connection', 'group', 'groups', 'library', 'result'];
-  },
-}) {}
-
-/**
- * Whether the server renders the given page with Effect UI.
- */
-export const rendersWithEffectUi = Effect.fnUntraced(function* (name: EffectUiPage) {
-  const pages = yield* EffectUiPages;
-
-  return Array.contains(pages, name);
-});
 
 /**
  * The user data of a request that already runs as its viewer: opening it answers the repositories the request opened,
@@ -59,7 +35,7 @@ const RENDER_BUDGET = Duration.millis(500);
 
 /**
  * What an Effect UI page renders from its request: the URL, the request's CSP nonce and the deployed assets its
- * document links. A Remix page request carries them, so the Remix pages controller hands its request on unchanged.
+ * document links. A page request carries them, so the pages controller hands its request on unchanged.
  */
 export interface EffectUiPageRequest {
   readonly assets: FrontendAssets;
@@ -68,8 +44,8 @@ export interface EffectUiPageRequest {
 }
 
 /**
- * The headers of an Effect UI page, those of every Remix page: private and uncached, because a page carries user data
- * and a per-request nonce, with the referrer withheld and the content type not sniffed.
+ * The headers of every Studio page: private and uncached, because a page carries user data and a per-request nonce,
+ * with the referrer withheld and the content type not sniffed.
  */
 const PAGE_HEADERS = {
   'cache-control': 'private, no-store',
@@ -78,7 +54,7 @@ const PAGE_HEADERS = {
 };
 
 /**
- * The content type of an Effect UI page, that of every Remix page.
+ * The content type of every Studio page.
  */
 const PAGE_CONTENT_TYPE = 'text/html; charset=UTF-8';
 
@@ -128,7 +104,7 @@ const pageRedirect = (location: string, status: number) => {
  * temporary redirect (307), since the same value may decode later, to the URL without those keys, or to the printed
  * route when the URL was also redirected; a redirected or normalised URL, such as one with a trailing slash, is a
  * permanent redirect (308) to the printed route, a path only the catch-all matches included, as the HTTP server of Effect UI answers; a URL no page route matches, once any redirect is answered, is the Worker's 404. Where the Remix
- * pages answer the first with the route's 400 and the second with a 404, the Effect UI pages redirect, a documented
+ * pages answered the first with the route's 400 and the second with a 404, the Effect UI pages redirect, a documented
  * behaviour change (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
  */
 export const routeAnswer = (url: URL): Option.Option<Response> => {
@@ -164,8 +140,7 @@ export interface EffectUiRejection {
 
 /**
  * The status of a page whose lookup failed: that of its Studio failure, as every Studio failure is answered (404 for
- * a group that does not exist for the viewer), or the opaque 500 of a failing Remix page for a lookup that failed
- * without one.
+ * a group that does not exist for the viewer), or an opaque 500 for a lookup that failed without one.
  */
 const lookupStatus = (failure: (typeof StudioAppModel.Type)['failedLookup']) => {
   return Option.map(failure, (tag) => {
@@ -190,10 +165,10 @@ const pageStatus = (rejection: Option.Option<EffectUiRejection>, model: typeof S
 };
 
 /**
- * The response of a page Effect UI rendered: the Studio document around it with the Remix pages' headers and its
+ * The response of a page Effect UI rendered: the Studio document around it with the page headers and its
  * status: a 200, the rejection's status for a page that answers a rejected form, or the failure's status for a page
  * whose root holds a failed lookup. A render whose root never initialised has no page to show, so it ends as a defect,
- * which the Studio answers with the opaque 500 a failing Remix page gets.
+ * which the Studio answers with an opaque 500.
  */
 export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<typeof StudioAppModel.Type>, rejection: Option.Option<EffectUiRejection>) {
   if (rendered.model === undefined) {

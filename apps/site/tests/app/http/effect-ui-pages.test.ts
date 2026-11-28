@@ -1,27 +1,18 @@
 import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
-import { Array, Cause, Effect, Exit, Layer, Option, String } from 'effect';
+import { Array, Cause, Effect, Exit, Option, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { effectUiPageResponse, EffectUiPages, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
+import { effectUiPageResponse, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * A Studio whose groups page renders with Effect UI.
+ * A Studio with an empty library.
  */
-const effectUiStudio = studio({
-  replacements: Layer.succeed(EffectUiPages, ['groups']),
-});
-
-/**
- * A Studio whose pages all render with Remix.
- */
-const remixStudio = studio({
-  replacements: Layer.succeed(EffectUiPages, []),
-});
+const effectUiStudio = studio();
 
 /**
  * Starts a group of the given size on the fixture's prepared draft.
@@ -36,26 +27,7 @@ const startGroup = Effect.fnUntraced(function* (fixture: Studio, count: number) 
   });
 });
 
-/**
- * The page's CSP with its nonce blanked, so two responses' policies compare by everything but their nonce.
- */
-const policyWithoutNonce = (response: Response) => {
-  return Option.fromNullishOr(response.headers.get('content-security-policy')).pipe(Option.map(String.replaceAll(/'nonce-[^']+'/gu, "'nonce'")));
-};
-
 describe('Effect UI page rendering', () => {
-  it.effect('renders the groups page with Remix while the switch is off', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* remixStudio;
-
-      const response = yield* fixture.get('/groups');
-
-      const page = yield* responseText(response);
-      assert.strictEqual(response.status, 200);
-      assert.notInclude(page, 'id="state"');
-    });
-  });
-
   it.effect('server-renders the stored groups with the state the client adopts', () => {
     return Effect.gen(function* () {
       const fixture = yield* effectUiStudio;
@@ -119,24 +91,17 @@ describe('Effect UI page rendering', () => {
     });
   });
 
-  it.effect('keeps the Remix pages CSP and headers', () => {
+  it.effect('answers with private, uncached HTML whose referrer is withheld and whose content type is not sniffed', () => {
     return Effect.gen(function* () {
-      const remix = yield* Effect.flatMap(remixStudio, (fixture) => {
-        return fixture.get('/groups');
-      });
+      const fixture = yield* effectUiStudio;
 
-      const effectUi = yield* Effect.flatMap(effectUiStudio, (fixture) => {
-        return fixture.get('/groups');
-      });
+      const response = yield* fixture.get('/groups');
 
-      assert.deepStrictEqual(policyWithoutNonce(effectUi), policyWithoutNonce(remix));
       assert.deepStrictEqual(
         Array.map(['cache-control', 'referrer-policy', 'x-content-type-options', 'content-type'], (name) => {
-          return effectUi.headers.get(name);
+          return response.headers.get(name);
         }),
-        Array.map(['cache-control', 'referrer-policy', 'x-content-type-options', 'content-type'], (name) => {
-          return remix.headers.get(name);
-        }),
+        ['private, no-store', 'no-referrer', 'nosniff', 'text/html; charset=UTF-8'],
       );
     });
   });
@@ -166,10 +131,10 @@ const answerOf = Effect.fnUntraced(function* (response: Response) {
 });
 
 /**
- * The Remix pages' answer to the given path.
+ * The Worker's answer to the given path.
  */
-const remixAnswer = Effect.fnUntraced(function* (path: string) {
-  const fixture = yield* remixStudio;
+const workerAnswer = Effect.fnUntraced(function* (path: string) {
+  const fixture = yield* effectUiStudio;
 
   return yield* Effect.flatMap(fixture.get(path), answerOf);
 });
@@ -218,12 +183,12 @@ describe('Effect UI page route answers', () => {
     });
   });
 
-  it.effect('answers a path no page matches with the Remix pages 404', () => {
+  it.effect('answers a path no page matches with the Worker 404', () => {
     return Effect.gen(function* () {
       const answer = yield* Effect.flatMap(routeAnswerOf('/nope'), answerOf);
-      const remix = yield* remixAnswer('/nope');
+      const worker = yield* workerAnswer('/nope');
 
-      assert.deepStrictEqual(answer, remix);
+      assert.deepStrictEqual(answer, worker);
       assert.strictEqual(answer.status, 404);
     });
   });
@@ -258,13 +223,13 @@ describe('Effect UI page route answers', () => {
     });
   });
 
-  it.effect('ends a render whose root never initialised as a defect, the opaque 500 of a failing Remix page', () => {
+  it.effect('ends a render whose root never initialised as a defect', () => {
     return Effect.gen(function* () {
       const exit = yield* Effect.exit(
         effectUiPageResponse(
           {
             nonce: 'nonce',
-            scriptHref: '/boot.js',
+            scriptHref: '/assets/hydrate.js',
             stylesheetHref: '/studio.css',
           },
           {

@@ -1,16 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer } from 'effect';
+import { Effect } from 'effect';
 
-import { EffectUiPages } from '#src/app/http/effect-ui-pages.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * A Studio whose pages all render with Remix.
- */
-const remixStudio = studio({
-  replacements: Layer.succeed(EffectUiPages, []),
-});
 
 /**
  * The page the given Studio answers the given path with.
@@ -20,17 +12,7 @@ const pageAt = Effect.fnUntraced(function* (fixture: Studio, path: string) {
 });
 
 describe('Effect UI library page', () => {
-  it.effect('renders the Remix library while the switch is off', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* remixStudio;
-
-      const page = yield* pageAt(fixture, '/library');
-
-      assert.notInclude(page, 'id="state"');
-    });
-  });
-
-  it.effect('server-renders the empty library and the empty favorites with Effect UI by default, with the state the client adopts', () => {
+  it.effect('server-renders the empty library and the empty favorites, with the state the client adopts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 

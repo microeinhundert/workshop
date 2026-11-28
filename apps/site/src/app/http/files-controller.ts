@@ -5,10 +5,9 @@ import { PRIVATE_IMMUTABLE, PRIVATE_UNCACHED } from '#src/app/http/cache-policie
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { type FileDelivery, storedFileResponse } from '#src/app/http/file-responses.ts';
 import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
-import type { PageRequest } from '#src/app/http/page-render.ts';
 import { referenceFrom, type ReferenceParams } from '#src/app/http/reference-route-params.ts';
 import { decodeQuery } from '#src/app/http/search-params.ts';
-import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
+import { type FrontendOptions, type PageRequest, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PreviewRequestSchema } from '#src/features/results/model/preview-spec.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';

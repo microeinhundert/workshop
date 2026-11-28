@@ -1,12 +1,22 @@
 import type { GoodAuth } from 'remix/middleware/auth';
 import { CspNonce } from 'remix/middleware/csp';
-import type { RenderFunction } from 'remix/middleware/render';
 import type { RoutePattern } from 'remix/route-pattern';
 
 import { type EffectBoundary, runStudioProgram, type StudioProgram } from '#src/app/http/effect-boundary.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import type { PageRequest } from '#src/app/http/page-render.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
+
+/**
+ * The request a page or form program answers: its URL, the CSP nonce of its document, the assets that document links
+ * to, the request itself and the submitted form, which is empty for a page.
+ */
+export interface PageRequest {
+  readonly assets: FrontendAssets;
+  readonly form: FormData;
+  readonly nonce: string;
+  readonly request: Request;
+  readonly url: URL;
+}
 
 /**
  * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.
@@ -24,7 +34,6 @@ interface UserContext<Params> {
   readonly formData?: FormData;
   readonly get: (key: typeof CspNonce) => string;
   readonly params: Params;
-  readonly render: RenderFunction;
   readonly request: Request;
   readonly url: URL;
 }
@@ -36,14 +45,13 @@ type ProgramBuilder<Params> = (page: PageRequest, params: Params) => StudioProgr
 
 /**
  * The request a Studio action renders its page from: the browser bundle, the parsed form (empty without one), the CSP
- * nonce and the request's render function and URL.
+ * nonce, the request and its URL.
  */
 const pageRequest = <Params>(assets: FrontendAssets, context: UserContext<Params>): PageRequest => {
   return {
     assets,
     form: context.formData ?? new FormData(),
     nonce: context.get(CspNonce),
-    render: context.render,
     request: context.request,
     url: context.url,
   };

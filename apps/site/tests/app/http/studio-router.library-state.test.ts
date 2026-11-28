@@ -60,7 +60,7 @@ const saveMany = (fixture: Studio, count: number) => {
   );
 };
 
-describe('Server-owned Remix library state', () => {
+describe('Server-owned library state', () => {
   it.effect('does not mutate persisted entries when rendering their order', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

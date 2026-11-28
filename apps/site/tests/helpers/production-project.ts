@@ -8,13 +8,13 @@ import { esbuild } from '#scripts/lib/esbuild.ts';
 /**
  * Runtime bundles whose graphs together reach every production module.
  */
-const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
+const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/document-styles.ts'];
 
 /**
  * Whether a project path names a TypeScript module rather than a declaration file.
  */
 const isSourceModule = (path: string) => {
-  return /\.tsx?$/u.test(path) && !String.endsWith('.d.ts')(path);
+  return String.endsWith('.ts')(path) && !String.endsWith('.d.ts')(path);
 };
 
 /**
@@ -100,8 +100,6 @@ const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: rea
     entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
     external: ['studio:assets'],
     format: 'esm',
-    jsx: 'automatic',
-    jsxImportSource: 'remix/component',
     metafile: true,
     outdir: 'architecture-check',
     platform: 'neutral',

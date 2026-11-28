@@ -33,15 +33,12 @@ const WORKER = {
 };
 
 /**
- * The browser entries the Worker embeds: the boot loader, the hydrated components, the server-rendered document
- * shell, whose entry brings the styles of the components only the server renders into the page stylesheet, and the
- * module that hydrates the pages Effect UI renders.
+ * The browser entries the Worker embeds: the classes of the server-rendered document, whose entry brings the
+ * document's styles into the page stylesheet, and the module that hydrates the pages Effect UI renders.
  */
 const BROWSER_ENTRIES = {
-  boot: 'src/app/ui/entry.ts',
-  document: 'src/shared/ui/studio-document.tsx',
+  document: 'src/app/ui/document-styles.ts',
   hydrate: 'src/app/ui/hydrate-entry.ts',
-  studio: 'src/app/ui/client-components.ts',
 };
 
 /**
@@ -94,8 +91,6 @@ export default defineConfig({
     // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file (CONVENTIONS.md, "Tests").
     isolate: false,
     restoreMocks: true,
-    // happy-dom cannot parse the cascade layers of the styles Remix's UI kit inserts (the toasts' announcer).
-    setupFiles: ['@studio/test-kit/css-layers.ts'],
     unstubGlobals: true,
   },
 });

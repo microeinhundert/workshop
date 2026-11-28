@@ -30,10 +30,9 @@ interface WorkerBundle {
 }
 
 /**
- * Browser entry modules the Studio pages load: the Remix pages' boot and Studio scripts and the script that hydrates
- * the pages Effect UI renders.
+ * Browser entry modules the Studio pages load: the script that hydrates the pages Effect UI renders.
  */
-const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/hydrate.js`, `${ORIGIN}/assets/studio.js`];
+const ENTRY_MODULES = [`${ORIGIN}/assets/hydrate.js`];
 
 /**
  * The page's link to its content-hashed stylesheet, which carries the CSP nonce.
@@ -41,9 +40,9 @@ const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/hydrate.js`
 const STYLESHEET_LINK = /<link href="(?<href>\/assets\/studio-[\w-]+\.css)" nonce="[^"]+" rel="stylesheet"/u;
 
 /**
- * Relative static import inside a compiled browser module.
+ * Relative static or dynamic import inside a compiled browser module.
  */
-const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
+const RELATIVE_MODULE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*)["'](?<specifier>\.\/[^"']+)["']/gu;
 
 /**
  * Parses the hosting manifest, failing when it is not JSON.
@@ -314,31 +313,6 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
   });
 
   describe('Compiled browser modules', () => {
-    it.effect.each([
-      {
-        name: 'Connection',
-      },
-      {
-        name: 'Group',
-      },
-      {
-        name: 'Groups',
-      },
-      {
-        name: 'Library',
-      },
-      {
-        name: 'Result',
-      },
-    ])('exports the hydrated $name component from the Studio script', ({ name }) => {
-      return Effect.gen(function* () {
-        const response = yield* fetchBuilt(new Request(`${ORIGIN}/assets/studio.js`));
-
-        const source = yield* responseText(response);
-        assert.match(source, new RegExp(`export\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u'));
-      });
-    });
-
     it.effect('serves every compiled browser module dependency', () => {
       return Effect.gen(function* () {
         const modules = yield* crawlBrowserModules;

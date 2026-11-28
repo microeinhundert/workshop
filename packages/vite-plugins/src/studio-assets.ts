@@ -51,24 +51,11 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: st
 
   const version = yield* hashFiles(files);
 
-  const [assetVersion, browserBoot, browserFiles, browserHydrate, browserScript, stylesheet] = yield* Effect.all(
-    [encodeText(version), encodeText(entryCode(files, 'boot')), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'hydrate')), encodeText(entryCode(files, 'studio')), encodeText(stylesheetName(files))],
-    {
-      concurrency: 'unbounded',
-    },
-  );
+  const [assetVersion, browserFiles, browserHydrate, stylesheet] = yield* Effect.all([encodeText(version), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'hydrate')), encodeText(stylesheetName(files))], {
+    concurrency: 'unbounded',
+  });
 
-  const source = Array.join(
-    [
-      `export const assetVersion = ${assetVersion};`,
-      `export const browserBoot = ${browserBoot};`,
-      `export const browserFiles = ${browserFiles};`,
-      `export const browserHydrate = ${browserHydrate};`,
-      `export const browserScript = ${browserScript};`,
-      `export const stylesheet = ${stylesheet};`,
-    ],
-    '\n',
-  );
+  const source = Array.join([`export const assetVersion = ${assetVersion};`, `export const browserFiles = ${browserFiles};`, `export const browserHydrate = ${browserHydrate};`, `export const stylesheet = ${stylesheet};`], '\n');
 
   const compiled: CompiledStudioAssets = {
     modules: bundledModules(files),

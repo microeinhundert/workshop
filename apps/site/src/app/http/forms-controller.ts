@@ -8,9 +8,8 @@ import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { errorResponse } from '#src/app/http/error-responses.ts';
 import { formDecoder } from '#src/app/http/form-bodies.ts';
-import type { PageRequest } from '#src/app/http/page-render.ts';
-import { connectionPage } from '#src/app/http/pages-controller.ts';
-import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
+import { rejectedConnectionPage } from '#src/app/http/pages-controller.ts';
+import { type FrontendOptions, type PageRequest, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
@@ -41,14 +40,14 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
   const form = yield* Effect.result(decodeConnectionForm(page.form));
 
   if (Result.isFailure(form)) {
-    return yield* connectionPage(page, INVALID_KEY_NOTICE, 400);
+    return yield* rejectedConnectionPage(page, INVALID_KEY_NOTICE, 400);
   }
 
   const studio = yield* StudioService;
   const outcome = yield* Effect.result(studio.connect(form.success));
 
   if (Result.isFailure(outcome)) {
-    return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
+    return yield* rejectedConnectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
 
   return redirect(

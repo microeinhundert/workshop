@@ -73,17 +73,11 @@ const serveBuiltFile = (assets: FrontendAssets, request: Request, name: string) 
 export const assetsController = (assets: FrontendAssets) => {
   return createController(studioRoutes.assets, {
     actions: {
-      boot: (context) => {
-        return serveScript(assets, context, assets.boot);
-      },
       file: (context) => {
         return serveBuiltFile(assets, context.request, context.params.file);
       },
       hydrate: (context) => {
         return serveScript(assets, context, assets.hydrate);
-      },
-      script: (context) => {
-        return serveScript(assets, context, assets.script);
       },
     },
   });
