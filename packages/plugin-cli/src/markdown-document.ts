@@ -14,9 +14,9 @@ export interface MarkdownDocument {
  */
 const headingSlug = (title: string) => {
   const lower = String.toLowerCase(title);
-  const letters = String.replaceAll(/[^\p{L}\p{N}_\-\s]/gu, '')(lower);
+  const letters = lower.replaceAll(/[^\p{L}\p{N}_\-\s]/gu, '');
 
-  return String.replaceAll(/\s/gu, '-')(letters);
+  return letters.replaceAll(/\s/gu, '-');
 };
 
 /**
@@ -76,14 +76,14 @@ const headingAnchors = (source: string) => {
  * Removes fenced code blocks, whose closing fence repeats the opening character at least as many times.
  */
 const withoutFences = (text: string) => {
-  return String.replaceAll(/^(`{3,})[^\n]*\n[\s\S]*?^\1`*[ \t]*$|^(~{3,})[^\n]*\n[\s\S]*?^\2~*[ \t]*$/gmu, '')(text);
+  return text.replaceAll(/^(`{3,})[^\n]*\n[\s\S]*?^\1`*[ \t]*$|^(~{3,})[^\n]*\n[\s\S]*?^\2~*[ \t]*$/gmu, '');
 };
 
 /**
  * Removes inline code spans, whose bracketed examples are not links.
  */
 const withoutCodeSpans = (text: string) => {
-  return String.replaceAll(/(`+)[^\n]*?\1/gu, '')(text);
+  return text.replaceAll(/(`+)[^\n]*?\1/gu, '');
 };
 
 /**

@@ -20,11 +20,11 @@ const subpathSegments = (source: string, packageName: string): Option.Option<rea
     return Option.some([]);
   }
 
-  if (!String.startsWith(`${packageName}/`)(source)) {
+  if (!source.startsWith(`${packageName}/`)) {
     return Option.none();
   }
 
-  return Option.some(String.split(String.slice(packageName.length + 1)(source), '/'));
+  return Option.some(String.split(source.slice(packageName.length + 1), '/'));
 };
 
 /**

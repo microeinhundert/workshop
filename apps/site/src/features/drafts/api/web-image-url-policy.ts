@@ -1,5 +1,3 @@
-import { String } from 'effect';
-
 import { EMBEDDED_CREDENTIALS, NON_HTTPS, NONSTANDARD_PORT, requireUrl, type UrlPolicy } from '#src/features/drafts/api/attachment-url-guard.ts';
 import { hasHostSuffix } from '#src/shared/api/url-checks.ts';
 
@@ -18,7 +16,7 @@ const IP_LITERAL_HOST_PATTERN = /^(?:\d{1,3}(?:\.\d{1,3}){3}|\[.*\])$/u;
  * A host name without the trailing dot of its fully qualified form, so `localhost.` reads as `localhost`.
  */
 const unqualified = (hostname: string) => {
-  return String.replace(/\.$/u, '')(hostname);
+  return hostname.replace(/\.$/u, '');
 };
 
 /**
@@ -27,7 +25,7 @@ const unqualified = (hostname: string) => {
 const isNonPublicHost = (hostname: string) => {
   const host = unqualified(hostname);
 
-  return !String.includes('.')(host) || hasHostSuffix(host, LOCAL_HOST_SUFFIXES);
+  return !host.includes('.') || hasHostSuffix(host, LOCAL_HOST_SUFFIXES);
 };
 
 /**

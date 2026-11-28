@@ -1,4 +1,3 @@
-import { String } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapTypeParentheses } from './parentheses.ts';
@@ -13,7 +12,7 @@ export const typesHaveSameSyntax = (sourceText: string, left: ESTree.TSType, rig
   const normalizedText = (type: ESTree.TSType) => {
     const unwrapped = unwrapTypeParentheses(type);
 
-    return String.replaceAll(/\s+/gu, '')(String.slice(unwrapped.start, unwrapped.end)(sourceText));
+    return sourceText.slice(unwrapped.start, unwrapped.end).replaceAll(/\s+/gu, '');
   };
 
   return normalizedText(left) === normalizedText(right);

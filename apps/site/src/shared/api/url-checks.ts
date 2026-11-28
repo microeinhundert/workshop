@@ -12,6 +12,6 @@ export const hasCredentials = (url: URL) => {
  */
 export const hasHostSuffix = (hostname: string, suffixes: readonly string[]) => {
   return Array.some(suffixes, (suffix) => {
-    return String.endsWith(suffix)(hostname);
+    return hostname.endsWith(suffix);
   });
 };

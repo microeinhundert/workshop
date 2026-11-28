@@ -1,4 +1,4 @@
-import { Array, Option, Result, String } from 'effect';
+import { Array, Option, pipe, Result, String } from 'effect';
 import { Cookies } from 'effect/http';
 
 /**
@@ -29,11 +29,11 @@ export interface RequestCookies {
  * The value of a sign-in cookie pair, or the pair itself as the failure when it belongs to the application.
  */
 const signInValue = (pair: string) => {
-  if (!String.startsWith(SIGN_IN_PAIR)(pair)) {
+  if (!pair.startsWith(SIGN_IN_PAIR)) {
     return Result.fail(pair);
   }
 
-  return Result.succeed(String.slice(SIGN_IN_PAIR.length)(pair));
+  return Result.succeed(pair.slice(SIGN_IN_PAIR.length));
 };
 
 /**
@@ -43,7 +43,7 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
   const pairs = Option.match(header, {
     onNone: Array.empty<string>,
     onSome: (value) => {
-      return Array.filter(Array.map(String.split(';')(value), String.trim), String.isNonEmpty);
+      return pipe(value, String.split(';'), Array.map(String.trim), Array.filter(String.isNonEmpty));
     },
   });
 

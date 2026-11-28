@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { enclosingBoundary } from '../shared/function-boundary.ts';
@@ -198,7 +198,7 @@ const HOSTLESS_FILES = ['.scene.test.ts', '.story.test.ts'];
  */
 const providedHosts = (references: VitestReferences, filename: string, node: ESTree.CallExpression): readonly ESTree.Node[] => {
   const isHostless = Array.some(HOSTLESS_FILES, (suffix) => {
-    return String.endsWith(suffix)(filename);
+    return filename.endsWith(suffix);
   });
 
   if (!isHostless || !isLayerOpener(references, node.callee)) {

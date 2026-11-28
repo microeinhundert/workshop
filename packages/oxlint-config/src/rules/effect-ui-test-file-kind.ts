@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Record, String } from 'effect';
+import { Array, Option, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
@@ -66,7 +66,7 @@ export const effectUiTestFileKind = defineRule({
     return {
       CallExpression: (node) => {
         const misplaced = Option.filter(expectedSuffix(imports, helpers, node.callee), (suffix) => {
-          return String.endsWith(TEST_SUFFIX)(context.filename) && !String.endsWith(suffix)(context.filename);
+          return context.filename.endsWith(TEST_SUFFIX) && !context.filename.endsWith(suffix);
         });
 
         if (Option.isNone(misplaced)) {

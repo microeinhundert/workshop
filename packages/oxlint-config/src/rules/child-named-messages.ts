@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -212,7 +212,7 @@ const mappings = (map: ESTree.ObjectExpression): readonly Mapping[] => {
  */
 const reportUnnamed = (context: Context, mapped: readonly Mapping[]): void => {
   Array.forEach(mapped, ({ event, node, tag }) => {
-    if (String.startsWith(event)(tag) && tag.length > event.length) {
+    if (tag.startsWith(event) && tag.length > event.length) {
       return;
     }
 
@@ -232,16 +232,16 @@ const reportUnnamed = (context: Context, mapped: readonly Mapping[]): void => {
  */
 const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void => {
   const named = Array.filter(mapped, ({ event, tag }) => {
-    return String.startsWith(event)(tag) && tag.length > event.length;
+    return tag.startsWith(event) && tag.length > event.length;
   });
 
   Option.match(Array.head(named), {
     onNone: Function.constVoid,
     onSome: (first) => {
-      const child = String.slice(first.event.length)(first.tag);
+      const child = first.tag.slice(first.event.length);
 
       Array.forEach(Array.drop(named, 1), ({ event, node, tag }) => {
-        if (String.slice(event.length)(tag) === child) {
+        if (tag.slice(event.length) === child) {
           return;
         }
 
@@ -267,7 +267,7 @@ const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
   }
 
   const unrequested = Option.filter(messageTag(node.value), (tag) => {
-    return !String.startsWith(REQUESTED_CLOSE)(tag) || tag.length === REQUESTED_CLOSE.length;
+    return !tag.startsWith(REQUESTED_CLOSE) || tag.length === REQUESTED_CLOSE.length;
   });
 
   Option.match(unrequested, {

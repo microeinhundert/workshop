@@ -124,7 +124,7 @@ export const upsertComment = Effect.fn('upsertComment')(function* (pullRequest: 
   const existing = yield* comments.list(pullRequest);
 
   const marked = Array.findFirst(existing, (comment) => {
-    return comment.author === reporter && String.startsWith(marker)(comment.body);
+    return comment.author === reporter && comment.body.startsWith(marker);
   });
 
   yield* Option.match(marked, {

@@ -14,7 +14,7 @@ const ERROR = {
  * Source whose `#{…}` holes become the placeholders of a template literal, which a plain string must not spell.
  */
 const interpolating = (code: string) => {
-  return String.replaceAll('#{', String.concat('$', '{'))(code);
+  return code.replaceAll('#{', String.concat('$', '{'));
 };
 
 ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {

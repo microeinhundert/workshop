@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { png } from '@studio/test-kit/png-images.ts';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Record, String, Struct } from 'effect';
+import { Array, Effect, Record, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
@@ -99,7 +99,7 @@ layer(applicationLayer, {
       });
 
       assert.deepStrictEqual(info.layout, rows);
-      assert.isFalse(String.includes('"tgt_bbox"')(info.prompt.text));
+      assert.isFalse(info.prompt.text.includes('"tgt_bbox"'));
     });
   });
 

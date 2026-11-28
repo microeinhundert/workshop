@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 /**
@@ -62,13 +62,13 @@ const undefinedPositions = (members: readonly ESTree.TSType[]) => {
  * member, such as its parenthesis.
  */
 const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): Span => {
-  const between = String.slice(member.range[1], next.range[0])(text);
+  const between = text.slice(member.range[1], next.range[0]);
 
-  const pipe = Option.getOrElse(String.indexOf('|')(between), () => {
+  const barIndex = Option.getOrElse(pipe(between, String.indexOf('|')), () => {
     return 0;
   });
 
-  const afterPipe = String.slice(pipe + 1)(between);
+  const afterPipe = between.slice(barIndex + 1);
 
   return {
     end: next.range[0] - String.trimStart(afterPipe).length,
@@ -81,15 +81,15 @@ const leadingSpan = (text: string, member: ESTree.TSType, next: ESTree.TSType): 
  * previous member, such as its parenthesis.
  */
 const trailingSpan = (text: string, previous: ESTree.TSType, member: ESTree.TSType): Span => {
-  const between = String.slice(previous.range[1], member.range[0])(text);
+  const between = text.slice(previous.range[1], member.range[0]);
 
-  const pipe = Option.getOrElse(String.lastIndexOf('|')(between), () => {
+  const barIndex = Option.getOrElse(pipe(between, String.lastIndexOf('|')), () => {
     return 0;
   });
 
   return {
     end: member.range[1],
-    start: previous.range[1] + String.trimEnd(String.slice(0, pipe)(between)).length,
+    start: previous.range[1] + String.trimEnd(between.slice(0, barIndex)).length,
   };
 };
 

@@ -4,7 +4,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Number, Option, Schema, String } from 'effect';
+import { Effect, Number, Option, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
@@ -275,7 +275,7 @@ describe('Sheet in the browser', () => {
 
   it.live('drops its motion under reduced motion', () => {
     return Effect.sync(() => {
-      assert.isTrue(String.includes(`.${styles.sheet}`)(reducedMotionCss()));
+      assert.isTrue(reducedMotionCss().includes(`.${styles.sheet}`));
     });
   });
 });

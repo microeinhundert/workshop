@@ -26,7 +26,7 @@ const isCrossSite = (request: SiteRequest, url: URL) => {
  * Whether a `Purpose` or `Sec-Purpose` value declares a prefetch.
  */
 const declaresPrefetch = (value: string) => {
-  return Array.some(String.split(/[;,]/u)(value), (part) => {
+  return Array.some(String.split(value, /[;,]/u), (part) => {
     return String.toLowerCase(String.trim(part)) === 'prefetch';
   });
 };

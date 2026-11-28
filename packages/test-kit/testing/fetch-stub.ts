@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, String } from 'effect';
+import { Array, Effect, Option, Predicate } from 'effect';
 
 import type { Fetcher } from '#testing/http-client-stub.ts';
 import { recordedCalls, type ScriptedOperation, scriptedOperation } from '#testing/scripted-operation.ts';
@@ -70,7 +70,7 @@ export const createRequests = (fetch: FetchStub): RequestsMatching => {
     });
 
     return Array.filter(captured, (call) => {
-      return String.includes(fragment)(call.url);
+      return call.url.includes(fragment);
     });
   };
 };

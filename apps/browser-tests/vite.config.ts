@@ -111,7 +111,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/site/outbound-redirects.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-string': 'off',
       'studio/no-url-constructor': 'off',
     },
   },

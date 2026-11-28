@@ -31,7 +31,7 @@ layer(handlersLayer, {
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continuePolling, String.startsWith(ORIGIN)(state.viewUrl)];
+        return [state.counts.ready, state.polling.continuePolling, state.viewUrl.startsWith(ORIGIN)];
       });
 
       assertSome(settled, [1, false, true]);

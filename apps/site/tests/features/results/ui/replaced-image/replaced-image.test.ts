@@ -1,6 +1,6 @@
 import type { Subscription } from '@effect/ui';
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Stream, String } from 'effect';
+import { Array, Effect, Option, Stream } from 'effect';
 
 import { cardImage, type ImageKey, imageKey } from '#src/features/results/model/viewer-image.ts';
 import { keyAt } from '#src/features/results/model/viewer-place.ts';
@@ -73,7 +73,7 @@ describe('Replaced image', () => {
 
     assert.deepStrictEqual(
       Option.map(subscription, ({ key, name }) => {
-        return [name, String.includes(keyOf('b'))(key), String.includes(keyOf('a'))(key)];
+        return [name, key.includes(keyOf('b')), key.includes(keyOf('a'))];
       }),
       Option.some(['replaced-image', true, true]),
     );

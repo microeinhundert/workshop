@@ -17,7 +17,7 @@ type NamedNode = ESTree.Node & {
  * Whether a symbol name contains the forbidden term in any letter case.
  */
 const containsForbiddenSymbolName = (name: string): boolean => {
-  return String.includes(FORBIDDEN_SYMBOL_NAME)(String.toLowerCase(name));
+  return String.toLowerCase(name).includes(FORBIDDEN_SYMBOL_NAME);
 };
 
 /**

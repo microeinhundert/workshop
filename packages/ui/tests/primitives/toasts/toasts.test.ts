@@ -6,7 +6,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Duration, Effect, Schema, String } from 'effect';
+import { Duration, Effect, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
@@ -201,7 +201,7 @@ describe('StudioToasts in the document', () => {
       });
       container.querySelector<HTMLElement>('#fail')?.click();
       yield* settled(() => {
-        return String.includes('Failure 1')(container.textContent);
+        return container.textContent.includes('Failure 1');
       });
 
       const violations = yield* accessibilityViolations(container);

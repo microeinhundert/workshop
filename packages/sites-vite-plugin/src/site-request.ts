@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Result, String } from 'effect';
+import { Array, HashSet, Option, pipe, Result, String } from 'effect';
 import { Headers, type HttpMethod, Url } from 'effect/http';
 
 /**
@@ -55,7 +55,7 @@ export const requestTarget = (request: SiteRequest, secure: boolean): Option.Opt
  * URL of another origin.
  */
 export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
-  const hostname = String.toLowerCase(String.replaceAll(/^\[|\]$/gu, '')(target.authority.hostname));
+  const hostname = String.toLowerCase(target.authority.hostname.replaceAll(/^\[|\]$/gu, ''));
 
   const local = Option.exists(request.remoteAddress, (address) => {
     return HashSet.has(LOOPBACK_ADDRESSES, address);
@@ -70,7 +70,7 @@ export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
 export const requestPath = (request: SiteRequest, target: Option.Option<RequestTarget>) => {
   return Option.match(target, {
     onNone: () => {
-      return Option.getOrElse(Array.head(String.split('?')(request.url)), () => {
+      return Option.getOrElse(pipe(request.url, String.split('?'), Array.head), () => {
         return request.url;
       });
     },

@@ -94,7 +94,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
     name: 'browser-tests:outbound-redirects',
     resolveId: resolveInstaller,
     transform: (code, id) => {
-      if (!String.endsWith(WORKER_ENTRY_SUFFIX)(id)) {
+      if (!id.endsWith(WORKER_ENTRY_SUFFIX)) {
         return null;
       }
 

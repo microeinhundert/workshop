@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Function, Match, Redacted, type Schema, String } from 'effect';
+import { Config, Duration, Effect, Function, Match, Redacted, type Schema } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
@@ -44,7 +44,7 @@ const BEARER_SCHEME = /^Bearer\s+/iu;
  * `STUDIO_SITES_BYPASS_TOKEN` holds the token alone or already names its scheme.
  */
 const sitesAuthorization = (bypass: Redacted.Redacted) => {
-  return `Bearer ${String.replace(BEARER_SCHEME, '')(Redacted.value(bypass))}`;
+  return `Bearer ${Redacted.value(bypass).replace(BEARER_SCHEME, '')}`;
 };
 
 /**

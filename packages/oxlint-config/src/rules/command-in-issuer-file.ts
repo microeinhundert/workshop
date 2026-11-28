@@ -1,4 +1,4 @@
-import { Array, Option, String } from 'effect';
+import { Array, Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, EFFECT_UI } from '../shared/effect-ui-components.ts';
@@ -22,7 +22,7 @@ const CLIENT_DIRECTORY = '/client/';
 export const commandInIssuerFile = defineRule({
   create: (context) => {
     const imports = packageImports(context.sourceCode.ast, EFFECT_UI);
-    const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode.ast)) || String.includes(CLIENT_DIRECTORY)(String.replaceAll('\\', '/')(context.filename));
+    const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode.ast)) || context.filename.replaceAll('\\', '/').includes(CLIENT_DIRECTORY);
 
     return {
       MemberExpression: (node) => {

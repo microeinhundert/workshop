@@ -14,7 +14,7 @@ const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/hydrate-entry.ts', 'src/a
  * Whether a project path names a TypeScript module rather than a declaration file.
  */
 const isSourceModule = (path: string) => {
-  return String.endsWith('.ts')(path) && !String.endsWith('.d.ts')(path);
+  return path.endsWith('.ts') && !path.endsWith('.d.ts');
 };
 
 /**
@@ -46,7 +46,7 @@ const TEST_SUPPORT = /\/testing\//u;
  */
 export const isProductionPath = (path: string) => {
   return Array.some(SOURCE_FOLDERS, (folder) => {
-    return String.startsWith(`${folder}/`)(path);
+    return path.startsWith(`${folder}/`);
   });
 };
 
@@ -173,10 +173,10 @@ export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provid
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(
     Array.findFirst(PACKAGE_SOURCES, ([, folder]) => {
-      return String.startsWith(`${folder}/`)(path);
+      return path.startsWith(`${folder}/`);
     }),
     ([name, folder]) => {
-      return `${name}/${String.slice(folder.length + 1)(path)}`;
+      return `${name}/${path.slice(folder.length + 1)}`;
     },
   );
 };

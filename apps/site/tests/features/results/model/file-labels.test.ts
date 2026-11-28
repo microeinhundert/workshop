@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, Schema, String } from 'effect';
+import { Array, Option, pipe, Schema, String } from 'effect';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
@@ -27,7 +27,7 @@ const SmallSize = Schema.Int.check(
  * The number of whole kilobytes a size label states.
  */
 const labelledKilobytes = (label: string) => {
-  return Option.map(Option.flatMap(String.match(/^(\d+) KB$/u)(label), Array.get(1)), Number);
+  return Option.map(Option.flatMap(pipe(label, String.match(/^(\d+) KB$/u)), Array.get(1)), Number);
 };
 
 describe('File labels', () => {

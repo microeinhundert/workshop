@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
 import { directoryFiles } from '#src/directory-files.ts';
 import { validationFailed } from '#src/validation-failed.ts';
@@ -68,7 +68,7 @@ const validateJson = Effect.fnUntraced(function* (root: string) {
   const files = yield* directoryFiles(root);
   yield* Effect.forEach(
     Array.filter(files, (file) => {
-      return String.endsWith('.json')(file);
+      return file.endsWith('.json');
     }),
     (file) => {
       return readJson(file);

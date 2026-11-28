@@ -45,7 +45,7 @@ const roleOf = <Role extends string>(architecture: Architecture<Role>, path: str
  */
 export const classifySource = <Role extends string>(architecture: Architecture<Role>, path: string): Option.Option<SourceModule<Role>> => {
   const layer = Array.findFirstIndex(architecture.layers, (name) => {
-    return String.startsWith(`${name}/`)(path);
+    return path.startsWith(`${name}/`);
   });
 
   return Option.zipWith(layer, roleOf(architecture, path), (index, role) => {
@@ -70,7 +70,7 @@ export const workspaceRole = <Role extends string>(architecture: Architecture<Ro
 const packageOf = (specifier: string): string => {
   const segments = String.split(specifier, '/');
 
-  if (String.startsWith('@')(specifier)) {
+  if (specifier.startsWith('@')) {
     return Array.join(Array.take(segments, 2), '/');
   }
 
@@ -130,15 +130,15 @@ const packageViolation = <Role extends string>(architecture: Architecture<Role>,
 export const dependencyViolation = <Role extends string>(architecture: Architecture<Role>, sourcePath: string, specifier: string): Option.Option<string> => {
   const source = classifySource(architecture, sourcePath);
 
-  if (Option.isNone(source) || String.startsWith('.')(specifier)) {
+  if (Option.isNone(source) || specifier.startsWith('.')) {
     return Option.none();
   }
 
-  if (!String.startsWith(SOURCE_IMPORT)(specifier)) {
+  if (!specifier.startsWith(SOURCE_IMPORT)) {
     return packageViolation(architecture, source.value, specifier);
   }
 
-  const targetPath = `src/${String.slice(SOURCE_IMPORT.length)(specifier)}`;
+  const targetPath = `src/${specifier.slice(SOURCE_IMPORT.length)}`;
   const target = classifySource(architecture, targetPath);
 
   if (Option.isNone(target)) {

@@ -60,7 +60,7 @@ const splitAt = (prompt: string, layoutLine: string): Option.Option<PromptWithLa
   return Option.map(decodeFluxPromptLayout(String.trim(layoutLine)), (layout) => {
     return {
       layout,
-      text: String.takeLeft(String.length(prompt) - String.length(layoutLine))(prompt),
+      text: String.takeLeft(prompt, String.length(prompt) - String.length(layoutLine)),
     };
   });
 };

@@ -1,4 +1,4 @@
-import { Array, Option, String } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 /**
  * The heading that opens the test plan of a pull request body.
@@ -19,7 +19,9 @@ const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/u;
  * The text of a list item line, or none for any other line.
  */
 const itemText = (line: string) => {
-  return String.match(LIST_ITEM)(line).pipe(
+  return pipe(
+    line,
+    String.match(LIST_ITEM),
     Option.flatMap((match) => {
       return Array.get(match, 1);
     }),

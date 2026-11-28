@@ -45,7 +45,7 @@ const readDocuments = Effect.fnUntraced(function* (root: string) {
 
   const documents = yield* Effect.forEach(
     Array.filter(files, (file) => {
-      return String.endsWith('.md')(file);
+      return file.endsWith('.md');
     }),
     (file) => {
       return Effect.gen(function* () {
@@ -76,7 +76,7 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
     }),
   );
 
-  const parts = String.split('#')(decoded);
+  const parts = String.split(decoded, '#');
 
   const file = Option.getOrElse(Array.head(parts), () => {
     return '';
@@ -132,7 +132,7 @@ const checkLink = Effect.fnUntraced(function* ({ documents, root }: ReferenceCon
   const link = yield* resolveLink(root, document, destination);
   const relative = path.relative(root, link.target);
 
-  if (relative === '..' || String.startsWith(`..${path.sep}`)(relative) || path.isAbsolute(relative)) {
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     return {
       errors: [`${link.label}: outside skill`],
       targets: [],

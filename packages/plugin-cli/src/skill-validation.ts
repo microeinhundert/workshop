@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
 import { validateReferences } from '#src/skill-references.ts';
 import { failedWith, validationFailed } from '#src/validation-failed.ts';
@@ -7,7 +7,9 @@ import { failedWith, validationFailed } from '#src/validation-failed.ts';
  * Reads the YAML frontmatter text without mistaking body examples for metadata.
  */
 const frontmatter = (source: string) => {
-  return String.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)(source).pipe(
+  return pipe(
+    source,
+    String.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u),
     Option.flatMap((match) => {
       return Array.get(match, 1);
     }),
@@ -18,7 +20,7 @@ const frontmatter = (source: string) => {
  * Requires a skill whose questionnaire comes from the stage catalog to defer to it and list no stages of its own.
  */
 const requireCatalog = (name: string, source: string) => {
-  if (!String.includes('compose_stage_catalog')(source)) {
+  if (!source.includes('compose_stage_catalog')) {
     return Result.fail(validationFailed(`${name}/SKILL.md must defer to compose_stage_catalog`));
   }
 
@@ -39,7 +41,7 @@ const requireHeader = (name: string, source: string) => {
     return Result.fail(validationFailed(`${name}/SKILL.md requires frontmatter`));
   }
 
-  if (!Array.contains(String.split(/\r?\n/u)(header.value), `name: ${name}`)) {
+  if (!Array.contains(String.split(header.value, /\r?\n/u), `name: ${name}`)) {
     return Result.fail(validationFailed(`${name}/SKILL.md must declare name: ${name}`));
   }
 

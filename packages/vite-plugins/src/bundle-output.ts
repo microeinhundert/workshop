@@ -87,7 +87,7 @@ export const servedFiles = (files: readonly BundleFile[]) => {
 export const stylesheetName = (files: readonly BundleFile[]) => {
   return Option.match(
     Array.findFirst(files, (file) => {
-      return file.type === 'asset' && String.endsWith('.css')(file.fileName);
+      return file.type === 'asset' && file.fileName.endsWith('.css');
     }),
     {
       onNone: Function.constant(''),

@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
@@ -178,7 +178,7 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
   const source = yield* responseText(response);
 
   const imports = yield* Effect.forEach(
-    Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)),
+    Array.fromIterable(pipe(source, String.matchAll(RELATIVE_MODULE_IMPORT))),
     (match) => {
       return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
         return resolved.href;
@@ -296,7 +296,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         const html = yield* responseText(page);
 
         const href = yield* Effect.fromOption(
-          Option.flatMapNullishOr(String.match(STYLESHEET_LINK)(html), (match) => {
+          Option.flatMapNullishOr(pipe(html, String.match(STYLESHEET_LINK)), (match) => {
             return match.groups?.href;
           }),
         );

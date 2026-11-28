@@ -57,7 +57,7 @@ const newReferencePurpose = (purpose: string) => {
  * Whether a key names a slot that is not an optional reference: a primary image or a generated image tag.
  */
 const isReservedKey = (key: string) => {
-  return key === 'scene' || key === 'person' || String.startsWith('ref_image_')(key);
+  return key === 'scene' || key === 'person' || key.startsWith('ref_image_');
 };
 
 /**
@@ -248,7 +248,7 @@ describe('Reference images', () => {
       key: '',
     },
     {
-      key: String.repeat(41)('x'),
+      key: 'x'.repeat(41),
     },
   ])('rejects the optional reference key $key', ({ key }) => {
     assert.isFalse(isReferenceKey(key));
@@ -276,7 +276,7 @@ describe('Reference images', () => {
       purpose: '',
     },
     {
-      purpose: String.repeat(501)('x'),
+      purpose: 'x'.repeat(501),
     },
   ])('rejects the optional reference purpose $purpose', ({ purpose }) => {
     assert.isTrue(Result.isFailure(newReferencePurpose(purpose)));

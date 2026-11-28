@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, Record, String } from 'effect';
+import { Array, pipe, Record } from 'effect';
 
 import { Springs } from '#src/primitives/motion/springs.ts';
 
@@ -30,7 +30,7 @@ describe('Spring timings', () => {
     const overshoots = pipe(
       SPRINGS,
       Array.map((spring) => {
-        return String.includes(' 1.0')(spring.easing);
+        return spring.easing.includes(' 1.0');
       }),
     );
 

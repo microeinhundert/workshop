@@ -1,4 +1,4 @@
-import { Option, Result, String } from 'effect';
+import { Option, Result } from 'effect';
 import { Url } from 'effect/http';
 
 import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -25,7 +25,7 @@ const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.
  * Whether a hostname belongs to BFL and may receive the API key.
  */
 const isBflHost = (hostname: string) => {
-  return hostname === BFL_API_HOST || String.endsWith(BFL_HOST_SUFFIX)(hostname);
+  return hostname === BFL_API_HOST || hostname.endsWith(BFL_HOST_SUFFIX);
 };
 
 /**

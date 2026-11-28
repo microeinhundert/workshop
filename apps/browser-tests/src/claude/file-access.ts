@@ -30,6 +30,11 @@ const pathSegments = (path: string) => {
 };
 
 /**
+ * Whether two lists of path segments are the same segments.
+ */
+const SAME_SEGMENTS = Array.makeEquivalence(String.Equivalence);
+
+/**
  * Whether an absolute path is the folder itself or lies inside it.
  */
 const isInside = (path: string) => {
@@ -38,7 +43,7 @@ const isInside = (path: string) => {
   return (folder: string) => {
     const prefix = pathSegments(folder);
 
-    return String.startsWith('/')(path) && Array.makeEquivalence(String.Equivalence)(Array.take(segments, prefix.length), prefix);
+    return path.startsWith('/') && SAME_SEGMENTS(Array.take(segments, prefix.length), prefix);
   };
 };
 

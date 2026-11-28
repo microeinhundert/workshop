@@ -1,4 +1,4 @@
-import { Array, HashSet, String } from 'effect';
+import { Array, HashSet } from 'effect';
 import type { ESTree, Visitor } from 'vite-plus/lint/plugins';
 
 /**
@@ -18,7 +18,7 @@ const OTHER_STATEMENT_TYPES = HashSet.make('SwitchCase', 'TSDeclareFunction', 'T
  * Whether a child of a statement list takes part in spacing; a property signature, for one, does not.
  */
 const isStatement = (node: ESTree.Node): boolean => {
-  return String.endsWith('Statement')(node.type) || String.endsWith('Declaration')(node.type) || HashSet.has(OTHER_STATEMENT_TYPES, node.type);
+  return node.type.endsWith('Statement') || node.type.endsWith('Declaration') || HashSet.has(OTHER_STATEMENT_TYPES, node.type);
 };
 
 /**

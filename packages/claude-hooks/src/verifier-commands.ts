@@ -31,7 +31,7 @@ export const VERIFIER_COMMANDS_TEXT = 'The verifier only runs npm run check|lint
  * Whether a trimmed command is one the verifier may run.
  */
 const isVerifierCommand = (command: string) => {
-  if (String.includes(FILE_WRITING_FLAG)(command)) {
+  if (command.includes(FILE_WRITING_FLAG)) {
     return false;
   }
 

@@ -1,4 +1,4 @@
-import { Array, Option, String } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 /**
  * A test file below `tests/`: its directory, the name of the module it tests and an optional aspect.
@@ -16,7 +16,7 @@ const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
  */
 const isToolingModule = (modulePath: string) => {
   return Array.some(TOOLING_DIRECTORIES, (directory) => {
-    return String.startsWith(directory)(modulePath);
+    return modulePath.startsWith(directory);
   });
 };
 
@@ -38,7 +38,9 @@ const moduleFiles = (modulePath: string) => {
  * None when the path is not a test file.
  */
 export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
-  return String.match(TEST_FILE)(testPath).pipe(
+  return pipe(
+    testPath,
+    String.match(TEST_FILE),
     Option.flatMap((match) => {
       return Option.all([Array.get(match, 1), Array.get(match, 2)]);
     }),

@@ -1,4 +1,4 @@
-import { Array, Option, Result, Schema, String } from 'effect';
+import { Array, Option, Result, Schema } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
@@ -49,7 +49,7 @@ export const requireGroupRequestCount = (count: number): Result.Result<number, V
  * Fails when a caller's request ID uses the prefix reserved for the images a group request adds.
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
-  if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.requestId)) {
+  if (ref.requestId.startsWith(GROUP_MEMBER_PREFIX)) {
     return Result.fail(
       ValidationError.make({
         message: 'Group member IDs are reserved; resume submission through the original group request',
@@ -82,7 +82,7 @@ export const requireUncorrectedGroupDraft = (composition: Pick<Composition, 'cor
 export const groupRequestMembers = (draftId: DraftId, requestDigest: string, count: number) => {
   return Result.all(
     Array.makeBy(count, (index) => {
-      const position = String.padStart(POSITION_DIGITS, '0')(`${index + 1}`);
+      const position = `${index + 1}`.padStart(POSITION_DIGITS, '0');
 
       return requireGenerationRef({
         draftId,

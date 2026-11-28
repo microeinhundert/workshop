@@ -51,7 +51,7 @@ const NO_VIDEOS: VideoPlacements = HashMap.empty();
  */
 const sectionOf = (body: string, userStory: string) => {
   const section = Array.findFirst(String.split(body, '</details>'), (candidate) => {
-    return String.includes(`· ${userStory}</summary>`)(candidate);
+    return candidate.includes(`· ${userStory}</summary>`);
   });
 
   return Option.getOrElse(section, () => {
@@ -63,7 +63,7 @@ describe('Report comment', () => {
   it('starts with the marker a later run finds the comment by', () => {
     const body = reportComment(manifest(result('one', 'passed')), NO_VIDEOS);
 
-    assert.isTrue(String.startsWith(`${REPORT_MARKER}\n`)(body));
+    assert.isTrue(body.startsWith(`${REPORT_MARKER}\n`));
   });
 
   it('summarizes every case and every case left out in one table', () => {

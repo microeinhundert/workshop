@@ -23,7 +23,7 @@ const RequestId = Schema.String.check(Schema.isPattern(/^(grp_)?[a-zA-Z0-9_-]{1,
 /**
  * The SHA-256 digest of a group request, as lowercase hex.
  */
-const DIGEST = String.repeat(64)('a');
+const DIGEST = 'a'.repeat(64);
 
 /**
  * The draft the group belongs to.
@@ -47,7 +47,7 @@ describe('Group requests', () => {
       requestId: RequestId,
     },
     ({ requestId }) => {
-      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === String.startsWith('grp_')(requestId);
+      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === requestId.startsWith('grp_');
     },
   );
 

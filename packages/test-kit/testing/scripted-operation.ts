@@ -27,9 +27,11 @@ export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(
       MutableRef.update(calls, Array.append(parameters));
       MutableRef.update(nextAnswers, Array.drop(1));
 
-      return Option.getOrElse(scripted, () => {
+      const next = Option.getOrElse(scripted, () => {
         return MutableRef.get(usualAnswer);
-      })(...parameters);
+      });
+
+      return next(...parameters);
     },
     usualAnswer,
   };
