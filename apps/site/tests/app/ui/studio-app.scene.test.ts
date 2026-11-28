@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { HtmlScene } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { layer } from '@effect/vitest';
+import { assertNoMount } from '@studio/test-kit/scene-mounts.ts';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { Effect, Layer } from 'effect';
 
@@ -26,9 +27,7 @@ layer(appLayer)('Studio app scenes', (it) => {
         route: StudioRoute.Groups(),
       });
 
-      assert.throws(() => {
-        scene.expectMount(Motion.EnterPage());
-      }, /no rendered mount matches/u);
+      assertNoMount(scene, Motion.EnterPage());
 
       scene
         .subscription(
@@ -65,9 +64,7 @@ layer(appLayer)('Studio app scenes', (it) => {
         }),
       );
 
-      assert.throws(() => {
-        scene.expectMount(Motion.EnterPage());
-      }, /no rendered mount matches/u);
+      assertNoMount(scene, Motion.EnterPage());
     });
   });
 });
