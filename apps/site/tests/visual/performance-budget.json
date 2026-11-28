@@ -22,7 +22,7 @@
       "inp": 48
     },
     "library/delete-dialog": {
-      "inp": 216
+      "inp": 232
     },
     "library/result-details": {
       "inp": 104
@@ -34,7 +34,7 @@
       "inp": 464
     },
     "library/viewer-favorite": {
-      "inp": 200
+      "inp": 224
     },
     "library/viewer": {
       "inp": 288
