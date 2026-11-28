@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, String } from 'effect';
+import { Array, Function, Option, pipe, Record, String } from 'effect';
 
 /**
  * The local Markdown structure needed by reference validation, excluding fenced examples.
@@ -60,9 +60,7 @@ const headingAnchors = (source: string) => {
     (state, title) => {
       const slug = headingSlug(title);
 
-      const count = Option.getOrElse(Record.get(state.counts, slug), () => {
-        return 0;
-      });
+      const count = Option.getOrElse(Record.get(state.counts, slug), Function.constant(0));
 
       return {
         anchors: Array.append(state.anchors, numberedAnchor(slug, count)),

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, MutableRef } from 'effect';
+import { Effect, Function, MutableRef } from 'effect';
 
 import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
 import { loadHydrationChunk } from '#src/app/ui/hydration-chunk.ts';
@@ -54,9 +54,7 @@ const session = () => {
 /**
  * The storage of a browser that blocks site data, where accesses throw.
  */
-const blocked = () => {
-  return blockedStorage;
-};
+const blocked = Function.constant(blockedStorage);
 
 /**
  * A `sessionStorage` getter that throws, as it does in a browser that blocks site data.

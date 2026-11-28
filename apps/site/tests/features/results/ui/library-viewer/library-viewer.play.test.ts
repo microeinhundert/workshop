@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Schema } from 'effect';
+import { Array, Effect, Function, Layer, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -42,9 +42,7 @@ const answered = Command.map((message: typeof LibraryViewerMessage.Type) => {
  */
 const countOf = <Failure>(result: AsyncResult.AsyncResult<typeof ListImages.success.Type, Failure>, noun: string) => {
   return Option.match(AsyncResult.value(result), {
-    onNone: () => {
-      return 'loading';
-    },
+    onNone: Function.constant('loading'),
     onSome: (page) => {
       return `${page.generations.length} ${noun}`;
     },
@@ -64,15 +62,11 @@ const ViewerCommandHarness = Html.component({
   props: GenerationRefSchema,
   queries: {
     groups: {
-      args: () => {
-        return {};
-      },
+      args: Function.constant({}),
       query: ListGroups,
     },
     images: {
-      args: () => {
-        return {};
-      },
+      args: Function.constant({}),
       query: ListImages,
     },
   },

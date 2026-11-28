@@ -3,7 +3,7 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
-import { Function, Option, Predicate, Schema } from 'effect';
+import { Function, Match, Option, Schema } from 'effect';
 
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
@@ -112,7 +112,7 @@ type ViewerRoute = Extract<
  * Whether a route is a viewer route.
  */
 const isViewerRoute = (route: typeof StudioRoute.Type): route is ViewerRoute => {
-  return Predicate.isTagged(route, 'Group') || Predicate.isTagged(route, 'Home') || Predicate.isTagged(route, 'Library');
+  return Match.value(route).pipe(Match.tag('Group', 'Home', 'Library', Function.constTrue), Match.orElse(Function.constFalse));
 };
 
 /**

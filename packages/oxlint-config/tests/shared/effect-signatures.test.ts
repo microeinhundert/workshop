@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, type Record } from 'effect';
+import { Option, Predicate, type Record } from 'effect';
 
 import { type Classification, helpersOf } from '#src/shared/effect-signatures.ts';
 import type { ModuleFile } from '#src/shared/effect-source-scope.ts';
@@ -210,7 +210,7 @@ describe('the helpers of a module source', () => {
 
   it('reads a helper exported under another name and an alias of an internal module', () => {
     assert.deepStrictEqual(threshold('catch'), Option.some(2));
-    assert.isFalse('catch_' in helpers);
+    assert.isFalse(Predicate.hasProperty(helpers, 'catch_'));
     assert.deepStrictEqual(threshold('forEach'), Option.some(3));
   });
 
@@ -247,20 +247,25 @@ describe('the helpers of a module source', () => {
     const effect = helpersOfModule('Effect');
 
     assert.isTrue(effect.forkChild?.firstArgument);
-    assert.isTrue(effect.fromOption?.firstArgument);
-    assert.isTrue(effect.catchTag?.firstArgument);
+    assert.isFalse(effect.fromOption?.firstArgument);
+    assert.isFalse(effect.catchTag?.firstArgument);
+    assert.deepStrictEqual(effect.catchTag?.stringAt, Option.some(1));
     assert.isTrue(effect.fromOption?.unary);
     assert.isTrue(effect.forkChild?.unary);
     assert.isFalse(effect.catchTag?.unary);
   });
 
-  it('takes catchTags, whose count misses its 2-argument call, and the span helpers, told by their first argument', () => {
+  it('takes catchTags, whose count misses its 2-argument call, by its first argument', () => {
+    assert.isTrue(helpersOfModule('Effect').catchTags?.firstArgument);
+  });
+
+  it('proves the span helpers and replicateEffect by the string or number after their first argument, not by the first', () => {
     const effect = helpersOfModule('Effect');
 
-    assert.isTrue(effect.catchTags?.firstArgument);
-    assert.isTrue(effect.withSpan?.firstArgument);
-    assert.isTrue(helpersOfModule('Layer').withSpan?.firstArgument);
-    assert.isFalse(helpers.withSpan?.firstArgument);
+    assert.isFalse(effect.withSpan?.firstArgument);
+    assert.deepStrictEqual(effect.withSpan?.stringAt, Option.some(1));
+    assert.deepStrictEqual(helpersOfModule('Layer').withSpan?.stringAt, Option.some(1));
+    assert.deepStrictEqual(helpers.withSpan?.stringAt, Option.none());
   });
 
   it('leaves a first argument that a data-last form fills with data to the count', () => {

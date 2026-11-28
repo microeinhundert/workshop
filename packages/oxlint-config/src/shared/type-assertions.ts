@@ -1,5 +1,7 @@
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isIdentifierNamed } from './identifier-named.ts';
+
 /**
  * TypeScript type assertion in either the `value as Type` or the `<Type>value` syntax.
  */
@@ -18,5 +20,5 @@ export const isTypeAssertion = (node: ESTree.Node): node is TypeAssertion => {
 export const isConstAssertion = (assertion: TypeAssertion): boolean => {
   const { typeAnnotation } = assertion;
 
-  return typeAnnotation.type === 'TSTypeReference' && typeAnnotation.typeName.type === 'Identifier' && typeAnnotation.typeName.name === 'const';
+  return typeAnnotation.type === 'TSTypeReference' && isIdentifierNamed(typeAnnotation.typeName, 'const');
 };

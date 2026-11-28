@@ -1,3 +1,4 @@
+import { Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -6,7 +7,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 export const ancestorsBelowProgram = (node: ESTree.Node): readonly ESTree.Node[] => {
   const { parent } = node;
 
-  if (parent === null || parent.type === 'Program') {
+  if (Predicate.isNull(parent) || parent.type === 'Program') {
     return [];
   }
 

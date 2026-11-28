@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
-import { Option, Predicate, Schema, Struct } from 'effect';
+import { Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites } from '#src/features/generations/client/listing-queries.ts';
@@ -17,9 +17,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
  */
 const starOf = (details: AsyncResult.AsyncResult<typeof ResultInfo.success.Type, CallFailure>) => {
   return Option.match(AsyncResult.value(details), {
-    onNone: () => {
-      return 'loading';
-    },
+    onNone: Function.constant('loading'),
     onSome: (info) => {
       if (Predicate.isUndefined(info.favoritedAt)) {
         return 'unstarred';
@@ -35,9 +33,7 @@ const starOf = (details: AsyncResult.AsyncResult<typeof ResultInfo.success.Type,
  */
 const countOf = (favorites: AsyncResult.AsyncResult<typeof ListFavorites.success.Type, CallFailure>) => {
   return Option.match(AsyncResult.value(favorites), {
-    onNone: () => {
-      return 'loading';
-    },
+    onNone: Function.constant('loading'),
     onSome: (page) => {
       return `${page.generations.length} favorites`;
     },
@@ -61,16 +57,12 @@ export const StarredPage = Html.component({
       query: ResultInfo,
     },
     favorites: {
-      args: () => {
-        return {};
-      },
+      args: Function.constant({}),
       query: ListFavorites,
     },
   },
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {},
   view: (h) => {
     const generation = Option.match(AsyncResult.value(h.queries.details), {

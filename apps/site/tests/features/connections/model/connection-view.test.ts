@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { failedFor, isBusy, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
-import { Option, Schema } from 'effect';
+import { Boolean, Equal, Option, pipe, Predicate, Schema } from 'effect';
 
 import { connectionNotice, ConnectionNoticeSchema, connectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
 
@@ -14,7 +14,15 @@ describe('Connection view', () => {
     ({ notice, reason }) => {
       const view = connectionView(notice, failedFor(reason));
 
-      return !view.busy && view.connected === notice.connected && view.failed && view.message === reason;
+      return pipe(
+        view,
+        Predicate.Struct({
+          busy: Boolean.not,
+          connected: Equal.equals(notice.connected),
+          failed: Equal.equals(true),
+          message: Equal.equals(reason),
+        }),
+      );
     },
   );
 
@@ -27,7 +35,15 @@ describe('Connection view', () => {
     ({ notice, progress }) => {
       const view = connectionView(notice, progress);
 
-      return view.busy === isBusy(progress) && view.connected === notice.connected && view.failed === notice.failed && view.message === notice.message;
+      return pipe(
+        view,
+        Predicate.Struct({
+          busy: Equal.equals(isBusy(progress)),
+          connected: Equal.equals(notice.connected),
+          failed: Equal.equals(notice.failed),
+          message: Equal.equals(notice.message),
+        }),
+      );
     },
   );
 

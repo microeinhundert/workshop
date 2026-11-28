@@ -1,5 +1,6 @@
 import { type Renderer, Router } from '@effect/ui';
 import { HtmlHydrate } from '@effect/ui/html';
+import { Predicate } from 'effect';
 
 import { StudioApp } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -10,7 +11,7 @@ import { StudioRoute } from '#src/app/ui/studio-route.ts';
  * rendered with at that URL.
  */
 export const studioHydrationProps = (state: Renderer.State) => {
-  if (state['~props'] === undefined) {
+  if (Predicate.isUndefined(state['~props'])) {
     return Router.props(StudioRoute);
   }
 

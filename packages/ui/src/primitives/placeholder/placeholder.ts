@@ -1,4 +1,4 @@
-import { Data, Option, type Schema } from 'effect';
+import { Data, Function, Option, type Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 /**
@@ -54,9 +54,7 @@ const loaded = <Value>(value: Value): Shown<Value> => {
  */
 const of = <Value, Failure>(result: AsyncResult.AsyncResult<Value, Failure>, standIn: Shown<Value>): Shown<Value> => {
   return Option.match(AsyncResult.value(result), {
-    onNone: () => {
-      return standIn;
-    },
+    onNone: Function.constant(standIn),
     onSome: loaded,
   });
 };

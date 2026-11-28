@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMatchPatternObject, isStringLiteral, propertyName } from '../shared/tagged-values.ts';
@@ -7,7 +7,12 @@ import { isMatchPatternObject, isStringLiteral, propertyName } from '../shared/t
  * Whether an object member writes a string literal `_tag`.
  */
 const isLiteralTagProperty = (property: ESTree.ObjectPropertyKind): boolean => {
-  return property.type === 'Property' && Option.contains(propertyName(property), '_tag') && isStringLiteral(property.value);
+  return Match.value(property).pipe(
+    Match.discriminator('type')('Property', (member) => {
+      return Option.contains(propertyName(member), '_tag') && isStringLiteral(member.value);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

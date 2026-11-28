@@ -1,5 +1,5 @@
-import { Array, Function, Option } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Array, Function, Option, Predicate } from 'effect';
+import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
 
@@ -14,6 +14,13 @@ const DOM_GLOBALS: readonly string[] = ['cancelAnimationFrame', 'document', 'get
 const DOM_METHODS: readonly string[] = ['addEventListener', 'animate', 'attachShadow', 'getBoundingClientRect', 'getElementById', 'getElementsByClassName', 'getElementsByTagName', 'querySelector', 'querySelectorAll', 'removeEventListener', 'scrollIntoView'];
 
 /**
+ * Whether a reference resolves to no binding, or to one that has no declaration.
+ */
+const isUndeclared = ({ resolved }: Reference): boolean => {
+  return Predicate.isNull(resolved) || Array.isReadonlyArrayEmpty(resolved.defs);
+};
+
+/**
  * Whether an identifier reads a DOM global: a reference, rather than a member or key name, that no binding of the
  * module declares.
  */
@@ -23,7 +30,7 @@ const readsDomGlobal = (sourceCode: SourceCode, identifier: ESTree.Node): boolea
   }
 
   return Array.some(sourceCode.getScope(identifier).references, (reference) => {
-    return reference.identifier === identifier && (reference.resolved === null || !Array.isReadonlyArrayNonEmpty(reference.resolved.defs));
+    return reference.identifier === identifier && isUndeclared(reference);
   });
 };
 

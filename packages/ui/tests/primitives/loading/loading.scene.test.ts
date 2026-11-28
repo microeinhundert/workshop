@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/views/star.ts';
-import { Duration, Effect, Schema } from 'effect';
+import { Duration, Effect, Function, Schema } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
 import { Loading } from '#src/primitives/loading/loading.ts';
@@ -45,9 +45,7 @@ const Album = Html.component({
   name: 'Album',
   queries: {
     title: {
-      args: () => {
-        return {};
-      },
+      args: Function.constant({}),
       query: GetAlbumTitle,
     },
   },

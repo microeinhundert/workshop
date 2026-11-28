@@ -1,4 +1,4 @@
-import { Effect, Layer, Match, Option, Schema } from 'effect';
+import { Effect, Function, Layer, Match, Option, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 import { CreditsAnswerSchema, RefusalAnswerSchema, StatusAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
@@ -127,9 +127,7 @@ const acceptSubmission = withAcceptedKey(
       Match.when('insufficient-credits', () => {
         return refuse(402, 'Insufficient credits');
       }),
-      Match.orElse(() => {
-        return openJob;
-      }),
+      Match.orElse(Function.constant(openJob)),
     );
   }),
 );

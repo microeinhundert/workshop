@@ -3,7 +3,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.ts';
@@ -58,10 +58,10 @@ const shownStatus = (view: Element) => {
   const bar = view.querySelector('progress');
 
   return {
-    bar: bar === null ? undefined : [bar.getAttribute('value'), bar.getAttribute('max')],
+    bar: Predicate.isNull(bar) ? undefined : [bar.getAttribute('value'), bar.getAttribute('max')],
     label: view.querySelector('section')?.getAttribute('aria-label'),
     notice: view.querySelector('output#notice')?.textContent,
-    spinner: view.querySelector(`.${spinnerStyles.spinner}`) !== null,
+    spinner: Predicate.isNotNull(view.querySelector(`.${spinnerStyles.spinner}`)),
   };
 };
 

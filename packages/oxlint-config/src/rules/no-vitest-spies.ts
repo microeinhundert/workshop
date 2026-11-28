@@ -1,6 +1,7 @@
 import { HashSet, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { identifierName } from '../shared/effect-source-scope.ts';
 import { memberName } from '../shared/member-name.ts';
 
 /**
@@ -32,9 +33,12 @@ const MOCKING_EXPORTS = HashSet.make('Mock', 'MockInstance', 'Mocked', 'MockedFu
  * Whether a member read starts from `vi` or `vitest` and names one of the spy members.
  */
 const isViSpyMember = (node: ESTree.MemberExpression): boolean => {
+  const startsFromVitest = Option.exists(identifierName(node.object), (name) => {
+    return HashSet.has(VITEST_OBJECTS, name);
+  });
+
   return (
-    node.object.type === 'Identifier' &&
-    HashSet.has(VITEST_OBJECTS, node.object.name) &&
+    startsFromVitest &&
     Option.exists(memberName(node), (name) => {
       return HashSet.has(VITEST_SPY_MEMBERS, name);
     })
@@ -42,10 +46,17 @@ const isViSpyMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
+ * Whether a node is a member expression read from the given object node.
+ */
+const isObjectOfMember = (parent: ESTree.Node, object: ESTree.Node): boolean => {
+  return parent.type === 'MemberExpression' && parent.object === object;
+};
+
+/**
  * Whether a member read is the record of a mock's calls: `mock` followed by a further member, as in `spy.mock.calls`.
  */
 const isMockRecord = (node: ESTree.MemberExpression): boolean => {
-  return Option.contains(memberName(node), 'mock') && node.parent.type === 'MemberExpression' && node.parent.object === node;
+  return Option.contains(memberName(node), 'mock') && isObjectOfMember(node.parent, node);
 };
 
 /**

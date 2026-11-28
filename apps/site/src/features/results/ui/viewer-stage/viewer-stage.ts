@@ -2,7 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import { SlideIdSchema, SnapStrip } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 
 import { slidePriority } from '#src/features/results/model/image-priority.ts';
 import { imageKey, slideId, slidePosition, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -83,9 +83,7 @@ export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(h: Html.H<M
     }),
     h.div.class(styles.close).children(options.close),
     Option.match(Array.get(props.images, props.shown), {
-      onNone: () => {
-        return [];
-      },
+      onNone: Function.constant([]),
       onSome: options.actions,
     }),
   );

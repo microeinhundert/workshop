@@ -4,7 +4,7 @@ import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { Loading } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Data, DateTime, Option } from 'effect';
+import { Array, Data, DateTime, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { EMPTY_GROUPS_COPY, groupsCount, pageGroups } from '#src/features/generations/model/group-folders.ts';
@@ -126,9 +126,7 @@ export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps)
     Empty: ({ page }) => {
       return [groupsCount(page)];
     },
-    Failed: () => {
-      return [];
-    },
+    Failed: Function.constant([]),
     Listed: ({ shown }) => {
       return [
         Loading.Text(h, {

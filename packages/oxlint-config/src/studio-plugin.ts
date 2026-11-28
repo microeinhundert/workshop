@@ -58,7 +58,12 @@ import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { pastTenseMessages } from './rules/past-tense-messages.ts';
 import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
+import { preferFunctionConstant } from './rules/prefer-function-constant.ts';
 import { preferPipe } from './rules/prefer-pipe.ts';
+import { preferPredicateCallback } from './rules/prefer-predicate-callback.ts';
+import { preferPredicateCombinators } from './rules/prefer-predicate-combinators.ts';
+import { preferPredicateGuard } from './rules/prefer-predicate-guard.ts';
+import { preferPredicateType } from './rules/prefer-predicate-type.ts';
 import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
@@ -141,7 +146,12 @@ export default definePlugin({
     'past-tense-messages': pastTenseMessages,
     'prefer-chai-assert': preferChaiAssert,
     'prefer-effect-match': preferEffectMatch,
+    'prefer-function-constant': preferFunctionConstant,
     'prefer-pipe': preferPipe,
+    'prefer-predicate-callback': preferPredicateCallback,
+    'prefer-predicate-combinators': preferPredicateCombinators,
+    'prefer-predicate-guard': preferPredicateGuard,
+    'prefer-predicate-type': preferPredicateType,
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,

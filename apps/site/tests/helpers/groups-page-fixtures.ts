@@ -1,7 +1,7 @@
 import { Component } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
-import { DateTime, Effect, Option } from 'effect';
+import { DateTime, Effect, Function, Option } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
@@ -56,15 +56,7 @@ export const NO_GROUPS: ListingPage = {
  * The groups page with its listing answered by the given fetch.
  */
 export const groupsPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return GroupsPageNoDeps.pipe(
-    Component.provide(
-      ListGroups.toLayer(
-        Effect.succeed(() => {
-          return fetch;
-        }),
-      ),
-    ),
-  );
+  return GroupsPageNoDeps.pipe(Component.provide(ListGroups.toLayer(Effect.succeed(Function.constant(fetch)))));
 };
 
 /**

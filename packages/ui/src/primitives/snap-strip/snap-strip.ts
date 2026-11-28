@@ -2,7 +2,7 @@ import { Mount, type View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
 import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
-import { Array, Option, Schema } from 'effect';
+import { Array, Function, Option, Schema } from 'effect';
 
 import { IconButtonLink } from '#src/primitives/icon-button/icon-button.ts';
 import { Slides } from '#src/primitives/snap-strip/follow-slides.ts';
@@ -54,9 +54,7 @@ interface ArrowOptions {
  */
 const Arrow = <Msg>(h: Html.H<Msg>, options: ArrowOptions) => {
   return Option.match(options.target, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (id) => {
       return IconButtonLink(h, {
         props: {

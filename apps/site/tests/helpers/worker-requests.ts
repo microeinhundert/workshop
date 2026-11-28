@@ -1,5 +1,5 @@
 import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
-import { Array, Effect, Option, Record, Schema, Tuple } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Schema, Tuple } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
@@ -99,7 +99,7 @@ const studioRequest = Effect.fn('studioRequest')(function* (path: string, option
   const { body, method = 'POST' } = options;
   const headers = requestHeaders(options);
 
-  if (body === undefined) {
+  if (Predicate.isUndefined(body)) {
     return new Request(ORIGIN + path, {
       headers,
       method,

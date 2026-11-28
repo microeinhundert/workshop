@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
@@ -21,9 +21,7 @@ const CoverAndTileHost = Html.component({
   name: 'CoverAndTileHost',
   props: Schema.Struct({}),
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {
     OpenedImage: ($) => {
       return $.model;

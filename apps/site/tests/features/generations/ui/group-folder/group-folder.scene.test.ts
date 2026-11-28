@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 
 import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.ts';
 import { COVERED } from '#tests/helpers/group-folder-fixtures.ts';
@@ -19,9 +19,7 @@ const FolderHost = Html.component({
     enter: Schema.Literals(['none', 'rise']),
   }),
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: ($) => {
     return $.model;
   },

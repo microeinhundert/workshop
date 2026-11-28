@@ -4,7 +4,7 @@ import { InfoIcon } from '@studio/icons/views/info.ts';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { AlertModal, type AlertModalProps } from '@studio/ui/primitives/alert-modal/alert-modal.ts';
 import { Sheet, SheetPanel } from '@studio/ui/primitives/sheet/sheet.ts';
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
@@ -104,9 +104,7 @@ export const ViewerActions = <Msg, Requirements>(h: Html.H<Msg>, { deletion, det
   return [
     h.div.class(styles.actions).children(
       Option.match(finished, {
-        onNone: () => {
-          return [];
-        },
+        onNone: Function.constant([]),
         onSome: () => {
           return [FavoriteToggleStar(h, favorite), ViewerDetailsSheet(h, details)];
         },

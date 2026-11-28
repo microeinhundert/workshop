@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { Deferred, Duration, Effect, Fiber, MutableRef } from 'effect';
+import { Deferred, Duration, Effect, Fiber, MutableRef, Predicate } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
@@ -39,7 +39,7 @@ const cancellableBody = (cancelled: MutableRef.MutableRef<number>, pulled?: Defe
         MutableRef.increment(cancelled);
       },
       pull: () => {
-        if (pulled !== undefined) {
+        if (Predicate.isNotUndefined(pulled)) {
           Deferred.doneUnsafe(pulled, Effect.void);
         }
       },

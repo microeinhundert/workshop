@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { importedPath, packageImports, type PackageImports } from './module-imports.ts';
@@ -28,9 +28,7 @@ const buildsComponent = (imports: PackageImports, expression: ESTree.Node): bool
     Match.discriminator('type')('TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSInstantiationExpression', (wrapped) => {
       return buildsComponent(imports, wrapped.expression);
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -44,15 +42,11 @@ const declarators = (statement: ESTree.Program['body'][number]): readonly ESTree
     }),
     Match.discriminator('type')('ExportNamedDeclaration', (exported) => {
       return Option.match(Option.fromNullishOr(exported.declaration), {
-        onNone: () => {
-          return [];
-        },
+        onNone: Function.constant([]),
         onSome: declarators,
       });
     }),
-    Match.orElse(() => {
-      return [];
-    }),
+    Match.orElse(Function.constant([])),
   );
 };
 
@@ -63,6 +57,6 @@ export const componentDefinitions = (program: ESTree.Program): readonly ESTree.V
   const imports = packageImports(program, EFFECT_UI);
 
   return Array.filter(Array.flatMap(program.body, declarators), (declarator) => {
-    return declarator.init !== null && buildsComponent(imports, declarator.init);
+    return Predicate.isNotNull(declarator.init) && buildsComponent(imports, declarator.init);
   });
 };

@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Predicate, Schema } from 'effect';
 
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
@@ -18,5 +18,5 @@ export type ListingStart = typeof ListingStartSchema.Type;
  * Whether a page of a listing starts at the newest entry, so it needs no link back to the newest.
  */
 export const startsAtNewest = (start: ListingStart) => {
-  return start.cursor === undefined;
+  return Predicate.isUndefined(start.cursor);
 };

@@ -1,4 +1,4 @@
-import { Array, Number, Option, Order, pipe, Schema, String } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, Schema, String } from 'effect';
 
 import type { LoadVitals } from '#src/capture/captured-page.ts';
 
@@ -124,9 +124,7 @@ const firstContentfulPaint = (observed: ObservedPerformance) => {
       return name === 'first-contentful-paint';
     }),
     Option.match({
-      onNone: () => {
-        return 0;
-      },
+      onNone: Function.constant(0),
       onSome: ({ startTime }) => {
         return startTime;
       },

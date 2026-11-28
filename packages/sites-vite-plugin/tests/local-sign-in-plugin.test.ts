@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, Option } from 'effect';
+import { Effect, Function, Layer, Option } from 'effect';
 import { FetchHttpClient, Headers, HttpClient } from 'effect/http';
 import { type Connect, createServer, type Plugin } from 'vite-plus';
 
@@ -94,9 +94,7 @@ const headerOf = (
   },
   name: string,
 ) => {
-  return Option.getOrElse(Headers.get(response.headers, name), () => {
-    return '';
-  });
+  return Option.getOrElse(Headers.get(response.headers, name), Function.constant(''));
 };
 
 layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {

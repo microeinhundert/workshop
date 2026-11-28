@@ -5,7 +5,7 @@ import { PanZoom } from '@studio/ui/primitives/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { SlideIdSchema, SnapStripSlide } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
-import { Match, Option } from 'effect';
+import { Function, Match, Option } from 'effect';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
@@ -61,14 +61,7 @@ const SLIDE_STATES: Readonly<Record<SlideState, SlideStateView>> = {
  * The state the slide of an image without a picture shows.
  */
 const slideState = (image: ViewerImage): SlideState => {
-  return Match.value(imageState(image)).pipe(
-    Match.when('generating', (): SlideState => {
-      return 'generating';
-    }),
-    Match.orElse((): SlideState => {
-      return 'failed';
-    }),
-  );
+  return Match.value(imageState(image)).pipe(Match.when('generating', Function.constant<SlideState>('generating')), Match.orElse(Function.constant<SlideState>('failed')));
 };
 
 /**
@@ -142,9 +135,7 @@ const ViewerSlidePicture = <Msg>(h: Html.H<Msg>, props: ViewerSlideProps) => {
  */
 const ViewerSlideBackdrop = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
   return Option.match(image.imageUrl, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (src) => {
       return [
         h.span
@@ -175,9 +166,7 @@ const ViewerSlideBackdrop = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
 const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, { image, isPlaceholder }: Pick<ViewerSlideProps, 'image' | 'isPlaceholder'>) => {
   return h.header.class(styles.title).children(
     Option.match(image.day, {
-      onNone: () => {
-        return [];
-      },
+      onNone: Function.constant([]),
       onSome: (day) => {
         return [
           h.strong.children(

@@ -3,7 +3,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 
 import { PanZoom } from '#src/primitives/pan-zoom/pan-zoom.ts';
 import { TrackZoomGestures } from '#src/primitives/pan-zoom/zoom-gestures.ts';
@@ -23,9 +23,7 @@ const Gallery = Html.component({
   model: Schema.Boolean,
   name: 'Gallery',
 }).make({
-  init: () => {
-    return true;
-  },
+  init: Function.constTrue,
   update: {
     ClickedAway: ($) => {
       return $.set(false);

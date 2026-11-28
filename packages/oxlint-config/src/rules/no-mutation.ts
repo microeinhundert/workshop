@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -22,7 +22,7 @@ const FRESH_VALUES = HashSet.make('ArrayExpression', 'NewExpression', 'ObjectExp
  * The variable a name refers to, looked up from a scope outwards.
  */
 const resolveVariable = (scope: null | Scope, name: string): Option.Option<Variable> => {
-  if (scope === null) {
+  if (Predicate.isNull(scope)) {
     return Option.none();
   }
 
@@ -165,7 +165,7 @@ const nestedTargets = (pattern: ESTree.Node): readonly (ESTree.Node | null)[] =>
  * `({ key: a.b } = source)`) and their defaults and rest elements.
  */
 const writtenMembers = (target: ESTree.Node | null): readonly ESTree.MemberExpression[] => {
-  if (target === null) {
+  if (Predicate.isNull(target)) {
     return [];
   }
 

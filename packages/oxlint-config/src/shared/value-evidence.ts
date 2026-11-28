@@ -128,8 +128,6 @@ export const hasKnownCallArgumentEvidence = (evidence: EvidenceContext, expressi
         },
       });
     }),
-    Match.orElse((other) => {
-      return isKnownEvidenceExpression(other);
-    }),
+    Match.orElse(isKnownEvidenceExpression),
   );
 };

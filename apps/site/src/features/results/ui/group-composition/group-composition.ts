@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/primitives/button/button.ts';
-import { Array, Effect, Option, Schema } from 'effect';
+import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -118,9 +118,7 @@ const GroupCompositionSources = <Msg>(h: Html.H<Msg>, { details, image }: Shared
   }
 
   const layout = Option.match(image, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (url) => {
       return ResultLayout(h, {
         details,
@@ -178,9 +176,7 @@ export const GroupCompositionNoDeps = Html.component({
     },
   },
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {
     ClickedRetry: ($) => {
       const member = compositionMember($.props.group);

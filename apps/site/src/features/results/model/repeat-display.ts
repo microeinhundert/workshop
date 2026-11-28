@@ -1,5 +1,5 @@
 import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
-import { Function, Option } from 'effect';
+import { Function, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
@@ -29,7 +29,7 @@ export const REPEAT_COPY = {
  * How a poll of the repeat reads: ready, still generating, or the reason it stopped.
  */
 const outcomeText = (outcome: RepeatOutcome) => {
-  if ('result' in outcome) {
+  if (Predicate.hasProperty(outcome, 'result')) {
     return 'The repeat is ready.';
   }
 
@@ -52,9 +52,7 @@ const repeatProgressText = (progress: RepeatProgress) => {
   }
 
   return Option.match(AsyncResult.value(progress), {
-    onNone: () => {
-      return 'Repeat submitted.';
-    },
+    onNone: Function.constant('Repeat submitted.'),
     onSome: outcomeText,
   });
 };
@@ -76,7 +74,7 @@ export const repeatNotice = (submission: MutationProgress, progress: Option.Opti
  */
 export const repeatResultUrl = (progress: RepeatProgress) => {
   return Option.flatMap(AsyncResult.value(progress), (outcome) => {
-    if (!('result' in outcome)) {
+    if (!Predicate.hasProperty(outcome, 'result')) {
       return Option.none();
     }
 

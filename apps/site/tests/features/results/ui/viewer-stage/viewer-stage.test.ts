@@ -3,7 +3,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { LOADED, StageHost } from '#tests/helpers/viewer-stage-fixtures.ts';
 
@@ -24,7 +24,7 @@ layer(TestHost.layer())('Viewer stage', (it) => {
         ],
         (props) => {
           return Effect.map(ssr(StageHost, props), ({ container }) => {
-            return [container.querySelector('[aria-busy]')?.getAttribute('aria-busy'), container.querySelector('[aria-busy] [inert]') !== null, container.querySelector('button')?.closest('[inert]')];
+            return [container.querySelector('[aria-busy]')?.getAttribute('aria-busy'), Predicate.isNotNull(container.querySelector('[aria-busy] [inert]')), container.querySelector('button')?.closest('[inert]')];
           });
         },
         {

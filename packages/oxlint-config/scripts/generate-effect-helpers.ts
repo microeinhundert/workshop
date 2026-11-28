@@ -19,4 +19,4 @@ const generate = Effect.gen(function* () {
   yield* Console.log(`wrote ${output}`);
 });
 
-NodeRuntime.runMain(Effect.provide(generate, NodeServices.layer));
+generate.pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

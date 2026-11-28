@@ -1,0 +1,78 @@
+import { ruleTester } from '#src/rule-tester.ts';
+import { preferFunctionConstant } from '#src/rules/prefer-function-constant.ts';
+
+/**
+ * The diagnostic of a rejected case, naming the helper to use.
+ */
+const error = (helper: string) => {
+  return {
+    data: {
+      helper,
+    },
+    messageId: 'useConstant',
+  };
+};
+
+/**
+ * A rejected case and the helper its diagnostic names.
+ */
+const rejected = (code: string, helper: string) => {
+  return {
+    code,
+    errors: [error(helper)],
+  };
+};
+
+ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
+  invalid: [
+    rejected('const f = () => true;', 'Function.constTrue'),
+    rejected('const f = () => { return false; };', 'Function.constFalse'),
+    rejected('const f = () => null;', 'Function.constNull'),
+    rejected('const f = () => undefined;', 'Function.constUndefined'),
+    rejected('const f = () => void 0;', 'Function.constUndefined'),
+    rejected('const f = () => {};', 'Function.constVoid'),
+    rejected('const f = () => { return; };', 'Function.constVoid'),
+    rejected("const f = () => 'text';", 'Function.constant(value)'),
+    rejected('const f = () => 42;', 'Function.constant(value)'),
+    rejected('const f = () => `text`;', 'Function.constant(value)'),
+    rejected('const f = () => [];', 'Function.constant([])'),
+    rejected('const f = () => ({});', 'Function.constant({})'),
+    rejected('const f = () => { return []; };', 'Function.constant([])'),
+    rejected('const limit = 3;\nconst f = () => limit;', 'Function.constant(value)'),
+    rejected('const g = (limit) => () => { return limit; };', 'Function.constant(value)'),
+    rejected('const f = () => ([] as string[]);', 'Function.constant([])'),
+    rejected('cache.sync(() => []);', 'Function.constant([])'),
+    rejected('xs.pipe(Option.getOrElse(() => []));', 'Function.constant([])'),
+  ],
+  valid: [
+    // Arrows that have parameters.
+    'const f = (x) => true;',
+    'const f = (_) => { return null; };',
+    // A fresh `[]` or `{}` per call, since the caller may mutate it.
+    "import { Effect } from 'effect';\nEffect.sync(() => []);",
+    "import { Effect } from 'effect';\nEffect.suspend(() => ({}));",
+    "import { Array } from 'effect';\nArray.makeBy(3, () => []);",
+    "import { sync } from 'effect/Effect';\nsync(() => []);",
+    "import * as Fx from 'effect/Effect';\nFx.sync(() => ({}));",
+    "import { Layer } from 'effect';\nLayer.sync(Tag, () => ({}));",
+    // A binding that can change or does not exist yet when the arrow is made.
+    'let count = 0;\nconst f = () => count;\ncount = 1;',
+    'const f = () => later;\nconst later = 1;',
+    'const self = () => self;',
+    'import { value } from "./value.ts";\nconst f = () => value;',
+    'const f = () => globalThing;',
+    // More than a returned constant.
+    'const f = () => compute();',
+    'const f = () => [1];',
+    'const f = () => ({ a: 1 });',
+    'const f = () => /x/g;',
+    `const f = () => \`a\${b}\`;`,
+    'const f = () => { log(); return true; };',
+    'const f = () => { const x = 1; return x; };',
+    'const f = async () => true;',
+    'const f = () => (x) => true;',
+    // Already the helpers.
+    'const f = Function.constTrue;',
+    'const f = Function.constant(limit);',
+  ],
+});

@@ -2,7 +2,7 @@
 import { Router } from '@effect/ui';
 import { ssr } from '@effect/ui/html/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Effect, Option, Predicate, String } from 'effect';
 
 import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -46,13 +46,13 @@ const serverRendered = Effect.gen(function* () {
 
   return {
     adopted: Array.some(page.adopted, String.startsWith('/StudioApp/ToastProvider[]/ResultPage[')),
-    alert: page.container.querySelector('main [role="alert"]') !== null,
+    alert: Predicate.isNotNull(page.container.querySelector('main [role="alert"]')),
     current: page.container.querySelector('nav a[aria-current="page"]')?.getAttribute('href'),
     failedLookup: page.model?.failedLookup,
     fetched: Array.map(page.root.fetches(), ({ query }) => {
       return query;
     }),
-    image: page.container.querySelector('[aria-roledescription="slide"] img[alt="Generated image"]') !== null,
+    image: Predicate.isNotNull(page.container.querySelector('[aria-roledescription="slide"] img[alt="Generated image"]')),
     title: page.head.title,
   } satisfies ServerRenderedResult;
 });

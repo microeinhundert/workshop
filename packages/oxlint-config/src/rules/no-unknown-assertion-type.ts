@@ -1,11 +1,13 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
+
 /**
  * Whether a call target is a method of `assert`: `assert.deepStrictEqual`, `assert.strictEqual`, ….
  */
 const isAssertMethod = (callee: ESTree.Node): boolean => {
-  return callee.type === 'MemberExpression' && callee.object.type === 'Identifier' && callee.object.name === 'assert';
+  return callee.type === 'MemberExpression' && isIdentifierNamed(callee.object, 'assert');
 };
 
 /**

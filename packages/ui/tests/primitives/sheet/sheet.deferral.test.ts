@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, MutableRef, Option, Schema } from 'effect';
+import { Array, Effect, Function, MutableRef, Option, Predicate, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
 import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
@@ -25,9 +25,7 @@ const Viewer = Html.component({
   model: Schema.Boolean,
   name: 'Viewer',
 }).make({
-  init: () => {
-    return false;
-  },
+  init: Function.constFalse,
   update: {
     RequestedCloseSheet: ($) => {
       return $.set(false);
@@ -74,10 +72,31 @@ const sheetState = (): SheetState => {
   const sheet = document.querySelector<HTMLElement>(`.${styles.sheet}`);
 
   return {
-    hasContent: document.querySelector(`.${styles.sheet} p`) !== null,
-    isDrawn: sheet !== null,
-    isStarting: sheet?.dataset.startingStyle !== undefined,
+    hasContent: Predicate.isNotNull(document.querySelector(`.${styles.sheet} p`)),
+    isDrawn: Predicate.isNotNull(sheet),
+    isStarting: Predicate.isNotUndefined(sheet?.dataset.startingStyle),
   };
+};
+
+/**
+ * Whether the sheet was drawn and no longer carries the starting style.
+ */
+const isShown: Predicate.Predicate<SheetState> = ({ isDrawn, isStarting: starting }) => {
+  return isDrawn && !starting;
+};
+
+/**
+ * Whether the sheet still carries the starting style.
+ */
+const isStarting: Predicate.Predicate<SheetState> = ({ isStarting: starting }) => {
+  return starting;
+};
+
+/**
+ * Whether the sheet holds its content.
+ */
+const hasContent: Predicate.Predicate<SheetState> = ({ hasContent: content }) => {
+  return content;
 };
 
 /**
@@ -91,7 +110,7 @@ const watchedViewer = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
   yield* settled(() => {
-    return document.querySelector('#details') !== null;
+    return Predicate.isNotNull(document.querySelector('#details'));
   });
 
   const states = MutableRef.make<readonly SheetState[]>([]);
@@ -127,24 +146,16 @@ describe('Sheet in the browser, as it opens', () => {
 
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#details'))).click();
       yield* settled(() => {
-        return document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`) !== null;
+        return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`));
       });
       const seen = MutableRef.get(states);
 
       assert.deepStrictEqual(
         {
-          contentWhileStarting: Array.some(seen, (state) => {
-            return state.isStarting && state.hasContent;
-          }),
-          shownWithContent: Array.some(seen, (state) => {
-            return state.isDrawn && !state.isStarting && state.hasContent;
-          }),
-          shownWithoutContent: Array.some(seen, (state) => {
-            return state.isDrawn && !state.isStarting && !state.hasContent;
-          }),
-          startedEmpty: Array.some(seen, (state) => {
-            return state.isStarting && !state.hasContent;
-          }),
+          contentWhileStarting: Array.some(seen, Predicate.and(isStarting, hasContent)),
+          shownWithContent: Array.some(seen, Predicate.and(isShown, hasContent)),
+          shownWithoutContent: Array.some(seen, Predicate.and(isShown, Predicate.not(hasContent))),
+          startedEmpty: Array.some(seen, Predicate.and(isStarting, Predicate.not(hasContent))),
         },
         {
           contentWhileStarting: false,

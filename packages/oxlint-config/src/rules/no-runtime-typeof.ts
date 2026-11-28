@@ -1,6 +1,8 @@
 import { HashSet, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
+import { isRuntimeFunction } from '../shared/node-types.ts';
+
 /**
  * Comparison operators that let `typeof x === 'undefined'` probe for a possibly absent binding.
  */
@@ -12,17 +14,10 @@ const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 type RuntimeFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 
 /**
- * Whether a node is a function that runs code.
- */
-const isRuntimeFunction = (node: ESTree.Node): node is RuntimeFunction => {
-  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression';
-};
-
-/**
  * Nearest function that encloses a node, searched up to the program.
  */
 const enclosingRuntimeFunction = (node: ESTree.Node | null): Option.Option<RuntimeFunction> => {
-  if (node === null || node.type === 'Program') {
+  if (Predicate.isNull(node) || node.type === 'Program') {
     return Option.none();
   }
 

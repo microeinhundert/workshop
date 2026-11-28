@@ -109,7 +109,7 @@ describe('Generation group tools and pages', () => {
       assert.strictEqual(repeat.groupId, state.requestId);
       assert.deepStrictEqual(
         Array.map(group.items, (item) => {
-          return `${item.requestId}: ${item.origin ?? 'alone'}${item.repeatOf === undefined ? '' : ` of ${item.repeatOf}`}`;
+          return `${item.requestId}: ${item.origin ?? 'alone'}${Predicate.isUndefined(item.repeatOf) ? '' : ` of ${item.repeatOf}`}`;
         }),
         [`${member.requestId}: bulk`, `repeat-1: repeat of ${member.requestId}`],
       );

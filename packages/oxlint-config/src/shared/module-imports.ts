@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -65,9 +65,7 @@ const specifierPath = (specifier: ESTree.ImportDeclaration['specifiers'][number]
  */
 export const declarationPaths = (declaration: ESTree.ImportDeclaration, packageName: string): readonly (readonly [string, readonly string[]])[] => {
   return Option.match(subpathSegments(declaration.source.value, packageName), {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (segments) => {
       return Array.flatMap(declaration.specifiers, (specifier) => {
         return Option.toArray(specifierPath(specifier, segments));

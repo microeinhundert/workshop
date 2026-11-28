@@ -3,6 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../shared/function-signatures.ts';
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
 
 /**
  * Whether a signature's return type is a type predicate about the named parameter.
@@ -10,7 +11,7 @@ import { type FunctionSignature, functionSignatureVisitor } from '../shared/func
 const isTypePredicateSubject = (signature: FunctionSignature, parameterName: string): boolean => {
   const predicate = signature.returnType?.typeAnnotation;
 
-  return predicate?.type === 'TSTypePredicate' && predicate.parameterName.type === 'Identifier' && predicate.parameterName.name === parameterName;
+  return predicate?.type === 'TSTypePredicate' && isIdentifierNamed(predicate.parameterName, parameterName);
 };
 
 /**

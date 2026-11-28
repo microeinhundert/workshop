@@ -3,7 +3,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Effect, Struct } from 'effect';
+import { Array, Effect, Predicate, Struct } from 'effect';
 
 import { STAND_IN_GROUP } from '#src/features/results/ui/group-page/group-page-stand-in.ts';
 import { EMPTY_GROUP, HeroHost, type HeroHostProps, heroOf, LOADED_GROUP } from '#tests/helpers/group-hero-host.ts';
@@ -26,8 +26,8 @@ const renderedHero = Effect.fn('renderedHero')(function* (props: typeof HeroHost
 const shownHero = (view: Element) => {
   return {
     cover: view.querySelectorAll('[aria-hidden="true"] img').length,
-    covered: view.querySelector(`.${styles.stage}[data-covered]`) !== null,
-    shimmers: view.querySelector('#group-summary [data-placeholder]') !== null,
+    covered: Predicate.isNotNull(view.querySelector(`.${styles.stage}[data-covered]`)),
+    shimmers: Predicate.isNotNull(view.querySelector('#group-summary [data-placeholder]')),
     summary: view.querySelector('#group-summary')?.textContent,
     title: view.querySelector('h1')?.textContent,
   };

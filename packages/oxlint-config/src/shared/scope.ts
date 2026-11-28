@@ -1,11 +1,11 @@
-import { Option } from 'effect';
+import { Option, Predicate } from 'effect';
 import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 /**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.
  */
 const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
-  if (scope === null) {
+  if (Predicate.isNull(scope)) {
     return Option.none();
   }
 

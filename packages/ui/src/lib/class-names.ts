@@ -10,7 +10,7 @@ export type ClassName = Readonly<Record<string, boolean | undefined>> | string |
  * The classes one {@link ClassName} adds to an element.
  */
 const namesOf = (name: ClassName): readonly string[] => {
-  if (name === undefined) {
+  if (Predicate.isUndefined(name)) {
     return [];
   }
 

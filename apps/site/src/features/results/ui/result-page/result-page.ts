@@ -1,6 +1,6 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/features/results/ui/result-page/result-page-content.ts';
@@ -36,9 +36,7 @@ export const ResultPageNoDeps = Html.component({
   head: () => {
     return [Head.title('Image')];
   },
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: {
     ChangedResult: ($) => {
       return Option.match(lookupFailure($.queries.info), {

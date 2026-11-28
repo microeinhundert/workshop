@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Schema } from 'effect';
+import { Array, Function, Schema } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
@@ -53,9 +53,7 @@ export const ViewerHost = Html.component({
     return h.main.children(
       h.output.children(model.isOpen ? 'Open' : 'Closed'),
       ImageViewer(h, {
-        actions: () => {
-          return [];
-        },
+        actions: Function.constant([]),
         onClose: ViewerHostMessage.RequestedCloseViewer(),
         onShow: (index) => {
           return ViewerHostMessage.ShowedViewer({

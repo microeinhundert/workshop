@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { identifierName } from '../shared/effect-source-scope.ts';
 import { EFFECT_UI } from '../shared/effect-ui-components.ts';
 import { importedPath, packageImports, type PackageImports } from '../shared/module-imports.ts';
 
@@ -59,10 +60,20 @@ const IRREGULAR_PAST_TENSES: readonly string[] = [
 const PRESENT_TENSES_IN_ED: readonly string[] = ['Bleed', 'Breed', 'Embed', 'Exceed', 'Feed', 'Heed', 'Need', 'Proceed', 'Seed', 'Shed', 'Shred', 'Speed', 'Succeed', 'Wed', 'Weed'];
 
 /**
+ * Whether a word ends in `ed` and is not one of the present-tense words that do.
+ */
+const isRegularPast: Predicate.Predicate<string> = pipe(
+  String.endsWith('ed'),
+  Predicate.and((word) => {
+    return !Array.contains(PRESENT_TENSES_IN_ED, word);
+  }),
+);
+
+/**
  * Whether a word reads as a past-tense verb.
  */
 const isPastTense = (word: string): boolean => {
-  return Array.contains(IRREGULAR_PAST_TENSES, word) || (pipe(word, String.endsWith('ed')) && !Array.contains(PRESENT_TENSES_IN_ED, word));
+  return Array.contains(IRREGULAR_PAST_TENSES, word) || isRegularPast(word);
 };
 
 /**
@@ -91,9 +102,7 @@ const tagName = (property: ESTree.ObjectExpression['properties'][number]): Optio
  */
 const isInstruction = (tag: string): boolean => {
   return Option.match(Option.fromNullishOr(FIRST_WORD.exec(tag)), {
-    onNone: () => {
-      return true;
-    },
+    onNone: Function.constTrue,
     onSome: ([word]) => {
       return !isPastTense(word);
     },
@@ -101,13 +110,25 @@ const isInstruction = (tag: string): boolean => {
 };
 
 /**
+ * Whether a node declares a name ending in `Message`, `Messages` or `Events`.
+ */
+const isMessagesBinding = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('VariableDeclarator', ({ id }) => {
+      return Option.exists(identifierName(id), (name) => {
+        return MESSAGES_BINDING.test(name);
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether a call builds a component's messages or events: `UiSchema.TaggedEnum` bound to a name ending in `Message`,
  * `Messages` or `Events`.
  */
 const isMessageUnion = (imports: PackageImports, node: ESTree.CallExpression): boolean => {
-  const { parent } = node;
-
-  return Option.contains(importedPath(imports, node.callee), TAGGED_ENUM) && parent.type === 'VariableDeclarator' && parent.id.type === 'Identifier' && MESSAGES_BINDING.test(parent.id.name);
+  return Option.contains(importedPath(imports, node.callee), TAGGED_ENUM) && isMessagesBinding(node.parent);
 };
 
 /**

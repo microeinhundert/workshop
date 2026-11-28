@@ -1,6 +1,6 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
-import { Array, Duration, Effect, Function, Layer, Option, String, Struct } from 'effect';
+import { Array, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 import { CacheControl } from 'remix/headers';
 
@@ -145,7 +145,7 @@ export interface EffectUiRejection {
  */
 const lookupStatus = (failure: (typeof StudioAppModel.Type)['failedLookup']) => {
   return Option.map(failure, (tag) => {
-    if (tag === undefined) {
+    if (Predicate.isUndefined(tag)) {
       return 500;
     }
 
@@ -172,7 +172,7 @@ const pageStatus = (rejection: Option.Option<EffectUiRejection>, model: typeof S
  * which the Studio answers with an opaque 500.
  */
 export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioSsrDocumentAssets, rendered: HtmlServer.Rendered<typeof StudioAppModel.Type>, rejection: Option.Option<EffectUiRejection>) {
-  if (rendered.model === undefined) {
+  if (Predicate.isUndefined(rendered.model)) {
     return yield* Effect.die('An Effect UI page rendered without its root');
   }
 
@@ -191,9 +191,7 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
 const studioAppProps = (rejection: Option.Option<EffectUiRejection>) => {
   return Effect.map(Router.props(StudioRoute), (props) => {
     return Option.match(rejection, {
-      onNone: () => {
-        return props;
-      },
+      onNone: Function.constant(props),
       onSome: ({ message }) => {
         return {
           ...props,

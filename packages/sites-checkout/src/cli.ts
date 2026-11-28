@@ -12,11 +12,6 @@ const VERSION = '0.0.0';
 /**
  * Prepares the checkout named on the command line, on Node's file system and processes.
  */
-NodeRuntime.runMain(
-  Effect.provide(
-    Command.run(prepareSitesCheckoutCommand, {
-      version: VERSION,
-    }),
-    NodeServices.layer,
-  ),
-);
+Command.run(prepareSitesCheckoutCommand, {
+  version: VERSION,
+}).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

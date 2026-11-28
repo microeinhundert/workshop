@@ -1,4 +1,4 @@
-import { Function, Match, Result } from 'effect';
+import { Function, Match, Predicate, Result } from 'effect';
 import { Headers } from 'effect/http';
 import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } from 'remix/middleware/auth';
 
@@ -52,7 +52,7 @@ export const chatGptUserScheme: AuthScheme<UserId> = {
  * The typed failure of a request that is not signed in: a malformed id is invalid input, a missing one needs sign-in.
  */
 const authFailure = (auth: BadAuth) => {
-  if (auth.error === undefined) {
+  if (Predicate.isUndefined(auth.error)) {
     return AuthenticationError.make({
       message: SIGN_IN_MESSAGE,
     });

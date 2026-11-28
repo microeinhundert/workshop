@@ -1,9 +1,10 @@
-import { Array, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../shared/child-nodes.ts';
 import { enclosingBoundary } from '../shared/function-boundary.ts';
-import { memberName } from '../shared/member-name.ts';
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
+import { isMemberNamed, memberName } from '../shared/member-name.ts';
 import { importedPath } from '../shared/module-imports.ts';
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember } from '../shared/qualified-member.ts';
@@ -38,13 +39,17 @@ const TESTER_FACTORIES = ['each', 'runIf', 'skipIf'];
 /**
  * Whether a node reads one of the given members of a node that passes `isOwner`.
  */
-const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: (owner: ESTree.Expression) => boolean): boolean => {
-  return (
-    node.type === 'MemberExpression' &&
-    isOwner(node.object) &&
-    Option.exists(memberName(node), (name) => {
-      return Array.contains(names, name);
-    })
+const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predicate.Predicate<ESTree.Expression>): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return (
+        isOwner(member.object) &&
+        Option.exists(memberName(member), (name) => {
+          return Array.contains(names, name);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -71,7 +76,21 @@ const isScopedTestRegistration = (references: VitestReferences, callee: ESTree.N
     return isScopedTester(references, node);
   };
 
-  return isTester(callee) || isMemberOf(callee, TESTER_MODIFIERS, isTester) || (callee.type === 'CallExpression' && isMemberOf(callee.callee, TESTER_FACTORIES, isTester));
+  /**
+   * Whether a node reads a modifier of a scoped tester.
+   */
+  const isModifier = (node: ESTree.Node) => {
+    return isMemberOf(node, TESTER_MODIFIERS, isTester);
+  };
+
+  /**
+   * Whether a node is the function a factory of a scoped tester returns.
+   */
+  const isFactoryResult = (node: ESTree.Node) => {
+    return node.type === 'CallExpression' && isMemberOf(node.callee, TESTER_FACTORIES, isTester);
+  };
+
+  return pipe(isTester, Predicate.or(isModifier), Predicate.or(isFactoryResult))(callee);
 };
 
 /**
@@ -111,14 +130,21 @@ const isEffectScoped = (node: ESTree.Node): boolean => {
  * Whether a call pipes a value through the function `pipe`: `pipe(value, …)`.
  */
 const isPipeFunctionCall = (node: ESTree.CallExpression): boolean => {
-  return node.callee.type === 'Identifier' && node.callee.name === 'pipe';
+  return isIdentifierNamed(node.callee, 'pipe');
+};
+
+/**
+ * Whether a call is the `pipe` method of a value: `value.pipe(…)`.
+ */
+const isPipeMethodCall = (node: ESTree.CallExpression): boolean => {
+  return node.callee.type === 'MemberExpression' && isMemberNamed(node.callee, 'pipe');
 };
 
 /**
  * Whether a call pipes a value: `value.pipe(…)` or `pipe(value, …)`.
  */
 const isPipeCall = (node: ESTree.CallExpression): boolean => {
-  return (node.callee.type === 'MemberExpression' && Option.contains(memberName(node.callee), 'pipe')) || isPipeFunctionCall(node);
+  return isPipeMethodCall(node) || isPipeFunctionCall(node);
 };
 
 /**
@@ -157,11 +183,18 @@ const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
 const EFFECT_FUNCTIONS = ['Effect.fn', 'Effect.fnUntraced'];
 
 /**
+ * Whether a node is a call of `Effect.fn`, `Effect.fnUntraced` or a function like them.
+ */
+const returnsEffectFunction = (node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && isQualifiedMember(node.callee, EFFECT_FUNCTIONS);
+};
+
+/**
  * Whether a callee builds an Effect function: `Effect.fn`, `Effect.fnUntraced`, or the function `Effect.fn('name')`
  * returns.
  */
 const isEffectFunction = (callee: ESTree.Node): boolean => {
-  return isQualifiedMember(callee, EFFECT_FUNCTIONS) || (callee.type === 'CallExpression' && isQualifiedMember(callee.callee, EFFECT_FUNCTIONS));
+  return isQualifiedMember(callee, EFFECT_FUNCTIONS) || returnsEffectFunction(callee);
 };
 
 /**
@@ -188,7 +221,7 @@ const returnedScopes = (references: VitestReferences, node: ESTree.ReturnStateme
   const boundary = enclosingBoundary(node);
   const { parent } = boundary;
 
-  if (node.argument === null || parent?.type !== 'CallExpression' || !Option.contains(scopedTestBody(references, parent), boundary)) {
+  if (Predicate.isNull(node.argument) || parent?.type !== 'CallExpression' || !Option.contains(scopedTestBody(references, parent), boundary)) {
     return [];
   }
 
@@ -249,6 +282,25 @@ const providedHosts = (context: Context, references: VitestReferences, node: EST
 };
 
 /**
+ * Whether a node is the literal `true`.
+ */
+const isTrueLiteral = (node: ESTree.Node): boolean => {
+  return node.type === 'Literal' && node.value === true;
+};
+
+/**
+ * Whether an object member is `excludeTestServices: true`.
+ */
+const isExcludeTestServicesProperty = (member: ESTree.ObjectPropertyKind): boolean => {
+  return Match.value(member).pipe(
+    Match.discriminator('type')('Property', (property) => {
+      return Option.contains(propertyName(property), 'excludeTestServices') && isTrueLiteral(property.value);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
  * the test console.
  */
@@ -259,12 +311,14 @@ const excludesTestServices = (references: VitestReferences, node: ESTree.Node): 
 
   const options = node.arguments[1];
 
-  return (
-    options?.type === 'ObjectExpression' &&
-    Array.some(options.properties, (property) => {
-      return property.type === 'Property' && Option.contains(propertyName(property), 'excludeTestServices') && property.value.type === 'Literal' && property.value.value === true;
-    })
-  );
+  return options?.type === 'ObjectExpression' && Array.some(options.properties, isExcludeTestServicesProperty);
+};
+
+/**
+ * Whether a node is a call of a `layer(…)` block that excludes the test services, as the callee of the call it opens.
+ */
+const excludesThroughCall = (references: VitestReferences, node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && excludesTestServices(references, node.callee);
 };
 
 /**
@@ -273,8 +327,26 @@ const excludesTestServices = (references: VitestReferences, node: ESTree.Node): 
  */
 const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): boolean => {
   return Array.some(ancestorsBelowProgram(node), (ancestor) => {
-    return excludesTestServices(references, ancestor) || (ancestor.type === 'CallExpression' && excludesTestServices(references, ancestor.callee));
+    return excludesTestServices(references, ancestor) || excludesThroughCall(references, ancestor);
   });
+};
+
+/**
+ * Whether a member read is `it.live` of `@effect/vitest`.
+ */
+const isItLive = (references: VitestReferences, member: ESTree.MemberExpression): boolean => {
+  return Option.contains(memberName(member), 'live') && Option.contains(importedPath(references.imports, member.object), 'it');
+};
+
+/**
+ * Whether a member read is a modifier, a factory or `prop` of a top-level `it.live` registration.
+ */
+const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: Predicate.Predicate<ESTree.Expression>): boolean => {
+  const isTesterMember = Option.exists(memberName(member), (name) => {
+    return Array.contains([...TESTER_MODIFIERS, ...TESTER_FACTORIES, 'prop'], name);
+  });
+
+  return isTesterMember && isLiveOwner(member.object);
 };
 
 /**
@@ -288,16 +360,13 @@ const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree
     }),
     Match.discriminator('type')('MemberExpression', (member) => {
       return (
-        (Option.contains(memberName(member), 'live') && Option.contains(importedPath(references.imports, member.object), 'it')) ||
-        (Option.exists(memberName(member), (name) => {
-          return Array.contains([...TESTER_MODIFIERS, ...TESTER_FACTORIES, 'prop'], name);
-        }) &&
-          isTopLevelLiveRegistration(references, member.object))
+        isItLive(references, member) ||
+        isLiveTesterMember(member, (owner) => {
+          return isTopLevelLiveRegistration(references, owner);
+        })
       );
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

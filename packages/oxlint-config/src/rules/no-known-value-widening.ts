@@ -1,10 +1,11 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../shared/function-names.ts';
 import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../shared/local-definitions.ts';
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
+import { isRuntimeFunction } from '../shared/node-types.ts';
 import { resolveVariable } from '../shared/scope.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../shared/type-environment.ts';
 import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
@@ -41,9 +42,7 @@ interface PredicateArgument {
  * Innermost runtime function enclosing a node.
  */
 const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
-  return Array.findFirst(ancestorsBelowProgram(node), (ancestor): ancestor is ESTree.ArrowFunctionExpression | ESTree.Function => {
-    return ancestor.type === 'ArrowFunctionExpression' || ancestor.type === 'FunctionDeclaration' || ancestor.type === 'FunctionExpression';
-  });
+  return Array.findFirst(ancestorsBelowProgram(node), isRuntimeFunction);
 };
 
 /**
@@ -151,7 +150,7 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
  */
 const checkDeclarator = (widening: WideningContext) => {
   return (declarator: ESTree.VariableDeclarator) => {
-    if (declarator.init === null || declarator.id.type !== 'Identifier') {
+    if (Predicate.isNull(declarator.init) || declarator.id.type !== 'Identifier') {
       return;
     }
 
@@ -168,7 +167,7 @@ const checkDeclarator = (widening: WideningContext) => {
  */
 const checkProperty = (widening: WideningContext) => {
   return (property: ESTree.AccessorProperty | ESTree.PropertyDefinition) => {
-    if (property.value === null) {
+    if (Predicate.isNull(property.value)) {
       return;
     }
 
@@ -247,7 +246,7 @@ const checkPredicateArgument = (widening: WideningContext) => {
  */
 const checkReturn = (widening: WideningContext) => {
   return (statement: ESTree.ReturnStatement) => {
-    if (statement.argument === null) {
+    if (Predicate.isNull(statement.argument)) {
       return;
     }
 

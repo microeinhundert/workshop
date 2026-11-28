@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Effect, Option, pipe, String } from 'effect';
+import { Effect, Option, pipe, Predicate, String } from 'effect';
 
 import { html, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -10,7 +10,7 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
  * Nonce a CSP directive authorizes; a missing policy authorizes none.
  */
 const nonceOf = (policy: null | string, directive: string): Option.Option<string> => {
-  if (policy === null) {
+  if (Predicate.isNull(policy)) {
     return Option.none();
   }
 

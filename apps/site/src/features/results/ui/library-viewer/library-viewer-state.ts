@@ -1,5 +1,5 @@
 import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
-import { Option, Record, Schema, Struct } from 'effect';
+import { Function, Option, Record, Schema, Struct } from 'effect';
 
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { type GenerationRef, GenerationRefSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -60,9 +60,7 @@ const FRESH_REPEAT: LibraryViewerRepeat = {
  * The repeat of the image `image`: the one the viewer holds of it, else a fresh one.
  */
 export const repeatOf = (repeats: LibraryViewerRepeats, image: ImageKey): LibraryViewerRepeat => {
-  return Option.getOrElse(Record.get(repeats, image), () => {
-    return FRESH_REPEAT;
-  });
+  return Option.getOrElse(Record.get(repeats, image), Function.constant(FRESH_REPEAT));
 };
 
 /**

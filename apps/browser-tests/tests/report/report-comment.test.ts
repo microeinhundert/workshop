@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, HashMap, Option, pipe, String, Tuple } from 'effect';
+import { Array, Function, HashMap, Option, pipe, String, Tuple } from 'effect';
 
 import { REPORT_MARKER, reportComment, type VideoPlacements } from '#src/report/report-comment.ts';
 import type { CaseResult, Manifest } from '#src/results/manifest.ts';
@@ -54,9 +54,7 @@ const sectionOf = (body: string, userStory: string) => {
     return pipe(candidate, String.includes(`· ${userStory}</summary>`));
   });
 
-  return Option.getOrElse(section, () => {
-    return '';
-  });
+  return Option.getOrElse(section, Function.constant(''));
 };
 
 describe('Report comment', () => {

@@ -33,12 +33,19 @@ const membersOf = (node: BracedNode): readonly ESTree.Node[] => {
 };
 
 /**
+ * Whether a node is the type annotation of a function parameter.
+ */
+const isFunctionParameterAnnotation = (annotation: ESTree.Node): boolean => {
+  return annotation.type === 'TSTypeAnnotation' && HashSet.has(FUNCTION_TYPES, annotation.parent.parent?.type ?? '');
+};
+
+/**
  * Whether an object type annotates a function parameter, which the formatter always prints on the parameter's line.
  */
 const annotatesParameter = (node: BracedNode) => {
   const annotation = node.parent;
 
-  return node.type === 'TSTypeLiteral' && annotation.type === 'TSTypeAnnotation' && HashSet.has(FUNCTION_TYPES, annotation.parent.parent?.type ?? '');
+  return node.type === 'TSTypeLiteral' && isFunctionParameterAnnotation(annotation);
 };
 
 /**

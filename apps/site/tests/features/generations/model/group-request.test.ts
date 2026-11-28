@@ -30,6 +30,13 @@ const DIGEST = pipe('a', String.repeat(64));
  */
 const DRAFT = DraftIdSchema.make('draft');
 
+/**
+ * Whether a number is within the sizes a group request may have.
+ */
+const isGroupSize = (count: number) => {
+  return count >= 1 && count <= 50;
+};
+
 describe('Group requests', () => {
   it.prop(
     'accepts exactly the whole image counts from 1 to 50',
@@ -37,7 +44,7 @@ describe('Group requests', () => {
       count: RequestedCount,
     },
     ({ count }) => {
-      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
+      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && isGroupSize(count));
     },
   );
 

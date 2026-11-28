@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../shared/effect-ui-components.ts';
@@ -19,12 +19,16 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
  * Whether a call combines its arguments with one of the combinators that do not share the host.
  */
 const combinesBeside = (imports: PackageImports, node: ESTree.Node, host: ESTree.Node): boolean => {
-  return (
-    node.type === 'CallExpression' &&
-    Array.contains(node.arguments, host) &&
-    Option.exists(importedPath(imports, node.callee), (path) => {
-      return Array.contains(BESIDE, path);
-    })
+  return Match.value(node).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return (
+        Array.contains(call.arguments, host) &&
+        Option.exists(importedPath(imports, call.callee), (path) => {
+          return Array.contains(BESIDE, path);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -32,7 +36,12 @@ const combinesBeside = (imports: PackageImports, node: ESTree.Node, host: ESTree
  * Whether a host layer is piped through the app's layers, which then sit above it: `TestHost.layer().pipe(…)`.
  */
 const pipedThrough = (node: ESTree.Node, host: ESTree.Node): boolean => {
-  return node.type === 'MemberExpression' && node.object === host && isMemberNamed(node, 'pipe');
+  return Match.value(node).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return member.object === host && isMemberNamed(member, 'pipe');
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

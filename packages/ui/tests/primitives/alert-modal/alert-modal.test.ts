@@ -4,7 +4,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/primitives/alert-modal/alert-modal.ts';
@@ -47,23 +47,17 @@ const Library = Html.component({
   update: {
     ClickedDelete: ($) => {
       return $.evolve({
-        open: () => {
-          return true;
-        },
+        open: Function.constTrue,
       });
     },
     ConfirmedDeleteAlert: ($) => {
       return $.evolve({
-        isDeleting: () => {
-          return true;
-        },
+        isDeleting: Function.constTrue,
       });
     },
     KeptDeleteAlert: ($) => {
       return $.evolve({
-        open: () => {
-          return false;
-        },
+        open: Function.constFalse,
       });
     },
   },
@@ -105,7 +99,7 @@ const focused = () => {
  * Whether the alert is on the page.
  */
 const isShown = () => {
-  return document.querySelector('dialog') !== null;
+  return Predicate.isNotNull(document.querySelector('dialog'));
 };
 
 /**
@@ -117,14 +111,14 @@ const openAlert = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Library, {}, container);
   yield* settled(() => {
-    return document.querySelector('#delete') !== null;
+    return Predicate.isNotNull(document.querySelector('#delete'));
   });
   const button = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#delete')));
 
   button.focus();
   button.click();
   yield* settled(() => {
-    return focused() === 'Keep image' && document.querySelector(`.${modalStyles.popup}:not([data-starting-style])`) !== null;
+    return focused() === 'Keep image' && Predicate.isNotNull(document.querySelector(`.${modalStyles.popup}:not([data-starting-style])`));
   });
 
   return Option.getOrThrow(Option.fromNullOr(document.querySelector('dialog')));

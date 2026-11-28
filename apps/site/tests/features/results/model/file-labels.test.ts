@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe, Schema, String } from 'effect';
+import { Array, Equal, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
@@ -30,6 +30,38 @@ const labelledKilobytes = (label: string) => {
   return pipe(label, String.match(/^(\d+) KB$/u), Option.flatMap(Array.get(1)), Option.map(Number));
 };
 
+/**
+ * Whether a label states at least one kilobyte.
+ */
+const isAtLeastOne: Predicate.Predicate<number> = (kilobytes) => {
+  return kilobytes >= 1;
+};
+
+/**
+ * The check that the labelled kilobytes hold the whole size, so the label never understates it.
+ */
+const coversSize = (size: number): Predicate.Predicate<number> => {
+  return (kilobytes) => {
+    return kilobytes * KILOBYTE >= size;
+  };
+};
+
+/**
+ * The check that one kilobyte fewer would no longer hold the size, so the label is the smallest that covers it.
+ */
+const isTightFor = (size: number): Predicate.Predicate<number> => {
+  return (kilobytes) => {
+    return (kilobytes - 1) * KILOBYTE < size;
+  };
+};
+
+/**
+ * The check that the labelled kilobytes are the smallest number that covers the size.
+ */
+const isSmallestCover = (size: number): Predicate.Predicate<number> => {
+  return pipe(isAtLeastOne, Predicate.and(coversSize(size)), Predicate.and(Predicate.or(Equal.equals(1), isTightFor(size))));
+};
+
 describe('File labels', () => {
   it.prop(
     'labels a download below one megabyte with the kilobytes it occupies, at least one',
@@ -38,7 +70,7 @@ describe('File labels', () => {
     },
     ({ size }) => {
       return Option.exists(labelledKilobytes(formatSize(size)), (kilobytes) => {
-        return kilobytes >= 1 && kilobytes * KILOBYTE >= size && (kilobytes === 1 || (kilobytes - 1) * KILOBYTE < size);
+        return isSmallestCover(size)(kilobytes);
       });
     },
   );

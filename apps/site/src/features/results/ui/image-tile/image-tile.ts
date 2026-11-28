@@ -4,7 +4,7 @@ import { StarIcon } from '@studio/icons/views/star.ts';
 import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
-import { Match, Option } from 'effect';
+import { Function, Match, Option, pipe, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAILED_TEXT, GENERATING_TEXT, imageKey, imageState, imageTileName, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -27,21 +27,52 @@ export interface ImageTileProps<Msg> {
 }
 
 /**
+ * Whether the click is of the primary button.
+ */
+const isPrimaryButton: Predicate.Predicate<Html.PointerPayload> = ({ button }) => {
+  return button === 0;
+};
+
+/**
+ * Whether the Alt key was held during the click.
+ */
+const hasAlt: Predicate.Predicate<Html.PointerPayload> = ({ alt }) => {
+  return alt;
+};
+
+/**
+ * Whether the Ctrl key was held during the click.
+ */
+const hasCtrl: Predicate.Predicate<Html.PointerPayload> = ({ ctrl }) => {
+  return ctrl;
+};
+
+/**
+ * Whether the Meta key was held during the click.
+ */
+const hasMeta: Predicate.Predicate<Html.PointerPayload> = ({ meta }) => {
+  return meta;
+};
+
+/**
+ * Whether the Shift key was held during the click.
+ */
+const hasShift: Predicate.Predicate<Html.PointerPayload> = ({ shift }) => {
+  return shift;
+};
+
+/**
  * Whether a click on the tile is a plain primary click, which opens the viewer in place; any other click on a linked
  * tile keeps the browser's own handling, such as opening the image's page in a new tab.
  */
-const isPlainClick = (click: Html.PointerPayload) => {
-  return click.button === 0 && !click.alt && !click.ctrl && !click.meta && !click.shift;
-};
+const isPlainClick: Predicate.Predicate<Html.PointerPayload> = pipe(isPrimaryButton, Predicate.and(Predicate.not(hasAlt)), Predicate.and(Predicate.not(hasCtrl)), Predicate.and(Predicate.not(hasMeta)), Predicate.and(Predicate.not(hasShift)));
 
 /**
  * The overlay of an image still generating or one that did not finish; a ready image has none.
  */
 const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
   return Match.value(imageState(image)).pipe(
-    Match.when('ready', () => {
-      return [];
-    }),
+    Match.when('ready', Function.constant([])),
     Match.when('generating', () => {
       return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children(GENERATING_TEXT))];
     }),
@@ -59,9 +90,7 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
   const { image } = props;
 
   const picture = Option.match(image.imageUrl, {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (src) => {
       return [
         PreviewImage(h, {

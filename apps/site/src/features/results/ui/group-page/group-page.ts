@@ -1,7 +1,7 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/lib/mutation-progress.ts';
-import { Effect, Option } from 'effect';
+import { Effect, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
@@ -262,7 +262,7 @@ export const GroupPageNoDeps = Html.component({
     ShowedViewer: ($, { index }) => {
       const key = keyAt(groupViewerImages(contentOf($.queries)).images, index);
 
-      if ($.props.image === undefined || Option.isNone(key)) {
+      if (Predicate.isUndefined($.props.image) || Option.isNone(key)) {
         return $.model;
       }
 

@@ -4,7 +4,7 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/component-views.ts';
-import { Effect, Number, Option, pipe, Schema, String } from 'effect';
+import { Effect, Function, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
@@ -33,9 +33,7 @@ const Viewer = Html.component({
   model: Schema.Boolean,
   name: 'Viewer',
 }).make({
-  init: () => {
-    return false;
-  },
+  init: Function.constFalse,
   update: {
     ClickedNotify: ($) => {
       return $.send(
@@ -84,9 +82,7 @@ const Page = Html.component({
   model: Schema.Null,
   name: 'Page',
 }).make({
-  init: () => {
-    return null;
-  },
+  init: Function.constNull,
   update: ($) => {
     return $.model;
   },
@@ -103,7 +99,7 @@ const Page = Html.component({
  * Whether the sheet is on the page.
  */
 const isShown = () => {
-  return document.querySelector(`.${styles.sheet}`) !== null;
+  return Predicate.isNotNull(document.querySelector(`.${styles.sheet}`));
 };
 
 /**
@@ -113,7 +109,7 @@ const isShown = () => {
 const isSteadilyShown = () => {
   const sheet = document.querySelector(`.${styles.sheet}`);
 
-  return sheet !== null && !sheet.matches('[data-ending-style], [data-swipe-dismiss], [inert]');
+  return Predicate.isNotNull(sheet) && !sheet.matches('[data-ending-style], [data-swipe-dismiss], [inert]');
 };
 
 /**
@@ -132,13 +128,13 @@ const openSheet = Effect.gen(function* () {
 
   yield* BrowserHost.mountEffect(Page, {}, container);
   yield* settled(() => {
-    return document.querySelector('#details') !== null;
+    return Predicate.isNotNull(document.querySelector('#details'));
   });
 
   byId('details').focus();
   byId('details').click();
   yield* settled(() => {
-    return document.querySelector(`.${styles.sheet}:not([data-starting-style])`) !== null;
+    return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style])`));
   });
 });
 
@@ -162,11 +158,7 @@ const press = (keys: string, shows: () => boolean) => {
  * The stacking layer an element is drawn on, 0 for `auto`.
  */
 const layer = (element: HTMLElement) => {
-  return Number.parse(getComputedStyle(element).zIndex).pipe(
-    Option.getOrElse(() => {
-      return 0;
-    }),
-  );
+  return Number.parse(getComputedStyle(element).zIndex).pipe(Option.getOrElse(Function.constant(0)));
 };
 
 describe('Sheet in the browser', () => {
@@ -181,7 +173,7 @@ describe('Sheet in the browser', () => {
         {
           focus: document.activeElement?.id,
           label: dialog.getAttribute('aria-label'),
-          pageHidden: byId('notify').closest('[aria-hidden="true"], [inert]') !== null,
+          pageHidden: Predicate.isNotNull(byId('notify').closest('[aria-hidden="true"], [inert]')),
           topLayer: dialog.matches(':modal, :popover-open'),
           violations,
         },
@@ -252,7 +244,7 @@ describe('Sheet in the browser', () => {
 
       byId('notify').click();
       yield* settled(() => {
-        return document.querySelector(`.${toastStyles.toast}`) !== null;
+        return Predicate.isNotNull(document.querySelector(`.${toastStyles.toast}`));
       });
       const toast = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`.${toastStyles.toast}`)));
       const box = toast.getBoundingClientRect();
@@ -260,7 +252,7 @@ describe('Sheet in the browser', () => {
 
       assert.deepStrictEqual(
         {
-          hidden: toast.closest('[aria-hidden="true"], [inert]') !== null,
+          hidden: Predicate.isNotNull(toast.closest('[aria-hidden="true"], [inert]')),
           onTop: toast.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
           stacksAbove: Number.isGreaterThan(layer(stack), layer(sheetElement())),
         },

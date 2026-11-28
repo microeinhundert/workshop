@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, String, Tuple } from 'effect';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
 import { installedHelpers, splitName } from '#src/shared/effect-installed-helpers.ts';
 import { HELPER_PACKAGES } from '#src/shared/effect-packages.ts';
 import type { Classification } from '#src/shared/effect-signatures.ts';
@@ -93,7 +93,7 @@ const numbersWhere = (helpers: Record.ReadonlyRecord<string, Classification>, pi
 /**
  * The names of the helpers a classification selects, sorted.
  */
-const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep: (helper: Classification) => boolean): readonly string[] => {
+const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep: Predicate.Predicate<Classification>): readonly string[] => {
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
 };
 
@@ -154,9 +154,7 @@ const returnsFunction = (helper: Callable | undefined, count: number): Option.Op
  */
 const flipsAt = (helper: Callable | undefined): Option.Option<number> => {
   return Array.findFirst(Array.range(1, MAX_PROBE), (count) => {
-    return !Option.getOrElse(returnsFunction(helper, count), () => {
-      return false;
-    });
+    return !Option.getOrElse(returnsFunction(helper, count), Function.constFalse);
   });
 };
 
@@ -225,6 +223,25 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
     });
   });
 
+  it.effect('lists the helpers whose string or number argument tells the data-first form from the data-last one', () => {
+    return Effect.gen(function* () {
+      const helpers = yield* InstalledHelpers;
+
+      assert.deepStrictEqual(
+        sortedEntries(STRING_ARGUMENTS),
+        numbersWhere(helpers, (helper) => {
+          return helper.stringAt;
+        }),
+      );
+      assert.deepStrictEqual(
+        sortedEntries(NUMBER_ARGUMENTS),
+        numbersWhere(helpers, (helper) => {
+          return helper.numberAt;
+        }),
+      );
+    });
+  });
+
   it.effect('lists the helpers whose first argument is their data and the unary helpers that are a pipe step', () => {
     return Effect.gen(function* () {
       const helpers = yield* InstalledHelpers;
@@ -244,7 +261,7 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
 
   it.effect('names only functions the installed Effect exports, and each dual returns a function from one argument fewer', () => {
     return Effect.gen(function* () {
-      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...FIRST_ARGUMENTS, ...UNARY_STEPS];
+      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...FIRST_ARGUMENTS, ...UNARY_STEPS];
       const runtime = yield* runtimeModules(listed);
 
       const missing = Array.filter(listed, (name) => {
@@ -257,9 +274,7 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
           return !Array.contains(SENTINEL_EXEMPT, name);
         }),
         Array.filter(([name, threshold]) => {
-          return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), () => {
-            return false;
-          });
+          return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), Function.constFalse);
         }),
         Array.map(([name]) => {
           return name;
@@ -325,24 +340,5 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
       }),
     );
     assert.deepStrictEqual(HashMap.get(FUNCTION_ARGUMENTS, 'Effect.forEach'), Option.some(1));
-  });
-
-  it('lists the helpers that take their data first or alone, and leaves out the constructors and the zips', () => {
-    assert.isTrue(
-      Array.every(['Effect.forkChild', 'Effect.catchTag', 'Effect.fromOption', 'Effect.withSpan'], (name) => {
-        return HashSet.has(FIRST_ARGUMENTS, name);
-      }),
-    );
-    assert.isTrue(
-      Array.every(['Layer.build', 'Effect.fromOption', 'Effect.forkChild', 'String.trimEnd', 'cli.Flag.optional'], (name) => {
-        return HashSet.has(UNARY_STEPS, name);
-      }),
-    );
-    assert.isFalse(
-      Array.some(['Effect.succeed', 'Option.some', 'Result.succeed', 'Effect.fail'], (name) => {
-        return HashSet.has(UNARY_STEPS, name);
-      }),
-    );
-    assert.isFalse(HashSet.has(FIRST_ARGUMENTS, 'Effect.zip'));
   });
 });

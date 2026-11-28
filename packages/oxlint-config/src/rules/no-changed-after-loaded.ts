@@ -1,4 +1,4 @@
-import { Option, String } from 'effect';
+import { Function, Match, Option, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed, memberName } from '../shared/member-name.ts';
@@ -9,6 +9,18 @@ import { isMemberNamed, memberName } from '../shared/member-name.ts';
 const CHANGED = 'Changed';
 
 /**
+ * Whether a node is a call of a `loaded` step: `.loaded('note', note)`.
+ */
+const isLoadedCall = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return callee.type === 'MemberExpression' && isMemberNamed(callee, 'loaded');
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether a callee is a `send` chained right onto a `loaded(…)` step: `.loaded('note', note).send`.
  */
 const isSendAfterLoaded = (callee: ESTree.Node): boolean => {
@@ -16,9 +28,7 @@ const isSendAfterLoaded = (callee: ESTree.Node): boolean => {
     return false;
   }
 
-  const { object } = callee;
-
-  return object.type === 'CallExpression' && object.callee.type === 'MemberExpression' && isMemberNamed(object.callee, 'loaded');
+  return isLoadedCall(callee.object);
 };
 
 /**

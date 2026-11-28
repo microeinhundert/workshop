@@ -1,4 +1,4 @@
-import { Function, Match, Option } from 'effect';
+import { Function, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from './local-definitions.ts';
@@ -29,7 +29,7 @@ export const sourceKeyName = (sourceCode: SourceCode, key: ESTree.PropertyKey): 
  * Name of a function: its own, the binding it initializes, or the method it implements.
  */
 export const functionName = (sourceCode: SourceCode, owner: FunctionLike): string => {
-  if (owner.id !== null) {
+  if (Predicate.isNotNull(owner.id)) {
     return owner.id.name;
   }
 

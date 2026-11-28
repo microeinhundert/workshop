@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, pipe, Result, String } from 'effect';
+import { Array, HashSet, Option, pipe, Predicate, Result, String } from 'effect';
 import { Headers, type HttpMethod, Url } from 'effect/http';
 
 /**
@@ -51,17 +51,36 @@ export const requestTarget = (request: SiteRequest, secure: boolean): Option.Opt
 };
 
 /**
+ * Whether the hostname of a request target is a loopback host.
+ */
+const hasLoopbackHostname: Predicate.Predicate<RequestTarget> = ({ authority }) => {
+  return HashSet.has(LOOPBACK_HOSTS, pipe(authority.hostname, String.replaceAll(/^\[|\]$/gu, ''), String.toLowerCase));
+};
+
+/**
+ * The check that the request came from a loopback address.
+ */
+const hasLoopbackPeer = (request: SiteRequest): Predicate.Predicate<RequestTarget> => {
+  return () => {
+    return Option.exists(request.remoteAddress, (address) => {
+      return HashSet.has(LOOPBACK_ADDRESSES, address);
+    });
+  };
+};
+
+/**
+ * Whether the URL of a request target has the origin its authority names.
+ */
+const isSameOrigin: Predicate.Predicate<RequestTarget> = ({ authority, url }) => {
+  return url.origin === authority.origin;
+};
+
+/**
  * Whether a request comes from this machine to a loopback host name, and addresses that host rather than an absolute
  * URL of another origin.
  */
 export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
-  const hostname = pipe(target.authority.hostname, String.replaceAll(/^\[|\]$/gu, ''), String.toLowerCase);
-
-  const local = Option.exists(request.remoteAddress, (address) => {
-    return HashSet.has(LOOPBACK_ADDRESSES, address);
-  });
-
-  return HashSet.has(LOOPBACK_HOSTS, hostname) && local && target.url.origin === target.authority.origin;
+  return pipe(hasLoopbackHostname, Predicate.and(hasLoopbackPeer(request)), Predicate.and(isSameOrigin))(target);
 };
 
 /**

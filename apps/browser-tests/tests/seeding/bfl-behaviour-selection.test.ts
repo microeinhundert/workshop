@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Exit, Match, Ref, Schema } from 'effect';
+import { Array, Effect, Exit, Function, Match, Ref, Schema } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { selectBflBehaviour } from '#src/seeding/bfl-behaviour-selection.ts';
@@ -36,9 +36,7 @@ const fakeStandIn = Effect.fnUntraced(function* (status: number) {
         Match.tag('Uint8Array', (body) => {
           return new TextDecoder().decode(body.body);
         }),
-        Match.orElse(() => {
-          return 'null';
-        }),
+        Match.orElse(Function.constant('null')),
       );
 
       const body = yield* Effect.orDie(decodeBody(text));

@@ -1,4 +1,4 @@
-import { Array, Option, Order, pipe, Record, Tuple } from 'effect';
+import { Array, Option, Order, pipe, type Predicate, Record, Tuple } from 'effect';
 
 import { splitName } from './effect-installed-helpers.ts';
 import type { Classification } from './effect-signatures.ts';
@@ -32,7 +32,7 @@ interface NumberedTable {
  */
 interface FlatTable {
   readonly documentation: readonly string[];
-  readonly keep: (classification: Classification) => boolean;
+  readonly keep: Predicate.Predicate<Classification>;
   readonly name: string;
 }
 
@@ -56,6 +56,20 @@ const NUMBERED_TABLES: readonly NumberedTable[] = [
     name: 'FUNCTION_ARGUMENTS',
     pick: (helper) => {
       return helper.functionAt;
+    },
+  },
+  {
+    documentation: ['The helpers whose data-last form takes a function or options at index N where the data-first form has a string, a template', 'literal or an array, by module and by N: a call whose argument N is one is data-first.'],
+    name: 'STRING_ARGUMENTS',
+    pick: (helper) => {
+      return helper.stringAt;
+    },
+  },
+  {
+    documentation: ['The helpers whose data-last form takes options at index N where the data-first form has a number, by module and by N: a call', 'whose argument N is a numeric literal is data-first.'],
+    name: 'NUMBER_ARGUMENTS',
+    pick: (helper) => {
+      return helper.numberAt;
     },
   },
 ];
@@ -116,7 +130,7 @@ const lines = (names: readonly string[]): string => {
 /**
  * The helpers a classification selects, by module, sorted by name.
  */
-const namesByModule = (helpers: Record.ReadonlyRecord<string, Classification>, keep: (classification: Classification) => boolean): Record.ReadonlyRecord<string, readonly string[]> => {
+const namesByModule = (helpers: Record.ReadonlyRecord<string, Classification>, keep: Predicate.Predicate<Classification>): Record.ReadonlyRecord<string, readonly string[]> => {
   return pipe(
     Record.toEntries(helpers),
     Array.filter(([, classification]) => {

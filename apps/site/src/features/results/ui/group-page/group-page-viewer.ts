@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { type GroupPageContentProps, groupViewerImages } from '#src/features/results/ui/group-page/group-page-content.ts';
@@ -45,9 +45,7 @@ export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content
     props: {
       ...viewerImages,
       open: Option.isSome(place.key) && Option.isSome(position),
-      shown: Option.getOrElse(position, () => {
-        return 0;
-      }),
+      shown: Option.getOrElse(position, Function.constant(0)),
     },
   });
 };

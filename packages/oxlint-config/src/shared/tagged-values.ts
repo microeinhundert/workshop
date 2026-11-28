@@ -1,6 +1,8 @@
 import { Array, HashSet, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { identifierName } from './effect-source-scope.ts';
+import { isIdentifierNamed } from './identifier-named.ts';
 import { isMemberNamed } from './member-name.ts';
 
 /**
@@ -67,7 +69,12 @@ const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallEx
 
   const { object, property } = node.callee;
 
-  return object.type === 'Identifier' && object.name === 'Effect' && property.type === 'Identifier' && HashSet.has(BROAD_EFFECT_CATCH_METHODS, property.name);
+  return (
+    isIdentifierNamed(object, 'Effect') &&
+    Option.exists(identifierName(property), (name) => {
+      return HashSet.has(BROAD_EFFECT_CATCH_METHODS, name);
+    })
+  );
 };
 
 /**
@@ -76,7 +83,7 @@ const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallEx
 const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
   const { parent } = node;
 
-  if (parent === null) {
+  if (Predicate.isNull(parent)) {
     return Option.none();
   }
 
@@ -126,6 +133,18 @@ export const propertyName = (property: ESTree.ObjectProperty): Option.Option<str
 };
 
 /**
+ * Whether the member a call reads is `Match.when` or `Match.not`.
+ */
+const isMatchWhenOrNot = (object: ESTree.Node, property: ESTree.Node): boolean => {
+  return (
+    isIdentifierNamed(object, 'Match') &&
+    Option.exists(identifierName(property), (name) => {
+      return Array.contains(['when', 'not'], name);
+    })
+  );
+};
+
+/**
  * Whether an object literal is a pattern passed to `Match.when` or `Match.not`.
  */
 export const isMatchPatternObject = (node: ESTree.ObjectExpression): boolean => {
@@ -141,5 +160,5 @@ export const isMatchPatternObject = (node: ESTree.ObjectExpression): boolean => 
     return argument === node;
   });
 
-  return isPatternArgument && object.type === 'Identifier' && object.name === 'Match' && property.type === 'Identifier' && (property.name === 'when' || property.name === 'not');
+  return isPatternArgument && isMatchWhenOrNot(object, property);
 };

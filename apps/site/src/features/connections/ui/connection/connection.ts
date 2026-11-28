@@ -1,6 +1,6 @@
 import { Command, Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Number, Option, pipe, Predicate, Redacted, Schema, String } from 'effect';
+import { Effect, Function, Number, Option, pipe, Predicate, Redacted, Schema, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
@@ -125,7 +125,7 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
  * `notice` search parameter names, else none.
  */
 const initialNotice = (props: typeof ConnectionPageProps.Type) => {
-  if (props.rejection !== undefined) {
+  if (Predicate.isNotUndefined(props.rejection)) {
     return Option.some({
       failed: true,
       message: props.rejection,
@@ -165,9 +165,7 @@ export const ConnectionPageNoDeps = Html.component({
   props: ConnectionPageProps,
   queries: {
     status: {
-      args: () => {
-        return {};
-      },
+      args: Function.constant({}),
       query: ConnectionStatus,
     },
   },

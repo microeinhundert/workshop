@@ -1,7 +1,7 @@
 import { Component, type Mount } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import type { LibraryFilter, LibraryQuery } from '#src/features/generations/model/library-query.ts';
@@ -41,9 +41,7 @@ export const NO_IMAGES: ListingPage = {
 export const newest = (filter?: LibraryFilter): typeof LibraryPageProps.Type => {
   return {
     query: Option.match(Option.fromUndefinedOr(filter), {
-      onNone: (): LibraryQuery => {
-        return {};
-      },
+      onNone: Function.constant<LibraryQuery>({}),
       onSome: (shown) => {
         return {
           filter: shown,
@@ -57,20 +55,7 @@ export const newest = (filter?: LibraryFilter): typeof LibraryPageProps.Type => 
  * The library page with both listings answered by the given fetch, each page marked with the listing it came from.
  */
 export const libraryPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return LibraryPageNoDeps.pipe(
-    Component.provide([
-      ListImages.toLayer(
-        Effect.succeed(() => {
-          return fetch;
-        }),
-      ),
-      ListFavorites.toLayer(
-        Effect.succeed(() => {
-          return fetch;
-        }),
-      ),
-    ]),
-  );
+  return LibraryPageNoDeps.pipe(Component.provide([ListImages.toLayer(Effect.succeed(Function.constant(fetch))), ListFavorites.toLayer(Effect.succeed(Function.constant(fetch)))]));
 };
 
 /**

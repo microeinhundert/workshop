@@ -1,7 +1,8 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, ArrowFunctionExpression, CallExpression, Function as FunctionNode, PrivateIdentifier } from 'oxc-parser';
 
 import { identifierName } from './effect-source-scope.ts';
+import { isIdentifierNamed } from './identifier-named.ts';
 
 /**
  * What the body of a `dual` predicate proves about a data-first call, read from its syntax tree:
@@ -67,16 +68,21 @@ const argumentIndex = (expression: Argument, parameter: string): Option.Option<n
 };
 
 /**
+ * Whether a member reads `length` of the named parameter, given its object and property.
+ */
+const namesLengthOf = (object: Argument | PrivateIdentifier, property: Argument | PrivateIdentifier, parameter: string): boolean => {
+  return isIdentifierNamed(object, parameter) && isIdentifierNamed(property, 'length');
+};
+
+/**
  * Whether an expression reads the length of the parameter: `args.length`.
  */
 const isLengthOf = (expression: Argument | PrivateIdentifier, parameter: string): boolean => {
   return Match.value(expression).pipe(
     Match.discriminator('type')('MemberExpression', ({ computed, object, property }) => {
-      return !computed && Option.contains(identifierName(object), parameter) && Option.contains(identifierName(property), 'length');
+      return !computed && namesLengthOf(object, property, parameter);
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -113,6 +119,27 @@ const countOf = (leaf: Argument, parameter: string): Option.Option<number> => {
 };
 
 /**
+ * Whether the operands compare `typeof` of a value strictly against the literal `"function"`.
+ */
+const isTypeofFunction = (unary: string, operator: string, right: Argument): boolean => {
+  return Match.value({
+    operator,
+    unary,
+  }).pipe(
+    Match.when(
+      {
+        operator: '===',
+        unary: 'typeof',
+      },
+      () => {
+        return Option.contains(literalValue(right), 'function');
+      },
+    ),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * The index of the argument a leaf of a predicate tells a function by: `typeof args[N] === "function"`.
  */
 const functionIndexOf = (leaf: Argument, parameter: string): Option.Option<number> => {
@@ -121,7 +148,7 @@ const functionIndexOf = (leaf: Argument, parameter: string): Option.Option<numbe
       return Match.value(left).pipe(
         Match.discriminator('type')('UnaryExpression', ({ argument, operator: unary }) => {
           return Option.filter(argumentIndex(argument, parameter), () => {
-            return unary === 'typeof' && operator === '===' && Option.contains(literalValue(right), 'function');
+            return isTypeofFunction(unary, operator, right);
           });
         }),
         Match.orElse(() => {
@@ -145,9 +172,7 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
         return callArguments.length === 1 && Option.contains(argumentIndex(argument, parameter), 0);
       });
     }),
-    Match.orElse(() => {
-      return false;
-    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -227,19 +252,10 @@ const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProo
  * What the predicate of a `dual` proves about a data-first call.
  */
 export const proofOfPredicate = (predicate: ArrowFunctionExpression | FunctionNode): DualProof => {
-  const parameter = pipe(
-    predicate.params,
-    Array.head,
-    Option.flatMap(identifierName),
-    Option.getOrElse(() => {
-      return '';
-    }),
-  );
+  const parameter = pipe(predicate.params, Array.head, Option.flatMap(identifierName), Option.getOrElse(Function.constant('')));
 
   return Option.match(returnedExpression(predicate), {
-    onNone: () => {
-      return NO_PROOF;
-    },
+    onNone: Function.constant(NO_PROOF),
     onSome: (expression) => {
       return proofOfLeaves(leavesOf(expression), parameter);
     },

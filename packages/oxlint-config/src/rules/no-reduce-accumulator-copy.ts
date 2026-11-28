@@ -1,4 +1,4 @@
-import { Array, HashSet, Match, Option } from 'effect';
+import { Array, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, isKnownArrayExpression, isSyntaxWrapper, resolveArrayBinding, unwrapArrayExpression } from '../shared/array-method.ts';
@@ -50,7 +50,7 @@ const ARRAY_COPY_METHODS = HashSet.make('concat', 'slice', 'toReversed', 'toSort
 const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunction> => {
   const { parent } = node;
 
-  if (parent === null || parent.type === 'FunctionDeclaration') {
+  if (Predicate.isNull(parent) || parent.type === 'FunctionDeclaration') {
     return Option.none();
   }
 
@@ -67,7 +67,7 @@ const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunct
 const reducerFunctionOwner = (node: ESTree.Node): ESTree.Node | null => {
   const { parent } = node;
 
-  if (parent !== null && isSyntaxWrapper(parent)) {
+  if (Predicate.isNotNull(parent) && isSyntaxWrapper(parent)) {
     return reducerFunctionOwner(parent);
   }
 
@@ -75,22 +75,37 @@ const reducerFunctionOwner = (node: ESTree.Node): ESTree.Node | null => {
 };
 
 /**
+ * Whether a call is of `reduce` or `reduceRight`.
+ */
+const callsReducerMethod: Predicate.Predicate<ESTree.CallExpression> = ({ callee }) => {
+  return Option.exists(arrayMethodTarget(callee), (method) => {
+    return HashSet.has(REDUCER_METHODS, method.name);
+  });
+};
+
+/**
+ * Whether a call passes the reducer and at most an initial value.
+ */
+const hasAtMostTwoArguments: Predicate.Predicate<ESTree.CallExpression> = ({ arguments: passed }) => {
+  return passed.length <= 2;
+};
+
+/**
+ * The check that a call passes the reducer function first.
+ */
+const startsWithReducer = (reducerFunction: ReducerFunction): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ arguments: passed }) => {
+    return Option.exists(Array.head(passed), (argument) => {
+      return unwrapArrayExpression(argument) === reducerFunction;
+    });
+  };
+};
+
+/**
  * Whether a call is `reduce` or `reduceRight` with the reducer function as its first argument and at most an initial value after it.
  */
 const isReducerCall = (call: ESTree.CallExpression, reducerFunction: ReducerFunction): boolean => {
-  const isReducerMethod = Option.exists(arrayMethodTarget(call.callee), (method) => {
-    return HashSet.has(REDUCER_METHODS, method.name);
-  });
-
-  const firstArgument = Array.head(call.arguments);
-
-  return (
-    isReducerMethod &&
-    call.arguments.length <= 2 &&
-    Option.exists(firstArgument, (argument) => {
-      return unwrapArrayExpression(argument) === reducerFunction;
-    })
-  );
+  return pipe(callsReducerMethod, Predicate.and(hasAtMostTwoArguments), Predicate.and(startsWithReducer(reducerFunction)))(call);
 };
 
 /**
@@ -212,60 +227,85 @@ const isGlobalCopyOwner = (sourceCode: SourceCode, node: ESTree.Expression, name
 };
 
 /**
+ * The check that a call is `Object.assign`.
+ */
+const callsObjectAssign = (sourceCode: SourceCode): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ callee }) => {
+    return Option.exists(arrayMethodTarget(callee), (method) => {
+      return method.name === 'assign' && isGlobalCopyOwner(sourceCode, method.object, 'Object');
+    });
+  };
+};
+
+/**
+ * Whether a call passes an object literal as its target.
+ */
+const startsWithFreshObject: Predicate.Predicate<ESTree.CallExpression> = ({ arguments: passed }) => {
+  return Option.exists(Array.head(passed), (target) => {
+    return unwrapArrayExpression(target).type === 'ObjectExpression';
+  });
+};
+
+/**
+ * The check that a source of a call after its target references the accumulator.
+ */
+const copiesAccumulatorFrom = (sourceCode: SourceCode, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ arguments: passed }) => {
+    return Array.some(Array.drop(passed, 1), (source) => {
+      return referencesAccumulator(sourceCode, source, accumulator);
+    });
+  };
+};
+
+/**
  * Whether a call is `Object.assign({}, ..., accumulator, ...)`, which copies the accumulator into a fresh object.
  */
-const isObjectAssignCopy = (sourceCode: SourceCode, call: ESTree.CallExpression, accumulator: Variable): boolean => {
-  const isObjectAssign = Option.exists(arrayMethodTarget(call.callee), (method) => {
-    return method.name === 'assign' && isGlobalCopyOwner(sourceCode, method.object, 'Object');
-  });
-
-  const [target, ...sources] = call.arguments;
-
-  return (
-    isObjectAssign &&
-    target !== undefined &&
-    unwrapArrayExpression(target).type === 'ObjectExpression' &&
-    Array.some(sources, (source) => {
-      return referencesAccumulator(sourceCode, source, accumulator);
-    })
-  );
+const isObjectAssignCopy = (sourceCode: SourceCode, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return pipe(callsObjectAssign(sourceCode), Predicate.and(startsWithFreshObject), Predicate.and(copiesAccumulatorFrom(sourceCode, accumulator)));
 };
 
 /**
  * Whether a call is `Array.from(accumulator)`.
  */
-const isArrayFromCopy = (sourceCode: SourceCode, call: ESTree.CallExpression, accumulator: Variable): boolean => {
-  const isArrayFrom = Option.exists(arrayMethodTarget(call.callee), (method) => {
-    return method.name === 'from' && isGlobalCopyOwner(sourceCode, method.object, 'Array');
-  });
+const isArrayFromCopy = (sourceCode: SourceCode, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ arguments: passed, callee }) => {
+    const isArrayFrom = Option.exists(arrayMethodTarget(callee), (method) => {
+      return method.name === 'from' && isGlobalCopyOwner(sourceCode, method.object, 'Array');
+    });
 
-  return (
-    isArrayFrom &&
-    Option.exists(Array.head(call.arguments), (source) => {
-      return referencesAccumulator(sourceCode, source, accumulator);
-    })
-  );
+    return (
+      isArrayFrom &&
+      Option.exists(Array.head(passed), (source) => {
+        return referencesAccumulator(sourceCode, source, accumulator);
+      })
+    );
+  };
 };
 
 /**
  * Whether a call copies an array accumulator with a method such as `concat` or `slice`.
  * Only accumulators that start from a known array count, so string and custom collection methods stay allowed.
  */
-const isArrayMethodCopy = (sourceCode: SourceCode, call: ESTree.CallExpression, current: Reduction): boolean => {
-  const isArrayAccumulator = Option.exists(current.initialValue, (initialValue) => {
-    return isKnownArrayExpression(sourceCode, initialValue);
-  });
+const isArrayMethodCopy = (sourceCode: SourceCode, current: Reduction): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ callee }) => {
+    const isArrayAccumulator = Option.exists(current.initialValue, (initialValue) => {
+      return isKnownArrayExpression(sourceCode, initialValue);
+    });
 
-  return Option.exists(arrayMethodTarget(call.callee), (method) => {
-    return HashSet.has(ARRAY_COPY_METHODS, method.name) && isArrayAccumulator && referencesAccumulator(sourceCode, method.object, current.accumulator);
-  });
+    return (
+      isArrayAccumulator &&
+      Option.exists(arrayMethodTarget(callee), (method) => {
+        return HashSet.has(ARRAY_COPY_METHODS, method.name) && referencesAccumulator(sourceCode, method.object, current.accumulator);
+      })
+    );
+  };
 };
 
 /**
  * Whether a call inside a reducer copies its accumulator.
  */
 const copiesAccumulator = (sourceCode: SourceCode, call: ESTree.CallExpression, current: Reduction): boolean => {
-  return isObjectAssignCopy(sourceCode, call, current.accumulator) || isArrayFromCopy(sourceCode, call, current.accumulator) || isArrayMethodCopy(sourceCode, call, current);
+  return pipe(isObjectAssignCopy(sourceCode, current.accumulator), Predicate.or(isArrayFromCopy(sourceCode, current.accumulator)), Predicate.or(isArrayMethodCopy(sourceCode, current)))(call);
 };
 
 /**

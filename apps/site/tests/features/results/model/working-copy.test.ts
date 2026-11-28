@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Result, Tuple } from 'effect';
+import { Function, Result, Tuple } from 'effect';
 
 import { type PreviewRequest, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { rendersFromWorkingCopy } from '#src/features/results/model/working-copy.ts';
@@ -17,9 +17,7 @@ const fromWorkingCopy = (original: Dimensions, view: PreviewRequest['view'], wid
       width,
     }),
     {
-      onFailure: () => {
-        return false;
-      },
+      onFailure: Function.constFalse,
       onSuccess: (spec) => {
         return rendersFromWorkingCopy(original, spec);
       },

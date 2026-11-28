@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, Result, String, Tuple } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
 import { type Dependencies, type ManifestJson, type PackageManifest, studioDependencies } from '#src/package-manifest.ts';
 import { type PreparationFailed, preparationFailed } from '#src/preparation-failed.ts';
@@ -70,14 +70,7 @@ const meet = (workspace: Workspace, requirement: Requirement) => {
     Result.map(({ directory, manifest, name }) => {
       const vendored: VendoredPackage = {
         directory,
-        folder: pipe(
-          directory,
-          String.split('/'),
-          Array.last,
-          Option.getOrElse(() => {
-            return directory;
-          }),
-        ),
+        folder: pipe(directory, String.split('/'), Array.last, Option.getOrElse(Function.constant(directory))),
         name,
         section: requirement.section,
       };
@@ -142,9 +135,7 @@ const linked = (section: Dependencies, { plan, prefix }: Link) => {
         return vendored.name === name;
       }),
       {
-        onNone: () => {
-          return version;
-        },
+        onNone: Function.constant(version),
         onSome: ({ folder }) => {
           return `file:${prefix}${folder}`;
         },
@@ -159,9 +150,7 @@ const linked = (section: Dependencies, { plan, prefix }: Link) => {
 const linkSection = (manifest: PackageManifest, key: 'dependencies' | 'devDependencies', link: Link) => {
   return (json: ManifestJson) => {
     return Option.match(manifest.fields[key], {
-      onNone: () => {
-        return json;
-      },
+      onNone: Function.constant(json),
       onSome: (section) => {
         return Record.set(json, key, linked(section, link));
       },

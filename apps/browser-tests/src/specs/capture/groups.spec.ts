@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import { CAPTURE_OPTIONS, linkOf, test } from '#src/specs/capture/capture-test.ts';
 
@@ -45,13 +45,7 @@ const completedGroup = async (page: Page) => {
 
   const after = await groupLinks(page);
 
-  return pipe(
-    Array.difference(after, before),
-    Array.head,
-    Option.getOrElse(() => {
-      return '/groups';
-    }),
-  );
+  return pipe(Array.difference(after, before), Array.head, Option.getOrElse(Function.constant('/groups')));
 };
 
 test('captures the groups and a group in progress', async ({ capture, page }) => {

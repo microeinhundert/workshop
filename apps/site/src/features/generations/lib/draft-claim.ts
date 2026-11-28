@@ -1,4 +1,4 @@
-import { DateTime, Duration, Effect, Option, Predicate } from 'effect';
+import { DateTime, Duration, Effect, Option, pipe, Predicate } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
@@ -16,13 +16,25 @@ import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/ident
 const CLAIM_GRACE = Duration.minutes(1);
 
 /**
+ * Whether a generation record was deleted.
+ */
+const isDeleted: Predicate.Predicate<GenerationRecord> = ({ isDeleted: deleted }) => {
+  return deleted;
+};
+
+/**
+ * Whether a generation record ended in failure.
+ */
+const hasFailed: Predicate.Predicate<GenerationRecord> = ({ status }) => {
+  return isGenerationFailed(status);
+};
+
+/**
  * Whether the request a draft names no longer stands in the way of another submission: a generation group,
  * which lives beside individual generations, a deleted generation, or one that ended in failure and delivered no
  * image. A generation that is still running, finished or of uncertain outcome stands.
  */
-const isReplaceable = (record: GenerationRecord) => {
-  return !isSingleGeneration(record) || record.isDeleted || isGenerationFailed(record.status);
-};
+const isReplaceable: Predicate.Predicate<GenerationRecord> = pipe(Predicate.not(isSingleGeneration), Predicate.or(isDeleted), Predicate.or(hasFailed));
 
 /**
  * Whether the draft's named request still stands: by its record, or, while it has none, by how recently an individual

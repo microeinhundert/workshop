@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -18,9 +18,7 @@ const ShellHost = Html.component({
   model: Schema.Struct({}),
   name: 'ShellHost',
 }).make({
-  init: () => {
-    return {};
-  },
+  init: Function.constant({}),
   update: ($) => {
     return $.model;
   },

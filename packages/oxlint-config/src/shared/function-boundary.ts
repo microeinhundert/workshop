@@ -1,4 +1,4 @@
-import { HashSet } from 'effect';
+import { HashSet, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -12,7 +12,7 @@ const FUNCTION_BOUNDARY_TYPES = HashSet.make('ArrowFunctionExpression', 'Functio
 export const enclosingBoundary = (node: ESTree.Node): ESTree.Node => {
   const { parent } = node;
 
-  if (parent === null) {
+  if (Predicate.isNull(parent)) {
     return node;
   }
 

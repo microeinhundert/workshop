@@ -41,6 +41,13 @@ const isParameter = (references: VitestReferences, identifier: ESTree.Identifier
 };
 
 /**
+ * Whether a node is an identifier declared as a parameter of a function.
+ */
+const isParameterIdentifier = (references: VitestReferences, node: ESTree.Expression): boolean => {
+  return node.type === 'Identifier' && isParameter(references, node);
+};
+
+/**
  * Whether a callee opens a `layer(…)` block of `@effect/vitest` when called with the block's layer: `layer`, or
  * `it.layer` on the imported `it` or on the `it` an enclosing block passes its body.
  */
@@ -55,7 +62,7 @@ export const isLayerOpener = (references: VitestReferences, opener: ESTree.Node)
 
   const { object } = opener;
 
-  return Option.contains(importedPath(references.imports, object), 'it') || (object.type === 'Identifier' && isParameter(references, object));
+  return Option.contains(importedPath(references.imports, object), 'it') || isParameterIdentifier(references, object);
 };
 
 /**
@@ -67,6 +74,13 @@ const isLayerBlock = (references: VitestReferences, callee: ESTree.Node): boolea
 };
 
 /**
+ * Whether a node is the call of a `layer(…)` block.
+ */
+const isLayerBlockCall = (references: VitestReferences, node: ESTree.Node | null | undefined): boolean => {
+  return node?.type === 'CallExpression' && isLayerBlock(references, node.callee);
+};
+
+/**
  * Whether an identifier is a parameter of the body of a `layer(…)` block, which `@effect/vitest` passes its `it`:
  * `layer(TestLayer)('files', (nodeIt) => …)`.
  */
@@ -75,7 +89,7 @@ const isLayerParameter = (references: VitestReferences, identifier: ESTree.Ident
     return Array.some(variable.defs, (definition) => {
       const { node } = definition;
 
-      return definition.type === 'Parameter' && node.parent?.type === 'CallExpression' && isLayerBlock(references, node.parent.callee);
+      return definition.type === 'Parameter' && isLayerBlockCall(references, node.parent);
     });
   });
 };

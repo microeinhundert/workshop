@@ -163,9 +163,7 @@ const screenshotDifference = (page: Page, name: string, width: number) => {
       onFailure: (thrown) => {
         return [screenshotProblem(thrown)];
       },
-      onSuccess: (): readonly string[] => {
-        return [];
-      },
+      onSuccess: Function.constant([]),
     }),
   );
 };
@@ -286,9 +284,7 @@ const measureLoad = Effect.fnUntraced(function* (page: Page, path: string) {
  */
 const measureLoads = (page: Page, path: string) => {
   return Effect.forEach(
-    Array.makeBy(MEASURED_LOADS, () => {
-      return path;
-    }),
+    Array.makeBy(MEASURED_LOADS, Function.constant(path)),
     (address) => {
       return measureLoad(page, address);
     },

@@ -55,6 +55,13 @@ const isReservedName = (name: string) => {
 };
 
 /**
+ * Whether attaching an image in the given role under the given key replaces the reference stored under the other key.
+ */
+const replacesReference = (role: ImageRole, storedKey: string | undefined, key: string | undefined) => {
+  return role === 'reference' && storedKey === key;
+};
+
+/**
  * Accepts a reference key that names no primary role and reads as no reference tag, and names the rule otherwise.
  */
 const checkUnreservedKey = (key: string) => {
@@ -303,9 +310,7 @@ export class ReferenceImages extends Schema.Class<
    */
   keptAfterAttaching(role: ImageRole, key: ReferenceKey | undefined) {
     return Array.filter(this.entries(), ([slot, image]) => {
-      const isReplaced = slot === role || (role === 'reference' && image.key === key);
-
-      return !isReplaced;
+      return !(slot === role || replacesReference(role, image.key, key));
     });
   }
 

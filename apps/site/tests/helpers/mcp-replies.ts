@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
 
 /**
  * A JSON-RPC error reply of the MCP endpoint.
@@ -26,7 +26,7 @@ type McpReply = typeof McpReplySchema.Type;
  * the test loudly.
  */
 export const decodeReplyResult = Effect.fn('decodeReplyResult')(function* <Result, Encoded>(reply: McpReply, schema: Schema.Codec<Result, Encoded>) {
-  if (reply.result === undefined) {
+  if (Predicate.isUndefined(reply.result)) {
     return yield* Effect.die(`MCP request failed: ${reply.error?.message ?? 'no result'}`);
   }
 
