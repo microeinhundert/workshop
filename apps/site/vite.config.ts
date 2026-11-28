@@ -77,6 +77,15 @@ export default defineConfig({
     ...SITE_PLUGINS,
   ],
   test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
     // Components render with the scoped class names of the deployed build.
     css: {
       include: [/\.module\.css$/u],

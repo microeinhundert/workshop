@@ -31,7 +31,8 @@
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "test": "vp test",
-    "test:artifact": "vp test tests/app/worker.artifact.test.ts"
+    "test:artifact": "vp test tests/app/worker.artifact.test.ts",
+    "test:coverage": "vp test --coverage"
   },
   "dependencies": {
     "@effect/sql-d1": "4.1.6",
@@ -57,6 +58,7 @@
     "@studio/typescript-config": "*",
     "@studio/vite-plugins": "*",
     "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
     "esbuild": "0.28.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "happy-dom": "21.0.4",

@@ -127,6 +127,32 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
 
+  # Every package's suites with coverage, one package at a time as in the test shards: a package below 90% of the
+  # lines or of the branches of its source fails the job (`coverage.thresholds` in its vite.config.ts).
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      # The UI kit's browser suites run in Playwright's Chromium, as in the test shards.
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: packages/ui
+      - name: Test with coverage
+        run: npx turbo run test:coverage --concurrency=1 --continue --output-logs=new-only --ui=stream
+
   # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @studio/sites-checkout.
   sites-checkout:
     name: Sites checkout

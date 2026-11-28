@@ -119,6 +119,32 @@ describe('Vendoring plan', () => {
     assertSuccess(plan, PLAN);
   });
 
+  it('vendors a package that several packages require only once, in the section it was first required in', () => {
+    const site = manifest('@studio/site', {
+      dependencies: {
+        '@studio/kit': '*',
+        '@studio/ui': '*',
+      },
+    });
+
+    const plan = planVendoring(site, WORKSPACE);
+
+    assertSuccess(plan, [
+      {
+        directory: 'packages/kit',
+        folder: 'kit',
+        name: '@studio/kit',
+        section: 'dependencies',
+      },
+      {
+        directory: 'packages/ui',
+        folder: 'ui',
+        name: '@studio/ui',
+        section: 'dependencies',
+      },
+    ]);
+  });
+
   it('fails on a workspace dependency that is no package in packages/', () => {
     const site = manifest('@studio/site', {
       dependencies: {

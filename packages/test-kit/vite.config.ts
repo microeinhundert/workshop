@@ -40,6 +40,15 @@ export default defineConfig({
     overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   },
   test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's testing/, all of it.
+    coverage: {
+      include: ['testing/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

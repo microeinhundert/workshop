@@ -85,6 +85,12 @@
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"]
     },
+    "test:coverage": {
+      "description": "Runs every test suite of the package with coverage and fails below the package's thresholds.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
+      "outputs": ["coverage/**"]
+    },
     "dev": {
       "description": "Runs the package's development server.",
       "cache": false,
