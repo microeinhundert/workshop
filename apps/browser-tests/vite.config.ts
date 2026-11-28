@@ -83,12 +83,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The functions Playwright runs inside the page are sent there as their source text, without imports or the
     // module's scope: they use the page's own arrays, define their helpers inside, and return the JSON of the page's
-    // performance entries, which the spec decodes with a Schema.
+    // performance entries, which the spec decodes with a Schema. Effect's guards are not there either, so they test
+    // values with the language's own operators.
     files: ['src/specs/capture/in-page.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
       'studio/no-known-value-widening': 'off',
       'studio/no-unknown-returns': 'off',
+      'studio/prefer-predicate-guard': 'off',
       'unicorn/consistent-function-scoping': 'off',
     },
   },

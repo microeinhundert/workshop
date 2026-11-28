@@ -1,5 +1,3 @@
-import { Predicate } from 'effect';
-
 /**
  * Name of every performance mark of `observePage`.
  */
@@ -81,7 +79,7 @@ export const observeImages = (images: string) => {
    * Marks an element with an address that loaded or failed to load.
    */
   const markLoad = ({ target, type }: Event) => {
-    if (Predicate.isNotNull(target) && Predicate.hasProperty(target, 'src')) {
+    if (target !== null && 'src' in target) {
       performance.mark(images, {
         detail: {
           failed: type === 'error',
@@ -121,7 +119,7 @@ export const readPerformance = (prefix: string): unknown => {
   return {
     marks: performance.getEntriesByName(prefix, 'mark').map((mark) => {
       return {
-        detail: Predicate.hasProperty(mark, 'detail') ? mark.detail : null,
+        detail: 'detail' in mark ? mark.detail : null,
       };
     }),
     navigation: performance.getEntriesByType('navigation').map(toJson),
@@ -142,7 +140,7 @@ export const pageNow = () => {
  */
 export const readImageLoads = (images: string): unknown => {
   return performance.getEntriesByName(images, 'mark').map((mark) => {
-    if (!Predicate.hasProperty(mark, 'detail')) {
+    if (!('detail' in mark)) {
       return null;
     }
 
