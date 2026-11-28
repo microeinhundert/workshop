@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
-import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
+import { pickUserPorts, UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { studioLayer } from '#src/app/studio-layer.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
@@ -166,8 +166,11 @@ export const applicationLayer = applicationLayerOf(png());
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
   return StudioService.use((app) => {
-    return Effect.map(Effect.context<UserPorts>(), (context) => {
-      return run(app).pipe(Effect.provideContext(context));
-    });
+    return Effect.context<UserPorts>().pipe(
+      Effect.map(pickUserPorts),
+      Effect.map((context) => {
+        return run(app).pipe(Effect.provideContext(context));
+      }),
+    );
   });
 };

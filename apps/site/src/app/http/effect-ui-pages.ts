@@ -8,7 +8,7 @@ import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { failureStatus, notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
+import { pickUserPorts, UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
 import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
@@ -20,13 +20,16 @@ import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/stu
  */
 const openedUserData = Layer.effect(
   UserData,
-  Effect.map(Effect.context<UserPorts>(), (ports) => {
-    return UserData.of({
-      open: () => {
-        return Effect.succeed(ports);
-      },
-    });
-  }),
+  Effect.context<UserPorts>().pipe(
+    Effect.map(pickUserPorts),
+    Effect.map((ports) => {
+      return UserData.of({
+        open: () => {
+          return Effect.succeed(ports);
+        },
+      });
+    }),
+  ),
 );
 
 /**
