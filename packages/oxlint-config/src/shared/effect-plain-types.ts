@@ -6,28 +6,15 @@ import type { Overload } from './effect-overloads.ts';
 import { identifierName } from './effect-source-scope.ts';
 
 /**
- * The kinds of type a `pipe` never builds.
+ * The kinds of type a data-last overload takes first that no data of a helper is: a primitive that holds no data, a
+ * literal, or an options object. A string, a number, a template literal, an array, a tuple or a function type is no such
+ * kind, since a `pipe` builds each of them (`HttpClientRequest.bodyText(pipe(parts, Array.join('\n')))`), so a helper
+ * that takes one first is told by the reviewed list (`REVIEWED_FIRST_ARGUMENTS`) instead.
  */
-const PLAIN_TYPES: readonly string[] = [
-  'TSArrayType',
-  'TSBigIntKeyword',
-  'TSBooleanKeyword',
-  'TSFunctionType',
-  'TSLiteralType',
-  'TSNullKeyword',
-  'TSNumberKeyword',
-  'TSStringKeyword',
-  'TSSymbolKeyword',
-  'TSTemplateLiteralType',
-  'TSTupleType',
-  'TSTypeLiteral',
-  'TSTypeOperator',
-  'TSUndefinedKeyword',
-];
+const PLAIN_TYPES: readonly string[] = ['TSBigIntKeyword', 'TSBooleanKeyword', 'TSLiteralType', 'TSNullKeyword', 'TSSymbolKeyword', 'TSTypeLiteral', 'TSUndefinedKeyword'];
 
 /**
- * Whether a type is one a `pipe` never builds: a primitive, a literal, a function, an options object, an array or tuple,
- * or a type parameter constrained to one.
+ * Whether a type is one of the `PLAIN_TYPES`, or a type parameter constrained to one.
  */
 const isPlainType = (type: TSType, constraints: Record.ReadonlyRecord<string, TSType>, depth = 0): boolean => {
   return Match.value(type).pipe(

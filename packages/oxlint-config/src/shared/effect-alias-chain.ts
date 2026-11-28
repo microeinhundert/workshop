@@ -209,3 +209,24 @@ const walk = (resolve: Resolve, depth: number) => {
 export const chainOf = (scope: Scope, name: string, resolve: Resolve): readonly Located[] => {
   return walk(resolve, 0)(scope, name);
 };
+
+/**
+ * The definitions the callee of a call leads to (`makeRunMain`, `Runtime.makeRunMain`), as the chain of a name does.
+ */
+export const chainOfCallee = (scope: Scope, callee: Expression, resolve: Resolve): readonly Located[] => {
+  return Option.match(referenceOf(callee), {
+    onNone: () => {
+      return [];
+    },
+    onSome: (reference) => {
+      return Option.match(aliasTarget(scope, resolve, reference), {
+        onNone: () => {
+          return [];
+        },
+        onSome: ([target, local]) => {
+          return walk(resolve, 1)(target, local);
+        },
+      });
+    },
+  });
+};

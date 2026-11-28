@@ -152,12 +152,21 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
 };
 
 /**
- * The leaves of a predicate joined with `||` or `&&`.
+ * The alternatives of a predicate: the leaves joined with `||`, each of which makes a call data-first on its own. A `&&`
+ * conjunction is a leaf of its own that proves nothing, since one of its operands alone does not make a call data-first
+ * (`isStream(args[0]) && isStream(args[1])`).
  */
 const leavesOf = (expression: Argument): readonly Argument[] => {
   return Match.value(expression).pipe(
-    Match.discriminator('type')('LogicalExpression', ({ left, right }) => {
-      return [...leavesOf(left), ...leavesOf(right)];
+    Match.discriminator('type')('LogicalExpression', ({ left, operator, right }) => {
+      return Match.value(operator).pipe(
+        Match.when('||', () => {
+          return [...leavesOf(left), ...leavesOf(right)];
+        }),
+        Match.orElse(() => {
+          return [expression];
+        }),
+      );
     }),
     Match.orElse((leaf) => {
       return [leaf];
@@ -168,7 +177,7 @@ const leavesOf = (expression: Argument): readonly Argument[] => {
 /**
  * The expression a function returns: its body, or the argument of the return statement that starts its block.
  */
-const returnedExpression = (predicate: ArrowFunctionExpression | FunctionNode): Option.Option<Argument> => {
+export const returnedExpression = (predicate: ArrowFunctionExpression | FunctionNode): Option.Option<Argument> => {
   return Match.value(predicate.body).pipe(
     Match.discriminator('type')('BlockStatement', ({ body }) => {
       return Option.flatMap(Array.head(body), (statement) => {
@@ -189,7 +198,7 @@ const returnedExpression = (predicate: ArrowFunctionExpression | FunctionNode): 
 };
 
 /**
- * What the leaves of a predicate prove: the fewest arguments of any `args.length >= N`, the first `typeof args[N] ===
+ * What the alternatives of a predicate prove: the fewest arguments of any `args.length >= N`, the first `typeof args[N] ===
  * "function"` and whether `isX(args[0])` is one of them.
  */
 const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProof => {

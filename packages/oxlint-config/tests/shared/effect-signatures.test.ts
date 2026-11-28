@@ -18,6 +18,14 @@ export const mapStream = dual((args) => isStream(args[0]), (self, f) => 1)
 
 export const merge = dual((args) => isStream(args[0]), (self, that) => 1)
 
+export const bodyText = dual((args) => isRequest(args[0]), (self, body) => 1)
+
+export const options = dual((args) => isEffect(args[0]), (self, options) => 1)
+
+export const makeRunMain = (f): { (): void } => dual((args) => isEffect(args[0]), (effect, options) => 1)
+
+export const both = dual((args) => isEffect(args[0]) && isEffect(args[1]), (self, that) => 1)
+
 export const fromOption = dual((args) => args.length >= 2 || isOption(args[0]), (self, onNone) => 1)
 `;
 
@@ -92,6 +100,48 @@ export const forkChild: <Arg extends Effect<any> | { readonly startImmediately?:
   effectOrOptions?: Arg,
   options?: { readonly startImmediately?: boolean } | undefined
 ) => [Arg] extends [Effect<infer A>] ? Effect<Fiber<A>> : <A>(self: Effect<A>) => Effect<Fiber<A>> = internal.forkChild
+
+export const bodyText: {
+  (body: string): (self: Request) => Request
+  (self: Request, body: string): Request
+} = internal.bodyText
+
+export const join: {
+  (separator: string): (self: Parts) => string
+  (self: Parts, separator: string): string
+} = internal.bodyText
+
+export const times: {
+  (count: number): (self: Effect) => Effect
+  (self: Effect, count: number): Effect
+} = internal.options
+
+export const withOptions: {
+  (options: { readonly depth?: number }): (self: Effect) => Effect
+  (self: Effect, options?: { readonly depth?: number }): Effect
+} = internal.options
+
+export const runMain: {
+  (options?: { readonly teardown?: Teardown }): <A>(effect: Effect<A>) => void
+  <A>(effect: Effect<A>, options?: { readonly teardown?: Teardown }): void
+} = internal.makeRunMain(() => undefined)
+
+export const both: {
+  (options: { readonly depth?: number }): <A>(self: Effect<A>) => Effect<A>
+  <A>(self: Effect<A>, that: Effect<A>): Effect<A>
+} = internal.both
+
+export const catchTags: {
+  <Cases>(cases: Cases): <A>(self: Effect<A>) => Effect<A>
+  <A, Cases>(self: Effect<A>, cases: Cases): Effect<A>
+} = internal.options
+
+export const withSpan: {
+  (name: string): <A>(self: Layer<A>) => Layer<A>
+  <A>(self: Layer<A>, name: string): Layer<A>
+} = function () {
+  return undefined
+}
 
 export const head = <A>(self: ReadonlyArray<A>): Option<A> => self[0]
 
@@ -173,8 +223,24 @@ describe('the helpers of a module source', () => {
     assert.deepStrictEqual(helpers.zip?.functionAt, Option.none());
   });
 
-  it('reads a first argument that is the data when the data-last form never takes a pipe there', () => {
-    assert.isTrue(helpers.mapStream?.firstArgument);
+  it('reads a first argument that is the data when the data-last form takes an options object there', () => {
+    assert.isTrue(helpers.withOptions?.firstArgument);
+  });
+
+  it('follows a helper built by a function that returns a dual, as runMain is by makeRunMain', () => {
+    assert.isTrue(helpers.runMain?.firstArgument);
+    assert.isTrue(helpers.runMain?.unary);
+  });
+
+  it('leaves a first argument that a pipe can build to the reviewed list: a string, a number or a function', () => {
+    assert.isFalse(helpers.bodyText?.firstArgument);
+    assert.isFalse(helpers.join?.firstArgument);
+    assert.isFalse(helpers.times?.firstArgument);
+    assert.isFalse(helpers.mapStream?.firstArgument);
+  });
+
+  it('proves nothing from the operands of a conjunction in a dual predicate', () => {
+    assert.isFalse(helpers.both?.firstArgument);
   });
 
   it('takes the helpers of Effect that were reviewed by hand as they are', () => {
@@ -186,6 +252,15 @@ describe('the helpers of a module source', () => {
     assert.isTrue(effect.fromOption?.unary);
     assert.isTrue(effect.forkChild?.unary);
     assert.isFalse(effect.catchTag?.unary);
+  });
+
+  it('takes catchTags, whose count misses its 2-argument call, and the span helpers, told by their first argument', () => {
+    const effect = helpersOfModule('Effect');
+
+    assert.isTrue(effect.catchTags?.firstArgument);
+    assert.isTrue(effect.withSpan?.firstArgument);
+    assert.isTrue(helpersOfModule('Layer').withSpan?.firstArgument);
+    assert.isFalse(helpers.withSpan?.firstArgument);
   });
 
   it('leaves a first argument that a data-last form fills with data to the count', () => {

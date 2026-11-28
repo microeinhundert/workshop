@@ -1,8 +1,8 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, CallExpression } from 'oxc-parser';
 
-import { chainOf } from './effect-alias-chain.ts';
-import { type DualProof, NO_PROOF, proofOfPredicate } from './effect-dual-predicate.ts';
+import { chainOf, chainOfCallee } from './effect-alias-chain.ts';
+import { type DualProof, NO_PROOF, proofOfPredicate, returnedExpression } from './effect-dual-predicate.ts';
 import { type Definition, identifierName, type Resolve, type Scope } from './effect-source-scope.ts';
 
 /**
@@ -64,12 +64,63 @@ const dualCallOf = (initializer: Argument): Option.Option<CallExpression> => {
 };
 
 /**
- * The `dual(…)` call a definition is initialized with.
+ * The `dual(…)` call a function returns, as `makeRunMain = (f) => dual(…)` does.
  */
-const dualCallOfDefinition = (definition: Definition): Option.Option<CallExpression> => {
+const dualCallOfFactory = (definition: Definition): Option.Option<CallExpression> => {
   return Match.value(definition).pipe(
     Match.discriminator('type')('VariableDeclarator', ({ init }) => {
-      return Option.flatMap(Option.fromNullishOr(init), dualCallOf);
+      return Match.value(init).pipe(
+        Match.discriminator('type')('ArrowFunctionExpression', (factory) => {
+          return Option.flatMap(returnedExpression(factory), dualCallOf);
+        }),
+        Match.orElse(() => {
+          return Option.none<CallExpression>();
+        }),
+      );
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * The `dual(…)` call a call of a factory returns: the callee leads to a function that returns a `dual(…)` call.
+ */
+const dualCallOfFactoryCall = (scope: Scope, call: CallExpression, resolve: Resolve): Option.Option<CallExpression> => {
+  return pipe(
+    chainOfCallee(scope, call.callee, resolve),
+    Array.findFirst(([, definition]) => {
+      return dualCallOfFactory(definition);
+    }),
+  );
+};
+
+/**
+ * The `dual(…)` call an initializer is, directly or through a call of a function that returns it.
+ */
+const dualCallOfInitializer = (scope: Scope, initializer: Argument, resolve: Resolve): Option.Option<CallExpression> => {
+  return Match.value(initializer).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return Option.orElse(dualCallOf(call), () => {
+        return dualCallOfFactoryCall(scope, call, resolve);
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none<CallExpression>();
+    }),
+  );
+};
+
+/**
+ * The `dual(…)` call a definition is initialized with, directly or through a call of a function that returns it.
+ */
+const dualCallOfDefinition = (scope: Scope, definition: Definition, resolve: Resolve): Option.Option<CallExpression> => {
+  return Match.value(definition).pipe(
+    Match.discriminator('type')('VariableDeclarator', ({ init }) => {
+      return Option.flatMap(Option.fromNullishOr(init), (initializer) => {
+        return dualCallOfInitializer(scope, initializer, resolve);
+      });
     }),
     Match.orElse(() => {
       return Option.none();
@@ -84,11 +135,8 @@ const dualCallOfDefinition = (definition: Definition): Option.Option<CallExpress
 export const proofOfName = (scope: Scope, name: string, resolve: Resolve): DualProof => {
   return pipe(
     chainOf(scope, name, resolve),
-    Array.findFirst(([, definition]) => {
-      return Option.isSome(dualCallOfDefinition(definition));
-    }),
-    Option.flatMap(([, definition]) => {
-      return dualCallOfDefinition(definition);
+    Array.findFirst(([located, definition]) => {
+      return dualCallOfDefinition(located, definition, resolve);
     }),
     Option.match({
       onNone: () => {

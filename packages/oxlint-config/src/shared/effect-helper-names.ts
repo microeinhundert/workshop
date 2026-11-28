@@ -946,6 +946,41 @@ export const DUAL_THRESHOLDS: Record.ReadonlyRecord<string, Record.ReadonlyRecor
       withCompensation
   `,
   },
+  '@effect/ai-anthropic/AnthropicConfig': {
+    2: `
+      withClientTransform
+  `,
+  },
+  '@effect/ai-anthropic/AnthropicLanguageModel': {
+    2: `
+      withConfigOverride
+  `,
+  },
+  '@effect/ai-anthropic/AnthropicTelemetry': {
+    2: `
+      addGenAIAnnotations
+  `,
+  },
+  '@effect/ui/Command': {
+    2: `
+      afterRefetch as map match
+  `,
+  },
+  '@effect/ui/Component': {
+    3: `
+      provide
+  `,
+  },
+  '@effect/ui/Mount': {
+    2: `
+      map
+  `,
+  },
+  '@effect/ui/UiStruct': {
+    2: `
+      evolve
+  `,
+  },
 };
 
 /**
@@ -965,43 +1000,26 @@ export const FUNCTION_ARGUMENTS: Record.ReadonlyRecord<string, Record.ReadonlyRe
  * call with a `pipe` as its first argument is data-first.
  */
 export const FIRST_ARGUMENTS: Record.ReadonlyRecord<string, string> = {
+  '@effect/platform-node/NodeRuntime': `
+      runMain
+  `,
   Channel: `
-      flatMap mapEffect switchMap tap toQueue toQueueArray
+      toQueue toQueueArray
   `,
   Effect: `
-      catchTag findFirst findFirstFilter forkChild forkDetach forkIn forkScoped fromOption partition
-      replicateEffect validate withSpan
+      catchTag catchTags forkChild forkDetach forkIn forkScoped fromOption replicateEffect withSpan
   `,
-  RequestResolver: `
+  Layer: `
       withSpan
   `,
   Stream: `
-      bind bindEffect flatMap groupBy groupByKey mapEffect switchMap takeUntil takeUntilEffect tap
       toReadableStream toReadableStreamEffect
   `,
   'encoding.Ndjson': `
       duplex duplexString
   `,
-  'http.Cookies': `
-      expireCookie expireCookieUnsafe get getValue set setUnsafe
-  `,
-  'http.HttpClient': `
-      followRedirects
-  `,
-  'http.HttpClientRequest': `
-      bodyFile bodyText
-  `,
-  'http.HttpServerResponse': `
-      expireCookie expireCookieUnsafe setCookie setCookieUnsafe setStatus
-  `,
   'reactivity.AsyncResult': `
       waiting
-  `,
-  'reactivity.Atom': `
-      transform
-  `,
-  'socket.Socket': `
-      toChannelString
   `,
 };
 
@@ -1577,8 +1595,8 @@ export const UNARY_NAMES: Record.ReadonlyRecord<string, string> = {
       formData formDataRecord
   `,
   'http.HttpClient': `
-      circuitBreakerClassifier execute filterStatusOk followRedirects isTransientResponse
-      layerMergedContext withScope
+      circuitBreakerClassifier execute filterStatusOk isTransientResponse layerMergedContext
+      withScope
   `,
   'http.HttpClientRequest': `
       acceptJson fromWeb removeHash toUrl
@@ -1739,7 +1757,7 @@ export const UNARY_NAMES: Record.ReadonlyRecord<string, string> = {
       fields
   `,
   'socket.Socket': `
-      fromTransformStream readerBytes toChannel toChannelString toStream
+      fromTransformStream readerBytes toChannel toStream
   `,
   'sql.Migrator': `
       fromBabelGlob fromGlob fromRecord

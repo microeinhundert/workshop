@@ -31,13 +31,24 @@ export interface Classification {
 }
 
 /**
- * The helpers whose data-first form takes the data first (a value that is not a tag, a span name, a scope, a number or an
- * options object) and whose data-last form takes nothing but one of those first, so a `pipe` as the first argument is the
- * data. Their declarations are a conditional signature (`forkChild`), take type parameters constrained by types the
- * syntax cannot resolve (`catchTag`), or decide by `typeof arguments[0]` instead of `dual` (`withSpan`), so they are
- * reviewed by hand; the other helpers whose `dual` predicate is `isX(args[0])` are classified from their data-last overloads.
+ * The helpers whose first argument is a pipe when the call is data-first, which no rule over their declarations can tell:
+ * the first argument of their data-last form is a tag, a name, a scope, a count or an options object, whose declared type
+ * is a type parameter the syntax cannot resolve or a kind a `pipe` can build, and their `dual` is told by the first
+ * argument (`isEffect(args[0])`, `typeof arguments[0] !== "string"`), not by a count. Each is listed with why it is
+ * reviewed by hand.
  */
-const REVIEWED_FIRST_ARGUMENTS: readonly string[] = ['Effect.catchTag', 'Effect.forkChild', 'Effect.forkDetach', 'Effect.forkIn', 'Effect.forkScoped', 'Effect.fromOption', 'Effect.replicateEffect', 'Effect.withSpan'];
+const REVIEWED_FIRST_ARGUMENTS: Record.ReadonlyRecord<string, string> = {
+  'Effect.catchTag': 'its data-last form takes the tag first, typed by type parameters the syntax cannot resolve',
+  'Effect.catchTags': 'its dual is isEffect(args[0]) with a threshold of 3, so the 2-argument data-first call (effect, cases) counts as data-last',
+  'Effect.forkChild': 'one generic signature whose Arg is an Effect or an options object, so no data-last overload shows',
+  'Effect.forkDetach': 'one generic signature whose Arg is an Effect or an options object, so no data-last overload shows',
+  'Effect.forkIn': 'its data-last form takes the scope first, a class type the syntax cannot tell from an Effect',
+  'Effect.forkScoped': 'one generic signature whose Arg is an Effect or an options object, so no data-last overload shows',
+  'Effect.fromOption': 'one conditional signature whose first argument is an Option or the lazy onNone of the data-last form',
+  'Effect.replicateEffect': 'its data-last form takes the count first, a number a pipe can also build',
+  'Effect.withSpan': 'its dual is told by `typeof arguments[0] !== "string"` (not isEffect), so the span name is the data-last first argument',
+  'Layer.withSpan': 'its dual is told by `typeof arguments[0] !== "string"` (not isEffect), so the span name is the data-last first argument',
+};
 
 /**
  * Whether a helper whose first argument is its data takes one argument at most besides it, so that the data alone is a
@@ -53,7 +64,7 @@ const takesDataAlone = (overloads: readonly Overload[]): boolean => {
  * What the overloads and the proof of one helper make it.
  */
 const classify = (overloads: readonly Overload[], proof: DualProof, name: string): Classification => {
-  const firstArgument = Array.contains(REVIEWED_FIRST_ARGUMENTS, name) || (proof.firstArgument && hasPlainDataLast(overloads));
+  const firstArgument = Record.has(REVIEWED_FIRST_ARGUMENTS, name) || (proof.firstArgument && hasPlainDataLast(overloads));
 
   return {
     firstArgument,

@@ -4,6 +4,7 @@ import { Array, Context, Duration, Effect, HashMap, HashSet, Layer, Option, Orde
 
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, UNARY_STEPS } from '#src/shared/effect-helpers.ts';
 import { installedHelpers, splitName } from '#src/shared/effect-installed-helpers.ts';
+import { HELPER_PACKAGES } from '#src/shared/effect-packages.ts';
 import type { Classification } from '#src/shared/effect-signatures.ts';
 
 /**
@@ -97,6 +98,18 @@ const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep
 };
 
 /**
+ * What a module of the tables imports from at runtime: `effect/Array`, `effect/http/HttpClient`, or for a module of
+ * another package (`@effect/ui/Command`, `@effect/ui/html.Html`) its own path.
+ */
+const importSpecifier = (module: string): string => {
+  const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {
+    return prefix !== '' && pipe(module, String.startsWith(prefix));
+  });
+
+  return pipe(isOwned ? module : `effect/${module}`, String.replaceAll('.', '/'));
+};
+
+/**
  * The exports of every module that the names belong to, imported at runtime.
  */
 const runtimeModules = (names: readonly string[]): Effect.Effect<Record.ReadonlyRecord<string, Exports>> => {
@@ -109,7 +122,7 @@ const runtimeModules = (names: readonly string[]): Effect.Effect<Record.Readonly
     Effect.forEach(
       (module) => {
         return Effect.promise((): Promise<Exports> => {
-          return import(`effect/${pipe(module, String.replaceAll('.', '/'))}`);
+          return import(importSpecifier(module));
         }).pipe(
           Effect.map((exports) => {
             return Tuple.make(module, exports);
