@@ -1,3 +1,23 @@
+// The functions in this module run inside the browser page, not in Node. The capture passes each one to Playwright
+// (`addInitScript`, `evaluate`, `waitForFunction`), and Playwright sends only the function's source text to the page.
+// Nothing from the module's scope travels with it: an import, a module constant or another function of this module is
+// undefined in the page, and the reference fails only at capture time, with a `ReferenceError`. Every function here
+// therefore follows these rules:
+//
+// - It references no import, no module constant and no other function of the module. Type imports are fine, since
+//   they are erased. What it needs arrives as JSON-serializable arguments, built on the Node side (as
+//   `observePageArguments` in `prepare-page.ts` does).
+// - It defines its helpers inside its own body.
+// - It uses the page's own built-ins (array methods, `typeof`, `in`, `instanceof`, the DOM and the performance
+//   timeline), never `effect`: `Array`, `Predicate` and the other modules do not exist in the page.
+// - It returns JSON-serializable data typed `unknown`, which the Node side decodes with a Schema.
+// - It keeps any state in the page itself, such as its performance marks.
+//
+// The exported constants are for the Node side, which passes them in as arguments. Node-side helpers belong in
+// `prepare-page.ts` or the spec, never here. `studio/no-import-in-page-function` with `everyFunction` enforces the first
+// rule for every function in this file. The override for this file in `vite.config.ts` turns off the rules that would
+// require Effect modules or forbid the DOM.
+
 /**
  * Name of every performance mark of `observePage`.
  */
