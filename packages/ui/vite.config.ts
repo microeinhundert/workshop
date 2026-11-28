@@ -56,6 +56,7 @@ const BROWSER_SUITES = [
   'tests/primitives/alert-modal/alert-modal.nested.test.ts',
   'tests/primitives/alert-modal/alert-modal.test.ts',
   'tests/primitives/modal/modal.test.ts',
+  'tests/primitives/sheet/sheet.deferral.test.ts',
   'tests/primitives/sheet/sheet.test.ts',
   'tests/primitives/snap-strip/follow-slides.test.ts',
 ];

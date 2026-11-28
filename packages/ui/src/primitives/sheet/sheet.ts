@@ -51,9 +51,20 @@ const SheetClose = <Msg>(h: Html.H<Msg>, drawer: SheetParts, label: string) => {
 };
 
 /**
- * The glass sheet with `content` scrolling in it: docked at the right with a close button named `closeLabel` on wide
- * screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It slides in from
- * its side and back out, without motion under reduced motion, and draws nothing while the sheet is closed.
+ * Whether the sheet's content waits: for the frames in which the kit holds an opening sheet at its starting style, out
+ * of sight, so the press that opens it builds and lays out only the sheet's frame, its handle and its close button, and
+ * the content arrives in the commit that lets the sheet in, as the Remix `<details>` drew its body after it opened.
+ */
+const isContentDeferred = (drawer: SheetParts) => {
+  return drawer.transitionStatus === 'starting';
+};
+
+/**
+ * The glass sheet named `label` with `content` scrolling in it: docked at the right with a close button named
+ * `closeLabel` on wide screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It
+ * slides in from its side and back out, without motion under reduced motion, and draws nothing while the sheet is
+ * closed. The content waits while the opening sheet is held at its starting style (see {@link isContentDeferred}), and
+ * stays through the close.
  */
 export const SheetPanel = <Msg, Requirements>(
   h: Html.H<Msg>,
@@ -61,15 +72,20 @@ export const SheetPanel = <Msg, Requirements>(
   options: {
     readonly closeLabel: string;
     readonly content: View.Children<Msg, Requirements>;
+    readonly label: string;
   },
 ) => {
-  return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog)), {
+  return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog.attr('aria-label', options.label))), {
     onNone: () => {
       return View.text('');
     },
     onSome: (portal) => {
+      const body = h.div.class(styles.body);
+
       return portal.children(
-        drawer.popup(h.div.class(styles.sheet)).children(ProgressiveBlur(h).class(styles.blur), h.span.attr('aria-hidden', 'true').class(styles.handle), SheetClose(h, drawer, options.closeLabel), h.div.class(styles.body).children(options.content)),
+        drawer
+          .popup(h.div.class(styles.sheet))
+          .children(ProgressiveBlur(h).class(styles.blur), h.span.attr('aria-hidden', 'true').class(styles.handle), SheetClose(h, drawer, options.closeLabel), isContentDeferred(drawer) ? body : body.children(options.content)),
       );
     },
   });
@@ -81,7 +97,8 @@ export const SheetPanel = <Msg, Requirements>(
  * not close it, as the disclosure did not; opening it leaves focus on its trigger. Its trigger, Escape, its close
  * button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet, closes it past half its height
  * or on a fast flick, where the Remix handle closed it after 96 pixels. As the close starts, focus inside goes back to
- * the trigger. The view draws the trigger and the sheet with {@link SheetPanel}, from the parts.
+ * the trigger. The view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet
+ * from its first frame and draws its content once the kit lets the opening sheet in.
  */
 export const Sheet = <Msg, Requirements>(
   h: Html.H<Msg>,

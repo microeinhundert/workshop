@@ -67,7 +67,8 @@ const Viewer = Html.component({
           h.button.attr('id', 'notify').on('click', ViewerMessage.ClickedNotify()).children('Notify'),
           SheetPanel(h, drawer, {
             closeLabel: 'Close details',
-            content: [drawer.title(h.h2).children('Details'), h.p.children('A lighthouse at dusk.')],
+            content: [h.h2.children('Details'), h.p.children('A lighthouse at dusk.')],
+            label: 'Details',
           }),
         );
       },
@@ -183,21 +184,24 @@ const layer = (element: HTMLElement) => {
 };
 
 describe('Sheet in the browser', () => {
-  it.live('opens in place from its trigger, leaving focus on it and the page usable, with no violations', () => {
+  it.live('opens in place from its trigger, named, leaving focus on it and the page usable, with no violations', () => {
     return Effect.gen(function* () {
       yield* openSheet;
       const sheet = sheetElement();
+      const dialog = Option.getOrThrow(Option.fromNullOr(sheet.closest('dialog')));
       const violations = yield* accessibilityViolations(document.body);
 
       assert.deepStrictEqual(
         {
           focus: document.activeElement?.id,
+          label: dialog.getAttribute('aria-label'),
           pageHidden: byId('notify').closest('[aria-hidden="true"], [inert]') !== null,
-          topLayer: Option.getOrThrow(Option.fromNullOr(sheet.closest('dialog'))).matches(':modal, :popover-open'),
+          topLayer: dialog.matches(':modal, :popover-open'),
           violations,
         },
         {
           focus: 'details',
+          label: 'Details',
           pageHidden: false,
           topLayer: false,
           violations: [],

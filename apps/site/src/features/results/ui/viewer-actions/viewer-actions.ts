@@ -71,6 +71,7 @@ const ViewerDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: ViewerAc
         SheetPanel<Msg, Requirements>(h, drawer, {
           closeLabel: 'Close details',
           content: details.content,
+          label: 'Details',
         }),
       );
     },
