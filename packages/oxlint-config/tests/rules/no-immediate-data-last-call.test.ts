@@ -1,0 +1,124 @@
+import { ruleTester } from '#src/rule-tester.ts';
+import { noImmediateDataLastCall } from '#src/rules/no-immediate-data-last-call.ts';
+
+ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
+  invalid: [
+    {
+      code: "import { String } from 'effect';\nconst ts = String.endsWith('.ts')(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import { String } from 'effect';\nconst tail = String.slice(2)(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import * as Str from 'effect/String';\nconst ts = Str.startsWith('a')(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import * as effect from 'effect';\nconst ts = effect.String.includes('a')(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import { endsWith } from 'effect/String';\nconst ts = endsWith('.ts')(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import { String as Str } from 'effect';\nconst ts = Str.padStart(3, '0')(file);",
+      errors: [
+        {
+          messageId: 'nativeMethod',
+        },
+      ],
+    },
+    {
+      code: "import { String } from 'effect';\nconst found = String.match(/a/u)(file);",
+      errors: [
+        {
+          messageId: 'pipe',
+        },
+      ],
+    },
+    {
+      code: "import { String } from 'effect';\nconst at = String.indexOf('a')(file);",
+      errors: [
+        {
+          messageId: 'pipe',
+        },
+      ],
+    },
+    {
+      code: "import { String } from 'effect';\nconst again = String.repeat(2)(file);",
+      errors: [
+        {
+          messageId: 'pipe',
+        },
+      ],
+    },
+    {
+      code: "import { Option } from 'effect';\nconst value = Option.getOrElse(() => 1)(maybe);",
+      errors: [
+        {
+          messageId: 'pipe',
+        },
+      ],
+    },
+    {
+      code: "import { String } from 'effect';\nconst parts = String.split('/')(file);",
+      errors: [
+        {
+          messageId: 'dataFirst',
+        },
+      ],
+    },
+    {
+      code: "import { Predicate } from 'effect';\nconst tagged = Predicate.isTagged('Tag')(value);",
+      errors: [
+        {
+          messageId: 'dataFirst',
+        },
+      ],
+    },
+    {
+      code: "import { Array, String } from 'effect';\nconst same = Array.makeEquivalence(String.Equivalence)(a, b);",
+      errors: [
+        {
+          messageId: 'hoist',
+        },
+      ],
+    },
+  ],
+  valid: [
+    "import { Array, String } from 'effect';\nconst ts = Array.filter(files, String.endsWith('.ts'));",
+    "import { pipe, String } from 'effect';\nconst clean = pipe(value, String.trim);",
+    "import { String } from 'effect';\nconst isTs = String.endsWith('.ts');",
+    "import { String } from 'effect';\nconst ts = file.endsWith('.ts');",
+    "import { Predicate } from 'effect';\nconst tagged = Predicate.isTagged(value, 'Tag');",
+    "import { Effect } from 'effect';\nconst run = Effect.fn('name')(function* () {});",
+    "import { Match } from 'effect';\nconst m = Match.discriminatorsExhaustive('type')({ a: () => 1 })(value);",
+    "import { Context } from 'effect';\nclass A extends Context.Service<A>()('A') {}",
+    "import { Schema } from 'effect';\nclass A extends Schema.Class<A>('A')({ a: Schema.String }) {}",
+    "const ts = String.endsWith('.ts')(file);",
+    "import { String } from 'other';\nconst ts = String.endsWith('.ts')(file);",
+  ],
+});

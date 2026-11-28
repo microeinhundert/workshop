@@ -20,6 +20,7 @@ import { noEffectPromise } from './rules/no-effect-promise.ts';
 import { noEffectRunInComponents } from './rules/no-effect-run-in-components.ts';
 import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
 import { noForkInLayer } from './rules/no-fork-in-layer.ts';
+import { noImmediateDataLastCall } from './rules/no-immediate-data-last-call.ts';
 import { noInlineCodec } from './rules/no-inline-codec.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
 import { noInterpolatedJson } from './rules/no-interpolated-json.ts';
@@ -101,6 +102,7 @@ export default definePlugin({
     'no-effect-run-in-components': noEffectRunInComponents,
     'no-encoded-failure-cause': noEncodedFailureCause,
     'no-fork-in-layer': noForkInLayer,
+    'no-immediate-data-last-call': noImmediateDataLastCall,
     'no-inline-codec': noInlineCodec,
     'no-instanceof': noInstanceof,
     'no-interpolated-json': noInterpolatedJson,

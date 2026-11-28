@@ -44,6 +44,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'effecttsgo/experimental-api-usage': 'off',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
+    // Contradicts `studio/no-immediate-data-last-call`: a helper that only wraps the native method (`String.endsWith`) is called as the native method.
+    'effecttsgo/prefer-effect-string': 'off',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
     'effecttsgo/unnecessary-arrow-block': 'off',
     'effecttsgo/unstable-api-usage': 'off',
