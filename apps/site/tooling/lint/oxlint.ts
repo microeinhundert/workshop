@@ -3,7 +3,7 @@ import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { Array } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { GENERATED_PATHS } from './project-paths.ts';
+import { GENERATED_PATHS } from '../vite/project-paths.ts';
 
 /**
  * Site files where a house rule or an Effect replacement does not apply, each with its reason.

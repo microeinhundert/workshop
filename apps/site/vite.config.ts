@@ -6,7 +6,7 @@ import { Config, Effect, Option } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
-import { SITE_LINT } from './scripts/vite/oxlint.ts';
+import { SITE_LINT } from './tooling/lint/oxlint.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
