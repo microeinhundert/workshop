@@ -28,18 +28,20 @@ const ListingEmptyStateGhosts = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
+ * Options of {@link ListingEmptyState}: its action, copy and icon.
+ */
+export interface ListingEmptyStateOptions<Msg, Icon extends View.Children<Msg>, Action extends View.Children<Msg> = readonly []> {
+  readonly action?: Action;
+  readonly copy: EmptyListingCopy;
+  readonly icon: Icon;
+}
+
+/**
  * The placeholder shown while a listing, such as the library, its favorites or the groups, is empty: the listing's
  * `icon` in a glowing glass lens over a faded grid of empty tiles, the note, the title and the explanation of its
  * `copy`, and the `action` onward, if the listing has one.
  */
-export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, const Action extends View.Children<Msg> = readonly []>(
-  h: Html.H<Msg>,
-  options: {
-    readonly action?: Action;
-    readonly copy: EmptyListingCopy;
-    readonly icon: Icon;
-  },
-) => {
+export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, const Action extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: ListingEmptyStateOptions<Msg, Icon, Action>) => {
   const { copy } = options;
 
   return PageInset(h, 'full').children(

@@ -37,11 +37,20 @@ interface CaptureCommandOptions {
 const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 
 /**
+ * Options of {@link captureState}: the baseline folder, the folder of the state's outputs and the port of its Site.
+ */
+interface CaptureStateOptions {
+  readonly baseline: string;
+  readonly outputs: string;
+  readonly port: number;
+}
+
+/**
  * Captures one state on a Site of its own: its spec takes the screenshots into the state's folder of the baseline
  * and writes its measurements into its output, which this returns. A failing spec fails the capture, since a
  * reference must show every page.
  */
-const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: { readonly baseline: string; readonly outputs: string; readonly port: number }) {
+const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { baseline, outputs, port }: CaptureStateOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.join(baseline, state.name);

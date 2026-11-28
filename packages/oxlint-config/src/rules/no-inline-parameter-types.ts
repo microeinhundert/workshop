@@ -12,7 +12,7 @@ const MAX_INLINE_MEMBERS = 2;
 /**
  * Object type literals an annotation writes inline, read through parentheses, generic wrappers, unions and intersections.
  */
-const inlineTypeLiterals = (type: ESTree.TSType): ReadonlyArray<ESTree.TSTypeLiteral> => {
+const inlineTypeLiterals = (type: ESTree.TSType): readonly ESTree.TSTypeLiteral[] => {
   return Match.value(type).pipe(
     Match.discriminator('type')('TSTypeLiteral', (literal) => {
       return [literal];

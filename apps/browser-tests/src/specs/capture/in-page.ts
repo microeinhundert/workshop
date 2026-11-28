@@ -14,13 +14,22 @@ const OBSERVED_TYPES = ['largest-contentful-paint', 'layout-shift', 'paint', 'lo
 const SHORTEST_EVENT = 16;
 
 /**
+ * Options of {@link observePage}: the prefix of its marks, the shortest event it records and the entry types it observes.
+ */
+interface ObservePageOptions {
+  readonly prefix: string;
+  readonly shortestEvent: number;
+  readonly types: readonly string[];
+}
+
+/**
  * Records, from before the page's own scripts run, every performance entry the Web Vitals are computed from as a
  * performance mark named `prefix` whose detail is the entry: Largest Contentful Paint candidates, layout shifts,
  * paints, long tasks and events of 16 ms or longer. A Playwright init script runs inside the page, where neither
  * imports nor this module's constants exist, so its arguments carry what it needs and it keeps its state in the page's
  * performance timeline.
  */
-export const observePage = ({ prefix, shortestEvent, types }: { readonly prefix: string; readonly shortestEvent: number; readonly types: readonly string[] }) => {
+export const observePage = ({ prefix, shortestEvent, types }: ObservePageOptions) => {
   /**
    * Marks every entry of a list.
    */
