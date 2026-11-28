@@ -88,7 +88,9 @@ ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
     },
   ],
   valid: [
-    'const layer = Layer.effectContext(Effect.succeed(services));',
+    'const make = Effect.gen(function* () { const services = yield* Effect.context<Ports>(); return Layer.effectContext(Effect.succeed(services)); });',
+    'const layer = Effect.map(Effect.context<Ports>(), (context) => Layer.syncContext(() => { return context; }));',
+    'const layer = Effect.map(Effect.context<Ports>(), (context) => Effect.sync(() => context));',
     'const provided = Effect.context<Ports>().pipe(Effect.matchEffect({ onSuccess: (context) => Effect.provideContext(run, context) }));',
     'const provided = Effect.context<Ports>().pipe(Effect.onExit(cleanup), Effect.map((context) => Effect.provideContext(run, context)));',
     'const provided = pipe(Effect.context<Ports>(), Effect.map((context) => Effect.provideContext(run, context)));',

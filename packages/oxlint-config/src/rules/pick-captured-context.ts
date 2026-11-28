@@ -11,6 +11,11 @@ import { isQualifiedMember, qualifiedMemberName } from '../shared/qualified-memb
 const PROVIDERS = ['Effect.provide', 'Effect.provideContext', 'Stream.provide', 'Stream.provideContext', 'Channel.provide', 'Channel.provideContext', 'Sink.provideContext', 'Layer.succeedContext', 'Layer.syncContext', 'Layer.effectContext'];
 
 /**
+ * The providers that take a thunk returning the context instead of the context.
+ */
+const THUNK_PROVIDERS = ['Layer.syncContext'];
+
+/**
  * The functions whose handler receives the result of the effect they are applied to, here the captured context:
  * `Effect.map`, `Effect.flatMap`, `Effect.andThen` and `Effect.tap` over an `Effect.context<…>()` capture. Other
  * handlers (`Effect.matchEffect`, `Effect.tapError`, …) are not followed. `Effect.contextWith` hands its handler the
@@ -85,6 +90,22 @@ const bindingOf = (capture: ESTree.CallExpression): Option.Option<ESTree.Variabl
 };
 
 /**
+ * Whether an arrow is the thunk argument of a provider that takes one.
+ */
+const isProvidedThunk = (arrow: ESTree.ArrowFunctionExpression): boolean => {
+  const { parent } = arrow;
+
+  return (
+    !Predicate.isNull(parent) &&
+    parent.type === 'CallExpression' &&
+    isQualifiedMember(parent.callee, THUNK_PROVIDERS) &&
+    Array.some(parent.arguments, (argument) => {
+      return argument === arrow;
+    })
+  );
+};
+
+/**
  * Whether a node is an argument of a call to a provider, or the returned expression of the thunk a provider takes
  * (`Layer.syncContext(() => context)`).
  */
@@ -96,7 +117,7 @@ const isProvidedNode = (node: ESTree.Node): boolean => {
   }
 
   if (parent.type === 'ArrowFunctionExpression' && parent.body === node) {
-    return isProvidedNode(parent);
+    return isProvidedThunk(parent);
   }
 
   return (
@@ -136,7 +157,7 @@ const isFirstParameterProvided = (sourceCode: SourceCode, handler: ESTree.Node |
 };
 
 /**
- * The handler of a call of `Effect.map` or `Effect.flatMap`, given at the position its first argument is not the
+ * The handler of a call of `Effect.map`, `Effect.flatMap`, `Effect.andThen` or `Effect.tap`, given at the position its first argument is not the
  * context.
  */
 const handlerOf = (call: ESTree.Node | undefined, position: number): ESTree.Node | undefined => {
@@ -171,7 +192,7 @@ const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | u
 
 /**
  * Whether a capture reaches a provider whole: bound by a variable that is provided, given to a handler of
- * `Effect.map` or `Effect.flatMap` that provides its parameter, or yielded directly into a provider's arguments.
+ * `Effect.map`, `Effect.flatMap`, `Effect.andThen` or `Effect.tap` that provides its parameter, or yielded directly into a provider's arguments.
  */
 const isCaptureProvided = (sourceCode: SourceCode, capture: ESTree.CallExpression): boolean => {
   const { parent } = capture;
@@ -204,13 +225,14 @@ const isContextWithProvided = (sourceCode: SourceCode, node: ESTree.CallExpressi
 
 /**
  * Reports an `Effect.context<…>()` capture that is provided over an effect, a stream, a channel or a layer as it
- * is, whether through a variable, through the handler parameter of `Effect.map`, `Effect.flatMap` or
- * `Effect.contextWith`, or given or yielded straight into the provider. The capture holds the whole context of the running
+ * is, whether through a variable, through the handler parameter of `Effect.map`, `Effect.flatMap`,
+ * `Effect.andThen`, `Effect.tap` or `Effect.contextWith`, given or yielded straight into the provider, or returned as
+ * the expression body of the arrow a thunk provider takes (`Layer.syncContext(() => context)`). The capture holds the whole context of the running
  * fiber, whatever its type argument says: its scope, parent span, log annotations, loggers and every service of the
  * platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
  * A capture typed by a type parameter is exempt, because it names no services to pick (`isGenericCapture`); a
- * `contextWith` handler typed by a type parameter is still reported. The rule does not follow other handlers, later
- * steps of a pipe, the function form `pipe(Effect.context<X>(), Effect.map(…))` or a context that leaves the function
+ * `contextWith` handler typed by a type parameter is still reported. The rule does not follow a thunk with a block
+ * body (`() => { return context; }`), other handlers, later steps of a pipe, the function form `pipe(Effect.context<X>(), Effect.map(…))` or a context that leaves the function
  * to be provided elsewhere.
  */
 export const pickCapturedContext = defineRule({
