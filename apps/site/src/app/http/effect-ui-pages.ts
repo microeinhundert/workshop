@@ -2,8 +2,10 @@ import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { Array, Duration, Effect, Function, Layer, Option, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
+import { CacheControl } from 'remix/headers';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
+import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { failureStatus, notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
@@ -44,11 +46,11 @@ export interface EffectUiPageRequest {
 }
 
 /**
- * The headers of every Studio page: private and uncached, because a page carries user data and a per-request nonce,
- * with the referrer withheld and the content type not sniffed.
+ * The headers of every Studio page: private and uncached (`PRIVATE_UNCACHED`), because a page carries user data and a
+ * per-request nonce, with the referrer withheld and the content type not sniffed.
  */
 const PAGE_HEADERS = {
-  'cache-control': 'private, no-store',
+  'cache-control': new CacheControl(PRIVATE_UNCACHED).toString(),
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
 };
