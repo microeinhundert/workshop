@@ -27,6 +27,10 @@ ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators
     rejected("import { Predicate } from 'effect';\nconst both = Predicate.every([isFoo, isBar]);", 'list'),
     rejected("import { Predicate } from 'effect';\nconst either = Predicate.some([isFoo, isBar]);", 'list'),
     rejected("import * as P from 'effect/Predicate';\nconst both = P.every([isFoo, isBar]);", 'list'),
+    rejected("import { Predicate } from 'effect';\nconst any = Predicate.or(Predicate.or(isFoo, isBar), isBaz);", 'nested'),
+    rejected("import { Predicate } from 'effect';\nconst all = Predicate.and(Predicate.and(isFoo, isBar), isBaz);", 'nested'),
+    rejected("import { Predicate } from 'effect';\nconst mixed = Predicate.and(Predicate.or(isFoo, isBar), isBaz);", 'nested'),
+    rejected("import * as P from 'effect/Predicate';\nconst any = P.or(P.or(isFoo, isBar), isBaz);", 'nested'),
   ],
   valid: [
     'const kept = values.filter((value) => !value.done);',
@@ -41,5 +45,9 @@ ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators
     "import { Predicate } from 'effect';\nconst both = Predicate.every(checks);",
     "import { Predicate, pipe } from 'effect';\nconst both = pipe(isFoo, Predicate.and(isBar));",
     'const both = Predicate.every([isFoo, isBar]);',
+    "import { Predicate } from 'effect';\nconst any = Predicate.or(isFoo, isBar);",
+    "import { Predicate } from 'effect';\nconst any = Predicate.or(isFoo, Predicate.or(isBar, isBaz));",
+    "import { Predicate, pipe } from 'effect';\nconst any = pipe(isFoo, Predicate.or(isBar), Predicate.or(isBaz));",
+    'const any = Predicate.or(Predicate.or(isFoo, isBar), isBaz);',
   ],
 });

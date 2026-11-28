@@ -11,6 +11,11 @@ import { type GuardCall, guardCallOn, returnedExpression, soleParameter } from '
 const LIST_COMBINATORS = HashSet.make('Predicate.every', 'Predicate.some');
 
 /**
+ * The combinators that join two predicates.
+ */
+const JOIN_COMBINATORS = HashSet.make('Predicate.and', 'Predicate.or');
+
+/**
  * What a lambda is made of.
  */
 type Kind = 'combine' | 'field' | 'negate';
@@ -112,8 +117,65 @@ const isListOverLiteral = (imports: PackageImports, node: ESTree.CallExpression)
 };
 
 /**
+ * Whether an expression is a data-first call of `Predicate.and` or `Predicate.or` on two predicates.
+ */
+const isJoinCall = (imports: PackageImports, expression: ESTree.Node): boolean => {
+  if (expression.type !== 'CallExpression' || expression.arguments.length !== 2) {
+    return false;
+  }
+
+  return Option.exists(importedPath(imports, expression.callee), (path) => {
+    return HashSet.has(JOIN_COMBINATORS, path);
+  });
+};
+
+/**
+ * Whether a call joins two predicates where the first is itself a join, as in `Predicate.or(Predicate.or(a, b), c)`.
+ */
+const isNestedJoin = (imports: PackageImports, node: ESTree.CallExpression): boolean => {
+  return (
+    isJoinCall(imports, node) &&
+    Option.exists(Array.head(node.arguments), (first) => {
+      return first.type !== 'SpreadElement' && isJoinCall(imports, unwrapParentheses(first));
+    })
+  );
+};
+
+/**
+ * The message for a call that has a combinator spelled out: a list over an array literal, or a join nested in a join.
+ */
+const callMessage = (imports: PackageImports, node: ESTree.CallExpression): Option.Option<'list' | 'nested'> => {
+  return Option.orElse(
+    Option.liftPredicate<'list' | 'nested'>('list', () => {
+      return isListOverLiteral(imports, node);
+    }),
+    () => {
+      return Option.liftPredicate<'list' | 'nested'>('nested', () => {
+        return isNestedJoin(imports, node);
+      });
+    },
+  );
+};
+
+/**
+ * Reports a call that spells out a combinator the pipe chain replaces.
+ */
+const reportCall = (context: Context, imports: PackageImports, node: ESTree.CallExpression): void => {
+  Option.match(callMessage(imports, node), {
+    onNone: Function.constVoid,
+    onSome: (messageId) => {
+      context.report({
+        messageId,
+        node,
+      });
+    },
+  });
+};
+
+/**
  * Requires `Predicate.not`, `Predicate.and`, `Predicate.or` and `Predicate.Struct` for a lambda that only negates or joins
- * guards, and a chain of `Predicate.and`/`or` for `Predicate.every`/`some` over an array literal.
+ * guards, a chain of `Predicate.and`/`or` for `Predicate.every`/`some` over an array literal, and a pipe chain for
+ * `Predicate.and`/`or` nested in the first argument of another.
  */
 export const preferPredicateCombinators = defineRule({
   create: (context) => {
@@ -138,12 +200,7 @@ export const preferPredicateCombinators = defineRule({
         });
       },
       CallExpression: (node) => {
-        if (isListOverLiteral(imports, node)) {
-          context.report({
-            messageId: 'list',
-            node,
-          });
-        }
+        reportCall(context, imports, node);
       },
     };
   },
@@ -156,6 +213,7 @@ export const preferPredicateCombinators = defineRule({
       field: 'This lambda only applies guards to fields of its parameter. Check the fields with `Predicate.Struct({ field: guard })` from `effect`.',
       list: 'Predicate.every and Predicate.some are for a list known only at run time. Chain a fixed set with `pipe(first, Predicate.and(second), Predicate.and(third))` or `Predicate.or`, which also keep refinement types.',
       negate: 'This lambda only negates a guard. Write `Predicate.not(guard)` from `effect`.',
+      nested: 'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))` or `Predicate.and`.',
     },
     type: 'suggestion',
   },
