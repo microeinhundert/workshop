@@ -136,15 +136,17 @@ export interface SnapStripSlideProps {
 }
 
 /**
+ * Options of {@link SnapStripSlide}: its `props`.
+ */
+export interface SnapStripSlideOptions {
+  readonly props: SnapStripSlideProps;
+}
+
+/**
  * One slide of a {@link SnapStrip}, as wide and tall as the strip; the caller chains its content and the class that
  * lays it out.
  */
-export const SnapStripSlide = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: SnapStripSlideProps;
-  },
-) => {
+export const SnapStripSlide = <Msg>(h: Html.H<Msg>, options: SnapStripSlideOptions) => {
   return h.section
     .attrs({
       'aria-label': options.props.label,

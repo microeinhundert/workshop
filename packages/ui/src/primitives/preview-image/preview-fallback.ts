@@ -21,18 +21,20 @@ export const FADE_IN = Motion.Animate({
 );
 
 /**
+ * Options of {@link PreviewImageFallback}: its `props`.
+ */
+export interface PreviewImageFallbackOptions {
+  readonly props: {
+    readonly class: string | undefined;
+    readonly isLabelled: boolean;
+  };
+}
+
+/**
  * The fallback of a preview that could not be loaded: a crossed-out picture on a dim red ground, over "Preview
  * unavailable" when labelled. The picture alone is decorative, since an image drawn that small sits beside its label.
  */
-export const PreviewImageFallback = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: {
-      readonly class: string | undefined;
-      readonly isLabelled: boolean;
-    };
-  },
-) => {
+export const PreviewImageFallback = <Msg>(h: Html.H<Msg>, options: PreviewImageFallbackOptions) => {
   const { class: placement, isLabelled } = options.props;
 
   return h.span

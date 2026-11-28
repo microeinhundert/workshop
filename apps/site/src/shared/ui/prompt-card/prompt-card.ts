@@ -20,18 +20,20 @@ export interface PromptCardSectionProps {
 }
 
 /**
+ * Options of {@link PromptCardSection}: its `content` and its `props`.
+ */
+export interface PromptCardSectionOptions<Msg, Content extends View.Children<Msg> = readonly []> {
+  readonly content?: Content;
+  readonly props: PromptCardSectionProps;
+}
+
+/**
  * The prompt an image was generated from as a section of a panel, always shown: its label as the heading, the note on
  * where the text comes from and the text itself, or the `content` drawn in its place, such as the text with its
  * citations marked; a placeholder when no prompt was saved. While the prompt loads, the note and the text are drawn
  * as shimmering bars of their stand-ins' length.
  */
-export const PromptCardSection = <Msg, Content extends View.Children<Msg> = readonly []>(
-  h: Html.H<Msg>,
-  options: {
-    readonly content?: Content;
-    readonly props: PromptCardSectionProps;
-  },
-) => {
+export const PromptCardSection = <Msg, Content extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: PromptCardSectionOptions<Msg, Content>) => {
   const { isPlaceholder, label, labelledBy, note, text } = options.props;
 
   return h.section

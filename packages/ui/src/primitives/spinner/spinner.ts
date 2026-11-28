@@ -10,14 +10,16 @@ export interface SpinnerProps {
 }
 
 /**
+ * Options of {@link Spinner}: its `props`.
+ */
+export interface SpinnerOptions {
+  readonly props?: SpinnerProps;
+}
+
+/**
  * A small turning ring that marks work in progress; decorative, so the text beside it names the state.
  */
-export const Spinner = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props?: SpinnerProps;
-  } = {},
-) => {
+export const Spinner = <Msg>(h: Html.H<Msg>, options: SpinnerOptions = {}) => {
   const props = options.props ?? {};
 
   return h.span.attr('aria-hidden', 'true').class(styles.spinner, props.isLarge === true && styles.large);

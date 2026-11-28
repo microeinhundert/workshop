@@ -12,14 +12,16 @@ export interface SetupStepProps {
 }
 
 /**
+ * Options of {@link SetupStep}: its `explanation` and its `props`.
+ */
+export interface SetupStepOptions<Msg> {
+  readonly explanation: View.Content<Msg>;
+  readonly props: SetupStepProps;
+}
+
+/**
  * One numbered step of the setup guide, with the text that explains it chained by the caller as `explanation`.
  */
-export const SetupStep = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly explanation: View.Content<Msg>;
-    readonly props: SetupStepProps;
-  },
-) => {
+export const SetupStep = <Msg>(h: Html.H<Msg>, options: SetupStepOptions<Msg>) => {
   return h.li.class(styles.step).children(h.span.attr('aria-hidden', 'true').class(styles.number).children(options.props.number), h.div.children(h.h3.class(styles.title).children(options.props.title), options.explanation));
 };

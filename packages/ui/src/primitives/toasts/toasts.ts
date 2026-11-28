@@ -129,18 +129,20 @@ const StudioToast = <Msg>(h: Html.H<Msg>, toastProvider: ToastProviderParts<Msg>
 };
 
 /**
+ * Options of {@link StudioToasts}: its `view`.
+ */
+export interface StudioToastsOptions<Msg, Requirements> {
+  readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
+}
+
+/**
  * The page's toasts, stacked at the top of the screen under the status bar, newest first, and kept until they are
  * dismissed: a region named "Notifications" that a keyboard reaches with F6, which announces each toast once, politely,
  * as it arrives. It owns the toasts any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view`
  * draws the page with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, not a
  * popover in the top layer.
  */
-export const StudioToasts = <Msg, Requirements>(
-  h: Html.H<Msg>,
-  options: {
-    readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
-  },
-) => {
+export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioToastsOptions<Msg, Requirements>) => {
   return ToastProvider(h, {
     props: {
       limit: VISIBLE_TOASTS,
