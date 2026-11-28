@@ -32,7 +32,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The specs run in Playwright's worker, whose Effects go through the worker's own runtime (`node-runtime.ts`).
+    // The specs run in Playwright's worker, whose Effects all go through the worker's own runtime (`node-runtime.ts`),
+    // except `capture-environment.ts` (Config reads) and `recorded-test.ts`, which the next entry exempts.
     files: ['src/specs/**'],
     rules: {
       'studio/no-detached-effect-run': 'error',

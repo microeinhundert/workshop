@@ -5,9 +5,15 @@ import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { isQualifiedMember, qualifiedMemberName } from '../shared/qualified-member.ts';
 
 /**
- * The functions that give an effect a context.
+ * The functions that give an effect, a stream, a channel or a layer a context.
  */
-const PROVIDERS = ['Effect.provide', 'Effect.provideContext'];
+const PROVIDERS = ['Effect.provide', 'Effect.provideContext', 'Stream.provideContext', 'Channel.provideContext', 'Layer.succeedContext'];
+
+/**
+ * The functions that hand the handler they are given the context they read: `Effect.map` and `Effect.flatMap` over an
+ * `Effect.context<…>()` capture, and `Effect.contextWith` itself.
+ */
+const CONTEXT_HANDLERS = ['Effect.map', 'Effect.flatMap'];
 
 /**
  * Whether a node is a call of `Effect.context`, which reads the whole context of the running fiber.
@@ -38,9 +44,9 @@ const declaredBy = (parent: ESTree.Node): ESTree.Node => {
 };
 
 /**
- * Whether a capture is of exactly what a generic function's effect requires, as `Effect.context<Requirements>()` with
- * `Requirements` a type parameter of an enclosing function: there is no list of services to pick from, and the capture
- * is provided to that one effect.
+ * Whether a capture names a type parameter of an enclosing function, as `Effect.context<Requirements>()`: a type
+ * parameter names no keys, so there is nothing to pick and the rule accepts the capture being re-provided whole. At
+ * runtime the whole context of the capturing fiber is still provided, scope and loggers included.
  */
 const isGenericCapture = (capture: ESTree.CallExpression): boolean => {
   const [argument] = capture.typeArguments?.params ?? [];
@@ -76,10 +82,10 @@ const bindingOf = (capture: ESTree.CallExpression): Option.Option<ESTree.Variabl
 };
 
 /**
- * Whether an identifier is an argument of a call to `Effect.provide` or `Effect.provideContext`.
+ * Whether a node is an argument of a call to a provider.
  */
-const isProvided = (identifier: ESTree.Node): boolean => {
-  const { parent } = identifier;
+const isProvidedNode = (node: ESTree.Node): boolean => {
+  const { parent } = node;
 
   if (Predicate.isNull(parent) || parent.type !== 'CallExpression') {
     return false;
@@ -88,39 +94,118 @@ const isProvided = (identifier: ESTree.Node): boolean => {
   return (
     isQualifiedMember(parent.callee, PROVIDERS) &&
     Array.some(parent.arguments, (argument) => {
-      return argument === identifier;
+      return argument === node;
     })
   );
 };
 
 /**
- * Whether the variable a declarator binds is given to an effect as its context, whole.
+ * Whether any reference of the variables a node declares is given to a provider, whole.
  */
-const isProvidedWhole = (sourceCode: SourceCode, declarator: ESTree.VariableDeclarator): boolean => {
-  return Array.some(sourceCode.getDeclaredVariables(declarator), (variable) => {
-    return Array.some(variable.references, (reference) => {
-      return isProvided(reference.identifier);
-    });
+const isProvidedWhole = (sourceCode: SourceCode, declaring: ESTree.Node, name: string): boolean => {
+  return Array.some(sourceCode.getDeclaredVariables(declaring), (variable) => {
+    return (
+      variable.name === name &&
+      Array.some(variable.references, (reference) => {
+        return isProvidedNode(reference.identifier);
+      })
+    );
   });
 };
 
 /**
- * Reports an `Effect.context<…>()` capture that is provided over an effect as it is. The capture holds the whole
- * context of the fiber that built the layer or ran the code, including the scope of a layer's build and every service
- * of the platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
- * A capture of a generic function's own `Requirements` type parameter is exempt: it names no services to pick.
+ * Whether a function's first parameter is given to a provider, whole.
+ */
+const isFirstParameterProvided = (sourceCode: SourceCode, handler: ESTree.Node | undefined): boolean => {
+  if (handler?.type !== 'ArrowFunctionExpression' && handler?.type !== 'FunctionExpression') {
+    return false;
+  }
+
+  const [parameter] = handler.params;
+
+  return parameter?.type === 'Identifier' && isProvidedWhole(sourceCode, handler, parameter.name);
+};
+
+/**
+ * The handler of a call of `Effect.map` or `Effect.flatMap`, given at the position its first argument is not the
+ * context.
+ */
+const handlerOf = (call: ESTree.Node | undefined, position: number): ESTree.Node | undefined => {
+  if (call?.type !== 'CallExpression' || !isQualifiedMember(call.callee, CONTEXT_HANDLERS)) {
+    return undefined;
+  }
+
+  return call.arguments[position];
+};
+
+/**
+ * The handlers a capture is given to: the second argument of `Effect.map(capture, handler)` and the first step
+ * `Effect.map(handler)` of `capture.pipe(…)`; later steps receive what the earlier ones made of it.
+ */
+const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | undefined)[] => {
+  const { parent } = capture;
+
+  if (Predicate.isNull(parent)) {
+    return [];
+  }
+
+  if (parent.type === 'CallExpression' && parent.arguments[0] === capture) {
+    return [handlerOf(parent, 1)];
+  }
+
+  if (parent.type === 'MemberExpression' && parent.object === capture && parent.parent?.type === 'CallExpression') {
+    return [handlerOf(parent.parent.arguments[0], 0)];
+  }
+
+  return [];
+};
+
+/**
+ * Whether a capture reaches a provider whole: bound by a variable that is provided, given to a handler of
+ * `Effect.map` or `Effect.flatMap` that provides its parameter, or yielded directly into a provider's arguments.
+ */
+const isCaptureProvided = (sourceCode: SourceCode, capture: ESTree.CallExpression): boolean => {
+  const { parent } = capture;
+
+  if (parent.type === 'YieldExpression' && isProvidedNode(parent)) {
+    return true;
+  }
+
+  const bound = bindingOf(capture);
+
+  const boundProvided = Option.exists(bound, (declarator) => {
+    return declarator.id.type === 'Identifier' && isProvidedWhole(sourceCode, declarator, declarator.id.name);
+  });
+
+  if (boundProvided) {
+    return true;
+  }
+
+  return Array.some(handlersOver(capture), (handler) => {
+    return isFirstParameterProvided(sourceCode, handler);
+  });
+};
+
+/**
+ * Whether a call is `Effect.contextWith(handler)` whose handler provides its context parameter.
+ */
+const isContextWithProvided = (sourceCode: SourceCode, node: ESTree.CallExpression): boolean => {
+  return isQualifiedMember(node.callee, ['Effect.contextWith']) && isFirstParameterProvided(sourceCode, node.arguments[0]);
+};
+
+/**
+ * Reports an `Effect.context<…>()` capture that is provided over an effect, a stream, a channel or a layer as it
+ * is, whether through a variable, through the handler parameter of `Effect.map`, `Effect.flatMap` or
+ * `Effect.contextWith`, or yielded straight into the provider. The capture holds the whole context of the running
+ * fiber, whatever its type argument says: its scope, parent span, log annotations, loggers and every service of the
+ * platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
+ * A capture typed by a type parameter is exempt, because it names no services to pick (`isGenericCapture`).
  */
 export const pickCapturedContext = defineRule({
   create: (context) => {
     return {
       CallExpression: (node) => {
-        if (!isContextCapture(node) || isGenericCapture(node)) {
-          return;
-        }
-
-        const whole = Option.exists(bindingOf(node), (declarator) => {
-          return isProvidedWhole(context.sourceCode, declarator);
-        });
+        const whole = isContextCapture(node) ? !isGenericCapture(node) && isCaptureProvided(context.sourceCode, node) : isContextWithProvided(context.sourceCode, node);
 
         if (!whole) {
           return;
@@ -138,7 +223,7 @@ export const pickCapturedContext = defineRule({
       description: 'Disallow providing a whole captured context; narrow it to the services the effect needs with Context.pick.',
     },
     messages: {
-      pickCapturedContext: 'This captures the whole context, which `Effect.provide` then re-provides: the scope of the layer build and every service of the platform. Narrow it: `Effect.map(Effect.context<Services>(), Context.pick(ServiceA, ServiceB))`.',
+      pickCapturedContext: 'This captures the whole context, which the provider then re-provides: the scope and services of the capturing fiber. Narrow it: `Effect.map(Effect.context<Services>(), Context.pick(ServiceA, ServiceB))`.',
     },
     type: 'problem',
   },
