@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { assertInstanceOf } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { unusedCrypto } from '@studio/test-kit/unused-crypto.ts';
 import { ConfigProvider, Context, Effect, Redacted } from 'effect';
 
@@ -46,7 +45,7 @@ describe('User data credential configuration', () => {
 
       const failure = yield* Effect.flip(vault.save(Redacted.make('bfl-key')));
 
-      assertInstanceOf(failure, CredentialConfigurationError);
+      assert.instanceOf(failure, CredentialConfigurationError);
     });
   });
 });

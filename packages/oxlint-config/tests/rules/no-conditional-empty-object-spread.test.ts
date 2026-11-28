@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { assertUndefined } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 
 import { ruleTester } from '#src/rule-tester.ts';
 import { noConditionalEmptyObjectSpread } from '#src/rules/no-conditional-empty-object-spread.ts';
@@ -13,7 +12,7 @@ const ERROR = {
 
 describe('studio/no-conditional-empty-object-spread metadata', () => {
   it('offers no fix, since dropping the spread changes which properties exist', () => {
-    assertUndefined(noConditionalEmptyObjectSpread.meta?.fixable);
+    assert.isUndefined(noConditionalEmptyObjectSpread.meta?.fixable);
   });
 });
 

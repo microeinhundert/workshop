@@ -69,6 +69,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',
+  'studio/prefer-chai-assert': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-pipe': 'error',
   'studio/prefer-string-concat': 'error',

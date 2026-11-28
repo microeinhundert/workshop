@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertInclude } from '@effect/vitest/utils';
 import { firstOf } from '@studio/test-kit/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
@@ -138,7 +137,7 @@ describe('Generation group tools and pages', () => {
 
       const cover = yield* firstOf(page.generations);
       const member = yield* firstOf(state.items);
-      assertInclude(cover.imageUrl, member.requestId);
+      assert.include(cover.imageUrl, member.requestId);
     });
   });
 

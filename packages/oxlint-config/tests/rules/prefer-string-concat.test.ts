@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { assertUndefined } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 
 import { ruleTester } from '#src/rule-tester.ts';
 import { preferStringConcat } from '#src/rules/prefer-string-concat.ts';
@@ -13,7 +12,7 @@ const ERROR = {
 
 describe('studio/prefer-string-concat metadata', () => {
   it('offers no fix, since the replacement needs the `String` import', () => {
-    assertUndefined(preferStringConcat.meta?.fixable);
+    assert.isUndefined(preferStringConcat.meta?.fixable);
   });
 });
 

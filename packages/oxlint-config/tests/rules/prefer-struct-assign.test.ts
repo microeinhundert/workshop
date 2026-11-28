@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { assertUndefined } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 
 import { ruleTester } from '#src/rule-tester.ts';
 import { preferStructAssign } from '#src/rules/prefer-struct-assign.ts';
@@ -13,7 +12,7 @@ const ERROR = {
 
 describe('studio/prefer-struct-assign metadata', () => {
   it('offers no fix, since the replacement needs the `Struct` import', () => {
-    assertUndefined(preferStructAssign.meta?.fixable);
+    assert.isUndefined(preferStructAssign.meta?.fixable);
   });
 });
 

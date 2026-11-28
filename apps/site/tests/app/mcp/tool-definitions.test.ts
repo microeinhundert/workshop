@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertInclude } from '@effect/vitest/utils';
 import { Array, Effect, Record, Schema, String } from 'effect';
 
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
@@ -275,8 +274,8 @@ describe('Public tool contracts', () => {
 
       const output = yield* encodeJsonText(status.outputSchema);
 
-      assertInclude(output, '"origin"');
-      assertInclude(output, '"repeatOf"');
+      assert.include(output, '"origin"');
+      assert.include(output, '"repeatOf"');
     });
   });
 

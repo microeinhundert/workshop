@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertInstanceOf, assertSome } from '@effect/vitest/utils';
+import { assertSome } from '@effect/vitest/utils';
 import { DateTime, Effect, Option, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
@@ -154,7 +154,7 @@ describe('SQL composition repository', () => {
 
       const stored = yield* compositions.get(DRAFT);
 
-      assertInstanceOf(failure, ValidationError);
+      assert.instanceOf(failure, ValidationError);
       assertSome(
         Option.map(stored, (composition) => {
           return composition.lastJob;
@@ -192,7 +192,7 @@ describe('SQL composition repository', () => {
 
       const failure = yield* Effect.flip(claiming(compositions, CLAIM));
 
-      assertInstanceOf(failure, StorageConflictError);
+      assert.instanceOf(failure, StorageConflictError);
       const { attempts } = yield* updateAttempts(sql);
 
       assert.strictEqual(attempts, 4);
@@ -206,7 +206,7 @@ describe('SQL composition repository', () => {
 
       const failure = yield* Effect.flip(claiming(compositions, CLAIM));
 
-      assertInstanceOf(failure, OperationError);
+      assert.instanceOf(failure, OperationError);
       const { attempts } = yield* updateAttempts(sql);
 
       assert.strictEqual(attempts, 1);

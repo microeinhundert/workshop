@@ -1,4 +1,4 @@
-import { strictEqual } from '@effect/vitest/utils';
+import { assert } from '@effect/vitest';
 import { answerAlways, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 
@@ -10,7 +10,7 @@ import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
  */
 export const expectSubmissions = (count: number) => {
   return ApplicationFixture.useSync((fixture) => {
-    strictEqual(recordedCalls(fixture.generator.submit).length, count);
+    assert.strictEqual(recordedCalls(fixture.generator.submit).length, count);
   });
 };
 
