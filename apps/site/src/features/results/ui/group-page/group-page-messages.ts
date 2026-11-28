@@ -34,7 +34,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
     image: Schema.UndefinedOr(ImageKeySchema),
   },
   RequestedCloseViewer: {},
-  ShowedImage: {
+  ShowedViewer: {
     index: Schema.Int,
   },
   SucceededDeleteGroup: {},

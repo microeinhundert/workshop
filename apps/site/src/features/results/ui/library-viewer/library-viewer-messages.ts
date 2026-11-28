@@ -11,15 +11,11 @@ import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifi
  * image whichever image is on screen.
  */
 export const LibraryViewerMessage = UiSchema.TaggedEnum({
-  ClickedConfirmDelete: {},
-  ClickedDelete: {
-    generation: GenerationRefSchema,
-  },
-  ClickedKeepImage: {},
   CompletedMintRequestId: {
     generation: GenerationRefSchema,
     requestId: RequestIdSchema,
   },
+  ConfirmedDeleteImages: {},
   FailedDeleteGeneration: {
     message: Schema.String,
   },
@@ -27,11 +23,15 @@ export const LibraryViewerMessage = UiSchema.TaggedEnum({
     image: ImageKeySchema,
     message: Schema.String,
   },
-  RequestedCloseViewer: {},
-  RequestedRepeat: {
+  KeptImageImages: {},
+  RequestedCloseImages: {},
+  RequestedDeleteImages: {
     generation: GenerationRefSchema,
   },
-  ShowedViewerImage: {
+  RequestedRepeatImages: {
+    generation: GenerationRefSchema,
+  },
+  ShowedImages: {
     index: Schema.Int,
   },
   SucceededDeleteGeneration: {

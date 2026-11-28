@@ -33,7 +33,7 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
     image: Schema.UndefinedOr(ImageKeySchema),
   },
   RequestedCloseViewer: {},
-  ShowedImage: {
+  ShowedViewer: {
     index: Schema.Int,
   },
 });
@@ -146,7 +146,7 @@ const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryIma
         return LibraryPageMessage.RequestedCloseViewer();
       },
       Showed: ({ index }) => {
-        return LibraryPageMessage.ShowedImage({
+        return LibraryPageMessage.ShowedViewer({
           index,
         });
       },
@@ -273,7 +273,7 @@ export const LibraryPageNoDeps = Html.component({
     RequestedCloseViewer: ($) => {
       return $.emit(requestedImage(undefined));
     },
-    ShowedImage: ($, { index }) => {
+    ShowedViewer: ($, { index }) => {
       const key = keyAt(listedImages(shownListing($.props.query, $.queries)), index);
 
       if ($.props.image === undefined || Option.isNone(key)) {

@@ -134,26 +134,26 @@ const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRe
  */
 const IMAGES_EVENTS = {
   ConfirmedDelete: () => {
-    return LibraryViewerMessage.ClickedConfirmDelete();
+    return LibraryViewerMessage.ConfirmedDeleteImages();
   },
   KeptImage: () => {
-    return LibraryViewerMessage.ClickedKeepImage();
+    return LibraryViewerMessage.KeptImageImages();
   },
   RequestedClose: () => {
-    return LibraryViewerMessage.RequestedCloseViewer();
+    return LibraryViewerMessage.RequestedCloseImages();
   },
   RequestedDelete: ({ generation }) => {
-    return LibraryViewerMessage.ClickedDelete({
+    return LibraryViewerMessage.RequestedDeleteImages({
       generation,
     });
   },
   RequestedRepeat: ({ generation }) => {
-    return LibraryViewerMessage.RequestedRepeat({
+    return LibraryViewerMessage.RequestedRepeatImages({
       generation,
     });
   },
   Showed: ({ index }) => {
-    return LibraryViewerMessage.ShowedViewerImage({
+    return LibraryViewerMessage.ShowedImages({
       index,
     });
   },
@@ -185,7 +185,21 @@ export const LibraryViewerNoDeps = Html.component({
     };
   },
   update: {
-    ClickedConfirmDelete: ($) => {
+    CompletedMintRequestId: ($, { generation, requestId }) => {
+      const image = generationKey(generation);
+
+      if (!isBusy(repeatOf($.model.repeats, image).submission)) {
+        return $.model;
+      }
+
+      return $.set(mintedRepeat($.model, image, requestId)).run(
+        RepeatGeneration.make({
+          ...generation,
+          repeatRequestId: requestId,
+        }),
+      );
+    },
+    ConfirmedDeleteImages: ($) => {
       if (isBusy($.model.deletionProgress) || !$.model.isDeleting) {
         return $.model;
       }
@@ -201,14 +215,15 @@ export const LibraryViewerNoDeps = Html.component({
         },
       });
     },
-    ClickedDelete: ($, { generation }) => {
+    FailedDeleteGeneration: ($, { message }) => {
       return $.evolve({
-        deletion: Option.some(generation),
-        deletionProgress: IDLE,
-        isDeleting: true,
+        deletionProgress: failedFor(message),
       });
     },
-    ClickedKeepImage: ($) => {
+    FailedRepeatGeneration: ($, { image, message }) => {
+      return $.set(failedRepeat($.model, image, message));
+    },
+    KeptImageImages: ($) => {
       if (isBusy($.model.deletionProgress)) {
         return $.model;
       }
@@ -218,32 +233,17 @@ export const LibraryViewerNoDeps = Html.component({
         isDeleting: false,
       });
     },
-    CompletedMintRequestId: ($, { generation, requestId }) => {
-      const image = generationKey(generation);
-
-      if (!isBusy(repeatOf($.model.repeats, image).submission)) {
-        return $.model;
-      }
-
-      return $.set(mintedRepeat($.model, image, requestId)).run(
-        RepeatGeneration.make({
-          ...generation,
-          repeatRequestId: requestId,
-        }),
-      );
-    },
-    FailedDeleteGeneration: ($, { message }) => {
-      return $.evolve({
-        deletionProgress: failedFor(message),
-      });
-    },
-    FailedRepeatGeneration: ($, { image, message }) => {
-      return $.set(failedRepeat($.model, image, message));
-    },
-    RequestedCloseViewer: ($) => {
+    RequestedCloseImages: ($) => {
       return $.emit(LibraryViewerEvents.RequestedClose());
     },
-    RequestedRepeat: ($, { generation }) => {
+    RequestedDeleteImages: ($, { generation }) => {
+      return $.evolve({
+        deletion: Option.some(generation),
+        deletionProgress: IDLE,
+        isDeleting: true,
+      });
+    },
+    RequestedRepeatImages: ($, { generation }) => {
       const image = generationKey(generation);
       const repeat = repeatOf($.model.repeats, image);
 
@@ -253,7 +253,7 @@ export const LibraryViewerNoDeps = Html.component({
 
       return $.set(submittedRepeat($.model, image)).run(repeatCommand(generation, repeat));
     },
-    ShowedViewerImage: ($, { index }) => {
+    ShowedImages: ($, { index }) => {
       return $.emit(
         LibraryViewerEvents.Showed({
           index,

@@ -68,7 +68,7 @@ const repeating = Effect.gen(function* () {
 
   return story
     .send(
-      LibraryViewerMessage.RequestedRepeat({
+      LibraryViewerMessage.RequestedRepeatImages({
         generation: FIRST,
       }),
     )
@@ -89,7 +89,7 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.RequestedRepeat({
+          LibraryViewerMessage.RequestedRepeatImages({
             generation: FIRST,
           }),
         )
@@ -110,7 +110,7 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.RequestedRepeat({
+          LibraryViewerMessage.RequestedRepeatImages({
             generation: FIRST,
           }),
         )
@@ -137,14 +137,14 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.RequestedRepeat({
+          LibraryViewerMessage.RequestedRepeatImages({
             generation: NEWER,
           }),
         )
         .expectExact(REPEAT, MintRequestId.make(NEWER))
         .keepPending(MintRequestId.make(NEWER))
         .send(
-          LibraryViewerMessage.RequestedRepeat({
+          LibraryViewerMessage.RequestedRepeatImages({
             generation: FIRST,
           }),
         )
@@ -193,13 +193,13 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.ClickedDelete({
+          LibraryViewerMessage.RequestedDeleteImages({
             generation: FIRST,
           }),
         )
-        .send(LibraryViewerMessage.ClickedConfirmDelete())
-        .send(LibraryViewerMessage.ClickedKeepImage())
-        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
+        .send(LibraryViewerMessage.KeptImageImages())
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectExact(DeleteGeneration.make(FIRST));
 
       assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
@@ -214,7 +214,7 @@ describe('Library viewer', () => {
       assert.deepStrictEqual(story.model.deletionProgress, failedFor('Generation not found'));
 
       story
-        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .resolve(
           DeleteGeneration,
           LibraryViewerMessage.SucceededDeleteGeneration({
@@ -226,7 +226,7 @@ describe('Library viewer', () => {
             emptiedGroup: false,
           }),
         )
-        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectNone();
 
       assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress, story.model.deletion], [false, IDLE, Option.some(FIRST)]);
@@ -239,11 +239,11 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.ClickedDelete({
+          LibraryViewerMessage.RequestedDeleteImages({
             generation: FIRST,
           }),
         )
-        .send(LibraryViewerMessage.ClickedConfirmDelete())
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .resolve(
           DeleteGeneration,
           LibraryViewerMessage.SucceededDeleteGeneration({
@@ -264,7 +264,7 @@ describe('Library viewer', () => {
 
       story
         .send(
-          LibraryViewerMessage.ShowedViewerImage({
+          LibraryViewerMessage.ShowedImages({
             index: 0,
           }),
         )
@@ -273,7 +273,7 @@ describe('Library viewer', () => {
             index: 0,
           }),
         )
-        .send(LibraryViewerMessage.RequestedCloseViewer())
+        .send(LibraryViewerMessage.RequestedCloseImages())
         .emitted(LibraryViewerEvents.RequestedClose());
     });
   });

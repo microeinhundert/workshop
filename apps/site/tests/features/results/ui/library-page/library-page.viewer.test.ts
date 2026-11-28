@@ -124,7 +124,7 @@ layer(pageLayer)('Library page viewer', (it) => {
       story
         .loaded('images', TWO_IMAGES)
         .send(
-          LibraryPageMessage.ShowedImage({
+          LibraryPageMessage.ShowedViewer({
             index: 0,
           }),
         )
@@ -149,7 +149,7 @@ layer(pageLayer)('Library page viewer', (it) => {
       const story = yield* Story.make(LibraryPageNoDeps, newest());
 
       story.loaded('images', TWO_IMAGES).send(
-        LibraryPageMessage.ShowedImage({
+        LibraryPageMessage.ShowedViewer({
           index: 0,
         }),
       );

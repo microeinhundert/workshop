@@ -259,7 +259,7 @@ export const GroupPageNoDeps = Html.component({
     RequestedCloseViewer: ($) => {
       return $.emit(requestedImage(undefined));
     },
-    ShowedImage: ($, { index }) => {
+    ShowedViewer: ($, { index }) => {
       const key = keyAt(groupViewerImages(contentOf($.queries)).images, index);
 
       if ($.props.image === undefined || Option.isNone(key)) {

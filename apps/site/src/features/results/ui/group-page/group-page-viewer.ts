@@ -19,8 +19,8 @@ export const placeOf = (props: typeof GroupPageProps.Type, model: typeof GroupPa
 /**
  * The viewer of the group's images, mounted for as long as the page so the saves, repeats and deletions of its
  * actions outlive the slide that asked for them: open while the address names one of the group's images, or the
- * neighbour that took its place, at the image it shows. A deletion that empties the group reaches the page, which
- * leaves for the groups.
+ * neighbour that took its place, at the image it shows. Every deletion reaches the page, which leaves for the
+ * groups when it emptied the group.
  */
 export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content: GroupPageContentProps, place: ViewerPlace) => {
   const viewerImages = groupViewerImages(content);
@@ -37,7 +37,7 @@ export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content
         return GroupPageMessage.RequestedCloseViewer();
       },
       Showed: ({ index }) => {
-        return GroupPageMessage.ShowedImage({
+        return GroupPageMessage.ShowedViewer({
           index,
         });
       },
