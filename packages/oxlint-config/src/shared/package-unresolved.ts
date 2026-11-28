@@ -10,6 +10,7 @@ export class PackageUnresolved extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('PackageUnresolved', {
+  cause: Schema.Unknown,
   message: Schema.String,
   packageName: Schema.String,
 }) {}

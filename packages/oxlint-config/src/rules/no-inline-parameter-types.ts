@@ -3,6 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../shared/function-signatures.ts';
+import { isRuntimeFunction } from '../shared/node-types.ts';
 import { isViewFunction } from '../shared/view-functions.ts';
 
 /**
@@ -20,7 +21,7 @@ const MAX_COMPONENT_INLINE_MEMBERS = 0;
  * Whether a signature defines a component: a function that takes the builders first and returns views.
  */
 const isComponentDefinition = (signature: FunctionSignature): boolean => {
-  return (signature.type === 'ArrowFunctionExpression' || signature.type === 'FunctionDeclaration' || signature.type === 'FunctionExpression') && isViewFunction(signature);
+  return isRuntimeFunction(signature) && isViewFunction(signature);
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../shared/parentheses.ts';
@@ -11,12 +11,31 @@ const isEmptyObjectExpression = (node: ESTree.Expression): boolean => {
 };
 
 /**
+ * Whether the branch a conditional expression takes when its test holds is an empty object literal.
+ */
+const hasEmptyConsequent: Predicate.Predicate<ESTree.ConditionalExpression> = ({ consequent }) => {
+  return isEmptyObjectExpression(consequent);
+};
+
+/**
+ * Whether the branch a conditional expression takes otherwise is an empty object literal.
+ */
+const hasEmptyAlternate: Predicate.Predicate<ESTree.ConditionalExpression> = ({ alternate }) => {
+  return isEmptyObjectExpression(alternate);
+};
+
+/**
+ * Whether either branch of a conditional expression is an empty object literal.
+ */
+const hasEmptyObjectBranch: Predicate.Predicate<ESTree.ConditionalExpression> = pipe(hasEmptyConsequent, Predicate.or(hasEmptyAlternate));
+
+/**
  * Whether a spread argument is a conditional expression with an empty object literal in either branch.
  */
 const isConditionalEmptyObjectSpread = (node: ESTree.Expression): boolean => {
   const conditional = unwrapParentheses(node);
 
-  return conditional.type === 'ConditionalExpression' && (isEmptyObjectExpression(conditional.consequent) || isEmptyObjectExpression(conditional.alternate));
+  return conditional.type === 'ConditionalExpression' && hasEmptyObjectBranch(conditional);
 };
 
 /**
@@ -25,7 +44,12 @@ const isConditionalEmptyObjectSpread = (node: ESTree.Expression): boolean => {
 const isLogicalObjectSpread = (node: ESTree.Expression): boolean => {
   const logical = unwrapParentheses(node);
 
-  return logical.type === 'LogicalExpression' && logical.operator === '&&' && unwrapParentheses(logical.right).type === 'ObjectExpression';
+  return Match.value(logical).pipe(
+    Match.discriminator('type')('LogicalExpression', ({ operator, right }) => {
+      return operator === '&&' && unwrapParentheses(right).type === 'ObjectExpression';
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

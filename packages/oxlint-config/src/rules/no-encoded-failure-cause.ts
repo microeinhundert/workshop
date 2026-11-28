@@ -10,7 +10,15 @@ import { isQualifiedMember } from '../shared/qualified-member.ts';
 const isCauseProperty = (node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('Property', ({ key }) => {
-      return (key.type === 'Identifier' && key.name === 'cause') || (key.type === 'Literal' && key.value === 'cause');
+      return Match.value(key).pipe(
+        Match.discriminator('type')('Identifier', ({ name }) => {
+          return name === 'cause';
+        }),
+        Match.discriminator('type')('Literal', ({ value }) => {
+          return value === 'cause';
+        }),
+        Match.orElse(Function.constFalse),
+      );
     }),
     Match.orElse(Function.constFalse),
   );

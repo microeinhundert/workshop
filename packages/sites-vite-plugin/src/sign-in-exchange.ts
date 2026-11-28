@@ -1,4 +1,4 @@
-import { Array, Option, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { Headers, Url, UrlParams } from 'effect/http';
 
 import { returnPath } from '#src/return-path.ts';
@@ -32,13 +32,30 @@ const declaresPrefetch = (value: string) => {
 };
 
 /**
+ * Whether the request carries the `Next-Router-Prefetch` header.
+ */
+const hasRouterPrefetchHeader: Predicate.Predicate<SiteRequest> = ({ headers }) => {
+  return Headers.has(headers, 'next-router-prefetch');
+};
+
+/**
+ * Whether the request carries `X-Middleware-Prefetch: 1`.
+ */
+const hasMiddlewarePrefetchHeader: Predicate.Predicate<SiteRequest> = ({ headers }) => {
+  return Option.contains(Headers.get(headers, 'x-middleware-prefetch'), '1');
+};
+
+/**
+ * Whether the `Purpose` or `Sec-Purpose` header of the request declares a prefetch.
+ */
+const hasPrefetchPurpose: Predicate.Predicate<SiteRequest> = ({ headers }) => {
+  return Array.some(Array.getSomes([Headers.get(headers, 'purpose'), Headers.get(headers, 'sec-purpose')]), declaresPrefetch);
+};
+
+/**
  * Whether the request is a speculative prefetch, which must not change the sign-in state.
  */
-const isPrefetch = (request: SiteRequest) => {
-  const purposes = Array.getSomes([Headers.get(request.headers, 'purpose'), Headers.get(request.headers, 'sec-purpose')]);
-
-  return Headers.has(request.headers, 'next-router-prefetch') || Option.contains(Headers.get(request.headers, 'x-middleware-prefetch'), '1') || Array.some(purposes, declaresPrefetch);
-};
+const isPrefetch: Predicate.Predicate<SiteRequest> = pipe(hasRouterPrefetchHeader, Predicate.or(hasMiddlewarePrefetchHeader), Predicate.or(hasPrefetchPurpose));
 
 /**
  * The answer to a request the sign-in or sign-out path does not act on: one from another site, a prefetch, or a method

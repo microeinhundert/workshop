@@ -164,7 +164,7 @@ export const MULTILINE_BINDING = anyOf(
   multiline(keywordStatement('let', 'VariableDeclaration')),
   multiline(keywordStatement('var', 'VariableDeclaration')),
   multiline((statement) => {
-    return statement.type === 'VariableDeclaration' && (statement.kind === 'using' || statement.kind === 'await using');
+    return statement.type === 'VariableDeclaration' && Array.contains(['await using', 'using'], statement.kind);
   }),
 );
 

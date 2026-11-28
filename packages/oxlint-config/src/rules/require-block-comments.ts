@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, pipe, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -37,6 +37,13 @@ const calleeName = (callee: ESTree.Expression): Option.Option<string> => {
 };
 
 /**
+ * Whether a call argument is a generator function expression.
+ */
+const isGeneratorExpression = (argument: ESTree.Argument): boolean => {
+  return argument.type === 'FunctionExpression' && argument.generator;
+};
+
+/**
  * Whether a call argument is a function expression, and a generator when `generatorOnly` is set.
  */
 const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly: boolean): boolean => {
@@ -44,7 +51,7 @@ const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly
     return false;
   }
 
-  return !generatorOnly || (argument.type === 'FunctionExpression' && argument.generator);
+  return !generatorOnly || isGeneratorExpression(argument);
 };
 
 /**
@@ -113,11 +120,16 @@ const commentTarget = (node: ESTree.Node): ESTree.Node => {
 };
 
 /**
+ * Whether the text of a block comment starts like a JSDoc comment and spans more than one line.
+ */
+const isJsdocText: Predicate.Predicate<string> = pipe(String.startsWith('*'), Predicate.and(String.includes('\n')));
+
+/**
  * Whether a comment is a multiline JSDoc-style block (`/** ... *\/` spanning more than one line).
  * Single-line `/** ... *\/` comments are rejected so every description has room for a full sentence.
  */
 const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
-  return comment.type === 'Block' && pipe(comment.value, String.startsWith('*')) && pipe(comment.value, String.includes('\n'));
+  return comment.type === 'Block' && isJsdocText(comment.value);
 };
 
 /**

@@ -97,6 +97,13 @@ export const groupViewerImages = GROUP_PAGE_CONTENT.$match({
 });
 
 /**
+ * Whether the viewer shows the real images: not a placeholder, and not waiting for a fetch again.
+ */
+const isSettled = ({ isPlaceholder, isWaiting }: Omit<ViewerStageProps, 'shown'>) => {
+  return !isPlaceholder && !isWaiting;
+};
+
+/**
  * The images of the group once its queries settled on it, which the viewer follows; none while it loads, is fetched
  * again or failed.
  */
@@ -104,7 +111,7 @@ export const settledImages = (props: GroupPageContentProps) => {
   const viewer = groupViewerImages(props);
 
   return Option.liftPredicate(viewer.images, () => {
-    return GROUP_PAGE_CONTENT.$is('Shown')(props) && !viewer.isPlaceholder && !viewer.isWaiting;
+    return GROUP_PAGE_CONTENT.$is('Shown')(props) && isSettled(viewer);
   });
 };
 

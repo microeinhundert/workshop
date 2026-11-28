@@ -4,7 +4,7 @@ import { StarIcon } from '@studio/icons/views/star.ts';
 import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
-import { Function, Match, Option, Predicate } from 'effect';
+import { Function, Match, Option, pipe, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAILED_TEXT, GENERATING_TEXT, imageKey, imageState, imageTileName, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -65,7 +65,7 @@ const hasShift: Predicate.Predicate<Html.PointerPayload> = ({ shift }) => {
  * Whether a click on the tile is a plain primary click, which opens the viewer in place; any other click on a linked
  * tile keeps the browser's own handling, such as opening the image's page in a new tab.
  */
-const isPlainClick: Predicate.Predicate<Html.PointerPayload> = Predicate.every([isPrimaryButton, Predicate.not(hasAlt), Predicate.not(hasCtrl), Predicate.not(hasMeta), Predicate.not(hasShift)]);
+const isPlainClick: Predicate.Predicate<Html.PointerPayload> = pipe(isPrimaryButton, Predicate.and(Predicate.not(hasAlt)), Predicate.and(Predicate.not(hasCtrl)), Predicate.and(Predicate.not(hasMeta)), Predicate.and(Predicate.not(hasShift)));
 
 /**
  * The overlay of an image still generating or one that did not finish; a ready image has none.

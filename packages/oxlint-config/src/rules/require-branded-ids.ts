@@ -1,5 +1,8 @@
-import { HashSet, Match, Option } from 'effect';
+import { Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { identifierName } from '../shared/effect-source-scope.ts';
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
 
 /**
  * Names of an id: `id`, or a camel-case name ending in `Id`, such as `draftId`.
@@ -47,17 +50,41 @@ const annotatedName = (annotation: ESTree.TSTypeAnnotation): Option.Option<strin
 };
 
 /**
+ * Whether a node is an identifier whose name matches a pattern.
+ */
+const isNamedLike = (node: ESTree.Node, pattern: RegExp): boolean => {
+  return Option.exists(identifierName(node), (name) => {
+    return pattern.test(name);
+  });
+};
+
+/**
  * Whether an expression is a plain text schema: `Schema.String`, `Schema.NonEmptyString` or `Schema.Trimmed`.
  */
 const isPlainTextSchema = (value: ESTree.Node): boolean => {
-  return value.type === 'MemberExpression' && value.object.type === 'Identifier' && value.object.name === 'Schema' && value.property.type === 'Identifier' && HashSet.has(PLAIN_TEXT_SCHEMAS, value.property.name);
+  return Match.value(value).pipe(
+    Match.discriminator('type')('MemberExpression', ({ object, property }) => {
+      return (
+        isIdentifierNamed(object, 'Schema') &&
+        Option.exists(identifierName(property), (name) => {
+          return HashSet.has(PLAIN_TEXT_SCHEMAS, name);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
  * Whether an object property names an id and its value is a plain text schema.
  */
 const isPlainIdSchemaField = (property: ESTree.Node): boolean => {
-  return property.type === 'Property' && property.key.type === 'Identifier' && ID_NAME.test(property.key.name) && isPlainTextSchema(property.value);
+  return Match.value(property).pipe(
+    Match.discriminator('type')('Property', ({ key, value }) => {
+      return isNamedLike(key, ID_NAME) && isPlainTextSchema(value);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -76,7 +103,12 @@ const isPlainIdType = (annotation: ESTree.TSTypeAnnotation): boolean => {
  * Whether a declarator names the schema of an id or a key and declares it as a plain text schema.
  */
 const isPlainIdSchemaConstant = (declarator: ESTree.VariableDeclarator): boolean => {
-  return declarator.id.type === 'Identifier' && ID_SCHEMA_NAME.test(declarator.id.name) && declarator.init !== null && isPlainTextSchema(declarator.init);
+  return (
+    isNamedLike(declarator.id, ID_SCHEMA_NAME) &&
+    Option.exists(Option.fromNullishOr(declarator.init), (init) => {
+      return isPlainTextSchema(init);
+    })
+  );
 };
 
 /**

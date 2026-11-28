@@ -1,4 +1,4 @@
-import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Predicate, Result, Tuple } from 'effect';
+import { Array, Bytes, Data, Function, HashSet, Iterable, Option, pipe, Predicate, Result, Tuple } from 'effect';
 
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -101,7 +101,7 @@ const hasIhdrType: Predicate.Predicate<Uint8Array> = (data) => {
 /**
  * Whether the bytes start with a PNG signature followed by a complete IHDR chunk.
  */
-const isPngHeader: Predicate.Predicate<Uint8Array> = Predicate.every([hasPngHeaderLength, hasPngSignature, hasIhdrLength, hasIhdrType]);
+const isPngHeader: Predicate.Predicate<Uint8Array> = pipe(hasPngHeaderLength, Predicate.and(hasPngSignature), Predicate.and(hasIhdrLength), Predicate.and(hasIhdrType));
 
 /**
  * Whether the bytes start with the JPEG start-of-image marker followed by the prefix of the next marker.

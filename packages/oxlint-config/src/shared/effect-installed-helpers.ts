@@ -13,8 +13,9 @@ const sourceRoot = Effect.fnUntraced(function* (packageName: string) {
   const path = yield* Path.Path;
 
   const specifier = yield* Effect.try({
-    catch: () => {
+    catch: (cause) => {
       return PackageUnresolved.make({
+        cause,
         message: `${packageName}/package.json cannot be resolved; install the workspace's dependencies`,
         packageName,
       });
@@ -34,7 +35,7 @@ const sourceRoot = Effect.fnUntraced(function* (packageName: string) {
  * Whether a source file of the installed Effect is a module that holds helpers: not the index of a folder, an internal
  * module or a declaration file.
  */
-const isModule: Predicate.Predicate<string> = Predicate.every([String.endsWith('.ts'), Predicate.not(String.endsWith('.d.ts')), Predicate.not(String.endsWith('index.ts')), Predicate.not(String.includes('internal/'))]);
+const isModule: Predicate.Predicate<string> = pipe(String.endsWith('.ts'), Predicate.and(Predicate.not(String.endsWith('.d.ts'))), Predicate.and(Predicate.not(String.endsWith('index.ts'))), Predicate.and(Predicate.not(String.includes('internal/'))));
 
 /**
  * The source files of the installed Effect below a folder, with their path below it.

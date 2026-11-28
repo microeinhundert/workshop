@@ -1,4 +1,4 @@
-import { Array, HashSet, pipe, String } from 'effect';
+import { Array, HashSet, pipe, Predicate, String } from 'effect';
 import type { ESTree, Visitor } from 'vite-plus/lint/plugins';
 
 /**
@@ -15,10 +15,21 @@ export interface AdjacentStatements {
 const OTHER_STATEMENT_TYPES = HashSet.make('SwitchCase', 'TSDeclareFunction', 'TSMethodSignature');
 
 /**
+ * Whether a node type is one of a statement: a name ending in `Statement` or `Declaration`, or one of the others.
+ */
+const isStatementType: Predicate.Predicate<string> = pipe(
+  String.endsWith('Statement'),
+  Predicate.or(String.endsWith('Declaration')),
+  Predicate.or((type) => {
+    return HashSet.has(OTHER_STATEMENT_TYPES, type);
+  }),
+);
+
+/**
  * Whether a child of a statement list takes part in spacing; a property signature, for one, does not.
  */
 const isStatement = (node: ESTree.Node): boolean => {
-  return pipe(node.type, String.endsWith('Statement')) || pipe(node.type, String.endsWith('Declaration')) || HashSet.has(OTHER_STATEMENT_TYPES, node.type);
+  return isStatementType(node.type);
 };
 
 /**

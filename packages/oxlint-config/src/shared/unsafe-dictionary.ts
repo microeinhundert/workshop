@@ -29,12 +29,16 @@ const isNeverType = (type: ESTree.TSType): boolean => {
  * Whether a member admits no value, like the optional `never` property of a brand marker.
  */
 const isEffectivelyEmptyMember = (member: ESTree.TSSignature): boolean => {
-  return (
-    member.type === 'TSPropertySignature' &&
-    member.optional &&
-    Option.exists(Option.fromNullishOr(member.typeAnnotation), (annotation) => {
-      return isNeverType(annotation.typeAnnotation);
-    })
+  return Match.value(member).pipe(
+    Match.discriminator('type')('TSPropertySignature', ({ optional, typeAnnotation }) => {
+      return (
+        optional &&
+        Option.exists(Option.fromNullishOr(typeAnnotation), (annotation) => {
+          return isNeverType(annotation.typeAnnotation);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

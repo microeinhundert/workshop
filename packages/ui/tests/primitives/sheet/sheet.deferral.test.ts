@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Function, MutableRef, Option, Schema } from 'effect';
+import { Array, Effect, Function, MutableRef, Option, Predicate, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
 import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
@@ -79,6 +79,27 @@ const sheetState = (): SheetState => {
 };
 
 /**
+ * Whether the sheet was drawn and no longer carries the starting style.
+ */
+const isShown: Predicate.Predicate<SheetState> = ({ isDrawn, isStarting: starting }) => {
+  return isDrawn && !starting;
+};
+
+/**
+ * Whether the sheet still carries the starting style.
+ */
+const isStarting: Predicate.Predicate<SheetState> = ({ isStarting: starting }) => {
+  return starting;
+};
+
+/**
+ * Whether the sheet holds its content.
+ */
+const hasContent: Predicate.Predicate<SheetState> = ({ hasContent: content }) => {
+  return content;
+};
+
+/**
  * Mounts the viewer under the Studio's tokens for as long as the scope lives, and records the page's state each time
  * the browser delivers the changes made to it: a `MutationObserver` reports once per microtask checkpoint, so a state
  * the page passes through and leaves within one task is not recorded, while every state a frame could paint is.
@@ -131,18 +152,10 @@ describe('Sheet in the browser, as it opens', () => {
 
       assert.deepStrictEqual(
         {
-          contentWhileStarting: Array.some(seen, (state) => {
-            return state.isStarting && state.hasContent;
-          }),
-          shownWithContent: Array.some(seen, (state) => {
-            return state.isDrawn && !state.isStarting && state.hasContent;
-          }),
-          shownWithoutContent: Array.some(seen, (state) => {
-            return state.isDrawn && !state.isStarting && !state.hasContent;
-          }),
-          startedEmpty: Array.some(seen, (state) => {
-            return state.isStarting && !state.hasContent;
-          }),
+          contentWhileStarting: Array.some(seen, Predicate.and(isStarting, hasContent)),
+          shownWithContent: Array.some(seen, Predicate.and(isShown, hasContent)),
+          shownWithoutContent: Array.some(seen, Predicate.and(isShown, Predicate.not(hasContent))),
+          startedEmpty: Array.some(seen, Predicate.and(isStarting, Predicate.not(hasContent))),
         },
         {
           contentWhileStarting: false,

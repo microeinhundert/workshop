@@ -1,15 +1,21 @@
-import { Function, Option, String } from 'effect';
+import { Function, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from '../shared/local-definitions.ts';
+import { isNodeOfType } from '../shared/node-types.ts';
 import { CAPITAL_CASE, isViewFunction } from '../shared/view-functions.ts';
+
+/**
+ * Whether a value is an arrow function or a function expression.
+ */
+const isFunctionValue = pipe(isNodeOfType('ArrowFunctionExpression'), Predicate.or(isNodeOfType('FunctionExpression')));
 
 /**
  * The function a top-level declarator binds, when it binds one under a plain name.
  */
 const boundFunction = (declarator: ESTree.VariableDeclarator): Option.Option<FunctionLike> => {
   return Option.filter(Option.fromNullishOr(declarator.init), (value): value is FunctionLike => {
-    return declarator.id.type === 'Identifier' && (value.type === 'ArrowFunctionExpression' || value.type === 'FunctionExpression');
+    return declarator.id.type === 'Identifier' && isFunctionValue(value);
   });
 };
 

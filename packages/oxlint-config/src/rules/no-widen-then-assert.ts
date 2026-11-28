@@ -4,6 +4,7 @@ import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/li
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../shared/broad-types.ts';
 import { enclosingBoundary } from '../shared/function-boundary.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
+import { isStableConst } from '../shared/stable-const.ts';
 import { isTypeAssertion, type TypeAssertion } from '../shared/type-assertions.ts';
 import { typesHaveSameSyntax } from '../shared/type-syntax.ts';
 
@@ -89,25 +90,6 @@ const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDe
 
     return Option.some(definition.node);
   });
-};
-
-/**
- * Whether a declarator binds a `const` with an initializer that is never reassigned.
- */
-const isStableConst = (
-  declarator: ESTree.VariableDeclarator,
-  variable: Variable,
-): declarator is ESTree.VariableDeclarator & {
-  readonly init: ESTree.Expression;
-} => {
-  return (
-    declarator.parent.type === 'VariableDeclaration' &&
-    declarator.parent.kind === 'const' &&
-    declarator.init !== null &&
-    !Array.some(variable.references, (reference) => {
-      return reference.isWrite() && !reference.init;
-    })
-  );
 };
 
 /**
@@ -317,10 +299,17 @@ const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assert
 };
 
 /**
+ * Whether an assertion sits in the function flow of a widening binding and narrows the type the binding erased.
+ */
+const narrowsInBoundary = (sourceText: string, assertion: TypeAssertion, binding: WidenedBinding): boolean => {
+  return enclosingBoundary(assertion) === binding.boundary && assertionIsNarrower(sourceText, binding, assertion.typeAnnotation);
+};
+
+/**
  * Whether an assertion, later in the same function flow as a widening binding, recreates the evidence it discarded.
  */
 const recreatesEvidence = (sourceText: string, assertion: TypeAssertion, binding: WidenedBinding): boolean => {
-  return assertion.start > binding.declaredAt && enclosingBoundary(assertion) === binding.boundary && assertionIsNarrower(sourceText, binding, assertion.typeAnnotation);
+  return assertion.start > binding.declaredAt && narrowsInBoundary(sourceText, assertion, binding);
 };
 
 /**

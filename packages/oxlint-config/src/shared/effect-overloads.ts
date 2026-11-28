@@ -338,7 +338,7 @@ const typesItsData: Predicate.Predicate<Overload> = ({ first, typeParameters }) 
  * Whether an overload is the one function of a unary helper: not curried, one required parameter, and that parameter is
  * the data.
  */
-const isUnaryOverload: Predicate.Predicate<Overload> = Predicate.every([Predicate.not(isCurried), hasOneParameter, requiresOneArgument, Predicate.or(namesItsData, typesItsData)]);
+const isUnaryOverload: Predicate.Predicate<Overload> = pipe(Predicate.not(isCurried), Predicate.and(hasOneParameter), Predicate.and(requiresOneArgument), Predicate.and(Predicate.or(namesItsData, typesItsData)));
 
 /**
  * Whether the overloads are one function that takes one argument, its data: a parameter named `self` or `collection`, or

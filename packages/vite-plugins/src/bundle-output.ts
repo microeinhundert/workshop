@@ -51,7 +51,12 @@ export const hashFiles = Effect.fn('hashFiles')(function* (files: readonly Bundl
 export const entryCode = (files: readonly BundleFile[], name: BrowserEntry) => {
   return Option.match(
     Array.findFirst(files, (file) => {
-      return file.type === 'chunk' && file.isEntry && file.name === name;
+      return Match.value(file).pipe(
+        Match.discriminator('type')('chunk', (chunk) => {
+          return chunk.isEntry && chunk.name === name;
+        }),
+        Match.orElse(Function.constFalse),
+      );
     }),
     {
       onNone: Function.constant(''),

@@ -1,4 +1,4 @@
-import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, pipe, Predicate, String, Struct } from 'effect';
+import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, String, Struct } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectListOptions, ObjectMetadata, ObjectRange, ObjectReadOptions, ObjectValue, ObjectWriteCondition, ObjectWriteOptions } from '#src/shared/api/object-bucket.ts';
 
@@ -20,6 +20,15 @@ const DEFAULT_LIST_LIMIT = 1000;
  * Whether a key sorts after a listing cursor, so the next page resumes behind it.
  */
 const isAfterCursor = Order.isGreaterThan(String.Order);
+
+/**
+ * The check that a key sorts after the listing cursor, or that the listing has none.
+ */
+const isListedAfter = (cursor: string | undefined): Predicate.Predicate<string> => {
+  return (key) => {
+    return cursor === undefined || isAfterCursor(key, cursor);
+  };
+};
 
 /**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
@@ -154,7 +163,7 @@ export class MemoryBucket implements ObjectBucket {
   readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ObjectListOptions) => {
     return Effect.sync(() => {
       const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
-        return pipe(key, String.startsWith(prefix)) && (cursor === undefined || isAfterCursor(key, cursor));
+        return Predicate.and(String.startsWith(prefix), isListedAfter(cursor))(key);
       });
 
       return listingPage(Array.sort(keys, String.Order), limit);

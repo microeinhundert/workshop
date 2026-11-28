@@ -57,13 +57,45 @@ const appliesTo = (stage: ChoiceStage, answers: StageAnswers) => {
 };
 
 /**
+ * Whether a choice stage must be answered.
+ */
+const isRequired: Predicate.Predicate<ChoiceStage> = ({ isOptional }) => {
+  return !isOptional;
+};
+
+/**
+ * The check that a choice stage applies given the answers so far.
+ */
+const appliesWith = (answers: StageAnswers): Predicate.Predicate<ChoiceStage> => {
+  return (stage) => {
+    return appliesTo(stage, answers);
+  };
+};
+
+/**
+ * The check that a choice stage has no answer yet.
+ */
+const isUnanswered = (answers: StageAnswers): Predicate.Predicate<ChoiceStage> => {
+  return ({ id }) => {
+    return Predicate.isUndefined(answers[id]);
+  };
+};
+
+/**
+ * The check that a choice stage still waits for an answer: it is required, it applies and it has none.
+ */
+const isPendingChoice = (answers: StageAnswers): Predicate.Predicate<ChoiceStage> => {
+  return pipe(isRequired, Predicate.and(appliesWith(answers)), Predicate.and(isUnanswered(answers)));
+};
+
+/**
  * Whether a stage still waits for the user: a missing image, an unanswered required stage that applies, or the final
  * stage, which always waits.
  */
 const isPending = (state: QuestionnaireState) => {
   return StageDefinitionSchema.match({
     Choice: (stage) => {
-      return !stage.isOptional && appliesTo(stage, state.answers) && Predicate.isUndefined(state.answers[stage.id]);
+      return isPendingChoice(state.answers)(stage);
     },
     Final: Function.constTrue,
     Upload: (stage) => {

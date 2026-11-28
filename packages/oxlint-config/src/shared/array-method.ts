@@ -1,6 +1,7 @@
 import { Array, Data, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
+import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
 import { resolveVariable } from './scope.ts';
 import { constInitializer, isReassigned } from './variable-bindings.ts';
@@ -115,7 +116,12 @@ const isArrayAnnotation = (type: ESTree.TSType): boolean => {
     return isArrayAnnotation(type.typeAnnotation);
   }
 
-  return type.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && HashSet.has(ARRAY_TYPE_NAMES, type.typeName.name);
+  return (
+    type.type === 'TSTypeReference' &&
+    Option.exists(identifierName(type.typeName), (name) => {
+      return HashSet.has(ARRAY_TYPE_NAMES, name);
+    })
+  );
 };
 
 /**

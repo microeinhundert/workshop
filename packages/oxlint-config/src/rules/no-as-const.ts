@@ -1,11 +1,6 @@
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { defineRule } from 'vite-plus/lint/plugins';
 
-/**
- * Whether a type assertion asserts `const`: `value as const`.
- */
-const isConstAssertion = (node: ESTree.TSAsExpression): boolean => {
-  return node.typeAnnotation.type === 'TSTypeReference' && node.typeAnnotation.typeName.type === 'Identifier' && node.typeAnnotation.typeName.name === 'const';
-};
+import { isConstAssertion } from '../shared/type-assertions.ts';
 
 /**
  * Rejects `as const`: a tuple is built with `Tuple.make`, a list of literals is the `literals` of its

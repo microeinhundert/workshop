@@ -41,6 +41,7 @@ ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
     rejected('const limit = 3;\nconst f = () => limit;', 'Function.constant(value)'),
     rejected('const g = (limit) => () => { return limit; };', 'Function.constant(value)'),
     rejected('const f = () => ([] as string[]);', 'Function.constant([])'),
+    rejected('cache.sync(() => []);', 'Function.constant([])'),
     rejected('xs.pipe(Option.getOrElse(() => []));', 'Function.constant([])'),
   ],
   valid: [
@@ -48,9 +49,12 @@ ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
     'const f = (x) => true;',
     'const f = (_) => { return null; };',
     // A fresh `[]` or `{}` per call, since the caller may mutate it.
-    'Effect.sync(() => []);',
-    'Effect.suspend(() => ({}));',
-    'Array.makeBy(3, () => []);',
+    "import { Effect } from 'effect';\nEffect.sync(() => []);",
+    "import { Effect } from 'effect';\nEffect.suspend(() => ({}));",
+    "import { Array } from 'effect';\nArray.makeBy(3, () => []);",
+    "import { sync } from 'effect/Effect';\nsync(() => []);",
+    "import * as Fx from 'effect/Effect';\nFx.sync(() => ({}));",
+    "import { Layer } from 'effect';\nLayer.sync(Tag, () => ({}));",
     // A binding that can change or does not exist yet when the arrow is made.
     'let count = 0;\nconst f = () => count;\ncount = 1;',
     'const f = () => later;\nconst later = 1;',

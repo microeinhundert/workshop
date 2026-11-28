@@ -1,4 +1,4 @@
-import { DateTime, Duration, Effect, Ref, Schedule, Struct } from 'effect';
+import { DateTime, Duration, Effect, pipe, Predicate, Ref, Schedule, Struct } from 'effect';
 
 import { isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
@@ -32,15 +32,37 @@ interface PollWindow<Requirements> {
 }
 
 /**
- * Whether another check could change the state: the generation is still pending and has a polling URL.
+ * Whether the generation is still pending.
+ */
+const isStatusPending: Predicate.Predicate<Generation> = ({ status }) => {
+  return isGenerationPending(status);
+};
+
+/**
+ * Whether the generation is a submission in flight.
+ */
+const isSubmitting: Predicate.Predicate<Generation> = ({ status }) => {
+  return status === 'Submitting';
+};
+
+/**
+ * Whether the generation has a polling URL.
+ */
+const hasPollingUrl: Predicate.Predicate<Generation> = ({ pollingUrl }) => {
+  return isPresentText(pollingUrl);
+};
+
+/**
+ * Whether another check could change the generation: it is still pending and has a polling URL. A submission in flight
+ * has no polling URL yet; the next check finds the URL or records it as uncertain.
+ */
+const isPollable: Predicate.Predicate<Generation> = pipe(isStatusPending, Predicate.and(Predicate.or(isSubmitting, hasPollingUrl)));
+
+/**
+ * Whether another check could change the state: it is an individual generation that is pollable.
  */
 const canContinue = (state: PollState) => {
-  if (!isSingleGeneration(state)) {
-    return false;
-  }
-
-  // A submission in flight has no polling URL yet; the next check finds the URL or records it as uncertain.
-  return isGenerationPending(state.status) && (state.status === 'Submitting' || isPresentText(state.pollingUrl));
+  return isSingleGeneration(state) && isPollable(state);
 };
 
 /**

@@ -64,7 +64,12 @@ export const readIn = (resolution: TypeResolution, type: Option.Option<ESTree.TS
 const isUnappliedReferenceTo = (type: ESTree.TSType, name: string): boolean => {
   const unwrapped = unwrapTransparentType(type);
 
-  return unwrapped.type === 'TSTypeReference' && Option.contains(typeReferenceName(unwrapped), name) && (unwrapped.typeArguments?.params.length ?? 0) === 0;
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      return Option.contains(typeReferenceName(reference), name) && (reference.typeArguments?.params.length ?? 0) === 0;
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

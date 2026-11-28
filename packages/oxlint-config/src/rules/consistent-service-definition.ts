@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
 import { isQualifiedMember } from '../shared/qualified-member.ts';
 
 /**
@@ -28,8 +29,20 @@ const passesMake = (options: ESTree.Node | undefined): boolean => {
   return Match.value(options).pipe(
     Match.discriminator('type')('ObjectExpression', (object) => {
       return Array.some(object.properties, (property) => {
-        return property.type === 'Property' && property.key.type === 'Identifier' && property.key.name === 'make';
+        return property.type === 'Property' && isIdentifierNamed(property.key, 'make');
       });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a type name is the qualified name `Effect.Success`.
+ */
+const isEffectSuccessName = (name: ESTree.TSTypeName): boolean => {
+  return Match.value(name).pipe(
+    Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
+      return isIdentifierNamed(left, 'Effect') && isIdentifierNamed(right, 'Success');
     }),
     Match.orElse(Function.constFalse),
   );
@@ -39,7 +52,7 @@ const passesMake = (options: ESTree.Node | undefined): boolean => {
  * Whether a type is `Effect.Success<…>`, the result of an effect restated as a service shape.
  */
 const isEffectSuccess = (type: ESTree.TSType): boolean => {
-  return type.type === 'TSTypeReference' && type.typeName.type === 'TSQualifiedName' && type.typeName.left.type === 'Identifier' && type.typeName.left.name === 'Effect' && type.typeName.right.name === 'Success';
+  return type.type === 'TSTypeReference' && isEffectSuccessName(type.typeName);
 };
 
 /**

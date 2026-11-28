@@ -216,7 +216,7 @@ const isFirstArgumentHelper: Predicate.Predicate<HelperCall> = ({ helper }) => {
 /**
  * Whether the syntax proves the call data-first, by any of the proofs above.
  */
-const isDataFirstCall: Predicate.Predicate<HelperCall> = Predicate.some([passesThreshold, passesFunction, passesString, passesNumber, isFirstArgumentHelper]);
+const isDataFirstCall: Predicate.Predicate<HelperCall> = pipe(passesThreshold, Predicate.or(passesFunction), Predicate.or(passesString), Predicate.or(passesNumber), Predicate.or(isFirstArgumentHelper));
 
 /**
  * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`

@@ -1,14 +1,21 @@
-import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EQUALITY_OPERATORS, isStringLiteral } from '../shared/tagged-values.ts';
+
+/**
+ * Whether a node is a template literal without substitutions.
+ */
+const isPlainTemplate = (node: ESTree.Node): boolean => {
+  return node.type === 'TemplateLiteral' && Array.isReadonlyArrayEmpty(node.expressions);
+};
 
 /**
  * Whether a node is a string literal, including a template literal without substitutions: a member of a closed
  * literal union, such as a discriminator.
  */
 const isLiteral = (node: ESTree.Node): boolean => {
-  return isStringLiteral(node) || (node.type === 'TemplateLiteral' && node.expressions.length === 0);
+  return isStringLiteral(node) || isPlainTemplate(node);
 };
 
 /**
@@ -71,11 +78,18 @@ const continuesOtherwise: Predicate.Predicate<ESTree.IfStatement> = Predicate.or
 }, hasFollowingStatement);
 
 /**
+ * Whether the branch an `if` statement takes leaves, and the code goes on when its test fails.
+ */
+const leavesAndContinues: Predicate.Predicate<ESTree.IfStatement> = pipe(({ consequent }: ESTree.IfStatement) => {
+  return leaves(consequent);
+}, Predicate.and(continuesOtherwise));
+
+/**
  * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the function when the
  * comparison holds and continues with an `else` branch or further statements otherwise.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
-  return Option.isSome(comparedValue(sourceCode, node.test)) && leaves(node.consequent) && continuesOtherwise(node);
+  return Option.isSome(comparedValue(sourceCode, node.test)) && leavesAndContinues(node);
 };
 
 /**

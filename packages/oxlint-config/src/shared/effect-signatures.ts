@@ -73,7 +73,7 @@ const REVIEWED_HELPERS: Record.ReadonlyRecord<string, Review> = {
   },
   'Effect.catchTags': {
     first: true,
-    reason: 'its dual is isEffect(args[0]) with a threshold of 3, so the 2-argument data-first call counts as data-last; its data-last form takes the record of handlers first',
+    reason: 'its dual only checks isEffect(args[0]), so no argument count tells the forms apart; its data-last form takes the record of handlers first, which a pipe never builds',
   },
   'Effect.forkChild': {
     first: true,
@@ -116,6 +116,24 @@ const takesDataAlone = (overloads: readonly Overload[]): boolean => {
 };
 
 /**
+ * Whether the `dual` of a helper is told by its first argument and the data-last form never takes a `pipe` there.
+ */
+const isProvenFirstArgument = (proof: DualProof, overloads: readonly Overload[]): boolean => {
+  return proof.firstArgument && hasPlainDataLast(overloads);
+};
+
+/**
+ * Whether a helper whose data is its first argument, or that the review lists as one, is also a `pipe` step.
+ */
+const isUnaryStep = (firstArgument: boolean, overloads: readonly Overload[], review: Option.Option<Review>): boolean => {
+  const isReviewedUnary = Option.exists(review, ({ unary }) => {
+    return unary === true;
+  });
+
+  return isReviewedUnary || (firstArgument && takesDataAlone(overloads));
+};
+
+/**
  * What the overloads and the proof of one helper make it.
  */
 const classify = (overloads: readonly Overload[], proof: DualProof, name: string): Classification => {
@@ -125,7 +143,7 @@ const classify = (overloads: readonly Overload[], proof: DualProof, name: string
     return first === true;
   });
 
-  const firstArgument = reviewedFirst || (proof.firstArgument && hasPlainDataLast(overloads));
+  const firstArgument = reviewedFirst || isProvenFirstArgument(proof, overloads);
 
   return {
     firstArgument,
@@ -137,12 +155,7 @@ const classify = (overloads: readonly Overload[], proof: DualProof, name: string
       return stringAt;
     }),
     threshold: pipe([signatureThreshold(overloads), proof.count], Array.getSomes, Number.ReducerMin.combineAll, Option.liftPredicate(Number.isLessThan(Infinity))),
-    unary:
-      isUnary(overloads) ||
-      (firstArgument && takesDataAlone(overloads)) ||
-      Option.exists(review, ({ unary }) => {
-        return unary === true;
-      }),
+    unary: isUnary(overloads) || isUnaryStep(firstArgument, overloads, review),
   };
 };
 

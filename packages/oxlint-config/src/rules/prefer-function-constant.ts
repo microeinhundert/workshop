@@ -1,7 +1,7 @@
-import { Array, HashSet, Match, Option, pipe } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Match, Option, pipe } from 'effect';
+import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { memberName } from '../shared/member-name.ts';
+import { importedPath, packageImports } from '../shared/module-imports.ts';
 import { resolveVariable } from '../shared/scope.ts';
 import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../shared/variable-bindings.ts';
@@ -59,6 +59,13 @@ const returnedBy = (node: ESTree.ArrowFunctionExpression): Option.Option<Returne
 };
 
 /**
+ * Whether a variable is a `const` whose declaration ends before the arrow function starts.
+ */
+const isConstBefore = (variable: Variable, declarationEnd: number, arrow: ESTree.ArrowFunctionExpression): boolean => {
+  return Option.isSome(constInitializer(variable)) && declarationEnd <= arrow.range[0];
+};
+
+/**
  * Whether an identifier is a binding that never changes and exists when the arrow function is made: a parameter, or a
  * `const` declared before the arrow function that is not part of its own initializer.
  */
@@ -69,28 +76,29 @@ const isSettledBinding = (context: Context, arrow: ESTree.ArrowFunctionExpressio
     }
 
     return Array.some(variable.defs, (definition) => {
-      return definition.type === 'Parameter' || (Option.isSome(constInitializer(variable)) && definition.node.range[1] <= arrow.range[0]);
+      return definition.type === 'Parameter' || isConstBefore(variable, definition.node.range[1], arrow);
     });
   });
 };
 
 /**
- * The members whose function argument exists to make a fresh value each time it runs (`Effect.sync(() => [])`,
- * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it.
+ * The functions of `effect` that run their function argument to make a fresh value each time (`Effect.sync(() => [])`,
+ * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated helper
+ * tables list only `dual` helpers, which these are not, so the list is written out.
  */
-const FRESH_VALUE_MEMBERS = HashSet.make('makeBy', 'suspend', 'sync', 'syncUnsafe');
+const FRESH_VALUE_FUNCTIONS: readonly string[] = ['Array.makeBy', 'Effect.suspend', 'Effect.sync', 'Layer.suspend', 'Layer.sync', 'Stream.suspend', 'Stream.sync'];
 
 /**
- * Whether an arrow function is an argument of a call that runs it to make a fresh value each time.
+ * Whether an arrow function is an argument of a call of one of the `FRESH_VALUE_FUNCTIONS`, as an import of `effect`
+ * names it (`Effect.sync`, a bare imported `sync`, a namespace import under another name).
  */
-const makesFreshValues = (arrow: ESTree.ArrowFunctionExpression): boolean => {
+const makesFreshValues = (context: Context, arrow: ESTree.ArrowFunctionExpression): boolean => {
   const { parent } = arrow;
 
   return (
     parent.type === 'CallExpression' &&
-    parent.callee.type === 'MemberExpression' &&
-    Option.exists(memberName(parent.callee), (name) => {
-      return HashSet.has(FRESH_VALUE_MEMBERS, name);
+    Option.exists(importedPath(packageImports(context.sourceCode.ast, 'effect'), parent.callee), (path) => {
+      return Array.contains(FRESH_VALUE_FUNCTIONS, path);
     })
   );
 };
@@ -109,10 +117,17 @@ type LiteralExpression = Extract<
  * The helper that replaces an arrow function returning an array or object without members, unless a shared one would
  * be mutated.
  */
-const helperForEmpty = (arrow: ESTree.ArrowFunctionExpression, members: readonly unknown[], helper: string): Option.Option<string> => {
+const helperForEmpty = (makesFresh: boolean, members: readonly unknown[], helper: string): Option.Option<string> => {
   return Option.liftPredicate(helper, () => {
-    return Array.isReadonlyArrayEmpty(members) && !makesFreshValues(arrow);
+    return Array.isReadonlyArrayEmpty(members) && !makesFresh;
   });
+};
+
+/**
+ * Whether an expression is the number literal `0`.
+ */
+const isZero = (expression: ESTree.Expression): boolean => {
+  return expression.type === 'Literal' && expression.value === 0;
 };
 
 /**
@@ -170,14 +185,14 @@ const helperFor = (context: Context, arrow: ESTree.ArrowFunctionExpression, expr
     }),
     Match.discriminator('type')('UnaryExpression', ({ argument, operator }) => {
       return Option.liftPredicate('Function.constUndefined', () => {
-        return operator === 'void' && argument.type === 'Literal' && argument.value === 0;
+        return operator === 'void' && isZero(argument);
       });
     }),
     Match.discriminator('type')('ArrayExpression', ({ elements }) => {
-      return helperForEmpty(arrow, elements, 'Function.constant([])');
+      return helperForEmpty(makesFreshValues(context, arrow), elements, 'Function.constant([])');
     }),
     Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-      return helperForEmpty(arrow, properties, 'Function.constant({})');
+      return helperForEmpty(makesFreshValues(context, arrow), properties, 'Function.constant({})');
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
       return helperForIdentifier(context, arrow, identifier);
