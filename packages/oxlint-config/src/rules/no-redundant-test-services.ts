@@ -10,7 +10,8 @@ import { isQualifiedMember } from '../shared/qualified-member.ts';
 const PROVIDED_SERVICES = ['TestClock.layer', 'TestConsole.layer'];
 
 /**
- * The testers of `@effect/vitest` that run their body in a scope that closes when the test finishes.
+ * The testers of `@effect/vitest` that run their body in a scope that closes when the run ends: when the test finishes,
+ * or after each generated sample for their `.prop`.
  */
 const SCOPED_TESTERS = ['effect', 'live'];
 
@@ -155,8 +156,9 @@ const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
 
 /**
  * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again, which
- * splits what a test writes from what it reads, and wrapping the body of `it.effect` or `it.live` in `Effect.scoped`,
- * which both of them already run in a scope that closes when the test finishes.
+ * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
+ * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
+ * `.prop`).
  */
 export const noRedundantTestServices = defineRule({
   create: (context) => {
@@ -195,7 +197,7 @@ export const noRedundantTestServices = defineRule({
       description: 'Disallow TestClock.layer and TestConsole.layer, and Effect.scoped around a test body, which @effect/vitest already provides.',
     },
     messages: {
-      redundantTestScope: '`it.effect` and `it.live` already run their body in a scope that closes when the test finishes; drop `Effect.scoped`.',
+      redundantTestScope: '`it.effect`, `it.live` and their `.prop` already run their body in a scope that closes per run (per generated sample for `.prop`); drop `Effect.scoped`.',
       redundantTestService: '`it.effect` and `layer(…)` already provide the test clock and the test console; read them with `TestClock.*` and `TestConsole.*` without providing another instance.',
     },
     type: 'problem',

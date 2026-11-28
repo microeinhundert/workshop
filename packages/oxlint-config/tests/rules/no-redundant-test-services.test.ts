@@ -70,6 +70,14 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
+      code: "it.live.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+    },
+    {
+      code: "it.layer(TestLayer)('files', (it) => { it.effect.prop('opens', [Schema.String], ([name]) => pipe(open(name), Effect.scoped)); });",
+      errors: [SCOPE_ERROR],
+    },
+    {
       code: "layer(NodeServices.layer)('files', (nodeIt) => { nodeIt.effect.skip('opens', () => open.pipe(Effect.scoped)); });",
       errors: [SCOPE_ERROR],
     },
@@ -87,6 +95,8 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
     "it('renders', () => { return render.pipe(Effect.scoped, Effect.runPromise); });",
     'const listed = Effect.fn(function* () { return yield* list; }, Effect.scoped);',
     "it.effect('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
+    "it.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+    "it.effect.prop('opens', [Schema.String]);",
     // `Effect.provide(layer)` builds the layer in a scope of its own that closes when the provided effect ends, so the
     // inner `Effect.scoped` runs the body's finalizers before the layer's: without it the order would reverse.
     "it.effect('opens', () => open.pipe(Effect.scoped, Effect.provide(TestLayer), Effect.provide(Logger.layer)));",
