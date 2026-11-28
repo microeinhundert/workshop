@@ -157,7 +157,7 @@ const noticeOf = (member: Option.Option<GenerationRef>, info: AsyncResult.AsyncR
 /**
  * The composition every image of a group shares (`section` labelled by `#group-composition-title`): its prompt, the
  * reference images and the layout rows it cites, read from the details of the first ready member, which load on
- * demand, and the group's saved prompt alone until then. A failure to load them reports why under the prompt, with a
+ * demand, and the group's saved prompt alone until then; the page's stand-in loads none. A failure to load them reports why under the prompt, with a
  * retry that loads them again.
  */
 export const GroupCompositionNoDeps = Html.component({
@@ -168,7 +168,11 @@ export const GroupCompositionNoDeps = Html.component({
   queries: {
     info: {
       args: ({ props }) => {
-        return Option.getOrUndefined(compositionMember(props.group));
+        return Option.getOrUndefined(
+          Option.filter(compositionMember(props.group), () => {
+            return !props.isPlaceholder;
+          }),
+        );
       },
       query: ResultInfo,
     },

@@ -95,16 +95,19 @@ const GroupHeroHeading = <Msg>(h: Html.H<Msg>, { group, isPlaceholder }: GroupHe
 };
 
 /**
- * The head of a group's page: up to four of its images laid behind it, the bar of its controls and its heading. A
- * presentational view: its page holds the group and runs what its controls ask for.
+ * The head of a group's page: up to four of its images laid behind it, the bar of its controls and its heading. Its
+ * stage takes the cover's height (`data-covered`) once an image is ready, and while the group is the page's stand-in,
+ * so the cover of a loaded group moves nothing. A presentational view: its page holds the group and runs what its
+ * controls ask for.
  */
 export const GroupHero = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
   const images = groupCoverImages(options.props.group);
+  const isCovered = options.props.isPlaceholder || Array.isReadonlyArrayNonEmpty(images);
 
   return h.header.class(styles.hero).children(
     h.div
       .class(styles.stage)
-      .attr('data-covered', Array.isReadonlyArrayNonEmpty(images) ? 'true' : undefined)
+      .attr('data-covered', isCovered ? 'true' : undefined)
       .children(
         h.div.class(styles.backdrop).children(
           GroupCover(h, {

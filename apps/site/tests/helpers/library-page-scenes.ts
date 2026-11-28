@@ -1,4 +1,4 @@
-import { Component } from '@effect/ui';
+import { Component, type Mount } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { Array, Effect, Option } from 'effect';
@@ -85,6 +85,23 @@ export const placedTile = (enter: 'none' | 'rise', index: number) => {
 };
 
 /**
+ * The scene with the motion of the first `count` tiles of its stand-in acknowledged, which draw at once and leave as
+ * the loaded page replaces them.
+ */
+export const withStandInTiles = <
+  Steps extends {
+    readonly expectMount: (mount: Mount.Any) => Steps;
+  },
+>(
+  scene: Steps,
+  count: number,
+) => {
+  return Array.reduce(Array.range(0, count - 1), scene, (steps, index) => {
+    return steps.expectMount(placedTile('none', index));
+  });
+};
+
+/**
  * A scene of the library page for the newest images of the given filter, its address naming the given image if any,
  * with the motion of its 24 stand-in tiles acknowledged.
  */
@@ -102,8 +119,6 @@ export const libraryScene = (filter?: LibraryFilter, image?: string) => {
   });
 
   return Effect.map(HtmlScene.make(LibraryPageNoDeps, props), (scene) => {
-    return Array.reduce(Array.range(0, 23), scene, (steps, index) => {
-      return steps.expectMount(placedTile('none', index));
-    });
+    return withStandInTiles(scene, 24);
   });
 };

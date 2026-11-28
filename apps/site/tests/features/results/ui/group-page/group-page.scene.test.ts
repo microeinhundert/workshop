@@ -4,11 +4,12 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { layer } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 
+import { GroupPageEvents } from '#src/features/results/ui/group-page/group-page-messages.ts';
 import { GroupPageNoDeps } from '#src/features/results/ui/group-page/group-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
-import { placedTile } from '#tests/helpers/library-page-scenes.ts';
+import { placedTile, withStandInTiles } from '#tests/helpers/library-page-scenes.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
@@ -50,12 +51,22 @@ const button = (name: string) => {
  */
 const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
 
+/**
+ * A scene of the page of the group, with the motion of the four tiles of its stand-in acknowledged.
+ */
+const groupScene = Effect.map(
+  HtmlScene.make(GroupPageNoDeps, {
+    address: ADDRESS,
+  }),
+  (scene) => {
+    return withStandInTiles(scene, 4);
+  },
+);
+
 layer(pageLayer)('Group page scenes', (it) => {
   it.effect('announces the loading group over its inert stand-in', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(GroupPageNoDeps, {
-        address: ADDRESS,
-      });
+      const scene = yield* groupScene;
 
       scene.keepPending('saved').expect(STATUS).toHaveText('Loading the group').expect(BUSY).toExist().expect(Locator.attr('inert')).toExist();
     });
@@ -63,9 +74,7 @@ layer(pageLayer)('Group page scenes', (it) => {
 
   it.effect('shows the group its query answers with: its title, summary and images, with its controls', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(GroupPageNoDeps, {
-        address: ADDRESS,
-      });
+      const scene = yield* groupScene;
 
       scene
         .loaded('saved', finishedGroup(ADDRESS))
@@ -87,9 +96,7 @@ layer(pageLayer)('Group page scenes', (it) => {
 
   it.effect('tells that a group without images has none yet', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(GroupPageNoDeps, {
-        address: ADDRESS,
-      });
+      const scene = yield* groupScene;
 
       scene
         .loaded(
@@ -106,17 +113,20 @@ layer(pageLayer)('Group page scenes', (it) => {
     });
   });
 
-  it.effect('shows why the group could not load', () => {
+  it.effect('shows why the group could not load, and reports the failure of its lookup', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(GroupPageNoDeps, {
-        address: ADDRESS,
-      });
+      const scene = yield* groupScene;
 
       scene
         .loadFailed(
           'saved',
           OperationError.make({
             message: 'Studio could not load the group',
+          }),
+        )
+        .emitted(
+          GroupPageEvents.FailedLookupGroup({
+            failure: 'OperationError',
           }),
         )
         .expect(HtmlLocator.role('alert'))
@@ -128,9 +138,7 @@ layer(pageLayer)('Group page scenes', (it) => {
 
   it.effect('asks in an alert dialog before it deletes the group', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(GroupPageNoDeps, {
-        address: ADDRESS,
-      });
+      const scene = yield* groupScene;
 
       scene.loaded('saved', finishedGroup(ADDRESS)).expectMount(placedTile('none', 0)).click(button('Delete group')).expect(HtmlLocator.role('alertdialog')).toExist();
     });
