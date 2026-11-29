@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { ssr } from '@effect/ui/html/testing';
+import { HtmlScene, ssr } from '@effect/ui/html/testing';
 import { Effect, Function, Schema } from 'effect';
 
 /**
@@ -29,11 +29,16 @@ const viewHost = (view: StatelessView) => {
 };
 
 /**
- * Renders a stateless view on the server and hydrates it in a fresh document, failing when hydration does not adopt
+ * Renders a stateless view on the server and hydrates it in a fresh document, failing with its cause when the view throws (``ssr` alone renders such a view as an empty section) and when hydration does not adopt
  * the server's markup; succeeds with the element that holds the hydrated view.
  */
 export const renderedView = Effect.fn('renderedView')(function* (view: StatelessView) {
-  const { container } = yield* ssr(viewHost(view), {});
+  const host = viewHost(view);
+  yield* Effect.sync(() => {
+    return HtmlScene.start(host, {});
+  });
+
+  const { container } = yield* ssr(host, {});
 
   return container;
 });
