@@ -52,6 +52,29 @@ scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
         },
       ],
     },
+    {
+      code: 'Effect.catch((error) => Effect.gen(function* () { if (error._tag === "NotFound") { return yield* recover; } return yield* fail; }));',
+      errors: [
+        {
+          messageId: 'tag',
+        },
+      ],
+      name: 'a comparison in a generator the handler returns',
+    },
+    {
+      code: 'Effect.catchIf(predicate, (error) => Effect.sync(() => { switch (error.reason._tag) { case "Timeout": return retry; } }));',
+      errors: [
+        {
+          messageId: 'reason',
+        },
+      ],
+      name: 'a switch in a callback nested inside the handler',
+    },
   ],
-  valid: ['error._tag === "NotFound";', 'Effect.catchTag("NotFound", recover);', 'Effect.catchTag("Wrapper", (error) => error.reason._tag === "Timeout" ? retry : fail);'],
+  valid: [
+    'Effect.catchTag("NotFound", (error) => Effect.gen(function* () { return error._tag === "NotFound"; }));',
+    'error._tag === "NotFound";',
+    'Effect.catchTag("NotFound", recover);',
+    'Effect.catchTag("Wrapper", (error) => error.reason._tag === "Timeout" ? retry : fail);',
+  ],
 });

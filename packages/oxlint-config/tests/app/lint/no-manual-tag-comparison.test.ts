@@ -207,6 +207,7 @@ ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
     'Match.value(value).pipe(Match.tag("Ready", handleReady));',
     'if (value.status === "Ready") handleReady(value);',
     'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',
+    'Effect.catch((error) => Effect.sync(() => error._tag === "NotFound"));',
     'const { catch: recoverAll } = Effect; recoverAll((error) => error._tag === "NotFound" ? recover : fail);',
   ],
 });

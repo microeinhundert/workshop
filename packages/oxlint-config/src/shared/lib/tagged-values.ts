@@ -165,18 +165,26 @@ const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.Ar
 };
 
 /**
- * Whether a node sits in a handler passed to a broad `Effect` catch call.
+ * Whether a function is a handler passed to a broad `Effect` catch call.
+ */
+const isBroadEffectHandler = (references: References, handler: ESTree.ArrowFunctionExpression | ESTree.Function): boolean => {
+  const call = handler.parent;
+
+  return (
+    isBroadEffectCatchCall(references, call) &&
+    Array.some(call.arguments, (argument) => {
+      return argument === handler;
+    })
+  );
+};
+
+/**
+ * Whether a node sits in a handler passed to a broad `Effect` catch call, directly or in a callback nested inside it,
+ * such as the `Effect.gen` body a handler returns.
  */
 export const isInsideBroadEffectHandler = (references: References, node: ESTree.Node): boolean => {
   return Option.exists(enclosingFunctionExpression(node), (handler) => {
-    const call = handler.parent;
-
-    return (
-      isBroadEffectCatchCall(references, call) &&
-      Array.some(call.arguments, (argument) => {
-        return argument === handler;
-      })
-    );
+    return isBroadEffectHandler(references, handler) || isInsideBroadEffectHandler(references, handler);
   });
 };
 

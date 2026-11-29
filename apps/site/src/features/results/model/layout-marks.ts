@@ -1,4 +1,4 @@
-import { Array, Number, Option, Tuple } from 'effect';
+import { Array, Chunk, Number, Option, Tuple } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
@@ -91,8 +91,8 @@ const covers = (mark: TagPlace, place: TagPlace, reach: number) => {
  * How many tag reaches the tag of a box moves along its top edge, from the given place on, until it covers none of
  * the tags placed before it, stopping at the box's right edge when the box has no room left.
  */
-const clearShift = (placed: readonly LayoutMark[], place: TagPlace, reach: number): number => {
-  const isCovering = Array.some(placed, (mark) => {
+const clearShift = (placed: Chunk.Chunk<LayoutMark>, place: TagPlace, reach: number): number => {
+  const isCovering = Chunk.some(placed, (mark) => {
     return covers(mark, place, reach);
   });
 
@@ -129,11 +129,11 @@ export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dime
     }),
   );
 
-  return Array.reduce(rects, Array.empty<LayoutMark>(), (placed, mark) => {
-    return Array.append(placed, {
+  const placed = Array.reduce(rects, Chunk.empty<LayoutMark>(), (before, mark) => {
+    return Chunk.append(before, {
       ...mark,
       shift: clearShift(
-        placed,
+        before,
         {
           rect: mark.rect,
           shift: 0,
@@ -142,4 +142,6 @@ export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dime
       ),
     });
   });
+
+  return Chunk.toReadonlyArray(placed);
 };
