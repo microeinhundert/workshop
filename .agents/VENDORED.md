@@ -17,7 +17,6 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `workers-development`           | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-development`                       | latest    | Apache-2.0 |
 | `wrangler`                      | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/wrangler`                                  | latest    | Apache-2.0 |
 | `ask-matt`                      | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/ask-matt`                      | latest    | MIT        |
-| `code-review`                   | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/code-review`                   | latest    | MIT        |
 | `codebase-design`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/codebase-design`               | latest    | MIT        |
 | `diagnosing-bugs`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/diagnosing-bugs`               | latest    | MIT        |
 | `domain-modeling`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/domain-modeling`               | latest    | MIT        |
