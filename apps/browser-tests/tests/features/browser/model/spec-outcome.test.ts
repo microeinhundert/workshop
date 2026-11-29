@@ -15,6 +15,7 @@ const PASSED: TestResult = {
     },
   ],
   status: 'passed',
+  title: 'a test',
 };
 
 /**
@@ -35,6 +36,7 @@ const FAILED: TestResult = {
     message: 'Error: \u001B[31mlocator\u001B[39m not found',
   },
   status: 'failed',
+  title: 'a test',
 };
 
 describe('Spec outcome', () => {
@@ -56,6 +58,7 @@ describe('Spec outcome', () => {
         {
           attachments: [],
           status: 'skipped',
+          title: 'a test',
         },
         PASSED,
       ],
@@ -70,7 +73,7 @@ describe('Spec outcome', () => {
       results: [PASSED, FAILED],
     });
 
-    assertSome(outcome.failure, 'Error: locator not found');
+    assertSome(outcome.failure, 'a test: Error: locator not found');
   });
 
   it('lists every failed run of a spec, each under the title of its test, and none that passed', () => {
@@ -103,6 +106,7 @@ describe('Spec outcome', () => {
         {
           attachments: [],
           status: 'skipped',
+          title: 'a test',
         },
       ],
     });
@@ -127,11 +131,12 @@ describe('Spec outcome', () => {
         {
           attachments: [],
           status: 'timedOut',
+          title: 'a test',
         },
       ],
     });
 
-    assertSome(outcome.failure, 'The spec failed without a message.');
+    assertSome(outcome.failure, 'a test: The spec failed without a message.');
   });
 
   it('fails a spec that ran no test', () => {
@@ -154,6 +159,7 @@ describe('Spec outcome', () => {
             },
           ],
           status: 'passed',
+          title: 'a test',
         },
       ],
     });

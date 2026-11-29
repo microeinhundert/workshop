@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Option, pipe } from 'effect';
 
 import type { ReportedRun, TestResult } from '#src/features/browser/model/playwright-report.ts';
 
@@ -37,17 +37,10 @@ const attachedFile = (results: readonly TestResult[], name: string) => {
 };
 
 /**
- * Why a failed test run failed, in Playwright's words without its terminal colors.
+ * Why a failed test run failed, after the title of its test, in Playwright's words without its terminal colors.
  */
 const failureMessage = (result: TestResult) => {
-  const message = withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE);
-
-  return Option.match(Option.fromUndefinedOr(result.title), {
-    onNone: Function.constant(message),
-    onSome: (title) => {
-      return `${title}: ${message}`;
-    },
-  });
+  return `${result.title}: ${withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE)}`;
 };
 
 /**
