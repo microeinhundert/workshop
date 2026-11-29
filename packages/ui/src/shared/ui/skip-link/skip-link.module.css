@@ -11,5 +11,5 @@
 }
 
 .skipLink:focus {
-  top: calc(var(--space-safe-top) + var(--space-3));
+  top: var(--space-gutter-top);
 }

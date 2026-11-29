@@ -11,6 +11,6 @@
 
 .close {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   left: var(--space-gutter-left);
 }

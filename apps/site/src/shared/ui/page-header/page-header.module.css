@@ -3,7 +3,7 @@
   z-index: var(--layer-topbar);
   inset: 0 0 auto;
   min-height: var(--size-topbar);
-  padding: calc(var(--space-safe-top) + var(--space-5)) var(--space-gutter-right) var(--space-8) var(--space-gutter-left);
+  padding: var(--space-gutter-top) var(--space-gutter-right) var(--space-8) var(--space-gutter-left);
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
@@ -62,11 +62,10 @@
 
 /**
  * The page's controls sit in the top right corner, as far from the top as from the right edge, like the viewer's
- * position counter: the bar's top padding less the step that brings it to `--space-4` below the safe area.
+ * position counter: the bar's top padding is the top gutter.
  */
 .controls {
   align-self: flex-start;
-  margin-top: calc(-1 * var(--space-1));
   display: flex;
   align-items: center;
   gap: var(--space-2);

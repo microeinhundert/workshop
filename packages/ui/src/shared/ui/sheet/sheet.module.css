@@ -7,9 +7,9 @@
 .sheet {
   position: fixed;
   z-index: var(--layer-sheet);
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   right: var(--space-gutter-right);
-  bottom: calc(var(--space-safe-bottom) + var(--space-20));
+  bottom: calc(var(--space-gutter-bottom) + var(--space-16));
   display: flex;
   flex-direction: column;
   width: var(--size-sheet);
@@ -99,7 +99,7 @@
     right: var(--space-2);
     width: auto;
     max-height: var(--size-sheet-height);
-    --sheet-away: 0 calc(100% + var(--space-safe-bottom) + var(--space-20));
+    --sheet-away: 0 calc(100% + var(--space-gutter-bottom) + var(--space-16));
   }
 
   .body {

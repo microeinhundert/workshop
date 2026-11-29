@@ -178,14 +178,15 @@
     --space-20: 80px;
 
     /**
-     * Spacing: the side gutter, 16px up to a 640px screen and growing with it to 40px from a 1600px one, which also
-     * clears a phone's rounded corners and side bars
+     * Spacing: the edge gutter, 16px up to a 640px screen and growing with it to 40px from a 1600px one, so floating
+     * elements sit as far from the top and bottom edges as from the sides. At the sides it also clears a phone's rounded
+     * corners and side bars; at the top and bottom it keeps that far below the notch and above the home indicator
      */
     --space-gutter: clamp(var(--space-4), 2.5vw, var(--space-10));
     --space-gutter-left: max(var(--space-gutter), env(safe-area-inset-left, 0px));
     --space-gutter-right: max(var(--space-gutter), env(safe-area-inset-right, 0px));
-    --space-safe-top: env(safe-area-inset-top, 0px);
-    --space-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --space-gutter-top: calc(env(safe-area-inset-top, 0px) + var(--space-gutter));
+    --space-gutter-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-gutter));
 
     /**
      * Sizes
@@ -241,9 +242,9 @@
     /**
      * Sizes: the floating chrome a page's content scrolls under
      */
-    --size-topbar: calc(var(--space-safe-top) + 112px);
-    --size-dock: calc(var(--space-safe-bottom) + 132px);
-    --size-viewer-header: calc(var(--space-safe-top) + 168px);
+    --size-topbar: calc(var(--space-gutter-top) + 96px);
+    --size-dock: calc(var(--space-gutter-bottom) + 116px);
+    --size-viewer-header: calc(var(--space-gutter-top) + 152px);
 
     /**
      * Radius

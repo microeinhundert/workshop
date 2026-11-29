@@ -9,7 +9,7 @@
   z-index: var(--layer-sheet);
   left: 0;
   right: 0;
-  bottom: calc(var(--space-safe-bottom) + var(--space-4));
+  bottom: var(--space-gutter-bottom);
   width: max-content;
   margin-inline: auto;
   isolation: isolate;

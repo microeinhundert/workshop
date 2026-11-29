@@ -52,7 +52,7 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-3);
-  padding: var(--size-viewer-header) var(--space-gutter-right) calc(var(--space-safe-bottom) + var(--space-20)) var(--space-gutter-left);
+  padding: var(--size-viewer-header) var(--space-gutter-right) calc(var(--space-gutter-bottom) + var(--space-16)) var(--space-gutter-left);
   overflow: hidden;
   isolation: isolate;
   text-align: center;
@@ -87,7 +87,7 @@
 
 .title {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 2 * (var(--space-gutter-left) + var(--size-touch) + var(--space-4)));
@@ -118,7 +118,7 @@
  */
 .position {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   right: var(--space-gutter-right);
   z-index: var(--layer-label);
   min-height: var(--size-touch);

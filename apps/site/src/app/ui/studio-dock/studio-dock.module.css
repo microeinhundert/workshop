@@ -13,7 +13,7 @@
   position: fixed;
   z-index: var(--layer-dock);
   left: 50%;
-  bottom: calc(var(--space-safe-bottom) + var(--space-4));
+  bottom: var(--space-gutter-bottom);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
