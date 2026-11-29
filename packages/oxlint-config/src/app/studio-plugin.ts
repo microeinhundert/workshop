@@ -13,6 +13,7 @@ import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
 import { logEventName } from './lint/log-event-name.ts';
 import { noArrayDestructuring } from './lint/no-array-destructuring.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
+import { noArrayLengthComparison } from './lint/no-array-length-comparison.ts';
 import { noAsConst } from './lint/no-as-const.ts';
 import { noCatchCause } from './lint/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './lint/no-chained-type-assertions.ts';
@@ -136,6 +137,7 @@ export default definePlugin({
     'log-event-name': logEventName,
     'no-array-destructuring': noArrayDestructuring,
     'no-array-filter-map': noArrayFilterMap,
+    'no-array-length-comparison': noArrayLengthComparison,
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,

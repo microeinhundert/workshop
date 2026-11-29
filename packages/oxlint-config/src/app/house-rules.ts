@@ -18,6 +18,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/log-event-name': 'error',
   'studio/no-array-destructuring': 'error',
   'studio/no-array-filter-map': 'error',
+  'studio/no-array-length-comparison': 'error',
   'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',

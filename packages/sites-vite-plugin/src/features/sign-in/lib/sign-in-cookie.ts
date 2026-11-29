@@ -1,4 +1,4 @@
-import { Array, Filter, Option, pipe, Result, String } from 'effect';
+import { Array, Filter, Option, pipe, Predicate, Result, String } from 'effect';
 import { Cookies } from 'effect/http';
 
 /**
@@ -61,7 +61,7 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
  * Whether the request carries exactly one sign-in cookie, and that one marks the browser signed in.
  */
 export const isSignedIn = (cookies: RequestCookies) => {
-  return Array.length(cookies.signIn) === 1 && Array.contains(cookies.signIn, SIGNED_IN);
+  return Predicate.isTupleOf(cookies.signIn, 1) && Array.contains(cookies.signIn, SIGNED_IN);
 };
 
 /**
