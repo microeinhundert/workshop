@@ -1,5 +1,7 @@
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { RELATIVE_IMPORT_GLOBS } from './relative-imports.ts';
+
 /**
  * Stock rules the preset relaxes or tightens for particular files: scripts and tooling may log and import freely,
  * test suites take their APIs from @effect/vitest and may group cases in long callbacks, and ambient declarations
@@ -48,7 +50,7 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
           ],
           patterns: [
             {
-              group: ['./*', '../**'],
+              group: RELATIVE_IMPORT_GLOBS,
               message: 'Import source through #src/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.',
             },
           ],

@@ -163,21 +163,6 @@ const appViolation = (below: readonly string[], parts: readonly string[]): Optio
 };
 
 /**
- * Whether a path is below `src/pages/`.
- */
-const isPagesFolder = (folder: string, rest: readonly string[]): boolean => {
-  return folder === 'src' && Option.contains(Array.head(rest), 'pages');
-};
-
-/**
- * Whether a path's names are left to another check: the layout of `tests/` is its mirroring of the source (checked by
- * `mirrorViolation`) and `src/pages/` is placed by `studio/page-placement`.
- */
-const isUnchecked = (folder: string, rest: readonly string[]): boolean => {
-  return folder === 'tests' || isPagesFolder(folder, rest);
-};
-
-/**
  * The violation of the layout below `src/`, checked clause by clause: the layer, then loose modules, the segment or
  * adapter, and the depth.
  */
@@ -244,8 +229,9 @@ const rootViolation = (relativePath: string): Option.Option<Violation> => {
 };
 
 /**
- * The violation of a path relative to its package root, if any. `pages/` and `tests/` get no name check, since their
- * placement is checked elsewhere.
+ * The violation of a path relative to its package root, if any: its structure first, then its names. The structure of
+ * `src/pages/` (placed by `studio/page-placement`) and of `tests/` (checked by `mirrorViolation`) is left to those
+ * checks, but their folder and module names are kebab-case like any other.
  */
 const violation = (relativePath: string): Option.Option<Violation> => {
   const [folder, ...rest] = String.split(relativePath, sep);
@@ -262,11 +248,9 @@ const violation = (relativePath: string): Option.Option<Violation> => {
 
   const structural = structureViolation(folder, rest);
 
-  if (Option.isSome(structural) || isUnchecked(folder, rest)) {
-    return structural;
-  }
-
-  return nameViolation(rest);
+  return Option.orElse(structural, () => {
+    return nameViolation(rest);
+  });
 };
 
 /**

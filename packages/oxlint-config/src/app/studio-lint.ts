@@ -3,6 +3,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 
 import { EFFECT_REPLACEMENT_RULES } from '../shared/model/effect-replacements.ts';
 import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
+import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 
 /**
@@ -10,7 +11,7 @@ import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
  * resolves natively. The preset applies it to every package, so a package's configuration repeats none of it.
  */
 export const RELATIVE_IMPORT_PATTERN = {
-  group: ['./*', '../*'],
+  group: RELATIVE_IMPORT_GLOBS,
   message: 'Import through #src/ or #tests/ instead of a relative path.',
 };
 

@@ -89,8 +89,55 @@ ruleTester.run('studio/page-placement', pagePlacement, {
       ],
       filename: 'src/features/results/pages/group-page/group-page.ts',
     },
+    {
+      code: "const page = import('#src/pages/groups/group-page/group-page.ts');",
+      errors: [
+        {
+          data: {
+            source: '#src/pages/groups/group-page/group-page.ts',
+          },
+          messageId: 'pageImport',
+        },
+      ],
+      filename: 'src/features/results/lib/group-route.ts',
+    },
+    {
+      code: 'const page = import(`../../../pages/groups/group-page/group-page.ts`);',
+      errors: [
+        {
+          messageId: 'pageImport',
+        },
+      ],
+      filename: 'src/features/results/lib/group-route.ts',
+    },
+    {
+      code: "export { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
+      errors: [
+        {
+          messageId: 'pageImport',
+        },
+      ],
+      filename: 'src/features/results/ui/group-composition/group-composition.ts',
+    },
+    {
+      code: "export * from '../../library/library-page/library-page-messages.ts';",
+      errors: [
+        {
+          messageId: 'otherPageImport',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
+    },
   ],
   valid: [
+    {
+      code: "const page = import('#src/pages/groups/group-page/group-page.ts');",
+      filename: 'src/app/lib/routes.ts',
+    },
+    {
+      code: 'const page = import(specifier);',
+      filename: 'src/features/results/lib/group-route.ts',
+    },
     {
       code: `${HTML}export const GroupsPageNoDeps = Html.component({ name: 'GroupsPage' }).make({ view });`,
       filename: 'src/pages/groups/groups-page/groups-page.ts',
