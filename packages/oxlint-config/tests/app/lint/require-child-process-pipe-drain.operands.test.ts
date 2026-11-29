@@ -129,6 +129,41 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       errors: [ERROR],
       name: 'both read with a concurrency the tree does not show',
     },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.merge(handle.stdout, handle.stderr, options));'),
+      errors: [ERROR],
+      name: 'a merge with options held in a variable',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.merge(handle.stdout, handle.stderr, { ...options }));'),
+      errors: [ERROR],
+      name: 'a merge with options spread in',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.merge(handle.stdout, handle.stderr, { haltStrategy: strategy }));'),
+      errors: [ERROR],
+      name: 'a merge with a haltStrategy that is no literal',
+    },
+    {
+      code: spawnWith('{}', "return yield* collect(Stream.merge(handle.stdout, handle.stderr, { [key]: 'both' }));"),
+      errors: [ERROR],
+      name: 'a merge with a computed option key',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr, options)));'),
+      errors: [ERROR],
+      name: 'a merge step with options held in a variable',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeResult(handle.stdout, other)) && collect(handle.stderr);'),
+      errors: [ERROR],
+      name: 'a mergeResult of stdout only, with stderr read on its own',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(handle.stdout, other)) && collect(handle.stderr);'),
+      errors: [ERROR],
+      name: 'a mergeLeft of stdout only, with stderr read on its own',
+    },
   ],
   valid: [
     {
@@ -186,6 +221,30 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
     {
       code: spawnWith('{}', "return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 'unbounded' }));"),
       name: 'three streams in a mergeAll with an unbounded concurrency',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(handle.stdout, handle.stderr));'),
+      name: 'both read by a mergeLeft',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeLeft(handle.stderr)));'),
+      name: 'both read by a mergeLeft step',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeRight(handle.stdout, handle.stderr));'),
+      name: 'both read by a mergeRight',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeRight(handle.stderr)));'),
+      name: 'both read by a mergeRight step',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeResult(handle.stdout, handle.stderr));'),
+      name: 'both read by a mergeResult',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeResult(handle.stderr)));'),
+      name: 'both read by a mergeResult step',
     },
   ],
 });

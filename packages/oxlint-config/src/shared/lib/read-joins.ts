@@ -8,9 +8,11 @@ import { isReferenceTo, type References } from './references.ts';
 import { callRunsAtOnce, stepRunsAtOnce } from './runner-concurrency.ts';
 
 /**
- * The calls that read two streams together: `Stream.merge` and `Stream.drainFork`.
+ * The calls that read two streams together: `Stream.merge`, `Stream.mergeResult` and `Stream.drainFork`, which read both
+ * to their ends, and `Stream.mergeLeft` and `Stream.mergeRight`, which read one only until the other ends, as
+ * `Stream.drainFork` does.
  */
-const STREAM_MERGERS = ['Stream.drainFork', 'Stream.merge'];
+const STREAM_MERGERS = ['Stream.drainFork', 'Stream.merge', 'Stream.mergeLeft', 'Stream.mergeResult', 'Stream.mergeRight'];
 
 /**
  * The calls that stop reading a stream before its end, which leaves the pipe to fill: `Stream.take`, `Stream.takeUntil`,
