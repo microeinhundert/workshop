@@ -1,7 +1,8 @@
-import { Array, ByteSize, Effect, Function, Match, pipe, Predicate, Stream, String } from 'effect';
+import { Array, ByteSize, Effect, Function, Match, Option, pipe, Predicate, Schema, Stream, String } from 'effect';
 import { type HttpServerError, type HttpServerRequest, Multipart } from 'effect/http';
 
 import { FormTooLargeError } from '#src/app/http/inbound-failures.ts';
+import { MediaTypeFromContentType } from '#src/app/http/media-type.ts';
 
 /**
  * Most parts a submitted form may have.
@@ -84,12 +85,15 @@ const multipartForm = Effect.fnUntraced(function* (request: HttpServerRequest.Ht
 });
 
 /**
- * The media type of a request's `Content-Type`, lower case and without its parameters.
+ * Decodes the media type of a request's `Content-Type`, none when the request has none.
+ */
+const decodeMediaType = Schema.decodeOption(MediaTypeFromContentType);
+
+/**
+ * The media type of a request's `Content-Type`, empty when the request has none.
  */
 const mediaTypeOf = (request: HttpServerRequest.HttpServerRequest) => {
-  const [mediaType] = String.split(request.headers['content-type'] ?? '', ';');
-
-  return pipe(mediaType, String.trim, String.toLowerCase);
+  return pipe(Option.fromNullishOr(request.headers['content-type']), Option.flatMap(decodeMediaType), Option.getOrElse(Function.constant('')));
 };
 
 /**

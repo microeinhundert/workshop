@@ -1,5 +1,8 @@
-import { Array, Data, Function, Number, Option, pipe, Predicate, String } from 'effect';
+import { Array, Data, Function, Match, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 import { Headers } from 'effect/http';
+
+import { type RangeHeader, RangeHeaderFromString, type RangeMember } from '#src/app/http/byte-range-header.ts';
+import { EntityTagsFromString } from '#src/app/http/entity-tags.ts';
 
 /**
  * How a request for a stored file is answered: with the whole file, with one byte range of it (both ends included),
@@ -45,17 +48,6 @@ export interface FileRequest {
 }
 
 /**
- * An entity tag as the header lists it: quoted, unless it is the `*` wildcard.
- */
-const quoted = (tag: string) => {
-  if (tag === '*' || /^(?:W\/)?".*"$/u.test(tag)) {
-    return tag;
-  }
-
-  return `"${tag}"`;
-};
-
-/**
  * The tag without its weak marker, the form `If-None-Match` compares.
  */
 const opaqueTag = (tag: string) => {
@@ -67,12 +59,47 @@ const opaqueTag = (tag: string) => {
 };
 
 /**
- * The entity tags a header lists, quoted, none when it is absent.
+ * The headers that decide a file request's answer, decoded once.
+ */
+interface FileConditions {
+  readonly ifMatch: readonly string[];
+  readonly ifNoneMatch: readonly string[];
+  readonly ifRange: string;
+  readonly range: Option.Option<RangeHeader>;
+}
+
+/**
+ * Decodes an entity-tag list header.
+ */
+const decodeEntityTags = Schema.decodeOption(EntityTagsFromString);
+
+/**
+ * Decodes a `Range` header.
+ */
+const decodeRangeHeader = Schema.decodeOption(RangeHeaderFromString);
+
+/**
+ * Decodes an `If-Range` header: its text without surrounding whitespace.
+ */
+const decodeTrimmed = Schema.decodeOption(Schema.Trim);
+
+/**
+ * The entity tags a header lists, none when it is absent.
  */
 const tagsOf = (name: string, headers: Headers.Headers) => {
-  const value = Option.getOrElse(Headers.get(headers, name), Function.constant(''));
+  return pipe(Headers.get(headers, name), Option.flatMap(decodeEntityTags), Option.getOrElse(Function.constant<readonly string[]>([])));
+};
 
-  return pipe(String.split(value, ','), Array.map(String.trim), Array.filter(String.isNonEmpty), Array.map(quoted));
+/**
+ * Decodes the headers a file request's answer depends on, each once.
+ */
+const conditionsOf = (headers: Headers.Headers): FileConditions => {
+  return {
+    ifMatch: tagsOf('if-match', headers),
+    ifNoneMatch: tagsOf('if-none-match', headers),
+    ifRange: pipe(Headers.get(headers, 'if-range'), Option.flatMap(decodeTrimmed), Option.getOrElse(Function.constant(''))),
+    range: Option.flatMap(Headers.get(headers, 'range'), decodeRangeHeader),
+  };
 };
 
 /**
@@ -97,104 +124,18 @@ const isNamedByIfNoneMatch = (tags: readonly string[], etag: string) => {
  * The answer a request's preconditions give, if they give one: `412` for a failed `If-Match`, else `304` for an
  * `If-None-Match` that names the file's ETag.
  */
-const preconditionAnswer = ({ etag, headers }: FileRequest) => {
+const preconditionAnswer = ({ ifMatch, ifNoneMatch }: FileConditions, etag: Option.Option<string>) => {
   return Option.flatMap(etag, (tag) => {
-    if (isRuledOutByIfMatch(tagsOf('if-match', headers), tag)) {
+    if (isRuledOutByIfMatch(ifMatch, tag)) {
       return Option.some<FileAnswer>(FILE_ANSWER.PreconditionFailed());
     }
 
-    if (isNamedByIfNoneMatch(tagsOf('if-none-match', headers), tag)) {
+    if (isNamedByIfNoneMatch(ifNoneMatch, tag)) {
       return Option.some<FileAnswer>(FILE_ANSWER.NotModified());
     }
 
     return Option.none();
   });
-};
-
-/**
- * One member of a `bytes=` set: an inclusive start and end, a start alone (to the end of the file) or an end alone
- * (the last bytes).
- */
-interface RangeMember {
-  readonly end: Option.Option<number>;
-  readonly start: Option.Option<number>;
-}
-
-/**
- * The shape of one member of a `bytes=` set, `start-end`, `start-` or `-suffix`.
- */
-const RANGE_MEMBER = /^(?<start>\d*)-(?<end>\d*)$/u;
-
-/**
- * A range bound read from its digits, capped at the largest safe integer; absent digits are no bound.
- */
-const boundOf = (digits: string) => {
-  return pipe(
-    digits,
-    Option.liftPredicate(String.isNonEmpty),
-    Option.flatMap(Number.parse),
-    Option.map((bound) => {
-      return Number.min(bound, globalThis.Number.MAX_SAFE_INTEGER);
-    }),
-  );
-};
-
-/**
- * Whether both bounds are given and the start is after the end.
- */
-const isReversed = (start: Option.Option<number>, end: Option.Option<number>) => {
-  return Option.exists(start, (from) => {
-    return Option.exists(end, (to) => {
-      return from > to;
-    });
-  });
-};
-
-/**
- * One member of a `bytes=` set, none when it is malformed: it names no bound or its start is after its end.
- */
-const memberOf = (text: string): Option.Option<RangeMember> => {
-  const match = pipe(String.trim(text), String.match(RANGE_MEMBER));
-
-  if (Option.isNone(match)) {
-    return Option.none();
-  }
-
-  const start = boundOf(match.value.groups?.start ?? '');
-  const end = boundOf(match.value.groups?.end ?? '');
-
-  if (Option.isNone(start) && Option.isNone(end)) {
-    return Option.none();
-  }
-
-  if (isReversed(start, end)) {
-    return Option.none();
-  }
-
-  return Option.some({
-    end,
-    start,
-  });
-};
-
-/**
- * The members of a `Range` header's `bytes=` set; none when it is no such set or any member is malformed.
- */
-const membersOf = (header: string) => {
-  const set = pipe(header, String.match(/^\w+=(?<members>.+)$/u));
-
-  return Option.flatMap(set, (match) => {
-    return pipe(String.split(match.groups?.members ?? '', ','), Array.map(memberOf), Option.all);
-  });
-};
-
-/**
- * Whether a range header names a unit other than bytes, which a server ignores.
- */
-const hasUnknownUnit = (header: string) => {
-  const unit = pipe(String.split(header, '='), Array.head, Option.getOrElse(Function.constant('')));
-
-  return pipe(header, String.includes('=')) && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
 };
 
 /**
@@ -264,12 +205,7 @@ const resolve = ({ end, start }: RangeMember, size: number) => {
 /**
  * Whether `If-Range` lets the range apply: it is absent, or it is the file's strong ETag.
  */
-const ifRangeHolds = (headers: Headers.Headers, etag: Option.Option<string>) => {
-  const condition = Option.match(Headers.get(headers, 'if-range'), {
-    onNone: Function.constant(''),
-    onSome: String.trim,
-  });
-
+const ifRangeHolds = (condition: string, etag: Option.Option<string>) => {
   if (String.isEmpty(condition)) {
     return true;
   }
@@ -311,22 +247,23 @@ const rangeAnswer = (members: readonly RangeMember[], size: number) => {
  * The answer to a `Range` header: ignored for a unit but bytes, a `400` when malformed, the whole file when `If-Range`
  * does not hold or the file is empty, else the range.
  */
-const rangeHeaderAnswer = (header: string, { etag, headers, size }: FileRequest) => {
-  if (hasUnknownUnit(header)) {
-    return FILE_ANSWER.Full();
-  }
+const rangeHeaderAnswer = (header: RangeHeader, { ifRange }: FileConditions, { etag, size }: FileRequest) => {
+  return Match.value(header).pipe(
+    Match.tag('Ignored', () => {
+      return FILE_ANSWER.Full();
+    }),
+    Match.tag('Malformed', () => {
+      return FILE_ANSWER.BadRange();
+    }),
+    Match.tag('Set', ({ members }) => {
+      if (size === 0 || !ifRangeHolds(ifRange, etag)) {
+        return FILE_ANSWER.Full();
+      }
 
-  const members = membersOf(header);
-
-  if (Option.isNone(members) || Array.isReadonlyArrayEmpty(members.value)) {
-    return FILE_ANSWER.BadRange();
-  }
-
-  if (size === 0 || !ifRangeHolds(headers, etag)) {
-    return FILE_ANSWER.Full();
-  }
-
-  return rangeAnswer(members.value, size);
+      return rangeAnswer(members, size);
+    }),
+    Match.exhaustive,
+  );
 };
 
 /**
@@ -335,17 +272,16 @@ const rangeHeaderAnswer = (header: string, { etag, headers, size }: FileRequest)
  * range, or a refusal of it; anything else is the whole file.
  */
 export const answerFileRequest = (request: FileRequest): FileAnswer => {
-  const precondition = preconditionAnswer(request);
+  const conditions = conditionsOf(request.headers);
+  const precondition = preconditionAnswer(conditions, request.etag);
 
   if (Option.isSome(precondition)) {
     return precondition.value;
   }
 
-  const range = Headers.get(request.headers, 'range');
-
-  if (!request.acceptsRanges || request.method !== 'GET' || Option.isNone(range)) {
+  if (!request.acceptsRanges || request.method !== 'GET' || Option.isNone(conditions.range)) {
     return FILE_ANSWER.Full();
   }
 
-  return rangeHeaderAnswer(range.value, request);
+  return rangeHeaderAnswer(conditions.range.value, conditions, request);
 };
