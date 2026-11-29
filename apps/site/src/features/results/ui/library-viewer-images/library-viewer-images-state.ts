@@ -1,24 +1,7 @@
-import { Option, Schema } from 'effect';
+import { Option } from 'effect';
 
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-
-/**
- * What the viewer's images hold of the actions of the image on screen, as long as the page: the image the action state
- * is about (`subject`), and of it the favorite state last chosen until its save is issued, the failure of its last
- * save and whether its Details sheet is open. An image other than the subject starts from no state of its own, so
- * paging to another image shows that image's actions afresh.
- */
-export const LibraryViewerImagesModel = Schema.Struct({
-  choice: Schema.Option(Schema.Boolean),
-  favoriteFailure: Schema.Option(Schema.String),
-  isDetailsOpen: Schema.Boolean,
-  subject: Schema.Option(ImageKeySchema),
-});
-
-/**
- * The Model of the viewer's images, as {@link LibraryViewerImagesModel} reads it.
- */
-export type LibraryViewerImagesState = typeof LibraryViewerImagesModel.Type;
+import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
+import type { LibraryViewerImagesState } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 
 /**
  * The action state of an image no action was taken on yet.

@@ -1,7 +1,8 @@
 import { UiSchema } from '@effect/ui';
+import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Schema } from 'effect';
 
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { ImageKeySchema, ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -55,4 +56,62 @@ export const LibraryViewerEvents = UiSchema.TaggedEnum({
   Showed: {
     index: Schema.Int,
   },
+});
+
+/**
+ * The repeat of one image: the generation it submitted, the request ID of a repeat not yet accepted, which a retry
+ * reuses, and how its submission goes.
+ */
+export const LibraryViewerRepeatModel = Schema.Struct({
+  repeated: Schema.Option(GenerationRefSchema),
+  requestId: Schema.Option(RequestIdSchema),
+  submission: MutationProgressSchema,
+});
+
+/**
+ * The repeat of one image, as {@link LibraryViewerRepeatModel} reads it.
+ */
+export type LibraryViewerRepeat = typeof LibraryViewerRepeatModel.Type;
+
+/**
+ * The repeat of every image the viewer repeated, by its key.
+ */
+export const LibraryViewerRepeatsSchema = Schema.Record(ImageKeySchema, LibraryViewerRepeatModel);
+
+/**
+ * The repeats of the viewer's images, as {@link LibraryViewerRepeatsSchema} reads them.
+ */
+export type LibraryViewerRepeats = typeof LibraryViewerRepeatsSchema.Type;
+
+/**
+ * What the viewer holds of its images' saves, as long as the page: the repeat of every image it repeated, kept by the
+ * image's key so a repeat in flight stays busy whichever image is on screen and its answer reaches its own image;
+ * then whether the delete dialog is open, the generation it would delete, kept after it closes so its copy holds while
+ * its close plays out, and how the deletion goes.
+ */
+export const LibraryViewerModel = Schema.Struct({
+  deletion: Schema.Option(GenerationRefSchema),
+  deletionProgress: MutationProgressSchema,
+  isDeleting: Schema.Boolean,
+  repeats: LibraryViewerRepeatsSchema,
+});
+
+/**
+ * The viewer's Model, as {@link LibraryViewerModel} reads it.
+ */
+export type LibraryViewerState = typeof LibraryViewerModel.Type;
+
+/**
+ * Props of the viewer: the address its back link leads to when it is the page itself, as on a result's page, where
+ * a viewer without one opens as a dialog over its grid; the images it shows, whether they are the placeholders of a
+ * listing still loading or the page held while another loads, the position of the image on screen and whether it is
+ * open.
+ */
+export const LibraryViewerProps = Schema.Struct({
+  back: Schema.optionalKey(Schema.String),
+  images: Schema.Array(ViewerImageSchema),
+  isPlaceholder: Schema.Boolean,
+  isWaiting: Schema.Boolean,
+  open: Schema.Boolean,
+  shown: Schema.Int,
 });

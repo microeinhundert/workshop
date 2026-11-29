@@ -1,16 +1,15 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Effect, Option, Schema, Struct } from 'effect';
+import { Array, Effect, Option, Struct } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { generationKey, imageGeneration, type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
 import { LibraryViewerImagesActions, shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
-import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
-import { actionsOf, FRESH_ACTIONS, isSubject, LibraryViewerImagesModel, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
-import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
-import { LibraryViewerModel, repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
+import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerImagesModel, LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { actionsOf, FRESH_ACTIONS, isSubject, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
+import { repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
@@ -74,12 +73,6 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
     }),
   );
 }
-
-/**
- * Props of the viewer's images: the viewer's own props, then the saves the viewer owns, which outlive the images'
- * controls: the repeat of every image repeated and the delete dialog's state.
- */
-export const LibraryViewerImagesProps = Schema.Struct(Struct.assign(LibraryViewerProps.fields, LibraryViewerModel.fields));
 
 /**
  * The image on screen, if any.

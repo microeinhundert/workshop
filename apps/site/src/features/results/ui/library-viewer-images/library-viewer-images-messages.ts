@@ -1,8 +1,9 @@
 import { UiSchema } from '@effect/ui';
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewerModel, LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -52,3 +53,27 @@ export const LibraryViewerImagesEvents = UiSchema.TaggedEnum({
     index: Schema.Int,
   },
 });
+
+/**
+ * What the viewer's images hold of the actions of the image on screen, as long as the page: the image the action state
+ * is about (`subject`), and of it the favorite state last chosen until its save is issued, the failure of its last
+ * save and whether its Details sheet is open. An image other than the subject starts from no state of its own, so
+ * paging to another image shows that image's actions afresh.
+ */
+export const LibraryViewerImagesModel = Schema.Struct({
+  choice: Schema.Option(Schema.Boolean),
+  favoriteFailure: Schema.Option(Schema.String),
+  isDetailsOpen: Schema.Boolean,
+  subject: Schema.Option(ImageKeySchema),
+});
+
+/**
+ * The Model of the viewer's images, as {@link LibraryViewerImagesModel} reads it.
+ */
+export type LibraryViewerImagesState = typeof LibraryViewerImagesModel.Type;
+
+/**
+ * Props of the viewer's images: the viewer's own props, then the saves the viewer owns, which outlive the images'
+ * controls: the repeat of every image repeated and the delete dialog's state.
+ */
+export const LibraryViewerImagesProps = Schema.Struct(Struct.assign(LibraryViewerProps.fields, LibraryViewerModel.fields));

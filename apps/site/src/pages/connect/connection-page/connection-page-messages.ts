@@ -1,5 +1,6 @@
 import { UiSchema } from '@effect/ui';
-import { Schema } from 'effect';
+import type { Html } from '@effect/ui/html';
+import { Redacted, Schema } from 'effect';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
@@ -40,3 +41,12 @@ export const ConnectionPageModel = Schema.Struct({
   notice: Schema.Option(PageNoticeSchema),
   submittedKeys: Schema.Finite,
 });
+
+/**
+ * The message of a submitted key form: its key, redacted at once, or an empty one when the form had none.
+ */
+export const submittedKey = ({ fields }: Html.SubmitPayload) => {
+  return ConnectionPageMessage.SubmittedKey({
+    key: Redacted.make(fields.key ?? ''),
+  });
+};

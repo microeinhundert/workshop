@@ -8,9 +8,8 @@ import { RepeatRequestSchema } from '#src/features/generations/model/generation-
 import { generationKey } from '#src/features/results/model/viewer-image.ts';
 import type { LibraryViewerImagesEvents } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
-import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
-import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
-import { acceptedRepeat, failedRepeat, LibraryViewerModel, type LibraryViewerRepeat, mintedRepeat, repeatOf, restoredViewer, submittedRepeat } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
+import { LibraryViewerEvents, LibraryViewerMessage, LibraryViewerModel, LibraryViewerProps, type LibraryViewerRepeat } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { acceptedRepeat, failedRepeat, mintedRepeat, repeatOf, restoredViewer, submittedRepeat } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';

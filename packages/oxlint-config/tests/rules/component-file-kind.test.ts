@@ -66,6 +66,42 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
       ],
       filename: 'src/pages/groups/group-page/group-page-viewer.ts',
     },
+    {
+      code: 'export const LibraryViewerModel = Schema.Struct({}).pipe(Schema.annotate({}));\nexport const repeatOf = (model) => { return model.repeats; };',
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/features/results/ui/library-viewer/library-viewer-state.ts',
+    },
+    {
+      code: 'export const LibraryViewerProps = Schema.Struct({});\nexport const toViewer = (props) => { return props; };',
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/features/results/ui/library-viewer/library-viewer-props.ts',
+    },
+    {
+      code: `${DEFINITION}\nexport const GroupPageEvents = UiSchema.TaggedEnum({});`,
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page.ts',
+    },
+    {
+      code: 'const ViewerTileOptions = Schema.Struct({});\nexport const GroupPageViewer = (h, options) => { return h.div; };',
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
+    },
   ],
   valid: [
     {
@@ -95,6 +131,22 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
     {
       code: 'export const rpcHandlers = Layer.empty;',
       filename: 'src/app/rpc/rpc-handlers.ts',
+    },
+    {
+      code: 'export const LibraryViewerRepeats = Schema.Record(Schema.String, Schema.Struct({}));\nexport const LibraryViewerEvents = UiSchema.TaggedEnum({});',
+      filename: 'src/features/results/ui/library-viewer/library-viewer-messages.ts',
+    },
+    {
+      code: 'export const ModalProps = Schema.Struct({});\nexport const Modal = (h, options) => { return h.dialog; };',
+      filename: 'packages/ui/src/primitives/modal/modal.ts',
+    },
+    {
+      code: `${DEFINITION}\nconst decoded = Schema.decodeUnknownSync(GroupPageModel);\nconst shown = Option.some(1);`,
+      filename: 'src/pages/groups/group-page/group-page.ts',
+    },
+    {
+      code: "export const ListingStartSchema = Schema.Literal('newest');",
+      filename: 'src/shared/model/listing-start.ts',
     },
   ],
 });

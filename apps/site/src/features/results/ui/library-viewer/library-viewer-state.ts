@@ -1,51 +1,9 @@
-import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
-import { Function, Option, Record, Schema, Struct } from 'effect';
+import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
+import { Function, Option, Record, Struct } from 'effect';
 
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { type GenerationRef, GenerationRefSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * The repeat of one image: the generation it submitted, the request ID of a repeat not yet accepted, which a retry
- * reuses, and how its submission goes.
- */
-export const LibraryViewerRepeatModel = Schema.Struct({
-  repeated: Schema.Option(GenerationRefSchema),
-  requestId: Schema.Option(RequestIdSchema),
-  submission: MutationProgressSchema,
-});
-
-/**
- * The repeat of one image, as {@link LibraryViewerRepeatModel} reads it.
- */
-export type LibraryViewerRepeat = typeof LibraryViewerRepeatModel.Type;
-
-/**
- * The repeat of every image the viewer repeated, by its key.
- */
-export const LibraryViewerRepeatsSchema = Schema.Record(ImageKeySchema, LibraryViewerRepeatModel);
-
-/**
- * The repeats of the viewer's images, as {@link LibraryViewerRepeatsSchema} reads them.
- */
-export type LibraryViewerRepeats = typeof LibraryViewerRepeatsSchema.Type;
-
-/**
- * What the viewer holds of its images' saves, as long as the page: the repeat of every image it repeated, kept by the
- * image's key so a repeat in flight stays busy whichever image is on screen and its answer reaches its own image;
- * then whether the delete dialog is open, the generation it would delete, kept after it closes so its copy holds while
- * its close plays out, and how the deletion goes.
- */
-export const LibraryViewerModel = Schema.Struct({
-  deletion: Schema.Option(GenerationRefSchema),
-  deletionProgress: MutationProgressSchema,
-  isDeleting: Schema.Boolean,
-  repeats: LibraryViewerRepeatsSchema,
-});
-
-/**
- * The viewer's Model, as {@link LibraryViewerModel} reads it.
- */
-export type LibraryViewerState = typeof LibraryViewerModel.Type;
+import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
+import type { LibraryViewerRepeat, LibraryViewerRepeats, LibraryViewerState } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
  * The repeat of an image the viewer never repeated.

@@ -1,8 +1,7 @@
-import type { Html } from '@effect/ui/html';
-import { Option, pipe, Predicate, Redacted } from 'effect';
+import { Option, pipe, Predicate } from 'effect';
 
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionPageMessage, type ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
+import type { ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 
 /**
  * The notice the page opens with: the failure the server answered a posted key with, else the confirmation its
@@ -26,13 +25,4 @@ export const initialNotice = (props: typeof ConnectionPageProps.Type) => {
       };
     }),
   );
-};
-
-/**
- * The message of a submitted key form: its key, redacted at once, or an empty one when the form had none.
- */
-export const submittedKey = ({ fields }: Html.SubmitPayload) => {
-  return ConnectionPageMessage.SubmittedKey({
-    key: Redacted.make(fields.key ?? ''),
-  });
 };

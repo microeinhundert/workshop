@@ -1,8 +1,10 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../shared/component-files.ts';
-import { componentDefinitions } from '../shared/effect-ui-components.ts';
+import { componentDefinitions, declarators } from '../shared/effect-ui-components.ts';
+import { isIdentifierNamed } from '../shared/identifier-named.ts';
+import { CAPITAL_CASE } from '../shared/view-functions.ts';
 
 /**
  * The kinds of module a stateful component's directory holds besides the component and its parts, by the suffix after
@@ -10,6 +12,17 @@ import { componentDefinitions } from '../shared/effect-ui-components.ts';
  * children, its query entries, and the stand-ins of its placeholder.
  */
 const KINDS: readonly string[] = ['messages', 'props', 'queries', 'stand-in', 'state'];
+
+/**
+ * The kind of module that holds a component's schemas.
+ */
+const MESSAGES = 'messages';
+
+/**
+ * The namespaces whose constructors build a schema: Effect's `Schema` (`Schema.Struct`, `Schema.Literal`, …) and Effect
+ * UI's `UiSchema` (`UiSchema.TaggedEnum`).
+ */
+const SCHEMA_NAMESPACES: readonly string[] = ['Schema', 'UiSchema'];
 
 /**
  * The directories whose subdirectories are components: a feature's or the app's view components, the pages
@@ -89,11 +102,92 @@ const checkPart = (context: Context, program: ESTree.Program) => {
 };
 
 /**
+ * The member a chain of calls and member accesses starts from: `Schema.Struct` of `Schema.Struct({}).pipe(…)`.
+ */
+const chainRoot = (expression: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return chainRoot(call.callee);
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Match.value(member.object).pipe(
+        Match.when(
+          {
+            type: 'Identifier',
+          },
+          () => {
+            return Option.some(member);
+          },
+        ),
+        Match.orElse(chainRoot),
+      );
+    }),
+    Match.orElse(Option.none<ESTree.MemberExpression>),
+  );
+};
+
+/**
+ * Whether a member names a schema constructor: a CapitalCase member of `Schema` or `UiSchema`.
+ */
+const isSchemaConstructor = (member: ESTree.MemberExpression): boolean => {
+  return (
+    Array.some(SCHEMA_NAMESPACES, (namespace) => {
+      return isIdentifierNamed(member.object, namespace);
+    }) &&
+    member.property.type === 'Identifier' &&
+    CAPITAL_CASE.test(member.property.name)
+  );
+};
+
+/**
+ * The top-level declarations of a module that bind a schema: those whose value is a chain that starts from a schema
+ * constructor.
+ */
+const schemaDeclarators = (program: ESTree.Program): readonly ESTree.VariableDeclarator[] => {
+  return Array.filter(Array.flatMap(program.body, declarators), (declarator) => {
+    return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(chainRoot), Option.exists(isSchemaConstructor));
+  });
+};
+
+/**
+ * Reports each schema a module of a component's directory defines outside its `-messages` module.
+ */
+const checkSchemas = (context: Context, program: ESTree.Program) => {
+  Array.forEach(schemaDeclarators(program), (declarator) => {
+    context.report({
+      messageId: 'schemaOutsideMessages',
+      node: declarator,
+    });
+  });
+};
+
+/**
+ * Whether a module holds a component's schemas or no component at all: the `-messages` module, or a module named for
+ * its directory that defines no `Html.component` (a stateless primitive's, which keeps its props schema beside its
+ * view).
+ */
+const maySchema = (program: ESTree.Program, suffix: Option.Option<string>): boolean => {
+  return Option.match(suffix, {
+    onNone: () => {
+      return !Array.isReadonlyArrayNonEmpty(componentDefinitions(program));
+    },
+    onSome: (kind) => {
+      return kind === MESSAGES;
+    },
+  });
+};
+
+/**
  * Keeps a stateful component's directory (a directory below `ui/`, `pages/` or `primitives/`) to its file kinds. An `Html.component` is defined only in the module named for
  * its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and Mounts. The modules beside it are named
  * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
  * (pure Model transitions), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
  * and `-stand-in` (the stand-ins of its placeholder) hold no view; any other `<c>-<part>.ts` draws one part of its view.
+ * Its schemas (every top-level chain that starts from a `Schema.*` or `UiSchema.*` constructor: the
+ * `<Component>Props`, `<Component>Model`, `<Component>Message` and `<Component>Events` that `@effect/ui`'s `AGENTS.md`
+ * names, and the schemas they are built from) live in `-messages` only, never in the component, a part or another kind.
+ * A module named for its directory that defines no `Html.component` (a stateless view, such as a primitive of the UI
+ * kit) keeps its props schema beside its view.
  */
 export const componentFileKind = defineRule({
   create: (context) => {
@@ -104,6 +198,10 @@ export const componentFileKind = defineRule({
       Program: (node) => {
         if (place.stem !== place.directory) {
           checkDefinitions(context, node);
+        }
+
+        if (isInComponentDirectory(context.filename) && !maySchema(node, suffix)) {
+          checkSchemas(context, node);
         }
 
         Option.match(suffix, {
@@ -128,6 +226,7 @@ export const componentFileKind = defineRule({
     messages: {
       misplacedComponent: 'An `Html.component` is defined in the module named for its directory: `<c>/<c>.ts`. Move it into a directory of its own.',
       partWithoutView: 'A `<c>-<part>.ts` module draws a part of its component. Move what it holds into the kind it is (`-messages`, `-state`, `-props`, `-queries`, `-stand-in`), or out of the directory.',
+      schemaOutsideMessages: "A component's schemas live in its `<c>-messages.ts` module. Move this schema there.",
       viewInKind: '`{{name}}` is a view in a `-{{kind}}` module, which holds no view. Move it into the component or a `<c>-<part>.ts` module.',
     },
     type: 'suggestion',
