@@ -2,6 +2,8 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { LintRunFailed, RuleNotNamed } from './lint-rule-failures.ts';
+
 /**
  * How long a lint run gets to stop when this script is interrupted before it is killed.
  */
@@ -107,20 +109,6 @@ const positionOf = (labels: readonly (typeof LabelSchema.Type)[]): string => {
 };
 
 /**
- * A lint run printed no report: the tool could not start or stopped early. `output` holds what it printed to standard
- * error.
- */
-class LintRunFailed extends Schema.TaggedError<
-  LintRunFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('LintRunFailed', {
-  message: Schema.String,
-  output: Schema.String,
-}) {}
-
-/**
  * Everything a stream of process output carried, as text.
  */
 const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
@@ -128,21 +116,34 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
+ * The failure of a lint run of a package, with what the tool printed to standard error in its message: `runMain`
+ * prints the message, and a field of the failure would stay out of the report.
+ */
+const runFailed = (directory: string, errors: string, cause: unknown) => {
+  return LintRunFailed.make({
+    cause,
+    message: `The lint run of ${directory} printed no readable report:\n${errors}`,
+  });
+};
+
+/**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. Both outputs
- * are read: the report comes on standard output, and a tool that cannot start or run says why on standard error, which
- * the failure carries when there is no report to read. A non-zero exit code alone is no failure, since Oxlint exits with
- * one when it reports errors.
+ * are read at once: the report comes on standard output, and a tool that cannot start or run says why on standard error,
+ * which every failure after the read carries (a report that does not decode, with what the tool printed on standard
+ * output after it, an exit code that cannot be read after a signal killed the tool). A non-zero exit code alone is no failure, since Oxlint exits with one when it reports errors.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
+  const name = path.basename(directory);
 
-  const handle = yield* spawner.spawn(
+  const handle = yield* childProcessSpawner.spawn(
     ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
       cwd: directory,
       forceKillAfter: SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 
@@ -150,13 +151,12 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
     concurrency: 2,
   });
 
-  const exitCode = yield* handle.exitCode;
+  yield* Effect.mapError(handle.exitCode, (cause) => {
+    return runFailed(name, errors, cause);
+  });
 
-  const report = yield* Effect.mapError(decodeReport(output), () => {
-    return LintRunFailed.make({
-      message: `The lint run of ${path.basename(directory)} exited with code ${exitCode} and printed no report.`,
-      output: errors,
-    });
+  const report = yield* Effect.mapError(decodeReport(output), (cause) => {
+    return runFailed(name, String.concat(errors, output), cause);
   });
 
   return Array.filterMap(report.diagnostics, (diagnostic) => {
@@ -164,21 +164,9 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
       return Result.failVoid;
     }
 
-    return Result.succeed(`${path.join(path.basename(directory), diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
+    return Result.succeed(`${path.join(name, diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
   });
 }, Effect.scoped);
-
-/**
- * The command line named no rule.
- */
-class RuleNotNamed extends Schema.TaggedError<
-  RuleNotNamed,
-  {
-    readonly brand: unique symbol;
-  }
->()('RuleNotNamed', {
-  message: Schema.String,
-}) {}
 
 /**
  * What the command line asks for: the rule (`no-throw` or `studio/no-throw`) and, optionally, the packages by directory
