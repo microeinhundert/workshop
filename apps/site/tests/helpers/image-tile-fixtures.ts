@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
-import { DateTime, Option, Schema } from 'effect';
+import { DateTime, Number, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
@@ -88,9 +88,7 @@ export const TileHost = Html.component({
   update: {
     OpenedImage: ($) => {
       return $.evolve({
-        opened: (opened) => {
-          return opened + 1;
-        },
+        opened: Number.increment,
       });
     },
   },

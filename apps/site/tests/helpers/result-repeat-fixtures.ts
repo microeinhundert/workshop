@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Option, Schema } from 'effect';
+import { Number, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { RepeatProgress } from '#src/features/results/model/repeat-display.ts';
@@ -67,9 +67,7 @@ export const RepeatHost = Html.component({
   update: {
     ClickedRepeat: ($) => {
       return $.evolve({
-        presses: (presses) => {
-          return presses + 1;
-        },
+        presses: Number.increment,
       });
     },
   },

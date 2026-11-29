@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Duration, Effect, Ref } from 'effect';
+import { Array, DateTime, Duration, Effect, Number, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
@@ -161,12 +161,7 @@ layer(applicationLayer, {
       const counted = Images.of({
         ...ports.images,
         put: (id, image) => {
-          return Effect.andThen(
-            Ref.update(stored, (count) => {
-              return count + 1;
-            }),
-            ports.images.put(id, image),
-          );
+          return Effect.andThen(Ref.update(stored, Number.increment), ports.images.put(id, image));
         },
       });
 

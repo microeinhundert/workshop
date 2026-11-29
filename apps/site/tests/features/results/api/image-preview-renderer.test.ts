@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Boolean, Bytes, Duration, Effect, Fiber, Function, Match, Option, Ref } from 'effect';
+import { Array, Boolean, Bytes, Duration, Effect, Fiber, Function, Match, Number, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import type { Image } from 'purejsimage/browser';
 
@@ -35,9 +35,7 @@ const countingSource = (data: Uint8Array, reads: Ref.Ref<number>) => {
 
   return {
     read: (offset: number, length: number) => {
-      return Ref.update(reads, (count) => {
-        return count + 1;
-      }).pipe(
+      return Ref.update(reads, Number.increment).pipe(
         Effect.andThen(() => {
           return read(offset, length);
         }),
@@ -230,9 +228,7 @@ describe('Image preview renderer', () => {
       const cached = yield* Ref.make(false);
       const reads = yield* Ref.make(0);
 
-      const original = Ref.update(reads, (count) => {
-        return count + 1;
-      }).pipe(Effect.as(png()));
+      const original = Ref.update(reads, Number.increment).pipe(Effect.as(png()));
 
       const isNeeded = Effect.map(Ref.get(cached), Boolean.not);
       const rendering = yield* renderer.render(original, detailSpec(320), isNeeded).pipe(Effect.forkScoped);

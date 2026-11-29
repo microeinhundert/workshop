@@ -120,9 +120,7 @@ const scopeDistance = (scope: ESTree.Node, node: ESTree.Node | null): Option.Opt
     return Option.some(0);
   }
 
-  return Option.map(scopeDistance(scope, node.parent), (distance) => {
-    return distance + 1;
-  });
+  return Option.map(scopeDistance(scope, node.parent), Number.increment);
 };
 
 /**

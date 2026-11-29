@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { type Fetcher, stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Deferred, Duration, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Number, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
@@ -15,9 +15,7 @@ import { prepared } from '#tests/helpers/application-scenarios.ts';
  */
 const awaitingHeaders = (started: Deferred.Deferred<void>, calls: Ref.Ref<number>): Fetcher => {
   return (_url, init) => {
-    const neverResponds = Ref.update(calls, (count) => {
-      return count + 1;
-    }).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
+    const neverResponds = Ref.update(calls, Number.increment).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
 
     return Effect.runPromise(neverResponds, {
       signal: init?.signal ?? undefined,

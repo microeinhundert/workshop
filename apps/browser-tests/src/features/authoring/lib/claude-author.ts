@@ -1,4 +1,4 @@
-import { Array, Context, Effect, FileSystem, Function, Match, Option, Path, type PlatformError, Ref, Schema } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Match, Number, Option, Path, type PlatformError, Ref, Schema } from 'effect';
 
 import { type SpecWorkspace, writeSpec } from '#src/features/authoring/api/spec-workspace.ts';
 import { AUTHORING_INSTRUCTIONS } from '#src/features/authoring/model/authoring-instructions.ts';
@@ -122,9 +122,7 @@ const specSaver = Effect.fnUntraced(function* ({ planned, workspace }: Authoring
    * Saves a spec as the next attempt of the case.
    */
   const save: SaveSpec = Effect.fnUntraced(function* (source: string) {
-    const attempt = yield* Ref.updateAndGet(attempts, (count) => {
-      return count + 1;
-    });
+    const attempt = yield* Ref.updateAndGet(attempts, Number.increment);
 
     return yield* writeSpec(workspace, `${planned.id}.${attempt}.spec.ts`, source).pipe(Effect.mapError(saveFailed(planned.id)), Effect.provideContext(files));
   });
