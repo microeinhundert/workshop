@@ -116,13 +116,14 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * The failure of a lint run of a package, with what the tool printed to standard error in its message: `runMain`
- * prints the message, and a field of the failure would stay out of the report.
+ * The failure of a lint run of a package, with what the tool printed in its message: its standard error, or both of its
+ * outputs labelled when the report did not decode. `runMain` prints the message, and a field of the failure would stay
+ * out of the report.
  */
-const runFailed = (directory: string, errors: string, cause: unknown) => {
+const runFailed = (directory: string, printed: string, cause: unknown) => {
   return LintRunFailed.make({
     cause,
-    message: `The lint run of ${directory} printed no readable report:\n${errors}`,
+    message: `The lint run of ${directory} printed no readable report:\n${printed}`,
   });
 };
 

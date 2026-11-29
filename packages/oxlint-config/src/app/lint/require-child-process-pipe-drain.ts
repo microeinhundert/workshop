@@ -23,19 +23,27 @@ const leavesPipeFull = (sourceCode: SourceCode, declarator: ESTree.VariableDecla
 };
 
 /**
- * Requires a spawned process to have every piped output read concurrently: `stdout` and `stderr` both, in one
- * `Effect.all` or `Effect.forEach` with a concurrency of two or more or merged with `Stream.merge` or
- * `Stream.drainFork` (also in a pipeline: `handle.stdout.pipe(Stream.drainFork(handle.stderr), Stream.runDrain)`), or `all` (both interleaved), unless its command sets a stream to `'ignore'` or `'inherit'` (also as
- * `{ stream: 'ignore' }`). A child's pipe is emptied only by a reader, so a child that writes more than the pipe holds
- * blocks and its run never ends, and reading one pipe to its end before the other leaves the second full; reading only
- * the exit code leaves both full. The rule reads a handle bound by `const handle = yield* spawner.spawn(command)` or
- * destructured from it (also at the start of a pipeline or inside a handle-preserving wrapper such as `Effect.catch` or
- * `Effect.mapError`) in the function that declares it, for a command written in place as `ChildProcess.make(…)`, tagging
- * a template or bound to a `const`, with options written out. A command or options it cannot see, a handle that is
- * passed to a call or returned are not reported. A destructured stream that is never used is no read, so a handle that
- * destructures both and uses only one is reported. Use `spawner.string`,
- * `spawner.lines`, `spawner.streamString` or `spawner.exitCode` where only the output or the exit code matters: they
- * drain what they do not return.
+ * Requires a spawned process to have every piped output read concurrently: `stdout` and `stderr` both, each through an
+ * operand of its own of one `Effect.all`, `Effect.forEach` or `Stream.mergeAll` with a concurrency of two or more (also
+ * data-last, as `pipe([handle.stdout, handle.stderr], Effect.forEach(collect, { concurrency: 2 }))`), of a
+ * `Stream.merge` that halts on both ends (no `haltStrategy`, or `'both'`) or of a `Stream.drainFork`, in a call or a
+ * pipeline step (`handle.stdout.pipe(Stream.drainFork(handle.stderr), Stream.runDrain)`), or `all` (both interleaved),
+ * unless its command sets a stream to `'ignore'` or `'inherit'` (also as `{ stream: 'ignore' }`). Streams that come
+ * through one operand (`Stream.concat(handle.stdout, handle.stderr)` merged with a third stream, or both inside one
+ * `Effect.andThen`) are read one after the other and do not count. `Stream.drainFork` reads its background stream only
+ * until the foreground ends, so the second pipe is emptied for as long as the first one runs, which is how the
+ * spawner itself drains `stderr` while it reads `stdout`.
+ *
+ * A child's pipe is emptied only by a reader, so a child that writes more than the pipe holds blocks and its run never
+ * ends, and reading one pipe to its end before the other leaves the second full; reading only the exit code leaves
+ * both full. The rule reads a handle bound by `const handle = yield* spawner.spawn(command)` or destructured from it
+ * (also at the start of a pipeline or inside a handle-preserving wrapper such as `Effect.catch` or `Effect.mapError`) in
+ * the function that declares it, for a command written in place as `ChildProcess.make(…)`, tagging a template or bound
+ * to a `const`, with options written out. A command or options it cannot see, a handle that is passed to a call or
+ * returned are not reported. A destructured stream that is never used is no read, so a handle that destructures both
+ * and uses only one is reported. Use `spawner.string`, `spawner.lines` or `spawner.streamString` where only the output
+ * matters (they read `stderr` and discard it until `stdout` ends) or `spawner.exitCode` where only the exit code does
+ * (it reads and discards both until the process exits).
  */
 export const requireChildProcessPipeDrain = defineRule({
   create: (context) => {
@@ -56,7 +64,7 @@ export const requireChildProcessPipeDrain = defineRule({
     },
     messages: {
       undrainedPipe:
-        "This process handle does not read its piped `stdout` and `stderr` concurrently, so a child that fills a pipe blocks and the run never ends. Read both at once (`Effect.all([…], { concurrency: 2 })` over `handle.stdout` and `handle.stderr`, `Stream.merge`, `Stream.drainFork`, in a call or a pipeline step, or `handle.all`), set the stream to `'ignore'` or `'inherit'` on the command, or use `spawner.string` or `spawner.exitCode`, which drain what they do not return.",
+        "This process handle does not read its piped `stdout` and `stderr` concurrently, so a child that fills a pipe blocks and the run never ends. Read both at once, each as its own operand (`Effect.all([…], { concurrency: 2 })` over `handle.stdout` and `handle.stderr`, `Stream.merge` that halts on both ends, `Stream.drainFork`, which reads the second only until the first ends, in a call or a pipeline step, or `handle.all`), set the stream to `'ignore'` or `'inherit'` on the command, or use `spawner.string`, which discards `stderr` until `stdout` ends, or `spawner.exitCode`, which discards both until the process exits.",
     },
     type: 'problem',
   },
