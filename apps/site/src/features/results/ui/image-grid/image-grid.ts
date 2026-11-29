@@ -113,6 +113,9 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
           image: entry.image,
           index: entry.index,
           priority: tilePriority(entry.index),
+          returnsFocus: Option.exists(state.opener, (opener) => {
+            return opener.image === entryKey(entry);
+          }),
           sizes: TILE_GRID_SIZES[props.layout],
         },
       });

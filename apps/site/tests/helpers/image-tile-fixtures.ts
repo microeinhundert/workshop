@@ -104,6 +104,7 @@ export const TileHost = Html.component({
           image: LookupTable.get(IMAGES, h.props.image),
           index: 0,
           priority: 'visible',
+          returnsFocus: false,
           sizes: '25vw',
         },
       }),

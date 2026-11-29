@@ -2,10 +2,11 @@ import { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { Modal, ModalIdSchema, type ModalParts, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
+import { Modal, type ModalParts, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';
 import { ViewerStage, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 
 import styles from '#src/features/results/ui/image-viewer/image-viewer.module.css';
@@ -107,7 +108,7 @@ export const ImageViewer = <Msg, Actions extends View.Children<Msg>>(h: Html.H<M
     onClose: options.onClose,
     onClosed: options.onClosed,
     props: {
-      id: ModalIdSchema.make('viewer'),
+      id: VIEWER_ID,
       open: options.props.isOpen,
     },
     view: (imageViewer) => {

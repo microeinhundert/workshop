@@ -11,6 +11,11 @@ import { CROWD, GridHost, type GridHostProps, IMAGES, INTERLEAVED } from '#tests
 import { placedTile } from '#tests/helpers/library-page-scenes.ts';
 
 /**
+ * The tile the image viewer gives focus back to as it closes.
+ */
+const FINAL_FOCUS = Locator.attr('data-final-focus', 'viewer');
+
+/**
  * The cells a section of a scene draws.
  */
 const cellsOf = (section: Locator.Node) => {
@@ -82,7 +87,18 @@ describe('Image grid scene', () => {
         viewer: 'kept',
       });
 
-      scene.expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2));
+      scene.expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2)).expect(FINAL_FOCUS).toHaveCount(1);
+    });
+  });
+
+  it.effect('names no tile for the viewer to give focus back to while no viewer covers the grid', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(GridHost, {
+        byDay: false,
+        listing: 'few',
+      });
+
+      scene.expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2)).expect(FINAL_FOCUS).toBeAbsent();
     });
   });
 
