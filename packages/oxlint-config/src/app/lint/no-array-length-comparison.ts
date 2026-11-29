@@ -90,10 +90,20 @@ const requirement = (kind: Requirement['kind'], count: number): Requirement => {
 };
 
 /**
- * What a comparison operator asks of the length against a number: `> n` is at least `n + 1`, `<= n` is less than
- * `n + 1`.
+ * Whether a requirement can be told by a guard: a whole number, and for a bound one a length can fail, so at least
+ * one element and less than one or more. A length is never negative, so `length >= 0` is always true, `length < 0`
+ * always false and `length === -1` never holds; such a comparison is constant, which no guard replaces.
  */
-const requirementOf = (operator: string, limit: number): Option.Option<Requirement> => {
+const isGuardable = ({ count, kind }: Requirement): boolean => {
+  const lowest = Match.value(kind).pipe(Match.whenOr('exactly', 'notExactly', Function.constant(0)), Match.orElse(Function.constant(1)));
+
+  return Number.isInteger(count) && count >= lowest;
+};
+
+/**
+ * What a comparison operator asks of the length against a number, whether or not a guard says it.
+ */
+const requirementForOperator = (operator: string, limit: number): Option.Option<Requirement> => {
   return Match.value(operator).pipe(
     Match.whenOr('===', '==', () => {
       return Option.some(requirement('exactly', limit));
@@ -118,6 +128,14 @@ const requirementOf = (operator: string, limit: number): Option.Option<Requireme
 };
 
 /**
+ * What a comparison operator asks of the length against a number: `> n` is at least `n + 1`, `<= n` is less than
+ * `n + 1`; none when no guard says it.
+ */
+const requirementOf = (operator: string, limit: number): Option.Option<Requirement> => {
+  return Option.filter(requirementForOperator(operator, limit), isGuardable);
+};
+
+/**
  * The guard that asks what a requirement asks, as the call to write for the array `owner`.
  */
 const guardFor = ({ count, kind }: Requirement, owner: string): string => {
@@ -132,10 +150,10 @@ const guardFor = ({ count, kind }: Requirement, owner: string): string => {
       return Match.value(count).pipe(Match.when(0, Function.constant(`Array.isReadonlyArrayNonEmpty(${owner})`)), Match.orElse(Function.constant(`!${exactly}`)));
     }),
     Match.when('atLeast', () => {
-      return Match.value(count).pipe(Match.when(Match.is(0, 1), Function.constant(`Array.isReadonlyArrayNonEmpty(${owner})`)), Match.orElse(Function.constant(atLeast)));
+      return Match.value(count).pipe(Match.when(1, Function.constant(`Array.isReadonlyArrayNonEmpty(${owner})`)), Match.orElse(Function.constant(atLeast)));
     }),
     Match.orElse(() => {
-      return Match.value(count).pipe(Match.when(Match.is(0, 1), Function.constant(`Array.isReadonlyArrayEmpty(${owner})`)), Match.orElse(Function.constant(`!${atLeast}`)));
+      return Match.value(count).pipe(Match.when(1, Function.constant(`Array.isReadonlyArrayEmpty(${owner})`)), Match.orElse(Function.constant(`!${atLeast}`)));
     }),
   );
 };

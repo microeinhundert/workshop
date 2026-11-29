@@ -42,6 +42,22 @@ ruleTester.run('studio/no-array-length-comparison', noArrayLengthComparison, {
   ],
   valid: [
     {
+      code: 'const items: string[] = read(); const always = items.length >= 0;',
+      name: 'a comparison that is always true',
+    },
+    {
+      code: 'const items: string[] = read(); const never = items.length < 0;',
+      name: 'a comparison that is always false',
+    },
+    {
+      code: 'const items: string[] = read(); const always = items.length > -1;',
+      name: 'a negative limit',
+    },
+    {
+      code: 'const items: string[] = read(); const never = items.length === 1.5;',
+      name: 'a limit that is no whole number',
+    },
+    {
       code: 'const items: readonly string[] = read(); const none = Array.isReadonlyArrayEmpty(items);',
       name: 'the guard itself',
     },
