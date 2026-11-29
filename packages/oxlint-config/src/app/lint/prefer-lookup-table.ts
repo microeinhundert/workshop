@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences } from '../../shared/lib/references.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -105,13 +105,34 @@ const isConstObjectTable = (declarator: ESTree.VariableDeclarator): boolean => {
 };
 
 /**
+ * Whether an expression is a type assertion or a `satisfies` clause: the wrappers a `LookupTable.make` argument does
+ * not need, since its type arguments check the entries.
+ */
+const isTypeCheckedArgument = (expression: ESTree.Node): boolean => {
+  return expression.type === 'TSSatisfiesExpression' || expression.type === 'TSAsExpression';
+};
+
+/**
  * Requires a static lookup table to be a `LookupTable`: a `const` object literal that is read by a computed key that is
  * not a literal, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`. An object read only by
- * property name stays a plain object.
+ * property name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to
+ * `LookupTable.make`, which takes type arguments to make its entries exhaustive.
  */
 export const preferLookupTable = defineRule({
   create: (context) => {
     return {
+      CallExpression: (call) => {
+        const entries = Array.head(call.arguments).pipe(Option.filter(isTypeCheckedArgument));
+
+        if (Option.isNone(entries) || !isReferenceTo(packageReferences(context.sourceCode, '@studio/effect-kit'), call.callee, ['LookupTable.make'])) {
+          return;
+        }
+
+        context.report({
+          messageId: 'makeTypeArguments',
+          node: entries.value,
+        });
+      },
       VariableDeclarator: (declarator) => {
         const variables = context.sourceCode.getDeclaredVariables(declarator);
 
@@ -139,6 +160,8 @@ export const preferLookupTable = defineRule({
     messages: {
       lookupTable:
         'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`.',
+      makeTypeArguments:
+        'A `satisfies` or `as` on the entries of `LookupTable.make` checks them by hand: pass the type arguments instead, `LookupTable.make<Key, Value>({ … })`, which makes a missing key, an extra key and a wrong value type errors and keeps `get` typed by `Value`.',
     },
     type: 'suggestion',
   },

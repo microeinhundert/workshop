@@ -205,6 +205,7 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
   ],
   valid: [
     `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; const a = isKey(key) ? Record.get(TABLE, key) : undefined;`,
+    `import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'png', number>({ png: 1 });`,
     `import { Record } from 'effect'; declare const names: { readonly [key: string]: number }; Record.get<string, number>(names, key);`,
     `import { Record } from 'effect'; declare const input: Parameters<typeof Record.get>[0]; Record.get<string, number>(input, key);`,
     `import { Record } from 'effect'; const TABLE = Record.fromEntries(entries); Record.get<string, number>(TABLE, key);`,

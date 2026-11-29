@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'lookupTable',
 };
 
+/**
+ * The diagnostic of an assertion on the entries of `LookupTable.make`.
+ */
+const MAKE_ERROR = {
+  messageId: 'makeTypeArguments',
+};
+
 ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
@@ -45,8 +52,21 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
       errors: [ERROR],
       name: 'tested with in',
     },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 } satisfies { readonly [Key in 'error']: number });",
+      errors: [MAKE_ERROR],
+      name: 'a satisfies on the entries of LookupTable.make',
+    },
+    {
+      code: "import { LookupTable as Table } from '@studio/effect-kit'; const TONES = Table.make({ error: 1 } as { readonly error: number });",
+      errors: [MAKE_ERROR],
+      name: 'an as on the entries of LookupTable.make under an alias',
+    },
   ],
   valid: [
+    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
+    'const TONES = LookupTable.make({ error: 1 } satisfies { readonly error: number });',
+    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 });",
     'const CONFIG = { retries: 3 }; const read = () => CONFIG.retries;',
     "const CONFIG = { retries: 3 }; const read = () => CONFIG['retries'];",
     'const CONFIG = { retries: 3 }; const copy = { ...CONFIG };',
