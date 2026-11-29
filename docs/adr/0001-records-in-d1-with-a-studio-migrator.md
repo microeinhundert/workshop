@@ -28,7 +28,7 @@ transactions: on a local D1 the Migrator dies with `transactions are not support
 - **Writes are single atomic statements.** A claim is `INSERT … ON CONFLICT DO NOTHING RETURNING`; a save is an upsert
   whose `WHERE` refuses to replace a tombstone with a live record, so a late poll cannot resurrect a deleted generation;
   marking a draft as submitted swaps its body only while it still holds what was read.
-- **Studio runs its own migrator.** Migrations are Effect modules in `src/shared/api/database/migrations/`, listed in
+- **Studio runs its own migrator.** Migrations are Effect modules in `src/shared/api/migrations/`, listed in
   `SCHEMA_MIGRATIONS`, that return their statements. `SqlSchemaMigrator` records applied migrations in
   `schema_migrations` and applies each pending migration together with its ledger row as one atomic unit: one
   `D1Client.batch` on D1, one transaction on SQLite in tests. A failed migration leaves neither its changes nor its row,

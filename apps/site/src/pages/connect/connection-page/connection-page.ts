@@ -10,7 +10,7 @@ import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps, submittedKey } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { initialNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';

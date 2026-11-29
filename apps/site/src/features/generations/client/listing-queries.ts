@@ -4,8 +4,8 @@ import { Duration } from 'effect';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { GENERATIONS_TAG, SAVED_GENERATION_TAGS } from '#src/shared/rpc/client/query-tags.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { GENERATIONS_TAG, SAVED_GENERATION_TAGS } from '#src/shared/client/rpc/query-tags.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 /**
  * One page of the favorites from the start its arguments name. A listing page replaces the one before it, as the

@@ -10,7 +10,7 @@ import { ListGroups, ListImages } from '#src/features/generations/client/listing
 import type { LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { DeleteGeneration, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
+import { GENERATIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
 import { completed } from '#tests/helpers/application-scenarios.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';

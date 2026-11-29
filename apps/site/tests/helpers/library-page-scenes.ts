@@ -11,7 +11,7 @@ import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**

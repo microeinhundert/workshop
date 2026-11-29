@@ -14,7 +14,7 @@ import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.
 import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { decodeRef, generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';

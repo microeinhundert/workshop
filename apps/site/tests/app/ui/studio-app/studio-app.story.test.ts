@@ -5,7 +5,7 @@ import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Studio app story', () => {

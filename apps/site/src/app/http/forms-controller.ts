@@ -10,7 +10,7 @@ import { type PageRequest, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * Redirects to a page the browser then requests with GET, never cached: a completed form submission, so a reload does

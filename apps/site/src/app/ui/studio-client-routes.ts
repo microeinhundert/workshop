@@ -1,4 +1,4 @@
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The routes the browser Router takes over: only those an Effect UI page renders, so a link to any other URL is a

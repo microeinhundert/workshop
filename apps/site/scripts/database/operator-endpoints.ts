@@ -3,7 +3,7 @@ import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effe
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
-import { AdminRoute } from '#src/shared/routes/admin-route.ts';
+import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 
 /**
  * Where `vp dev` serves the local Site unless `STUDIO_LOCAL_URL` names another address.

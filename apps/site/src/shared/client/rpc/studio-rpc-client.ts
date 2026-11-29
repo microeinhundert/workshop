@@ -2,8 +2,8 @@ import { Context, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
-import { DataRoute } from '#src/shared/routes/data-route.ts';
-import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { DataRoute } from '#src/shared/model/routes/data-route.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * The client of the Studio RPCs that the Effect UI queries and commands call. It is the one transport seam of the
@@ -11,7 +11,7 @@ import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
  * a server render answers the same calls in process with the RPC handlers, as the signed-in viewer. The queries and
  * commands stay the same on both sides; only this client is swapped.
  */
-export class StudioRpcClient extends Context.Service<StudioRpcClient>()('@studio/site/shared/rpc/client/studio-rpc-client/StudioRpcClient', {
+export class StudioRpcClient extends Context.Service<StudioRpcClient>()('@studio/site/shared/client/rpc/studio-rpc-client/StudioRpcClient', {
   make: RpcClient.make(StudioRpcs),
 }) {
   /**

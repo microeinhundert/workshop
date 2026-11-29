@@ -13,7 +13,7 @@ import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdd
 import { changedEntry, closedAddition } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
 
 import styles from '#src/features/generations/ui/group-addition/group-addition.module.css';

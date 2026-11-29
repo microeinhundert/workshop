@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Option } from 'effect';
 
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 

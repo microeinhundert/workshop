@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Effect, Redacted } from 'effect';
 
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 

@@ -3,8 +3,8 @@ import { Effect, flow, Function, Option, type Scope, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 
-import { DataRoute } from '#src/shared/routes/data-route.ts';
-import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { DataRoute } from '#src/shared/model/routes/data-route.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import type { Handler } from '#tests/helpers/worker-requests.ts';
 

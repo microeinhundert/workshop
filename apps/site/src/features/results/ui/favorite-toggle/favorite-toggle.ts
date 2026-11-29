@@ -9,7 +9,7 @@ import { FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleProps } from 
 import { shownFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 import styles from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 

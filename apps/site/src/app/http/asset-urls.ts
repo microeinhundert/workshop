@@ -1,5 +1,5 @@
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import { AssetRoute } from '#src/shared/routes/asset-route.ts';
+import { AssetRoute } from '#src/shared/model/routes/asset-route.ts';
 
 /**
  * The URL of a script pinned to the deployed version.

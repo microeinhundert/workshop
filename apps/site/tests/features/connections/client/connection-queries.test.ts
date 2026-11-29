@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Layer, Redacted } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**

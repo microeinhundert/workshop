@@ -6,7 +6,7 @@ import { Effect, Option, Schema } from 'effect';
 
 import { FavoriteToggleModel } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
 import { FavoriteToggle, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-import { FAVORITES_TAG } from '#src/shared/rpc/client/query-tags.ts';
+import { FAVORITES_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { GENERATION, GONE, MARKED, withQueries } from '#tests/helpers/favorite-toggle-fixtures.ts';
 
 layer(withQueries(SetFavorite.layer), {

@@ -3,7 +3,7 @@ import { Array, Effect, Schema } from 'effect';
 import { RpcSchema } from 'effect/rpc';
 
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
-import { RPC_DEFECT, StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { RPC_DEFECT, StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 describe('Studio RPCs', () => {
   it.effect('encode a defect without the error it wraps', () => {

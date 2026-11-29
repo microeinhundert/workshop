@@ -1,8 +1,8 @@
 import { String, Struct } from 'effect';
 
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { FileRoute } from '#src/shared/routes/file-route.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { FileRoute } from '#src/shared/model/routes/file-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The draft and request ids of the generation a link points to.

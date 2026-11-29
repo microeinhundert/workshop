@@ -2,7 +2,7 @@ import { Option, pipe, Record, Struct, Tuple } from 'effect';
 
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * A search of one entry that is present only when its value is, since a search key is absent rather than undefined.

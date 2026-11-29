@@ -5,7 +5,7 @@ import { Effect, Schema, Stream } from 'effect';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
-import { FormRoute } from '#src/shared/routes/form-route.ts';
+import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';
 

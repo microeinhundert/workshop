@@ -3,7 +3,7 @@ import { Duration } from 'effect';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 /**
  * Whether the signed-in user has saved a key. Connecting and disconnecting write the state they answer with into it.

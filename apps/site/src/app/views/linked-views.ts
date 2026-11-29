@@ -30,7 +30,7 @@ import { linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkLis
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
-import { AddToGroup, ConnectionStatus, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { AddToGroup, ConnectionStatus, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * Every Studio query and command an inbound adapter answers, by facade operation, with the view it answers with.

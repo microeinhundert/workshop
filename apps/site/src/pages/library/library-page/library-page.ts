@@ -14,7 +14,7 @@ import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
 import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library-query.ts';
-import { namedImage } from '#src/shared/routes/studio-route.ts';
+import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 

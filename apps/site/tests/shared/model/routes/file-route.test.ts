@@ -3,7 +3,7 @@ import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Schema } from 'effect';
 
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { FileRoute } from '#src/shared/routes/file-route.ts';
+import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 
 describe('File route union', () => {
   it('prints a reference image path that parses back into the same params', () => {

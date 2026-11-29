@@ -15,8 +15,8 @@ import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/grou
 import { GroupPageViewer } from '#src/pages/groups/group-page/group-page-viewer.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { namedImage } from '#src/shared/routes/studio-route.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { namedImage } from '#src/shared/model/routes/studio-route.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**

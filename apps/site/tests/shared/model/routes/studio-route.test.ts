@@ -3,7 +3,7 @@ import { assertTrue } from '@effect/vitest/utils';
 import { Array, Option } from 'effect';
 
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * How the route table resolves a URL: the route's tag, the URL it prints back and the search keys it could not

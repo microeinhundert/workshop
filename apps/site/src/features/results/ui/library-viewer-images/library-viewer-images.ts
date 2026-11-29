@@ -12,7 +12,7 @@ import { actionsOf, FRESH_ACTIONS, isSubject, restoredViewerImages } from '#src/
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 
 /**

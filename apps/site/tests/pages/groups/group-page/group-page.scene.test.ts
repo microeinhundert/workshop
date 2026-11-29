@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 import { GroupPageEvents } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GroupPageNoDeps } from '#src/pages/groups/group-page/group-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { placedTile, withStandInTiles } from '#tests/helpers/library-page-scenes.ts';

@@ -2,7 +2,7 @@ import { Router } from '@effect/ui';
 import { TestHost } from '@effect/ui/testing';
 import { Context, Effect, Layer } from 'effect';
 
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**

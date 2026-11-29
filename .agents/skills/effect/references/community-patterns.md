@@ -454,7 +454,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
-**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/rpc/client/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
+**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/client/rpc/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
 
 ### 6.2 Derived atoms, equality and lifetime
 

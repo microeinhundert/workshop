@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
 
 import { SetupSteps } from '#src/features/connections/ui/setup-steps/setup-steps.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 import styles from '#src/features/connections/ui/setup-guide/setup-guide.module.css';
 
