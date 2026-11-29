@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import type { IdentifierNode } from './node-types.ts';
-import { isCall } from './pipelines.ts';
+import { isCall, pipeline } from './pipelines.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName, staticString } from './static-name.ts';
@@ -18,6 +18,12 @@ export const MAKE = ['ChildProcess.make'];
  * The function that pipes one command into another: `ChildProcess.pipeTo(destination, options?)`.
  */
 const PIPE_TO = ['ChildProcess.pipeTo'];
+
+/**
+ * The functions that make a command from another command: `ChildProcess.pipeTo`, `prefix`, `setCwd` and `setEnv`, data-first
+ * (`setCwd(command, cwd)`) or data-last in a pipeline (`command.pipe(setCwd(cwd))`).
+ */
+const COMBINATORS = [...PIPE_TO, 'ChildProcess.prefix', 'ChildProcess.setCwd', 'ChildProcess.setEnv'];
 
 /**
  * The names a type uses for an array: `Array<T>` and `ReadonlyArray<T>`.
@@ -204,22 +210,77 @@ const aliasedValue = (scope: MakeScope, identifier: IdentifierNode): Option.Opti
 };
 
 /**
+ * Whether a pipeline step is a `ChildProcess` combinator, as `ChildProcess.setCwd(cwd)` or `ChildProcess.pipeTo(command)`,
+ * which gives a command again.
+ */
+export const isCombinatorStep = (scope: MakeScope, step: ESTree.Node): boolean => {
+  if (isReferenceTo(scope.references, step, COMBINATORS)) {
+    return true;
+  }
+
+  return isCall(step) && isReferenceTo(scope.references, step.callee, COMBINATORS);
+};
+
+/**
+ * Whether every step of a pipeline is a `ChildProcess` combinator.
+ */
+const areCombinatorSteps = (scope: MakeScope, steps: readonly ESTree.Node[]): boolean => {
+  return Array.every(steps, (step) => {
+    return isCombinatorStep(scope, step);
+  });
+};
+
+/**
+ * Whether the first `count` arguments of a call are all commands.
+ */
+const areCommands = (call: ESTree.CallExpression, count: number, isOperand: Predicate.Predicate<ESTree.Node>): boolean => {
+  const operands = Array.take(call.arguments, count);
+
+  if (operands.length < count) {
+    return false;
+  }
+
+  return Array.every(operands, isOperand);
+};
+
+/**
+ * Whether a call builds a command from another: a combinator given its command (`setCwd(command, cwd)`, and
+ * `pipeTo(source, destination)`, whose second argument is a command too, else it is the data-last `pipeTo(destination, options)`),
+ * or a pipeline from a command through combinators only.
+ */
+const isCombinedCommand = (scope: MakeScope, call: ESTree.CallExpression, isOperand: Predicate.Predicate<ESTree.Node>): boolean => {
+  if (isReferenceTo(scope.references, call.callee, COMBINATORS)) {
+    return areCommands(call, isReferenceTo(scope.references, call.callee, PIPE_TO) ? 2 : 1, isOperand);
+  }
+
+  return Option.exists(pipeline(scope.references, call), ({ source, steps }) => {
+    return isOperand(source) && areCombinatorSteps(scope, steps);
+  });
+};
+
+/**
  * Whether an expression is visibly a command: a call of `ChildProcess.make`, a template tagged with it (also with
- * options, `make({ … })`…``), or a name bound by a `const` to one.
+ * options, `make({ … })`…``), a command built from one by `pipeTo`, `prefix`, `setCwd` or `setEnv`, or a name bound by
+ * a `const` to one.
  */
 export const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
+  if (depth >= ALIAS_LIMIT) {
+    return false;
+  }
+
   return Match.value(unwrapSyntax(expression)).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isReferenceTo(scope.references, callee, MAKE);
+    Match.discriminator('type')('CallExpression', (call) => {
+      return (
+        isReferenceTo(scope.references, call.callee, MAKE) ||
+        isCombinedCommand(scope, call, (operand) => {
+          return isCommand(scope, operand, depth + 1);
+        })
+      );
     }),
     Match.discriminator('type')('TaggedTemplateExpression', ({ tag }) => {
       return isMakeTag(scope, tag);
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
-      if (depth >= ALIAS_LIMIT) {
-        return false;
-      }
-
       return Option.exists(aliasedValue(scope, identifier), (initializer) => {
         return isCommand(scope, initializer, depth + 1);
       });

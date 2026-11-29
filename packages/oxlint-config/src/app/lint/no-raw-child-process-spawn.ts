@@ -204,8 +204,10 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * `streamString`, `streamLines`), which drain what they do not return. The rule sees the method read from the yielded
  * service, a `const` bound to it, a name declared with the service's type, the parameter of `use`, and a destructured
  * `spawn`; a spawner that comes from anywhere else is not seen. A command is itself an effect whose evaluation calls
- * `spawn`, so `yield*` of a command (written in place or bound to a `const`), and a command given to or piped into
- * `Effect.flatMap`, `andThen`, `tap` or `scoped`, are reported too. The implementation of a spawner
+ * `spawn`, so `yield*` of a command (written in place, bound to a `const`, or built by `ChildProcess.pipeTo`, `prefix`,
+ * `setCwd` or `setEnv`), and a command given to any `Effect` function (as any argument, in an array, or returned by the
+ * callback of one that runs it: `flatMap`, `andThen`, `tap`) or piped into one, are reported too. A pipeline is read
+ * up to its first step that is no `ChildProcess` combinator, so `command.pipe(runProcess, Effect.tap(f))` is not. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
  * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@studio/oxlint-config`),
  * which cannot depend on it.

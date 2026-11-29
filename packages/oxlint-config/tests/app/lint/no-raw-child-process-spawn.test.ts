@@ -104,6 +104,66 @@ ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       errors: [ERROR],
       name: 'a template command given to Effect.scoped',
     },
+    {
+      code: withProcess("const run = Effect.map(ChildProcess.make('x', { stdin: 'ignore' }), (handle) => handle.pid);"),
+      errors: [ERROR],
+      name: 'a command given to Effect.map',
+    },
+    {
+      code: withProcess("const run = Effect.timeout(ChildProcess.make('x', { stdin: 'ignore' }), '1 second');"),
+      errors: [ERROR],
+      name: 'a command given to Effect.timeout',
+    },
+    {
+      code: withProcess("const run = Effect.all([ChildProcess.make('x', { stdin: 'ignore' })]);"),
+      errors: [ERROR],
+      name: 'a command in the array given to Effect.all',
+    },
+    {
+      code: withProcess("const run = ChildProcess.make('x', { stdin: 'ignore' }).pipe(Effect.exit);"),
+      errors: [ERROR],
+      name: 'a command piped into Effect.exit',
+    },
+    {
+      code: withProcess("const run = Effect.andThen(first, ChildProcess.make('x', { stdin: 'ignore' }));"),
+      errors: [ERROR],
+      name: 'a command as the later argument of Effect.andThen',
+    },
+    {
+      code: withProcess("const run = first.pipe(Effect.andThen(ChildProcess.make('x', { stdin: 'ignore' })));"),
+      errors: [ERROR],
+      name: 'a command given to the Effect.andThen step of a pipeline',
+    },
+    {
+      code: withProcess("const run = Effect.flatMap(first, () => ChildProcess.make('x', { stdin: 'ignore' }));"),
+      errors: [ERROR],
+      name: 'a command returned by the callback of Effect.flatMap',
+    },
+    {
+      code: withProcess("const run = Effect.flatMap(first, () => { return ChildProcess.make('x', { stdin: 'ignore' }); });"),
+      errors: [ERROR],
+      name: 'a command returned by a block callback of Effect.flatMap',
+    },
+    {
+      code: withProcess("const run = Effect.scoped(ChildProcess.pipeTo(ChildProcess.make('x', { stdin: 'ignore' }), ChildProcess.make('y')));"),
+      errors: [ERROR],
+      name: 'a command built by pipeTo, given to Effect.scoped',
+    },
+    {
+      code: withProcess("const run = ChildProcess.make('x', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make('y')), Effect.scoped);"),
+      errors: [ERROR],
+      name: 'a pipeTo pipeline piped into Effect.scoped',
+    },
+    {
+      code: withProcess("const run = pipe(ChildProcess.make('x', { stdin: 'ignore' }), ChildProcess.setCwd('/tmp'), Effect.map(log));"),
+      errors: [ERROR],
+      name: 'a command through setCwd, piped into Effect.map',
+    },
+    {
+      code: withProcess("const command = ChildProcess.setEnv(ChildProcess.make('x', { stdin: 'ignore' }), { A: 'b' }); const run = Effect.scoped(command);"),
+      errors: [ERROR],
+      name: 'a setEnv command bound to a const, given to Effect.scoped',
+    },
   ],
   valid: [
     {
@@ -149,6 +209,38 @@ ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
     {
       code: withProcess('const run = Effect.flatMap(loadCommand, (command) => runProcess(command));'),
       name: 'Effect.flatMap of an effect that is no visible command',
+    },
+    {
+      code: withProcess("const run = ChildProcess.make('x', { stdin: 'ignore' }).pipe(runProcess, Effect.tap(log));"),
+      name: 'a command taken over by the primitive before Effect.tap',
+    },
+    {
+      code: withProcess("const run = pipe(ChildProcess.make('x', { stdin: 'ignore' }), spawner.exitCode, Effect.flatMap(log));"),
+      name: 'a command taken over by a helper of the service before Effect.flatMap',
+    },
+    {
+      code: withProcess("const run = pipe(ChildProcess.make('x', { stdin: 'ignore' }), ChildProcess.setCwd('/tmp'), runProcess, Effect.map(log));"),
+      name: 'a command through a combinator and then the primitive',
+    },
+    {
+      code: withProcess("const run = Effect.succeed(ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command held as a value by Effect.succeed',
+    },
+    {
+      code: withProcess("const run = Effect.map(first, () => ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command returned by the callback of Effect.map, a value',
+    },
+    {
+      code: withProcess("const run = Effect.logInfo(ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command given to a logger',
+    },
+    {
+      code: withProcess("const run = function* () { yield ChildProcess.make('x', { stdin: 'ignore' }); };"),
+      name: 'a plain yield of a command in another kind of generator',
+    },
+    {
+      code: withProcess("const run = Effect.flatMap(first, (command) => runProcess(ChildProcess.pipeTo(command, ChildProcess.make('y'))));"),
+      name: 'a pipeTo command given to the primitive',
     },
   ],
 });
