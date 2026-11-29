@@ -56,9 +56,21 @@ const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
 /**
  * Whether a node sits directly in the module.
  */
-const isTopLevel: Predicate.Predicate<ESTree.Node> = (node) => {
-  return node.parent?.type === 'Program';
+const isInProgram: Predicate.Predicate<ESTree.Node> = ({ parent }) => {
+  return parent?.type === 'Program';
 };
+
+/**
+ * Whether a node is the declaration of an `export` that sits directly in the module.
+ */
+const isExportedFromProgram: Predicate.Predicate<ESTree.Node> = ({ parent }) => {
+  return parent?.type === 'ExportNamedDeclaration' && isInProgram(parent);
+};
+
+/**
+ * Whether a node is at the top level of the module, also behind `export`.
+ */
+const isTopLevel: Predicate.Predicate<ESTree.Node> = pipe(isInProgram, Predicate.or(isExportedFromProgram));
 
 /**
  * Whether a declaration is a `const` below the top level of the module.
@@ -66,7 +78,7 @@ const isTopLevel: Predicate.Predicate<ESTree.Node> = (node) => {
 const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(Predicate.not(isTopLevel)));
 
 /**
- * The expression a local `const` of a function is bound to: the sole definition of the identifier.
+ * The expression a local `const` of a function is bound to: the sole definition of the identifier, a plain name rather than a destructuring pattern.
  */
 const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<ESTree.Expression> => {
   return pipe(
@@ -81,6 +93,9 @@ const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
       return node;
     }),
     Option.filter(isNodeOfType('VariableDeclarator')),
+    Option.filter(({ id }) => {
+      return id.type === 'Identifier';
+    }),
     Option.filter(({ parent }) => {
       return isLocalConst(parent);
     }),
