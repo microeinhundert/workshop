@@ -7,8 +7,8 @@ import { Option, pipe, Record, Schema } from 'effect';
  * What the rules read of a package's `package.json`: its name and the packages of its `dependencies`.
  */
 const Manifest = Schema.Struct({
-  dependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-  name: Schema.optional(Schema.String),
+  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  name: Schema.optionalKey(Schema.String),
 });
 
 /**
