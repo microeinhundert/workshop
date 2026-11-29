@@ -3,8 +3,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer/library-viewer-images-messages.ts';
-import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer/library-viewer-images.ts';
+import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 

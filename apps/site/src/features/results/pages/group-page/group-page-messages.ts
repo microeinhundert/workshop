@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Schema } from 'effect';
 
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
@@ -74,3 +74,30 @@ export const GroupPageModel = Schema.Struct({
   isFollowing: Schema.Boolean,
   shownAt: Schema.Option(Schema.Int),
 });
+
+/**
+ * The request that the page's address name the given image, or none.
+ */
+export const requestedImage = (image: ImageKey | undefined) => {
+  return GroupPageEvents.RequestedImage({
+    image,
+  });
+};
+
+/**
+ * The request that the address name the image that took the place of the one it names.
+ */
+export const replacedWith = (image: ImageKey | undefined) => {
+  return GroupPageMessage.ReplacedImage({
+    image,
+  });
+};
+
+/**
+ * The page's message for the image of the grid at the given position.
+ */
+export const openedAt = (index: number) => {
+  return GroupPageMessage.OpenedImage({
+    index,
+  });
+};

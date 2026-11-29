@@ -2,7 +2,7 @@ import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
 import { Effect, Function, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioApp } from '#src/app/ui/studio-app.ts';
+import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
 import { studioHydrationProps } from '#src/app/ui/studio-hydration-props.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';

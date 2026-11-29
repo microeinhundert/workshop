@@ -1,37 +1,9 @@
 import type { Html } from '@effect/ui/html';
 
-import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
 import { openedViewer, type ViewerPlace } from '#src/features/results/model/viewer-place.ts';
 import { type GroupPageContentProps, groupViewerImages } from '#src/features/results/pages/group-page/group-page-content.ts';
-import { GroupPageEvents, GroupPageMessage } from '#src/features/results/pages/group-page/group-page-messages.ts';
+import { GroupPageMessage } from '#src/features/results/pages/group-page/group-page-messages.ts';
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
-
-/**
- * The request that the page's address name the given image, or none.
- */
-export const requestedImage = (image: ImageKey | undefined) => {
-  return GroupPageEvents.RequestedImage({
-    image,
-  });
-};
-
-/**
- * The request that the address name the image that took the place of the one it names.
- */
-export const replacedWith = (image: ImageKey | undefined) => {
-  return GroupPageMessage.ReplacedImage({
-    image,
-  });
-};
-
-/**
- * The page's message for the image of the grid at the given position.
- */
-export const openedAt = (index: number) => {
-  return GroupPageMessage.OpenedImage({
-    index,
-  });
-};
 
 /**
  * Props of {@link GroupPageViewer}: the page's content, and where the viewer is.

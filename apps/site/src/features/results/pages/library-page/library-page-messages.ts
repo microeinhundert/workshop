@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
 import { ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
@@ -57,3 +57,30 @@ export const LibraryPageModel = Schema.Struct({
   listed: ListingAnswersSchema,
   shownAt: Schema.Option(Schema.Int),
 });
+
+/**
+ * The request that the page's address name the given image, or none.
+ */
+export const requestedImage = (image: ImageKey | undefined) => {
+  return LibraryPageEvents.RequestedImage({
+    image,
+  });
+};
+
+/**
+ * The request that the address name the image that took the place of the one it names.
+ */
+export const replacedWith = (image: ImageKey | undefined) => {
+  return LibraryPageMessage.ReplacedImage({
+    image,
+  });
+};
+
+/**
+ * The page's message for the image of the listing at the given position.
+ */
+export const openedAt = (index: number) => {
+  return LibraryPageMessage.OpenedImage({
+    index,
+  });
+};

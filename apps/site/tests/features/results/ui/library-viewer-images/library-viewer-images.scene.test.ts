@@ -8,7 +8,7 @@ import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
-import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer/library-viewer-images.ts';
+import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';

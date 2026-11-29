@@ -9,9 +9,9 @@ import { GroupProgress } from '#src/features/generations/client/progress-queries
 import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/features/results/pages/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/features/results/pages/group-page/group-page-deletion.ts';
-import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps } from '#src/features/results/pages/group-page/group-page-messages.ts';
+import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith, requestedImage } from '#src/features/results/pages/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/features/results/pages/group-page/group-page-queries.ts';
-import { GroupPageViewer, openedAt, replacedWith, requestedImage } from '#src/features/results/pages/group-page/group-page-viewer.ts';
+import { GroupPageViewer } from '#src/features/results/pages/group-page/group-page-viewer.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';

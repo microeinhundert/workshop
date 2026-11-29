@@ -54,7 +54,7 @@ ruleTester.run('studio/page-placement', pagePlacement, {
           messageId: 'pageInUi',
         },
       ],
-      filename: 'src/app/ui/studio-app.ts',
+      filename: 'src/app/ui/studio-app/studio-app.ts',
     },
   ],
   valid: [
@@ -68,7 +68,7 @@ ruleTester.run('studio/page-placement', pagePlacement, {
     },
     {
       code: "import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';",
-      filename: 'src/app/ui/studio-app.ts',
+      filename: 'src/app/ui/studio-app/studio-app.ts',
     },
     {
       code: "import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';",

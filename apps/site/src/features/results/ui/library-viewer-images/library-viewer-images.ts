@@ -6,9 +6,9 @@ import { isFavorite } from '#src/features/generations/model/favorite-display.ts'
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { generationKey, imageGeneration, type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
-import { LibraryViewerActions, shownFavorite } from '#src/features/results/ui/library-viewer/library-viewer-actions.ts';
-import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer/library-viewer-images-messages.ts';
-import { actionsOf, FRESH_ACTIONS, isSubject, LibraryViewerImagesModel, restoredViewerImages } from '#src/features/results/ui/library-viewer/library-viewer-images-state.ts';
+import { LibraryViewerImagesActions, shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
+import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { actionsOf, FRESH_ACTIONS, isSubject, LibraryViewerImagesModel, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
 import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
 import { LibraryViewerModel, repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
@@ -39,7 +39,7 @@ const settledFavorite = (image: ImageKey) => {
  * queue, so its choices reach {@link SetFavorite} in the order they were pressed.
  */
 export const ReadPressTime = Command.make(
-  '@studio/site/features/results/ui/library-viewer/library-viewer-images/ReadPressTime',
+  '@studio/site/features/results/ui/library-viewer-images/library-viewer-images/ReadPressTime',
   {
     args: FavoritePressSchema.fields,
     group: ['draftId', 'requestId'],
@@ -59,7 +59,7 @@ export const ReadPressTime = Command.make(
  * ({@link FAVORITE_SAVE}): runs of one generation queue in the order the viewer's images issued them, and they issue
  * every favorite save of the library page, so its last choice is the one saved.
  */
-export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/features/results/ui/library-viewer/library-viewer-images/SetFavorite', {
+export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/features/results/ui/library-viewer-images/library-viewer-images/SetFavorite', {
   ...FAVORITE_SAVE,
   success: LibraryViewerImagesMessage,
 }) {
@@ -103,7 +103,7 @@ const showedAt = (index: number) => {
  */
 const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, model: typeof LibraryViewerImagesModel.Type, props: typeof LibraryViewerImagesProps.Type) => {
   return (image: ViewerImage) => {
-    return LibraryViewerActions(h, {
+    return LibraryViewerImagesActions(h, {
       props: {
         ...actionsOf(model, imageKey(image)),
         ...repeatOf(props.repeats, imageKey(image)),

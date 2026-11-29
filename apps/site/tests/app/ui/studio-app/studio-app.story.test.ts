@@ -3,8 +3,8 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { StudioAppMessage } from '#src/app/ui/studio-app-messages.ts';
-import { StudioAppNoDeps } from '#src/app/ui/studio-app.ts';
+import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
+import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';

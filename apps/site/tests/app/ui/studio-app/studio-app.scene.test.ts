@@ -5,8 +5,8 @@ import { assertNoMount } from '@studio/test-kit/scene-mounts.ts';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { Effect } from 'effect';
 
-import { StudioAppMessage } from '#src/app/ui/studio-app-messages.ts';
-import { StudioAppNoDeps } from '#src/app/ui/studio-app.ts';
+import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
+import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 
 /**

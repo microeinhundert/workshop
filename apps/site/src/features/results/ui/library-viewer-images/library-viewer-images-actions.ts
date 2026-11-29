@@ -8,7 +8,7 @@ import { deletionChoices, deletionDescription, deletionTitle } from '#src/featur
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { imageGeneration, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer/library-viewer-images-messages.ts';
+import { LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -17,7 +17,7 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
  * What the actions of the image on screen read of the viewer's Model: the action state of that image, and the delete
  * dialog's.
  */
-export interface LibraryViewerActionState {
+export interface LibraryViewerImagesActionState {
   readonly choice: Option.Option<boolean>;
   readonly deletion: Option.Option<GenerationRef>;
   readonly deletionProgress: MutationProgress;
@@ -29,24 +29,24 @@ export interface LibraryViewerActionState {
 }
 
 /**
- * Props of {@link LibraryViewerActions}: the image on screen and its action state.
+ * Props of {@link LibraryViewerImagesActions}: the image on screen and its action state.
  */
-export interface LibraryViewerActionsProps extends LibraryViewerActionState {
+export interface LibraryViewerImagesActionsProps extends LibraryViewerImagesActionState {
   readonly image: ViewerImage;
 }
 
 /**
- * Options of {@link LibraryViewerActions} and of its details: their `props`.
+ * Options of {@link LibraryViewerImagesActions} and of its details: their `props`.
  */
-export interface LibraryViewerActionsOptions {
-  readonly props: LibraryViewerActionsProps;
+export interface LibraryViewerImagesActionsOptions {
+  readonly props: LibraryViewerImagesActionsProps;
 }
 
 /**
  * Whether the star of an image shows a favorite: the state last chosen while its save is not yet issued, else the
  * state the image carries, which the save's optimistic patch holds at the choice until the save settles.
  */
-export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerActionState, 'choice'>) => {
+export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerImagesActionState, 'choice'>) => {
   return Option.getOrElse(model.choice, () => {
     return isFavorite(image.favorite);
   });
@@ -56,7 +56,7 @@ export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerActio
  * The props of the delete dialog of the image on screen: the copy of the generation it would delete, the one it was
  * opened on while it stays open or closes, its open state and how the deletion goes.
  */
-const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): AlertModalProps => {
+const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState): AlertModalProps => {
   const target = generationDeletion(
     Option.getOrElse(model.deletion, () => {
       return imageGeneration(image);
@@ -86,7 +86,7 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): Ale
  * The details of the image on screen in its Details sheet, which ask the viewer to repeat the image, since the repeat
  * must outlive the sheet.
  */
-const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerActionsOptions) => {
+const LibraryViewerImagesDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerImagesActionsOptions) => {
   const { image, ...model } = options.props;
 
   return ResultDetails(h, {
@@ -109,11 +109,11 @@ const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>,
  * The actions of the image on screen, from the action state of `model`, which is about that image: its star, its
  * Details sheet and its delete dialog.
  */
-export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerActionsOptions) => {
+export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerImagesActionsOptions) => {
   const { image, ...model } = options.props;
 
   return ViewerActions(h, {
-    details: [LibraryViewerDetails(h, options)],
+    details: [LibraryViewerImagesDetails(h, options)],
     onCloseDetails: LibraryViewerImagesMessage.RequestedCloseDetails(),
     onConfirmDelete: LibraryViewerImagesMessage.ClickedConfirmDelete(),
     onDelete: LibraryViewerImagesMessage.ClickedDelete(),

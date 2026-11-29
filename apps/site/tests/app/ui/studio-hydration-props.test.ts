@@ -2,7 +2,7 @@ import { Router } from '@effect/ui';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { StudioAppProps } from '#src/app/ui/studio-app-messages.ts';
+import { StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { studioHydrationProps } from '#src/app/ui/studio-hydration-props.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 
