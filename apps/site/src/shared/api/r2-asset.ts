@@ -1,6 +1,6 @@
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Number, Option, Schema } from 'effect';
 
-import type { ObjectBody, ObjectMetadata } from '#src/shared/api/object-bucket.ts';
+import type { ObjectBody, ObjectMetadata, ObjectRange } from '#src/shared/api/object-bucket.ts';
 import { cancelStream } from '#src/shared/lib/cancelled-stream.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
@@ -72,7 +72,7 @@ const fillFrom = (reader: ReadableStreamDefaultReader<Uint8Array>, bytes: Uint8A
 };
 
 /**
- * Buffers an object's whole body of `size` bytes into one allocation of that size, for callers that need random access
+ * Buffers a body of `size` bytes, a whole object or the range of it a read returned, into one allocation of that size, for callers that need random access
  * instead of a stream. An interruption cancels the reader without waiting for the cancel to settle, so a read that is
  * abandoned stops pulling from storage and never holds its caller past the bound that ended it.
  */
@@ -89,10 +89,28 @@ const readBytes = (body: ReadableStream<Uint8Array>, size: number) => {
 };
 
 /**
+ * Length of the body a read returns: the bytes of its range, cut at the object's end, or the whole object. R2 reports
+ * the whole object's size on a ranged read too.
+ */
+const bodyLength = (object: ObjectMetadata, range: ObjectRange | undefined) => {
+  return Option.match(Option.fromUndefinedOr(range), {
+    onNone: () => {
+      return object.size;
+    },
+    onSome: ({ length, offset }) => {
+      return Number.clamp(object.size - offset, {
+        maximum: length,
+        minimum: 0,
+      });
+    },
+  });
+};
+
+/**
  * Converts an existing R2 object into a stored asset with its {@link assetMetadata} and version tag.
  * The native body stream is validated and kept as-is, so responses can stream it without buffering.
  */
-const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
+const storedAsset = Effect.fnUntraced(function* (object: ObjectBody, range: ObjectRange | undefined) {
   const { body } = object;
 
   if (!isReadableStream(body)) {
@@ -105,13 +123,17 @@ const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
     ...assetMetadata(object),
     body,
     etag: object.etag,
-    readBytes: readBytes(body, object.size),
+    readBytes: readBytes(body, bodyLength(object, range)),
   };
 });
 
 /**
- * Converts an R2 object into a stored asset, or none when the object does not exist.
+ * Converts an R2 object, read whole or in the given range, into a stored asset, or none when the object does not exist.
  */
-export const asset = (object: Option.Option<ObjectBody>): Operation<Option.Option<StoredAsset>> => {
-  return Effect.transposeOption(Option.map(object, storedAsset));
+export const asset = (object: Option.Option<ObjectBody>, range?: ObjectRange): Operation<Option.Option<StoredAsset>> => {
+  return Effect.transposeOption(
+    Option.map(object, (found) => {
+      return storedAsset(found, range);
+    }),
+  );
 };

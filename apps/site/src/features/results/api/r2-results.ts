@@ -42,7 +42,7 @@ export class R2Results implements ResultStore {
     function* (ref: GenerationRef, range?: ByteRange) {
       const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
 
-      return yield* asset(found);
+      return yield* asset(found, range);
     },
   );
 
