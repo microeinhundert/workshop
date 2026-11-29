@@ -67,6 +67,7 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
   ['src/app/application-layer.ts', 'composition'],
   ['src/app/assets.d.ts', 'composition'],
   ['src/app/d1-database.ts', 'composition'],
+  ['src/app/dev-clock.ts', 'composition'],
   ['src/app/platform-layer.ts', 'composition'],
   ['src/app/stored-user-data.ts', 'composition'],
   ['src/app/request-boundary.ts', 'composition'],

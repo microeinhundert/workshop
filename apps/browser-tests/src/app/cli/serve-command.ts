@@ -47,6 +47,7 @@ const serve = Effect.fn('serve')(
 
     const site = yield* siteDevServer({
       devTools: true,
+      fixedClock: false,
       port,
       standInOrigin: standIn,
     });

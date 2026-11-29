@@ -1,7 +1,7 @@
 {
   "name": "@studio/vite-plugins",
   "private": true,
-  "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual studio:assets module, and the Effect UI DevTools under vp dev.",
+  "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual studio:assets module, the start of the Worker's clock and the Effect UI DevTools under vp dev.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -10,6 +10,7 @@
   "exports": {
     "./css-modules": "./src/app/vite/css-modules.ts",
     "./studio-assets": "./src/app/vite/studio-assets.ts",
+    "./studio-clock": "./src/app/vite/studio-clock.ts",
     "./studio-devtools": "./src/app/vite/studio-devtools.ts"
   },
   "scripts": {

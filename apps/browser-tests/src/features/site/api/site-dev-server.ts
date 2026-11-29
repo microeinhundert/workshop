@@ -2,7 +2,7 @@ import { Array, Duration, Effect, Function, Ref, Schedule, Stream } from 'effect
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { siteEnvironment, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
+import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
@@ -34,27 +34,25 @@ const PROBE_INTERVAL = Duration.millis(250);
 const OUTPUT_TAIL_LINES = 40;
 
 /**
- * What a dev server is started with: whether it runs the Effect UI DevTools, the port it listens on and the stand-in its
- * Worker reaches.
+ * What a dev server is started with: the port it listens on and the environment its Site runs with (whether it runs
+ * the Effect UI DevTools, whether its clock is fixed and the stand-in its Worker reaches).
  */
-interface SiteDevServerOptions {
-  readonly devTools: boolean;
+interface SiteDevServerOptions extends SiteEnvironmentOptions {
   readonly port: number;
-  readonly standInOrigin: string;
 }
 
 /**
  * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment.
  * The spawner runs it as a process group, so stopping it also stops its workerd.
  */
-const devCommand = Effect.fnUntraced(function* ({ devTools, port, standInOrigin }: SiteDevServerOptions) {
+const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
 
   const cwd = yield* sitePath('.');
 
   return ChildProcess.make(VP, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
     cwd,
-    env: siteEnvironment(standInOrigin, devTools),
+    env: siteEnvironment(environment),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });

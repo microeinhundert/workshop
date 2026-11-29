@@ -1,8 +1,14 @@
 /**
- * The build-time values the defines of `studioDevTools` (`@studio/vite-plugins`) replace in the Worker and the browser
- * bundle.
+ * The build-time values the defines of `studioDevTools` and `studioClock` (`@studio/vite-plugins`) replace in the
+ * Worker and the browser bundle.
  */
 interface ImportMetaEnv {
+  /**
+   * The ISO 8601 instant the Worker's clock starts at under `vp dev` with `STUDIO_CLOCK_START` set, `''` in every
+   * other run, builds included.
+   */
+  readonly STUDIO_CLOCK_START: string;
+
   /**
    * Whether the Effect UI DevTools run, `'true'` under `vp dev` with the DevTools on only: a string, as Vitest serves
    * these values.

@@ -13,8 +13,8 @@ import { standInOrigin } from '#src/features/stand-in/lib/stand-in-server.ts';
 export type SeededState = Pick<PlannedCase, 'bflBehaviour' | 'scenario'>;
 
 /**
- * Runs `use` against a Site of its own: empties the Site's local storage, starts it on `port` against the stand-in,
- * seeds the scenario, whose builders script the fake BFL as they need, and selects the BFL behaviour. The Site stops
+ * Runs `use` against a Site of its own: empties the Site's local storage, starts it on `port` against the stand-in
+ * with its clock starting at a fixed instant, so the dates it shows are the same on every day, seeds the scenario, whose builders script the fake BFL as they need, and selects the BFL behaviour. The Site stops
  * when `use` ends, so every run starts from the same state.
  */
 export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure, Requirements>(state: SeededState, port: number, use: (siteOrigin: string) => Effect.Effect<Success, Failure, Requirements>) {
@@ -25,6 +25,7 @@ export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure,
 
   const site = yield* siteDevServer({
     devTools: false,
+    fixedClock: true,
     port,
     standInOrigin: standIn,
   });

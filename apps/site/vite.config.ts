@@ -2,8 +2,9 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
+import { studioClock } from '@studio/vite-plugins/studio-clock';
 import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
-import { Config, Effect, Option } from 'effect';
+import { Config, Effect, Option, Schema } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
@@ -57,6 +58,13 @@ const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Op
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
+ * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in
+ * ISO 8601 (browser testing's capture and verify runs set it, so the dates they seed read the same on every day); none
+ * when unset or under Vitest, for the real clock. A value that is not an instant fails the config.
+ */
+const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtcFromString, 'STUDIO_CLOCK_START').pipe(Config.option, Effect.runSync);
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
  */
@@ -96,6 +104,9 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+    }),
+    studioClock({
+      start: CLOCK_START,
     }),
     ...studioDevTools({
       enabled: DEVTOOLS && !IS_VITEST,
