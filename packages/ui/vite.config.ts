@@ -76,6 +76,7 @@ const BROWSER_SUITES = [
   'tests/shared/ui/sheet/sheet.deferral.test.ts',
   'tests/shared/ui/sheet/sheet.test.ts',
   'tests/shared/ui/snap-strip/follow-slides.test.ts',
+  'tests/shared/ui/virtual-grid/focus-cell.test.ts',
 ];
 
 /**

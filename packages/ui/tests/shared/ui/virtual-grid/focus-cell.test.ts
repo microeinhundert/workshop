@@ -1,23 +1,26 @@
-// @vitest-environment happy-dom
-
 import { assert, describe, it } from '@effect/vitest';
 
 import { focusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
 
 /**
- * A cell holding a link, attached to the document beside a dialog with a button, for each test to focus from.
+ * A cell holding a link below a spacer taller than the window, beside an open dialog with a button, for each test to
+ * focus from with the page scrolled to its top.
  */
 const page = () => {
+  const spacer = document.createElement('div');
+  spacer.setAttribute('style', 'height: 200vh;');
   const cell = document.createElement('div');
   const link = document.createElement('a');
   link.setAttribute('href', '/image');
   link.append('Open');
   cell.append(document.createElement('span'), link);
   const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
   const close = document.createElement('button');
   close.append('Close');
   dialog.append(close);
-  document.body.replaceChildren(cell, dialog);
+  document.body.replaceChildren(spacer, cell, dialog);
+  window.scrollTo(0, 0);
 
   return {
     cell,
@@ -27,12 +30,13 @@ const page = () => {
 };
 
 describe('focusCell', () => {
-  it('hands focus to the first link of the cell', () => {
+  it('hands focus to the first link of the cell without scrolling to it', () => {
     const { cell, link } = page();
 
     focusCell(cell);
 
     assert.strictEqual(document.activeElement, link);
+    assert.strictEqual(window.scrollY, 0);
   });
 
   it('leaves focus in a dialog, which gives it back itself once its close plays', () => {
@@ -45,13 +49,12 @@ describe('focusCell', () => {
   });
 
   it('leaves focus as it is when the cell holds nothing to focus', () => {
-    const { close } = page();
+    page();
     const empty = document.createElement('div');
     document.body.append(empty);
 
     focusCell(empty);
 
     assert.strictEqual(document.activeElement, document.body);
-    assert.notStrictEqual(document.activeElement, close);
   });
 });
