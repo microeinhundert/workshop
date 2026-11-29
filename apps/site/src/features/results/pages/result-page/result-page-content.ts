@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Data, Function } from 'effect';
+import { Data, Function, Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -8,9 +8,10 @@ import { infoImage, type ViewerImage } from '#src/features/results/model/viewer-
 import { ResultPageMessage } from '#src/features/results/pages/result-page/result-page-messages.ts';
 import { STAND_IN_IMAGE } from '#src/features/results/pages/result-page/result-page-stand-in.ts';
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
-import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { shownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * What the result's page shows: the failure's copy when its query failed before it held the result, and otherwise
@@ -36,17 +37,18 @@ const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
  * never held one shows its failure.
  */
 export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>): ResultPageContentProps => {
-  const shown = Placeholder.of(AsyncResult.map(info, infoImage), STAND_IN_IMAGE);
-
-  if (AsyncResult.isFailure(info) && Placeholder.isPlaceholder(shown)) {
-    return RESULT_PAGE_CONTENT.Failed({
-      message: causeFailureMessage(info.cause),
-    });
-  }
-
-  return RESULT_PAGE_CONTENT.Shown({
-    isWaiting: info.waiting,
-    shown,
+  return Result.match(shownResult(AsyncResult.map(info, infoImage), STAND_IN_IMAGE), {
+    onFailure: (message) => {
+      return RESULT_PAGE_CONTENT.Failed({
+        message,
+      });
+    },
+    onSuccess: (shown) => {
+      return RESULT_PAGE_CONTENT.Shown({
+        isWaiting: info.waiting,
+        shown,
+      });
+    },
   });
 };
 

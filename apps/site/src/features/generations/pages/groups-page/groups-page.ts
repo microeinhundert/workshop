@@ -1,12 +1,12 @@
 import { Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Function, Match, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
+import { ANSWERS_AFTER, JOINED_ENTER, ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -24,31 +24,8 @@ export const GroupsPageMessage = UiSchema.TaggedEnum({
  * groups of the first page shown are simply there; a group that joins a later one rises into place.
  */
 export const GroupsPageModel = Schema.Struct({
-  listed: Schema.Literals(['again', 'never', 'once']),
+  listed: ListingAnswersSchema,
 });
-
-/**
- * How often the groups listing has answered with a page, as {@link GroupsPageModel} counts it.
- */
-type GroupsListed = (typeof GroupsPageModel.Type)['listed'];
-
-/**
- * How often the listing has answered with a page once it answered with one more.
- */
-const LISTED_AFTER: Readonly<Record<GroupsListed, GroupsListed>> = {
-  again: 'again',
-  never: 'once',
-  once: 'again',
-};
-
-/**
- * How a group that joins the listing enters: it rises in only once the listing settled on a page after the first.
- */
-const JOINED_GROUP_ENTER: Readonly<Record<GroupsListed, Enter>> = {
-  again: 'rise',
-  never: 'none',
-  once: 'none',
-};
 
 /**
  * The groups page without its query layer: it reads one page of the groups listing at the start its props name and
@@ -95,7 +72,7 @@ export const GroupsPageNoDeps = Html.component({
       }
 
       const next = $.evolve({
-        listed: LISTED_AFTER[$.model.listed],
+        listed: ANSWERS_AFTER[$.model.listed],
       });
 
       return Match.value($.model.listed).pipe(
@@ -107,7 +84,7 @@ export const GroupsPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_GROUP_ENTER[model.listed]);
+    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER[model.listed]);
 
     return PageShell(h, {
       content: GroupFolders(h, {

@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Data, Function, Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Data, Function, Option, Result } from 'effect';
+import type { AsyncResult } from 'effect/reactivity';
 
 import { acceptsAdditions, isGenerating } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -13,8 +13,9 @@ import { GroupComposition } from '#src/features/results/ui/group-composition/gro
 import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
-import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { shownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * A generation group's state.
@@ -57,18 +58,19 @@ const GROUP_PAGE_CONTENT = Data.taggedEnum<GroupPageContentProps>();
  * show their failure. "Refresh status" is off while the group generates or its progress opens.
  */
 export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, StreamFailure>, isWaiting: boolean): GroupPageContentProps => {
-  const shown = Placeholder.of(group, STAND_IN_GROUP);
-
-  if (AsyncResult.isFailure(group) && Placeholder.isPlaceholder(shown)) {
-    return GROUP_PAGE_CONTENT.Failed({
-      message: causeFailureMessage(group.cause),
-    });
-  }
-
-  return GROUP_PAGE_CONTENT.Shown({
-    isRefreshing: isWaiting || isGenerating(shown.value),
-    isWaiting,
-    shown,
+  return Result.match(shownResult(group, STAND_IN_GROUP), {
+    onFailure: (message) => {
+      return GROUP_PAGE_CONTENT.Failed({
+        message,
+      });
+    },
+    onSuccess: (shown) => {
+      return GROUP_PAGE_CONTENT.Shown({
+        isRefreshing: isWaiting || isGenerating(shown.value),
+        isWaiting,
+        shown,
+      });
+    },
   });
 };
 

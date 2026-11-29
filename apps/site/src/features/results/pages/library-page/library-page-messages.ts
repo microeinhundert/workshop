@@ -2,6 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
+import { ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 
 /**
@@ -53,6 +54,6 @@ export const LibraryPageProps = Schema.Struct({
  */
 export const LibraryPageModel = Schema.Struct({
   heldQuery: LibraryQuerySchema,
-  listed: Schema.Literals(['again', 'never', 'once']),
+  listed: ListingAnswersSchema,
   shownAt: Schema.Option(Schema.Int),
 });

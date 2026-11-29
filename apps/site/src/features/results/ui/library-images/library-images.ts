@@ -5,8 +5,8 @@ import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Data, Function, Match } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Data, Function, Match, Result } from 'effect';
+import type { AsyncResult } from 'effect/reactivity';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
 import { type LibraryFilter, type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
@@ -21,7 +21,8 @@ import { pageCount, pageImages } from '#src/features/results/model/library-image
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
-import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import { shownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * What the library listing shows: the failure's copy when the query failed before it held a page, the empty state of
@@ -66,27 +67,28 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
  * one shows its failure.
  */
 export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, enter: Enter): LibraryImagesProps => {
-  const shown = Placeholder.of(result, STAND_IN_PAGE);
+  return Result.match(shownResult(result, STAND_IN_PAGE), {
+    onFailure: (message) => {
+      return LIBRARY_IMAGES.Failed({
+        message,
+      });
+    },
+    onSuccess: (shown) => {
+      if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
+        return LIBRARY_IMAGES.Empty({
+          enter,
+          page: shown.value,
+          query,
+        });
+      }
 
-  if (AsyncResult.isFailure(result) && Placeholder.isPlaceholder(shown)) {
-    return LIBRARY_IMAGES.Failed({
-      message: causeFailureMessage(result.cause),
-    });
-  }
-
-  if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
-    return LIBRARY_IMAGES.Empty({
-      enter,
-      page: shown.value,
-      query,
-    });
-  }
-
-  return LIBRARY_IMAGES.Listed({
-    enter,
-    isWaiting: result.waiting,
-    query,
-    shown,
+      return LIBRARY_IMAGES.Listed({
+        enter,
+        isWaiting: result.waiting,
+        query,
+        shown,
+      });
+    },
   });
 };
 

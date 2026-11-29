@@ -4,8 +4,8 @@ import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Data, Function } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Array, Data, Function, Result } from 'effect';
+import type { AsyncResult } from 'effect/reactivity';
 
 import { EMPTY_GROUPS_COPY, groupsCount, pageGroups } from '#src/features/generations/model/group-folders.ts';
 import { type EmptyListingCopy, isEmptyListing } from '#src/features/generations/model/listing-display.ts';
@@ -18,8 +18,9 @@ import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-st
 import { ListingFailure } from '#src/features/generations/ui/listing-failure/listing-failure.ts';
 import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.ts';
-import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { shownResult } from '#src/shared/ui/shown-result.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 /**
@@ -56,28 +57,29 @@ const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
  * shows its failure.
  */
 export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, start: ListingStart, enter: Enter): GroupFoldersProps => {
-  const shown = Placeholder.of(result, STAND_IN_PAGE);
+  return Result.match(shownResult(result, STAND_IN_PAGE), {
+    onFailure: (message) => {
+      return GROUP_FOLDERS.Failed({
+        message,
+      });
+    },
+    onSuccess: (shown) => {
+      if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
+        return GROUP_FOLDERS.Empty({
+          copy: EMPTY_GROUPS_COPY,
+          enter,
+          page: shown.value,
+          start,
+        });
+      }
 
-  if (AsyncResult.isFailure(result) && Placeholder.isPlaceholder(shown)) {
-    return GROUP_FOLDERS.Failed({
-      message: causeFailureMessage(result.cause),
-    });
-  }
-
-  if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
-    return GROUP_FOLDERS.Empty({
-      copy: EMPTY_GROUPS_COPY,
-      enter,
-      page: shown.value,
-      start,
-    });
-  }
-
-  return GROUP_FOLDERS.Listed({
-    enter,
-    isWaiting: result.waiting,
-    shown,
-    start,
+      return GROUP_FOLDERS.Listed({
+        enter,
+        isWaiting: result.waiting,
+        shown,
+        start,
+      });
+    },
   });
 };
 

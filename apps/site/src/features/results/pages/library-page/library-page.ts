@@ -1,12 +1,12 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Function, Match, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { isSameLibraryQuery } from '#src/features/generations/model/library-query.ts';
+import { ANSWERS_AFTER, JOINED_ENTER } from '#src/features/generations/ui/listing-answers.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
@@ -16,29 +16,6 @@ import { LibraryPageViewer, openedAt, replacedWith, requestedImage } from '#src/
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-
-/**
- * How often the library listing has answered with a page, as {@link LibraryPageModel} counts it.
- */
-type LibraryListed = (typeof LibraryPageModel.Type)['listed'];
-
-/**
- * How often the listing has answered with a page once it answered with one more.
- */
-const LISTED_AFTER: Readonly<Record<LibraryListed, LibraryListed>> = {
-  again: 'again',
-  never: 'once',
-  once: 'again',
-};
-
-/**
- * How an image that joins the listing enters: it rises in only once the listing settled on a page after the first.
- */
-const JOINED_IMAGE_ENTER: Readonly<Record<LibraryListed, Enter>> = {
-  again: 'rise',
-  never: 'none',
-  once: 'none',
-};
 
 /**
  * Whether the listing shown is the page held from another library query while that query's page loads, as after
@@ -123,7 +100,7 @@ export const LibraryPageNoDeps = Html.component({
 
       const shown = $.evolve({
         heldQuery: $.props.query,
-        listed: LISTED_AFTER[$.model.listed],
+        listed: ANSWERS_AFTER[$.model.listed],
         shownAt: Option.orElse(viewerPosition(place, images), () => {
           return $.model.shownAt;
         }),
@@ -175,7 +152,7 @@ export const LibraryPageNoDeps = Html.component({
   view: (h, model) => {
     const { query } = h.props;
 
-    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, JOINED_IMAGE_ENTER[model.listed]);
+    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, JOINED_ENTER[model.listed]);
 
     return PageShell(h, {
       content: [
