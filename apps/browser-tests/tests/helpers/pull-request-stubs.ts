@@ -14,6 +14,7 @@ export const checkoutHead = Effect.map(
       'git',
       ChildProcess.make('git', ['rev-parse', 'HEAD'], {
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     ),
     checkSuccess,

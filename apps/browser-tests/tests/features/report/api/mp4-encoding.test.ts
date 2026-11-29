@@ -17,6 +17,7 @@ const recordWebm = Effect.fnUntraced(function* (target: string) {
 
   const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], {
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);
@@ -32,6 +33,7 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
     'ffmpeg',
     ChildProcess.make(executable, ['-hide_banner', '-i', file], {
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

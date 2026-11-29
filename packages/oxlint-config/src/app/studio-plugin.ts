@@ -103,6 +103,7 @@ import { requireBlockComments } from './lint/require-block-comments.ts';
 import { requireBrandedIds } from './lint/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './lint/require-child-process-force-kill.ts';
 import { requireChildProcessPipeDrain } from './lint/require-child-process-pipe-drain.ts';
+import { requireChildProcessStdin } from './lint/require-child-process-stdin.ts';
 import { requireMultilineObjects } from './lint/require-multiline-objects.ts';
 import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comment-for-type-assertion.ts';
@@ -231,6 +232,7 @@ export default definePlugin({
     'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
     'require-child-process-pipe-drain': requireChildProcessPipeDrain,
+    'require-child-process-stdin': requireChildProcessStdin,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,

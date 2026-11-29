@@ -10,6 +10,7 @@ import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
  */
 const answerWithWarning = ChildProcess.make('node', ['-e', "console.error('warning'); process.stdout.write('answer');"], {
   forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  stdin: 'ignore',
 });
 
 layer(NodeServices.layer)('Tool runs', (it) => {

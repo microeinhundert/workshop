@@ -46,6 +46,7 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
       ChildProcess.make('git', ['init', '--quiet'], {
         cwd: checkout,
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     ),
     checkSuccess,

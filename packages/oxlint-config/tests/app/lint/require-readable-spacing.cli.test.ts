@@ -87,6 +87,7 @@ const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
 const oxlint = (probe: Probe, flags: readonly string[]) => {
   return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], {
     forceKillAfter: OXLINT_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 };
 

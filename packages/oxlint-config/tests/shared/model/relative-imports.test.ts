@@ -81,6 +81,7 @@ const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
   const handle = yield* childProcessSpawner.spawn(
     ChildProcess.make('oxlint', ['--config', config, ...files], {
       forceKillAfter: OXLINT_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 
