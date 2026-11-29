@@ -25,6 +25,8 @@ A guard fails closed. Claude Code lets a tool call run after any exit code other
 
 The package follows the code rules of `apps/site/CONVENTIONS.md`, and its `tests/` mirror its `src/`, which the Site's `tests/tooling/test-layout.test.ts` checks. `src/app/cli.ts` is the only entry point; it starts the runtime and has no tests of its own. `tests/app/cli/claude-hooks-command.test.ts` runs the command tree with `Command.runWith`, and `tests/app/cli/claude-hooks-command.output.test.ts` checks what it prints in a suite of its own, because the cases of one `layer(…)` suite share a `TestConsole`. `tests/helpers/` holds the hook's standard input (`hook-input.ts`), the command-line run (`claude-hooks-run.ts`) and a temporary repository root with a stand-in `codegraph` that records its arguments (`fake-codegraph.ts`).
 
+`src/features/agents/model/primitive-map.ts` reads the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: `mapPaths` (every backticked `node_modules/` path), `mapSpecifiers` (the module specifiers of the table's second column), `mapCommands` (the command lines of its fenced blocks) and `parseSpecifier`, `moduleFiles` and `exportsAdmit` (the package, source file and `exports` entry a specifier names). `tests/features/agents/model/primitive-map.test.ts` asserts that every path exists, every specifier names a key the package exports and a source file that exists, and every command is a single read-only `grep`, `find` or `sed -n` the auditor's shell may run, so the map fails the package's tests when an Effect upgrade renames or removes a module.
+
 ```sh
 npm run fmt          # format
 npm run fmt:check    # format check

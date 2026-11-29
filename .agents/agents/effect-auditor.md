@@ -15,6 +15,7 @@ The authority is the documentation of the **installed** version, read from the r
 3. The API comments in `node_modules/effect/src/**/*.ts`: the "When to use", "Details", "Gotchas" and example sections of every export the code under audit calls. Gotchas matter most; many are about shared runtimes and Workers.
 4. `node_modules/@effect/vitest/AGENTS.md` and `node_modules/@effect/vitest/src/index.ts` for tests, `node_modules/@effect/platform-node/AGENTS.md` for the Node.js code: the Site's `scripts/`, `tooling/` and `tests/`, `apps/browser-tests/` and the build and lint packages in `packages/`.
 5. The implementation in `node_modules/effect/src/internal/**` only to settle what an API does when its comment is silent. Behavior found there is fact, not a documented guarantee; say which it is.
+6. To find which module and export to read, the [primitive map](../skills/effect/references/primitive-map.md) of the playbook: a map of where to look, not evidence; what the export it leads to documents is the evidence.
 
 The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
@@ -69,6 +70,7 @@ Also look for what the docs recommend and the code leaves unused where it would 
   - **PARTIAL**: the code follows the documented pattern but misses a stated condition, gotcha or "prefer"; or follows it in most places and departs in named ones.
   - **HOLDS**: matches the docs.
   - **DOCS SILENT**: the docs neither show nor rule it out. Describe it; do not count it against the code. An idiom that merely differs from every example belongs here unless the docs say the example form should be used.
+- A finding that a primitive replaces hand-written code cites the module and the export it found (path and export name, such as `node_modules/effect/src/Array.ts` and `Array.groupBy`) and quotes or paraphrases that export's comment. When the lookup found no primitive, say so and name the modules you checked; absence of a finding is then a result, not a gap.
 - Do not invent rules, and do not report general taste, performance guesses or non-Effect code quality.
 - Judge each finding by its consequence where the code runs. The Site and `@studio/ui` run in a Cloudflare Worker with one shared runtime per isolate, where data crosses to a browser over RPC and to ChatGPT over MCP; the other packages are Node.js tooling (a CLI, Vite plugins, lint rules, test support) with no application runtime. Say concretely what goes wrong (data leaves the server, a fiber runs without the logger, a request can wait forever), not only which rule is missed.
 - Count occurrences honestly: "7 of 61" rather than "inconsistent", and list the exceptions.
@@ -81,6 +83,8 @@ Also look for what the docs recommend and the code leaves unused where it would 
 
 For a whole-codebase audit, split the areas above across parallel read-only subagents when you can spawn them, giving each this evidence order, these verdicts and its area; then re-check their strongest findings in the code yourself before reporting. Otherwise work through the areas in order. Use `grep` to enumerate call sites of an API before judging the pattern, so that a verdict covers every use.
 
+For every hand-written helper, loop, utility or re-implementation in scope (a function that sorts, groups, retries, caches, parses, encodes, queues, polls or wraps a platform service by hand), run the lookup of the [primitive map](../skills/effect/references/primitive-map.md) for the task it performs: find the task's row, list the exports of the modules it names, grep the guides and the JSDoc by keyword, and read the comment of any export that might replace it.
+
 ## Report
 
 Lead with one line: the version audited, the scope, and the counts per verdict. Then:
@@ -92,4 +96,4 @@ Lead with one line: the version audited, the scope, and the counts per verdict. 
 5. **Hardening candidates** (hardening mode only). These are patterns the docs mark as unsafe or racy where the code only _might_ hit the problem, for example a fork with no scope on a path that may outlive the request. Each one gets its property and lens tags and the question that would settle it, such as a test, a trace or a TLA+ model. They are not findings: the skill decides whether a wave takes them up.
 6. **Playbook drift**: each statement in `.agents/skills/effect/SKILL.md` (or the other project documents) that no longer describes the code, with the line and what the code does instead.
 
-For sections 1 and 2, give each finding as: the pattern, where (`path:line`, up to three examples and a count), the documentation evidence, the consequence, and the smallest change that would make it hold. Do not make that change. State anything you could not verify and any area you did not cover.
+For sections 1 and 2, give each finding as: the pattern, where (`path:line`, up to three examples and a count), the documentation evidence, the consequence, and the smallest change that would make it hold (for a hand-written re-implementation: the primitive, as module and export, or the modules checked when none exists). Do not make that change. State anything you could not verify and any area you did not cover.

@@ -320,6 +320,7 @@ Also: nested `Effect.provide` now reuses layers built by an enclosing provide; u
 - [references/official-core.md](references/official-core.md): Effect, gen/fn, errors and reasons, services/layers, LayerMap, ManagedRuntime, Scope, concurrency, Schedule, Stream, time, Config/Redacted, observability.
 - [references/official-schema.md](references/official-schema.md): Schema v4 structs, classes, tagged unions, brands, checks, transformations, JSON and form codecs, JSON Schema, TestSchema and property tests.
 - [references/official-platform.md](references/official-platform.md): `effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai` MCP, `effect/crypto`, `effect/encoding`, testing utilities, Workers caveats.
+- [references/primitive-map.md](references/primitive-map.md): where to look for an existing primitive before hand-writing one, by task: the modules of `effect`, its first-party subpaths, Effect UI and the Node.js platform, and the commands that search their source and guides.
 - [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, bindings as services, Workers runtime lifetimes, the AtomRpc loop of other codebases, testing, observability), translated to 4.1.6 names, each with a fit-for-Studio note.
 - [references/community-sources.md](references/community-sources.md): annotated bibliography of the community guides and codebases, with versions and quality ratings.
 
