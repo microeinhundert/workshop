@@ -20,12 +20,21 @@ export interface VirtualGridCellState {
 }
 
 /**
- * The request that scrolls the cell of a key into range, leaving it where it is when it already is in full view.
+ * The cell a grid keeps in range: its key, and the id of the request, which the grid scrolls to again whenever it
+ * changes, since the kit drops a request equal to the last.
  */
-const keptInRange = (key: string): VirtualListScrollTo => {
+export interface VirtualGridKeep {
+  readonly id: number;
+  readonly key: string;
+}
+
+/**
+ * The request that scrolls the cell to keep into range, leaving it where it is when it already is in full view.
+ */
+const keptInRange = ({ id, key }: VirtualGridKeep): VirtualListScrollTo => {
   return {
     align: 'nearest',
-    id: key,
+    id,
     target: VirtualListScrollTarget.Key({
       key,
     }),
@@ -44,12 +53,12 @@ const cellState = (virtualList: { readonly scrolling: boolean }): VirtualGridCel
 /**
  * The kit's scroll request prop for the cell of the key to keep in range, if any.
  */
-const scrollToKept = (keepKey: Option.Option<string>) => {
-  return Option.match(keepKey, {
+const scrollToKept = (keep: Option.Option<VirtualGridKeep>) => {
+  return Option.match(keep, {
     onNone: Function.constant({}),
-    onSome: (key) => {
+    onSome: (kept) => {
       return {
-        scrollTo: keptInRange(key),
+        scrollTo: keptInRange(kept),
       };
     },
   });
@@ -57,14 +66,13 @@ const scrollToKept = (keepKey: Option.Option<string>) => {
 
 /**
  * Props of {@link VirtualGrid}: the class of the CSS grid it lays its cells out in, its items, the key of each, how
- * many of the first it draws before it is measured, as on the server, and the key of the cell it keeps in range, if
- * any.
+ * many of the first it draws before it is measured, as on the server, and the cell it keeps in range, if any.
  */
 export interface VirtualGridProps<Item> {
   readonly class: string;
   readonly initialCount: number;
   readonly items: readonly Item[];
-  readonly keepKey: Option.Option<string>;
+  readonly keep: Option.Option<VirtualGridKeep>;
   readonly keyOf: (item: Item) => string;
 }
 
@@ -86,12 +94,13 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. The server, and
  * a host that runs no mounts, draws the first `initialCount` cells. The kit keeps the focused cell drawn wherever the
  * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
- * the cell drawn some other way, by naming its key as `keepKey` while focus is out: the grid then scrolls to that cell,
- * and keeps it in range as the page resizes, until the page scrolls. Cells put before the visible ones leave those in
+ * the cell drawn some other way, by naming it as `keep` while focus is out: the grid then scrolls to that cell, and
+ * keeps it in range as the page resizes, until the page scrolls or the user wheels, touches, presses a key or a pointer
+ * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again. Cells put before the visible ones leave those in
  * place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
-  const { initialCount, items, keepKey, keyOf } = options.props;
+  const { initialCount, items, keep, keyOf } = options.props;
 
   return VirtualList(h, {
     key: options.key,
@@ -99,7 +108,7 @@ export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: Vi
       initialCount,
       itemSize: UNMEASURED_CELL_SHARE,
       keys: Array.map(items, keyOf),
-      ...scrollToKept(keepKey),
+      ...scrollToKept(keep),
     },
     view: (virtualList) => {
       return virtualList.list(h.div.class(options.props.class)).children(
