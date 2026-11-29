@@ -13,19 +13,25 @@ const RELATIVE_IMPORT_PATTERN = {
 };
 
 /**
+ * The configuration files of the package root that Vite, Vitest and Playwright load: the Site's dev server overlay, the
+ * seeding run's Vitest configuration and Playwright's configuration.
+ */
+const CONFIG_FILES = ['playwright.config.ts', 'seed.vitest.config.ts', 'site-overlay.config.ts'];
+
+/**
  * Where a house rule or an Effect replacement does not apply in this package, each with its reason.
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The capture script runs inside the page Playwright drives, where the document is what it measures.
-    files: ['src/specs/capture/in-page.ts'],
+    files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
       'studio/no-dom-outside-primitives': 'off',
     },
   },
   {
     // The CLI is local tooling like the Site's `scripts/`: it has no application runtime and its failures cross no wire.
-    files: ['src/**'],
+    files: ['src/**', ...CONFIG_FILES],
     rules: {
       'studio/no-detached-effect-run': 'off',
       'studio/no-encoded-failure-cause': 'off',
@@ -34,7 +40,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The specs run in Playwright's worker, whose Effects all go through the worker's own runtime (`node-runtime.ts`),
     // except `capture-environment.ts` (Config reads) and `recorded-test.ts`, which the next entry exempts.
-    files: ['src/specs/**'],
+    files: ['src/**/specs/**'],
     rules: {
       'studio/no-detached-effect-run': 'error',
     },
@@ -42,21 +48,21 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The capture spec reads its run's folders from the environment once at module scope, before any test runs; the
     // recorded case encodes one request body, a schema Effect that needs no service, in a Playwright fixture.
-    files: ['src/specs/capture/capture-environment.ts', 'src/specs/recorded-test.ts'],
+    files: ['src/features/capture/api/specs/capture-environment.ts', 'src/features/authoring/api/specs/recorded-test.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
     },
   },
   {
     // Vite, Vitest and Playwright take their configuration as a default export.
-    files: ['vite.config.ts', 'src/site/site-overlay.config.ts', 'src/seeding/seed.vitest.config.ts', 'src/browser/playwright.config.ts'],
+    files: ['vite.config.ts', ...CONFIG_FILES],
     rules: {
       'import/no-default-export': 'off',
     },
   },
   {
     // Node loads the overlay before any subpath import resolves, so it reaches its siblings by their path.
-    files: ['src/site/site-overlay.config.ts'],
+    files: ['site-overlay.config.ts'],
     rules: {
       'eslint/no-restricted-imports': 'off',
     },
@@ -64,7 +70,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The Site's test helpers call the application through a Promise-returning request handler; this one forwards
     // each request to the running dev server with the platform's `fetch`.
-    files: ['src/seeding/site-handler.ts'],
+    files: ['src/features/seeding/api/site-handler.ts'],
     rules: {
       'effecttsgo/global-fetch': 'off',
       'eslint/no-restricted-globals': [
@@ -77,7 +83,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Playwright colors its failure messages for a terminal; Node's own function removes the control characters.
-    files: ['src/browser/spec-outcome.ts'],
+    files: ['src/features/browser/model/spec-outcome.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [
@@ -90,7 +96,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Specs are Playwright tests: its API is Promise-based and its files are named `*.spec.ts`, not Vitest suites.
-    files: ['src/specs/**'],
+    files: ['src/**/specs/**'],
     rules: {
       'effecttsgo/async-function': 'off',
       'vitest/consistent-test-filename': 'off',
@@ -101,7 +107,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // module's scope (a `Predicate` of `effect` is undefined there, as is every import and module constant): they use the
     // page's own arrays and checks, define their helpers inside, and return the JSON of the page's performance entries,
     // which the spec decodes with a Schema.
-    files: ['src/specs/capture/in-page.ts'],
+    files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
       'studio/no-import-in-page-function': [
@@ -120,7 +126,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Effect's Node HTTP server takes the `createServer` of `node:http`.
-    files: ['src/site/stand-in-server.ts'],
+    files: ['src/features/stand-in/lib/stand-in-server.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [
@@ -134,7 +140,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The redirecting `fetch` runs inside workerd, loaded by the Site's dev server from outside the Site's dependency
     // graph, so it imports nothing and uses the platform's own string, array and URL methods.
-    files: ['src/site/outbound-redirects.ts'],
+    files: ['src/app/vite/outbound-redirects.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
       'studio/no-url-constructor': 'off',
@@ -166,10 +172,10 @@ export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
     // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/. The Playwright
-    // specs (src/specs/) and their config are tests themselves, run by Playwright in a browser rather than by these
+    // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
     // suites, so they are left out of the measurement; every other source file counts.
     coverage: {
-      exclude: ['src/specs/**', 'src/browser/playwright.config.ts'],
+      exclude: ['src/**/specs/**'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       thresholds: {

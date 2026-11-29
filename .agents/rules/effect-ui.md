@@ -34,7 +34,7 @@ These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`p
 
 ## Verification
 
-A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@studio/test-kit/accessibility.ts`) and, on its page, in a real browser by `verify` of `apps/browser-tests/` (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size, and the page's screenshots at every capture width). A flow it adds or changes belongs in the end-to-end flows of `e2e` (`apps/browser-tests/src/specs/e2e/`).
+A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@studio/test-kit/accessibility.ts`) and, on its page, in a real browser by `verify` of `apps/browser-tests/` (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size, and the page's screenshots at every capture width). A flow it adds or changes belongs in the end-to-end flows of `e2e` (`apps/browser-tests/src/features/e2e/api/specs/`).
 
 ## Upgrades
 

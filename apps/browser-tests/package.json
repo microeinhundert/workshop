@@ -7,7 +7,7 @@
     "#tests/*": "./tests/*"
   },
   "scripts": {
-    "browser-tests": "node src/cli.ts",
+    "browser-tests": "node src/app/cli.ts",
     "check": "turbo run fmt:check lint test",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
