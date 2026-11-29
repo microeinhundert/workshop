@@ -25,6 +25,16 @@ const destructure = (pattern: string, body: string): string => {
 ruleTester.run('studio/require-child-process-pipe-drain', requireChildProcessPipeDrain, {
   invalid: [
     {
+      code: spawnWith('{}', 'yield* handle.stdout.pipe(Stream.map(decode), Stream.runDrain); return yield* Stream.runDrain(handle.stderr);'),
+      errors: [ERROR],
+      name: 'a pipeline step that is no merge, with stderr read afterwards',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(other), Stream.map(decode))) && collect(handle.stderr);'),
+      errors: [ERROR],
+      name: 'a merge of another stream, with stderr read on its own',
+    },
+    {
       code: spawnWith('{}', 'return yield* collect(handle.stdout);'),
       errors: [ERROR],
       name: 'stdout read, stderr never',
@@ -121,6 +131,18 @@ ruleTester.run('studio/require-child-process-pipe-drain', requireChildProcessPip
     },
   ],
   valid: [
+    {
+      code: spawnWith('{}', 'return yield* handle.stdout.pipe(Stream.drainFork(handle.stderr), Stream.runDrain);'),
+      name: 'one drained beside the other in a pipeline of the stream',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(pipe(handle.stdout, Stream.merge(handle.stderr)));'),
+      name: 'both merged by a step of a pipe call',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr), Stream.map(decode)));'),
+      name: 'both merged by a step before another step',
+    },
     {
       code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), collect(handle.stderr)], { concurrency: 2 });'),
       name: 'both read by an Effect.all with a concurrency of two',
