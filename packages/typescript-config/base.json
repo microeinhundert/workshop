@@ -23,6 +23,9 @@
     "plugins": [
       {
         "name": "@effect/language-service",
+        // Effect UI marks its whole API unstable and experimental, and the Studio adopts it deliberately from a snapshot
+        // pinned by commit (docs/adr/0006-frontend-on-effect-ui-snapshot.md), so both diagnostics would flag every
+        // Effect UI call and carry no signal.
         "diagnosticSeverity": {
           "experimentalApiUsage": "off",
           "unstableApiUsage": "off"
