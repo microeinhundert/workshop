@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Exit, Option } from 'effect';
+import { Effect, Option, Result } from 'effect';
 
 import { BROWSER_PROJECT } from '#tests/helpers/browser-projects.ts';
 import { editFile, importStudioAssets, resolvedId, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
@@ -67,9 +67,9 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer({});
 
-      const exit = yield* Effect.exit(importStudioAssets(served));
+      const result = yield* Effect.result(importStudioAssets(served));
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Result.isFailure(result));
     });
   });
 
@@ -78,7 +78,7 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
       const { 'greeting.ts': _greeting, ...broken } = BROWSER_PROJECT;
       const served = yield* studioAssetsServer(broken);
 
-      yield* Effect.exit(importStudioAssets(served));
+      yield* Effect.result(importStudioAssets(served));
       yield* editFile(served, 'greeting.ts', BROWSER_PROJECT['greeting.ts']);
 
       const assets = yield* importStudioAssets(served);

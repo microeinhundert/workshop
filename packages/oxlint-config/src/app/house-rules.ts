@@ -139,6 +139,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-detached-effect-run': 'off',
       // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.
       'studio/no-dom-outside-primitives': 'off',
+      // An unexpected rejection becomes a defect that fails the test; one the test expects goes through `tryPromise`.
       'studio/no-effect-promise': 'off',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',

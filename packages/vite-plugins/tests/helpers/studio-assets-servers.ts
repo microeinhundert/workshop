@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path, type Record } from 'effect';
+import { Effect, FileSystem, Option, Path, type Record, Schema } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
@@ -103,11 +103,27 @@ export const editFile = Effect.fn('editFile')(function* (served: StudioAssetsSer
 });
 
 /**
- * Imports the virtual module as the Worker's build does; succeeds with its exports, and dies when the compile fails.
+ * The dev server could not compile the virtual module.
+ */
+class StudioAssetsLoadError extends Schema.TaggedError<
+  StudioAssetsLoadError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StudioAssetsLoadError', {}) {}
+
+/**
+ * Imports the virtual module as the Worker's build does; succeeds with its exports, and fails with
+ * `StudioAssetsLoadError` when the compile fails.
  */
 export const importStudioAssets = (served: StudioAssetsServer) => {
-  return Effect.promise(() => {
-    return served.server.ssrLoadModule('studio:assets');
+  return Effect.tryPromise({
+    catch: () => {
+      return StudioAssetsLoadError.make({});
+    },
+    try: () => {
+      return served.server.ssrLoadModule('studio:assets');
+    },
   });
 };
 
