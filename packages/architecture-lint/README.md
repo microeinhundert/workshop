@@ -24,7 +24,7 @@ A package lints with its architecture by default-exporting `architecturePlugin('
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. Oxlint loads its modules before any subpath import resolves, so `src/` imports its neighbours relatively; `vite.config.ts` lifts `eslint/no-restricted-imports` and the rules that assume an application runtime for `src/**`. `tests/dependency-violation.test.ts` and `tests/hexagonal-architecture-rule.test.ts` (`ruleTester` of `@studio/oxlint-config/rule-tester`) run against the small fixture architecture in `tests/helpers/layered-architecture.ts`; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. Oxlint loads its modules before any subpath import resolves, so `src/` imports its neighbours relatively; `vite.config.ts` lifts `eslint/no-restricted-imports` and the rules that assume an application runtime for `src/**`. `tests/shared/lib/dependency-violation.test.ts` and `tests/app/lint/hexagonal-architecture-rule.test.ts` (`ruleTester` of `@studio/oxlint-config/rule-tester`) run against the small fixture architecture in `tests/helpers/layered-architecture.ts`; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks.
 
 ```sh
 npm run fmt          # format

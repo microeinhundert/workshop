@@ -128,7 +128,7 @@ const violated = (messageId: Violation['messageId'], data: Partial<Violation['da
  */
 const unkebabbed = (parts: readonly string[]): Option.Option<string> => {
   return Array.findFirst(parts, (part) => {
-    const stem = pipe(part, String.split('.'), Array.head, Option.getOrElse(Function.constant(part)));
+    const stem = pipe(part, String.split('.'), Array.headNonEmpty);
 
     return !KEBAB_CASE.test(stem);
   });

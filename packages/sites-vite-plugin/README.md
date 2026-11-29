@@ -30,7 +30,7 @@ The behaviour follows the official ChatGPT Sites plugin `openai-curated-remote/s
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (a Vite plugin runs its own effects), and the mutation rules for `src/features/sign-in/api/node-request.ts`, which must edit the Node request Vite hands to the next middleware. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks; `tests/local-sign-in-plugin.test.ts` drives a real Vite development server.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (a Vite plugin runs its own effects), and the mutation rules for `src/features/sign-in/api/node-request.ts`, which must edit the Node request Vite hands to the next middleware. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks; `tests/app/vite/local-sign-in-plugin.test.ts` drives a real Vite development server.
 
 ```sh
 npm run fmt          # format
