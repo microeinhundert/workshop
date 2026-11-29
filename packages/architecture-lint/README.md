@@ -4,7 +4,7 @@ The hexagonal-architecture Oxlint rule. A package declares its architecture (`Ar
 
 ## Adopting it
 
-A package lints with its architecture by default-exporting `architecturePlugin('<name>', ARCHITECTURE)` from a module of its own, listing that module in `jsPlugins` and enabling `<name>/hexagonal-architecture`. The `#src/` subpath import must map to `src/`; relative imports and files outside the layers are not checked.
+A package lints with its architecture by default-exporting `architecturePlugin('<name>', ARCHITECTURE)` from a module of its own, listing that module in `jsPlugins` and enabling `<name>/hexagonal-architecture`. The `#src/` subpath import must map to `src/`; relative imports and files outside the layers are not checked. The rule checks imports, exports, dynamic imports with a static specifier (a string or a template literal without expressions) and import types (`import('#src/app/main.ts').Main`), and reads each file's path relative to the nearest directory above it from which the architecture classifies it, so it checks the same files wherever the linter starts, an editor at the repository root included.
 
 ## Development
 
