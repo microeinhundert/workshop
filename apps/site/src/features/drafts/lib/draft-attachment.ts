@@ -36,7 +36,7 @@ type ImageAttachment = AttachmentRequest | WebAttachmentRequest;
  * Places a stored image on the draft, either in its primary slot or as an optional
  * reference under the requested key and purpose.
  */
-const placeImage = (composition: Composition, request: ImageAttachment, image: ImageReference) => {
+const requirePlacedImage = (composition: Composition, request: ImageAttachment, image: ImageReference) => {
   return Match.value(request.role).pipe(
     Match.when('reference', () => {
       return composition.requireAttachedReference(request.referenceKey, request.purpose, image);
@@ -100,7 +100,7 @@ const placeUpload = <Failure, Requirements>(services: AttachmentServices, { refe
     });
 
     const placed = yield* domain(() => {
-      return placeImage(current, request, reference);
+      return requirePlacedImage(current, request, reference);
     });
 
     yield* store;

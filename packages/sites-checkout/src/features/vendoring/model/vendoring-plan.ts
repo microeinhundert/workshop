@@ -111,7 +111,7 @@ const requireVendoredPackages = (workspace: Workspace, queue: readonly Requireme
  * runtime dependencies those bring along, breadth first. Fails on a `@studio/*` dependency that is no package in
  * `packages/`.
  */
-export const planVendoring = (site: PackageManifest, workspace: Workspace) => {
+export const requireVendoringPlan = (site: PackageManifest, workspace: Workspace) => {
   const { dependencies, devDependencies, name } = site.fields;
 
   return requireVendoredPackages(workspace, [...requirements(dependencies, name, 'dependencies'), ...requirements(devDependencies, name, 'devDependencies')], []);

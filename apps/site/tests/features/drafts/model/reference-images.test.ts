@@ -49,7 +49,7 @@ const isReferenceKey = Schema.is(ReferenceKeySchema);
 /**
  * Validates a new optional reference with the given purpose under a valid key.
  */
-const newReferencePurpose = (purpose: string) => {
+const requireNewReferencePurpose = (purpose: string) => {
   return WITHOUT_REFERENCES.requireNewReference(ReferenceKeySchema.make('outfit'), purpose);
 };
 
@@ -277,7 +277,7 @@ describe('Reference images', () => {
       purpose: pipe('x', String.repeat(501)),
     },
   ])('rejects the optional reference purpose $purpose', ({ purpose }) => {
-    assert.isTrue(Result.isFailure(newReferencePurpose(purpose)));
+    assert.isTrue(Result.isFailure(requireNewReferencePurpose(purpose)));
   });
 
   it.prop(
@@ -286,7 +286,7 @@ describe('Reference images', () => {
       purpose: BoundedPurpose,
     },
     ({ purpose }) => {
-      return Result.isSuccess(newReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
+      return Result.isSuccess(requireNewReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
     },
   );
 });
