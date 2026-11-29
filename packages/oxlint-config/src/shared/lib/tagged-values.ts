@@ -111,9 +111,9 @@ export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Whether an object literal is a pattern passed to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`.
+ * Whether a node is a Match pattern argument or a property value or element nested in one.
  */
-export const isMatchPatternObject = (references: References, node: ESTree.ObjectExpression): boolean => {
+const isPatternPart = (references: References, node: ESTree.Node): boolean => {
   return Match.value(node.parent).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
       const isPatternArgument = Array.some(call.arguments, (argument) => {
@@ -122,6 +122,23 @@ export const isMatchPatternObject = (references: References, node: ESTree.Object
 
       return isPatternArgument && isReferenceTo(references, call.callee, MATCH_PATTERN_FUNCTIONS);
     }),
+    Match.discriminator('type')('Property', (property) => {
+      return property.value === node && isPatternPart(references, property.parent);
+    }),
+    Match.discriminator('type')('ObjectExpression', (object) => {
+      return isPatternPart(references, object);
+    }),
+    Match.discriminator('type')('ArrayExpression', (array) => {
+      return isPatternPart(references, array);
+    }),
     Match.orElse(Function.constFalse),
   );
+};
+
+/**
+ * Whether an object literal is a pattern passed to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`, as
+ * the argument itself or nested in it through object properties and tuple elements (`{ reason: { _tag: 'Timeout' } }`).
+ */
+export const isMatchPatternObject = (references: References, node: ESTree.ObjectExpression): boolean => {
+  return isPatternPart(references, node);
 };

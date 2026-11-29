@@ -36,8 +36,9 @@ const isUnsafeApi = (qualified: string): boolean => {
 };
 
 /**
- * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which act outside any
- * runtime: they read no service, cannot be replaced in tests and skip the checks of their safe counterparts. A read is
+ * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which either throw
+ * instead of failing in the error channel (`BigDecimal.divideUnsafe`, `DateTime.makeUnsafe`) or act outside any runtime
+ * (they read no service and cannot be replaced in tests), skipping the checks of their safe counterparts. A read is
  * reported as a member (`Semaphore.makeUnsafe`), at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`)
  * and at a destructuring (`const { makeUnsafe } = Semaphore`). The few that must exist before a runtime does are
  * listed, each with its reason, in the rule's `allow` option.
@@ -90,7 +91,8 @@ export const noUnsafeEffectApis = defineRule({
       description: 'Disallow the *Unsafe and unsafe* functions of Effect modules unless the options allow them.',
     },
     messages: {
-      unsafeApi: '`{{api}}` acts outside any runtime. Read the service or use the safe counterpart; if it must exist before a runtime does, allow it with its reason in the lint configuration.',
+      unsafeApi:
+        '`{{api}}` is an unsafe variant: it either throws instead of failing in the error channel or acts outside the runtime. Use the safe variant (returning an Effect, Option or Result) or read the service; if it must exist before a runtime does, allow it with its reason in the lint configuration.',
     },
     schema: [
       {

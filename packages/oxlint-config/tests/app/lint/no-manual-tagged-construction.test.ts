@@ -19,8 +19,20 @@ scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction
         },
       ],
     },
+    {
+      code: 'handle({ reason: { _tag: "Timeout" } });',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
   ],
   valid: [
+    'Match.when({ reason: { _tag: "Timeout" } }, f);',
+    'Match.whenOr({ cause: { reason: { _tag: "A" } } }, { _tag: "B" }, f);',
+    'Match.when([{ _tag: "A" }, { _tag: "B" }], f);',
+    'Match.not({ items: [{ _tag: "A" }] }, f);',
     'Match.when({ _tag: "Ready" }, handleReady);',
     'const M = Match; M.when({ _tag: "Ready" }, handleReady);',
     'Match.not({ "_tag": "Pending" });',

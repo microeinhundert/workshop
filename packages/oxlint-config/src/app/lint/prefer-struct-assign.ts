@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -6,7 +6,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
  */
 const isTwoSpreadMerge = (node: ESTree.ObjectExpression): boolean => {
   return (
-    node.properties.length === 2 &&
+    Predicate.isTupleOf(node.properties, 2) &&
     Array.every(node.properties, (property) => {
       return property.type === 'SpreadElement';
     })

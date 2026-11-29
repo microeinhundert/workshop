@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
@@ -104,22 +104,20 @@ const isRedactedSchema = (sourceCode: SourceCode, references: References, schema
  * and `Config.NonEmptyString`, and the second of a `Config.schema` whose schema is not `Schema.Redacted`.
  */
 const plainTextName = (sourceCode: SourceCode, references: References, node: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
-  return Option.flatMap(referencePath(references, node.callee), (path) => {
-    if (Array.contains(PLAIN_TEXT_CONFIGS, path)) {
-      return expressionArgument(node.arguments[0]);
-    }
+  if (isReferenceTo(references, node.callee, PLAIN_TEXT_CONFIGS)) {
+    return expressionArgument(node.arguments[0]);
+  }
 
-    if (path !== SCHEMA_CONFIG) {
-      return Option.none();
-    }
+  if (!isReferenceTo(references, node.callee, [SCHEMA_CONFIG])) {
+    return Option.none();
+  }
 
-    const plainSchema = Option.filter(expressionArgument(node.arguments[0]), (schema) => {
-      return !isRedactedSchema(sourceCode, references, schema);
-    });
+  const plainSchema = Option.filter(expressionArgument(node.arguments[0]), (schema) => {
+    return !isRedactedSchema(sourceCode, references, schema);
+  });
 
-    return Option.flatMap(plainSchema, () => {
-      return expressionArgument(node.arguments[1]);
-    });
+  return Option.flatMap(plainSchema, () => {
+    return expressionArgument(node.arguments[1]);
   });
 };
 

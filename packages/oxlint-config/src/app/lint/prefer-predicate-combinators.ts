@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
@@ -118,7 +118,7 @@ const isListOverLiteral = (references: References, node: ESTree.CallExpression):
  * Whether an expression is a data-first call of `Predicate.and` or `Predicate.or` on two predicates.
  */
 const isJoinCall = (references: References, expression: ESTree.Node): boolean => {
-  if (expression.type !== 'CallExpression' || expression.arguments.length !== 2) {
+  if (expression.type !== 'CallExpression' || !Predicate.isTupleOf(expression.arguments, 2)) {
     return false;
   }
 

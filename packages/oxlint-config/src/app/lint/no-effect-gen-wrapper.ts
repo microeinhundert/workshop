@@ -120,7 +120,7 @@ const isGeneratorFunction: Predicate.Predicate<ESTree.Function> = ({ generator }
  * Whether a function takes no parameters.
  */
 const takesNoParameters: Predicate.Predicate<ESTree.Function> = ({ params }) => {
-  return params.length === 0;
+  return Array.isReadonlyArrayEmpty(params);
 };
 
 /**
@@ -332,7 +332,7 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
   const statements = node.body.body;
 
   const isServicePair =
-    statements.length === 2 &&
+    Predicate.isTupleOf(statements, 2) &&
     Option.exists(Option.all([Array.get(statements, 0), Array.get(statements, 1)]), ([binding, returned]) => {
       return isServiceCall(context, binding, returned);
     });

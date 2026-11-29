@@ -9,7 +9,7 @@ import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 const isEmptyArray = (expression: ESTree.Expression): boolean => {
   const unwrapped = unwrapParentheses(expression);
 
-  return unwrapped.type === 'ArrayExpression' && unwrapped.elements.length === 0;
+  return unwrapped.type === 'ArrayExpression' && Array.isReadonlyArrayEmpty(unwrapped.elements);
 };
 
 /**

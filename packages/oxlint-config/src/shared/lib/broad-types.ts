@@ -39,7 +39,7 @@ const referenceArguments = (type: ESTree.TSType, name: string): Option.Option<re
  */
 const recordArguments = (type: ESTree.TSType): Option.Option<readonly [key: ESTree.TSType, value: ESTree.TSType]> => {
   return Option.flatMap(referenceArguments(type, 'Record'), (parameters) => {
-    if (parameters.length !== 2) {
+    if (!Predicate.isTupleOf(parameters, 2)) {
       return Option.none();
     }
 
