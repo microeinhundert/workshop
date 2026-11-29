@@ -1,15 +1,36 @@
-import { Effect, FileSystem } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { ffmpegInstallLocation, ffmpegMissingMessage } from '#src/features/browser/model/ffmpeg-install.ts';
+import { ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage } from '#src/features/browser/model/ffmpeg-install.ts';
 import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
 
 /**
- * Asks the pinned Playwright, without installing anything, where it keeps the ffmpeg build it records video with.
+ * Where the ffmpeg build belongs and what its executable may be called, as the pinned Playwright says.
  */
-const installLocation = Effect.gen(function* () {
+interface FfmpegInstall {
+  readonly executables: readonly string[];
+  readonly location: string;
+}
+
+/**
+ * The failure of a dry run whose output names nothing of the kind, carrying that output.
+ */
+const nothingNamed = (what: string, output: string) => {
+  return () => {
+    return ToolFailed.make({
+      message: `playwright install --dry-run ffmpeg named no ${what}.`,
+      output,
+    });
+  };
+};
+
+/**
+ * Asks the pinned Playwright, without installing anything, where it keeps the ffmpeg build it records video with and
+ * which executable the build holds.
+ */
+const installOf = Effect.gen(function* () {
   const run = yield* runTool(
     'playwright install --dry-run ffmpeg',
     ChildProcess.make(PLAYWRIGHT, ['install', '--dry-run', 'ffmpeg'], {
@@ -18,31 +39,37 @@ const installLocation = Effect.gen(function* () {
   );
 
   const { stdout } = yield* requireSuccess(run);
+  const location = yield* Effect.fromOption(ffmpegInstallLocation(stdout), nothingNamed('install location', stdout));
+  const executables = yield* Effect.fromOption(ffmpegExecutableNames(stdout), nothingNamed('download', stdout));
 
-  return yield* Effect.fromOption(ffmpegInstallLocation(stdout), () => {
-    return ToolFailed.make({
-      message: 'playwright install --dry-run ffmpeg named no install location.',
-      output: stdout,
-    });
-  });
+  const install: FfmpegInstall = {
+    executables,
+    location,
+  };
+
+  return install;
 });
 
 /**
  * Fails at once, naming the folder and the fix, when the ffmpeg build the pinned Playwright records video with is not
- * installed, and succeeds with that folder; without it every spec fails minutes into a run, before a page opens.
+ * installed, that is, when its folder holds no ffmpeg executable, and succeeds with that folder. Every command that
+ * records video runs it first; without the build every spec fails minutes into a run, before a page opens.
  */
 export const requireFfmpegBuild = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const location = yield* installLocation;
+  const path = yield* Path.Path;
+  const { executables, location } = yield* installOf;
 
-  const installed = yield* fileSystem.exists(location);
+  const present = yield* Effect.filter(executables, (executable) => {
+    return fileSystem.exists(path.join(location, executable));
+  });
 
-  if (installed) {
+  if (Array.isReadonlyArrayNonEmpty(present)) {
     return location;
   }
 
   return yield* ToolFailed.make({
-    message: ffmpegMissingMessage(location),
+    message: ffmpegMissingMessage(location, executables),
     output: '',
   });
 }).pipe(

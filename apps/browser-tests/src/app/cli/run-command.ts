@@ -8,6 +8,7 @@ import { type SpecWorkspace, specWorkspace } from '#src/features/authoring/api/s
 import { claudeAuthor } from '#src/features/authoring/lib/claude-author.ts';
 import { fixedAuthor } from '#src/features/authoring/lib/fixed-author.ts';
 import { FIXED_CASE, FIXED_SPEC } from '#src/features/authoring/model/fixed-case.ts';
+import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { planPullRequest } from '#src/features/plan/lib/planner.ts';
 import type { CasesPlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
 import { requireCheckoutOf } from '#src/features/pull-request/api/pull-request-checkout.ts';
@@ -142,6 +143,8 @@ const planWithin = Effect.fnUntraced(function* (options: RunCommandOptions, dead
  * Executes the cases of a plan into its manifest before the deadline.
  */
 const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, options: RunCommandOptions, { deadline, results }: RunTarget) {
+  yield* requireFfmpegBuild;
+
   const workspace = yield* specWorkspace;
 
   const ran = yield* runCases(plan.cases, {
