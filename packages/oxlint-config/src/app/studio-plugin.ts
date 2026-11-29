@@ -7,6 +7,7 @@ import { componentFileKind } from './lint/component-file-kind.ts';
 import { componentNamePrefix } from './lint/component-name-prefix.ts';
 import { componentPropsDoc } from './lint/component-props-doc.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
+import { controlledValueNeedsInput } from './lint/controlled-value-needs-input.ts';
 import { declaredDependencies } from './lint/declared-dependencies.ts';
 import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
@@ -134,6 +135,7 @@ export default definePlugin({
     'component-name-prefix': componentNamePrefix,
     'component-props-doc': componentPropsDoc,
     'consistent-service-definition': consistentServiceDefinition,
+    'controlled-value-needs-input': controlledValueNeedsInput,
     'declared-dependencies': declaredDependencies,
     'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,

@@ -65,7 +65,8 @@ const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoi
 };
 
 /**
- * The camera model a person types, which narrows the camera when it is set.
+ * The camera model a person types, which narrows the camera as they type: each keystroke writes the address, and the
+ * page's query waits for the typing to pause before it searches.
  */
 const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return h.label.class(styles.field).children(
@@ -79,7 +80,7 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
       })
       .value(choiceValue(options.props.query, 'cameraModel'))
       .class(styles.control)
-      .on('change', ({ value }) => {
+      .on('input', ({ value }) => {
         return options.onChange({
           name: 'cameraModel',
           value,
@@ -90,7 +91,7 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 
 /**
  * The Snapshot Finder's filters: each one a labelled choice that applies as soon as it changes, and a camera model
- * that applies once typed. Every filter is judged from the snapshot's evidence; the five-year capture window always
+ * that applies as it is typed. Every filter is judged from the snapshot's evidence; the five-year capture window always
  * holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {

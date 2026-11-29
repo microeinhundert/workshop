@@ -1,6 +1,7 @@
-import { Array, Function, HashMap, Match, Option, pipe, Predicate, Tuple } from 'effect';
+import { Array, Function, HashMap, Match, Option, Predicate, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { chainTag } from '../../shared/lib/builder-chain-tag.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 
@@ -9,32 +10,6 @@ import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
  * of the same name keeps.
  */
 const CONTROLLED_STATE: HashMap.HashMap<string, readonly string[]> = HashMap.make(['input', ['value', 'checked']], ['textarea', ['value', 'checked']], ['select', ['value', 'checked']], ['option', ['selected']]);
-
-/**
- * The form-control tag a builder chain starts at (`h.input.class(…).attr(…)` starts at `input`), judged by the
- * first `<identifier>.<tag>` member of the receiver chain; none when the chain starts at any other tag or expression.
- */
-const chainTag = (node: ESTree.Node): Option.Option<string> => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return chainTag(callee);
-    }),
-    Match.discriminator('type')('MemberExpression', (member) => {
-      const direct = Option.liftPredicate(member, ({ object }) => {
-        return object.type === 'Identifier';
-      });
-
-      return pipe(
-        direct,
-        Option.flatMap(memberName),
-        Option.orElse(() => {
-          return chainTag(member.object);
-        }),
-      );
-    }),
-    Match.orElse(Option.none<string>),
-  );
-};
 
 /**
  * The controlled state names that a chain's tag has, empty for a tag that is not a form control.

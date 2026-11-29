@@ -24,8 +24,8 @@ export const SnapshotQuerySchema = Schema.Struct({
 export type SnapshotQuery = typeof SnapshotQuerySchema.Type;
 
 /**
- * The Snapshot Finder's search before a person narrows it: every filter at its default, no camera model and no minimum
- * size.
+ * The Snapshot Finder's search before a person narrows it, from the same defaults its address decodes to: every
+ * filter at its default, no camera model and no minimum size.
  */
 export const DEFAULT_SNAPSHOT_QUERY: SnapshotQuery = DEFAULT_SNAPSHOT_FILTERS;
 

@@ -10,6 +10,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/component-name-prefix': 'error',
   'studio/component-props-doc': 'error',
   'studio/consistent-service-definition': 'error',
+  'studio/controlled-value-needs-input': 'error',
   'studio/declared-dependencies': 'error',
   'studio/dictionary-type-alias': 'error',
   // Enabled for tests below, where the case tables are.

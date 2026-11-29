@@ -146,6 +146,32 @@ describe('Snapshots page scene', () => {
     });
   });
 
+  it.effect('writes a camera model into the address as it is typed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene
+        .loaded('snapshots', [FIRST_PAGE])
+        .type(
+          HtmlLocator.role('searchbox', {
+            name: 'Camera model',
+          }),
+          'X100V',
+        )
+        .resolve(
+          Router.PatchSearch.make({
+            history: 'replace',
+            patch: {
+              cameraModel: 'X100V',
+            },
+            route: StudioRoute.Snapshots(),
+            scroll: false,
+          }),
+          'navigated',
+        );
+    });
+  });
+
   it.effect('names what the search looked for and why nothing passed, and offers to widen the search, one constraint at a time', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {

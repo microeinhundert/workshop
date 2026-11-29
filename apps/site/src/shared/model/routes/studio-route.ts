@@ -5,7 +5,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+import { type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
  * The search of a library URL: the library query, and the image its viewer shows, if one is open (`?image=`), which
@@ -89,9 +89,10 @@ export type SnapshotsRoute = Extract<
 >;
 
 /**
- * The search patch that sets one filter to a value, or takes it out of the address when the value is `undefined`.
+ * The search patch that sets one filter to a value: the route leaves a default, or a filter without a value, out of
+ * the address.
  */
-const filterPatch = <Name extends SnapshotFilterName>(name: Name, value: SnapshotQuery[Name] | undefined): Router.SearchPatch<SnapshotsRoute> => {
+const filterPatch = <Name extends SnapshotFilterName>(name: Name, value: SnapshotQuery[Name]): Router.SearchPatch<SnapshotsRoute> => {
   return Record.singleton(name, value);
 };
 
@@ -102,7 +103,5 @@ const filterPatch = <Name extends SnapshotFilterName>(name: Name, value: Snapsho
  * command sends nothing.
  */
 export const filteredSnapshots = (route: SnapshotsRoute, name: SnapshotFilterName, query: SnapshotQuery) => {
-  const value = query[name] === DEFAULT_SNAPSHOT_QUERY[name] ? undefined : query[name];
-
-  return Router.patchSearch(StudioRoute, route, filterPatch(name, value)).pipe(Command.asNoop);
+  return Router.patchSearch(StudioRoute, route, filterPatch(name, query[name])).pipe(Command.asNoop);
 };

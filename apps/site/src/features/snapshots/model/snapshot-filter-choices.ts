@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
 
-import { type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
  * One choice of a filter: the value its address carries, empty for no value, and how it reads.
@@ -11,7 +11,7 @@ export interface SnapshotFilterOption {
 }
 
 /**
- * A filter the sidebar offers as a list of choices: its name, its label and its choices, its default first.
+ * A filter the sidebar offers as a list of choices: its name, its label and its choices, in the order it shows them.
  */
 export interface SnapshotFilterChoice {
   readonly label: string;
@@ -196,15 +196,10 @@ export interface SnapshotRelaxation {
 }
 
 /**
- * The value of a filter's default choice, the first it offers.
+ * The value of a filter's default choice, as the search before a person narrows it holds it.
  */
 const defaultValue = (choice: SnapshotFilterChoice) => {
-  return Option.match(Array.head(choice.options), {
-    onNone: Function.constant(''),
-    onSome: (option) => {
-      return option.value;
-    },
-  });
+  return choiceValue(DEFAULT_SNAPSHOT_QUERY, choice.name);
 };
 
 /**

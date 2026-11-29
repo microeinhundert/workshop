@@ -1,6 +1,6 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Schema } from 'effect';
+import { Duration, Function, Schema } from 'effect';
 
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
@@ -10,6 +10,11 @@ import { SnapshotsPageMessage, SnapshotsPageProps } from '#src/pages/snapshots/s
 import { filteredSnapshots } from '#src/shared/model/routes/studio-route.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * How long the filters must hold still before the page searches, so a camera model typed key by key searches once.
+ */
+const SEARCH_PAUSE = Duration.millis(300);
 
 /**
  * The Snapshot Finder's page without its query layer: recent photographs from Germany, taken in the last five years,
@@ -26,6 +31,7 @@ export const SnapshotsPageNoDeps = Html.component({
       args: ({ props }) => {
         return props.route.search;
       },
+      debounce: SEARCH_PAUSE,
       query: SearchSnapshots,
     },
   },
