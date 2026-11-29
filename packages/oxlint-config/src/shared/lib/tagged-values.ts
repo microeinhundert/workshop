@@ -17,7 +17,7 @@ const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect
 /**
  * The `Match` functions that take a pattern.
  */
-const MATCH_PATTERN_FUNCTIONS = ['Match.not', 'Match.when'];
+const MATCH_PATTERN_FUNCTIONS = ['Match.not', 'Match.when', 'Match.whenAnd', 'Match.whenOr'];
 
 /**
  * Whether a node is a string literal.
@@ -111,7 +111,7 @@ export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Whether an object literal is a pattern passed to `Match.when` or `Match.not`.
+ * Whether an object literal is a pattern passed to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`.
  */
 export const isMatchPatternObject = (references: References, node: ESTree.ObjectExpression): boolean => {
   return Match.value(node.parent).pipe(
