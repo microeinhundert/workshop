@@ -1,8 +1,8 @@
 import { Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } from 'effect';
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
-import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
+import { PREVIEW_DECODE_LIMITS } from '#src/features/results/api/preview-decode-limits.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { tileCrop } from '#src/features/results/model/tile-crop.ts';
@@ -12,18 +12,6 @@ import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * Decoding limits that keep a hostile or oversized original from exhausting Worker memory.
- */
-const LIMITS = {
-  maxDecodedBytes: 96 * 1024 * 1024,
-  maxFrames: 1,
-  maxHeight: 8192,
-  maxInputBytes: MAX_RESULT_BYTES,
-  maxPixels: 20_000_000,
-  maxWidth: 8192,
-};
 
 /**
  * Originals up to this size are served unchanged when they fit and are no larger than the rendered preview.
@@ -82,7 +70,7 @@ const inspectOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
   return yield* openImage(
     reader,
     {
-      limits: LIMITS,
+      limits: PREVIEW_DECODE_LIMITS,
     },
     previewUnavailable,
   );
@@ -177,7 +165,7 @@ const renderPreview = Effect.fnUntraced(function* (original: Uint8Array, spec: P
   const opened = yield* openImage(
     original,
     {
-      limits: LIMITS,
+      limits: PREVIEW_DECODE_LIMITS,
     },
     previewUnavailable,
   );

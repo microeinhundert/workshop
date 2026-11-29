@@ -190,11 +190,11 @@ describe('Image preview renderer', () => {
     });
   });
 
-  it.effect('handles a 4K source without sending its full pixel dimensions', () => {
+  it.effect('handles a source at the pixel limit without sending its full pixel dimensions', () => {
     return Effect.gen(function* () {
       const bytes = png({
-        height: 4096,
-        width: 4096,
+        height: 2048,
+        width: 2048,
       });
 
       const preview = yield* renderDetail(bytes, 640);
