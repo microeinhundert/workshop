@@ -152,23 +152,56 @@ const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
 };
 
 /**
- * The identifier of a top-level view function bound by a declarator.
+ * A view function a module defines at its top level: the identifier it is bound to and the function.
  */
-const viewFunctionBinding = (declarator: ESTree.VariableDeclarator): Option.Option<ComponentBinding> => {
+export interface ViewFunction {
+  readonly binding: ComponentBinding;
+  readonly fn: FunctionLike;
+}
+
+/**
+ * The top-level view function a declarator binds, when it binds one.
+ */
+const boundViewFunction = (declarator: ESTree.VariableDeclarator): Option.Option<ViewFunction> => {
   return Option.flatMap(boundIdentifier(declarator), (binding) => {
-    return Option.as(
-      Option.filter(boundFunction(declarator), (fn) => {
+    return pipe(
+      boundFunction(declarator),
+      Option.filter((fn) => {
         return isComponentFunction(binding.name, fn);
       }),
-      binding,
+      Option.map((fn) => {
+        return {
+          binding,
+          fn,
+        };
+      }),
     );
   });
 };
 
 /**
- * The identifier of a function declaration that is a view function.
+ * The view function a function declaration declares, when its name and parameters make it one.
  */
-const declaredViewFunction = (statement: ESTree.Node): readonly ComponentBinding[] => {
+const functionViewFunction = (declaration: ESTree.Function): readonly ViewFunction[] => {
+  return pipe(
+    Option.fromNullishOr(declaration.id),
+    Option.filter((id) => {
+      return isComponentFunction(id.name, declaration);
+    }),
+    Option.map((binding) => {
+      return {
+        binding,
+        fn: declaration,
+      };
+    }),
+    Option.toArray,
+  );
+};
+
+/**
+ * The view function a function declaration is, when it is one.
+ */
+const declaredViewFunction = (statement: ESTree.Node): readonly ViewFunction[] => {
   return Match.value(statement).pipe(
     Match.when(
       {
@@ -182,15 +215,7 @@ const declaredViewFunction = (statement: ESTree.Node): readonly ComponentBinding
       {
         type: 'FunctionDeclaration',
       },
-      (declaration) => {
-        return pipe(
-          Option.fromNullishOr(declaration.id),
-          Option.filter((id) => {
-            return isComponentFunction(id.name, declaration);
-          }),
-          Option.toArray,
-        );
-      },
+      functionViewFunction,
     ),
     Match.orElse(Function.constant([])),
   );
@@ -199,14 +224,23 @@ const declaredViewFunction = (statement: ESTree.Node): readonly ComponentBinding
 /**
  * The view functions a module defines at its top level, exported or not, in source order.
  */
-export const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+export const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
   return Array.flatMap(program.body, (statement) => {
     return [
       ...declaredViewFunction(statement),
       ...Array.flatMap(declarators(statement), (declarator) => {
-        return Option.toArray(viewFunctionBinding(declarator));
+        return Option.toArray(boundViewFunction(declarator));
       }),
     ];
+  });
+};
+
+/**
+ * The identifiers of the view functions a module defines at its top level, in source order.
+ */
+const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+  return Array.map(viewFunctions(program), (view) => {
+    return view.binding;
   });
 };
 
