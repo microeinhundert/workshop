@@ -57,7 +57,7 @@ The agent harness lives here, at the repository root, for agents started anywher
 
   Run long tasks with `claude -p '/goal <criteria>, or stop after 20 turns'`.
 
-- **Worktree agents** run git as `git -C <worktree> <command>` and one plain command per Bash call. The harness guard that confines a worktree-isolated agent refuses a `cd` combined with git and any compound command (`&&`, `;`, pipes around git), and the repository holds no hook for it, so it cannot be relaxed here.
+- **Worktree agents** run git as `git -C <worktree> <command>` and one plain command per Bash call. The harness guard that confines a worktree-isolated agent refuses a `cd` combined with git and any compound command (`&&`, `;`, pipes around git), and the repository holds no hook for it, so it cannot be relaxed here. Run `npm ci` in the worktree rather than symlinking `node_modules` to the main checkout: a symlink makes lint and tests load the main checkout's copy of every workspace package, so an edited lint rule is not the one that runs; the session-start hook warns about it.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

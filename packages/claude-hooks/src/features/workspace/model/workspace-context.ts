@@ -43,7 +43,13 @@ const summarize = (misresolved: Array.NonEmptyReadonlyArray<MisresolvedPackage>)
  * then run the other checkout's packages.
  */
 export const misresolvedContext = (root: string, misresolved: Array.NonEmptyReadonlyArray<MisresolvedPackage>) => {
-  return Array.join([`This checkout (${root}) does not load its own workspace packages: ${summarize(misresolved)}.`, `Its apps would run another checkout's packages. Run \`npm ci\` in ${root} before running, testing or type-checking anything there.`], ' ');
+  return Array.join(
+    [
+      `This checkout (${root}) does not load its own workspace packages: ${summarize(misresolved)}.`,
+      `Its apps would run another checkout's packages. Run \`npm ci\` in ${root} before running, testing, linting or type-checking anything there; a \`node_modules\` symlink to another checkout does not help, since lint and tests would then run that checkout's copy of every workspace package, including edited lint rules.`,
+    ],
+    ' ',
+  );
 };
 
 /**
