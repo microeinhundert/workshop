@@ -11,16 +11,12 @@ import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.
  */
-const downloadPathOf = (item: WireGroupMember) => {
-  return Effect.fromNullishOr(item.downloadUrl).pipe(
-    Effect.flatMap((url) => {
-      return Effect.fromResult(Url.fromString(url));
-    }),
-    Effect.map((url) => {
-      return url.pathname;
-    }),
-  );
-};
+const downloadPathOf = Effect.fnUntraced(function* (item: WireGroupMember) {
+  const download = yield* Effect.fromNullishOr(item.downloadUrl);
+  const url = yield* Effect.fromResult(Url.fromString(download));
+
+  return url.pathname;
+});
 
 describe('Generation group tools and pages', () => {
   it.effect('authorizes ownership before submitting a group', () => {

@@ -258,8 +258,13 @@ export class SqlGenerations implements GenerationRepository {
    * The outcome of a save the stored tombstone refused, carrying that tombstone.
    */
   refusal(ref: GenerationRef) {
-    return this.get(ref).pipe(
-      Effect.flatMap(Effect.fromOption),
+    const stored = this.get(ref);
+
+    return Effect.gen(function* () {
+      const found = yield* stored;
+
+      return yield* Effect.fromOption(found);
+    }).pipe(
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: (tombstone): SaveOutcome => {

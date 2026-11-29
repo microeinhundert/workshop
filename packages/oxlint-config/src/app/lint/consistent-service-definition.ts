@@ -2,25 +2,12 @@ import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { serviceTypeCall } from '../../shared/lib/service-class.ts';
 
 /**
  * The problem a service definition has, as the message id that explains it.
  */
 type DefinitionProblem = 'inlineContract' | 'missingMake' | 'successOfMake';
-
-/**
- * The `Context.Service<…>()` call a service class definition starts with, when a call completes one.
- */
-const serviceTypeCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
-  const { callee } = call;
-
-  if (callee.type !== 'CallExpression' || !isQualifiedMember(callee.callee, ['Context.Service'])) {
-    return Option.none();
-  }
-
-  return Option.some(callee);
-};
 
 /**
  * Whether an options argument passes a `make` property.

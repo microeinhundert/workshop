@@ -2,6 +2,7 @@ import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { readBounded } from '#src/shared/api/byte-stream.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -67,8 +68,14 @@ const requireBody = <Failure extends StudioFailure>(limit: DownloadLimit<Failure
  */
 export const checkDownload = Effect.fnUntraced(function* <Failure extends StudioFailure>(response: HttpClientResponse.HttpClientResponse, limit: DownloadLimit<Failure>): Effect.fn.Return<string | undefined, Failure> {
   const headers = yield* HttpIncomingMessage.schemaHeaders(DownloadHeaders)(response).pipe(Effect.mapError(limit.failed));
-  yield* Effect.fromResult(requireDeclaredSize(limit, headers['content-length']));
-  yield* Effect.fromResult(requireBody(limit, response));
+
+  yield* domain(() => {
+    return requireDeclaredSize(limit, headers['content-length']);
+  });
+
+  yield* domain(() => {
+    return requireBody(limit, response);
+  });
 
   return headers['content-type'];
 });

@@ -13,6 +13,7 @@ import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { view } from '#src/app/views/view.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
 import { measureToolCall } from '#src/shared/lib/call-metrics.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import { OperationError, type SchemaUpdatingError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -94,17 +95,25 @@ const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({
  * repositories and the application's Studio facade.
  */
 const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
+  const url = yield* Effect.mapError(
+    domain(() => {
+      return requireRequestUrl(request.originalUrl);
+    }),
+    Function.constant(INVALID_REQUEST_URL),
+  );
 
   const userData = yield* UserData;
   const studio = yield* StudioService;
   const random = yield* SecureRandom.SecureRandom;
   const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio), Context.add(SecureRandom.SecureRandom, random));
-  const identity = requireAuthenticatedUser(request.headers);
 
   return McpCaller.of({
     provide: (effect) => {
-      const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
+      const identity = domain(() => {
+        return requireAuthenticatedUser(request.headers);
+      });
+
+      const program = Effect.flatMap(identity, (userId) => {
         return Effect.provideService(
           asViewer(effect),
           Viewer,

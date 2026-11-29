@@ -5,6 +5,7 @@ import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
 
 /**
@@ -122,7 +123,9 @@ const codecBusy = () => {
 const requireUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
   const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
 
-  return yield* Effect.fromResult(requireImageDimensions([size.width, size.height]));
+  return yield* domain(() => {
+    return requireImageDimensions([size.width, size.height]);
+  });
 });
 
 /**

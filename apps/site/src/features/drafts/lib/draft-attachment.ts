@@ -95,7 +95,9 @@ const pendingUpload = Effect.fnUntraced(function* (services: AttachmentServices,
 const placeUpload = <Failure, Requirements>(services: AttachmentServices, { reference, request, size, store }: PendingUpload<Failure, Requirements>) => {
   return Effect.fnUntraced(function* (current: Composition) {
     const totalSize = yield* storedSize(services.images, current.referenceImages.keptAfterAttaching(request.role, request.referenceKey), size);
-    yield* Effect.fromResult(requireReferenceBudget(totalSize));
+    yield* domain(() => {
+      return requireReferenceBudget(totalSize);
+    });
 
     const placed = yield* domain(() => {
       return placeImage(current, request, reference);
