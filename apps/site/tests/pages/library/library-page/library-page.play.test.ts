@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { Router } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
@@ -10,7 +9,7 @@ import { FACTS, heading, link, pageLayer, READY_TILE, STATUS } from '#tests/help
 import { libraryPageAnswering, newest, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
-import { studioAppOn } from '#tests/helpers/studio-app-at.ts';
+import { AddressHistory, studioAppRecording } from '#tests/helpers/studio-app-at.ts';
 
 /**
  * The arrow named `name`, a link.
@@ -32,11 +31,6 @@ const VIEWER = HtmlLocator.role('dialog', {
  * The viewer's slide of the first image, the second of {@link TWO_IMAGES}.
  */
 const FIRST_SLIDE = Locator.attr('id', 'slide-draft-first');
-
-/**
- * The history of the Router the address play's page writes its search into, at the favorites.
- */
-const ADDRESS_HISTORY = Router.memoryHistory('/library?filter=favorites');
 
 /**
  * The tiles of the ready images.
@@ -82,7 +76,7 @@ layer(pageLayer)('Library page viewer play', (it) => {
   });
 });
 
-layer(studioAppOn(ADDRESS_HISTORY))('Library page address play', (it) => {
+layer(studioAppRecording('/library?filter=favorites'))('Library page address play', (it) => {
   it.effect('writes the image of the tile pressed into its address, keeping the rest of its search', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), newest('favorites'));
@@ -90,7 +84,9 @@ layer(studioAppOn(ADDRESS_HISTORY))('Library page address play', (it) => {
       yield* play.click(Locator.attr('href', '/results/draft/first'));
       yield* settledRuns(play.root.pending);
 
-      assert.deepStrictEqual(ADDRESS_HISTORY.entries(), ['/library?filter=favorites&image=draft-first']);
+      const history = yield* AddressHistory;
+
+      assert.deepStrictEqual(history.entries(), ['/library?filter=favorites&image=draft-first']);
     });
   });
 });

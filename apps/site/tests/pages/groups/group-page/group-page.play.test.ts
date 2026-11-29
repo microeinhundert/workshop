@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Component, Router } from '@effect/ui';
+import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
@@ -20,7 +20,7 @@ import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
-import { studioAppAt, studioAppOn, studioAppWith } from '#tests/helpers/studio-app-at.ts';
+import { AddressHistory, studioAppAt, studioAppRecording, studioAppWith } from '#tests/helpers/studio-app-at.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
 
@@ -45,11 +45,6 @@ const groupAt = (address: GenerationRef) => {
  * The page's props, addressing {@link ADDRESS}.
  */
 const PAGE = groupAt(ADDRESS);
-
-/**
- * The history of the Router the address play's page writes its search into, at the group.
- */
-const ADDRESS_HISTORY = Router.memoryHistory('/groups/draft/group');
 
 /**
  * The group's page with its saved group answered by the given fetch, its progress by the given stream, by default
@@ -97,7 +92,7 @@ const pageLayer = studioAppAt('/groups/draft/group');
 /**
  * The test host and Router, with the Studio RPC client calling the fixture Worker over HTTP.
  */
-const httpPageLayer = studioAppWith(Router.memoryHistory('/groups/draft/group-request'), fixtureClientLayer);
+const httpPageLayer = studioAppWith('/groups/draft/group-request', fixtureClientLayer);
 
 layer(pageLayer)('Group page', (it) => {
   it.effect('titles itself Group and shows the group it loaded', () => {
@@ -190,7 +185,7 @@ layer(pageLayer)('Group page', (it) => {
   });
 });
 
-layer(studioAppOn(ADDRESS_HISTORY))('Group page address play', (it) => {
+layer(studioAppRecording('/groups/draft/group'))('Group page address play', (it) => {
   it.effect('writes the image the user opens into its address', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
@@ -198,7 +193,9 @@ layer(studioAppOn(ADDRESS_HISTORY))('Group page address play', (it) => {
       yield* play.click(button('Open Image 1'));
       yield* settledRuns(play.root.pending);
 
-      assert.deepStrictEqual(ADDRESS_HISTORY.entries(), ['/groups/draft/group?image=draft-member']);
+      const history = yield* AddressHistory;
+
+      assert.deepStrictEqual(history.entries(), ['/groups/draft/group?image=draft-member']);
     });
   });
 });
