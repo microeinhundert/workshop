@@ -1,5 +1,7 @@
-import { pipe, Predicate, String } from 'effect';
+import { pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { isForeignName } from '../../shared/lib/foreign-names.ts';
 
 /**
  * Term that describes structure rather than ownership, banned case-insensitively in symbol names.
@@ -21,28 +23,15 @@ const containsForbiddenSymbolName = (name: string): boolean => {
 };
 
 /**
- * Whether an identifier names a statically accessed member owned by another value (`owner.shape`).
- */
-const isBorrowedMemberName = (node: ESTree.Node): boolean => {
-  const { parent } = node;
-
-  if (Predicate.isNull(parent) || parent.type !== 'MemberExpression') {
-    return false;
-  }
-
-  return parent.property === node && !parent.computed;
-};
-
-/**
  * Bans the case-insensitive substring "shape" in every JavaScript and TypeScript symbol name.
  */
 export const noForbiddenTermInSymbolNames = defineRule({
   create: (context) => {
     /**
-     * Reports a symbol that this code names with the forbidden term.
+     * Reports a symbol that this code names with the forbidden term; a name another module or value owns is left alone.
      */
     const reportForbiddenSymbolName = (node: NamedNode) => {
-      if (!containsForbiddenSymbolName(node.name) || isBorrowedMemberName(node)) {
+      if (!containsForbiddenSymbolName(node.name) || isForeignName(context.sourceCode, node)) {
         return;
       }
 
