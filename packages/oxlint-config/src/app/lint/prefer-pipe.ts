@@ -191,7 +191,7 @@ const provedAtListedIndex = (table: HashMap.HashMap<string, number>, proves: (ca
  * Whether the call passes as many arguments as the `dual` of the helper asks for.
  */
 const passesThreshold = provedAtListedIndex(DUAL_THRESHOLDS, ({ arguments: passed }, threshold) => {
-  return passed.length >= threshold;
+  return Predicate.isTupleOfAtLeast(passed, threshold);
 });
 
 /**

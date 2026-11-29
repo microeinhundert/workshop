@@ -118,7 +118,7 @@ const unkebabbed = (parts: readonly string[]): Option.Option<string> => {
  * the module.
  */
 const depthViolation = (below: readonly string[]): Option.Option<Violation> => {
-  if (below.length <= MAX_DEPTH) {
+  if (!Predicate.isTupleOfAtLeast(below, MAX_DEPTH + 1)) {
     return Option.none();
   }
 

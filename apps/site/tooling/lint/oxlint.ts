@@ -7,8 +7,8 @@ import { GENERATED_PATHS } from '../vite/project-paths.ts';
 
 /**
  * Site files where a house rule or an Effect replacement does not apply, each with its reason. The `*Unsafe` APIs of
- * `studio/no-unsafe-effect-apis` throw instead of failing in the error channel, or act outside a runtime; an override replaces the rule's options, so it lists
- * exactly the APIs its own files use.
+ * `studio/no-unsafe-effect-apis` throw instead of failing in the error channel, or act outside a runtime; an override
+ * replaces the rule's options, so it lists exactly the APIs its own files use.
  */
 const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {

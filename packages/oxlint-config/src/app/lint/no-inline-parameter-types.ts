@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
@@ -65,7 +65,7 @@ export const noInlineParameterTypes = defineRule({
       }
 
       Array.forEach(inlineTypeLiterals(annotation.value.typeAnnotation), (literal) => {
-        if (literal.members.length <= (isComponent ? MAX_COMPONENT_INLINE_MEMBERS : MAX_INLINE_MEMBERS)) {
+        if (!Predicate.isTupleOfAtLeast(literal.members, (isComponent ? MAX_COMPONENT_INLINE_MEMBERS : MAX_INLINE_MEMBERS) + 1)) {
           return;
         }
 
