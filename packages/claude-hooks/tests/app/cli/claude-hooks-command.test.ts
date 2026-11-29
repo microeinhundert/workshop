@@ -44,6 +44,16 @@ layer(NodeServices.layer)('Claude hooks command', (it) => {
     });
   });
 
+  describe('workspace-session-start', () => {
+    it.effect('fails with its help when the root does not exist', () => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(runClaudeHooks(['workspace-session-start', '/no/such/repository'], 'npm run check'));
+
+        assert.strictEqual(failure._tag, 'ShowHelp');
+      });
+    });
+  });
+
   it.effect('fails with its help when no hook is named', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runClaudeHooks([], 'npm run check'));

@@ -32,6 +32,7 @@ npm run fmt           # format every package and the files the root owns
 ```
 
 - Git worktrees of this repository share the main checkout's Turborepo cache.
+- A git worktree needs its own `npm ci`: without its own `node_modules`, Node resolves every `@studio/*` package to the main checkout's, so the worktree's apps run the main checkout's packages. The `workspace-session-start` hook of `packages/claude-hooks` warns about it at session start.
 - There is no root `tsconfig.json`. Packages import their own modules through Node subpath imports (such as `#src/*` and `#tests/*`) instead of `paths`, so a package's imports resolve the same wherever another package type-checks them.
 - Inside a package's directory, `npx turbo run <task>` runs only that package's tasks (and what they depend on), as does `npm run check` in `apps/site/` and `apps/browser-tests/`; from the root, `--filter=<package name>` (for example `--filter=@studio/site`) selects packages. `npx turbo run <tasks> --affected` runs only the tasks whose inputs differ from `main`; `--dry` and `--summarize` show what would run and why a task missed the cache.
 
