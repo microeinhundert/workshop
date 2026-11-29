@@ -1,0 +1,71 @@
+import type { View } from '@effect/ui';
+import { VirtualList } from '@effect/ui-kit';
+import type { Html } from '@effect/ui/html';
+import { Array, Option } from 'effect';
+
+/**
+ * The height in pixels each cell adds to the grid until the grid is measured, when the kit's `VirtualList` takes every
+ * cell for a row of its own: about a square cell's side shared out across its row, which is near 40px at three cells
+ * across a phone and at eight across a wide screen, so the room held for the cells left out of a server render is
+ * close to theirs.
+ */
+const UNMEASURED_CELL_SHARE = 40;
+
+/**
+ * Props of {@link VirtualGrid}: the class of the CSS grid it lays its cells out in, its items, the key of each, and how
+ * many of the first it draws before it is measured, as on the server.
+ */
+export interface VirtualGridProps<Item> {
+  readonly class: string;
+  readonly initialCount: number;
+  readonly items: readonly Item[];
+  readonly keyOf: (item: Item) => string;
+}
+
+/**
+ * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`)
+ * and its `props`.
+ */
+export interface VirtualGridOptions<Msg, Item, Requirements> {
+  readonly cell: (item: Item) => View.Content<Msg, Requirements>;
+  readonly key: string;
+  readonly props: VirtualGridProps<Item>;
+}
+
+/**
+ * A grid that draws only the cells near the visible part of the page, on Effect UI kit's `VirtualList`, and holds room
+ * for the others, so the page scrolls as if every cell were there. Its `<div>` takes the caller's `class`: a CSS grid of
+ * equal columns, whose columns the kit reads from the cells it draws, so the grid's breakpoints keep working. Each
+ * cell is a `<div>` keyed by its item's key that holds `cell` of its item and says where it sits in the whole grid
+ * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. The server, and
+ * a host that runs no mounts, draws the first `initialCount` cells; the cell that holds focus stays drawn wherever the
+ * page scrolls, and cells put before the visible ones leave those in place. It scrolls with the page.
+ */
+export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
+  const { initialCount, items, keyOf } = options.props;
+
+  return VirtualList(h, {
+    key: options.key,
+    props: {
+      initialCount,
+      itemSize: UNMEASURED_CELL_SHARE,
+      keys: Array.map(items, keyOf),
+    },
+    view: (virtualList) => {
+      return virtualList.list(h.div.class(options.props.class)).children(
+        Array.getSomes(
+          Array.map(virtualList.items, (index) => {
+            return Option.map(Array.get(items, index), (item) => {
+              return virtualList
+                .item({
+                  element: h.div.key(keyOf(item)),
+                  index,
+                })
+                .children(options.cell(item));
+            });
+          }),
+        ),
+      );
+    },
+  });
+};
