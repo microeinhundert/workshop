@@ -13,19 +13,22 @@ The package has no runtime dependency but `effect`. `LookupTable` runs in the Wo
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.
 
 ```ts
-const Tone = LookupTable.make({ error: 'red', info: 'blue' });
+const Tone = LookupTable.make({ error: 'red', info: 'blue' }); // keys and values inferred as literals
+const Weight = LookupTable.make<Level, number>({ low: 1, high: 3 }); // exhaustive over `Level`, no `satisfies`
 
 LookupTable.get(Tone, 'info'); // 'blue', total for a key of the table
 LookupTable.lookup(Tone, input); // Option of the value, for any string
 LookupTable.isKey(Tone)(input); // a refinement of the string to the table's keys (Schema.is)
-Tone.keys; // Schema.Literals of the keys, for boundaries
+Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 ```
 
-- `make(entries)` freezes the entries and keeps the exact keys and the value type of each key; no type argument is written at any call site. The table is pipeable.
-- `get` and `lookup` are data-first and data-last (`pipe(Tone, LookupTable.lookup(input))`).
-- `isKey(table)` is `Schema.is(table.keys)`, and `lookup` narrows through it before it reads the entries.
+- `make(entries)` freezes the entries and infers every key and value as a literal (`const` inference, so nested values are readonly literals too).
+- `make<Key, Value>(entries)` types the table: the entries must have exactly the keys of `Key`, each a `Value`. A missing key, an extra key and a wrong value are type errors, and `get` returns `Value`. Use it for a table that has to cover a union; never write `satisfies` or `as` on the entries.
+- A string index signature, a number key and a symbol key are rejected at the type level: `get` would not be total, and `Object.keys` reads a number key back as a string.
+- `get` and `lookup` are data-first and data-last (`pipe(Tone, LookupTable.lookup(input))`). The table is pipeable (`Tone.pipe(LookupTable.get('info'))`).
+- `isKey(table)` is `Schema.is(table.keys)`, and `lookup` narrows through it before it reads the entries. `keys` is built from the keys at run time, so it is typed as their union and not as a tuple: decode and narrow with it, do not derive schemas from it that need the keys in order.
 
-`studio/prefer-lookup-table` reports a `const` object literal that is read by a computed key, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`; an object read only by property name stays a plain object.
+`studio/prefer-lookup-table` reports a `const` object literal that is read by a computed key, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`; an object read only by property name stays a plain object. It also reports a `satisfies` or `as` on the entries passed to `LookupTable.make`, which takes type arguments instead.
 
 ## runProcess
 
