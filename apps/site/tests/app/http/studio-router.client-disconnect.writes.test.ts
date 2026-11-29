@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { Effect, MutableRef } from 'effect';
+import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Array, Deferred, Effect, Fiber, Function, MutableRef, Option } from 'effect';
 
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
-import { BFL_RESULT_URL } from '#tests/helpers/bfl-api.ts';
+import { BFL_RESULT_URL, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { abortableToolCall, clientConnection, droppedDuringWrite, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { MIGRATION_TOKEN } from '#tests/helpers/studio-fixture.ts';
@@ -22,6 +23,13 @@ const DRAFT_WRITE = /UPDATE drafts/u;
  * The record of an applied schema migration.
  */
 const MIGRATION_RECORD = /INSERT INTO schema_migrations/u;
+
+/**
+ * A row of the status of a generation.
+ */
+interface StatusRow {
+  readonly status: string;
+}
 
 describe('A client disconnect on a route that writes', () => {
   it.effect('deletes the generation when an MCP deletion is aborted while its record is being saved', () => {
@@ -121,6 +129,72 @@ describe('A client disconnect on a route that writes', () => {
 
       yield* fixture.tool('compose_poll', ref);
       assert.lengthOf(createRequests(fixture.fetch)(BFL_RESULT_URL), 1);
+    });
+  });
+
+  it.effect('saves the provider status when a poll is aborted while the progress is being saved', () => {
+    return Effect.gen(function* () {
+      const { database, fixture, writes } = yield* studioWithStallableWrites(true);
+      const { ref } = yield* fixture.submitted;
+      answerNext(fixture.fetch, () => {
+        return Promise.resolve(readyStatus('Error'));
+      });
+      const client = clientConnection();
+      const stall = writes.stall(GENERATION_WRITE);
+
+      yield* droppedDuringWrite(
+        abortableToolCall(fixture, {
+          args: ref,
+          name: 'compose_poll',
+          signal: client.signal,
+        }),
+        stall,
+        client,
+      );
+
+      const rows = yield* database.sql<StatusRow>`SELECT status FROM generations`;
+      assert.deepStrictEqual(
+        Array.map(rows, (row) => {
+          return row.status;
+        }),
+        ['Error'],
+      );
+    });
+  });
+
+  it.live('keeps the Worker alive until the aborted MCP deletion has finished writing', () => {
+    return Effect.gen(function* () {
+      const { fixture, writes } = yield* studioWithStallableWrites(true);
+      const { ref } = yield* fixture.completed;
+      const client = clientConnection();
+      const stall = writes.stall(GENERATION_WRITE);
+
+      const pending = yield* abortableToolCall(fixture, {
+        args: ref,
+        name: 'compose_delete_generation',
+        signal: client.signal,
+      }).pipe(Effect.exit, Effect.forkChild);
+
+      yield* Deferred.await(stall.entered);
+      client.disconnect();
+
+      const waitedFor = MutableRef.get(fixture.executionContext.kept);
+      const kept = Option.getOrThrow(Array.last(waitedFor));
+      const hasEnded = yield* Deferred.make<void>();
+
+      yield* Effect.promise(Function.constant(kept)).pipe(Effect.andThen(Deferred.succeed(hasEnded, undefined)), Effect.forkChild);
+
+      yield* Effect.sleep(20);
+      const isEarly = yield* Deferred.isDone(hasEnded);
+      assert.isFalse(isEarly);
+
+      yield* Deferred.succeed(stall.release, undefined);
+      yield* Deferred.await(hasEnded);
+      yield* Fiber.join(pending);
+
+      const reader = yield* fixture.rpc();
+      const page = yield* reader.ListImages({});
+      assert.deepStrictEqual(page.generations, []);
     });
   });
 });

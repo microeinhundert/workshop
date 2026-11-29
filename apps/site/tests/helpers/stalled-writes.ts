@@ -22,10 +22,12 @@ interface ArmedStall {
 }
 
 /**
- * Holds a statement back until its stall is released.
+ * Holds a statement back until its stall is released. It yields first because the web handler registers its abort
+ * listener only after it forks the request: reached synchronously (an in-memory database answers at once), the write
+ * would be announced, and would run, before the abort could land. D1 is always asynchronous.
  */
 const heldBack = <Row, Failure>(statement: Effect.Effect<Row, Failure>, { entered, release }: WriteStall) => {
-  return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(release)), Effect.andThen(statement));
+  return Effect.yieldNow.pipe(Effect.andThen(Deferred.succeed(entered, undefined)), Effect.andThen(Deferred.await(release)), Effect.andThen(statement));
 };
 
 /**

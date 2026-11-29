@@ -3,6 +3,7 @@ import { HttpRouter, type HttpServerError, HttpServerRequest, HttpServerResponda
 
 import { protectFromCrossOrigin } from '#src/app/http/cross-origin-protection.ts';
 import { defectResponse } from '#src/app/http/defect-reporting.ts';
+import { reportRequestEnd } from '#src/app/http/request-end.ts';
 import { logRequest } from '#src/app/http/request-log.ts';
 import { routeMissResponse } from '#src/app/http/route-misses.ts';
 
@@ -41,7 +42,7 @@ const reportDefects = Effect.fnUntraced(function* <Failure, Requirements>(handle
 });
 
 /**
- * The middleware every request passes, outermost first: the request log, the defect report, cross-origin protection
+ * The middleware every request passes, outermost first: the report of the request's end to the host, the request log, the defect report, cross-origin protection
  * for unsafe methods and the answer to a request no route matched. Pages are protected by their own CSP, which names the
  * nonce of the document, and the routes that need a signed-in user resolve it themselves.
  */
@@ -49,7 +50,7 @@ export const studioMiddleware = HttpRouter.middleware<{
   readonly handles: HttpServerError.HttpServerError;
 }>()(
   (handler) => {
-    return handler.pipe(Effect.catchTag('HttpServerError', answerServerError), protectFromCrossOrigin, reportDefects, logRequest);
+    return handler.pipe(Effect.catchTag('HttpServerError', answerServerError), protectFromCrossOrigin, reportDefects, logRequest, reportRequestEnd);
   },
   {
     global: true,

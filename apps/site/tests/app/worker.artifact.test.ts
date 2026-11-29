@@ -9,6 +9,7 @@ import { Url } from 'effect/http';
 import type worker from '#src/app/worker.ts';
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
@@ -127,6 +128,7 @@ const builtWorkerLayer = Layer.effect(
           method: 'POST',
         }),
         bindingsOf(database),
+        recordingExecutionContext(),
       );
     });
 
@@ -152,7 +154,7 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
   const { bundle, database } = yield* BuiltWorker;
 
   return yield* Effect.promise(() => {
-    return bundle.default.fetch(request, bindingsOf(database));
+    return bundle.default.fetch(request, bindingsOf(database), recordingExecutionContext());
   });
 });
 
