@@ -1,6 +1,7 @@
-import { Duration, Effect, FileSystem, Path, Stream, String } from 'effect';
+import { Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { runProcess } from '#src/shared/api/run-process.ts';
 import { CodeGraphSyncFailed } from '#src/shared/model/hook-failures.ts';
 
 /**
@@ -18,13 +19,6 @@ const SHUTDOWN_GRACE = Duration.seconds(2);
  */
 const codeGraphBin = (path: Path.Path, root: string) => {
   return path.join(root, 'node_modules', '.bin', 'codegraph');
-};
-
-/**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
 };
 
 /**
@@ -54,9 +48,8 @@ export type SyncOutcome = 'skipped' | 'synced';
  */
 const runSync = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-  const handle = yield* childProcessSpawner.spawn(
+  const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(codeGraphBin(path, root), ['sync', root], {
       cwd: root,
       forceKillAfter: SHUTDOWN_GRACE,
@@ -64,12 +57,8 @@ const runSync = Effect.fnUntraced(function* (root: string) {
     }),
   );
 
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 2,
-  });
-
   const run: SyncRun = {
-    exitCode: yield* handle.exitCode,
+    exitCode,
     output: String.trim(String.concat(stdout, stderr)),
   };
 

@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Function, Ref, Schedule, Stream } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -60,20 +60,29 @@ const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDe
 });
 
 /**
- * Keeps the last lines the dev server printed.
+ * Runs the dev server, keeping the last lines it printed, and completes `ended` when it is gone: its output closed, or
+ * it could not be run. The service's `streamLines` owns the process and reads its standard output and standard error to
+ * their end, and stops the process when the scope of the caller closes.
  */
-const recordOutput = (handle: ChildProcessSpawner.ChildProcessHandle, output: Ref.Ref<readonly string[]>) => {
-  return handle.all.pipe(
-    Stream.decodeText(),
-    Stream.splitLines,
-    Stream.runForEach((line) => {
-      return Ref.update(output, (lines) => {
-        return Array.takeRight([...lines, line], OUTPUT_TAIL_LINES);
-      });
-    }),
-    Effect.ignore,
-  );
-};
+const runServer = Effect.fnUntraced(function* (command: ChildProcess.Command, output: Ref.Ref<readonly string[]>, ended: Deferred.Deferred<void, PlatformError.PlatformError>) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  yield* childProcessSpawner
+    .streamLines(command, {
+      includeStderr: true,
+    })
+    .pipe(
+      Stream.runForEach((line) => {
+        return Ref.update(output, (lines) => {
+          return Array.takeRight([...lines, line], OUTPUT_TAIL_LINES);
+        });
+      }),
+      Effect.onExit((exit) => {
+        return Deferred.done(ended, exit);
+      }),
+      Effect.ignore,
+    );
+});
 
 /**
  * Fails with the dev server's last output, for the given reason.
@@ -113,10 +122,17 @@ const answering = (origin: string) => {
 };
 
 /**
- * Waits until the dev server answers, failing when it exits first or stays silent past the startup limit.
+ * Waits until the dev server answers, failing when it ends or cannot be run first or stays silent past the startup limit.
  */
-const awaitStart = (handle: ChildProcessSpawner.ChildProcessHandle, output: Ref.Ref<readonly string[]>, origin: string) => {
-  const exited = Effect.andThen(Effect.ignore(handle.exitCode), startFailed(output, 'it exited'));
+const awaitStart = (ended: Deferred.Deferred<void, PlatformError.PlatformError>, output: Ref.Ref<readonly string[]>, origin: string) => {
+  const exited = Effect.matchEffect(Deferred.await(ended), {
+    onFailure: (cause) => {
+      return startFailed(output, cause.message);
+    },
+    onSuccess: () => {
+      return startFailed(output, 'it exited');
+    },
+  });
 
   return Effect.raceFirst(answering(origin), exited).pipe(
     Effect.timeoutOrElse({
@@ -152,19 +168,16 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
  * stand-in.
  */
 export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = `http://localhost:${options.port}`;
 
   yield* checkFreePort(origin, output);
 
-  const handle = yield* Effect.catch(childProcessSpawner.spawn(command), (cause) => {
-    return startFailed(output, cause.message);
-  });
+  const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
-  yield* Effect.forkScoped(recordOutput(handle, output));
-  yield* awaitStart(handle, output, origin);
+  yield* Effect.forkScoped(runServer(command, output, ended));
+  yield* awaitStart(ended, output, origin);
   yield* migrateDatabase(origin, output);
 
   return {
