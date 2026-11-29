@@ -249,6 +249,8 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'vitest/prefer-called-once': 'off',
+    // A suite is titled with a string, even for a function it names (`describe('ffmpegInstallLocation', …)`): `vitest/valid-title` rejects a function title and the `describe` of `@effect/vitest` does not type one, so this rule would contradict both.
+    'vitest/prefer-describe-function-title': 'off',
     'vitest/prefer-expect-assertions': 'off',
     'vitest/prefer-lowercase-title': 'off',
     'vitest/prefer-to-be-falsy': 'off',
