@@ -34,6 +34,15 @@ export const scriptedFetch = (answer: Fetcher): FetchStub => {
 };
 
 /**
+ * A scripted `fetch` that records every call and never answers one, for a test of a deadline or an interruption.
+ */
+export const neverAnswering = (): FetchStub => {
+  return scriptedFetch(() => {
+    return Promise.withResolvers<Response>().promise;
+  });
+};
+
+/**
  * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
  */
 export const bodyText = (body: BodyInit | null | undefined) => {

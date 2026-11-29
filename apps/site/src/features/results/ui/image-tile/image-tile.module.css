@@ -25,16 +25,6 @@
   outline-offset: calc(-1 * var(--size-focus-ring));
 }
 
-.tile[data-state='ready']:not(:has(img))::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--shimmer-sheen);
-  background-size: var(--size-shimmer) 100%;
-  background-attachment: fixed;
-  animation: shimmer var(--duration-shimmer) linear infinite;
-}
-
 /**
  * The favorite badge: a small round lens of glass in the tile's bottom left corner, as far from the bottom as from the
  * left edge, with a filled star in the favorite colour. It lays its star out as a grid, so no line box below the icon
@@ -84,14 +74,4 @@
   letter-spacing: var(--tracking-tight);
   text-align: center;
   text-shadow: 0 1px 6px var(--color-shadow);
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: 0 0;
-  }
 }

@@ -4,6 +4,12 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/loading/loading.module.css';
 
 /**
+ * The class of a frame that holds an image while it loads, such as a gallery tile: it shows the loading sweep over its
+ * whole box until an image is inside it. The frame is positioned and clips its content.
+ */
+export const IMAGE_SHEEN = styles.sheen;
+
+/**
  * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which the
  * region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded is
  * being fetched again (`isWaiting`), as on every refetch after an invalidation or a change of page.

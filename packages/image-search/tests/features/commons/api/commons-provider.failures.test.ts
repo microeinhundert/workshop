@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { neverAnswering, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { ConfigProvider, Duration, Effect, Fiber, pipe, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -119,9 +119,7 @@ layer(NodeServices.layer)('Commons provider failures', (it) => {
 
   it.effect('fails as unavailable, in its own words, when Commons does not answer in time', () => {
     return Effect.gen(function* () {
-      const fetch = scriptedFetch(() => {
-        return Promise.withResolvers<Response>().promise;
-      });
+      const fetch = neverAnswering();
 
       const search = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip, Effect.forkChild);
       yield* TestClock.adjust(Duration.seconds(10));

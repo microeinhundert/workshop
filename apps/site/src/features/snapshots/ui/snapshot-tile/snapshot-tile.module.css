@@ -1,6 +1,6 @@
 /**
- * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over a shimmer that shows
- * while the preview loads, and its facts sit on a strip of glass along its foot.
+ * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
+ * (`IMAGE_SHEEN` of `@studio/ui`) while the preview loads, and its facts sit on a strip of glass along its foot.
  */
 .tile {
   position: relative;
@@ -11,16 +11,6 @@
   background: var(--color-tile);
   color: var(--color-ink);
   text-decoration: none;
-}
-
-.tile:not(:has(img))::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--shimmer-sheen);
-  background-size: var(--size-shimmer) 100%;
-  background-attachment: fixed;
-  animation: shimmer var(--duration-shimmer) linear infinite;
 }
 
 .picture {
@@ -57,14 +47,4 @@
 
 .source {
   font-weight: var(--font-weight-semibold);
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: 0 0;
-  }
 }

@@ -1,6 +1,6 @@
 import { SnapshotProviderFailureReasonSchema } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { Schema } from 'effect';
+import { ErrorReporter, Schema } from 'effect';
 
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
@@ -17,4 +17,14 @@ export class SnapshotSearchError extends Schema.TaggedError<
   ...FAILURE_FIELDS,
   provider: SnapshotProviderNameSchema,
   reason: SnapshotProviderFailureReasonSchema,
-}) {}
+}) {
+  /**
+   * What the error reporters log of the failure besides its tag: the provider and the reason's tag, never the cause.
+   */
+  override get [ErrorReporter.attributes]() {
+    return {
+      provider: this.provider,
+      reason: this.reason._tag,
+    };
+  }
+}

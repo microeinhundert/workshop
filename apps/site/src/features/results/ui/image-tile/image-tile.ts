@@ -1,6 +1,7 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
+import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { type Enter, Motion } from '@studio/ui/shared/ui/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
@@ -200,7 +201,7 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) =
       'data-final-focus': props.returnsFocus ? VIEWER_ID : undefined,
       'data-state': imageState(image),
     })
-    .class(styles.tile)
+    .class(styles.tile, imageState(image) === 'ready' && IMAGE_SHEEN)
     .style({
       viewTransitionName: `image-${imageKey(image)}`,
     })

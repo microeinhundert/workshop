@@ -1,5 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
 import { captureLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
@@ -34,7 +35,7 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) 
       rel: 'noopener noreferrer',
       target: '_blank',
     })
-    .class(styles.tile)
+    .class(styles.tile, IMAGE_SHEEN)
     .children(
       PreviewImage(h, {
         key: `snapshot-${snapshot.id}`,

@@ -148,6 +148,14 @@ layer(TestHost.layer())('Loading region', (it) => {
     });
   });
 
+  it.effect('stops the sweep of a loading image frame when the person asks to reduce motion', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.include(reducedMotionCss(), `.${styles.sheen}::before { animation: none; }`);
+    });
+  });
+
   it.effect('breaks no accessibility rule while it loads or once loaded', () => {
     return Effect.gen(function* () {
       const loading = yield* renderedAlbum(true);

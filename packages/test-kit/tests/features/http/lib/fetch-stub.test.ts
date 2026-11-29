@@ -1,9 +1,22 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Duration, Effect, Option } from 'effect';
 
-import { bodyText, createRequests, firstRequest, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
+import { bodyText, createRequests, firstRequest, neverAnswering, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
+import { recordedCalls } from '#src/shared/lib/scripted-operation.ts';
 
 describe('Fetch stubs', () => {
+  it.live('records a call it never answers', () => {
+    return Effect.gen(function* () {
+      const fetch = neverAnswering();
+
+      const answer = yield* Effect.promise(() => {
+        return fetch.run('https://studio.test/slow');
+      }).pipe(Effect.timeoutOption(Duration.millis(20)));
+
+      assert.deepStrictEqual([Option.isNone(answer), recordedCalls(fetch).length], [true, 1]);
+    });
+  });
+
   it.effect('answers every request through its responder with the request URL', () => {
     return Effect.gen(function* () {
       const fetch = respondWith((url) => {

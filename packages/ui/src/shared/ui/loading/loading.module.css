@@ -85,8 +85,26 @@
   border-radius: 50%;
 }
 
+/**
+ * A frame that holds an image while it loads: the same sweep over the frame's whole box until an image is inside it.
+ * Its owner positions the frame and clips it.
+ */
+.sheen:not(:has(img))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--shimmer-sheen);
+  background-size: var(--size-shimmer) 100%;
+  background-attachment: fixed;
+  animation: sweep var(--duration-shimmer) linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .placeholder {
+    animation: none;
+  }
+
+  .sheen::before {
     animation: none;
   }
 }
