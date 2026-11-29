@@ -29,7 +29,7 @@
 
 /**
  * The sheet arrives from just outside the screen, on the side `--sheet-away` names, on a smooth spring, and leaves the
- * same way on a snappy one; a sheet swiped away continues from where the finger left it. The kit keeps it drawn until
+ * same way, accelerating out on `--motion-leave`; a sheet swiped away continues from where the finger left it. The kit keeps it drawn until
  * that has played out, and sets the inline transition to none while a swipe follows the finger.
  */
 .sheet[data-starting-style],
@@ -40,8 +40,8 @@
 
 .sheet[data-ending-style] {
   transition:
-    translate var(--spring-snappy),
-    transform var(--spring-snappy);
+    translate var(--motion-leave),
+    transform var(--motion-leave);
 }
 
 /**
