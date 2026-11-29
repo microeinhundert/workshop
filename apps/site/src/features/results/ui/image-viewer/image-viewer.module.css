@@ -7,8 +7,9 @@
 
 /**
  * The Effect UI viewer's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup
- * fills the screen with the stage. The popup grows and fades in as it opens and back out as it closes, the backdrop
- * fading with it; the dialog stays shown until the close has played out.
+ * fills the screen with the stage. The popup grows and fades in on a smooth spring as it opens and back out as it
+ * closes, accelerating out on `--motion-leave`, the backdrop fading with it; the dialog stays shown until the close has
+ * played out.
  */
 .backdrop,
 .popup {
@@ -30,6 +31,13 @@
 .popup[data-starting-style],
 .popup[data-ending-style] {
   transform: scale(var(--scale-enter));
+}
+
+.backdrop[data-ending-style],
+.popup[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
 }
 
 @media (prefers-reduced-motion: reduce) {
