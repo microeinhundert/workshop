@@ -106,7 +106,7 @@ test('gives focus back to the tile that opened the viewer after a resize moved i
   await expect(viewerImages(page)).toBeVisible();
   await closeViewer(page);
 
-  await expect(page.locator(':focus')).toHaveAttribute('href', opener);
+  await expect(page.locator(':focus'), 'focus after a resize without input in the viewer').toHaveAttribute('href', opener);
 });
 
 test('gives focus back to the tile that opened the viewer, not to the tile of the image shown at its close, after moving and pressing the star in the viewer and a resize', async ({ page }) => {
@@ -121,7 +121,7 @@ test('gives focus back to the tile that opened the viewer, not to the tile of th
   await expect(viewerImages(page)).toBeVisible();
   await closeViewer(page);
 
-  await expect(page.locator(':focus')).toHaveAttribute('href', opener);
+  await expect(page.locator(':focus'), 'focus after input in the viewer and a resize').toHaveAttribute('href', opener);
 });
 
 /**
