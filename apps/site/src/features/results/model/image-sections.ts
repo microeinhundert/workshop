@@ -87,7 +87,8 @@ const sectionName = (section: ImageSection) => {
 /**
  * What tells each section apart from the grid's others: its day, and for a later run of a day already shown, such as
  * favorites listed by when they were starred, the run's place among that day's runs (`Nov 20, 2026 · 2`). A section
- * keeps its key as images join or leave it, so its tiles stay in place.
+ * keeps its key as images join or leave it, so its tiles stay in place, unless a new run of its day appears above it
+ * and renumbers it.
  */
 export const sectionKeys = (sections: readonly ImageSection[]): readonly string[] => {
   return Array.map(sections, (section, index) => {
