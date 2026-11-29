@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Record } from 'effect';
 
-import type { Dependencies, PackageManifest } from '#src/package-manifest.ts';
-import { preparationFailed } from '#src/preparation-failed.ts';
-import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage, type Workspace } from '#src/vendoring-plan.ts';
+import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage, type Workspace } from '#src/features/vendoring/model/vendoring-plan.ts';
+import type { Dependencies, PackageManifest } from '#src/shared/api/package-manifest.ts';
+import { preparationFailed } from '#src/shared/model/preparation-failed.ts';
 
 /**
  * The sections of a manifest a case sets.

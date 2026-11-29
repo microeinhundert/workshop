@@ -2,13 +2,13 @@ import { Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 import { Url } from 'effect/http';
 
-import { failedWith } from '#src/preparation-failed.ts';
-import { prepareSitesCheckout } from '#src/sites-checkout-preparation.ts';
+import { prepareSitesCheckout } from '#src/features/checkout/lib/sites-checkout-preparation.ts';
+import { failedWith } from '#src/shared/model/preparation-failed.ts';
 
 /**
- * The repository root, relative to this module in `packages/sites-checkout/src/commands/`.
+ * The repository root, relative to this module in `packages/sites-checkout/src/app/cli/`.
  */
-const REPOSITORY_ROOT = '../../../..';
+const REPOSITORY_ROOT = '../../../../..';
 
 /**
  * Prepares the checkout from the workspace this package belongs to.

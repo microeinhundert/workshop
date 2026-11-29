@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import { readManifest } from '#src/package-manifest.ts';
-import type { Workspace, WorkspacePackage } from '#src/vendoring-plan.ts';
+import type { Workspace, WorkspacePackage } from '#src/features/vendoring/model/vendoring-plan.ts';
+import { readManifest } from '#src/shared/api/package-manifest.ts';
 
 /**
  * The workspace directory that holds the packages a Site checkout may vendor.

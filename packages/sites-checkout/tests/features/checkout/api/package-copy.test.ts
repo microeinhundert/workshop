@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { Array, Effect, FileSystem, Order, Path } from 'effect';
 
-import { copyPackage } from '#src/package-copy.ts';
+import { copyPackage } from '#src/features/checkout/api/package-copy.ts';
 import { fakeWorkspace } from '#tests/helpers/fake-workspace.ts';
 
 /**

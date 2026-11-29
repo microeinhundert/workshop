@@ -1,7 +1,7 @@
 import { Duration, Effect, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { PreparationFailed, preparationFailed } from '#src/preparation-failed.ts';
+import { PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failed.ts';
 
 /**
  * How long a tool gets to stop when its run is interrupted before it is killed.

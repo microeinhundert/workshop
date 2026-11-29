@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { prepareSitesCheckoutCommand } from '#src/commands/prepare-sites-checkout-command.ts';
+import { prepareSitesCheckoutCommand } from '#src/app/cli/prepare-sites-checkout-command.ts';
 import { unhostedCheckout } from '#tests/helpers/fake-workspace.ts';
 
 /**

@@ -4,7 +4,7 @@ import { readJson } from '@studio/test-kit/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { prepareSitesCheckout } from '#src/sites-checkout-preparation.ts';
+import { prepareSitesCheckout } from '#src/features/checkout/lib/sites-checkout-preparation.ts';
 import { fakeCheckout, fakeWorkspace, unhostedCheckout } from '#tests/helpers/fake-workspace.ts';
 
 /**

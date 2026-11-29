@@ -1,11 +1,11 @@
 import { Console, Effect, FileSystem, Path } from 'effect';
 
-import { copyPackage } from '#src/package-copy.ts';
-import { readManifest, writeManifest } from '#src/package-manifest.ts';
-import { failedWith, preparationFailed } from '#src/preparation-failed.ts';
-import { runTool } from '#src/tool-run.ts';
-import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage } from '#src/vendoring-plan.ts';
-import { readWorkspacePackages } from '#src/workspace-packages.ts';
+import { copyPackage } from '#src/features/checkout/api/package-copy.ts';
+import { readWorkspacePackages } from '#src/features/checkout/api/workspace-packages.ts';
+import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage } from '#src/features/vendoring/model/vendoring-plan.ts';
+import { readManifest, writeManifest } from '#src/shared/api/package-manifest.ts';
+import { runTool } from '#src/shared/api/tool-run.ts';
+import { failedWith, preparationFailed } from '#src/shared/model/preparation-failed.ts';
 
 /**
  * The hosting manifest every checkout of the `apps/site/` subtree carries.

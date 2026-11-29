@@ -1,7 +1,7 @@
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
-import { runTool } from '#src/tool-run.ts';
+import { runTool } from '#src/shared/api/tool-run.ts';
 
 /**
  * A manifest's fields.

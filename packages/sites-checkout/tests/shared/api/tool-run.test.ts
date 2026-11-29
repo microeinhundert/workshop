@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { runTool } from '#src/tool-run.ts';
+import { runTool } from '#src/shared/api/tool-run.ts';
 
 layer(NodeServices.layer)('Tool run', (it) => {
   it.effect('returns what a tool printed to its standard output', () => {

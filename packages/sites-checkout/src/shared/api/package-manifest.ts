@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Option, pipe, Record, Schema, String } from 'effect';
 
-import { failedWith } from '#src/preparation-failed.ts';
+import { failedWith } from '#src/shared/model/preparation-failed.ts';
 
 /**
  * A section of a manifest that maps package names to versions.

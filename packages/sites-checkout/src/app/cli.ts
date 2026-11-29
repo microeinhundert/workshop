@@ -2,7 +2,7 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { prepareSitesCheckoutCommand } from '#src/commands/prepare-sites-checkout-command.ts';
+import { prepareSitesCheckoutCommand } from '#src/app/cli/prepare-sites-checkout-command.ts';
 
 /**
  * Version the command line reports; the package is private and unversioned.

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CliError } from 'effect/cli';
 
-import { PreparationFailed, preparationFailed } from '#src/preparation-failed.ts';
+import { PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failed.ts';
 
 describe('Preparation failure', () => {
   it('tells a person the reason alone when the tool printed nothing but blanks', () => {

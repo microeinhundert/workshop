@@ -220,7 +220,7 @@ jobs:
       - name: Install the workspace
         run: npm ci
       - name: Prepare the checkout for publishing
-        run: node packages/sites-checkout/src/cli.ts "$RUNNER_TEMP/site"
+        run: node packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
       - name: Install and build as Sites does
         working-directory: ${{ runner.temp }}/site
         run: |
