@@ -21,7 +21,7 @@ A use-case module exposes one service and keeps its steps private: nothing outsi
 ## Effect runtime
 
 - Application services are `Context.Service` values built with layers; `studioLayer` checks the use-case graph at compile time. Ports return typed Effects, and use cases are written with `Effect.fn` and `Effect.gen`.
-- Pure fallible domain operations return `Result`, lifted with `Effect.fromResult` at the application boundary. Expected failures are tagged unions in the error channel; defects stay distinct from typed failures.
+- Pure fallible domain operations return `Result`, lifted with `domain(() => …)` where it is used. Expected failures are tagged unions in the error channel; defects stay distinct from typed failures.
 - The Worker builds the application layer once per isolate (`app/worker.ts`, `app/application-layer.ts`, `app/platform-layer.ts`). Nothing request-bound lives in that graph: each request provides only its configuration and a `UserData` opener over its bindings, and use cases resolve request-scoped ports per call instead of capturing them when built. Per-user repositories are cheap and opened per request, never cached in isolate state.
 - Time comes from `Clock`/`DateTime`, ids from `SecureRandom`, configuration from `Config` against the request's provider. Secrets stay `Redacted` until used, and a configuration failure names the setting, never its value.
 - Effects run only at the native Worker and DOM entry points. A foreign Promise-based API is bridged on the calling fiber's services, never on a second runtime.

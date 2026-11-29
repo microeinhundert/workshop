@@ -147,7 +147,8 @@ const reportOneShot = (context: Context, declarator: ESTree.VariableDeclarator) 
 
 /**
  * Whether an expression names a service class: an identifier or the last member of a path (`Digest.Digest`) that starts
- * with a capital, as a service class does, where an effect constant does not.
+ * with a capital followed by a lowercase letter (PascalCase), as a service class does, where an effect constant
+ * (`currentCaller`, `STEPS`) does not.
  */
 const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
   const name = Match.value(node).pipe(
@@ -171,7 +172,7 @@ const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
   );
 
   return Option.exists(name, (value) => {
-    return /^\p{Lu}/u.test(value);
+    return /^\p{Lu}\p{Ll}/u.test(value);
   });
 };
 
@@ -298,7 +299,7 @@ export const noEffectGenWrapper = defineRule({
     messages: {
       effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
       oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
-      serviceUse: 'This generator only yields a service and calls it. Write it as `Service.use((service) => service.method(…))`.',
+      serviceUse: 'This generator only yields a service and calls it. Write it as `Service.use((service) => service.method(…))`; under `Effect.fnUntraced`, which takes only generator bodies, drop the wrapper and write a plain function that returns it.',
     },
     type: 'suggestion',
   },

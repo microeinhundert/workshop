@@ -22,7 +22,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - Two failure kinds: expected failures (values in `E`, tagged classes) and defects (bugs, `Effect.die`, thrown exceptions). Only the first is part of the domain.
 - Services are typed keys (`Context.Service`) whose implementations are built by `Layer`s; `R` lists what is still missing. Provide layers once at the composition root.
 - `Schema` is a bidirectional codec: one declaration yields the TS type, the decoder for untrusted input and the encoder for output.
-- Pure fallible logic uses `Result` (v4's `Either`); effects lift it with `Effect.fromResult`.
+- Pure fallible logic uses `Result` (v4's `Either`); effects lift it with `Effect.fromResult` (the Site lifts it with `domain(() => …)`).
 - Resources live in a `Scope`; layers and `Effect.acquireRelease` close them in reverse order.
 
 ## How Studio uses Effect
