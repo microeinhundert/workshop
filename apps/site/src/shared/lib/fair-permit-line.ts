@@ -51,11 +51,6 @@ export interface FairPermitLineOptions {
  */
 export interface FairPermitLine {
   /**
-   * Joins the end of the line without ever checking, as a request whose fiber stopped running without leaving the line
-   * does; its ticket leaves the line by aging out.
-   */
-  readonly drawTicket: Effect.Effect<void>;
-  /**
    * Runs work once the request's ticket is among the first `permits` of the line, failing with `busy()` when the wait
    * outlasts the line's maximum wait. The request leaves the line once it ran the work, gave up or was interrupted.
    */
@@ -70,7 +65,7 @@ type Standing = 'gave-up' | 'holding' | 'waiting';
 /**
  * A line's options with the state of its tickets.
  */
-interface PermitLine {
+export interface PermitLine {
   readonly options: FairPermitLineOptions;
   readonly state: Ref.Ref<Line>;
 }
@@ -92,9 +87,11 @@ interface Request<Value, Failure, Requirements, Busy> {
 }
 
 /**
- * Draws the next ticket of `line`, stamped with the monotonic clock, and puts it at the end of the line.
+ * Draws the next ticket of `line`, stamped with the monotonic clock, and puts it at the end of the line. A request that
+ * draws one and never checks it, as one whose fiber stopped running without leaving the line, leaves its ticket to age
+ * out; the tests of that aging draw such tickets.
  */
-const drawTicket = ({ state }: PermitLine) => {
+export const drawTicket = ({ state }: PermitLine) => {
   return Effect.flatMap(Clock.monotonicTimeNanos, (drawnAt) => {
     return Ref.modify(state, (current) => {
       const ticket = {
@@ -236,7 +233,7 @@ const checkInLine = <Value, Failure, Requirements, Busy>(line: PermitLine, ticke
  * the typed `none` branch after it cannot happen at run time and only closes the repeat's `Option` result, which
  * `Effect.repeat` does not narrow, with the same busy failure.
  */
-const runInLine = Effect.fnUntraced(function* <Value, Failure, Requirements, Busy>(line: PermitLine, request: Request<Value, Failure, Requirements, Busy>) {
+export const runInLine = Effect.fnUntraced(function* <Value, Failure, Requirements, Busy>(line: PermitLine, request: Request<Value, Failure, Requirements, Busy>) {
   const result = yield* Effect.acquireUseRelease(
     drawTicket(line),
     (ticket) => {
@@ -258,6 +255,24 @@ const runInLine = Effect.fnUntraced(function* <Value, Failure, Requirements, Bus
 });
 
 /**
+ * Builds an empty line with the given options.
+ */
+export const permitLine = (options: FairPermitLineOptions) => {
+  return Effect.map(
+    Ref.make<Line>({
+      next: 0,
+      waiting: [],
+    }),
+    (state): PermitLine => {
+      return {
+        options,
+        state,
+      };
+    },
+  );
+};
+
+/**
  * Builds an empty fair permit line. Waiting requests check for a permit on their own timer instead of waiting to be
  * woken: workerd drops work that one request schedules for another once the scheduling request has answered, so a
  * waiter woken by the request releasing the permit would never resume. Requests take permits in the order they asked
@@ -265,28 +280,16 @@ const runInLine = Effect.fnUntraced(function* <Value, Failure, Requirements, Bus
  * memory, so build it once per isolate and share it between the requests whose work it limits.
  */
 export const makeFairPermitLine = (options: FairPermitLineOptions) => {
-  return Effect.map(
-    Ref.make<Line>({
-      next: 0,
-      waiting: [],
-    }),
-    (state): FairPermitLine => {
-      const line = {
-        options,
-        state,
-      };
-
-      return {
-        drawTicket: Effect.asVoid(drawTicket(line)),
-        withPermit: (busy) => {
-          return (work) => {
-            return runInLine(line, {
-              busy,
-              work,
-            });
-          };
-        },
-      };
-    },
-  );
+  return Effect.map(permitLine(options), (line): FairPermitLine => {
+    return {
+      withPermit: (busy) => {
+        return (work) => {
+          return runInLine(line, {
+            busy,
+            work,
+          });
+        };
+      },
+    };
+  });
 };

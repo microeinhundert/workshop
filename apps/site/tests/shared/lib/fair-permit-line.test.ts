@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { makeFairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
+import { drawTicket, makeFairPermitLine, type PermitLine, permitLine, runInLine } from '#src/shared/lib/fair-permit-line.ts';
 
 /**
  * The longest a request waits in the lines under test, in milliseconds.
@@ -15,15 +15,33 @@ const MAX_WAIT_MILLIS = 1000;
 const STALE_AGE_MILLIS = 5000;
 
 /**
- * Builds a fresh line of `permits` permits.
+ * The options of a line of `permits` permits.
  */
-const freshLine = (permits: number) => {
-  return makeFairPermitLine({
+const optionsOf = (permits: number) => {
+  return {
     checkInterval: Duration.millis(50),
     maxWait: Duration.millis(MAX_WAIT_MILLIS),
     permits,
     staleAge: Duration.millis(STALE_AGE_MILLIS),
-  });
+  };
+};
+
+/**
+ * A line of one permit whose first ticket belongs to a request that stopped running while it waited: it drew the
+ * ticket and never checks it.
+ */
+const stoppedRequestLine = Effect.tap(permitLine(optionsOf(1)), drawTicket);
+
+/**
+ * Runs work under `line` as a request that gives `'busy'` when its wait runs out.
+ */
+const underPermitOf = (line: PermitLine) => {
+  return <Value, Failure, Requirements>(work: Effect.Effect<Value, Failure, Requirements>) => {
+    return runInLine(line, {
+      busy: Function.constant('busy'),
+      work,
+    });
+  };
 };
 
 /**
@@ -31,7 +49,7 @@ const freshLine = (permits: number) => {
  * outlasts the maximum wait.
  */
 const freshRunner = (permits: number) => {
-  return Effect.map(freshLine(permits), (line) => {
+  return Effect.map(makeFairPermitLine(optionsOf(permits)), (line) => {
     return line.withPermit(Function.constant('busy'));
   });
 };
@@ -237,9 +255,8 @@ describe('Fair permit line', () => {
 
   it.effect('frees the line of a ticket whose request stopped while it waited once the ticket is older than the maximum wait and a check interval', () => {
     return Effect.gen(function* () {
-      const line = yield* freshLine(1);
-      const underPermit = line.withPermit(Function.constant('busy'));
-      yield* line.drawTicket;
+      const line = yield* stoppedRequestLine;
+      const underPermit = underPermitOf(line);
 
       const behind = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.forkScoped);
       yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS + 100));
@@ -254,11 +271,9 @@ describe('Fair permit line', () => {
 
   it.effect('keeps the ticket of a stopped request that has not waited the maximum wait yet ahead of the requests behind it', () => {
     return Effect.gen(function* () {
-      const line = yield* freshLine(1);
-      const underPermit = line.withPermit(Function.constant('busy'));
-      yield* line.drawTicket;
+      const line = yield* stoppedRequestLine;
 
-      const behind = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
+      const behind = yield* Effect.succeed('done').pipe(underPermitOf(line), Effect.forkScoped);
       yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS / 2));
 
       assert.isUndefined(behind.pollUnsafe());
