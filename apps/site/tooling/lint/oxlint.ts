@@ -10,6 +10,20 @@ import { GENERATED_PATHS } from '../vite/project-paths.ts';
  */
 const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The Vite configuration starts the build's effects itself, with no application runtime around it.
+    files: ['vite.config.ts'],
+    rules: {
+      'studio/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // A build step's failure never crosses a wire, so its cause may encode.
+    files: ['tooling/esbuild.ts'],
+    rules: {
+      'studio/no-encoded-failure-cause': 'off',
+    },
+  },
+  {
     // The boot modules schedule the first paint, follow the page's lifecycle and hydrate the document, before and
     // beneath every component.
     files: ['src/app/ui/first-paint.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts'],

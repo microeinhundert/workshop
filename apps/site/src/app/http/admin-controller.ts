@@ -16,10 +16,10 @@ const encodeStatus = Schema.encodeEffect(MigrationStatusSchema);
  * Answers a migration status as uncached JSON.
  */
 const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
-  const body = yield* encodeStatus(status).pipe(Effect.orDie);
+  const body = yield* encodeStatus(status);
 
-  return HttpServerResponse.jsonUnsafe(body, UNCACHED_RESPONSE_OPTIONS);
-});
+  return yield* HttpServerResponse.json(body, UNCACHED_RESPONSE_OPTIONS);
+}, Effect.orDie);
 
 /**
  * Applies the pending migrations within this one request and answers the resulting status.

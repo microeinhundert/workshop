@@ -1,6 +1,29 @@
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
+ * The `*Unsafe` APIs that must act outside a runtime everywhere, each with its reason.
+ */
+const ALLOWED_UNSAFE_APIS: readonly string[] = [
+  // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
+  'Layer.makeMemoMapUnsafe',
+  // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
+  // `Stream.fromEventListener` does (`reportEach` of `@studio/ui`'s event streams).
+  'Queue.offerUnsafe',
+  // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
+  'Semaphore.makeUnsafe',
+];
+
+/**
+ * The options of `studio/no-unsafe-effect-apis` for files that may also use the given APIs; an override replaces the
+ * options, so each carries the allowances every file has.
+ */
+const allowing = (...extra: readonly string[]) => {
+  return {
+    allow: [...ALLOWED_UNSAFE_APIS, ...extra],
+  };
+};
+
+/**
  * The Studio's house rules (the `studio` plugin, `src/app/studio-plugin.ts`), every one enabled as an error.
  */
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
@@ -58,25 +81,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-unknown-returns': 'error',
   'studio/no-unknown-type-aliases': 'error',
   'studio/no-unsafe-dictionary-type': 'error',
-  // The `*Unsafe` APIs that must act outside a runtime, each with its reason.
-  'studio/no-unsafe-effect-apis': [
-    'error',
-    {
-      allow: [
-        // A reading the polling schedule already took from the clock, turned into a DateTime without reading the clock again.
-        'DateTime.makeUnsafe',
-        // Error bodies are acyclic data without BigInts, which JSON always serializes.
-        'HttpServerResponse.jsonUnsafe',
-        // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
-        'Layer.makeMemoMapUnsafe',
-        // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
-        'Semaphore.makeUnsafe',
-        // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
-        // `Stream.fromEventListener` does (`reportEach` of `@studio/ui`'s event streams).
-        'Queue.offerUnsafe',
-      ],
-    },
-  ],
+  'studio/no-unsafe-effect-apis': ['error', allowing()],
   'studio/no-url-constructor': 'error',
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
@@ -118,13 +123,47 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
  */
 export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
+    // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
+    files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
     rules: {
-      // Local tooling has no application runtime: each script and build step runs its own effects.
-      'studio/no-detached-effect-run': 'off',
-      'studio/no-effect-promise': 'off',
-      // Tooling failures never cross a wire, so their causes may encode.
-      'studio/no-encoded-failure-cause': 'off',
+      'studio/no-unsafe-effect-apis': ['error', allowing('DateTime.makeUnsafe')],
+    },
+  },
+  {
+    // Error bodies are acyclic data without BigInts, which JSON always serializes.
+    files: ['src/app/http/error-responses.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('HttpServerResponse.jsonUnsafe')],
+    },
+  },
+  {
+    // Tests build fixtures at fixed instants, which reads no clock.
+    files: ['tests/**'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('DateTime.makeUnsafe')],
+    },
+  },
+  {
+    // The test clock's `nowUnsafe` answers synchronously from the `Ref` the test owns.
+    files: ['tests/app/lib/studio-service.polling-deadline.test.ts', 'tests/app/lib/studio-service.polling-window.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('Ref.getUnsafe')],
+    },
+  },
+  {
+    // A stream's `pull` callback is called by the platform outside any fiber, so it completes the test's `Deferred`
+    // directly.
+    files: ['tests/features/drafts/api/chat-image-source.lifecycle.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('Deferred.doneUnsafe')],
+    },
+  },
+  {
+    // The tests' `SecureRandom` is the real bytes source, passed as the service's own implementation.
+    files: ['tests/helpers/in-memory-ports.ts', 'tests/app/http/page-csp-policy.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('SecureRandom.randomBytesUnsafe')],
     },
   },
   {
@@ -143,8 +182,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-effect-promise': 'off',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
-      // Fixtures build fixed instants and read test-owned state synchronously.
-      'studio/no-unsafe-effect-apis': 'off',
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
       'studio/one-component-per-file': 'off',
