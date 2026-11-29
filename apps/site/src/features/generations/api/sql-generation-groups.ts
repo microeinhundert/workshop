@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
@@ -76,7 +76,8 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
   });
 
   /**
-   * Lists a group's members, tombstones included, in the order they were created.
+   * Lists a group's members, tombstones included, in the order they were created, each as it stands now
+   * (`Generation.abandoned`).
    */
   readonly members = Effect.fn('SqlGenerationGroups.members')(
     {
@@ -84,8 +85,11 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
     },
     function* (group: GenerationRef) {
       const rows = yield* this.memberRows(group);
+      const now = yield* DateTime.now;
 
-      return Array.map(rows, Struct.get('body'));
+      return Array.map(rows, ({ body }) => {
+        return body.abandoned(now);
+      });
     },
     Effect.mapError(failure),
   );

@@ -54,7 +54,7 @@ const hasPollingUrl: Predicate.Predicate<Generation> = ({ pollingUrl }) => {
 
 /**
  * Whether another check could change the generation: it is still pending and has a polling URL. A submission in flight
- * has no polling URL yet; the next check finds the URL or records it as uncertain.
+ * has no polling URL yet; the next check finds the URL or reads it as uncertain once it is a minute old.
  */
 const isPollable: Predicate.Predicate<Generation> = pipe(isStatusPending, Predicate.and(Predicate.or(isSubmitting, hasPollingUrl)));
 

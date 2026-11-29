@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 import type { Fragment } from 'effect/sql/Statement';
@@ -6,7 +6,7 @@ import type { Fragment } from 'effect/sql/Statement';
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
-import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
@@ -25,8 +25,10 @@ const DraftAfterSchema = Schema.Struct({
 /**
  * Stores generation and group records in the `generations` table, scoped to one user, and lists them newest first:
  * the listed cards, every live individual generation and every listed group. A request id names either a generation
- * or a group, never both, since both share the table's key. Favorites and group memberships live in their
- * own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups` keep.
+ * or a group, never both, since both share the table's key. Every read answers its records and cards as they stand at
+ * the time of the read (`standingStatus`), so a submission that lost its outcome reads as uncertain without a write.
+ * Favorites and group memberships live in their own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups`
+ * keep.
  */
 export class SqlGenerations implements GenerationRepository {
   /**
@@ -207,24 +209,6 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Replaces the record only while its row still says `Submitting`, so an outcome saved meanwhile is never lost.
-   */
-  readonly saveIfSubmitting = Effect.fn('SqlGenerations.saveIfSubmitting')(
-    {
-      self: this,
-    },
-    function* (generation: GenerationRecord) {
-      const { body, status } = yield* recordRow(this.userId, generation);
-
-      const written = yield* this.sql`UPDATE generations SET status = ${status}, body = ${body}
-        WHERE ${generationRowKey(this, generation.ref)} AND status = 'Submitting' RETURNING request_id`;
-
-      return Array.isReadonlyArrayNonEmpty(written);
-    },
-    Effect.mapError(failure),
-  );
-
-  /**
    * Stores the records of the given user's database.
    */
   constructor({ database, userId }: UserDatabase) {
@@ -233,15 +217,19 @@ export class SqlGenerations implements GenerationRepository {
   }
 
   /**
-   * Reads one record, or none when it does not exist.
+   * Reads one record as it stands now (`standingRecord`), or none when it does not exist.
    */
   get(ref: GenerationRef) {
-    return this.findRow(ref).pipe(
-      Effect.mapBoth({
-        onFailure: failure,
-        onSuccess: Option.map(Struct.get('body')),
-      }),
-    );
+    const found = this.findRow(ref);
+
+    return Effect.gen(function* () {
+      const row = yield* found;
+      const now = yield* DateTime.now;
+
+      return Option.map(row, ({ body }) => {
+        return standingRecord(body, now);
+      });
+    }).pipe(Effect.mapError(failure));
   }
 
   /**

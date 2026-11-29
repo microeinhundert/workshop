@@ -1,4 +1,4 @@
-import { type Record, Schema } from 'effect';
+import { DateTime, Duration, type Record, Schema } from 'effect';
 
 import { ProviderStatusSchema } from '#src/features/generations/model/provider-outcome.ts';
 
@@ -15,8 +15,8 @@ export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.l
 export type GenerationPhase = 'active' | 'deleted' | 'failed' | 'ready' | 'unknown';
 
 /**
- * The one classification of every status. A submission in flight is still progressing; a poll records one whose
- * outcome was never saved as `Unknown` (`Generation.abandoned`).
+ * The one classification of every status. A submission in flight is still progressing; one whose outcome was never
+ * saved stands at `Unknown` once it outlives the longest a submission takes (`standingStatus`).
  */
 const PHASES: Record.ReadonlyRecord<typeof GenerationStatusSchema.Type, GenerationPhase> = {
   'Content Moderated': 'failed',
@@ -32,6 +32,39 @@ const PHASES: Record.ReadonlyRecord<typeof GenerationStatusSchema.Type, Generati
   Submitting: 'active',
   'Task not found': 'failed',
   Unknown: 'unknown',
+};
+
+/**
+ * How long a generation may stay `Submitting`: BFL answers or times out within 30 seconds.
+ */
+const SUBMISSION_GRACE = Duration.minutes(1);
+
+/**
+ * A generation's stored status and when it was created, which together give the status it stands at.
+ */
+interface DatedStatus {
+  readonly created: DateTime.Utc;
+  readonly status: typeof GenerationStatusSchema.Type;
+}
+
+/**
+ * Whether a submission begun at a time has outlived, by another time, the longest a submission takes, so its outcome
+ * was lost.
+ */
+export const isSubmissionLost = (created: DateTime.Utc, now: DateTime.Utc) => {
+  return !Duration.isLessThan(DateTime.distance(created, now), SUBMISSION_GRACE);
+};
+
+/**
+ * The status a generation stands at at a time: its stored status, except that one still `Submitting` after the
+ * longest a submission takes lost its outcome and stands at `Unknown`.
+ */
+export const standingStatus = ({ created, status }: DatedStatus, now: DateTime.Utc): typeof GenerationStatusSchema.Type => {
+  if (status === 'Submitting' && isSubmissionLost(created, now)) {
+    return 'Unknown';
+  }
+
+  return status;
 };
 
 /**

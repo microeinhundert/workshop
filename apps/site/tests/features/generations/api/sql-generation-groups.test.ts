@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
@@ -10,7 +11,7 @@ import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { failingLastWrite } from '#tests/helpers/failing-last-write.ts';
-import { CREATED, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
+import { A_MINUTE_LATER, CREATED, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -249,6 +250,18 @@ describe('SQL generation groups', () => {
           tombstone,
         }),
       );
+    });
+  });
+
+  it.effect('lists a member a minute into its submission as of unknown outcome', () => {
+    return Effect.gen(function* () {
+      const { generations, groups } = yield* ownerRepositories;
+      yield* generations.claim(repeatJoining(groupNamed('group')));
+      yield* A_MINUTE_LATER.pipe(DateTime.toEpochMillis, TestClock.setTime);
+
+      const members = yield* groups.members(generationRef('draft', 'group'));
+
+      assert.deepStrictEqual(Array.map(members, Struct.get('status')), ['Unknown']);
     });
   });
 

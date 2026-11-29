@@ -3,7 +3,7 @@ import { Array, type DateTime, Option, Result, Schema, Struct } from 'effect';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import { GroupProjectionSchema, projectMembers } from '#src/features/generations/model/group-projection.ts';
+import { projectMembers, SavedProjectionSchema, saveProjection } from '#src/features/generations/model/group-projection.ts';
 import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { pollingGuidance } from '#src/features/generations/model/polling-policy.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
@@ -51,7 +51,7 @@ export class GenerationGroup extends Schema.Class<
   deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   input: Schema.optionalKey(Composition),
   kind: Schema.tag('group'),
-  projection: Schema.optionalKey(GroupProjectionSchema),
+  projection: Schema.optionalKey(SavedProjectionSchema),
   resolution: ResolutionSchema,
   status: GroupStatusSchema,
   submittedPrompt: Schema.optionalKey(Schema.String),
@@ -140,7 +140,7 @@ export class GenerationGroup extends Schema.Class<
     }
 
     return replaceFields(GenerationGroup, this, {
-      projection: projectMembers(members),
+      projection: saveProjection(members),
     });
   }
 

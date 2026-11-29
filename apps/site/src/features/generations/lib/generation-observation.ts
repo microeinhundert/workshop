@@ -1,11 +1,10 @@
-import { DateTime, type Duration, Effect, Option } from 'effect';
+import { type Duration, Effect, Option } from 'effect';
 
 import { requireSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
 import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { resultDescriptor, type StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { Generator } from '#src/features/generations/model/image-generator.ts';
 import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
@@ -109,22 +108,6 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
 });
 
 /**
- * Records a submission whose outcome was lost as uncertain, unless its outcome landed meanwhile; answers the stored
- * generation either way.
- */
-const recordAbandoned = Effect.fnUntraced(function* (services: ObservationServices, abandoned: Generation) {
-  const generations = yield* Generations;
-
-  if (yield* generations.saveIfSubmitting(abandoned)) {
-    return abandoned;
-  }
-
-  const { generation } = yield* services.storedResult.lookup(abandoned.ref);
-
-  return generation;
-});
-
-/**
  * Builds the check of one generation: a stored result is described once its previews are prepared, which costs one
  * cache lookup when they already are; otherwise BFL is polled and the outcome saved. It leaves the generation's group alone, so a group poll can check several members and project once.
  */
@@ -136,13 +119,6 @@ export const observeOperation = (services: ObservationServices) => {
       yield* services.previews.prepare(ref);
 
       return resultDescriptor(result.value);
-    }
-
-    const now = yield* DateTime.now;
-    const standing = generation.abandoned(now);
-
-    if (standing !== generation) {
-      return yield* recordAbandoned(services, standing);
     }
 
     return yield* refreshFromProvider(services, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT);
