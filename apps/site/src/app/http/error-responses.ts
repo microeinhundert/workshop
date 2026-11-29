@@ -1,6 +1,5 @@
 import { type Record, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
-import { SuperHeaders } from 'remix/headers';
 
 import { UNCACHED } from '#src/app/http/cache-policies.ts';
 import type { InboundFailure } from '#src/app/http/inbound-failures.ts';
@@ -12,9 +11,9 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
  * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
 export const UNCACHED_RESPONSE_OPTIONS = {
-  headers: new SuperHeaders({
-    cacheControl: UNCACHED,
-  }),
+  headers: {
+    'cache-control': UNCACHED,
+  },
 };
 
 /**
@@ -29,6 +28,7 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   CorrectionBudgetSpentError: 409,
   CredentialConfigurationError: 500,
   ForbiddenError: 403,
+  FormTooLargeError: 413,
   GenerationNotReadyError: 409,
   MigrationConfigurationError: 500,
   MissingReferenceError: 400,
@@ -50,8 +50,8 @@ export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => 
 
 /**
  * The JSON body of an error response: the failure's message, and for an unexpected failure the request id its report
- * is correlated by. It has no transformations, so a value it makes is already its JSON form; answering stays
- * synchronous for the Remix callbacks (`cop`'s `onDeny`, `requireAuth`'s `onFailure`) that need a response at once.
+ * is correlated by. It has no transformations, so a value it makes is already its JSON form, so
+ * answering stays synchronous for the middleware that needs a response at once.
  */
 export const ErrorBodySchema = Schema.Struct({
   error: FAILURE_FIELDS.message,
@@ -78,20 +78,11 @@ export const errorResponse = (error: InboundFailure | StudioFailure) => {
 };
 
 /**
- * The web response of a typed failure, for the Remix side of the Worker.
- */
-export const failureResponse = (error: InboundFailure | StudioFailure) => {
-  return error.pipe(errorResponse, HttpServerResponse.toWeb);
-};
-
-/**
  * The plain-text 404 of every path, script or file the Worker does not serve.
  */
 export const notFoundResponse = () => {
-  return HttpServerResponse.toWeb(
-    HttpServerResponse.text('Not found', {
-      ...UNCACHED_RESPONSE_OPTIONS,
-      status: 404,
-    }),
-  );
+  return HttpServerResponse.text('Not found', {
+    ...UNCACHED_RESPONSE_OPTIONS,
+    status: 404,
+  });
 };

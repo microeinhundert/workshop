@@ -18,11 +18,6 @@ const ReferenceParamsSchema = ReferenceAddressSchema.mapFields(
 );
 
 /**
- * The draft id, request id and image number of a reference image route, as the route names them.
- */
-export type ReferenceParams = typeof ReferenceParamsSchema.Encoded;
-
-/**
  * The failure for route parameters that address no reference image.
  */
 const invalidReference = () => {
@@ -34,4 +29,4 @@ const invalidReference = () => {
 /**
  * Decodes the parameters of a reference image route into the reference they address.
  */
-export const referenceFrom = flow(Schema.decodeResult(ReferenceParamsSchema), Result.mapError(invalidReference), Effect.fromResult);
+export const referenceFrom = flow(Schema.decodeUnknownResult(ReferenceParamsSchema), Result.mapError(invalidReference), Effect.fromResult);

@@ -1,10 +1,10 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
-import { createController } from 'remix/router';
 
-import { type EffectBoundary, runOperatorProgram } from '#src/app/http/effect-boundary.ts';
+import { runOperatorProgram } from '#src/app/http/effect-boundary.ts';
 import { UNCACHED_RESPONSE_OPTIONS } from '#src/app/http/error-responses.ts';
 import { requireOperator } from '#src/app/http/operator-guard.ts';
+import { studioRoute } from '#src/app/http/studio-route.ts';
 import { type MigrationStatus, MigrationStatusSchema, SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
@@ -19,14 +19,14 @@ const encodeStatus = Schema.encodeEffect(MigrationStatusSchema);
 const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
   const body = yield* encodeStatus(status).pipe(Effect.orDie);
 
-  return HttpServerResponse.toWeb(HttpServerResponse.jsonUnsafe(body, UNCACHED_RESPONSE_OPTIONS));
+  return HttpServerResponse.jsonUnsafe(body, UNCACHED_RESPONSE_OPTIONS);
 });
 
 /**
  * Applies the pending migrations within this one request and answers the resulting status.
  */
-const migrate = Effect.fnUntraced(function* (request: Request) {
-  yield* requireOperator(request);
+const migrate = Effect.fnUntraced(function* () {
+  yield* requireOperator();
   const migrations = yield* SchemaMigrations;
 
   const status = yield* migrations.migrate;
@@ -37,8 +37,8 @@ const migrate = Effect.fnUntraced(function* (request: Request) {
 /**
  * Answers the applied and pending migrations.
  */
-const migrationStatus = Effect.fnUntraced(function* (request: Request) {
-  yield* requireOperator(request);
+const migrationStatus = Effect.fnUntraced(function* () {
+  yield* requireOperator();
   const migrations = yield* SchemaMigrations;
 
   const status = yield* migrations.status;
@@ -47,32 +47,7 @@ const migrationStatus = Effect.fnUntraced(function* (request: Request) {
 });
 
 /**
- * The operator endpoints of the database schema: `POST /admin/migrate` and `GET /admin/migrations`. They take no
- * input besides the migration token and never log it.
+ * The operator routes of the database schema: `POST /admin/migrate` and `GET /admin/migrations`. They take no input
+ * besides the migration token and never log it.
  */
-export const adminController = (boundary: EffectBoundary) => {
-  return createController(studioRoutes.admin, {
-    actions: {
-      migrate: ({ request }) => {
-        return runOperatorProgram(
-          boundary,
-          {
-            request,
-            route: 'admin/migrate',
-          },
-          migrate(request),
-        );
-      },
-      migrations: ({ request }) => {
-        return runOperatorProgram(
-          boundary,
-          {
-            request,
-            route: 'admin/migrations',
-          },
-          migrationStatus(request),
-        );
-      },
-    },
-  });
-};
+export const adminRoutes = Layer.mergeAll(studioRoute(studioRoutes.admin.migrate, runOperatorProgram('admin/migrate', migrate())), studioRoute(studioRoutes.admin.migrations, runOperatorProgram('admin/migrations', migrationStatus())));

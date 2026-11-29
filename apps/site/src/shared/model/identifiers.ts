@@ -74,7 +74,7 @@ export const newId = <Id>(schema: IdMaker<Id>, random: SecureRandom.SecureRandom
 /**
  * The failure for untrusted text that is not an identifier.
  */
-const invalidIdentifier = () => {
+export const invalidIdentifier = () => {
   return ValidationError.make({
     message: 'Invalid identifier',
   });

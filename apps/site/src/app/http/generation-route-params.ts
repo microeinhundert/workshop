@@ -1,13 +1,9 @@
-import { Effect, flow } from 'effect';
+import { Effect, flow, Result, Schema } from 'effect';
 
-import { type GenerationRefSchema, requireGenerationRef } from '#src/shared/model/identifiers.ts';
-
-/**
- * The draft and request ids of a generation route, as the route names them.
- */
-export type RefParams = typeof GenerationRefSchema.Encoded;
+import { GenerationRefSchema, invalidIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
- * Decodes the draft and request ids of a page route into the generation reference they name.
+ * Decodes the draft and request ids a generation route captured into the generation reference they name; a missing or
+ * malformed id is a validation failure.
  */
-export const refFrom = flow(requireGenerationRef, Effect.fromResult);
+export const refFrom = flow(Schema.decodeUnknownResult(GenerationRefSchema), Result.mapError(invalidIdentifier), Effect.fromResult);
