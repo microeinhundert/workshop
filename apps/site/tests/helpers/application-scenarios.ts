@@ -1,3 +1,4 @@
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, Option, Predicate, Struct, Tuple } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
@@ -120,4 +121,19 @@ export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
   });
 
   return Option.flatMap(group, Struct.get('coverRequestId'));
+});
+
+/**
+ * The card of the group the library lists, read from the group's saved summary without touching its members; the
+ * listing holds that one card and nothing else.
+ */
+export const listedGroup = Effect.fn('listedGroup')(function* (app: Studio) {
+  const { generations } = yield* app.listGenerations({});
+  const card = yield* firstOf(generations);
+
+  if (generations.length > 1) {
+    return yield* Effect.die(`The library lists ${generations.length} cards, not one group`);
+  }
+
+  return card;
 });

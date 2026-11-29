@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { completed, listedGroup, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
@@ -73,9 +72,7 @@ layer(applicationLayer, {
         repeatRequestId: REPEAT,
       });
 
-      const { generations } = yield* app.listGenerations({});
-      const card = yield* firstOf(generations);
-      assert.lengthOf(generations, 1);
+      const card = yield* listedGroup(app);
       assert.deepInclude(card, {
         count: 2,
         kind: 'group',
@@ -149,9 +146,7 @@ layer(applicationLayer, {
         }),
       ]);
 
-      const { generations } = yield* app.listGenerations({});
-      const card = yield* firstOf(generations);
-      assert.lengthOf(generations, 1);
+      const card = yield* listedGroup(app);
       assert.deepInclude(card, {
         count: 3,
         kind: 'group',

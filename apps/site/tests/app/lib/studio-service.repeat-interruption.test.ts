@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Deferred, Effect, Fiber } from 'effect';
 
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed } from '#tests/helpers/application-scenarios.ts';
+import { completed, listedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -60,9 +59,7 @@ layer(applicationLayer, {
       yield* expectSubmissions(1);
       assert.strictEqual(again.status, 'Unknown');
 
-      const { generations } = yield* app.listGenerations({});
-      const card = yield* firstOf(generations);
-      assert.lengthOf(generations, 1);
+      const card = yield* listedGroup(app);
       assert.deepInclude(card, {
         count: 2,
         kind: 'group',
