@@ -48,7 +48,7 @@ export const runTool = Effect.fn('runTool')(
       ProcessSignalled: (cause) => {
         return Effect.fail(
           ToolFailed.make({
-            message: `${tool} was stopped before it finished: ${cause.message}`,
+            message: `${tool} was stopped by ${cause.signal} before it finished`,
             output: String.concat(cause.stdout, cause.stderr),
           }),
         );

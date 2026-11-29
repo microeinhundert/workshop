@@ -45,4 +45,18 @@ layer(NodeServices.layer)('Tool run', (it) => {
       assert.strictEqual(failure.output, '');
     });
   });
+
+  it.effect('fails with the signal and everything a tool printed when a signal stopped it', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runTool({
+          args: ['-e', "process.stdout.write('out '); process.stderr.write('err'); process.kill(process.pid, 'SIGKILL');"],
+          cwd: '.',
+          tool: 'node',
+        }),
+      );
+
+      assert.deepStrictEqual([failure.message, failure.output], ['node was stopped by SIGKILL before it finished', 'out err']);
+    });
+  });
 });

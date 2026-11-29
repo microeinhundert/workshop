@@ -117,6 +117,23 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
+    'names the signal that ended a child',
+    () => {
+      return Effect.gen(function* () {
+        const failure = yield* runProcess(node(`process.kill(process.pid, 'SIGTERM'); setInterval(() => {}, 1000);`)).pipe(Effect.flip);
+
+        assert.instanceOf(failure, ProcessSignalled);
+        assert.strictEqual(failure.signal, 'SIGTERM');
+        assert.include(failure.message, 'SIGTERM');
+        assert.isDefined(failure.cause);
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
     'stops a long-running child when the call is interrupted',
     () => {
       return Effect.gen(function* () {

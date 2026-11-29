@@ -104,7 +104,7 @@ export const syncCodeGraph = Effect.fn('syncCodeGraph')(
         return Effect.fail(syncFailed(`Could not run codegraph sync: ${cause.message}`));
       },
       ProcessSignalled: (cause) => {
-        return Effect.fail(syncFailed(`codegraph sync was stopped before it finished: ${cause.message}: ${String.trim(String.concat(cause.stdout, cause.stderr))}`));
+        return Effect.fail(syncFailed(`codegraph sync was stopped by ${cause.signal} before it finished: ${String.trim(String.concat(cause.stdout, cause.stderr))}`));
       },
       TimeoutError: () => {
         return Effect.fail(syncFailed(`codegraph sync took longer than ${Duration.format(SYNC_TIMEOUT)}`));
