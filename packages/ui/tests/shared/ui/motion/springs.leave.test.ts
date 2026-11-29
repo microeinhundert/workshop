@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Filter, Path, pipe, Result, String } from 'effect';
 
 import { Springs } from '#src/shared/ui/motion/springs.ts';
 import { stylesheetRules } from '#tests/helpers/stylesheet-rules.ts';
@@ -29,15 +29,17 @@ layer(NodeServices.layer)('Leave motion', (it) => {
     return Effect.gen(function* () {
       const rules = yield* endingStateRules;
 
-      const onSprings = pipe(
-        rules,
-        Array.filter((rule) => {
-          return pipe(rule.declarations, String.includes('--spring-'));
-        }),
-        Array.map((rule) => {
-          return `${rule.path}: ${rule.selector}`;
-        }),
-      );
+      const onSprings = Array.filterMap(rules, (rule) => {
+        return pipe(
+          rule,
+          Filter.fromPredicate(({ declarations }) => {
+            return pipe(declarations, String.includes('--spring-'));
+          }),
+          Result.map(({ path, selector }) => {
+            return `${path}: ${selector}`;
+          }),
+        );
+      });
 
       assert.deepStrictEqual(onSprings, []);
     });

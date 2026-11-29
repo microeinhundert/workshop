@@ -1,4 +1,4 @@
-import { Array, Option, Order, pipe, type Predicate, Record, Tuple } from 'effect';
+import { Array, Filter, Option, Order, pipe, type Predicate, Record, Result, Tuple } from 'effect';
 
 import { splitName } from './effect-installed-helpers.ts';
 import type { Classification } from './effect-signatures.ts';
@@ -133,11 +133,16 @@ const lines = (names: readonly string[]): string => {
 const namesByModule = (helpers: Record.ReadonlyRecord<string, Classification>, keep: Predicate.Predicate<Classification>): Record.ReadonlyRecord<string, readonly string[]> => {
   return pipe(
     Record.toEntries(helpers),
-    Array.filter(([, classification]) => {
-      return keep(classification);
-    }),
-    Array.map(([name]) => {
-      return splitName(name);
+    Array.filterMap((entry) => {
+      return pipe(
+        entry,
+        Filter.fromPredicate(([, classification]) => {
+          return keep(classification);
+        }),
+        Result.map(([name]) => {
+          return splitName(name);
+        }),
+      );
     }),
     Array.sort(Order.Tuple([Order.String, Order.String])),
     Array.groupBy(([module]) => {

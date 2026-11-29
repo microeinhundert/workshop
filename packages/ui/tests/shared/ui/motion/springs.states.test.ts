@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option, pipe, Predicate, Record, String } from 'effect';
+import { Array, Effect, Filter, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import { declarationsOf, type StylesheetRule, stylesheetRules } from '#tests/helpers/stylesheet-rules.ts';
 
@@ -145,11 +145,16 @@ const customProperties = (rules: readonly StylesheetRule[]) => {
   return pipe(
     rules,
     Array.flatMap(declarationsOf),
-    Array.filter((declaration) => {
-      return pipe(declaration.property, String.startsWith('--'));
-    }),
-    Array.map((declaration): readonly [string, string] => {
-      return [declaration.property, declaration.value];
+    Array.filterMap((declaration) => {
+      return pipe(
+        declaration,
+        Filter.fromPredicate(({ property }) => {
+          return pipe(property, String.startsWith('--'));
+        }),
+        Result.map(({ property, value }): readonly [string, string] => {
+          return [property, value];
+        }),
+      );
     }),
     Record.fromEntries,
   );
@@ -219,15 +224,17 @@ layer(NodeServices.layer)('State motion', (it) => {
     return Effect.gen(function* () {
       const declarations = yield* stateDeclarations;
 
-      const jumping = pipe(
-        declarations,
-        Array.filter(({ declaration, element }) => {
-          return pipe(isUndrawn, Predicate.or(isCustomProperty), Predicate.or(isEasedIn(element.withRoot)), Predicate.not)(declaration.property);
-        }),
-        Array.map(({ place }) => {
-          return place;
-        }),
-      );
+      const jumping = Array.filterMap(declarations, (state) => {
+        return pipe(
+          state,
+          Filter.fromPredicate(({ declaration, element }) => {
+            return pipe(isUndrawn, Predicate.or(isCustomProperty), Predicate.or(isEasedIn(element.withRoot)), Predicate.not)(declaration.property);
+          }),
+          Result.map(({ place }) => {
+            return place;
+          }),
+        );
+      });
 
       assert.deepStrictEqual(jumping, []);
     });
@@ -239,19 +246,26 @@ layer(NodeServices.layer)('State motion', (it) => {
       const declarations = yield* stateDeclarations;
       const properties = customProperties(rules);
 
-      const swapped = pipe(
-        declarations,
-        Array.filter(({ declaration, element }) => {
-          const drawsImage = Array.some(Array.flatMap(element.own, declarationsOf), (base) => {
-            return base.property === 'background' && pipe(resolved(properties, base.value), String.includes('gradient('));
-          });
+      /**
+       * Whether a state declaration changes a background that draws an image.
+       */
+      const swapsImage = ({ declaration, element }: (typeof declarations)[number]) => {
+        const drawsImage = Array.some(Array.flatMap(element.own, declarationsOf), (base) => {
+          return base.property === 'background' && pipe(resolved(properties, base.value), String.includes('gradient('));
+        });
 
-          return declaration.property === 'background' && drawsImage;
-        }),
-        Array.map(({ place }) => {
-          return place;
-        }),
-      );
+        return declaration.property === 'background' && drawsImage;
+      };
+
+      const swapped = Array.filterMap(declarations, (state) => {
+        return pipe(
+          state,
+          Filter.fromPredicate(swapsImage),
+          Result.map(({ place }) => {
+            return place;
+          }),
+        );
+      });
 
       assert.deepStrictEqual(swapped, []);
     });

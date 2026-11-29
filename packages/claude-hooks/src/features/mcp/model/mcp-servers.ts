@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, Filter, Function, Option, pipe, Record, Schema, String } from 'effect';
 
 /**
  * An MCP server as both agent configurations declare it, reduced to what decides how it starts: the address of a remote
@@ -177,7 +177,10 @@ const isContent = (line: string): boolean => {
  * The servers `.codex/config.toml` declares, by name, from its `[mcp_servers.<name>]` tables.
  */
 export const codexServers = Effect.fn('codexServers')(function* (text: string) {
-  const lines = pipe(text, String.split(/\r?\n/u), Array.map(String.trim), Array.filter(isContent));
+  const lines = Array.filterMap(String.split(text, /\r?\n/u), (line) => {
+    return pipe(line, String.trim, Filter.fromPredicate(isContent));
+  });
+
   const { servers } = yield* Effect.reduce(lines, noFields, readLine);
 
   return yield* decodeServers(servers);

@@ -1,16 +1,10 @@
-import { Match, Option, Tuple } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Match, Option, Tuple } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression } from '../../shared/lib/array-method.ts';
+import { effectArrayPasses, PRECEDING_PASS } from '../../shared/lib/effect-array-passes.ts';
+import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-
-/**
- * Array method that must not directly precede each of the eager passes `filter` and `map`.
- */
-const PRECEDING_PASS = {
-  filter: 'map',
-  map: 'filter',
-};
 
 /**
  * The adjacent eager passes of a `filter(...).map(...)` or `map(...).filter(...)` chain, inner pass first.
@@ -41,33 +35,61 @@ const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [Ar
 };
 
 /**
- * Rejects eager array filter/map pipelines; lazy iterator helpers remain allowed.
+ * Reports a native `filter(...).map(...)` or `map(...).filter(...)` chain on a known array.
+ */
+const checkMethodChain = (context: Context, node: ESTree.CallExpression) => {
+  const passes = adjacentPasses(node);
+
+  if (Option.isNone(passes)) {
+    return;
+  }
+
+  const inner = Tuple.get(passes.value, 0);
+  const outer = Tuple.get(passes.value, 1);
+
+  if (!isKnownArrayExpression(context.sourceCode, inner.object)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      first: inner.name,
+      second: outer.name,
+    },
+    messageId: 'arrayFilterMap',
+    node,
+  });
+};
+
+/**
+ * Reports adjacent Effect `Array.filter` and `Array.map` passes, data-first or as pipe steps; both always build an
+ * array, whatever the source.
+ */
+const checkEffectPasses = (context: Context, references: References, node: ESTree.CallExpression) => {
+  Array.forEach(effectArrayPasses(references, node), ({ first, node: reported, second }) => {
+    context.report({
+      data: {
+        first,
+        second,
+      },
+      messageId: 'effectFilterMap',
+      node: reported,
+    });
+  });
+};
+
+/**
+ * Rejects eager array filter/map pipelines, native method chains on a known array as well as the Effect `Array`
+ * data-first and pipe forms; lazy iterator helpers remain allowed.
  */
 export const noArrayFilterMap = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        const passes = adjacentPasses(node);
-
-        if (Option.isNone(passes)) {
-          return;
-        }
-
-        const inner = Tuple.get(passes.value, 0);
-        const outer = Tuple.get(passes.value, 1);
-
-        if (!isKnownArrayExpression(context.sourceCode, inner.object)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            first: inner.name,
-            second: outer.name,
-          },
-          messageId: 'arrayFilterMap',
-          node,
-        });
+        checkMethodChain(context, node);
+        checkEffectPasses(context, references, node);
       },
     };
   },
@@ -78,6 +100,7 @@ export const noArrayFilterMap = defineRule({
     messages: {
       arrayFilterMap:
         'Avoid consecutive array `{{first}}` and `{{second}}` passes. Prefer `.values().{{first}}(...).{{second}}(...).toArray()` where iterator helpers are supported, or a single `flatMap`/mutating reducer. Preserve callback ordering, indexes, and filtering semantics.',
+      effectFilterMap: 'Avoid consecutive `Array.{{first}}` and `Array.{{second}}` passes. Run one pass with `Array.filterMap` or `Array.flatMap`, preserving callback ordering, indexes, and filtering semantics.',
     },
     type: 'suggestion',
   },

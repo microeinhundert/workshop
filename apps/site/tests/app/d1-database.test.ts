@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { D1Client } from '@effect/sql-d1';
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Filter, Option, pipe, Result, Schema, Struct } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 
 import { openD1Database } from '#src/app/d1-database.ts';
@@ -92,7 +92,12 @@ layer(NodeServices.layer, {
         const page = yield* favorites.list({});
         yield* generations.save(generation('Ready').delete(FAVORITED));
         const afterDeletion = yield* favorites.list({});
-        assert.deepStrictEqual(Array.map(Array.filter(page.items, Schema.is(ListedGenerationSchema)), Struct.get('favoritedAt')), [FAVORITED]);
+
+        const favoritedAt = Array.filterMap(page.items, (item) => {
+          return pipe(item, Filter.fromPredicate(Schema.is(ListedGenerationSchema)), Result.map(Struct.get('favoritedAt')));
+        });
+
+        assert.deepStrictEqual(favoritedAt, [FAVORITED]);
         assert.lengthOf(afterDeletion.items, 0);
       });
     },

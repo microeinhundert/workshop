@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Filter, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
 import { installedHelpers, splitName } from '#src/shared/lib/effect-installed-helpers.ts';
@@ -273,11 +273,16 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
         Array.filter(([name]) => {
           return !Array.contains(SENTINEL_EXEMPT, name);
         }),
-        Array.filter(([name, threshold]) => {
-          return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), Function.constFalse);
-        }),
-        Array.map(([name]) => {
-          return name;
+        Array.filterMap((dual) => {
+          return pipe(
+            dual,
+            Filter.fromPredicate(([name, threshold]) => {
+              return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), Function.constFalse);
+            }),
+            Result.map(([name]) => {
+              return name;
+            }),
+          );
         }),
       );
 

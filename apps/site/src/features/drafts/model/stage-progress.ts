@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, Result, Struct } from 'effect';
+import { Array, Filter, Function, Option, pipe, Predicate, Result, Struct } from 'effect';
 
 import type { ReferenceImages, ReferenceSet } from '#src/features/drafts/model/reference-images.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
@@ -150,12 +150,9 @@ const requireConfirmable = (stage: ChoiceStage, state: QuestionnaireState): Resu
  * The options a set of answers confirms, in catalog order.
  */
 const confirmedOptions = (answers: StageAnswers): readonly StageOption[] => {
-  return Array.filter(
-    Array.map(CHOICE_STAGES, (stage) => {
-      return answers[stage.id];
-    }),
-    Predicate.isNotUndefined,
-  );
+  return Array.filterMap(CHOICE_STAGES, (stage) => {
+    return pipe(answers[stage.id], Filter.fromPredicate(Predicate.isNotUndefined));
+  });
 };
 
 /**

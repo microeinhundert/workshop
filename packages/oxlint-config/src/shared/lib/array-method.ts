@@ -3,6 +3,7 @@ import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
+import { globalReferences, isReferenceTo } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isReassigned } from './variable-bindings.ts';
@@ -38,6 +39,16 @@ const { $match: matchArrayEvidence, Decided, DerivedFrom } = Data.taggedEnum<Arr
  * Array methods whose result is again an array when called on an array.
  */
 const ARRAY_RETURNING_METHODS = HashSet.make('concat', 'filter', 'flatMap', 'map', 'slice', 'toReversed', 'toSorted', 'toSpliced');
+
+/**
+ * Global functions that always return an array.
+ */
+const ARRAY_BUILDERS = ['Array.from', 'Array.of', 'Object.entries', 'Object.keys', 'Object.values'];
+
+/**
+ * Methods that return an array whatever receiver they are called on, such as `String.prototype.split`.
+ */
+const ARRAY_PRODUCING_METHODS = HashSet.make('split');
 
 /**
  * Generic type names that denote arrays.
@@ -109,9 +120,29 @@ const bindingAnnotation = (variable: Variable): Option.Option<ESTree.TSType> => 
 };
 
 /**
- * Evidence of an array method call: an array-returning method derives from its receiver; any other call decides nothing.
+ * Whether a call always returns an array: a global builder such as `Object.keys(…)` or `Array.from(…)`, or a method
+ * such as `split(…)`.
  */
-const callEvidence = (call: ESTree.CallExpression, visited: readonly Variable[]): ArrayEvidence => {
+const isArrayBuilderCall = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
+  return (
+    isReferenceTo(globalReferences(sourceCode), call.callee, ARRAY_BUILDERS) ||
+    Option.exists(arrayMethodTarget(call.callee), ({ name }) => {
+      return HashSet.has(ARRAY_PRODUCING_METHODS, name);
+    })
+  );
+};
+
+/**
+ * Evidence of a call: an array builder decides, an array-returning method derives from its receiver, and any other
+ * call decides nothing.
+ */
+const callEvidence = (sourceCode: SourceCode, call: ESTree.CallExpression, visited: readonly Variable[]): ArrayEvidence => {
+  if (isArrayBuilderCall(sourceCode, call)) {
+    return Decided({
+      isArray: true,
+    });
+  }
+
   const method = Option.filter(arrayMethodTarget(call.callee), (target) => {
     return HashSet.has(ARRAY_RETURNING_METHODS, target.name);
   });
@@ -178,7 +209,8 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
 };
 
 /**
- * Local evidence about whether an expression is an array: array literals, array-returning methods and array bindings.
+ * Local evidence about whether an expression is an array: array literals, array builders, array-returning methods and
+ * array bindings.
  */
 const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: readonly Variable[]): ArrayEvidence => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -188,7 +220,7 @@ const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: r
       });
     }),
     Match.discriminator('type')('CallExpression', (call) => {
-      return callEvidence(call, visited);
+      return callEvidence(sourceCode, call, visited);
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
       return bindingEvidence(sourceCode, identifier, visited);

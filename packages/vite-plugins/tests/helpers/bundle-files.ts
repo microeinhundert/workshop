@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Filter, pipe, Result } from 'effect';
 
 import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
 
@@ -44,40 +44,49 @@ export const assetsOf = (files: readonly BundleFile[]): readonly Asset[] => {
  * The file names of the entry chunks.
  */
 export const entryNames = (files: readonly BundleFile[]) => {
-  return Array.map(
-    Array.filter(chunksOf(files), (chunk) => {
-      return chunk.isEntry;
-    }),
-    (chunk) => {
-      return chunk.fileName;
-    },
-  );
+  return Array.filterMap(chunksOf(files), (chunk) => {
+    return pipe(
+      chunk,
+      Filter.fromPredicate((candidate) => {
+        return candidate.isEntry;
+      }),
+      Result.map(({ fileName }) => {
+        return fileName;
+      }),
+    );
+  });
 };
 
 /**
  * The file names of the chunks that are no entry.
  */
 export const sharedNames = (files: readonly BundleFile[]) => {
-  return Array.map(
-    Array.filter(chunksOf(files), (chunk) => {
-      return !chunk.isEntry;
-    }),
-    (chunk) => {
-      return chunk.fileName;
-    },
-  );
+  return Array.filterMap(chunksOf(files), (chunk) => {
+    return pipe(
+      chunk,
+      Filter.fromPredicate((candidate) => {
+        return !candidate.isEntry;
+      }),
+      Result.map(({ fileName }) => {
+        return fileName;
+      }),
+    );
+  });
 };
 
 /**
  * The code of the chunk with the file name.
  */
 export const codeOf = (files: readonly BundleFile[], fileName: string) => {
-  return Array.map(
-    Array.filter(chunksOf(files), (chunk) => {
-      return chunk.fileName === fileName;
-    }),
-    (chunk) => {
-      return chunk.code;
-    },
-  );
+  return Array.filterMap(chunksOf(files), (chunk) => {
+    return pipe(
+      chunk,
+      Filter.fromPredicate((candidate) => {
+        return candidate.fileName === fileName;
+      }),
+      Result.map(({ code }) => {
+        return code;
+      }),
+    );
+  });
 };

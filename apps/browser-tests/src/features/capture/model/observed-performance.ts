@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, Order, pipe, Schema, String } from 'effect';
+import { Array, Filter, Function, Number, Option, Order, pipe, Result, Schema, String } from 'effect';
 
 import type { LoadVitals } from '#src/features/capture/model/captured-page.ts';
 
@@ -105,13 +105,9 @@ const SESSION_LENGTH = 5000;
  * The entries the page observed that `schema` describes.
  */
 const entriesOf = <Entry extends ObservedPerformance['marks'][number]['detail']>(observed: ObservedPerformance, schema: Schema.Codec<Entry>) => {
-  return pipe(
-    observed.marks,
-    Array.map(({ detail }) => {
-      return detail;
-    }),
-    Array.filter(Schema.is(schema)),
-  );
+  return Array.filterMap(observed.marks, ({ detail }) => {
+    return pipe(detail, Filter.fromPredicate(Schema.is(schema)));
+  });
 };
 
 /**
@@ -217,11 +213,16 @@ const cumulativeLayoutShift = (observed: ObservedPerformance) => {
 const totalBlockingTime = (observed: ObservedPerformance, fcp: number) => {
   return pipe(
     entriesOf(observed, LongTaskEntrySchema),
-    Array.filter(({ startTime }) => {
-      return startTime >= fcp;
-    }),
-    Array.map(({ duration }) => {
-      return Number.max(duration - BLOCKING_THRESHOLD, 0);
+    Array.filterMap((entry) => {
+      return pipe(
+        entry,
+        Filter.fromPredicate(({ startTime }) => {
+          return startTime >= fcp;
+        }),
+        Result.map(({ duration }) => {
+          return Number.max(duration - BLOCKING_THRESHOLD, 0);
+        }),
+      );
     }),
     Number.sumAll,
   );
@@ -258,14 +259,26 @@ export const loadVitals = (observed: ObservedPerformance): LoadVitals => {
 export const interactionToNextPaint = (observed: ObservedPerformance, since: number) => {
   return pipe(
     entriesOf(observed, EventEntrySchema),
-    Array.filter(({ interactionId, startTime }) => {
-      return interactionId > 0 && startTime >= since;
-    }),
-    Array.map(({ duration }) => {
-      return duration;
+    Array.filterMap((entry) => {
+      return pipe(
+        entry,
+        Filter.fromPredicate(({ interactionId, startTime }) => {
+          return interactionId > 0 && startTime >= since;
+        }),
+        Result.map(({ duration }) => {
+          return duration;
+        }),
+      );
     }),
     latest,
   );
+};
+
+/**
+ * Whether a path names a script or a stylesheet.
+ */
+const isAssetPath = (path: string) => {
+  return pipe(path, String.endsWith('.js')) || pipe(path, String.endsWith('.css'));
 };
 
 /**
@@ -274,15 +287,15 @@ export const interactionToNextPaint = (observed: ObservedPerformance, since: num
 const loadedPaths = (observed: ObservedPerformance, origin: string) => {
   return pipe(
     observed.resources,
-    Array.map(({ name }) => {
-      return name;
-    }),
-    Array.filter(String.startsWith(`${origin}/`)),
-    Array.map((address) => {
-      return pipe(address, String.slice(origin.length), String.split('?'), Array.headNonEmpty);
-    }),
-    Array.filter((path) => {
-      return pipe(path, String.endsWith('.js')) || pipe(path, String.endsWith('.css'));
+    Array.filterMap(({ name }) => {
+      return pipe(
+        name,
+        Filter.fromPredicate(String.startsWith(`${origin}/`)),
+        Result.map((address) => {
+          return pipe(address, String.slice(origin.length), String.split('?'), Array.headNonEmpty);
+        }),
+        Result.flatMap(Filter.fromPredicate(isAssetPath)),
+      );
     }),
     Array.dedupe,
   );

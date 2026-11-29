@@ -4,7 +4,7 @@ import { Router } from '@effect/ui';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Filter, Function, Option, pipe, Predicate, Result, String } from 'effect';
 
 import type { StudioAppModel } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
@@ -92,15 +92,17 @@ layer(studioAppAt('/groups'), {
       yield* TestHost.settle;
 
       assert.deepStrictEqual(
-        pipe(
-          page.root.fetches(),
-          Array.filter(({ query }) => {
-            return query === '@studio/site/features/generations/client/group-queries/GroupStatus';
-          }),
-          Array.map(({ trigger }) => {
-            return trigger;
-          }),
-        ),
+        Array.filterMap(page.root.fetches(), (fetch) => {
+          return pipe(
+            fetch,
+            Filter.fromPredicate(({ query }) => {
+              return query === '@studio/site/features/generations/client/group-queries/GroupStatus';
+            }),
+            Result.map(({ trigger }) => {
+              return trigger;
+            }),
+          );
+        }),
         ['prefetch'],
       );
     });
