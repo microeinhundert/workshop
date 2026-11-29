@@ -1,11 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
-
-/**
- * Matches `unknown`, alone, parenthesized or in a union.
- */
-const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
+import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Bans named aliases that merely conceal TypeScript's unknown top type.

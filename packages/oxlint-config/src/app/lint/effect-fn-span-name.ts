@@ -1,8 +1,8 @@
-import { Array, Option, pipe, String } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Match, Option, pipe, String } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { staticString } from '../../shared/lib/static-name.ts';
+import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 
 /**
  * A span name of `Effect.fn`: the literal that spells it and its text.
@@ -39,42 +39,95 @@ const lastSegment = (span: string): string => {
 };
 
 /**
- * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property or class member
- * it defines, as Effect's guide asks, so that a trace and a stack frame name the same function.
+ * A key as a property, a class member or a member access writes it, and whether it is computed.
+ */
+interface WrittenKey {
+  readonly computed: boolean;
+  readonly key: ESTree.Node;
+}
+
+/**
+ * The name a key defines: a plain or string-literal key (`publish`, `'publish'`), or a `#private` field's name without
+ * its `#`; none for a computed key that reads a variable.
+ */
+const keyName = ({ computed, key }: WrittenKey): Option.Option<string> => {
+  return Match.value(key).pipe(
+    Match.discriminator('type')('PrivateIdentifier', ({ name }) => {
+      return Option.some(name);
+    }),
+    Match.orElse((written) => {
+      return staticKeyName({
+        computed,
+        key: written,
+      });
+    }),
+  );
+};
+
+/**
+ * The name an assignment target defines: a variable's name, or the member a member target writes (`this.publish`,
+ * `bus['publish']`, `this.#publish`).
+ */
+const targetName = (target: ESTree.Node): Option.Option<string> => {
+  return Match.value(target).pipe(
+    Match.withReturnType<Option.Option<string>>(),
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return Option.some(name);
+    }),
+    Match.discriminator('type')('MemberExpression', ({ computed, property }) => {
+      return keyName({
+        computed,
+        key: property,
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Reports a named `Effect.fn` whose span does not end in the name it is bound to.
+ */
+const checkSpan = (context: Context, references: References) => {
+  return (bound: Option.Option<string>, value: ESTree.Node | null | undefined) => {
+    const span = spanName(references, value);
+
+    if (Option.isNone(bound) || Option.isNone(span) || lastSegment(span.value.text) === bound.value) {
+      return;
+    }
+
+    context.report({
+      data: {
+        name: bound.value,
+        span: span.value.text,
+      },
+      messageId: 'spanName',
+      node: span.value.literal,
+    });
+  };
+};
+
+/**
+ * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property, class member
+ * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack frame name the same function.
  */
 export const effectFnSpanName = defineRule({
   create: (context) => {
-    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
-
-    /**
-     * Reports a named `Effect.fn` whose span does not end in the name it is bound to.
-     */
-    const check = (name: ESTree.Node, value: ESTree.Node | null | undefined) => {
-      const span = spanName(references, value);
-
-      if (name.type !== 'Identifier' || Option.isNone(span) || lastSegment(span.value.text) === name.name) {
-        return;
-      }
-
-      context.report({
-        data: {
-          name: name.name,
-          span: span.value.text,
-        },
-        messageId: 'spanName',
-        node: span.value.literal,
-      });
-    };
+    const check = checkSpan(context, packageAndGlobalReferences(context.sourceCode, 'effect'));
 
     return {
+      AssignmentExpression: (node) => {
+        check(targetName(node.left), node.right);
+      },
       Property: (node) => {
-        check(node.key, node.value);
+        check(keyName(node), node.value);
       },
       PropertyDefinition: (node) => {
-        check(node.key, node.value);
+        check(keyName(node), node.value);
       },
       VariableDeclarator: (node) => {
-        check(node.id, node.init);
+        check(targetName(node.id), node.init);
       },
     };
   },

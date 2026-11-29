@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Schema } from 'effect';
+import { Array, Effect, Layer, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
+import { FailureReportIdSchema } from '#src/shared/model/identifiers.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { errorAnswer } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -131,7 +132,7 @@ describe('Defect diagnostics', () => {
       const { response } = yield* crashingConnectionRequest;
 
       const answer = yield* errorAnswer(response);
-      const requestId = yield* Effect.fromOption(Option.fromNullishOr(response.headers.get('x-request-id')));
+      const requestId = yield* Schema.decodeUnknownEffect(FailureReportIdSchema)(response.headers.get('x-request-id'));
       assert.deepStrictEqual(answer, {
         body: {
           error: 'Studio request failed',

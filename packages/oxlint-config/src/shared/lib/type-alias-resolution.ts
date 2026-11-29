@@ -1,9 +1,29 @@
-import { Array, Function, HashMap, Match, Option, Predicate } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import type { VisitorKeys } from './child-nodes.ts';
 import { bindsTypeParameter } from './lexical-type-parameters.ts';
 import { collectTypeBindings, nearestTypeBindings, type TypeBindingsByName } from './type-bindings.ts';
+
+/**
+ * Built-in wrappers that keep the dictionary and value structure of their first type argument, so `Readonly<unknown>`
+ * stays as broad as `unknown` and `NonNullable<object>` as `object`.
+ */
+export const TRANSPARENT_WRAPPERS = HashSet.make('NonNullable', 'Partial', 'Readonly', 'Required');
+
+/**
+ * The transparent wrappers that keep `undefined` in their first type argument: all but `NonNullable`, which removes it
+ * (`NonNullable<string | undefined>` is `string`).
+ */
+export const UNDEFINED_KEEPING_WRAPPERS = HashSet.remove(TRANSPARENT_WRAPPERS, 'NonNullable');
+
+/**
+ * What a match resolves types against: the declarations of the program, and the built-in wrappers it looks through.
+ */
+export interface MatchContext {
+  readonly environment: TypeAliasEnvironment;
+  readonly wrappers: HashSet.HashSet<string>;
+}
 
 /**
  * The type declarations of one program, for resolving type names at their uses.
@@ -199,9 +219,34 @@ const expandedAlias = (
 };
 
 /**
- * What a named type reference resolves to: a substituted parameter or an expanded alias; none for any other type.
+ * The first type argument of a built-in transparent wrapper (`Readonly<unknown>` → `unknown`), unless a local
+ * declaration shadows the wrapper's name.
  */
-const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, environment: TypeAliasEnvironment): Option.Option<ResolvedType> => {
+const unwrappedWrapper = (
+  name: string,
+  reference: ESTree.TSTypeReference,
+  context: {
+    readonly frame: ResolutionFrame;
+    readonly match: MatchContext;
+  },
+): Option.Option<ResolvedType> => {
+  if (!HashSet.has(context.match.wrappers, name) || hasVisibleTypeBinding(name, reference, context.match.environment)) {
+    return Option.none();
+  }
+
+  return Option.map(Array.head(reference.typeArguments?.params ?? []), (type) => {
+    return {
+      frame: context.frame,
+      type,
+    };
+  });
+};
+
+/**
+ * What a named type reference resolves to: a substituted parameter, an expanded alias or the argument of a transparent
+ * wrapper; none for any other type.
+ */
+const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: MatchContext): Option.Option<ResolvedType> => {
   if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') {
     return Option.none();
   }
@@ -209,22 +254,31 @@ const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, environme
   const { name } = type.typeName;
 
   return Option.orElse(substitutedType(name, type, frame), () => {
-    return expandedAlias(name, type, {
-      environment,
-      frame,
-    });
+    return Option.orElse(
+      expandedAlias(name, type, {
+        environment: match.environment,
+        frame,
+      }),
+      () => {
+        return unwrappedWrapper(name, type, {
+          frame,
+          match,
+        });
+      },
+    );
   });
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters.
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers of
+ * the context.
  */
-export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
+export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
   /**
    * Resolves a type in its frame until it is no longer a reference, then applies the matcher to it.
    */
   const matches = (current: ESTree.TSType, frame: ResolutionFrame): boolean => {
-    return Option.match(resolveReference(current, frame, environment), {
+    return Option.match(resolveReference(current, frame, context), {
       onNone: () => {
         return matcher(current, (child) => {
           return matches(child, frame);
@@ -243,9 +297,24 @@ export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasE
 };
 
 /**
- * Matcher for a keyword type such as `unknown` or `object`, also found inside parentheses and union members.
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through every transparent
+ * wrapper.
  */
-export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUnknownKeyword'): ResolvedTypeMatcher => {
+export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
+  return resolvedTypeMatchesThrough(
+    type,
+    {
+      environment,
+      wrappers: TRANSPARENT_WRAPPERS,
+    },
+    matcher,
+  );
+};
+
+/**
+ * Matcher for a keyword type such as `unknown`, `object` or `undefined`, also found inside parentheses and union members.
+ */
+export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUndefinedKeyword' | 'TSUnknownKeyword'): ResolvedTypeMatcher => {
   return (type, matches) => {
     if (type.type === keyword) {
       return true;
@@ -262,3 +331,8 @@ export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUnknownKeyword'):
     );
   };
 };
+
+/**
+ * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
+ */
+export const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');

@@ -1,10 +1,15 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, declarators } from './effect-ui-components.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
 import type { FunctionLike } from './local-definitions.ts';
-import { isRuntimeFunction } from './node-types.ts';
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { resolveVariable } from './scope.ts';
+import { staticKeyName, staticString } from './static-name.ts';
+import { declaredNode } from './type-environment.ts';
+import { unwrapTypedExpression } from './typed-wrappers.ts';
+import { constInitializer } from './variable-bindings.ts';
 import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functions.ts';
 
 /**
@@ -19,6 +24,14 @@ export interface ModulePlace {
  * A component a module defines at its top level: the identifier it is bound to.
  */
 export type ComponentBinding = ESTree.BindingIdentifier;
+
+/**
+ * The name an `Html.component` definition gives itself, and the node that gives it: the value of its `name` property.
+ */
+export interface ComponentName {
+  readonly node: ESTree.Node;
+  readonly value: string;
+}
 
 /**
  * The extension of a TypeScript module.
@@ -68,7 +81,22 @@ export const isPartOfDirectory = (place: ModulePlace): boolean => {
 };
 
 /**
- * The definition object an `Html.component(…)` chain starts from.
+ * The object an argument passes, looked through parentheses and the TypeScript wrappers: `{ … } as Definition`.
+ */
+const definitionArgument = (argument: ESTree.Argument): Option.Option<ESTree.ObjectExpression> => {
+  return Match.value(argument).pipe(
+    Match.withReturnType<Option.Option<ESTree.ObjectExpression>>(),
+    Match.discriminator('type')('SpreadElement', () => {
+      return Option.none();
+    }),
+    Match.orElse((expression) => {
+      return Option.liftPredicate(unwrapTypedExpression(expression), isNodeOfType('ObjectExpression'));
+    }),
+  );
+};
+
+/**
+ * The definition object an `Html.component(…)` chain starts from, looked through the TypeScript wrappers.
  */
 const definitionObject = (expression: ESTree.Node): Option.Option<ESTree.ObjectExpression> => {
   return Match.value(expression).pipe(
@@ -78,12 +106,7 @@ const definitionObject = (expression: ESTree.Node): Option.Option<ESTree.ObjectE
       },
       (call) => {
         if (call.callee.type === 'MemberExpression' && isIdentifierNamed(call.callee.property, 'component')) {
-          return pipe(
-            Array.head(call.arguments),
-            Option.filter((argument): argument is ESTree.ObjectExpression => {
-              return argument.type === 'ObjectExpression';
-            }),
-          );
+          return Option.flatMap(Array.head(call.arguments), definitionArgument);
         }
 
         return definitionObject(call.callee);
@@ -102,25 +125,44 @@ const definitionObject = (expression: ESTree.Node): Option.Option<ESTree.ObjectE
 };
 
 /**
- * The string literal a definition object gives as its `name`.
+ * The text an expression spells, looked through the TypeScript wrappers: a string, or a `const` bound to one
+ * (`const NAME = 'GroupPage'`).
  */
-const nameLiteral = (definition: ESTree.ObjectExpression): Option.Option<ESTree.StringLiteral> => {
+const resolvedString = (sourceCode: SourceCode, expression: ESTree.Expression): Option.Option<string> => {
+  return Match.value(unwrapTypedExpression(expression)).pipe(
+    Match.withReturnType<Option.Option<string>>(),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return pipe(resolveVariable(sourceCode, identifier), Option.flatMap(constInitializer), Option.map(unwrapTypedExpression), Option.flatMap(staticString));
+    }),
+    Match.orElse(staticString),
+  );
+};
+
+/**
+ * The name a definition object gives as its `name`, written as a string or a `const` bound to one.
+ */
+const definitionName = (sourceCode: SourceCode, definition: ESTree.ObjectExpression): Option.Option<ComponentName> => {
   return Array.findFirst(definition.properties, (property) => {
-    if (property.type !== 'Property' || !isIdentifierNamed(property.key, 'name') || property.value.type !== 'Literal') {
+    if (property.type !== 'Property' || !Option.contains(staticKeyName(property), 'name')) {
       return Option.none();
     }
 
-    return Option.liftPredicate(property.value, (value): value is ESTree.StringLiteral => {
-      return Predicate.isString(value.value);
+    return Option.map(resolvedString(sourceCode, property.value), (value) => {
+      return {
+        node: property.value,
+        value,
+      };
     });
   });
 };
 
 /**
- * The string literal an `Html.component(…)` chain gives as its `name`, when it gives one.
+ * The name an `Html.component(…)` chain gives as its `name`, when it gives one it spells statically.
  */
-export const componentNameLiteral = (expression: ESTree.Node): Option.Option<ESTree.StringLiteral> => {
-  return Option.flatMap(definitionObject(expression), nameLiteral);
+export const componentName = (sourceCode: SourceCode, expression: ESTree.Node): Option.Option<ComponentName> => {
+  return Option.flatMap(definitionObject(expression), (definition) => {
+    return definitionName(sourceCode, definition);
+  });
 };
 
 /**
@@ -157,7 +199,8 @@ const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
 };
 
 /**
- * A view function a module defines at its top level: the identifier it is bound to and the function.
+ * A view function a module defines, at its top level or inside another function: the identifier it is bound to and
+ * the function.
  */
 export interface ViewFunction {
   readonly binding: ComponentBinding;
@@ -212,30 +255,13 @@ const functionViewFunction = (declaration: ESTree.Function, keeps: FunctionFilte
  * The function a function declaration is, when the filter keeps it.
  */
 const declaredViewFunction = (statement: ESTree.Node, keeps: FunctionFilter): readonly ViewFunction[] => {
-  return Match.value(statement).pipe(
-    Match.when(
-      {
-        type: 'ExportNamedDeclaration',
-      },
-      (exported) => {
-        return pipe(
-          Option.fromNullishOr(exported.declaration),
-          Option.toArray,
-          Array.flatMap((declaration) => {
-            return declaredViewFunction(declaration, keeps);
-          }),
-        );
-      },
-    ),
-    Match.when(
-      {
-        type: 'FunctionDeclaration',
-      },
-      (declaration) => {
-        return functionViewFunction(declaration, keeps);
-      },
-    ),
-    Match.orElse(Function.constant([])),
+  return pipe(
+    declaredNode(statement),
+    Option.filter(isNodeOfType('FunctionDeclaration')),
+    Option.toArray,
+    Array.flatMap((declaration) => {
+      return functionViewFunction(declaration, keeps);
+    }),
   );
 };
 
@@ -268,11 +294,18 @@ const takesBuilders: FunctionFilter = (_name, fn) => {
 };
 
 /**
- * The functions a module defines at its top level that take the builders `h` first, whatever they return: its view
- * functions and the helpers that build a list of children, a function or anything else from `h`, in source order.
+ * The function a declarator binds, at any depth, when it takes the builders `h` first, whatever it returns: a view
+ * function or a helper that builds a list of children, a function or anything else from `h`.
  */
-export const builderFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
-  return topLevelFunctions(program, takesBuilders);
+export const boundBuilderFunction = (declarator: ESTree.VariableDeclarator): Option.Option<ViewFunction> => {
+  return boundViewFunction(declarator, takesBuilders);
+};
+
+/**
+ * The function a function declaration declares, at any depth, when it takes the builders `h` first.
+ */
+export const declaredBuilderFunction = (declaration: ESTree.Function): Option.Option<ViewFunction> => {
+  return Array.head(functionViewFunction(declaration, takesBuilders));
 };
 
 /**

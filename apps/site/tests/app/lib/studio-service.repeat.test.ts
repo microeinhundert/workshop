@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { completed, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
@@ -16,15 +15,18 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 const REPEAT = RequestIdSchema.make('repeat-1');
 
 /**
+ * What a lineup reads of a group member: its request, its origin and the generation it repeats.
+ */
+interface LineupMember {
+  readonly origin?: string;
+  readonly repeatOf?: string;
+  readonly requestId: string;
+}
+
+/**
  * Each member of a group as `requestId: origin`, with the generation a repeat repeats.
  */
-const lineup = (group: {
-  readonly items: readonly {
-    readonly origin?: string;
-    readonly repeatOf?: string;
-    readonly requestId: string;
-  }[];
-}) => {
+const lineup = (group: { readonly items: readonly LineupMember[] }) => {
   return Array.map(group.items, (item) => {
     const repeated = Option.match(Option.fromUndefinedOr(item.repeatOf), {
       onNone: Function.constant(''),
@@ -73,9 +75,7 @@ layer(applicationLayer, {
         repeatRequestId: REPEAT,
       });
 
-      const { generations } = yield* app.listGenerations({});
-      const card = yield* firstOf(generations);
-      assert.lengthOf(generations, 1);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 2,
         kind: 'group',
@@ -149,9 +149,7 @@ layer(applicationLayer, {
         }),
       ]);
 
-      const { generations } = yield* app.listGenerations({});
-      const card = yield* firstOf(generations);
-      assert.lengthOf(generations, 1);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 3,
         kind: 'group',

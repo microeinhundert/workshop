@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'arrayFilterMap',
 };
 
+/**
+ * The diagnostic each rejected Effect `Array` pipeline reports.
+ */
+const EFFECT_ERROR = {
+  messageId: 'effectFilterMap',
+};
+
 ruleTester.run('studio/no-array-filter-map', noArrayFilterMap, {
   invalid: [
     {
@@ -62,8 +69,59 @@ ruleTester.run('studio/no-array-filter-map', noArrayFilterMap, {
       code: 'const users = []; users.filter(active).map(email).filter(Boolean);',
       errors: [ERROR, ERROR],
     },
+    {
+      code: "import { Array } from 'effect'; Array.map(Array.filter(users, active), email);",
+      errors: [EFFECT_ERROR],
+      name: 'the Effect data-first form',
+    },
+    {
+      code: "import { Array as A } from 'effect'; A.filter(A.map(users, email), present);",
+      errors: [EFFECT_ERROR],
+      name: 'the Effect data-first form under another name',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; pipe(users, Array.filter(active), Array.map(email));",
+      errors: [EFFECT_ERROR],
+      name: 'the Effect pipe form',
+    },
+    {
+      code: "import { Array } from 'effect'; users.pipe(Array.map(email), Array.filter(present), Array.map(normalize));",
+      errors: [EFFECT_ERROR, EFFECT_ERROR],
+      name: 'the Effect pipe method form',
+    },
+    {
+      code: 'Object.keys(record).filter(visible).map(label);',
+      errors: [ERROR],
+      name: 'the keys of a record',
+    },
+    {
+      code: 'Object.entries(record).map(pair).filter(present);',
+      errors: [ERROR],
+      name: 'the entries of a record',
+    },
+    {
+      code: 'const values = Object.values(record); values.filter(visible).map(label);',
+      errors: [ERROR],
+      name: 'the values of a record through a binding',
+    },
+    {
+      code: 'Array.from(nodes).filter(visible).map(label);',
+      errors: [ERROR],
+      name: 'an array built from an iterable',
+    },
+    {
+      code: "text.split(',').map(trim).filter(Boolean);",
+      errors: [ERROR],
+      name: 'the parts of a split string',
+    },
   ],
   valid: [
+    "import { Array, pipe } from 'effect'; pipe(users, Array.filter(active), Array.sort(order), Array.map(email));",
+    "import { Array, pipe } from 'effect'; pipe(users, Array.map(email), Array.map(normalize));",
+    "import { Array } from 'effect'; Array.map(Array.map(users, email), normalize);",
+    "import { Array } from 'effect'; Array.filterMap(users, email);",
+    'const Object = { keys: () => iterator }; Object.keys(record).filter(visible).map(label);',
+    "import { Array } from 'effect'; Array.from(nodes).filter(visible).map(label);",
     'const users = []; users.values().filter(active).map(email).toArray();',
     'const users = []; users.values().map(email).filter(Boolean).toArray();',
     'Iterator.from(users).filter(active).map(email).toArray();',

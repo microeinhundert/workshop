@@ -113,8 +113,53 @@ ruleTester.run('studio/no-inline-parameter-types', noInlineParameterTypes, {
       code: 'function f(options: Array<{ a: string; b: string; c: string }>) {}',
       errors: [ERROR],
     },
+    {
+      code: 'function f(options: { a: string; b: string; c: string }[]) {}',
+      errors: [ERROR],
+      name: 'an array of an inline type',
+    },
+    {
+      code: 'function f(options: readonly { a: string; b: string; c: string }[]) {}',
+      errors: [ERROR],
+      name: 'a readonly array of an inline type',
+    },
+    {
+      code: 'function f(options: readonly [first: { a: string; b: string; c: string }, ...rest: { d: string; e: string; f: string }[]]) {}',
+      errors: [ERROR, ERROR],
+      name: 'tuple elements',
+    },
+    {
+      code: 'function f(options: { nested: { a: string; b: string; c: string } }) {}',
+      errors: [ERROR],
+      name: 'a nested member',
+    },
+    {
+      code: 'function f(key: keyof { a: string; b: string; c: string }) {}',
+      errors: [ERROR],
+      name: 'keyof an inline type',
+    },
+    {
+      code: 'function f(): { a: string; b: string; c: string } { return x; }',
+      errors: [
+        {
+          messageId: 'inlineResultType',
+        },
+      ],
+      name: 'a result type',
+    },
+    {
+      code: 'type F = () => Effect<{ a: string; b: string; c: string }>;',
+      errors: [
+        {
+          messageId: 'inlineResultType',
+        },
+      ],
+      name: 'a result type of a function type',
+    },
   ],
   valid: [
+    'function f(): { a: string; b: string } { return x; }',
+    'function f(options: [{ a: string }, { b: string }]) {}',
     'const Card = (h, options: CardOptions) => h.div.children(options.title);',
     'const Card = (h, options: {}) => h.div;',
     'const card = (h, options: { a: string; b: string }) => [h.div];',
@@ -126,10 +171,7 @@ ruleTester.run('studio/no-inline-parameter-types', noInlineParameterTypes, {
     'function f(options: Base & { a: string }) {}',
     'function f(...options: Options[]) {}',
     'const f = (options: Options) => {};',
-    'function f(): { a: string; b: string; c: string } { return x; }',
     'interface Options { a: string; b: string; c: string }',
     'type Options = { a: string; b: string; c: string };',
-    'function f(options: { a: string; b: string; c: string }[]) {}',
-    'function f(options: { nested: { a: string; b: string; c: string } }) {}',
   ],
 });

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { STANDARD_PREVIEW_REQUESTS } from '#src/features/results/model/standard-previews.ts';
@@ -34,10 +34,18 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
 /**
  * The sizes of the sources the renderer rendered from, in render order.
  */
-const renderedSourceSizes = ApplicationFixture.useSync((fixture) => {
-  return Array.map(recordedCalls(fixture.ports.previewRenderer.render), ([source]) => {
-    return source.size;
-  });
+const renderedSourceSizes = ApplicationFixture.use((fixture) => {
+  return Effect.forEach(
+    recordedCalls(fixture.ports.previewRenderer.render),
+    ([original]) => {
+      return Effect.map(original, (data) => {
+        return data.length;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 layer(applicationLayer, {

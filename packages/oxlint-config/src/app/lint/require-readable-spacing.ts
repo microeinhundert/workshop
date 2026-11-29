@@ -6,8 +6,8 @@ import { requiresBlankLine } from '../../features/spacing/lib/spacing-policy.ts'
 import { type AdjacentStatements, collectAdjacentStatements } from '../../features/spacing/lib/statement-lists.ts';
 
 /**
- * Requires blank lines between declarations and logical statement groups with whitespace-only fixes,
- * keeping consecutive imports, undocumented single-line bindings and overload groups together.
+ * Requires blank lines between declarations, class members and logical statement groups with whitespace-only fixes,
+ * keeping consecutive imports, undocumented single-line bindings and fields, and overload groups together.
  */
 export const requireReadableSpacing = defineRule({
   create: (context) => {

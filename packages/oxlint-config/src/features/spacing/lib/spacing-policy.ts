@@ -1,6 +1,7 @@
 import { Array, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
+import { isMethod, isMethodOverloadSignature, isSinglelineField, isSpacedMember, isUndocumentedSinglelineField } from './class-members.ts';
 import { isModuleStatement, isOverloadOrImplementation, isOverloadSignature, isSinglelineBinding, isUndocumentedSinglelineBinding } from './module-statements.ts';
 import { ANY_STATEMENT, BLOCK_LIKE, CONTROL_FLOW, DECLARATION, IMPORT, MULTILINE_BINDING, type StatementKind } from './statement-kinds.ts';
 
@@ -16,7 +17,9 @@ interface SpacingEntry {
 /**
  * Spacing policy in precedence order: the last entry that matches a statement pair decides, and unmatched pairs are free.
  * Blank lines separate imports from code, module-level statements, declarations, multiline bindings, control flow and blocks;
- * consecutive imports, undocumented single-line bindings and overload groups may stay together.
+ * consecutive imports, undocumented single-line bindings and overload groups may stay together. In a class body, methods,
+ * static blocks, multiline members and documented members stand apart, while undocumented single-line fields and
+ * method overloads may stay together.
  */
 const SPACING_POLICY: readonly SpacingEntry[] = [
   {
@@ -65,6 +68,16 @@ const SPACING_POLICY: readonly SpacingEntry[] = [
     blankLine: 'always',
   },
   {
+    above: ANY_STATEMENT,
+    below: isSpacedMember,
+    blankLine: 'always',
+  },
+  {
+    above: isSpacedMember,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
     above: IMPORT,
     below: IMPORT,
     blankLine: 'any',
@@ -77,6 +90,16 @@ const SPACING_POLICY: readonly SpacingEntry[] = [
   {
     above: isOverloadSignature,
     below: isOverloadOrImplementation,
+    blankLine: 'any',
+  },
+  {
+    above: isSinglelineField,
+    below: isUndocumentedSinglelineField,
+    blankLine: 'any',
+  },
+  {
+    above: isMethodOverloadSignature,
+    below: isMethod,
     blankLine: 'any',
   },
 ];

@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { type ComponentBinding, componentBindings, componentNameLiteral, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
+import { type ComponentBinding, componentBindings, componentName, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
 import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
 
 /**
@@ -80,20 +80,22 @@ const checkBinding = (context: Context, heads: Array.NonEmptyReadonlyArray<strin
 const checkName = (context: Context, head: string, declarator: ESTree.VariableDeclarator) => {
   pipe(
     Option.fromNullishOr(declarator.init),
-    Option.flatMap(componentNameLiteral),
-    Option.filter((literal) => {
-      return literal.value !== head;
+    Option.flatMap((init) => {
+      return componentName(context.sourceCode, init);
+    }),
+    Option.filter((name) => {
+      return name.value !== head;
     }),
     Option.match({
       onNone: Function.constVoid,
-      onSome: (literal) => {
+      onSome: (name) => {
         context.report({
           data: {
             head,
-            name: literal.value,
+            name: name.value,
           },
           messageId: 'foreignName',
-          node: literal,
+          node: name.node,
         });
       },
     }),
@@ -106,7 +108,8 @@ const checkName = (context: Context, head: string, declarator: ESTree.VariableDe
  * `Html.component(…)` binding and view function at the module's top level is the head or starts with it followed by a
  * capital (`ViewerStageArrow`). A part of a component, a module named `<directory>-<part>.ts` in the component's
  * directory, may use the directory's name as its head instead. The `name` an `Html.component` gives itself is the head
- * exactly, so the component, its file and the name its history state and hydration are keyed by agree.
+ * exactly, so the component, its file and the name its history state and hydration are keyed by agree; it is read
+ * through a `const` it is bound to and through a definition object wrapped in `as` or `satisfies`.
  */
 export const componentNamePrefix = defineRule({
   create: (context) => {

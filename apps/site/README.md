@@ -22,6 +22,12 @@ npm run db -- migrate             # studio-db: apply pending schema migrations (
 npm run db -- status              # studio-db: list applied and pending schema migrations
 ```
 
+The class-name typings of the CSS modules (`*.module.css.d.ts`) are git-ignored and generated, by `npm install` (the `prepare` script), by the Turborepo tasks above, and by the dev server and the build. A fresh git worktree has none until one of these ran, so a lint or type check run straight from the package (`npx effect-tsgo --tsrs-lint vp lint <files>`, `npm run typecheck`) reports TS2307 for every `*.module.css` import and the `no-unsafe-*` errors that follow. Generate them first, for the Site and the `@studio/ui` package it imports from:
+
+```sh
+npx turbo run css:types           # the typings of this package and of its workspace dependencies
+```
+
 The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
 
 ### Signing in locally

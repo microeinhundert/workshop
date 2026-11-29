@@ -143,10 +143,10 @@ const builtWorkerLayer = Layer.effect(
 
     assert.strictEqual(migration.status, 200);
 
-    return {
+    return BuiltWorker.of({
       bundle,
       database,
-    };
+    });
   }),
 );
 

@@ -1,15 +1,12 @@
-import { Array, Data, HashSet, Match, Option } from 'effect';
+import { Array, Data, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
+import { globalReferences, isReferenceTo } from './references.ts';
 import { resolveVariable } from './scope.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isReassigned } from './variable-bindings.ts';
-
-/**
- * Syntax-only wrappers around an expression: parentheses, optional chains and type-level annotations.
- */
-type SyntaxWrapper = ESTree.ChainExpression | ESTree.ParenthesizedExpression | ESTree.TSAsExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression | ESTree.TSTypeAssertion;
 
 /**
  * Called member of an array method call: the method name and the receiver it is called on.
@@ -39,14 +36,19 @@ type ArrayEvidence = Data.TaggedEnum<{
 const { $match: matchArrayEvidence, Decided, DerivedFrom } = Data.taggedEnum<ArrayEvidence>();
 
 /**
- * Node types that wrap an expression without changing its runtime value.
- */
-const SYNTAX_WRAPPER_TYPES = HashSet.make('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion');
-
-/**
  * Array methods whose result is again an array when called on an array.
  */
 const ARRAY_RETURNING_METHODS = HashSet.make('concat', 'filter', 'flatMap', 'map', 'slice', 'toReversed', 'toSorted', 'toSpliced');
+
+/**
+ * Global functions that always return an array.
+ */
+const ARRAY_BUILDERS = ['Array.from', 'Array.of', 'Object.entries', 'Object.keys', 'Object.values'];
+
+/**
+ * Methods that return an array whatever receiver they are called on, such as `String.prototype.split`.
+ */
+const ARRAY_PRODUCING_METHODS = HashSet.make('split');
 
 /**
  * Generic type names that denote arrays.
@@ -54,28 +56,10 @@ const ARRAY_RETURNING_METHODS = HashSet.make('concat', 'filter', 'flatMap', 'map
 const ARRAY_TYPE_NAMES = HashSet.make('Array', 'ReadonlyArray');
 
 /**
- * Whether a node only wraps another expression syntactically.
- */
-export const isSyntaxWrapper = (node: ESTree.Node): node is SyntaxWrapper => {
-  return HashSet.has(SYNTAX_WRAPPER_TYPES, node.type);
-};
-
-/**
- * Expression inside all syntax-only wrappers, as inspected for array methods and accumulator references.
- */
-export const unwrapArrayExpression = (node: ESTree.Argument): ESTree.Argument => {
-  if (isSyntaxWrapper(node)) {
-    return unwrapArrayExpression(node.expression);
-  }
-
-  return node;
-};
-
-/**
  * Local binding an expression names, resolved by scope rather than by identifier spelling.
  */
 export const resolveArrayBinding = (sourceCode: SourceCode, node: ESTree.Argument): Option.Option<Variable> => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return resolveVariable(sourceCode, identifier);
     }),
@@ -89,7 +73,7 @@ export const resolveArrayBinding = (sourceCode: SourceCode, node: ESTree.Argumen
  * Statically named method a call target accesses, including computed string literals, without evaluating expressions.
  */
 export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMethodTarget> => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
       return Option.map(memberName(member), (name) => {
         return {
@@ -108,19 +92,20 @@ export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMet
  * Whether a type annotation denotes an array or tuple, possibly readonly or parenthesized.
  */
 const isArrayAnnotation = (type: ESTree.TSType): boolean => {
-  if (type.type === 'TSArrayType' || type.type === 'TSTupleType') {
-    return true;
-  }
-
-  if (type.type === 'TSParenthesizedType' || (type.type === 'TSTypeOperator' && type.operator === 'readonly')) {
-    return isArrayAnnotation(type.typeAnnotation);
-  }
-
-  return (
-    type.type === 'TSTypeReference' &&
-    Option.exists(identifierName(type.typeName), (name) => {
-      return HashSet.has(ARRAY_TYPE_NAMES, name);
-    })
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSArrayType', 'TSTupleType', Function.constTrue),
+    Match.discriminator('type')('TSParenthesizedType', ({ typeAnnotation }) => {
+      return isArrayAnnotation(typeAnnotation);
+    }),
+    Match.discriminator('type')('TSTypeOperator', ({ operator, typeAnnotation }) => {
+      return operator === 'readonly' && isArrayAnnotation(typeAnnotation);
+    }),
+    Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
+      return Option.exists(identifierName(typeName), (name) => {
+        return HashSet.has(ARRAY_TYPE_NAMES, name);
+      });
+    }),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -136,9 +121,29 @@ const bindingAnnotation = (variable: Variable): Option.Option<ESTree.TSType> => 
 };
 
 /**
- * Evidence of an array method call: an array-returning method derives from its receiver; any other call decides nothing.
+ * Whether a call always returns an array: a global builder such as `Object.keys(…)` or `Array.from(…)`, or a method
+ * such as `split(…)`.
  */
-const callEvidence = (call: ESTree.CallExpression, visited: readonly Variable[]): ArrayEvidence => {
+const isArrayBuilderCall = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
+  return (
+    isReferenceTo(globalReferences(sourceCode), call.callee, ARRAY_BUILDERS) ||
+    Option.exists(arrayMethodTarget(call.callee), ({ name }) => {
+      return HashSet.has(ARRAY_PRODUCING_METHODS, name);
+    })
+  );
+};
+
+/**
+ * Evidence of a call: an array builder decides, an array-returning method derives from its receiver, and any other
+ * call decides nothing.
+ */
+const callEvidence = (sourceCode: SourceCode, call: ESTree.CallExpression, visited: readonly Variable[]): ArrayEvidence => {
+  if (isArrayBuilderCall(sourceCode, call)) {
+    return Decided({
+      isArray: true,
+    });
+  }
+
   const method = Option.filter(arrayMethodTarget(call.callee), (target) => {
     return HashSet.has(ARRAY_RETURNING_METHODS, target.name);
   });
@@ -205,17 +210,18 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
 };
 
 /**
- * Local evidence about whether an expression is an array: array literals, array-returning methods and array bindings.
+ * Local evidence about whether an expression is an array: array literals, array builders, array-returning methods and
+ * array bindings.
  */
 const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: readonly Variable[]): ArrayEvidence => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('ArrayExpression', () => {
       return Decided({
         isArray: true,
       });
     }),
     Match.discriminator('type')('CallExpression', (call) => {
-      return callEvidence(call, visited);
+      return callEvidence(sourceCode, call, visited);
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
       return bindingEvidence(sourceCode, identifier, visited);

@@ -1,4 +1,4 @@
-import { Array, Data, Option, pipe, String } from 'effect';
+import { Array, Data, Filter, Option, pipe, Result, String } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { type NumberedLayoutRow, numberedRow } from '#src/features/results/model/layout-marks.ts';
@@ -82,11 +82,13 @@ const segmentOf = (citations: PromptCitations, piece: string): PromptSegment => 
  * stays text.
  */
 export const promptSegments = (text: string, citations: PromptCitations): readonly PromptSegment[] => {
-  return pipe(
-    String.split(text, CITED_TAG_PATTERN),
-    Array.filter(String.isNonEmpty),
-    Array.map((piece) => {
-      return segmentOf(citations, piece);
-    }),
-  );
+  return Array.filterMap(String.split(text, CITED_TAG_PATTERN), (piece) => {
+    return pipe(
+      piece,
+      Filter.fromPredicate(String.isNonEmpty),
+      Result.map((cited) => {
+        return segmentOf(citations, cited);
+      }),
+    );
+  });
 };

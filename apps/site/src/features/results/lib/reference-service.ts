@@ -3,6 +3,7 @@ import { Context, Effect, Layer, Struct } from 'effect';
 import { Images, type ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { cachedPreview, type PreviewSlot } from '#src/features/results/lib/preview-cache.ts';
+import { originalBytes, storedOriginal } from '#src/features/results/lib/reference-original.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { type ReferenceAddress, requireReferenceImage, requireStoredReference } from '#src/features/results/model/result-references.ts';
@@ -10,7 +11,6 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { GENERATION_REF_KEYS, type ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
-import { memorySource } from '#src/shared/model/memory-image-source.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 
@@ -35,28 +35,14 @@ const referenceImageId = Effect.fnUntraced(function* ({ generationAccess }: Refe
 });
 
 /**
- * A reference image's stored original, failing as not found when storage no longer holds it.
- */
-const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, id: ImageId) {
-  const found = yield* images.get(id);
-
-  return yield* domain(() => {
-    return requireStoredReference(found);
-  });
-});
-
-/**
  * The cache slot of one preview of a stored reference, rendered from its upload.
  */
 const referenceSlot = ({ images, renderer }: ReferenceDependencies, id: ImageId, spec: PreviewSpec): PreviewSlot<StoredAsset, ImageBytes, never> => {
   return {
     cached: images.getPreview(id, spec.key),
-    render: Effect.fnUntraced(function* (isMissing: Operation<boolean>) {
-      const original = yield* storedOriginal(images, id);
-      const data = yield* original.readBytes;
-
-      return yield* renderer.render(memorySource(data), spec, isMissing);
-    }),
+    render: (isMissing: Operation<boolean>) => {
+      return renderer.render(originalBytes(images, id), spec, isMissing);
+    },
     requireStored: requireStoredReference,
     store: (image: ImageBytes) => {
       return images.putPreview(id, spec.key, image);

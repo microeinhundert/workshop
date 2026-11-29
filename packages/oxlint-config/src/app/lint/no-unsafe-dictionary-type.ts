@@ -123,7 +123,7 @@ const reportableUnsafeValue = (type: ESTree.TSType, environment: TypeEnvironment
  */
 export const noUnsafeDictionaryType = defineRule({
   create: (context) => {
-    const environment = createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+    const environment = createTypeEnvironment(context.sourceCode);
 
     /**
      * Reports a node whose dictionary value type is the given escape hatch.

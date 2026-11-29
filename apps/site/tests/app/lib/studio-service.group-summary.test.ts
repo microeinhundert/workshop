@@ -1,13 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect } from 'effect';
 
-import type { Studio } from '#src/app/lib/studio-service.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { memberRef, onlyListedGroup, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 
 /**
  * A storage failure a test injects.
@@ -19,15 +17,6 @@ const unavailable = () => {
     }),
   );
 };
-
-/**
- * The group card the library lists, read from the group's saved summary without touching its members.
- */
-const listedGroup = Effect.fnUntraced(function* (app: Studio) {
-  const { generations } = yield* app.listGenerations({});
-
-  return yield* firstOf(generations);
-});
 
 /**
  * Prepares a draft whose group of two is requested.
@@ -60,7 +49,7 @@ layer(applicationLayer, {
 
       yield* Effect.flip(request);
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 1,
       });
@@ -98,7 +87,7 @@ layer(applicationLayer, {
         pollCursor: 0,
       });
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 2,
       });
@@ -116,7 +105,7 @@ layer(applicationLayer, {
 
       yield* Effect.flip(app.deleteGeneration(member));
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepNestedInclude(card, {
         'counts.deleted': 1,
       });

@@ -55,7 +55,7 @@ export const isSinglelineBinding = (statement: ESTree.Node): boolean => {
 /**
  * Whether a comment above the statement belongs to it; a comment trailing the previous line does not.
  */
-const hasLeadingComment = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
+export const hasLeadingComment = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
   const previousLine = sourceCode.getTokenBefore(statement)?.loc.end.line;
 
   return Array.some(sourceCode.getCommentsBefore(statement), (comment) => {

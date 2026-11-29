@@ -1,4 +1,4 @@
-import { Array, HashSet, Predicate, RegExp, String } from 'effect';
+import { Array, HashSet, pipe, Predicate, RegExp, String } from 'effect';
 import { defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
@@ -9,9 +9,22 @@ import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-asse
 const DEFAULT_SAFETY_MARKERS: Array.NonEmptyReadonlyArray<string> = ['SAFETY'];
 
 /**
- * Statements and class members whose leading comments justify the assertions they contain.
+ * Class members whose leading comments justify the assertions they contain, beside statements.
  */
-const COMMENT_OWNER_TYPES = HashSet.make('ExpressionStatement', 'PropertyDefinition', 'ReturnStatement', 'ThrowStatement', 'VariableDeclaration');
+const MEMBER_OWNER_TYPES = HashSet.make('PropertyDefinition');
+
+/**
+ * Whether a node type is one of a statement or a declaration.
+ */
+const isStatementType: Predicate.Predicate<string> = pipe(String.endsWith('Statement'), Predicate.or(String.endsWith('Declaration')));
+
+/**
+ * Whether a node owns the assertions inside it: a statement or declaration, or a class field. The innermost owner
+ * ends the search for a justification, so the comment of an outer statement never covers a nested one.
+ */
+const isCommentOwner = (node: ESTree.Node): boolean => {
+  return isStatementType(node.type) || HashSet.has(MEMBER_OWNER_TYPES, node.type);
+};
 
 /**
  * An assertion under inspection, the source it appears in, and the pattern a justification comment must match.
@@ -84,14 +97,15 @@ const isJustifiedBeforeExport = (check: SafetyCheck, owner: ESTree.Node): boolea
 };
 
 /**
- * Whether a node or one of its ancestors, up to the owning statement or member, is preceded by a justification.
+ * Whether a node or one of its ancestors, up to the innermost statement or class field that owns it, is preceded by a
+ * justification.
  */
 const hasSafetyCommentFrom = (check: SafetyCheck, current: ESTree.Node): boolean => {
   if (isJustifiedBefore(check, current)) {
     return true;
   }
 
-  if (HashSet.has(COMMENT_OWNER_TYPES, current.type)) {
+  if (isCommentOwner(current)) {
     return isJustifiedBeforeExport(check, current);
   }
 

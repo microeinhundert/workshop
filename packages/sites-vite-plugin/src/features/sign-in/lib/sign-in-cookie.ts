@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Result, String } from 'effect';
+import { Array, Filter, Option, pipe, Result, String } from 'effect';
 import { Cookies } from 'effect/http';
 
 /**
@@ -43,7 +43,9 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
   const pairs = Option.match(header, {
     onNone: Array.empty<string>,
     onSome: (value) => {
-      return pipe(value, String.split(';'), Array.map(String.trim), Array.filter(String.isNonEmpty));
+      return Array.filterMap(String.split(value, ';'), (pair) => {
+        return pipe(pair, String.trim, Filter.fromPredicate(String.isNonEmpty));
+      });
     },
   });
 

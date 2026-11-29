@@ -1,6 +1,13 @@
 import { effectFnSpanName } from '#src/app/lint/effect-fn-span-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
+/**
+ * The diagnostic of a span name that does not name its function.
+ */
+const SPAN_ERROR = {
+  messageId: 'spanName',
+};
+
 ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
   invalid: [
     {
@@ -64,8 +71,32 @@ ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
         },
       ],
     },
+    {
+      code: "let publish; publish = Effect.fn('DomainEvents.send')(function* () {});",
+      errors: [SPAN_ERROR],
+      name: 'a variable assignment',
+    },
+    {
+      code: "class Bus { constructor() { this.publish = Effect.fn('DomainEvents.send')(function* () {}); } }",
+      errors: [SPAN_ERROR],
+      name: 'a member assignment',
+    },
+    {
+      code: "const bus = { 'publish': Effect.fn('DomainEvents.send')(function* () {}) };",
+      errors: [SPAN_ERROR],
+      name: 'a string-literal key',
+    },
+    {
+      code: "class Images { readonly #download = Effect.fn('Images.fetch')(function* () {}); }",
+      errors: [SPAN_ERROR],
+      name: 'a private field',
+    },
   ],
   valid: [
+    "class Bus { constructor() { this.publish = Effect.fn('DomainEvents.publish')(function* () {}); } }",
+    "const bus = { 'publish': Effect.fn('DomainEvents.publish')(function* () {}) };",
+    "class Images { readonly #download = Effect.fn('Images.download')(function* () {}); }",
+    "const bus = { [name]: Effect.fn('DomainEvents.publish')(function* () {}) };",
     "const writeRecord = Effect.fn('UserStorage.writeRecord')(function* () {});",
     "const effectFunction = Effect.fn('effectFunction')(function* () {});",
     "const bus = { publish: Effect.fn('DomainEvents.publish')(function* () {}) };",

@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
-import { componentDefinitions, declarators } from '../../shared/lib/effect-ui-components.ts';
+import { componentDefinitions, declarators, topLevelClasses } from '../../shared/lib/effect-ui-components.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { CAPITAL_CASE } from '../../shared/lib/view-functions.ts';
 
@@ -150,23 +150,37 @@ const isSchemaConstructor = (member: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * The top-level declarations of a module that bind a schema: those whose value is a chain that starts from a schema
- * constructor.
+ * Whether an expression is a chain that starts from a schema constructor.
  */
-const schemaDeclarators = (program: ESTree.Program): readonly ESTree.VariableDeclarator[] => {
-  return Array.filter(Array.flatMap(program.body, declarators), (declarator) => {
-    return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(chainRoot), Option.exists(isSchemaConstructor));
+const isSchemaChain = (expression: ESTree.Node | null | undefined): boolean => {
+  return pipe(Option.fromNullishOr(expression), Option.flatMap(chainRoot), Option.exists(isSchemaConstructor));
+};
+
+/**
+ * The top-level definitions of a module that build a schema: the declarations whose value is a chain that starts from
+ * a schema constructor, and the classes that extend one (`class Note extends Schema.Class<Note>('Note')({ … }) {}`,
+ * `Schema.TaggedClass`).
+ */
+const schemaDefinitions = (program: ESTree.Program): readonly ESTree.Node[] => {
+  const bound = Array.filter(Array.flatMap(program.body, declarators), (declarator) => {
+    return isSchemaChain(declarator.init);
   });
+
+  const extended = Array.filter(Array.flatMap(program.body, topLevelClasses), (declaration) => {
+    return isSchemaChain(declaration.superClass);
+  });
+
+  return Array.appendAll(bound, extended);
 };
 
 /**
  * Reports each schema a module of a component's directory defines outside its `-messages` module.
  */
 const checkSchemas = (context: Context, program: ESTree.Program) => {
-  Array.forEach(schemaDeclarators(program), (declarator) => {
+  Array.forEach(schemaDefinitions(program), (definition) => {
     context.report({
       messageId: 'schemaOutsideMessages',
-      node: declarator,
+      node: definition,
     });
   });
 };
@@ -193,7 +207,8 @@ const maySchema = (sourceCode: SourceCode, suffix: Option.Option<string>): boole
  * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
  * (pure Model transitions), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
  * and `-stand-in` (the stand-ins of its placeholder) hold no view; any other `<c>-<part>.ts` draws one part of its view.
- * Its schemas (every top-level chain that starts from a `Schema.*` or `UiSchema.*` constructor: the
+ * Its schemas (every top-level chain that starts from a `Schema.*` or `UiSchema.*` constructor, as a value or as the
+ * superclass of a class such as `Schema.Class` or `Schema.TaggedClass`: the
  * `<Component>Props`, `<Component>Model`, `<Component>Message` and `<Component>Events` that `@effect/ui`'s `AGENTS.md`
  * names, and the schemas they are built from) live in `-messages` only, never in the component, a part or another kind.
  * A module named for its directory that defines no `Html.component` (a stateless view, such as a primitive of the UI

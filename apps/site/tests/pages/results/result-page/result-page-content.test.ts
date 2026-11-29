@@ -5,7 +5,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { Array, Effect, Function, Layer, pipe, Predicate, Schema } from 'effect';
+import { Array, Effect, Filter, Function, Layer, pipe, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -100,11 +100,13 @@ const shownContent = (view: Element): ShownContent => {
   return {
     actions: pipe(
       Array.fromIterable(view.querySelectorAll('button[aria-label]')),
-      Array.map((button) => {
-        return button.getAttribute('aria-label');
-      }),
-      Array.filter((label) => {
-        return label !== 'Previous image' && label !== 'Next image';
+      Array.filterMap((button) => {
+        return pipe(
+          button.getAttribute('aria-label'),
+          Filter.fromPredicate((label) => {
+            return label !== 'Previous image' && label !== 'Next image';
+          }),
+        );
       }),
     ),
     alert: view.querySelector('[role="alert"]')?.textContent,

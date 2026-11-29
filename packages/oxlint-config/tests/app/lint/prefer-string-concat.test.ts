@@ -31,5 +31,13 @@ ruleTester.run('studio/prefer-string-concat', preferStringConcat, {
       errors: [ERROR],
     },
   ],
-  valid: ['const url = String.concat(origin, path);', `const text = \`\${count}\`;`, `const key = \`\${draftId}/\${requestId}\`;`, `const header = \`Bearer \${token}\`;`, `const line = \`\${name}\\n\`;`, 'const raw = `plain`;'],
+  valid: [
+    'const url = String.concat(origin, path);',
+    `const text = \`\${count}\`;`,
+    `const key = \`\${draftId}/\${requestId}\`;`,
+    `const header = \`Bearer \${token}\`;`,
+    `const line = \`\${name}\\n\`;`,
+    'const raw = `plain`;',
+    `const rows = sql\`\${columns}\${table}\`;`,
+  ],
 });

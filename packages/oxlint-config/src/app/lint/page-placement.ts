@@ -1,8 +1,9 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { componentBindings, componentNameLiteral, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
+import { componentBindings, componentName, type ComponentName, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
 import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
+import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
  * The directory below `src/` that holds the pages, in folders that mirror their URLs.
@@ -143,11 +144,17 @@ const isPageName = (name: string): boolean => {
 };
 
 /**
- * The `name` literals the `Html.component` definitions of a module give.
+ * The names the `Html.component` definitions of a module give.
  */
-const definitionNames = (sourceCode: SourceCode): readonly ESTree.StringLiteral[] => {
+const definitionNames = (sourceCode: SourceCode): readonly ComponentName[] => {
   return Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
-    return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(componentNameLiteral), Option.toArray);
+    return pipe(
+      Option.fromNullishOr(declarator.init),
+      Option.flatMap((init) => {
+        return componentName(sourceCode, init);
+      }),
+      Option.toArray,
+    );
   });
 };
 
@@ -176,8 +183,8 @@ const checkNames = (context: Context) => {
   Array.forEach(componentBindings(context.sourceCode), (binding) => {
     checkName(context, binding.name, binding);
   });
-  Array.forEach(definitionNames(context.sourceCode), (literal) => {
-    checkName(context, literal.value, literal);
+  Array.forEach(definitionNames(context.sourceCode), (name) => {
+    checkName(context, name.value, name.node);
   });
 };
 
@@ -186,8 +193,8 @@ const checkNames = (context: Context) => {
  */
 const checkPageRoot = (context: Context, program: ESTree.Program) => {
   if (
-    Array.some(definitionNames(context.sourceCode), (literal) => {
-      return isPageName(literal.value);
+    Array.some(definitionNames(context.sourceCode), (name) => {
+      return isPageName(name.value);
     })
   ) {
     return;
@@ -227,13 +234,25 @@ const pageImportMessage = (place: PagePlace, imported: readonly string[]): Optio
 };
 
 /**
- * Reports an import of a page module that the importing module may not make.
+ * Reports an import of a page module that the importing module may not make, by the source of a static or dynamic
+ * `import` or of an `export … from`. A dynamic import of a computed specifier names no module the rule can place.
  */
-const checkImport = (context: Context, place: PagePlace, node: ESTree.ImportDeclaration) => {
+const checkImport = (context: Context, place: PagePlace, node: ESTree.Node) => {
   const message = pipe(
-    importedDirectories(place, node.source.value),
-    Option.flatMap((imported) => {
-      return pageImportMessage(place, imported);
+    staticString(node),
+    Option.flatMap((source) => {
+      return pipe(
+        importedDirectories(place, source),
+        Option.flatMap((imported) => {
+          return pageImportMessage(place, imported);
+        }),
+        Option.map((messageId) => {
+          return {
+            messageId,
+            source,
+          };
+        }),
+      );
     }),
   );
 
@@ -243,11 +262,42 @@ const checkImport = (context: Context, place: PagePlace, node: ESTree.ImportDecl
 
   context.report({
     data: {
-      source: node.source.value,
+      source: message.value.source,
     },
-    messageId: message.value,
-    node: node.source,
+    messageId: message.value.messageId,
+    node,
   });
+};
+
+/**
+ * Reports the source of an `export … from` that imports a page module the module may not import.
+ */
+const checkExportSource = (context: Context, place: PagePlace, node: ESTree.ExportAllDeclaration | ESTree.ExportNamedDeclaration) => {
+  if (Predicate.isNull(node.source)) {
+    return;
+  }
+
+  checkImport(context, place, node.source);
+};
+
+/**
+ * The visitors of every way a module names another: an import, a dynamic import and an `export … from`.
+ */
+const importVisitors = (context: Context, place: PagePlace) => {
+  return {
+    ExportAllDeclaration: (node: ESTree.ExportAllDeclaration) => {
+      checkExportSource(context, place, node);
+    },
+    ExportNamedDeclaration: (node: ESTree.ExportNamedDeclaration) => {
+      checkExportSource(context, place, node);
+    },
+    ImportDeclaration: (node: ESTree.ImportDeclaration) => {
+      checkImport(context, place, node.source);
+    },
+    ImportExpression: (node: ESTree.ImportExpression) => {
+      checkImport(context, place, node.source);
+    },
+  };
 };
 
 /**
@@ -264,9 +314,7 @@ export const pagePlacement = defineRule({
     const place = pagePlace(context.filename);
 
     return {
-      ImportDeclaration: (node) => {
-        checkImport(context, place, node);
-      },
+      ...importVisitors(context, place),
       Program: (node) => {
         if (place.isTest || !place.isSource) {
           return;

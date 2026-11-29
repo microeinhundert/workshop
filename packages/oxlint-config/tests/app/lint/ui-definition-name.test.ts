@@ -43,6 +43,21 @@ ruleTester.run('studio/ui-definition-name', uiDefinitionName, {
       code: "import * as Ui from '@effect/ui';\nconst Measure = Ui.Mount.make('MeasureBox', {}, measure);",
       errors: [NAME_ERROR],
     },
+    {
+      code: `${UI}const DrawChart = Mount.make('Draw', {}, draw).pipe(withTrace, withRetry);`,
+      errors: [NAME_ERROR],
+      name: 'a definition piped on with the pipe method',
+    },
+    {
+      code: `${UI}import { pipe } from 'effect';\nconst DrawChart = pipe(Mount.make('Draw', {}, draw), withTrace);`,
+      errors: [NAME_ERROR],
+      name: 'a definition piped on with the pipe function',
+    },
+    {
+      code: `${UI}export const SaveNote = class extends Command.Service<SaveNote>()('notes/Save', options) {};`,
+      errors: [NAME_ERROR],
+      name: 'a class expression',
+    },
   ],
   valid: [
     `${UI}const DrawChart = Mount.make('DrawChart', {}, draw);`,
@@ -51,5 +66,8 @@ ruleTester.run('studio/ui-definition-name', uiDefinitionName, {
     "import { Command } from 'effect/unstable/cli';\nconst runCommand = Command.make('run', options);",
     `${UI}const DrawChart = Mount.make(name, {}, draw);`,
     `${UI}class Base extends Other()('notes/Save') {}`,
+    `${UI}const DrawChart = Mount.make('DrawChart', {}, draw).pipe(withTrace);`,
+    `${UI}export const SaveNote = class extends Command.Service<SaveNote>()('notes/SaveNote', options) {};`,
+    `${UI}const Saver = class extends Base {};`,
   ],
 });

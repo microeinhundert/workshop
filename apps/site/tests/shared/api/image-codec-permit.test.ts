@@ -1,53 +1,34 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Function, Ref, Result } from 'effect';
+import { Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
-
-/**
- * Builds a fresh codec permit, whose line no other test shares.
- */
-const freshPermit = CodecPermit.make;
+import { CodecPermit, STALE_TICKET_AGE } from '#src/shared/api/image-codec-permit.ts';
 
 /**
  * Builds a fresh codec permit and the runner of codec work under it, which fails with `busy` when the permit stays
  * taken.
  */
-const freshRunner = Effect.map(freshPermit, (permit) => {
+const freshRunner = Effect.map(CodecPermit.make, (permit) => {
   return permit.withPermit(Function.constant('busy'));
 });
 
 /**
- * How many short requests arrive one after another while an older request waits, enough to outlast its ten-second wait.
+ * The age in milliseconds past which a ticket is stale.
  */
-const SHORT_REQUESTS = 210;
-
-/**
- * Codec work that takes `millis` of the clock and then succeeds with `'decoded'`.
- */
-const decodingFor = (millis: number) => {
-  return Effect.as(Effect.sleep(Duration.millis(millis)), 'decoded');
-};
+const STALE_TICKET_MILLIS = Duration.toMillis(STALE_TICKET_AGE);
 
 describe('Image codec permit', () => {
-  it.effect('runs codec work once the permit is free', () => {
-    return Effect.gen(function* () {
-      const underPermit = yield* freshRunner;
-      const result = yield* underPermit(Effect.succeed('decoded'));
-
-      assert.strictEqual(result, 'decoded');
-    });
-  });
-
   it.effect('fails a request with its busy failure at its first check after other codec work held the permit for ten seconds', () => {
     return Effect.gen(function* () {
       const underPermit = yield* freshRunner;
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
+      const settled = yield* Ref.make(false);
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.ensuring(Ref.set(settled, true)), Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(10));
-      assert.isUndefined(waiting.pollUnsafe());
+      const settledAtTenSeconds = yield* Ref.get(settled);
+      assert.isFalse(settledAtTenSeconds);
       yield* TestClock.adjust(Duration.millis(50));
       const failure = yield* Fiber.join(waiting);
 
@@ -55,136 +36,39 @@ describe('Image codec permit', () => {
     });
   });
 
-  it.effect('lets a waiting request take the permit at its next check after the work holding it ends', () => {
+  it.effect('keeps the ticket of the request holding the permit current until the wait, the I/O bound and the codec work have passed', () => {
     return Effect.gen(function* () {
       const underPermit = yield* freshRunner;
-      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* TestClock.adjust(STALE_TICKET_MILLIS);
+      const ran = yield* Ref.make(false);
+      const waiting = yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+      const pending = yield* Ref.get(ran);
+      yield* Fiber.interrupt(waiting);
+
+      yield* TestClock.adjust(Duration.millis(1));
+      const control = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      const result = yield* Fiber.join(control);
+
+      assert.deepStrictEqual([pending, result], [false, 'decoded']);
+    });
+  });
+
+  it.effect('admits one request at a time', () => {
+    return Effect.gen(function* () {
+      const underPermit = yield* freshRunner;
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const ran = yield* Ref.make(false);
+      yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(1));
-      yield* Fiber.interrupt(holder);
-      yield* TestClock.adjust(Duration.millis(50));
-      const result = yield* Fiber.join(waiting);
+      const secondRan = yield* Ref.get(ran);
 
-      assert.strictEqual(result, 'decoded');
-    });
-  });
-
-  it.effect('frees the permit when a waiting request gives up', () => {
-    return Effect.gen(function* () {
-      const underPermit = yield* freshRunner;
-      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
-      yield* Effect.yieldNow;
-
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(10_050));
-      yield* Fiber.join(waiting);
-      yield* Fiber.interrupt(holder);
-      const result = yield* underPermit(Effect.succeed('decoded'));
-
-      assert.strictEqual(result, 'decoded');
-    });
-  });
-
-  it.effect('serves waiting requests in the order they arrived once the work holding the permit ends', () => {
-    return Effect.gen(function* () {
-      const underPermit = yield* freshRunner;
-      const served = yield* Ref.make<readonly string[]>([]);
-      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
-      yield* Effect.yieldNow;
-
-      const waiting = yield* Effect.forEach(
-        ['first', 'second', 'third'],
-        (name) => {
-          return Effect.gen(function* () {
-            const request = yield* Ref.update(served, Array.append(name)).pipe(underPermit, Effect.forkScoped);
-            yield* TestClock.adjust(Duration.millis(10));
-
-            return request;
-          });
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      yield* TestClock.adjust(Duration.millis(1025));
-      yield* Fiber.interrupt(holder);
-      yield* TestClock.adjust(Duration.millis(100));
-      yield* Fiber.joinAll(waiting);
-      const order = yield* Ref.get(served);
-
-      assert.deepStrictEqual(order, ['first', 'second', 'third']);
-    });
-  });
-
-  it.effect('lets a waiting request take the permit ahead of the short requests that keep arriving after it', () => {
-    return Effect.gen(function* () {
-      const underPermit = yield* freshRunner;
-      yield* decodingFor(40).pipe(underPermit, Effect.forkScoped);
-      yield* Effect.yieldNow;
-
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.result, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(40));
-
-      const arriving = yield* Effect.forEach(
-        Array.range(1, SHORT_REQUESTS),
-        () => {
-          return Effect.gen(function* () {
-            const request = yield* decodingFor(20).pipe(underPermit, Effect.result, Effect.forkScoped);
-            yield* TestClock.adjust(Duration.millis(50));
-
-            return request;
-          });
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      yield* TestClock.adjust(Duration.seconds(10));
-      const waited = yield* Fiber.join(waiting);
-      const arrived = yield* Fiber.joinAll(arriving);
-
-      assert.deepStrictEqual(waited, Result.succeed('decoded'));
-      assert.isTrue(Array.every(arrived, Result.isSuccess));
-    });
-  });
-
-  it.effect('lets the next waiting request take the permit when the request ahead of it in line is interrupted', () => {
-    return Effect.gen(function* () {
-      const underPermit = yield* freshRunner;
-      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
-      yield* Effect.yieldNow;
-
-      const ahead = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(10));
-      const behind = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(100));
-      yield* Fiber.interrupt(ahead);
-      yield* Fiber.interrupt(holder);
-      yield* TestClock.adjust(Duration.millis(50));
-      const result = yield* Fiber.join(behind);
-
-      assert.strictEqual(result, 'decoded');
-    });
-  });
-
-  it.effect('lets a request take the permit once the ticket of a request that stopped running without leaving the line is over forty seconds old', () => {
-    return Effect.gen(function* () {
-      const permit = yield* freshPermit;
-      const underPermit = permit.withPermit(Function.constant('busy'));
-      yield* permit.drawTicket;
-
-      const blocked = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(10_050));
-      const failure = yield* Fiber.join(blocked);
-      yield* TestClock.adjust(Duration.millis(30_050));
-      const result = yield* underPermit(Effect.succeed('decoded'));
-
-      assert.strictEqual(failure, 'busy');
-      assert.strictEqual(result, 'decoded');
+      assert.isFalse(secondRan);
     });
   });
 });

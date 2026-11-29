@@ -52,10 +52,30 @@ ruleTester.run('studio/consistent-service-definition', consistentServiceDefiniti
         },
       ],
     },
+    {
+      code: "class Viewer extends Context.Service<Viewer, Readonly<{ origin: string }>>()('app/Viewer') {}",
+      errors: [
+        {
+          messageId: 'inlineContract',
+        },
+      ],
+      name: 'an inline shape inside Readonly',
+    },
+    {
+      code: "class Drafts extends Context.Service<Drafts, Readonly<Effect.Success<typeof make>>>()('app/Drafts') {}",
+      errors: [
+        {
+          messageId: 'successOfMake',
+        },
+      ],
+      name: 'the success of make inside Readonly',
+    },
   ],
   valid: [
     "class Drafts extends Context.Service<Drafts>()('app/Drafts', { make }) { static readonly layer = Layer.effect(this, this.make); }",
     "class Drafts extends Context.Service<Drafts>()('app/Drafts', { make: makeDrafts }) {}",
+    "class Drafts extends Context.Service<Drafts>()('app/Drafts', { 'make': makeDrafts }) {}",
+    "class Images extends Context.Service<Images, Readonly<ImageStore>>()('app/Images') {}",
     "class Images extends Context.Service<Images, ImageStore>()('app/Images') {}",
     "class Events extends Context.Service<Events, EventBus<Event>>()('app/Events') {}",
     "const Port = Context.Service<{ readonly port: number }>('Port');",

@@ -3,9 +3,9 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
+import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
@@ -33,60 +33,75 @@ const isEffectScoped = (effect: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a call pipes a value through the function `pipe`: `pipe(value, …)`.
+ * The pipe steps that only reshape the result or the failure of the effect before them, run nothing of their own and
+ * open no scope: an `Effect.scoped` before them closes its scope exactly where the test's own scope would.
  */
-const isPipeFunctionCall = (node: ESTree.CallExpression): boolean => {
-  return isIdentifierNamed(node.callee, 'pipe');
+const VALUE_STEPS = ['Effect.as', 'Effect.asVoid', 'Effect.map', 'Effect.mapError', 'Effect.orDie', 'Effect.withSpan'];
+
+/**
+ * Whether a pipe step only reshapes a value: `Effect.asVoid`, or a call of `Effect.map(f)` and its kind.
+ */
+const isValueStep = (effect: References, step: ESTree.Node): boolean => {
+  const callee = Match.value(step).pipe(
+    Match.withReturnType<ESTree.Node>(),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return call.callee;
+    }),
+    Match.orElse((reference) => {
+      return reference;
+    }),
+  );
+
+  return isReferenceTo(effect, callee, VALUE_STEPS);
 };
 
 /**
- * Whether a call is the `pipe` method of a value: `value.pipe(…)`.
+ * The last `Effect.scoped` step of a pipe when every step after it only reshapes a value.
  */
-const isPipeMethodCall = (node: ESTree.CallExpression): boolean => {
-  return node.callee.type === 'MemberExpression' && isMemberNamed(node.callee, 'pipe');
-};
-
-/**
- * Whether a call pipes a value: `value.pipe(…)` or `pipe(value, …)`.
- */
-const isPipeCall = (node: ESTree.CallExpression): boolean => {
-  return isPipeMethodCall(node) || isPipeFunctionCall(node);
-};
-
-/**
- * The steps a pipe call passes its value through: the arguments of `value.pipe(…)`, the arguments after the value of
- * `pipe(value, …)`.
- */
-const pipedSteps = (node: ESTree.CallExpression): readonly ESTree.Node[] => {
-  if (isPipeFunctionCall(node)) {
-    return Array.drop(node.arguments, 1);
-  }
-
-  return node.arguments;
-};
-
-/**
- * The `Effect.scoped` that directly wraps a returned expression: called on it (`Effect.scoped(body)`), or the last step
- * of its `pipe` (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped)`). An `Effect.scoped` followed by any other
- * step closes its scope before that step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of
- * the scope the layer is built in, so the body's finalizers run while the layer's services are still open.
- */
-const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.Node[] => {
-  if (node.type === 'CallExpression' && isEffectScoped(effect, node.callee)) {
-    return [node.callee];
-  }
-
-  if (node.type !== 'CallExpression' || !isPipeCall(node)) {
-    return [];
-  }
-
-  return pipe(
-    pipedSteps(node),
-    Array.last,
-    Option.filter((step) => {
+const trailingScope = (effect: References, steps: readonly ESTree.Node[]): Option.Option<ESTree.Node> => {
+  return Option.flatMap(
+    Array.findLastIndex(steps, (step) => {
       return isEffectScoped(effect, step);
     }),
-    Option.toArray,
+    (index) => {
+      const isTrailing = Array.every(Array.drop(steps, index + 1), (step) => {
+        return isValueStep(effect, step);
+      });
+
+      return Option.filter(Array.get(steps, index), Function.constant(isTrailing));
+    },
+  );
+};
+
+/**
+ * The `Effect.scoped` that directly wraps a returned expression: called on it (`Effect.scoped(body)`), or a step of its
+ * `pipe` followed only by steps that reshape a value (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped,
+ * Effect.asVoid)`). An `Effect.scoped` followed by a step that runs or provides anything closes its scope before that
+ * step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of the scope the layer is built in, so
+ * the body's finalizers run while the layer's services are still open.
+ */
+const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.Node[] => {
+  return Match.value(node).pipe(
+    Match.withReturnType<readonly ESTree.Node[]>(),
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      (call) => {
+        if (isEffectScoped(effect, call.callee)) {
+          return [call.callee];
+        }
+
+        return pipe(
+          pipeCall(effect, call),
+          Option.flatMap(({ steps }) => {
+            return trailingScope(effect, steps);
+          }),
+          Option.toArray,
+        );
+      },
+    ),
+    Match.orElse(Function.constant([])),
   );
 };
 

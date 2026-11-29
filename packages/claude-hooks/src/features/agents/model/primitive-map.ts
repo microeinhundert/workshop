@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, RegExp, String } from 'effect';
+import { Array, Filter, Function, Option, pipe, RegExp, String } from 'effect';
 
 /**
  * The header of the table in the primitive map whose second column names the modules to check.
@@ -110,7 +110,13 @@ const SHELL_BLOCK = new RegExp.RegExp('```[a-z]*\\n([\\s\\S]*?)```', 'gu');
  * Every command line of the map's fenced blocks.
  */
 export const mapCommands = (text: string) => {
-  return pipe(captures(text, SHELL_BLOCK), Array.flatMap(String.split('\n')), Array.map(String.trim), Array.filter(String.isNonEmpty));
+  return pipe(
+    captures(text, SHELL_BLOCK),
+    Array.flatMap(String.split('\n')),
+    Array.filterMap((line) => {
+      return pipe(line, String.trim, Filter.fromPredicate(String.isNonEmpty));
+    }),
+  );
 };
 
 /**

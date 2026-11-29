@@ -1,6 +1,7 @@
-import { Array, Function, HashMap, Option, Tuple } from 'effect';
+import { Array, Function, HashMap, Match, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -22,19 +23,38 @@ const readerOf = (references: References, node: ESTree.Node | undefined): Option
 };
 
 /**
- * Whether a node is a call of `String.split`.
+ * Whether a node is a call of `String.split`, data-first (`String.split(text, ',')`), as a step (`String.split(',')`)
+ * or curried and applied (`String.split(',')(text)`).
  */
 const isSplitCall = (references: References, node: ESTree.Node | undefined): boolean => {
-  return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, ['String.split']);
+  return Match.value(node).pipe(
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      ({ callee }) => {
+        return isReferenceTo(references, callee, ['String.split']) || isSplitCall(references, callee);
+      },
+    ),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
- * The steps of a `pipe(...)` call that read an element directly after a `String.split(...)` step, with their twins.
+ * The steps of a pipe, `pipe(value, …)`, `Function.pipe(value, …)` or `value.pipe(…)`, that read an element directly
+ * after a `String.split(...)` value or step, with their twins.
  */
 const pipedReaders = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
-  return Array.flatMap(node.arguments, (step, index) => {
+  const piped = Option.match(pipeCall(references, node), {
+    onNone: Function.constant([]),
+    onSome: ({ steps, value }) => {
+      return [value, ...steps];
+    },
+  });
+
+  return Array.flatMap(piped, (step, index) => {
     const reader = Option.filter(readerOf(references, step), () => {
-      return isSplitCall(references, node.arguments[index - 1]);
+      return index > 0 && isSplitCall(references, piped[index - 1]);
     });
 
     return Option.match(reader, {
@@ -47,16 +67,14 @@ const pipedReaders = (references: References, node: ESTree.CallExpression): read
 };
 
 /**
- * The reads of a call that this rule rejects: the piped readers of `pipe(...)`, or the call itself when it is a reader
+ * The reads of a call that this rule rejects: the piped readers of a pipe, or the call itself when it is a reader
  * applied to a `String.split(...)` call.
  */
 const rejectedReads = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
-  if (isReferenceTo(references, node.callee, ['pipe'])) {
-    return pipedReaders(references, node);
-  }
-
   return Option.match(readerOf(references, node.callee), {
-    onNone: Function.constant([]),
+    onNone: () => {
+      return pipedReaders(references, node);
+    },
     onSome: ([name, twin]) => {
       if (!isSplitCall(references, node.arguments[0])) {
         return [];

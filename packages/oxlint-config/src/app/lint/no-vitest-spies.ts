@@ -140,9 +140,11 @@ export const noVitestSpies = defineRule({
       description: 'Disallow Vitest spies, stubs and mocks; script a test double with Effect state or provide a layer.',
     },
     messages: {
-      mockImport: 'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
+      mockImport:
+        'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
       mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',
-      vitestSpy: 'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
+      vitestSpy:
+        'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
     },
     type: 'problem',
   },

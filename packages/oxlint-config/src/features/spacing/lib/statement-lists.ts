@@ -10,9 +10,22 @@ export interface AdjacentStatements {
 }
 
 /**
- * Node types that count as statements of a list although their names end in neither `Statement` nor `Declaration`.
+ * Node types that count as statements of a list although their names end in neither `Statement` nor `Declaration`:
+ * switch cases, overload and method signatures, and the members of a class body.
  */
-const OTHER_STATEMENT_TYPES = HashSet.make('SwitchCase', 'TSDeclareFunction', 'TSMethodSignature');
+const OTHER_STATEMENT_TYPES = HashSet.make(
+  'AccessorProperty',
+  'MethodDefinition',
+  'PropertyDefinition',
+  'StaticBlock',
+  'SwitchCase',
+  'TSAbstractAccessorProperty',
+  'TSAbstractMethodDefinition',
+  'TSAbstractPropertyDefinition',
+  'TSDeclareFunction',
+  'TSIndexSignature',
+  'TSMethodSignature',
+);
 
 /**
  * Whether a node type is one of a statement: a name ending in `Statement` or `Declaration`, or one of the others.
@@ -64,7 +77,8 @@ const typeListListeners = (check: (children: readonly ESTree.Node[]) => void): V
 };
 
 /**
- * Visitor that hands over the pairs of adjacent statements of every statement list, one list at a time.
+ * Visitor that hands over the pairs of adjacent statements of every statement list, one list at a time, the members of
+ * a class body among them.
  */
 export const collectAdjacentStatements = (onList: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
   /**
@@ -77,6 +91,9 @@ export const collectAdjacentStatements = (onList: (adjacentStatements: readonly 
   return {
     ...typeListListeners(check),
     BlockStatement: (node) => {
+      check(node.body);
+    },
+    ClassBody: (node) => {
       check(node.body);
     },
     Program: (node) => {

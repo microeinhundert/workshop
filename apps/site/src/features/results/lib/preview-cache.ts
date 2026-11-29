@@ -5,7 +5,7 @@ import type { Operation } from '#src/shared/model/operation.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Where one preview is cached and how it is made. The renderer asks `isMissing` once it may start, so a preview
+ * Where one preview is cached and how it is made. The renderer asks `isMissing` once it holds the codec permit, before it reads the original, so a preview
  * another request stored meanwhile is not rendered again, and then answers none.
  */
 export interface PreviewSlot<Asset, Image, Requirements> {
@@ -16,7 +16,7 @@ export interface PreviewSlot<Asset, Image, Requirements> {
 }
 
 /**
- * Renders and stores the slot's preview unless it is cached by the time the renderer may start.
+ * Renders and stores the slot's preview unless it is cached by the time the renderer holds the codec permit.
  */
 export const renderIfMissing = Effect.fnUntraced(function* <Asset, Image, Requirements>({ cached, render, store }: PreviewSlot<Asset, Image, Requirements>) {
   const rendered = yield* render(Effect.map(cached, Option.isNone));

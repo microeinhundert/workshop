@@ -1,4 +1,4 @@
-import { Array, Function, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -7,12 +7,111 @@ import { destructuredPath, globalReferences, isReferenceTo, referencePath, type 
 /**
  * The browser globals that reach the document, the window or their observers.
  */
-const DOM_GLOBALS: readonly string[] = ['cancelAnimationFrame', 'document', 'getComputedStyle', 'IntersectionObserver', 'matchMedia', 'MutationObserver', 'navigator', 'requestAnimationFrame', 'ResizeObserver', 'window'];
+const DOM_GLOBALS: readonly string[] = [
+  'cancelAnimationFrame',
+  'customElements',
+  'document',
+  'getComputedStyle',
+  'history',
+  'innerWidth',
+  'IntersectionObserver',
+  'location',
+  'matchMedia',
+  'MutationObserver',
+  'navigator',
+  'PerformanceObserver',
+  'requestAnimationFrame',
+  'requestIdleCallback',
+  'ResizeObserver',
+  'visualViewport',
+  'window',
+];
+
+/**
+ * The members of `navigator` a Worker has too, which reach no document or window.
+ */
+const WORKER_NAVIGATOR_MEMBERS: readonly string[] = ['hardwareConcurrency', 'language', 'languages', 'userAgent'];
+
+/**
+ * The event target methods an `AbortSignal` has too, which Workers have.
+ */
+const EVENT_TARGET_METHODS: readonly string[] = ['addEventListener', 'dispatchEvent', 'removeEventListener'];
 
 /**
  * The methods only DOM nodes and event targets have.
  */
-const DOM_METHODS: readonly string[] = ['addEventListener', 'animate', 'attachShadow', 'getBoundingClientRect', 'getElementById', 'getElementsByClassName', 'getElementsByTagName', 'querySelector', 'querySelectorAll', 'removeEventListener', 'scrollIntoView'];
+const DOM_METHODS: readonly string[] = [
+  ...EVENT_TARGET_METHODS,
+  'animate',
+  'appendChild',
+  'attachShadow',
+  'closest',
+  'focus',
+  'getBoundingClientRect',
+  'getElementById',
+  'getElementsByClassName',
+  'getElementsByTagName',
+  'querySelector',
+  'querySelectorAll',
+  'scrollIntoView',
+  'setAttribute',
+];
+
+/**
+ * The properties only DOM nodes have.
+ */
+const DOM_PROPERTIES: readonly string[] = ['classList', 'innerHTML'];
+
+/**
+ * Whether a member reads one of the given names.
+ */
+const readsMemberIn = (member: ESTree.MemberExpression, names: readonly string[]): boolean => {
+  return Option.exists(memberName(member), (name) => {
+    return Array.contains(names, name);
+  });
+};
+
+/**
+ * Whether a node is the owner of a member read a Worker's `navigator` has too: `navigator.userAgent`.
+ */
+const ownsWorkerNavigatorMember = (node: ESTree.Node): boolean => {
+  return Match.value(node.parent).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return member.object === node && readsMemberIn(member, WORKER_NAVIGATOR_MEMBERS);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * The name a receiver ends in: an identifier's own, or the property a member reads.
+ */
+const receiverName = (receiver: ESTree.Node): Option.Option<string> => {
+  return Match.value(receiver).pipe(
+    Match.withReturnType<Option.Option<string>>(),
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return Option.some(name);
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return memberName(member);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Whether a member calls an event target method of an abort signal, which Workers have: `signal.addEventListener`,
+ * `controller.signal.removeEventListener`.
+ */
+const isSignalListener = (member: ESTree.MemberExpression): boolean => {
+  const isSignal = Option.exists(receiverName(member.object), (name) => {
+    return pipe(name, String.toLowerCase, String.endsWith('signal'));
+  });
+
+  return isSignal && readsMemberIn(member, EVENT_TARGET_METHODS);
+};
 
 /**
  * Whether a reference resolves to no binding, or to one that has no declaration.
@@ -26,7 +125,7 @@ const isUndeclared = ({ resolved }: Reference): boolean => {
  * module declares.
  */
 const readsDomGlobal = (sourceCode: SourceCode, identifier: ESTree.Node): boolean => {
-  if (identifier.type !== 'Identifier' || !Array.contains(DOM_GLOBALS, identifier.name)) {
+  if (identifier.type !== 'Identifier' || !Array.contains(DOM_GLOBALS, identifier.name) || ownsWorkerNavigatorMember(identifier)) {
     return false;
   }
 
@@ -47,7 +146,7 @@ const isDomGlobal = (path: string): boolean => {
  * member, and for one read from a DOM global itself (`window.document`), whose owner is reported already.
  */
 const memberDomGlobal = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
-  if (isReferenceTo(references, member.object, DOM_GLOBALS)) {
+  if (isReferenceTo(references, member.object, DOM_GLOBALS) || ownsWorkerNavigatorMember(member)) {
     return Option.none();
   }
 
@@ -55,21 +154,31 @@ const memberDomGlobal = (references: References, member: ESTree.MemberExpression
 };
 
 /**
- * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it.
+ * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it; none
+ * for an abort signal's listener.
  */
 const domMethod = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { callee } = call;
 
-  if (
-    callee.type !== 'MemberExpression' ||
-    !Option.exists(memberName(callee), (name) => {
-      return Array.contains(DOM_METHODS, name);
-    })
-  ) {
+  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(callee)) {
     return Option.none();
   }
 
   return Option.some(callee.property);
+};
+
+/**
+ * Reports a read or a write of a property only DOM nodes have, at the member that names it.
+ */
+const reportDomProperty = (context: Context, member: ESTree.MemberExpression) => {
+  if (!readsMemberIn(member, DOM_PROPERTIES)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'domMethod',
+    node: member.property,
+  });
 };
 
 /**
@@ -107,9 +216,10 @@ const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
 
 /**
  * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or the window
- * (`document`, `window`, `matchMedia`, the observers, …), directly, from a global owner (`globalThis.document`) or
- * destructured from one (`const { document } = globalThis`), and a call of a method only DOM nodes and event targets have
- * (`querySelector`, `addEventListener`, `animate`, …). A component draws with its view helper and reaches the element
+ * (`document`, `window`, `location`, `matchMedia`, the observers, …), directly, from a global owner (`globalThis.document`)
+ * or destructured from one (`const { document } = globalThis`), a call of a method only DOM nodes and event targets have
+ * (`querySelector`, `addEventListener`, `focus`, …) and a property only DOM nodes have (`innerHTML`, `classList`). What a
+ * Worker has too stays allowed: the `navigator` members `userAgent` and its kind, and an abort signal's listeners. A component draws with its view helper and reaches the element
  * through a mount or a primitive; the primitives, the kit's DOM helpers and the page's boot modules, which hand the
  * document to Effect UI, are exempt in the lint configuration.
  */
@@ -132,6 +242,7 @@ export const noDomOutsidePrimitives = defineRule({
       },
       MemberExpression: (node) => {
         reportDomGlobal(context, node, memberDomGlobal(references, node));
+        reportDomProperty(context, node);
       },
       Property: (node) => {
         reportDomGlobal(context, node, Option.filter(destructuredPath(references, node), isDomGlobal));

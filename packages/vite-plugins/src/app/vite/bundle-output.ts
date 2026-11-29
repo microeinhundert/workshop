@@ -1,4 +1,4 @@
-import { Array, Effect, Function, HashSet, Match, Option, pipe, Record, String, Tuple } from 'effect';
+import { Array, Effect, Filter, Function, HashSet, Match, Option, pipe, Record, Result, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { BrowserEntry, BundleFile } from '#src/app/vite/browser-bundle.ts';
@@ -78,9 +78,14 @@ const isServedFile = (file: BundleFile) => {
 export const servedFiles = (files: readonly BundleFile[]) => {
   return pipe(
     files,
-    Array.filter(isServedFile),
-    Array.map((file) => {
-      return Tuple.make(file.fileName, contentsOf(file));
+    Array.filterMap((file) => {
+      return pipe(
+        file,
+        Filter.fromPredicate(isServedFile),
+        Result.map((served) => {
+          return Tuple.make(served.fileName, contentsOf(served));
+        }),
+      );
     }),
     Record.fromEntries,
   );

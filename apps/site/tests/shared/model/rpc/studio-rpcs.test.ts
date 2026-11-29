@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Filter, pipe, Schema } from 'effect';
 import { RpcSchema } from 'effect/rpc';
 
 import { RPC_DEFECT, StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
@@ -43,12 +43,9 @@ describe('Studio RPCs', () => {
   });
 
   it('fail every stream with a Studio failure', () => {
-    const streams = Array.filter(
-      Array.map([...StudioRpcs.requests.values()], (rpc) => {
-        return rpc.successSchema;
-      }),
-      RpcSchema.isStreamSchema,
-    );
+    const streams = Array.filterMap([...StudioRpcs.requests.values()], (rpc) => {
+      return pipe(rpc.successSchema, Filter.fromPredicate(RpcSchema.isStreamSchema));
+    });
 
     assert.isNotEmpty(streams);
     assert.isTrue(

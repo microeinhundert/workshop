@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Effect, Function } from 'effect';
 
-import { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
+import { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
 
 /**
  * An operation that doubles its number unless a test scripts another answer.
@@ -21,9 +22,7 @@ describe('Scripted operations', () => {
 
   it('gives each scripted next answer once, in order, before the usual one', () => {
     const operation = doubling();
-    answerNext(operation, () => {
-      return -1;
-    });
+    answerNext(operation, Function.constant(-1));
     answerNext(operation, (value) => {
       return value + 100;
     });
@@ -41,5 +40,40 @@ describe('Scripted operations', () => {
 
     assert.deepStrictEqual([operation.run(7), operation.run(8)], [7, 8]);
     assert.deepStrictEqual(recordedCalls(operation), [[7], [8]]);
+  });
+
+  it.effect('records the call of an effectful operation when its effect runs', () => {
+    return Effect.gen(function* () {
+      const operation = scriptedEffect((value: number) => {
+        return Effect.succeed(value * 2);
+      });
+
+      const pending = operation.run(1);
+
+      assert.deepStrictEqual(recordedCalls(operation), []);
+
+      const answer = yield* pending;
+
+      assert.strictEqual(answer, 2);
+      assert.deepStrictEqual(recordedCalls(operation), [[1]]);
+    });
+  });
+
+  it.effect('takes the scripted answer of an effectful operation when its effect runs', () => {
+    return Effect.gen(function* () {
+      const operation = scriptedEffect((value: number) => {
+        return Effect.succeed(value * 2);
+      });
+
+      const pending = operation.run(1);
+
+      answerNext(operation, () => {
+        return Effect.succeed(-1);
+      });
+
+      const answer = yield* pending;
+
+      assert.strictEqual(answer, -1);
+    });
   });
 });

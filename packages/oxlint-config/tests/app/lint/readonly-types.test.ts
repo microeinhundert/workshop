@@ -1,9 +1,72 @@
-import { describe } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 
 import { readonlyTypes } from '#src/app/lint/readonly-types.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 describe('studio/readonly-types', () => {
+  it('describes itself as a suggestion', () => {
+    assert.strictEqual(readonlyTypes.meta?.type, 'suggestion');
+    assert.isString(readonlyTypes.meta?.docs?.description);
+  });
+
+  describe('makes mapped types readonly', () => {
+    ruleTester.run('studio/readonly-types', readonlyTypes, {
+      invalid: [
+        {
+          code: 'type Flags = { [K in Keys]: boolean };',
+          errors: [
+            {
+              messageId: 'readonlyMember',
+            },
+          ],
+          output: 'type Flags = { readonly [K in Keys]: boolean };',
+        },
+        {
+          code: 'type Mutable<T> = { -readonly [K in keyof T]: T[K] };',
+          errors: [
+            {
+              messageId: 'readonlyMember',
+            },
+          ],
+          output: 'type Mutable<T> = { readonly [K in keyof T]: T[K] };',
+        },
+      ],
+      valid: ['type Flags = { readonly [K in Keys]: boolean };', 'type Flags = { +readonly [K in Keys]?: boolean };'],
+    });
+  });
+
+  describe('names the read-only collection through globalThis and as an interface base', () => {
+    ruleTester.run('studio/readonly-types', readonlyTypes, {
+      invalid: [
+        {
+          code: 'type Names = globalThis.Array<string>;',
+          errors: [
+            {
+              data: {
+                replacement: 'ReadonlyArray',
+              },
+              messageId: 'readonlyCollection',
+            },
+          ],
+          output: 'type Names = ReadonlyArray<string>;',
+        },
+        {
+          code: 'interface Names extends Array<string> { readonly first: string }',
+          errors: [
+            {
+              data: {
+                replacement: 'ReadonlyArray',
+              },
+              messageId: 'readonlyCollection',
+            },
+          ],
+          output: 'interface Names extends ReadonlyArray<string> { readonly first: string }',
+        },
+      ],
+      valid: ['interface Names extends ReadonlyArray<string> {}', 'type Names = Studio.Array<string>;', 'interface Array<T> {}\ninterface Names extends Array<string> {}'],
+    });
+  });
+
   describe('accepts readonly members, arrays and tuples', () => {
     ruleTester.run('studio/readonly-types', readonlyTypes, {
       invalid: [],

@@ -41,6 +41,10 @@ ruleTester.run('studio/no-import-in-page-function', noImportInPageFunction, {
     rejected('const PREFIX = "a";\nfunction read() { return PREFIX; }\nawait page.evaluate(read);', ['PREFIX']),
     rejected('const PREFIX = "a";\nconst read = () => PREFIX;', ['PREFIX'], true),
     rejected('const PREFIX = "a";\nexport function read() { return () => PREFIX; }', ['PREFIX'], true),
+    rejected('const SELECTOR = "a";\nawait page.evaluate(() => document.querySelector(SELECTOR as string));', ['SELECTOR']),
+    rejected('const SELECTOR = "a";\nawait page.evaluate(() => document.querySelector(SELECTOR!));', ['SELECTOR']),
+    rejected('const SELECTOR = "a";\nawait page.evaluate(() => document.querySelector(SELECTOR satisfies string));', ['SELECTOR']),
+    rejected('const SELECTOR = "a";\nawait page.evaluate(() => document.querySelector(<string>SELECTOR));', ['SELECTOR']),
   ],
   valid: [
     'await page.evaluate(() => document.title);',
@@ -52,6 +56,7 @@ ruleTester.run('studio/no-import-in-page-function', noImportInPageFunction, {
     'const PREFIX = "a";\nawait page.click(PREFIX);',
     'const read = () => document.title;',
     'interface Options { readonly prefix: string }\nawait page.evaluate((options: Options) => options.prefix, { prefix: "a" });',
+    'type Selector = string;\nawait page.evaluate((selector) => document.querySelector(selector as Selector), "a");',
     {
       code: 'const read = () => document.title;',
       options: [everyOptions],

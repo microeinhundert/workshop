@@ -4,8 +4,9 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
@@ -86,42 +87,18 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * The paths of Effect's `pipe` function: its `Function` member and the bare export.
- */
-const PIPE_FUNCTIONS = ['Function.pipe', 'pipe'];
-
-/**
- * Whether a callee is the `pipe` function of Effect, as `pipe`, `Function.pipe` or a local name of either.
- */
-const isPipeFunction = (callee: ESTree.Node, references: References): boolean => {
-  return isReferenceTo(references, callee, PIPE_FUNCTIONS);
-};
-
-/**
- * Whether an expression is a `pipe` call, written as `pipe(…)` of Effect or as the method `value.pipe(…)`.
- */
-const isPipeCall = (expression: ESTree.Node, references: References): boolean => {
-  return Match.value(expression).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return Match.value(callee).pipe(
-        Match.discriminator('type')('MemberExpression', (member) => {
-          return Option.contains(memberName(member), 'pipe');
-        }),
-        Match.orElse((function_) => {
-          return isPipeFunction(function_, references);
-        }),
-      );
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
  * Whether the first argument of a call is a `pipe`, past any parentheses around it.
  */
 const hasPipedSubject = (call: ESTree.CallExpression, references: References): boolean => {
   return Option.exists(Array.head(call.arguments), (argument) => {
-    return argument.type !== 'SpreadElement' && isPipeCall(unwrapParentheses(argument), references);
+    return Match.value(argument).pipe(
+      Match.discriminator('type')('SpreadElement', Function.constFalse),
+      Match.orElse((expression) => {
+        const subject = unwrapParentheses(expression);
+
+        return subject.type === 'CallExpression' && isPipeCall(references, subject);
+      }),
+    );
   });
 };
 

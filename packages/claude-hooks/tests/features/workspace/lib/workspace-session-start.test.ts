@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { dyingFileSystem, failingFileSystem, hangingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Fiber, FileSystem, Path } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
@@ -131,7 +132,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, FileSystem.makeNoop({})));
+      yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('glob')));
 
       const context = yield* printed;
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
@@ -143,16 +144,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      yield* startWorkspaceSession(root).pipe(
-        Effect.provideService(
-          FileSystem.FileSystem,
-          FileSystem.makeNoop({
-            glob: () => {
-              return Effect.die('the glob crashed');
-            },
-          }),
-        ),
-      );
+      yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('glob', 'the glob crashed')));
 
       const context = yield* printed;
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
@@ -164,17 +156,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      const session = yield* startWorkspaceSession(root).pipe(
-        Effect.provideService(
-          FileSystem.FileSystem,
-          FileSystem.makeNoop({
-            glob: () => {
-              return Effect.never;
-            },
-          }),
-        ),
-        Effect.forkScoped,
-      );
+      const session = yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, hangingFileSystem('glob')), Effect.forkScoped);
 
       yield* TestClock.adjust(Duration.seconds(8));
       yield* Fiber.join(session);

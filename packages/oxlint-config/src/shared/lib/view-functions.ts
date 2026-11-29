@@ -17,7 +17,8 @@ export const CAPITAL_CASE = /^[A-Z]/u;
 
 /**
  * Whether an expression is one view: a chain of builders started from `h` (`h.div.class(…).children(…)`) or a chain
- * started by a call of a CapitalCase function (`Card(h, …).children(…)`).
+ * started by a call of a CapitalCase function (`Card(h, …).children(…)`), also inside parentheses, a type assertion or
+ * `satisfies`, and a conditional whose branches are both views (`busy ? Spinner(h) : h.span`).
  */
 export const isView = (expression: ESTree.Node | null | undefined): boolean => {
   return Option.exists(Option.fromNullishOr(expression), (node) => {
@@ -31,6 +32,12 @@ export const isView = (expression: ESTree.Node | null | undefined): boolean => {
       }),
       Match.discriminator('type')('MemberExpression', (member) => {
         return isIdentifierNamed(member.object, BUILDERS) || isView(member.object);
+      }),
+      Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
+        return isView(consequent) && isView(alternate);
+      }),
+      Match.discriminator('type')('ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', (wrapper) => {
+        return isView(wrapper.expression);
       }),
       Match.orElse(Function.constFalse),
     );

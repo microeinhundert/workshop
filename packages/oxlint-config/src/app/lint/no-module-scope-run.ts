@@ -2,7 +2,7 @@ import { Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
 import { type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
@@ -18,32 +18,17 @@ const EFFECT = 'effect';
 const RUN_PREFIX = 'Effect.run';
 
 /**
- * Whether a call pipes its arguments: `value.pipe(…)` or `pipe(value, …)`.
- */
-const isPipeCall = (call: ESTree.CallExpression): boolean => {
-  return Match.value(call.callee).pipe(
-    Match.discriminator('type')('MemberExpression', (callee) => {
-      return isMemberNamed(callee, 'pipe');
-    }),
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      return name === 'pipe';
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
  * Whether a reference to a function runs it: as the callee of a call, or as a step of a `pipe`, rather than handed on
  * to compose (`flow(read, Effect.runPromise)`).
  */
-const isRunning = (node: ESTree.Node): boolean => {
+const isRunning = (effect: References, node: ESTree.Node): boolean => {
   return Match.value(node.parent).pipe(
     Match.when(
       {
         type: 'CallExpression',
       },
       (parent) => {
-        return parent.callee === node || isPipeCall(parent);
+        return parent.callee === node || isPipeCall(effect, parent);
       },
     ),
     Match.orElse(Function.constFalse),
@@ -73,7 +58,7 @@ const isSuiteBody = (references: VitestReferences, boundary: ESTree.Node): boole
  * of a suite.
  */
 const isLoadTimeRun = (references: VitestReferences, effect: References, node: ESTree.Node): boolean => {
-  if (!isReferenceStartingWith(effect, node, RUN_PREFIX) || !isRunning(node)) {
+  if (!isReferenceStartingWith(effect, node, RUN_PREFIX) || !isRunning(effect, node)) {
     return false;
   }
 

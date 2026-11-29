@@ -3,8 +3,8 @@ import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins
 
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The fewest operands of a boolean expression that must be named.

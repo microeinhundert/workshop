@@ -1,4 +1,4 @@
-import { Array, pipe, Schema, SchemaGetter, String } from 'effect';
+import { Array, Filter, pipe, Result, Schema, SchemaGetter, String } from 'effect';
 
 /**
  * An entity tag as a header lists it: quoted, unless it is the `*` wildcard.
@@ -15,7 +15,9 @@ const quoted = (tag: string) => {
  * The entity tags a header lists, quoted.
  */
 const tagsOf = (header: string) => {
-  return pipe(String.split(header, ','), Array.map(String.trim), Array.filter(String.isNonEmpty), Array.map(quoted));
+  return Array.filterMap(String.split(header, ','), (tag) => {
+    return pipe(tag, String.trim, Filter.fromPredicate(String.isNonEmpty), Result.map(quoted));
+  });
 };
 
 /**

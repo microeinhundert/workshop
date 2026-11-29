@@ -20,6 +20,26 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
       errors: [ERROR],
     },
     {
+      code: 'const { value }: Record<string, unknown> = { value: 1 };',
+      errors: [ERROR],
+      name: 'an object pattern',
+    },
+    {
+      code: 'const [first]: unknown = [1];',
+      errors: [ERROR],
+      name: 'an array pattern',
+    },
+    {
+      code: 'function open(options: unknown = { index: 0 }) { return options; }',
+      errors: [ERROR],
+      name: 'a default parameter',
+    },
+    {
+      code: 'const open = ({ index }: object = { index: 0 }) => { return index; };',
+      errors: [ERROR],
+      name: 'a default of a destructured parameter',
+    },
+    {
       code: 'const value: object = {};',
       errors: [ERROR],
     },

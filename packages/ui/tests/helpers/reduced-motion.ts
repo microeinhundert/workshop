@@ -1,4 +1,4 @@
-import { Array, pipe, String } from 'effect';
+import { Array, Filter, pipe, String } from 'effect';
 
 /**
  * The CSS text of every rule in the test document's stylesheets that applies only while the person asks to reduce
@@ -11,10 +11,9 @@ export const reducedMotionCss = () => {
     Array.flatMap((sheet) => {
       return Array.fromIterable(sheet.cssRules);
     }),
-    Array.map((rule) => {
-      return rule.cssText;
+    Array.filterMap((rule) => {
+      return pipe(rule.cssText, Filter.fromPredicate(String.startsWith('@media (prefers-reduced-motion: reduce)')));
     }),
-    Array.filter(String.startsWith('@media (prefers-reduced-motion: reduce)')),
     Array.join('\n'),
   );
 };

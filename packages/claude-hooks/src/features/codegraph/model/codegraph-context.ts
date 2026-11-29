@@ -29,3 +29,11 @@ export const syncedContext = (root: string) => {
 export const unsyncedContext = (root: string, failure: CodeGraphSyncFailed) => {
   return Array.join([`CodeGraph could not sync its index of ${root} at session start (${failure.message}).`, `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`, howToAsk(root)], ' ');
 };
+
+/**
+ * The one-line session context when the checkout at `root` has no CodeGraph installed, as a git worktree without its
+ * own `node_modules`: the sync is skipped.
+ */
+export const skippedContext = (root: string) => {
+  return `CodeGraph sync skipped: ${root} has no node_modules/.bin/codegraph. Run \`npm ci\` in ${root}, then \`npx codegraph sync\`.`;
+};

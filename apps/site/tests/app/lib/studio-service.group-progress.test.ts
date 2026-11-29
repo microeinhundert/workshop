@@ -1,6 +1,5 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Duration, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -8,7 +7,7 @@ import { TestClock } from 'effect/testing';
 import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { listedCover, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -189,8 +188,7 @@ layer(applicationLayer, {
         yield* app.poll(polled);
         yield* app.deleteGeneration(deleted);
 
-        const { generations } = yield* app.listGenerations({});
-        const card = yield* firstOf(generations);
+        const card = yield* onlyListedGroup(app);
 
         assert.deepInclude(card, {
           count: 2,

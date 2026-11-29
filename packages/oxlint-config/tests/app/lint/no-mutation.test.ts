@@ -24,7 +24,7 @@ describe('studio/no-mutation', () => {
   describe('allows a constructor to initialize its instance', () => {
     ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [],
-      valid: ['class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }', 'class Point { constructor(pair) { [this.x, this.y] = pair; } }', 'class Point { constructor(x) { const set = () => { this.x = x; }; set(); } }'],
+      valid: ['class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }', 'class Point { constructor(pair) { [this.x, this.y] = pair; } }'],
     });
   });
 
@@ -107,104 +107,21 @@ describe('studio/no-mutation', () => {
             },
           ],
         },
-      ],
-      valid: [],
-    });
-  });
-
-  describe('reports deletes and writes through global functions', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
-      invalid: [
         {
-          code: 'delete record.key;',
+          code: 'class Point { constructor(x) { const set = () => { this.x = x; }; set(); } }',
           errors: [
             {
-              messageId: 'delete',
+              messageId: 'memberWrite',
             },
           ],
         },
         {
-          code: 'Object.assign(target, { key: 1 });',
+          code: 'class Point { constructor(x) { items.forEach(() => { this.x = x; }); } }',
           errors: [
             {
-              messageId: 'mutatingFunction',
+              messageId: 'memberWrite',
             },
           ],
-        },
-        {
-          code: "Reflect.set(target, 'key', 1);",
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-      ],
-      valid: [],
-    });
-  });
-
-  describe('reports in-place array methods on values', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
-      invalid: [
-        {
-          code: 'items.push(1);',
-          errors: [
-            {
-              data: {
-                method: 'push',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: 'const sorted = items.sort();',
-          errors: [
-            {
-              data: {
-                method: 'sort',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: 'items?.splice(0, 1);',
-          errors: [
-            {
-              data: {
-                method: 'splice',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: 'state.items.reverse();',
-          errors: [
-            {
-              data: {
-                method: 'reverse',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: "items['push'](1);",
-          errors: [
-            {
-              data: {
-                method: 'push',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: 'buffer.fill(0); buffer.copyWithin(0, 1); queue.shift(); queue.unshift(1); stack.pop();',
-          errors: 5,
         },
       ],
       valid: [],

@@ -4,6 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { serviceTypeCall } from '../../shared/lib/service-class.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
  * The problem a service definition has, as the message id that explains it.
@@ -17,7 +18,7 @@ const passesMake = (options: ESTree.Node | undefined): boolean => {
   return Match.value(options).pipe(
     Match.discriminator('type')('ObjectExpression', (object) => {
       return Array.some(object.properties, (property) => {
-        return property.type === 'Property' && isIdentifierNamed(property.key, 'make');
+        return property.type === 'Property' && Option.contains(staticKeyName(property), 'make');
       });
     }),
     Match.orElse(Function.constFalse),
@@ -44,15 +45,34 @@ const isEffectSuccess = (type: ESTree.TSType): boolean => {
 };
 
 /**
+ * The type a `Readonly<…>` reference wraps, or none for any other type.
+ */
+const readonlyWrapped = (type: ESTree.TSType): Option.Option<ESTree.TSType> => {
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSTypeReference', ({ typeArguments, typeName }) => {
+      return Option.filter(Array.get(typeArguments?.params ?? [], 0), () => {
+        return isIdentifierNamed(typeName, 'Readonly');
+      });
+    }),
+    Match.orElse(Option.none<ESTree.TSType>),
+  );
+};
+
+/**
  * The problem with the shape a service names explicitly: it is a named interface or type, never an inline object
- * type or the success of its own `make`.
+ * type or the success of its own `make`, also not inside `Readonly<…>`.
  */
 const namedContractProblem = (contract: ESTree.TSType): Option.Option<DefinitionProblem> => {
   if (isEffectSuccess(contract)) {
     return Option.some('successOfMake');
   }
 
-  return Match.value(contract).pipe(Match.discriminator('type')('TSTypeReference', Option.none<DefinitionProblem>), Match.orElse(Function.constant(Option.some<DefinitionProblem>('inlineContract'))));
+  return Option.match(readonlyWrapped(contract), {
+    onNone: () => {
+      return Match.value(contract).pipe(Match.discriminator('type')('TSTypeReference', Option.none<DefinitionProblem>), Match.orElse(Function.constant(Option.some<DefinitionProblem>('inlineContract'))));
+    },
+    onSome: namedContractProblem,
+  });
 };
 
 /**

@@ -8,7 +8,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { runClaudeHooks } from '#tests/helpers/claude-hooks-run.ts';
+import { runClaudeHooks, runSessionStartHook } from '#tests/helpers/claude-hooks-run.ts';
 import { worktreeOfInstalledCheckout } from '#tests/helpers/workspace-checkout.ts';
 
 layer(NodeServices.layer, {
@@ -29,7 +29,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { worktree } = yield* worktreeOfInstalledCheckout;
 
-      yield* runClaudeHooks(['workspace-session-start', worktree], 'npm run check');
+      yield* runSessionStartHook(['workspace-session-start'], worktree);
 
       const lines = yield* TestConsole.logLines;
 

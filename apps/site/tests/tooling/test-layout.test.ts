@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { mirroredSources } from '@studio/oxlint-config/mirrored-sources';
-import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Filter, Option, Path, pipe, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { definesComponent } from '#tooling/test-layout.ts';
@@ -17,14 +17,14 @@ const testFiles = Effect.fn('testFiles')(function* (root: string) {
     recursive: true,
   });
 
-  return Array.filter(
-    Array.map(entries, (entry) => {
-      return `tests/${entry}`;
-    }),
-    (file) => {
-      return Option.isSome(mirroredSources(file));
-    },
-  );
+  return Array.filterMap(entries, (entry) => {
+    return pipe(
+      `tests/${entry}`,
+      Filter.fromPredicate((file) => {
+        return Option.isSome(mirroredSources(file));
+      }),
+    );
+  });
 });
 
 /**
@@ -43,14 +43,14 @@ const componentModules = Effect.fn('componentModules')(function* (root: string) 
     recursive: true,
   });
 
-  const modules = Array.filter(
-    Array.map(entries, (entry) => {
-      return `src/${entry}`;
-    }),
-    (file) => {
-      return pipe(file, String.endsWith('.ts')) && !pipe(file, String.endsWith('.d.ts'));
-    },
-  );
+  const modules = Array.filterMap(entries, (entry) => {
+    return pipe(
+      `src/${entry}`,
+      Filter.fromPredicate((file) => {
+        return pipe(file, String.endsWith('.ts')) && !pipe(file, String.endsWith('.d.ts'));
+      }),
+    );
+  });
 
   return yield* Effect.filter(
     modules,

@@ -1,11 +1,34 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
+import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
+
 /**
  * Declarations of a property that can be marked optional with `?`: members of interfaces and object type literals, and
  * class fields.
  */
 type OptionalProperty = ESTree.PropertyDefinition | ESTree.TSPropertySignature;
+
+/**
+ * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper other than `NonNullable`.
+ */
+const UNDEFINED_TYPE = keywordMatcher('TSUndefinedKeyword');
+
+/**
+ * What a file's checks share: its rule context and its type aliases.
+ */
+interface Lookups {
+  readonly context: Context;
+  readonly environment: TypeAliasEnvironment;
+}
+
+/**
+ * An optional declaration with the type it is annotated with: an optional property or an optional mapped type.
+ */
+interface OptionalSlot {
+  readonly node: ESTree.Node;
+  readonly type: ESTree.TSType;
+}
 
 /**
  * The source offsets a fix removes, from `start` up to `end`.
@@ -16,27 +39,53 @@ interface Span {
 }
 
 /**
- * The members of the union an optional property is annotated with, when it is optional and its annotation is one.
+ * The slot of a property marked optional with `?` and annotated with a type, or none.
  */
-const optionalUnionMembers = (property: OptionalProperty): Option.Option<readonly ESTree.TSType[]> => {
-  return Option.fromUndefinedOr(property.typeAnnotation?.typeAnnotation).pipe(
+const propertySlot = (property: OptionalProperty): Option.Option<OptionalSlot> => {
+  return pipe(
+    Option.fromUndefinedOr(property.typeAnnotation?.typeAnnotation),
     Option.filter(() => {
       return property.optional === true;
     }),
-    Option.flatMap((annotation) => {
-      return Match.value(annotation).pipe(
-        Match.when(
-          {
-            type: 'TSUnionType',
-          },
-          (union) => {
-            return Option.some<readonly ESTree.TSType[]>(union.types);
-          },
-        ),
-        Match.orElse(() => {
-          return Option.none<readonly ESTree.TSType[]>();
-        }),
-      );
+    Option.map((type) => {
+      return {
+        node: property,
+        type,
+      };
+    }),
+  );
+};
+
+/**
+ * The slot of a mapped type whose members are made optional (`[K in Keys]?: T`, `+?`) and that names their type, or
+ * none.
+ */
+const mappedSlot = (mapped: ESTree.TSMappedType): Option.Option<OptionalSlot> => {
+  return pipe(
+    Option.fromNullOr(mapped.typeAnnotation),
+    Option.filter(() => {
+      return mapped.optional === true || mapped.optional === '+';
+    }),
+    Option.map((type) => {
+      return {
+        node: mapped,
+        type,
+      };
+    }),
+  );
+};
+
+/**
+ * The members of a union type written in place, or none for any other type.
+ */
+const unionMembers = (type: ESTree.TSType): Option.Option<readonly ESTree.TSType[]> => {
+  return Match.value(type).pipe(
+    Match.withReturnType<Option.Option<readonly ESTree.TSType[]>>(),
+    Match.discriminator('type')('TSUnionType', (union) => {
+      return Option.some(union.types);
+    }),
+    Match.orElse(() => {
+      return Option.none();
     }),
   );
 };
@@ -128,51 +177,75 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
 };
 
 /**
- * Reports an optional property whose union type also names `undefined`; when the union names it once, the fix drops
- * it, leaving the optional marker alone to say the property may be absent.
+ * Reports an optional slot whose type admits `undefined`: in a union written in place, through a local alias, or as
+ * the whole type. When a union written in place names it once, the fix drops it, leaving the optional marker alone to
+ * say the property may be absent; any other form is left to be fixed by hand.
  */
-const checkProperty = (context: Context, property: OptionalProperty) => {
-  Option.match(optionalUnionMembers(property), {
-    onNone: Function.constVoid,
-    onSome: (members) => {
-      const positions = undefinedPositions(members);
+const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
+  const match = {
+    environment,
+    wrappers: UNDEFINED_KEEPING_WRAPPERS,
+  };
 
-      if (Array.isReadonlyArrayEmpty(positions)) {
-        return;
-      }
+  if (!resolvedTypeMatchesThrough(slot.type, match, UNDEFINED_TYPE)) {
+    return;
+  }
 
-      const diagnostic = {
-        messageId: 'optionalUndefined',
-        node: property,
-      };
+  const diagnostic = {
+    messageId: 'optionalUndefined',
+    node: slot.node,
+  };
 
-      Option.match(undefinedRemoval(context.sourceCode.text, members, positions), {
-        onNone: () => {
-          context.report(diagnostic);
-        },
-        onSome: (fix) => {
-          context.report({
-            ...diagnostic,
-            fix,
-          });
-        },
+  const removal = Option.flatMap(unionMembers(slot.type), (members) => {
+    return undefinedRemoval(context.sourceCode.text, members, undefinedPositions(members));
+  });
+
+  Option.match(removal, {
+    onNone: () => {
+      context.report(diagnostic);
+    },
+    onSome: (fix) => {
+      context.report({
+        ...diagnostic,
+        fix,
       });
     },
   });
 };
 
 /**
- * Rejects an optional property that also adds `undefined` to its type (`name?: string | undefined`): the optional
- * marker alone states that the property may be absent, so the property is declared `name?: string`.
+ * Checks the slot a declaration has, if it is optional and annotated.
+ */
+const checkOptional = (lookups: Lookups, slot: Option.Option<OptionalSlot>) => {
+  Option.match(slot, {
+    onNone: Function.constVoid,
+    onSome: (present) => {
+      checkSlot(lookups, present);
+    },
+  });
+};
+
+/**
+ * Rejects an optional property or mapped type that also admits `undefined` in its type (`name?: string | undefined`,
+ * `name?: Maybe<string>` with a local `Maybe` that adds it, `[K in Keys]?: T | undefined`): the optional marker alone
+ * states that the property may be absent, so the property is declared `name?: string`.
  */
 export const noOptionalUndefined = defineRule({
   create: (context) => {
+    const lookups = {
+      context,
+      environment: createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
+    };
+
     return {
       PropertyDefinition: (node) => {
-        checkProperty(context, node);
+        checkOptional(lookups, propertySlot(node));
+      },
+      TSMappedType: (node) => {
+        checkOptional(lookups, mappedSlot(node));
       },
       TSPropertySignature: (node) => {
-        checkProperty(context, node);
+        checkOptional(lookups, propertySlot(node));
       },
     };
   },

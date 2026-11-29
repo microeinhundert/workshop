@@ -1,8 +1,11 @@
 import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
+import { resolveVariable } from './scope.ts';
+import { staticKeyName, staticString } from './static-name.ts';
+import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * Operators that compare two values for (in)equality.
@@ -27,6 +30,14 @@ export const isStringLiteral = (node: ESTree.Node | null | undefined): node is E
 };
 
 /**
+ * Whether a value spells a string statically, also inside parentheses and TypeScript wrappers: `'Ready'`,
+ * `` `Ready` ``, `'Ready' as const`, `'Ready' satisfies Status`.
+ */
+export const isStaticStringValue = (node: ESTree.Node): boolean => {
+  return Option.isSome(staticString(unwrapSyntax(node)));
+};
+
+/**
  * Whether a node reads the `_tag` discriminator, as `value._tag` or `value['_tag']`.
  */
 const isTagMember = (node: ESTree.Node): node is ESTree.MemberExpression => {
@@ -34,33 +45,99 @@ const isTagMember = (node: ESTree.Node): node is ESTree.MemberExpression => {
 };
 
 /**
- * The `_tag` read an expression makes, as `value._tag`, `value['_tag']` or `value?._tag`, also in parentheses.
+ * The `_tag` read an expression makes, as `value._tag`, `value['_tag']` or `value?._tag`, also in parentheses and
+ * TypeScript wrappers (`(value as Tagged)._tag` reads through `as`, `value._tag!` around it).
  */
 export const tagMemberOf = (node: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
-  if (node.type === 'ChainExpression' || node.type === 'ParenthesizedExpression') {
-    return tagMemberOf(node.expression);
-  }
-
-  return Option.liftPredicate(node, isTagMember);
+  return Option.liftPredicate(unwrapSyntax(node), isTagMember);
 };
 
 /**
- * The `_tag` read that an equality comparison tests against a string literal, on either side.
+ * The property of a destructuring pattern that binds an identifier, through its default (`{ key = fallback }`); none
+ * for a binding that no property holds.
  */
-export const tagMemberFromComparison = (node: ESTree.BinaryExpression): Option.Option<ESTree.MemberExpression> => {
+const bindingProperty = (binding: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Option.map(Option.fromNullishOr(binding.parent), (parent) => {
+    return Match.value(parent).pipe(
+      Match.withReturnType<ESTree.Node>(),
+      Match.discriminator('type')('AssignmentPattern', (assignment) => {
+        return assignment.parent;
+      }),
+      Match.orElse((holder) => {
+        return holder;
+      }),
+    );
+  });
+};
+
+/**
+ * Whether a node is the `_tag` property of a destructuring pattern.
+ */
+const isTagPatternProperty = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Property', (property) => {
+      return property.parent.type === 'ObjectPattern' && Option.contains(staticKeyName(property), '_tag');
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a binding identifier is a destructured `_tag`: `const { _tag } = value`, `({ _tag: tag }) => …`, also with
+ * a default.
+ */
+const isTagBinding = (binding: ESTree.Node): boolean => {
+  return Option.exists(bindingProperty(binding), isTagPatternProperty);
+};
+
+/**
+ * Whether an expression reads the `_tag` discriminator: as a member (`tagMemberOf`), or through a binding destructured
+ * from `_tag`.
+ */
+export const isTagRead = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
+  const read = unwrapSyntax(node);
+
+  if (isTagMember(read)) {
+    return true;
+  }
+
+  return Match.value(read).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.exists(resolveVariable(sourceCode, identifier), (variable) => {
+        return Array.some(variable.defs, (definition) => {
+          return isTagBinding(definition.name);
+        });
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * The operand an equality comparison tests against a static string (`'Ready'`, `` `Ready` ``, `'Ready' as const`), on
+ * either side.
+ */
+export const comparedOperand = (node: ESTree.BinaryExpression): Option.Option<ESTree.Node> => {
   if (!HashSet.has(EQUALITY_OPERATORS, node.operator)) {
     return Option.none();
   }
 
-  if (isStringLiteral(node.right)) {
-    return tagMemberOf(node.left);
+  if (isStaticStringValue(node.right)) {
+    return Option.some(node.left);
   }
 
-  if (isStringLiteral(node.left)) {
-    return tagMemberOf(node.right);
+  if (isStaticStringValue(node.left)) {
+    return Option.some(node.right);
   }
 
   return Option.none();
+};
+
+/**
+ * The `_tag` read that an equality comparison tests against a static string, on either side.
+ */
+export const tagMemberFromComparison = (node: ESTree.BinaryExpression): Option.Option<ESTree.MemberExpression> => {
+  return Option.flatMap(comparedOperand(node), tagMemberOf);
 };
 
 /**
@@ -80,26 +157,35 @@ const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.Ar
     return Option.none();
   }
 
-  if (parent.type === 'ArrowFunctionExpression' || parent.type === 'FunctionExpression') {
-    return Option.some(parent);
-  }
-
-  return enclosingFunctionExpression(parent);
+  return Match.value(parent).pipe(
+    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (found) => {
+      return Option.some<ESTree.ArrowFunctionExpression | ESTree.Function>(found);
+    }),
+    Match.orElse(enclosingFunctionExpression),
+  );
 };
 
 /**
- * Whether a node sits in a handler passed to a broad `Effect` catch call.
+ * Whether a function is a handler passed to a broad `Effect` catch call.
+ */
+const isBroadEffectHandler = (references: References, handler: ESTree.ArrowFunctionExpression | ESTree.Function): boolean => {
+  const call = handler.parent;
+
+  return (
+    isBroadEffectCatchCall(references, call) &&
+    Array.some(call.arguments, (argument) => {
+      return argument === handler;
+    })
+  );
+};
+
+/**
+ * Whether a node sits in a handler passed to a broad `Effect` catch call, directly or in a callback nested inside it,
+ * such as the `Effect.gen` body a handler returns.
  */
 export const isInsideBroadEffectHandler = (references: References, node: ESTree.Node): boolean => {
   return Option.exists(enclosingFunctionExpression(node), (handler) => {
-    const call = handler.parent;
-
-    return (
-      isBroadEffectCatchCall(references, call) &&
-      Array.some(call.arguments, (argument) => {
-        return argument === handler;
-      })
-    );
+    return isBroadEffectHandler(references, handler) || isInsideBroadEffectHandler(references, handler);
   });
 };
 
@@ -111,10 +197,22 @@ export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Whether a node is a Match pattern argument or a property value or element nested in one.
+/**
+ * Whether a node is a Match pattern argument or a property value or element nested in one, also through parentheses and
+ * TypeScript wrappers.
  */
 const isPatternPart = (references: References, node: ESTree.Node): boolean => {
-  return Match.value(node.parent).pipe(
+  const { parent } = node;
+
+  if (Predicate.isNull(parent)) {
+    return false;
+  }
+
+  if (isSyntaxWrapper(parent)) {
+    return isPatternPart(references, parent);
+  }
+
+  return Match.value(parent).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
       const isPatternArgument = Array.some(call.arguments, (argument) => {
         return argument === node;

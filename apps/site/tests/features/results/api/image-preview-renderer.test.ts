@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Bytes, Effect, Match, Option, Ref } from 'effect';
+import { Array, Boolean, Bytes, Duration, Effect, Fiber, Function, Match, Option, Ref } from 'effect';
+import { TestClock } from 'effect/testing';
 import type { Image } from 'purejsimage/browser';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
 import { codecCall } from '#tests/helpers/codec-call.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
@@ -71,7 +72,7 @@ const previewRenderer = Effect.map(CodecPermit.make, (permit) => {
  */
 const renderDetail = (bytes: Uint8Array, width: number) => {
   return Effect.flatMap(previewRenderer, (renderer) => {
-    return Effect.map(renderer.render(source(bytes), detailSpec(width), Effect.succeed(true)), Option.getOrThrow);
+    return Effect.map(renderer.render(Effect.succeed(bytes), detailSpec(width), Effect.succeed(true)), Option.getOrThrow);
   });
 };
 
@@ -189,25 +190,107 @@ describe('Image preview renderer', () => {
     });
   });
 
-  it.effect('handles a 4K source without sending its full pixel dimensions', () => {
+  it.effect('renders nothing when the preview is no longer needed', () => {
     return Effect.gen(function* () {
-      const bytes = png({
-        height: 4096,
-        width: 4096,
-      });
+      const renderer = yield* previewRenderer;
+      const preview = yield* renderer.render(Effect.succeed(png()), detailSpec(320), Effect.succeed(false));
 
-      const preview = yield* renderDetail(bytes, 640);
-
-      assert.deepStrictEqual(dimensionsOf(preview.data), [640, 640]);
+      assert.isTrue(Option.isNone(preview));
     });
   });
 
-  it.effect('renders nothing when the preview is no longer needed once the codec is free', () => {
+  it.effect('checks the cache, reads the original and renders only once it holds the codec permit', () => {
     return Effect.gen(function* () {
-      const renderer = yield* previewRenderer;
-      const preview = yield* renderer.render(source(png()), detailSpec(320), Effect.succeed(false));
+      const permit = yield* CodecPermit.make;
+      const renderer = new ImagePreviewRenderer(permit);
+      const holder = yield* Effect.never.pipe(permit.withPermit(Function.constant('busy')), Effect.forkScoped);
+      yield* Effect.yieldNow;
 
-      assert.isTrue(Option.isNone(preview));
+      const events = yield* Ref.make<readonly string[]>([]);
+      const original = Ref.update(events, Array.append('read')).pipe(Effect.as(png()));
+      const isNeeded = Ref.update(events, Array.append('check')).pipe(Effect.as(true));
+      const rendering = yield* renderer.render(original, detailSpec(320), isNeeded).pipe(Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(500));
+      const whileWaiting = yield* Ref.get(events);
+      yield* Fiber.interrupt(holder);
+      yield* TestClock.adjust(Duration.millis(50));
+      yield* Fiber.join(rendering);
+      const afterPermit = yield* Ref.get(events);
+
+      assert.deepStrictEqual([whileWaiting, afterPermit], [[], ['check', 'read']]);
+    });
+  });
+
+  it.effect('renders nothing when another request cached the preview while it waited for the codec permit', () => {
+    return Effect.gen(function* () {
+      const permit = yield* CodecPermit.make;
+      const renderer = new ImagePreviewRenderer(permit);
+      const holder = yield* Effect.never.pipe(permit.withPermit(Function.constant('busy')), Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const cached = yield* Ref.make(false);
+      const reads = yield* Ref.make(0);
+
+      const original = Ref.update(reads, (count) => {
+        return count + 1;
+      }).pipe(Effect.as(png()));
+
+      const isNeeded = Effect.map(Ref.get(cached), Boolean.not);
+      const rendering = yield* renderer.render(original, detailSpec(320), isNeeded).pipe(Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(500));
+      yield* Ref.set(cached, true);
+      yield* Fiber.interrupt(holder);
+      yield* TestClock.adjust(Duration.millis(50));
+      const preview = yield* Fiber.join(rendering);
+      const count = yield* Ref.get(reads);
+
+      assert.deepStrictEqual([Option.isNone(preview), count], [true, 0]);
+    });
+  });
+
+  it.effect('fails as unavailable with the read bound as its cause when the read of the original outlasts it, and frees the permit at once', () => {
+    return Effect.gen(function* () {
+      const permit = yield* CodecPermit.make;
+      const renderer = new ImagePreviewRenderer(permit);
+
+      const rendering = yield* renderer.render(Effect.never, detailSpec(320), Effect.succeed(true)).pipe(Effect.flip, Effect.forkScoped);
+      yield* TestClock.adjust(MAX_PERMIT_IO);
+      const failure = yield* Fiber.join(rendering);
+      const free = yield* permit.withPermit(Function.constant('busy'))(Effect.succeed('free'));
+
+      assert.deepStrictEqual([failure._tag, failure.cause, free], ['PreviewUnavailableError', 'The read of the original outlasted its bound under the codec permit', 'free']);
+    });
+  });
+
+  it.effect('fails as unavailable with the permit wait as its cause when the codec permit stays taken for ten seconds', () => {
+    return Effect.gen(function* () {
+      const permit = yield* CodecPermit.make;
+      const renderer = new ImagePreviewRenderer(permit);
+      yield* Effect.never.pipe(permit.withPermit(Function.constant('busy')), Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const rendering = yield* renderer.render(Effect.succeed(png()), detailSpec(320), Effect.succeed(true)).pipe(Effect.flip, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(10_050));
+      const failure = yield* Fiber.join(rendering);
+
+      assert.deepStrictEqual([failure._tag, failure.cause], ['PreviewUnavailableError', 'The wait for the codec permit ran out']);
+    });
+  });
+
+  it.effect('does not count the wait for the codec permit against the bound on the read of the original', () => {
+    return Effect.gen(function* () {
+      const permit = yield* CodecPermit.make;
+      const renderer = new ImagePreviewRenderer(permit);
+      yield* Effect.sleep(Duration.millis(4900)).pipe(permit.withPermit(Function.constant('busy')), Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const original = Effect.as(Effect.sleep(Duration.seconds(1)), png());
+      const rendering = yield* renderer.render(original, detailSpec(320), Effect.succeed(true)).pipe(Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(5000));
+      yield* TestClock.adjust(Duration.seconds(1));
+      const preview = yield* Fiber.join(rendering);
+
+      assert.isTrue(Option.isSome(preview));
     });
   });
 

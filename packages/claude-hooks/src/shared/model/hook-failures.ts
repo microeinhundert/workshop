@@ -23,8 +23,8 @@ export class CommandRefused extends Schema.TaggedError<
 }
 
 /**
- * Claude Code sent the hook something other than the PreToolUse input of a Bash call: unreadable standard input,
- * text that is not JSON, or another tool's call. The command line prints it to standard error, where Claude Code
+ * The hook could not read its input: unreadable standard input, text that is not JSON, another tool's call, or a
+ * SessionStart input without a working directory. The command line prints it to standard error, where Claude Code
  * shows it to the agent.
  */
 export class HookInputInvalid extends Schema.TaggedError<
@@ -44,7 +44,28 @@ export class HookInputInvalid extends Schema.TaggedError<
 }
 
 /**
- * CodeGraph could not sync its index at session start: its command is missing, failed or took too long. The
+ * The session-start hook could not find the checkout the session works in: the search up from the session's working
+ * directory failed, or reading the input and the search together took longer than the hook allows. The command line
+ * prints it to standard error, where Claude Code shows it to the agent.
+ */
+export class CheckoutSearchFailed extends Schema.TaggedError<
+  CheckoutSearchFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CheckoutSearchFailed', {
+  message: Schema.String,
+}) {
+  /**
+   * What the command line prints for the failed search: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * CodeGraph could not sync its index at session start: its command could not be run, failed or took too long. The
  * session-start hook turns it into context that tells the agent to sync by hand.
  */
 export class CodeGraphSyncFailed extends Schema.TaggedError<

@@ -181,6 +181,10 @@ ruleTester.run('studio/package-layout', packageLayout, {
     notKebabCase('src/features/user_profile/model/user.ts', 'user_profile'),
     notKebabCase('scripts/generateHelpers.ts', 'generateHelpers.ts'),
     notKebabCase('tooling/Lint/plugin.ts', 'Lint'),
+    notKebabCase('src/pages/any/deep/Folder/anything.ts', 'Folder'),
+    notKebabCase('src/pages/docs/getting-started/Page.ts', 'Page.ts'),
+    notKebabCase('tests/helpers/Any_Name.ts', 'Any_Name.ts'),
+    notKebabCase('tests/app/lint/packageLayout.test.ts', 'packageLayout.test.ts'),
   ],
   valid: [
     accepted('src/app/worker.ts'),
@@ -194,9 +198,9 @@ ruleTester.run('studio/package-layout', packageLayout, {
     accepted('src/app/views/page-view.ts'),
     accepted('src/app/vite/plugin.ts'),
     accepted('src/app/lib/composition.ts'),
-    // pages/ is placed by studio/page-placement, not by this rule.
+    // The structure of pages/ is placed by studio/page-placement; this rule checks only its names.
     accepted('src/pages/docs/getting-started/page.tsx'),
-    accepted('src/pages/any/deep/Folder/Anything.tsx'),
+    accepted('src/pages/any/deep/folder/anything.tsx'),
     accepted('src/features/spacing/lib/blank-lines.ts'),
     accepted('src/features/user-profile/model/user.ts'),
     accepted('src/features/user-profile/api/storage/user-store.ts'),
@@ -215,8 +219,8 @@ ruleTester.run('studio/package-layout', packageLayout, {
     accepted('tests/shared/lib/effect-helper-names.test.ts'),
     accepted('tests/shared/lib/temporary-files.test.ts', OTHER_ROOT),
     // Only a `<module>.test.ts` is checked: helpers and other files have no source counterpart.
-    accepted('tests/helpers/Any_Name.ts'),
-    accepted('tests/anything/deep/er/than/one/Module.ts'),
+    accepted('tests/helpers/any-name.ts'),
+    accepted('tests/anything/deep/er/than/one/module.ts'),
     accepted('scripts/generate.ts'),
     accepted('scripts/generate/helpers.ts'),
     accepted('tooling/plugin.ts'),

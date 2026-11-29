@@ -6,17 +6,13 @@ import { REPORT_FILE, specEnvironment } from '#src/features/browser/model/spec-e
 import { specOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/shared/api/tool-run.ts';
 import { packagePath } from '#src/shared/lib/package-paths.ts';
+import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
 
 /**
  * Playwright's configuration, in this package.
  */
 const PLAYWRIGHT_CONFIG = 'playwright.config.ts';
-
-/**
- * Playwright's executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
- */
-const PLAYWRIGHT = 'playwright';
 
 /**
  * What one spec run needs: the dev server it opens, the spec file by its path inside this package, the folder for its

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Cause, Effect, Exit, Fiber, MutableRef, Option } from 'effect';
 
 import { asset } from '#src/shared/api/r2-asset.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -59,6 +59,108 @@ describe('Native R2 image streams', () => {
       }).pipe(asset, Effect.flip);
 
       assert.instanceOf(failure, OperationError);
+    });
+  });
+
+  it.effect('reads the whole body into bytes', () => {
+    return Effect.gen(function* () {
+      const bytes = Uint8Array.of(1, 2, 3, 4);
+      const object = yield* storedImage(bytes);
+      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+
+      const read = yield* stored.readBytes;
+
+      assert.deepStrictEqual(read, bytes);
+    });
+  });
+
+  it.effect('cancels the body stream when a read is interrupted', () => {
+    return Effect.gen(function* () {
+      const cancelled = MutableRef.make(false);
+
+      const body = new ReadableStream<Uint8Array>({
+        cancel: () => {
+          MutableRef.set(cancelled, true);
+        },
+      });
+
+      const stored = yield* Effect.flatMap(
+        asset(
+          Option.some({
+            arrayBuffer: () => {
+              return Promise.resolve(new ArrayBuffer(0));
+            },
+            body,
+            etag: 'etag',
+            size: 0,
+            text: () => {
+              return Promise.resolve('');
+            },
+          }),
+        ),
+        Effect.fromOption,
+      );
+
+      const reading = yield* Effect.forkScoped(stored.readBytes);
+      yield* Effect.yieldNow;
+      yield* Fiber.interrupt(reading);
+
+      assert.isTrue(MutableRef.get(cancelled));
+    });
+  });
+
+  it.effect('fails with the adapter error when the body is not the size its object reports', () => {
+    return Effect.gen(function* () {
+      const object = yield* storedImage(Uint8Array.of(1, 2, 3));
+
+      const stored = yield* Effect.flatMap(
+        asset(
+          Option.some({
+            ...object,
+            size: 5,
+          }),
+        ),
+        Effect.fromOption,
+      );
+
+      const failure = yield* Effect.flip(stored.readBytes);
+
+      assert.instanceOf(failure, OperationError);
+    });
+  });
+
+  it.effect('ends an interrupted read at once even when the body never settles its cancel', () => {
+    return Effect.gen(function* () {
+      const body = new ReadableStream<Uint8Array>({
+        cancel: () => {
+          return Promise.withResolvers<void>().promise;
+        },
+      });
+
+      const stored = yield* Effect.flatMap(
+        asset(
+          Option.some({
+            arrayBuffer: () => {
+              return Promise.resolve(new ArrayBuffer(0));
+            },
+            body,
+            etag: 'etag',
+            size: 0,
+            text: () => {
+              return Promise.resolve('');
+            },
+          }),
+        ),
+        Effect.fromOption,
+      );
+
+      const reading = yield* Effect.forkScoped(stored.readBytes);
+      yield* Effect.yieldNow;
+      yield* Fiber.interrupt(reading);
+
+      const exit = yield* Fiber.await(reading);
+
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
     });
   });
 });

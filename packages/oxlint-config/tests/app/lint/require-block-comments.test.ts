@@ -1,9 +1,14 @@
-import { describe } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 
 import { requireBlockComments } from '#src/app/lint/require-block-comments.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 describe('studio/require-block-comments', () => {
+  it('describes itself as a suggestion', () => {
+    assert.strictEqual(requireBlockComments.meta?.type, 'suggestion');
+    assert.isString(requireBlockComments.meta?.docs?.description);
+  });
+
   describe('accepts declarations documented with a multiline block comment', () => {
     ruleTester.run('studio/require-block-comments', requireBlockComments, {
       invalid: [],
@@ -14,6 +19,10 @@ describe('studio/require-block-comments', () => {
         '/**\n * A pair.\n */\ntype Pair = readonly [string, string];',
         '/**\n * A counter.\n */\nexport class Counter {}',
         '/**\n * A color.\n */\nenum Color {\n  Red,\n}',
+        '/**\n * Doubles.\n */\nexport default (value: number) => {\n  return value * 2;\n};',
+        '/**\n * Doubles.\n */\nexport declare function double(value: number): number;',
+        'function double(value: string): string;\n/**\n * Doubles.\n */\nfunction double(value: unknown) {\n  return value;\n}',
+        "export default defineConfig({\n  root: '.',\n});",
         '/**\n * Runs.\n */\nconst run = () => {\n  const total = 1;\n  /**\n   * Adds one.\n   */\n  const next = () => {\n    return total + 1;\n  };\n  return next;\n};',
       ],
     });
@@ -77,6 +86,33 @@ describe('studio/require-block-comments', () => {
               messageId: 'missing',
             },
           ],
+        },
+        {
+          code: '/**\n *\n */\ninterface Point {\n  readonly x: number;\n}',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+          name: 'an empty block comment',
+        },
+        {
+          code: 'export default (value: number) => {\n  return value * 2;\n};',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+          name: 'a default-exported arrow function',
+        },
+        {
+          code: 'export declare function double(value: number): number;',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+          name: 'an exported declare function',
         },
       ],
       valid: [],

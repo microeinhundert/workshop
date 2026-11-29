@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, Predicate, Result, String, Struct } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, Predicate, Result, String, Struct } from 'effect';
 import { Headers, HttpServerRequest, type HttpServerResponse, Url } from 'effect/http';
 
 import { errorResponse } from '#src/app/http/error-responses.ts';
@@ -48,6 +48,21 @@ const isOriginMismatch = (headers: Headers.Headers, host: string) => {
 };
 
 /**
+ * Whether a request from a browser that sends no `Sec-Fetch-Site` header comes from another origin, by its `Origin`
+ * header; a request whose own address does not parse is taken as cross-origin.
+ */
+const isCrossOriginByOrigin = (request: HttpServerRequest.HttpServerRequest) => {
+  const host = pipe(Url.fromString(request.originalUrl), Result.getSuccess, Option.map(Struct.get('host')));
+
+  return Option.match(host, {
+    onNone: Function.constTrue,
+    onSome: (requestHost) => {
+      return isOriginMismatch(request.headers, requestHost);
+    },
+  });
+};
+
+/**
  * Whether a request that changes things comes from another origin, as the browser says in `Sec-Fetch-Site` or, for an
  * old browser that does not, by its `Origin` header. A request that names neither (not from a browser) passes.
  */
@@ -58,22 +73,13 @@ const isCrossOriginWrite = (request: HttpServerRequest.HttpServerRequest) => {
 
   const site = pipe(headerValue(request.headers, 'sec-fetch-site'), Option.map(String.toLowerCase), Option.getOrElse(Function.constant('')));
 
-  if (site === 'same-origin' || site === 'none') {
-    return false;
-  }
-
-  if (String.isNonEmpty(site)) {
-    return true;
-  }
-
-  const host = pipe(Url.fromString(request.originalUrl), Result.getSuccess, Option.map(Struct.get('host')));
-
-  return Option.match(host, {
-    onNone: Function.constTrue,
-    onSome: (requestHost) => {
-      return isOriginMismatch(request.headers, requestHost);
-    },
-  });
+  return Match.value(site).pipe(
+    Match.whenOr('same-origin', 'none', Function.constFalse),
+    Match.when(String.isNonEmpty, Function.constTrue),
+    Match.orElse(() => {
+      return isCrossOriginByOrigin(request);
+    }),
+  );
 };
 
 /**

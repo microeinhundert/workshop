@@ -54,11 +54,12 @@ export type ReferenceAddress = typeof ReferenceAddressSchema.Type;
  * The role of an entry of a reference map: the scene and person by name, every optional reference as a reference.
  */
 const roleOf = (entry: typeof ReferenceMapEntrySchema.Type): ResultReferenceRole => {
-  if (entry.role === 'scene' || entry.role === 'person') {
-    return entry.role;
-  }
-
-  return 'reference';
+  return Match.value(entry.role).pipe(
+    Match.whenOr('scene', 'person', (role) => {
+      return role;
+    }),
+    Match.orElse(Function.constant<ResultReferenceRole>('reference')),
+  );
 };
 
 /**

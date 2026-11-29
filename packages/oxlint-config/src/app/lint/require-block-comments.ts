@@ -106,23 +106,38 @@ const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
 };
 
 /**
+ * The declarations that export the declaration they wrap, whose comment sits above the `export`.
+ */
+const EXPORT_DECLARATIONS = HashSet.make('ExportNamedDeclaration', 'ExportDefaultDeclaration');
+
+/**
  * The statement a comment must precede: the declaration itself, or its `export` wrapper when it has one.
  * The comment of `export const x = ...` sits before `export`, not before `const`.
  */
 const commentTarget = (node: ESTree.Node): ESTree.Node => {
-  const { parent } = node;
+  const exported = Option.filter(Option.fromNullishOr(node.parent), (parent) => {
+    return HashSet.has(EXPORT_DECLARATIONS, parent.type);
+  });
 
-  if (parent?.type === 'ExportNamedDeclaration' || parent?.type === 'ExportDefaultDeclaration') {
-    return parent;
-  }
-
-  return node;
+  return Option.getOrElse(exported, Function.constant(node));
 };
 
 /**
- * Whether the text of a block comment starts like a JSDoc comment and spans more than one line.
+ * The asterisks and white space a JSDoc comment is framed with, which leave nothing of an empty one (`/**\n *\/`).
  */
-const isJsdocText: Predicate.Predicate<string> = pipe(String.startsWith('*'), Predicate.and(String.includes('\n')));
+const JSDOC_FRAME = /[\s*]/gu;
+
+/**
+ * Whether the text of a block comment says something beyond its frame of asterisks and white space.
+ */
+const hasDescription = (text: string): boolean => {
+  return pipe(text, String.replaceAll(JSDOC_FRAME, ''), String.isNonEmpty);
+};
+
+/**
+ * Whether the text of a block comment starts like a JSDoc comment, spans more than one line and says something.
+ */
+const isJsdocText: Predicate.Predicate<string> = pipe(String.startsWith('*'), Predicate.and(String.includes('\n')), Predicate.and(hasDescription));
 
 /**
  * Whether a comment is a multiline JSDoc-style block (`/** ... *\/` spanning more than one line).
@@ -152,39 +167,77 @@ const commentRequirement = (context: Context) => {
 };
 
 /**
- * Requires a multiline `/** ... *\/` block comment on every function, class, method, interface, type alias, enum and
- * module-level constant.
+ * Whether a default export is a function value: `export default () => …` or a function wrapper. A default-exported
+ * function or class declaration is checked as the declaration it is.
+ */
+const isDefaultFunction = (exported: ESTree.ExportDefaultDeclaration): boolean => {
+  return Match.value(exported.declaration).pipe(Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', 'CallExpression', isFunctionValue), Match.orElse(Function.constFalse));
+};
+
+/**
+ * Whether a class field holds a function.
+ */
+const isFunctionProperty = (property: ESTree.PropertyDefinition): boolean => {
+  return isFunctionValue(property.value);
+};
+
+/**
+ * Whether a function signature is a `declare function`, rather than an overload signature above its implementation.
+ */
+const isAmbientFunction = (declaration: ESTree.Function): boolean => {
+  return declaration.declare === true;
+};
+
+/**
+ * Whether a variable declaration needs a comment: it sits at module level or defines a function.
+ */
+const needsDeclarationComment = (declaration: ESTree.VariableDeclaration): boolean => {
+  const definesFunction = Array.some(declaration.declarations, (declarator) => {
+    return isFunctionValue(declarator.init);
+  });
+
+  return isModuleLevel(declaration) || definesFunction;
+};
+
+/**
+ * Requires a multiline `/** ... *\/` block comment that says something on every function, class, method, interface,
+ * type alias, enum and module-level constant, including a default-exported function value and a `declare function`.
  */
 export const requireBlockComments = defineRule({
   create: (context) => {
     const requireComment = commentRequirement(context);
 
+    /**
+     * The check that requires a comment on a node only when it needs one.
+     */
+    const requireWhen = <Checked extends ESTree.Node>(needsComment: Predicate.Predicate<Checked>) => {
+      return (node: Checked) => {
+        if (needsComment(node)) {
+          requireComment(node);
+        }
+      };
+    };
+
     return {
       ClassDeclaration: requireComment,
+      ExportDefaultDeclaration: requireWhen(isDefaultFunction),
       FunctionDeclaration: requireComment,
       MethodDefinition: requireComment,
-      PropertyDefinition: (property) => {
-        if (isFunctionValue(property.value)) {
-          requireComment(property);
-        }
-      },
+      PropertyDefinition: requireWhen(isFunctionProperty),
+      TSDeclareFunction: requireWhen(isAmbientFunction),
       TSEnumDeclaration: requireComment,
       TSInterfaceDeclaration: requireComment,
       TSTypeAliasDeclaration: requireComment,
-      VariableDeclaration: (declaration) => {
-        const definesFunction = Array.some(declaration.declarations, (declarator) => {
-          return isFunctionValue(declarator.init);
-        });
-
-        if (isModuleLevel(declaration) || definesFunction) {
-          requireComment(declaration);
-        }
-      },
+      VariableDeclaration: requireWhen(needsDeclarationComment),
     };
   },
   meta: {
+    docs: {
+      description: 'Require a multiline JSDoc block comment on every function, class, method, interface, type alias, enum and module-level constant.',
+    },
     messages: {
       missing: 'Document every function, class, method, interface, type alias, enum and module-level constant with a multiline /** ... */ block comment.',
     },
+    type: 'suggestion',
   },
 });

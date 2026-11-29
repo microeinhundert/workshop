@@ -1,8 +1,8 @@
 import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from './parentheses.ts';
 import { resolveVariable } from './scope.ts';
+import { unwrapParentheses } from './typed-wrappers.ts';
 
 /**
  * A comparison of a value with `null` or `undefined`: the compared source, the guard that stands for it and for its

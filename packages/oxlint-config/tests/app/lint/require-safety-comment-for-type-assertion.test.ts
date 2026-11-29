@@ -95,6 +95,16 @@ ruleTester.run('studio/require-safety-comment-for-type-assertion', requireSafety
       code: '// This is not a safety justification.\nexport const id = value as UserId;',
       errors: [ERROR],
     },
+    {
+      code: '// SAFETY: The parser established the UserId invariant.\nfunction parse() {\nif (value as boolean) {\ngo();\n}\n}',
+      errors: [ERROR],
+      name: 'an assertion in a nested statement under an outer comment',
+    },
+    {
+      code: '// SAFETY: The parser established the UserId invariant.\nconst parse = () => {\nconst id = value as UserId;\nreturn id;\n};',
+      errors: [ERROR],
+      name: 'an assertion in a nested declaration under an outer comment',
+    },
   ],
   valid: [
     'const values = [1, 2] as const;',
@@ -104,5 +114,8 @@ ruleTester.run('studio/require-safety-comment-for-type-assertion', requireSafety
     'const id = /* SAFETY: Validation established the invariant. */ value as UserId;',
     '// SAFETY: The parser established the exported UserId invariant.\nexport const id = value as UserId;',
     '/* SAFETY:\n * The parser established the exported UserId invariant.\n */\nexport const id = value as UserId;',
+    'class Session {\n// SAFETY: The parser established the UserId invariant.\nreadonly id = value as UserId;\n}',
+    'function fail() {\n// SAFETY: Every rejection of the client is a Failure.\nthrow error as Failure;\n}',
+    '// SAFETY: The parser established the UserId invariant.\nconst ids = values.map((value) => value as UserId);',
   ],
 });

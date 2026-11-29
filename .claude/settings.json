@@ -11,12 +11,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" codegraph-session-start \"$CLAUDE_PROJECT_DIR\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" codegraph-session-start",
             "timeout": 60
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" workspace-session-start \"$CLAUDE_PROJECT_DIR\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" workspace-session-start",
             "timeout": 10
           }
         ]

@@ -1,5 +1,7 @@
-import { Array } from 'effect';
-import { defineRule } from 'vite-plus/lint/plugins';
+import { Array, Match, Option } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
  * Text that opens a JSON object with a quoted key.
@@ -12,37 +14,129 @@ const JSON_OBJECT_OPENING = /\{\s*"[^"\n]*"\s*:/u;
 const HOLE = '0';
 
 /**
- * Bans building JSON by interpolating values into a template literal, which neither quotes nor escapes them. A
- * `Schema.fromJsonString` codec encodes the value instead.
+ * Text a piece of a string spells, and whether it interpolates a value.
+ */
+interface Piece {
+  readonly interpolates: boolean;
+  readonly text: string;
+}
+
+/**
+ * The text a template literal spells, with a hole for each interpolated value.
+ */
+const templatePiece = (template: ESTree.TemplateLiteral): Piece => {
+  return {
+    interpolates: Array.isReadonlyArrayNonEmpty(template.expressions),
+    text: Array.join(
+      Array.map(template.quasis, (quasi) => {
+        return quasi.value.raw;
+      }),
+      HOLE,
+    ),
+  };
+};
+
+/**
+ * Whether a node is a `+` that joins strings.
+ */
+const isConcatenation = (node: ESTree.Node): node is ESTree.BinaryExpression => {
+  return node.type === 'BinaryExpression' && node.operator === '+';
+};
+
+/**
+ * The piece an operand that is neither a `+` nor a template literal stands for: its text when it is a static string,
+ * a hole otherwise.
+ */
+const operandPiece = (node: ESTree.Node): Piece => {
+  return Option.match(staticString(node), {
+    onNone: () => {
+      return {
+        interpolates: true,
+        text: HOLE,
+      };
+    },
+    onSome: (text) => {
+      return {
+        interpolates: false,
+        text,
+      };
+    },
+  });
+};
+
+/**
+ * The pieces a `+` chain joins, left to right: a string literal's text, a template literal's text with its holes, and
+ * a hole for any other operand.
+ */
+const concatenationPieces = (node: ESTree.Node): readonly Piece[] => {
+  return Match.value(node).pipe(
+    Match.withReturnType<readonly Piece[]>(),
+    Match.when(isConcatenation, (concatenation) => {
+      return Array.appendAll(concatenationPieces(concatenation.left), concatenationPieces(concatenation.right));
+    }),
+    Match.discriminator('type')('TemplateLiteral', (template) => {
+      return [templatePiece(template)];
+    }),
+    Match.orElse((operand) => {
+      return [operandPiece(operand)];
+    }),
+  );
+};
+
+/**
+ * Reports pieces that build JSON text around an interpolated value.
+ */
+const reportInterpolatedJson = (context: Context, node: ESTree.Node, pieces: readonly Piece[]) => {
+  const text = Array.join(
+    Array.map(pieces, ({ text: piece }) => {
+      return piece;
+    }),
+    '',
+  );
+
+  const interpolates = Array.some(pieces, ({ interpolates: piece }) => {
+    return piece;
+  });
+
+  if (!JSON_OBJECT_OPENING.test(text) || !interpolates) {
+    return;
+  }
+
+  context.report({
+    messageId: 'interpolatedJson',
+    node,
+  });
+};
+
+/**
+ * Bans building JSON by interpolating values into a template literal or by joining them with `+` between JSON-looking
+ * strings, which neither quotes nor escapes them. A `Schema.fromJsonString` codec encodes the value instead.
  */
 export const noInterpolatedJson = defineRule({
   create: (context) => {
     return {
-      TemplateLiteral: (node) => {
-        const text = Array.join(
-          Array.map(node.quasis, (quasi) => {
-            return quasi.value.raw;
-          }),
-          HOLE,
-        );
-
-        if (!JSON_OBJECT_OPENING.test(text) || !Array.isReadonlyArrayNonEmpty(node.expressions)) {
+      BinaryExpression: (node) => {
+        if (!isConcatenation(node) || isConcatenation(node.parent)) {
           return;
         }
 
-        context.report({
-          messageId: 'interpolatedJson',
-          node,
-        });
+        reportInterpolatedJson(context, node, concatenationPieces(node));
+      },
+      TemplateLiteral: (node) => {
+        if (isConcatenation(node.parent)) {
+          return;
+        }
+
+        reportInterpolatedJson(context, node, [templatePiece(node)]);
       },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow interpolating values into JSON text; encode them with a Schema.fromJsonString codec.',
+      description: 'Disallow interpolating or concatenating values into JSON text; encode them with a Schema.fromJsonString codec.',
     },
     messages: {
-      interpolatedJson: 'Do not build JSON in a template literal, which leaves values unescaped. Describe the shape with a `Schema` and encode it with a `Schema.fromJsonString` codec.',
+      interpolatedJson: 'Do not build JSON in a template literal or with `+`, which leaves values unescaped. Describe the shape with a `Schema` and encode it with a `Schema.fromJsonString` codec.',
     },
     type: 'problem',
   },

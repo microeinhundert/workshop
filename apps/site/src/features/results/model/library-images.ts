@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Filter, pipe, Result } from 'effect';
 
 import { listingCount } from '#src/features/generations/model/listing-display.ts';
 import { GenerationCardSchema, type ListingPage } from '#src/features/generations/model/listing-views.ts';
@@ -10,7 +10,9 @@ import { countedNoun } from '#src/shared/lib/counted-noun.ts';
  * shows no image of its own, since its members are listed on their own.
  */
 export const pageImages = (page: ListingPage): readonly ViewerImage[] => {
-  return Array.map(Array.filter(page.generations, GenerationCardSchema.guards.single), cardImage);
+  return Array.filterMap(page.generations, (card) => {
+    return pipe(card, Filter.fromPredicate(GenerationCardSchema.guards.single), Result.map(cardImage));
+  });
 };
 
 /**

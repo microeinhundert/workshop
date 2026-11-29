@@ -159,19 +159,29 @@ const recoverRead = (error: ReadFailure) => {
 };
 
 /**
- * The form a request posts, an empty form for a request that posts none. A body that cannot be parsed is an empty form,
- * which the form's schema then rejects, while a body over a limit of the parser fails the request.
+ * The form a request with a body posts, as `requestForm` reads it.
  */
-export const requestForm = (request: HttpServerRequest.HttpServerRequest) => {
-  if (request.method === 'GET' || request.method === 'HEAD') {
-    return Effect.succeed(new FormData());
-  }
-
+const parsedForm = (request: HttpServerRequest.HttpServerRequest) => {
   return postedForm(request).pipe(
     Effect.provideContext(FORM_LIMITS),
     Effect.catchTags({
       HttpServerError: recoverRead,
       MultipartError: recoverRead,
+    }),
+  );
+};
+
+/**
+ * The form a request posts, an empty form for a request that posts none. A body that cannot be parsed is an empty form,
+ * which the form's schema then rejects, while a body over a limit of the parser fails the request.
+ */
+export const requestForm = (request: HttpServerRequest.HttpServerRequest) => {
+  return Match.value(request.method).pipe(
+    Match.whenOr('GET', 'HEAD', () => {
+      return Effect.succeed(new FormData());
+    }),
+    Match.orElse(() => {
+      return parsedForm(request);
     }),
   );
 };

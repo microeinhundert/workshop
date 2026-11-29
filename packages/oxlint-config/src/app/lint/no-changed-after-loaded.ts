@@ -1,7 +1,9 @@
-import { Function, Match, Option, String } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, String } from 'effect';
+import { defineRule, type Definition, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
+import { importedName } from '../../shared/lib/module-imports.ts';
+import { type IdentifierNode, isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * The prefix of the message a query's `onChange` sends when its result arrives: `ChangedNote`.
@@ -32,14 +34,52 @@ const isSendAfterLoaded = (callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an argument constructs a `Changed…` message: `NoteMessage.ChangedNote()`.
+ * Whether a definition is an import specifier that imports a name of the `Changed…` messages, under any local name:
+ * `import { ChangedNote as noteChanged } from './note-message.ts'`.
  */
-const isChangedMessage = (argument: ESTree.Node | undefined): boolean => {
-  if (argument?.type !== 'CallExpression' || argument.callee.type !== 'MemberExpression') {
-    return false;
-  }
+const importsChangedName = ({ node }: Definition): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('ImportSpecifier', (specifier) => {
+      return Option.exists(importedName(specifier), String.startsWith(CHANGED));
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
 
-  return Option.exists(memberName(argument.callee), String.startsWith(CHANGED));
+/**
+ * Whether an identifier reads a binding imported under a `Changed…` name from another module, whatever its local name:
+ * `import { ChangedNote } from './note-message.ts'`.
+ */
+const isImportedChangedName = (sourceCode: SourceCode, identifier: IdentifierNode): boolean => {
+  return (
+    isImportBinding(sourceCode, identifier) &&
+    Option.exists(resolveVariable(sourceCode, identifier), ({ defs }) => {
+      return Array.some(defs, importsChangedName);
+    })
+  );
+};
+
+/**
+ * Whether a callee names a `Changed…` message constructor: a member of a message namespace (`NoteMessage.ChangedNote`),
+ * or a constructor imported on its own, under any local name (`ChangedNote`).
+ */
+const isChangedConstructor = (sourceCode: SourceCode, callee: ESTree.Node): boolean => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Option.exists(memberName(member), String.startsWith(CHANGED));
+    }),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return isImportedChangedName(sourceCode, identifier);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether an argument constructs a `Changed…` message: `NoteMessage.ChangedNote()`, or `ChangedNote()` imported.
+ */
+const isChangedMessage = (sourceCode: SourceCode, argument: ESTree.Node | undefined): boolean => {
+  return argument?.type === 'CallExpression' && isChangedConstructor(sourceCode, argument.callee);
 };
 
 /**
@@ -53,7 +93,7 @@ export const noChangedAfterLoaded = defineRule({
   create: (context) => {
     return {
       CallExpression: (node) => {
-        if (!isSendAfterLoaded(node.callee) || !isChangedMessage(node.arguments[0])) {
+        if (!isSendAfterLoaded(node.callee) || !isChangedMessage(context.sourceCode, node.arguments[0])) {
           return;
         }
 

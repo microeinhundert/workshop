@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { runClaudeHooks } from '#tests/helpers/claude-hooks-run.ts';
+import { runClaudeHooks, runSessionStartHook } from '#tests/helpers/claude-hooks-run.ts';
 import { fakeCodeGraphRoot, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
 
 layer(NodeServices.layer)('Claude hooks command', (it) => {
@@ -21,35 +21,35 @@ layer(NodeServices.layer)('Claude hooks command', (it) => {
   });
 
   describe('codegraph-session-start', () => {
-    it.effect('syncs the index of the root it is given', () => {
+    it.effect('syncs the index of the checkout the session works in', () => {
       return Effect.gen(function* () {
         const root = yield* fakeCodeGraphRoot({
           exitCode: 0,
           output: 'Synced',
         });
 
-        yield* runClaudeHooks(['codegraph-session-start', root], 'npm run check');
+        yield* runSessionStartHook(['codegraph-session-start'], root);
 
         const recorded = yield* recordedArguments(root);
         assert.strictEqual(recorded, `sync ${root}`);
       });
     });
 
-    it.effect('fails with its help when the root does not exist', () => {
+    it.effect('fails when its input has no working directory', () => {
       return Effect.gen(function* () {
-        const failure = yield* Effect.flip(runClaudeHooks(['codegraph-session-start', '/no/such/repository'], 'npm run check'));
+        const failure = yield* Effect.flip(runClaudeHooks(['codegraph-session-start'], 'npm run check'));
 
-        assert.strictEqual(failure._tag, 'ShowHelp');
+        assert.strictEqual(failure._tag, 'HookInputInvalid');
       });
     });
   });
 
   describe('workspace-session-start', () => {
-    it.effect('fails with its help when the root does not exist', () => {
+    it.effect('fails when its input has no working directory', () => {
       return Effect.gen(function* () {
-        const failure = yield* Effect.flip(runClaudeHooks(['workspace-session-start', '/no/such/repository'], 'npm run check'));
+        const failure = yield* Effect.flip(runClaudeHooks(['workspace-session-start'], 'npm run check'));
 
-        assert.strictEqual(failure._tag, 'ShowHelp');
+        assert.strictEqual(failure._tag, 'HookInputInvalid');
       });
     });
   });

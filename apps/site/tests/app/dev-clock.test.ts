@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Clock, type Context, DateTime, Duration, Effect, Exit, Fiber, Layer } from 'effect';
+import { Clock, type Context, DateTime, Duration, Effect, Exit, Fiber, Layer, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { devClockLayer } from '#src/app/dev-clock.ts';
@@ -112,10 +112,12 @@ describe('The development clock', () => {
       yield* underlyingNow.pipe(DateTime.toEpochMillis, TestClock.setTime);
 
       const context = yield* Layer.build(devClockLayer(START, SERVER_STARTED_AT));
-      const sleeping = yield* Effect.sleep(Duration.seconds(5)).pipe(Effect.provideContext(context), Effect.forkScoped);
+      const woke = yield* Ref.make(false);
+      const sleeping = yield* Effect.sleep(Duration.seconds(5)).pipe(Effect.provideContext(context), Effect.andThen(Ref.set(woke, true)), Effect.forkScoped);
 
       yield* TestClock.adjust(Duration.seconds(4));
-      assert.isUndefined(sleeping.pollUnsafe());
+      const wokeEarly = yield* Ref.get(woke);
+      assert.isFalse(wokeEarly);
       yield* TestClock.adjust(Duration.seconds(1));
       yield* Fiber.join(sleeping);
     });

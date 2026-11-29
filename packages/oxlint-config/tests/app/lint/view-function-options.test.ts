@@ -93,8 +93,47 @@ ruleTester.run('studio/view-function-options', viewFunctionOptions, {
       ],
       filename: FILENAME,
     },
+    {
+      code: 'interface CardBase { readonly label: string; readonly props: ConnectionCardProps; }\ninterface ConnectionCardOptions extends CardBase { readonly onPress: Msg; }\nexport const ConnectionCard = (h, options: ConnectionCardOptions) => { return h.div; };',
+      errors: [
+        {
+          data: {
+            name: 'label',
+            type: 'ConnectionCardOptions',
+          },
+          messageId: 'foreignMember',
+        },
+      ],
+      filename: FILENAME,
+      name: 'a member inherited from an interface of the module',
+    },
+    {
+      code: 'export const ConnectionCard = (h, options: ConnectionCardOptions) => { const row = (h, label: string, onPress: Msg) => { return h.div; }; return row(h, options.props.label, options.onPress); };',
+      errors: [
+        {
+          messageId: 'notOptions',
+        },
+        {
+          messageId: 'positional',
+        },
+      ],
+      filename: FILENAME,
+      name: 'a view function nested in another',
+    },
   ],
   valid: [
+    {
+      code: 'interface CardBase { readonly props: ConnectionCardProps; }\ninterface ConnectionCardOptions extends CardBase, Other { readonly onPress: Msg; }\nexport const ConnectionCard = (h, options: ConnectionCardOptions) => { return h.div; };',
+      filename: FILENAME,
+    },
+    {
+      code: 'interface LoopOptions extends LoopOptions { readonly props: Props; }\nexport const Loop = (h, options: LoopOptions) => { return h.div; };',
+      filename: FILENAME,
+    },
+    {
+      code: 'export const App = Html.component({ view: (h, model) => { return h.div; } });',
+      filename: FILENAME,
+    },
     {
       code: 'interface DisconnectRowOfOptions { readonly onDisconnect: Msg; readonly props: ConnectionView; }\nconst disconnectRowOf = (h, options: DisconnectRowOfOptions) => { return []; };',
       filename: FILENAME,

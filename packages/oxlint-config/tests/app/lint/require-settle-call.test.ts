@@ -21,6 +21,21 @@ const MATCH = 'Effect.match({ onFailure: () => Failed(), onSuccess: () => Saved(
 ruleTester.run('studio/require-settle-call', requireSettleCall, {
   invalid: [
     {
+      code: "import { Command } from '@effect/ui';\nimport { match } from 'effect/Effect';\nexport const MintId = Command.make('notes/MintId', mint.pipe(match(cases)));",
+      errors: [SETTLE_ERROR],
+      name: 'a named match import',
+    },
+    {
+      code: `${IMPORTS}const { matchEffect } = Effect;\nexport const MintId = Command.make('notes/MintId', mint.pipe(matchEffect(cases)));`,
+      errors: [SETTLE_ERROR],
+      name: 'a destructured matchEffect',
+    },
+    {
+      code: `${IMPORTS}const minted = mint.pipe(${MATCH});\nexport const MintId = Command.make('notes/MintId', minted);`,
+      errors: [SETTLE_ERROR],
+      name: 'a handler defined outside the Command.make call',
+    },
+    {
       code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(${MATCH}));\n}`,
       errors: [SETTLE_ERROR],
     },

@@ -1,6 +1,7 @@
 import { Effect, Option, Schema } from 'effect';
 
 import type { ObjectBody, ObjectMetadata } from '#src/shared/api/object-bucket.ts';
+import { cancelStream } from '#src/shared/lib/cancelled-stream.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -29,15 +30,63 @@ export const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
 const isReadableStream = Schema.is(Schema.instanceOf(ReadableStream<Uint8Array>));
 
 /**
- * Buffers an object's whole body into bytes, for callers that need random access instead of a stream.
+ * The failure of a body whose length is not the size its object reports.
  */
-const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: ObjectBody) {
-  const buffer = yield* io(() => {
-    return object.arrayBuffer();
+const lengthMismatch = () => {
+  return OperationError.make({
+    message: 'Stored image body does not match its size',
   });
+};
 
-  return new Uint8Array(buffer);
-});
+/**
+ * Copies the chunks `reader` yields into `bytes` from `offset` on, until the body ends, and answers `bytes` once they
+ * fill it exactly.
+ */
+const fillFrom = (reader: ReadableStreamDefaultReader<Uint8Array>, bytes: Uint8Array, offset: number): Operation<Uint8Array> => {
+  return Effect.flatMap(
+    io(() => {
+      return reader.read();
+    }),
+    ({ done, value }) => {
+      if (done) {
+        if (offset !== bytes.length) {
+          return Effect.fail(lengthMismatch());
+        }
+
+        return Effect.succeed(bytes);
+      }
+
+      if (offset + value.length > bytes.length) {
+        return Effect.fail(lengthMismatch());
+      }
+
+      return Effect.sync(() => {
+        bytes.set(value, offset);
+      }).pipe(
+        Effect.andThen(() => {
+          return fillFrom(reader, bytes, offset + value.length);
+        }),
+      );
+    },
+  );
+};
+
+/**
+ * Buffers an object's whole body of `size` bytes into one allocation of that size, for callers that need random access
+ * instead of a stream. An interruption cancels the reader without waiting for the cancel to settle, so a read that is
+ * abandoned stops pulling from storage and never holds its caller past the bound that ended it.
+ */
+const readBytes = (body: ReadableStream<Uint8Array>, size: number) => {
+  return Effect.acquireUseRelease(
+    Effect.sync(() => {
+      return body.getReader();
+    }),
+    (reader) => {
+      return fillFrom(reader, new Uint8Array(size), 0);
+    },
+    cancelStream,
+  );
+};
 
 /**
  * Converts an existing R2 object into a stored asset with its {@link assetMetadata} and version tag.
@@ -56,7 +105,7 @@ const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
     ...assetMetadata(object),
     body,
     etag: object.etag,
-    readBytes: readBytes(object),
+    readBytes: readBytes(body, object.size),
   };
 });
 

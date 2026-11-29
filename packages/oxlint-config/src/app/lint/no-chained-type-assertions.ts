@@ -1,41 +1,63 @@
-import { Array, Predicate } from 'effect';
+import { Array, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isConstAssertion, isTypeAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
 
 /**
- * Outermost parenthesized expression that wraps a node, or the node itself when it is not parenthesized.
+ * A wrapper a chain of assertions runs through without ending: parentheses, a non-null assertion (`!`) and
+ * `satisfies`, none of which changes the asserted type.
  */
-const outermostParenthesized = (node: ESTree.Expression): ESTree.Expression => {
+type ChainLink = ESTree.ParenthesizedExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression;
+
+/**
+ * Whether a node is a link a chain of assertions runs through.
+ */
+const isChainLink: Predicate.Refinement<ESTree.Node, ChainLink> = pipe(isNodeOfType('ParenthesizedExpression'), Predicate.or(isNodeOfType('TSNonNullExpression')), Predicate.or(isNodeOfType('TSSatisfiesExpression')));
+
+/**
+ * The outermost link that wraps a node, or the node itself when no link wraps it.
+ */
+const outermostLink = (node: ESTree.Expression): ESTree.Expression => {
   const { parent } = node;
 
-  if (parent.type !== 'ParenthesizedExpression' || parent.expression !== node) {
+  if (!isChainLink(parent) || parent.expression !== node) {
     return node;
   }
 
-  return outermostParenthesized(parent);
+  return outermostLink(parent);
+};
+
+/**
+ * The expression inside every link that wraps it.
+ */
+const innermostLinked = (expression: ESTree.Expression): ESTree.Expression => {
+  if (!isChainLink(expression)) {
+    return expression;
+  }
+
+  return innermostLinked(expression.expression);
 };
 
 /**
  * Whether an assertion is not itself the operand of another assertion, so it starts its chain.
  */
 const isOutermostAssertionInChain = (assertion: TypeAssertion): boolean => {
-  const wrapped = outermostParenthesized(assertion);
+  const wrapped = outermostLink(assertion);
   const { parent } = wrapped;
 
   return !isTypeAssertion(parent) || parent.expression !== wrapped;
 };
 
 /**
- * Assertions nested directly inside each other, through parentheses, starting with an expression.
+ * Assertions nested inside each other, through parentheses, `!` and `satisfies`, starting with an expression.
  */
 const assertionChain = (expression: ESTree.Expression): readonly TypeAssertion[] => {
   if (!isTypeAssertion(expression)) {
     return [];
   }
 
-  return [expression, ...assertionChain(unwrapParentheses(expression.expression))];
+  return [expression, ...assertionChain(innermostLinked(expression.expression))];
 };
 
 /**
@@ -48,7 +70,7 @@ const isForbiddenAssertionChain = (assertion: TypeAssertion): boolean => {
 };
 
 /**
- * Disallows nested TypeScript type assertions, while permitting chains made only of const assertions.
+ * Disallows nested TypeScript type assertions, also through `!` and `satisfies`, while permitting chains made only of const assertions.
  */
 export const noChainedTypeAssertions = defineRule({
   create: (context) => {
@@ -73,7 +95,7 @@ export const noChainedTypeAssertions = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow chained TypeScript as and angle-bracket assertions, including parenthesized chains.',
+      description: 'Disallow chained TypeScript as and angle-bracket assertions, including chains through parentheses, `!` and `satisfies`.',
     },
     messages: {
       chained: 'This assertion chain discards type evidence. Keep the original precise type, or parse untrusted input at its boundary before narrowing it.',

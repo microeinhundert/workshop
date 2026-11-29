@@ -12,7 +12,7 @@ const TEST_FRAMEWORK_OBJECTS = ['jest', 'vi'];
 /**
  * Framework methods that replace a whole module.
  */
-const MODULE_MOCK_METHODS = HashSet.make('doMock', 'mock', 'unstable_mockModule');
+const MODULE_MOCK_METHODS = HashSet.make('doMock', 'mock', 'setMock', 'unstable_mockModule');
 
 /**
  * The modules that export a test framework object: Vitest's `vi` and Jest's `jest`.

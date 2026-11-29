@@ -1,7 +1,9 @@
-import { HashSet, Option, Predicate } from 'effect';
+import { HashSet, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { globalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
  * Comparison operators that let `typeof x === 'undefined'` probe for a possibly absent binding.
@@ -38,9 +40,21 @@ const isInsideTypeGuard = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether `typeof` only probes for the existence of a possibly absent binding (`typeof x === 'undefined'`).
+ * Whether an operand is a global the platform may not provide: an undeclared name (`document`, `process`) or a member
+ * of a global owner (`globalThis.crypto`, `window.localStorage`), read directly rather than below another value.
  */
-const isExistenceProbe = (node: ESTree.UnaryExpression): boolean => {
+const isPlatformGlobal = (references: References, operand: ESTree.Node): boolean => {
+  return Option.exists(referencePath(references, operand), (path) => {
+    return !pipe(path, String.includes('.'));
+  });
+};
+
+/**
+ * Whether `typeof` only probes for the existence of a global the platform may not provide
+ * (`typeof document === 'undefined'`, `typeof globalThis.crypto !== 'undefined'`). The same comparison on a local
+ * binding or a member of a value narrows a representation, so it is no probe.
+ */
+const isExistenceProbe = (references: References, node: ESTree.UnaryExpression): boolean => {
   const { parent } = node;
 
   if (parent.type !== 'BinaryExpression' || !HashSet.has(EQUALITY_OPERATORS, parent.operator)) {
@@ -49,7 +63,7 @@ const isExistenceProbe = (node: ESTree.UnaryExpression): boolean => {
 
   const other = parent.left === node ? parent.right : parent.left;
 
-  return other.type === 'Literal' && other.value === 'undefined';
+  return Option.contains(staticString(other), 'undefined') && isPlatformGlobal(references, node.argument);
 };
 
 /**
@@ -65,10 +79,11 @@ const allowsTypeGuards = (option: Options[number] | undefined): boolean => {
 export const noRuntimeTypeof = defineRule({
   create: (context) => {
     const allowInTypeGuards = allowsTypeGuards(context.options[0]);
+    const references = globalReferences(context.sourceCode);
 
     return {
       UnaryExpression: (node) => {
-        if (node.operator !== 'typeof' || isExistenceProbe(node) || (allowInTypeGuards && isInsideTypeGuard(node))) {
+        if (node.operator !== 'typeof' || isExistenceProbe(references, node) || (allowInTypeGuards && isInsideTypeGuard(node))) {
           return;
         }
 

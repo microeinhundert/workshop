@@ -1,4 +1,4 @@
-import { pipe, Predicate } from 'effect';
+import { Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -21,6 +21,13 @@ export const isNodeOfType = <const Type extends ESTree.Node['type']>(type: Type)
   return (node): node is NodeOfType<Type> => {
     return node.type === type;
   };
+};
+
+/**
+ * The parent of a node when it is a node of the given type.
+ */
+export const parentOfType = <const Type extends ESTree.Node['type']>(node: ESTree.Node, type: Type): Option.Option<NodeOfType<Type>> => {
+  return pipe(Option.fromNullishOr(node.parent), Option.filter(isNodeOfType(type)));
 };
 
 /**

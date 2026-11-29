@@ -43,6 +43,11 @@ ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
     rejected('const f = () => ([] as string[]);', 'Function.constant([])'),
     rejected('cache.sync(() => []);', 'Function.constant([])'),
     rejected('xs.pipe(Option.getOrElse(() => []));', 'Function.constant([])'),
+    rejected('const f = () => -1;', 'Function.constant(value)'),
+    rejected('const f = () => +2n;', 'Function.constant(value)'),
+    rejected('const f = function () { return true; };', 'Function.constTrue'),
+    rejected('xs.pipe(Option.getOrElse(function () { return -1; }));', 'Function.constant(value)'),
+    rejected('const f = function () {};', 'Function.constVoid'),
   ],
   valid: [
     // Arrows that have parameters.
@@ -76,6 +81,15 @@ ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
     'const f = () => { log(); return true; };',
     'const f = () => { const x = 1; return x; };',
     'const f = async () => true;',
+    'const f = () => -count;',
+    'const f = () => !0;',
+    'const f = function (x) { return true; };',
+    'const f = async function () { return true; };',
+    'const f = function* () { return true; };',
+    'const f = function () { return this; };',
+    'const box = { open() { return true; } };',
+    'const box = { get open() { return true; } };',
+    'class Box { open() { return true; } }',
     'const f = () => (x) => true;',
     // Already the helpers.
     'const f = Function.constTrue;',

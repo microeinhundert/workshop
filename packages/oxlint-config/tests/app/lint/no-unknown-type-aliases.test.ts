@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('studio/no-unknown-type-aliases', noUnknownTypeAliases, {
   invalid: [
     {
+      code: 'type Payload = Readonly<unknown>;',
+      errors: [ERROR],
+      name: 'unknown inside Readonly',
+    },
+    {
+      code: 'type Payload = NonNullable<Partial<unknown>>;',
+      errors: [ERROR],
+      name: 'unknown inside nested wrappers',
+    },
+    {
       code: 'type Alias = unknown;',
       errors: [ERROR],
     },
@@ -43,5 +53,11 @@ ruleTester.run('studio/no-unknown-type-aliases', noUnknownTypeAliases, {
       errors: [ERROR],
     },
   ],
-  valid: ['type User = { readonly id: string };', 'type Alias = string; type UserId = Alias;', 'type Payload = string | number;', 'type Box<T> = { readonly value: T }; type Payload = Box<unknown>;'],
+  valid: [
+    'type Readonly<T> = { readonly value: T }; type Payload = Readonly<unknown>;',
+    'type User = { readonly id: string };',
+    'type Alias = string; type UserId = Alias;',
+    'type Payload = string | number;',
+    'type Box<T> = { readonly value: T }; type Payload = Box<unknown>;',
+  ],
 });

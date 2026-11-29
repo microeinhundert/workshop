@@ -1,4 +1,4 @@
-import { Option, Predicate } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 /**
@@ -29,4 +29,15 @@ const variableInScope = (scope: null | Scope, name: string): Option.Option<Varia
  */
 export const resolveVariable = (sourceCode: SourceCode, identifier: IdentifierNode): Option.Option<Variable> => {
   return variableInScope(sourceCode.getScope(identifier), identifier.name);
+};
+
+/**
+ * Whether an identifier reads an import binding: a name that an `import` declaration binds.
+ */
+export const isImportBinding = (sourceCode: SourceCode, identifier: IdentifierNode): boolean => {
+  return Option.exists(resolveVariable(sourceCode, identifier), (variable) => {
+    return Array.some(variable.defs, (definition) => {
+      return definition.type === 'ImportBinding';
+    });
+  });
 };

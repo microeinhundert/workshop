@@ -2,11 +2,12 @@ import { Array, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
-import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
+import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
@@ -133,7 +134,7 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
     const argument = yield* Array.get(call.arguments, index);
     const annotation = yield* parameterTypeAnnotation(parameter);
 
-    if (argument.type === 'SpreadElement' || !containsUnknownType(annotation.typeAnnotation)) {
+    if (argument.type === 'SpreadElement' || !resolvedTypeMatches(annotation.typeAnnotation, createTypeAliasEnvironment(sourceCode.ast, sourceCode.visitorKeys), UNKNOWN_TYPE)) {
       return yield* Option.none();
     }
 
@@ -146,18 +147,35 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
 };
 
 /**
- * Checks a binding initialized with a value.
+ * Checks a binding initialized with a value, a plain name or an object or array pattern.
  */
 const checkDeclarator = (widening: WideningContext) => {
   return (declarator: ESTree.VariableDeclarator) => {
-    if (Predicate.isNull(declarator.init) || declarator.id.type !== 'Identifier') {
+    if (Predicate.isNull(declarator.init) || declarator.id.type === 'AssignmentPattern') {
       return;
     }
 
     reportFlow(widening, {
       expression: declarator.init,
-      subject: `binding \`${declarator.id.name}\``,
+      subject: `binding \`${parameterBindingName(declarator.id, widening.context.sourceCode)}\``,
       target: annotationTarget(widening, declarator.id.typeAnnotation),
+    });
+  };
+};
+
+/**
+ * Checks a parameter's default value against the parameter's annotation.
+ */
+const checkDefault = (widening: WideningContext) => {
+  return (pattern: ESTree.AssignmentPattern) => {
+    if (!isRuntimeFunction(pattern.parent)) {
+      return;
+    }
+
+    reportFlow(widening, {
+      expression: pattern.right,
+      subject: `default of parameter \`${parameterBindingName(pattern, widening.context.sourceCode)}\``,
+      target: annotationTarget(widening, pattern.left.typeAnnotation),
     });
   };
 };
@@ -313,13 +331,14 @@ export const noKnownValueWidening = defineRule({
   create: (context) => {
     const widening = {
       context,
-      environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
+      environment: createTypeEnvironment(context.sourceCode),
     };
 
     return {
       AccessorProperty: checkProperty(widening),
       ArrowFunctionExpression: checkArrowBody(widening),
       AssignmentExpression: checkAssignment(widening),
+      AssignmentPattern: checkDefault(widening),
       CallExpression: checkPredicateArgument(widening),
       PropertyDefinition: checkProperty(widening),
       ReturnStatement: checkReturn(widening),
