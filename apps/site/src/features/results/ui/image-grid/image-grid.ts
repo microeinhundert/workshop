@@ -1,13 +1,14 @@
 import type { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
+import { VirtualGrid } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
-import { tilePriority } from '#src/features/results/model/image-priority.ts';
-import { gridSections, type ImageSection } from '#src/features/results/model/image-sections.ts';
-import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { FIRST_SCREEN_TILES, tilePriority } from '#src/features/results/model/image-priority.ts';
+import { type GridEntry, gridSections, type ImageSection } from '#src/features/results/model/image-sections.ts';
+import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
-import { TileGrid, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
+import { tileGridClass, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 
@@ -65,37 +66,63 @@ const ImageGridLabel = <Msg>(h: Html.H<Msg>, options: ImageGridLabelOptions) => 
 };
 
 /**
- * One section of the grid: its heading, if any, and its images as tiles, the first screen of them loading eagerly.
+ * The key of an entry's cell: its image's.
+ */
+const entryKey = (entry: GridEntry) => {
+  return imageKey(entry.image);
+};
+
+/**
+ * What tells a section apart from the grid's others: its day, or `all` for the one section of an unsectioned grid.
+ */
+const sectionKey = (section: ImageSection) => {
+  return Option.getOrElse(section.label, Function.constant('all'));
+};
+
+/**
+ * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
+ * the visible part of the page and, on the server, the first screen of them, which load eagerly.
+ */
+const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
+  const { props } = options;
+
+  return VirtualGrid(h, {
+    cell: (entry: GridEntry) => {
+      return ImageTile(h, {
+        onOpen: options.onOpen(entry.index),
+        props: {
+          enter: props.enter,
+          image: entry.image,
+          index: entry.index,
+          priority: tilePriority(entry.index),
+          sizes: TILE_GRID_SIZES[props.layout],
+        },
+      });
+    },
+    key: sectionKey(props.section),
+    props: {
+      class: tileGridClass(props.layout),
+      initialCount: FIRST_SCREEN_TILES,
+      items: props.section.entries,
+      keyOf: entryKey,
+    },
+  });
+};
+
+/**
+ * One section of the grid: its heading, if any, and its images as tiles.
  */
 const ImageGridSection = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
-  const { props } = options;
-  const { section } = props;
+  const { section } = options.props;
 
   return h.section
-    .key(Option.getOrElse(section.label, Function.constant('all')))
+    .key(sectionKey(section))
     .class(styles.section)
     .children(
       ...ImageGridLabel(h, {
         props: section,
       }),
-      TileGrid(h, {
-        props: {
-          layout: props.layout,
-        },
-      }).children(
-        Array.map(section.entries, (entry) => {
-          return ImageTile(h, {
-            onOpen: options.onOpen(entry.index),
-            props: {
-              enter: props.enter,
-              image: entry.image,
-              index: entry.index,
-              priority: tilePriority(entry.index),
-              sizes: TILE_GRID_SIZES[props.layout],
-            },
-          });
-        }),
-      ),
+      ImageGridTiles(h, options),
     );
 };
 

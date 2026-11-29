@@ -23,10 +23,17 @@ export interface TileGridOptions {
 }
 
 /**
+ * The class of the tile grid in a layout, for a grid another primitive draws, such as a virtual grid.
+ */
+export const tileGridClass = (layout: TileGridLayout) => {
+  return styles[layout];
+};
+
+/**
  * The one grid every listing of tiles is laid out in: square image tiles as wide as the screen or in a page's centered
  * column, or group folders; the caller chains the tiles. Each layout's columns per screen width match the width its
  * tiles' images are drawn at (`TILE_GRID_SIZES`).
  */
 export const TileGrid = <Msg>(h: Html.H<Msg>, options: TileGridOptions) => {
-  return h.div.class(styles[options.props.layout]);
+  return h.div.class(tileGridClass(options.props.layout));
 };

@@ -1,9 +1,10 @@
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 
 /**
- * How many tiles of a grid are on screen before any scrolling, on the widest layout: three rows of eight.
+ * How many tiles of a grid are on screen before any scrolling, on the widest layout: three rows of eight. The server
+ * draws this many tiles of each section of a virtualized grid.
  */
-const FIRST_SCREEN_TILES = 24;
+export const FIRST_SCREEN_TILES = 24;
 
 /**
  * How soon the tile at a position of a grid is wanted: at once on the first screen, otherwise as it comes near.

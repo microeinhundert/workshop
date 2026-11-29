@@ -17,10 +17,11 @@ import grids from '#src/shared/ui/tile-grid/tile-grid.module.css';
 const renderedSections = Effect.fn('renderedSections')(function* (byDay: boolean) {
   const { container } = yield* ssr(GridHost, {
     byDay,
+    isCrowded: false,
   });
 
   return Array.map(Array.fromIterable(container.querySelectorAll(`.${styles.sections} > .${styles.section}`)), (section) => {
-    return [section.querySelector(`.${styles.label}`)?.textContent ?? null, section.querySelectorAll(`.${grids.images} > a`).length];
+    return [section.querySelector(`.${styles.label}`)?.textContent ?? null, section.querySelectorAll(`.${grids.images} > [role="listitem"] > a`).length];
   });
 });
 
@@ -48,6 +49,7 @@ layer(TestHost.layer())('Image grid', (it) => {
     return Effect.gen(function* () {
       const { container } = yield* ssr(GridHost, {
         byDay: true,
+        isCrowded: false,
       });
 
       const violations = yield* accessibilityViolations(container);
