@@ -14,7 +14,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The key form holds the BFL API key in a named password field, which its post needs without JavaScript, and the
     // kit's Form records every named field of a submit in its message log unredacted, so the key form stays a plain
-    // form whose submit goes straight to the page's redacted message.
+    // form with `novalidate` whose own messages carry the key redacted.
     files: ['src/features/connections/ui/connection-key-form/connection-key-form.ts'],
     rules: {
       'studio/prefer-kit-form': 'off',

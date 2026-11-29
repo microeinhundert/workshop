@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 import { UrlParams } from 'effect/http';
 
+import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -31,9 +32,10 @@ describe('Server-rendered connection form', () => {
     });
   });
 
-  it.effect('shows why a key was rejected in the server-rendered form status', () => {
+  it.effect('rejects a key shorter than the key field allows on the key field, without calling BFL', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+      forgetCalls(fixture.fetch);
 
       const response = yield* fixture.request('/actions/connection', {
         body: UrlParams.fromInput({
@@ -42,7 +44,9 @@ describe('Server-rendered connection form', () => {
       });
 
       const page = yield* responseText(response);
-      assert.match(page, /id="status"[^>]*[\s\S]*API key/u);
+      assert.strictEqual(response.status, 400);
+      assert.include(page, INVALID_KEY_NOTICE);
+      assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });
 

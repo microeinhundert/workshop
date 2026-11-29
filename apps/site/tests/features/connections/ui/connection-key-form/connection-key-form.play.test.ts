@@ -1,20 +1,59 @@
 // @vitest-environment happy-dom
 
-import { HtmlPlay } from '@effect/ui/html/testing';
+import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Layer, Predicate, Schema } from 'effect';
 
-import { formFor, IDLE } from '#tests/helpers/connection-key-form-fixtures.ts';
+import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { IDLE_FORM, KEY_FIELD } from '#tests/helpers/connection-key-form-fixtures.ts';
+import { INERT_HTML_HOST } from '#tests/helpers/inert-html-host.ts';
+import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
-layer(TestHost.layer())('Connection key form play', (it) => {
-  it.effect('sends its submit with JavaScript', () => {
+layer(INERT_HTML_HOST.pipe(Layer.provideMerge(TestHost.layer())))('Connection key form play', (it) => {
+  it.effect('clears a valid key as it submits it', () => {
     return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(formFor(IDLE), {});
+      const play = yield* HtmlPlay.make(ConnectionKeyForm, IDLE_FORM);
 
+      yield* play.type(KEY_FIELD, TEST_KEY);
+      yield* play.expect(KEY_FIELD).toHaveValue(TEST_KEY);
       yield* play.submit(Locator.tag('form'));
 
-      yield* play.expect(Locator.testId('sent')).toHaveText('connect');
+      yield* play.expect(KEY_FIELD).toHaveValue('');
+      yield* play.expect(KEY_FIELD).toHaveAttribute('aria-invalid', false);
+    });
+  });
+
+  it.effect('marks a short key invalid with its error, keeps it and focuses the field', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionKeyForm, IDLE_FORM);
+
+      yield* play.type(KEY_FIELD, 'short');
+      yield* play.submit(Locator.tag('form'));
+
+      yield* play.expect(KEY_FIELD).toHaveAttribute('aria-invalid', 'true');
+      yield* play.expect(KEY_FIELD).toHaveValue('short');
+      yield* play.expect(HtmlLocator.role('alert')).toHaveText('Enter a valid BFL API key.');
+      assert.isTrue(
+        Array.some(play.root.log(), (entry) => {
+          return Predicate.isTagged(entry, 'CommandStarted') && entry.name === 'HtmlCommand.focus';
+        }),
+      );
+    });
+  });
+
+  it.effect('keeps a typed key out of what its message log records', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionKeyForm, IDLE_FORM);
+
+      yield* play.type(KEY_FIELD, TEST_KEY);
+      yield* play.submit(Locator.tag('form'));
+
+      const log = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(play.root.log());
+
+      assert.include(log, 'UpdatedKey');
+      assert.include(log, 'Submitted');
+      assert.notInclude(log, TEST_KEY);
     });
   });
 });

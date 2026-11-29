@@ -1,49 +1,64 @@
-import type { Html } from '@effect/ui/html';
-import { Tuple } from 'effect';
+import { Html } from '@effect/ui/html';
+import { FORM_FIELD_CONTROL, FormField, FormFieldIdSchema } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { Redacted } from 'effect';
 
-import styles from '#src/features/connections/ui/connection-key-field/connection-key-field.module.css';
+import type { ConnectionKeyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
 
 /**
- * Props of {@link ConnectionKeyField}: whether the field is locked, as a change is in flight.
+ * The key field's input, which the key form focuses once a submit found its key invalid.
+ */
+export const KEY_INPUT = Html.ref('ConnectionKeyField.input', 'input');
+
+/**
+ * Props of {@link ConnectionKeyField}: the key as typed, what the field shows of it, and whether it is locked, as a
+ * change is in flight.
  */
 export interface ConnectionKeyFieldProps {
-  readonly isDisabled: boolean;
+  readonly busy: boolean;
+  readonly key: Redacted.Redacted;
+  readonly state: ConnectionKeyFieldState;
 }
 
 /**
- * Options of {@link ConnectionKeyField}: its `props`.
+ * Options of {@link ConnectionKeyField}: the message it sends for the key as typed, redacted, and its `props`.
  */
-export interface ConnectionKeyFieldOptions {
+export interface ConnectionKeyFieldOptions<Msg> {
+  readonly onEnter: (key: Redacted.Redacted) => Msg;
   readonly props: ConnectionKeyFieldProps;
 }
 
 /**
- * The labelled password field for a BFL API key, named `key` for the form's post, with a note on how the key is kept;
- * it is locked while `isDisabled`, as a change is in flight. The field keeps what the person typed itself: its value
- * reaches the page only with the form's submit.
+ * The labelled password field for a BFL API key (`#key`), named `key` for the form's post, with a note on how the key
+ * is kept; it is locked while `busy`, shows `state` and marks itself invalid with its error. Every keystroke goes up
+ * as a message that carries the key redacted.
  */
-export const ConnectionKeyField = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFieldOptions) => {
-  const { isDisabled } = options.props;
+export const ConnectionKeyField = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFieldOptions<Msg>) => {
+  const { busy, key, state } = options.props;
 
-  return Tuple.make(
-    h.label.class(styles.field).children(
-      h.span.class(styles.label).children('API key'),
-      h.input
+  return FormField(h, {
+    control: (parts) => {
+      return parts
+        .control(h.input)
+        .ref(KEY_INPUT)
         .attrs({
-          'aria-describedby': 'key-help',
           autocomplete: 'off',
-          maxlength: '4096',
-          minlength: '8',
           name: 'key',
           placeholder: 'Paste your BFL API key',
-          required: '',
           spellcheck: 'false',
           type: 'password',
         })
-        .id('key')
-        .class(styles.input)
-        .disabled(isDisabled),
-    ),
-    h.p.id('key-help').class(styles.help).children('Encrypted on the server. Never shared in your conversation.'),
-  );
+        .class(FORM_FIELD_CONTROL)
+        .value(Redacted.value(key))
+        .on('input', ({ value }) => {
+          return options.onEnter(Redacted.make(value));
+        });
+    },
+    props: {
+      ...state,
+      description: 'Encrypted on the server. Never shared in your conversation.',
+      disabled: busy,
+      id: FormFieldIdSchema.make('key'),
+      label: 'API key',
+    },
+  });
 };

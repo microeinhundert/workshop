@@ -1,32 +1,29 @@
-import { Redacted, Result, String } from 'effect';
+import { Function, Option, Redacted, Result, Schema } from 'effect';
 
+import { ConnectionKeySchema } from '#src/features/connections/model/connection-request.ts';
+import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Shortest trimmed BFL key the form accepts; anything shorter cannot be a real key.
+ * Decodes a key's text by {@link ConnectionKeySchema}, without the text in any failure.
  */
-const MIN_KEY_LENGTH = 8;
+const decodeKey = Schema.decodeUnknownOption(ConnectionKeySchema);
 
 /**
- * Longest BFL key the form accepts, which bounds what is encrypted and stored.
- */
-const MAX_KEY_LENGTH = 4096;
-
-/**
- * Validates a submitted BFL key by length and returns it trimmed, still redacted, so stray
- * whitespace from pasting never reaches the provider and the key never reaches a log.
+ * Validates a submitted BFL key by {@link ConnectionKeySchema}, the rule the key field checks too, and returns it
+ * trimmed, still redacted, so stray whitespace from pasting never reaches the provider and the key never reaches a log.
  */
 export const requireBflKey = (key: Redacted.Redacted): Result.Result<Redacted.Redacted, ValidationError> => {
-  const submitted = Redacted.value(key);
-  const trimmed = String.trim(submitted);
-
-  if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(submitted) > MAX_KEY_LENGTH) {
-    return Result.fail(
-      ValidationError.make({
-        message: 'Enter a valid BFL key',
-      }),
-    );
-  }
-
-  return Result.succeed(Redacted.make(trimmed));
+  return key.pipe(
+    Redacted.value,
+    decodeKey,
+    Option.map(Redacted.make),
+    Result.fromOption(
+      Function.constant(
+        ValidationError.make({
+          message: INVALID_KEY_NOTICE,
+        }),
+      ),
+    ),
+  );
 };

@@ -4,7 +4,7 @@ import { Component, type MessageLog } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Layer, Predicate } from 'effect';
+import { Array, Effect, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
@@ -12,6 +12,7 @@ import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#s
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { KEY_FORM, submitted } from '#tests/helpers/connection-harness.ts';
+import { INERT_HTML_HOST } from '#tests/helpers/inert-html-host.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
@@ -56,6 +57,11 @@ const CONNECT = Locator.attr('id', 'connect');
 const KEY = HtmlLocator.label('API key');
 
 /**
+ * The error of the key field.
+ */
+const ALERT = HtmlLocator.role('alert');
+
+/**
  * The form that removes the saved key.
  */
 const DISCONNECT_FORM = Locator.inside(Locator.attr('id', 'disconnect-row'), Locator.tag('form'));
@@ -76,7 +82,7 @@ const fetchesOf = (log: readonly MessageLog.Entry[]) => {
  * The page calls the fixture Worker over HTTP, Promise work outside the test scheduler, so a case settles until every
  * load and command has answered (`settledRuns`) before it checks the page.
  */
-layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
+layer(fixtureClientLayer.pipe(Layer.provideMerge(INERT_HTML_HOST), Layer.provideMerge(TestHost.layer())), {
   buildPerTest: true,
 })('Connection page play', (it) => {
   it.effect('announces the loading connection over the stand-in card', () => {
@@ -135,13 +141,14 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       play.root.send(submitted('short'));
       yield* settledRuns(play.root.pending);
 
-      yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
-      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
+      yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
+      yield* play.expect(ALERT).toHaveText(INVALID_KEY_NOTICE);
+      yield* play.expect(NOTICE).toHaveText('');
       yield* play.expect(STATE).toHaveText('Not connected');
     });
   });
 
-  it.effect('asks for a valid key when the form is submitted empty, without calling the Worker', () => {
+  it.effect('asks for a valid key on the field when the form is submitted empty, without calling the Worker', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {});
       yield* settledRuns(play.root.pending);
@@ -149,8 +156,13 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
 
       yield* play.submit(KEY_FORM);
 
-      yield* play.expect(NOTICE).toHaveText(INVALID_KEY_NOTICE);
-      assert.isFalse(Array.some(play.root.log(), Predicate.isTagged('CommandStarted')));
+      yield* play.expect(ALERT).toHaveText(INVALID_KEY_NOTICE);
+      yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
+      assert.isFalse(
+        Array.some(play.root.log(), (entry) => {
+          return Predicate.isTagged(entry, 'CommandStarted') && pipe(entry.name, String.endsWith('SetConnection'));
+        }),
+      );
     });
   });
 
@@ -196,13 +208,14 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('shows the failure the server answered a key posted without JavaScript with', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {
-        initialRejection: 'Enter a valid BFL key',
+        rejection: INVALID_KEY_NOTICE,
       });
 
       yield* settledRuns(play.root.pending);
 
-      yield* play.expect(NOTICE).toHaveText('Enter a valid BFL key');
-      yield* play.expect(NOTICE).toHaveAttribute('data-state', 'error');
+      yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
+      yield* play.expect(ALERT).toHaveText(INVALID_KEY_NOTICE);
+      yield* play.expect(NOTICE).toHaveText('');
     });
   });
 
