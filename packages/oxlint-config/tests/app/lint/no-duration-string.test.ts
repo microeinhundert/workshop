@@ -44,6 +44,14 @@ ruleTester.run('studio/no-duration-string', noDurationString, {
       ],
     },
     {
+      code: "const exponent = Effect.sleep('1e3 millis');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
       code: "const wait = Effect.timeout(work, 'Infinity');",
       errors: [
         {
@@ -64,7 +72,6 @@ ruleTester.run('studio/no-duration-string', noDurationString, {
   ],
   valid: [
     'const pause = Effect.sleep(Duration.seconds(2));',
-    "const exponent = Effect.sleep('1e3 millis');",
     "const hint = 'Wait 20 seconds before polling again';",
     `const label = \`\${count} seconds\`;`,
     "const labels = { '2 seconds': short, '1 minute': long };",

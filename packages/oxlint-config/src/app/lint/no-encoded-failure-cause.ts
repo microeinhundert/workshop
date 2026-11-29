@@ -26,16 +26,17 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The schemas that give a `cause` field an encoded form: `Schema.Defect(…)` encodes the name and message of the wrapped
- * error, and `Schema.Unknown` and `Schema.Any` encode whatever value is put in.
+ * The schemas that give a `cause` field an encoded form: `Schema.Defect(…)` encodes the name, message and cause of the
+ * wrapped error, `Schema.ErrorInstance` encodes an error the same way, `Schema.Json` and `Schema.MutableJson` encode any
+ * JSON value, and `Schema.Unknown` and `Schema.Any` encode whatever value is put in.
  */
-const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.Unknown'];
+const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.ErrorInstance', 'Schema.Json', 'Schema.MutableJson', 'Schema.Unknown'];
 
 /**
  * The schema functions that read a schema to decode or encode a value and make no schema of it, whose result is no
  * field declaration.
  */
-const CODEC_PREFIXES = ['Schema.decode', 'Schema.encode'];
+const CODEC_PREFIXES = ['Schema.asserts', 'Schema.decode', 'Schema.encode', 'Schema.is'];
 
 /**
  * Whether a callee is a function of `Schema` that builds a schema from the schemas it is given

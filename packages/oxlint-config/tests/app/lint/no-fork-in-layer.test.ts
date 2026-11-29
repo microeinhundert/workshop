@@ -48,6 +48,16 @@ ruleTester.run('studio/no-fork-in-layer', noForkInLayer, {
       name: 'a fiber set runtime',
     },
     {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const run = yield* FiberSet.makeRuntime(); run(watch); }));',
+      errors: [ERROR],
+      name: 'a fiber set makeRuntime',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const run = yield* FiberHandle.makeRuntimePromise(); void run(watch); }));',
+      errors: [ERROR],
+      name: 'a fiber handle makeRuntimePromise',
+    },
+    {
       code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const fibers = yield* FiberMap.make(); const run = yield* FiberMap.runtimePromise(fibers)(); void run(key, watch); }));',
       errors: [ERROR],
       name: 'a fiber map runtimePromise',

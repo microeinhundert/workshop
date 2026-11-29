@@ -43,6 +43,21 @@ ruleTester.run('studio/no-catch-cause', noCatchCause, {
       name: 'ignoring the cause of a stream',
     },
     {
+      code: 'const piped = Channel.catchCause(channel, recover);',
+      errors: [ERROR],
+      name: 'catching the cause of a channel',
+    },
+    {
+      code: 'const piped = channel.pipe(Channel.ignoreCause);',
+      errors: [ERROR],
+      name: 'ignoring the cause of a channel',
+    },
+    {
+      code: 'const drain = Sink.catchCause(sink, recover);',
+      errors: [ERROR],
+      name: 'catching the cause of a sink',
+    },
+    {
       code: 'const live = Layer.catchCause(layer, recover);',
       errors: [ERROR],
       name: 'catching the cause of a layer',

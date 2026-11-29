@@ -3,9 +3,9 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
  * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'`, `'-5 seconds'` or
- * `'Infinity'`, as the installed `Duration` parses it (a whole number or decimal, no exponent).
+ * `'Infinity'`; also the exponent form (`'1e3 millis'`), which type-checks as a `Duration.Input` but throws when it is parsed.
  */
-const DURATION_STRING = /^(?:-?Infinity|-?\d+(?:\.\d+)?\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
+const DURATION_STRING = /^(?:-?Infinity|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
 
 /**
  * Whether a node is the key of the property, member or signature it sits in, where a string names a field and is no
@@ -87,7 +87,7 @@ export const noDurationString = defineRule({
       description: 'Disallow a time span written as a string; write it with a Duration constructor.',
     },
     messages: {
-      durationString: 'Write this time span with a `Duration` constructor or constant, such as `Duration.seconds(2)` or `Duration.infinity`, not a string.',
+      durationString: 'Write this time span with a `Duration` constructor or constant, such as `Duration.seconds(2)` or `Duration.infinity`, not a string (an exponent form such as `1e3 millis` would even throw).',
     },
     type: 'suggestion',
   },

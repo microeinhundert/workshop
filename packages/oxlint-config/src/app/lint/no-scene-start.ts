@@ -11,7 +11,8 @@ const SCENE_STARTERS: readonly string[] = ['html.testing.HtmlScene.start', 'test
 /**
  * Bans `HtmlScene.start`, `Scene.start` and `Story.start` in tests (the preset enables it for `tests/**`): a started scene has no
  * scope, so its end check never runs, and a mount the test did not acknowledge or a Command still pending passes
- * unnoticed. A scene test builds its scene with `HtmlScene.make` inside `it.effect`, whose scope runs the check when
+ * unnoticed (a started `Story` also skips its checks for pending work, queries without a result and events or sends nobody
+ * acknowledged). A scene test builds its scene with `HtmlScene.make` inside `it.effect`, whose scope runs the check when
  * the case ends.
  */
 export const noSceneStart = defineRule({
@@ -37,7 +38,7 @@ export const noSceneStart = defineRule({
     },
     messages: {
       sceneStart:
-        'A started scene never runs its end check, so a mount the test did not acknowledge or a pending Command passes unnoticed. Build the scene with `yield* HtmlScene.make(…)` (`Scene.make` or `Story.make`) inside `it.effect`, whose scope checks it when the case ends.',
+        'A started scene never runs its end check, so a mount the test did not acknowledge, a pending Command, a query without a result or an event or send nobody acknowledged passes unnoticed. Build the scene with `yield* HtmlScene.make(…)` (`Scene.make` or `Story.make`) inside `it.effect`, whose scope checks it when the case ends.',
     },
     type: 'problem',
   },

@@ -49,6 +49,21 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       errors: [ERROR],
     },
     {
+      code: 'const FIELDS = { cause: Schema.ErrorInstance };',
+      errors: [ERROR],
+      name: 'an error instance',
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.Json };',
+      errors: [ERROR],
+      name: 'a JSON value',
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.MutableJson };',
+      errors: [ERROR],
+      name: 'a mutable JSON value',
+    },
+    {
       code: 'const FIELDS = { cause: Schema.NullOr(Schema.Defect()) };',
       errors: [ERROR],
       name: 'a nullable cause',
@@ -81,6 +96,8 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
     'const failure = Failed.make({ cause: Schema.decodeUnknownOption(Schema.Struct({ detail: Schema.Any }))(input) });',
     'const failure = OperationError.make({ cause, message });',
     'const FIELDS = { cause: Schema.NullOr(ServerOnlyCause) };',
+    'const failure = Failed.make({ cause: Schema.is(Schema.Unknown)(input) });',
+    'const failure = Failed.make({ cause: Schema.asserts(Schema.Json)(input) });',
     'const FIELDS = { cause: Schema.Union([Schema.String, Schema.Number]) };',
     'const failure = Failed.make({ cause: Schema.decodeUnknownSync(Schema.NullOr(Schema.Unknown))(input) });',
     'const Reported = Schema.Struct({ defect: Schema.Defect() });',
