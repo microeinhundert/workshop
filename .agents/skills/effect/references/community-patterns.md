@@ -146,12 +146,12 @@ export class DraftNotFound extends Schema.TaggedError<DraftNotFound>()('DraftNot
 }) {}
 
 export class StorageFailure extends Schema.TaggedError<StorageFailure>()('StorageFailure', {
-  cause: Schema.Defect(),
+  ...FAILURE_FIELDS,
   operation: Schema.String,
 }) {}
 ```
 
-- Wrap foreign errors in a `cause: Schema.Defect()` field. They stay serialisable and keep the cause. Niser's warning is "don't swallow the cause".
+- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`).
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
   - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
@@ -407,10 +407,10 @@ export const StudioRpcHandlers = StudioRpcs.toLayer(
 - The resilience recipe is: per-attempt timeout → retry with backoff → overall timeout.
 
 ```ts
-const BACKOFF = Schedule.max([Schedule.exponential('200 millis'), Schedule.recurs(4)]);
+const BACKOFF = Schedule.max([Schedule.exponential(Duration.millis(200)), Schedule.recurs(4)]);
 
 const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
-  const response = yield* client.get(jobUrl(jobId)).pipe(Effect.timeout('10 seconds'), Effect.retry(BACKOFF));
+  const response = yield* client.get(jobUrl(jobId)).pipe(Effect.timeout(Duration.seconds(10)), Effect.retry(BACKOFF));
   return yield* HttpClientResponse.schemaBodyJson(JobStatus)(response);
 });
 ```
@@ -505,7 +505,7 @@ it.effect('reuses the stored result', () => {
 
 ```ts
 const fiber = yield * Effect.forkChild(pollUntilDone(jobId));
-yield * TestClock.adjust('30 seconds');
+yield * TestClock.adjust(Duration.seconds(30));
 const status = yield * Fiber.join(fiber);
 ```
 
@@ -532,7 +532,7 @@ const status = yield * Fiber.join(fiber);
 
 - Named `Effect.fn` gives a span plus a call-site stack.
 - Use `Effect.fnUntraced` ✅ for per-chunk or inline handlers.
-- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout('5 seconds'))` ⚠️ (check the overload).
+- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout(Duration.seconds(5)))` ⚠️ (check the overload).
 
 **Workers cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). The mitigation in the surveybeat research is `Error.stackTraceLimit = 0` in production builds ⚠️.
 

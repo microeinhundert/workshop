@@ -30,7 +30,7 @@ export const parsePayload = Effect.fn('parsePayload')((input: string) => {
 Sources: `ai-docs/src/01_effect/04_errors/*`, https://effect.website/docs/v4/error-management/expected-errors, https://github.com/Effect-TS/effect/blob/main/migration/error-handling.md
 
 - Define: `class X extends Schema.TaggedError<X>()('X', { field: Schema.String }) {}` (schema-backed, serialisable, yieldable). `Schema.Error<X>('X')({ … })` is the untagged schema-backed variant. `Data.TaggedError('X')<{ … }>` is the non-schema form (what effect.website shows).
-- Wrap unknown causes in a field `cause: Schema.Defect()`.
+- Wrap unknown causes in a `cause` field. In the Studio a failure spreads `FAILURE_FIELDS` (`failure-fields.ts`), whose `cause` never encodes; `studio/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client.
 - Raise: `return yield* new X({ … })` inside generators; `Effect.fail(new X(…))` in combinator code.
 - Recover:
   - `Effect.catchTag('X', f)`, `Effect.catchTag(['X', 'Y'], f)`, `Effect.catchTags({ X: f, Y: g })`
@@ -84,7 +84,7 @@ export class Mailer extends Context.Service<Mailer>()('Studio/Mailer', { make })
 
 Source: `ai-docs/src/01_effect/05_resources/30_layer-map.ts`
 
-- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => userLayer(key), idleTimeToLive: '1 minute' }) {}`; or `layers: { … }` for a static set.
+- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => userLayer(key), idleTimeToLive: Duration.minutes(1) }) {}`; or `layers: { … }` for a static set.
 - Use: `effect.pipe(Effect.provide(Pools.get(key)))`, `Pools.invalidate(key)`, and provide `Pools.layer` once.
 - Evaluated and rejected for Studio's per-user repositories (`UserData.open(userId)`): they are plain objects over the request's bucket binding and the request's configured key, so caching them per user would keep request-derived values in isolate state, and `idleTimeToLive` eviction relies on a sleeping fiber (a timer) that Workers does not run between requests. Use `LayerMap` only for resources that are expensive to build and valid across requests.
 - Also: `LayerMap.make`, `LayerMap.fromRecord`.
@@ -131,15 +131,15 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 
 Sources: `ai-docs/src/06_schedule/10_schedules.ts`, https://effect.website/docs/v4/scheduling/using-schedules
 
-- Building blocks: `Schedule.exponential('250 millis')`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`, `Schedule.during(duration)`.
+- Building blocks: `Schedule.exponential(Duration.millis(250))`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`, `Schedule.during(duration)`.
 - Combine: `Schedule.min([a, b])` (both must continue, longer delay; v3 `intersect`), `Schedule.max([a, b])` (either continues; v3 `union`), `Schedule.concat`.
 - Modify: `Schedule.jittered`, `Schedule.upTo({ times })`, `Schedule.while(({ input }) => …)`, `Schedule.setInputType<E>()`, `Schedule.tap`, `Schedule.addDelay`, `Schedule.modifyDelay`.
-- Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced('1 second')).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
+- Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced(Duration.seconds(1))).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
 - Verified semantics (4.1.4 source): `Effect.repeat(effect, schedule)` returns the _schedule's_ output, while `Effect.repeat(effect, { schedule, while })` returns the effect's last value. `Effect.scheduleFrom(effect, initial, schedule)` steps the schedule with `initial` first, so it sleeps before the first run; with `Schedule.passthrough` it ends with the last input. Schedule metadata `now` comes from the `Clock` service (`currentTimeMillisUnsafe`), so a custom or test clock drives it. `Schedule.upTo({ duration })`/`during` measure elapsed time from the first step and do not account for the upcoming delay; to bound by a deadline compare `now + interval < deadline` in `Schedule.while`.
 - Deadline-bounded polling (Studio `generation-wait.ts`): first check, then `Effect.scheduleFrom(checkAgain, first, Schedule.spaced(interval).pipe(Schedule.setInputType<State>(), Schedule.passthrough, Schedule.while(({ input, now }) => isPending(input) && now + interval < deadline)))`. The repeated effect still re-reads the clock, because a timer can wake after the deadline.
 
 ```ts
-const RETRY_POLICY = Schedule.exponential('250 millis').pipe(
+const RETRY_POLICY = Schedule.exponential(Duration.millis(250)).pipe(
   Schedule.jittered,
   Schedule.upTo({ times: 5 }),
   Schedule.setInputType<ProviderError>(),
@@ -169,7 +169,7 @@ Sources: `ai-docs/src/07_datetime/*`, https://effect.website/docs/v4/data-types/
 - Parse: `DateTime.make(input)` → `Option`; `DateTime.makeUnsafe` throws; in schemas use `Schema.DateTimeUtcFromString`.
 - Arithmetic/format: `DateTime.add({ hours: 2 })`, `DateTime.subtract`, `DateTime.distance`, `DateTime.isPast`, `DateTime.formatIso`, `DateTime.formatUtc`, `DateTime.toEpochMillis`.
 - Zones: `DateTime.setZoneNamed` (`Option`), `DateTime.layerCurrentZoneNamed('Europe/Berlin')`, `DateTime.makeZonedUnsafe`.
-- `Duration.Input` accepts strings like `'5 seconds'`, `'250 millis'`; `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
+- `Duration.Input` also accepts strings like `'5 seconds'`, but the Studio writes every span with a constructor (`studio/no-duration-string`): `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
 - `Effect.sleep(duration)`, `Effect.delay`, `Effect.timed`.
 
 ## Config and Redacted

@@ -154,7 +154,7 @@ Sources: `node_modules/@effect/vitest/dist/index.d.ts`, `ai-docs/src/09_testing/
 
 - `@effect/vitest`: `it.effect(name, () => Effect.gen(…))` (provides `Scope` and test services: `TestClock`, `TestConsole`; v3 `it.scoped` is gone), `it.live` (real clock/console), `it.effect.each(cases)(name, fn)`, `it.effect.prop`, `it.prop`, `it.flakyTest`, `it.layer(layer)(…)` / top-level `layer(layer, { buildPerTest, memoMap, excludeTestServices, timeout })('suite', (it) => { … })` (layer shared across the block unless `buildPerTest`). Modifiers: `.skip`, `.only`, `.skipIf`, `.runIf`, `.fails`.
 - Assertions: `assert` from `@effect/vitest`; `@effect/vitest/utils`: `assertSuccess`, `assertFailure`, `assertExitSuccess`, `assertExitFailure`, `assertSome`, `assertNone`, `assertEquals`, `deepStrictEqual`, `strictEqual`, `assertTrue`, `assertInclude`, `throws`.
-- `TestClock` (`effect/testing`): `TestClock.adjust('1 minute')`, `TestClock.setTime`, `TestClock.withLive`, `TestClock.layer()`. Fork the sleeping effect first (`Effect.forkChild`), then adjust, then `Fiber.join`.
+- `TestClock` (`effect/testing`): `TestClock.adjust(Duration.minutes(1))`, `TestClock.setTime`, `TestClock.withLive`, `TestClock.layer()`. Fork the sleeping effect first (`Effect.forkChild`), then adjust, then `Fiber.join`.
 - `TestConsole`: `TestConsole.logLines`, `TestConsole.errorLines`, `TestConsole.layer`.
 - `TestSchema.Asserts`: see `official-schema.md`.
 - `RpcTest.makeClient(group, { flatten })`: in-memory client over the real server machinery without serialization; needs the group's handler layer (`Group.toLayer(…)`) and a `Scope` (provided by `it.effect`).
