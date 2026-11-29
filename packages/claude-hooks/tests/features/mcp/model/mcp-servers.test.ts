@@ -64,6 +64,14 @@ layer(NodeServices.layer)('MCP server configurations', (it) => {
     });
   });
 
+  it.effect('refuses a key of a server it does not read instead of dropping it', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(codexServers('[mcp_servers.docs]\nurl = "x"\ncwd = "/a"'));
+
+      assert.strictEqual(failure._tag, 'SchemaError');
+    });
+  });
+
   it.effect('refuses a value outside a server table', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(codexServers('url = "https://docs.example/mcp"'));

@@ -100,6 +100,13 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'ValidationFailed');
       assert.include(failure.message, 'must be empty');
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const kept = yield* fileSystem.exists(path.join(out, 'old.json'));
+
+      assert.isTrue(kept);
     });
   });
 
@@ -126,6 +133,59 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'ValidationFailed');
       assert.include(failure.message, 'Could not stage plugin');
+    });
+  });
+
+  it.effect('removes what it copied when staging fails, so the next run finds the folder fresh', () => {
+    return Effect.gen(function* () {
+      const root = yield* filesFixture({
+        '.codex-plugin/plugin.json': '{}',
+        'plugin.json': '{}',
+        'skills/example/SKILL.md': '# Router',
+      });
+
+      const parent = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const out = path.join(parent, 'stage');
+      const failure = yield* Effect.flip(stagePlugin(root, out));
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      const left = yield* fileSystem.exists(out);
+
+      assert.isFalse(left);
+
+      yield* fileSystem.writeFileString(path.join(root, '.app.json'), '{}');
+
+      const staged = yield* stagePlugin(root, out);
+
+      assert.sameMembers([...staged], ['.app.json', '.codex-plugin/plugin.json', 'plugin.json', 'skills/example/SKILL.md']);
+    });
+  });
+
+  it.effect('refuses a symbolic link instead of reading through it', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture();
+
+      const outside = yield* filesFixture({
+        'secret.md': 'secret',
+      });
+
+      const parent = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const out = path.join(parent, 'stage');
+
+      yield* fileSystem.symlink(path.join(outside, 'secret.md'), path.join(root, 'skills/example/references/link.md'));
+
+      const failure = yield* Effect.flip(stagePlugin(root, out));
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.include(failure.message, 'symbolic link');
+
+      const left = yield* fileSystem.exists(out);
+
+      assert.isFalse(left);
     });
   });
 });

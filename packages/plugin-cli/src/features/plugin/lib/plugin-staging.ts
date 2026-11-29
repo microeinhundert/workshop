@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Match, Path, pipe, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
@@ -53,12 +53,32 @@ const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: st
 });
 
 /**
+ * Refuses a symbolic link, which the staging would read through.
+ */
+const refuseSymbolicLink = Effect.fnUntraced(function* (file: string, relative: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const information = yield* fileSystem.lstat(file);
+
+  return yield* Match.value(information.type).pipe(
+    Match.when('SymbolicLink', () => {
+      return validationFailed(`The plugin must not contain symbolic links: ${relative}`);
+    }),
+    Match.orElse(() => {
+      return Effect.void;
+    }),
+  );
+});
+
+/**
  * Copies one deliverable file to the same relative path below the staging folder. The bytes are read and written, never
  * cloned by the operating system, so no extended attributes follow the file (macOS `tar` stores them as `._*` entries).
+ * A symbolic link is refused: reading through it would ship a file from outside the plugin.
  */
 const stageFile = Effect.fnUntraced(function* (root: string, target: string, relative: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  yield* refuseSymbolicLink(path.join(root, relative), relative);
+
   const bytes = yield* fileSystem.readFile(path.join(root, relative));
 
   yield* fileSystem.makeDirectory(path.dirname(path.join(target, relative)), {
@@ -69,10 +89,39 @@ const stageFile = Effect.fnUntraced(function* (root: string, target: string, rel
 });
 
 /**
+ * Copies the files in order. When one fails, everything written is removed, the folder included: it was empty or absent
+ * when the staging began, so the next run finds it fresh.
+ */
+const stageFiles = Effect.fnUntraced(function* (root: string, target: string, relatives: readonly string[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* Effect.forEach(
+    relatives,
+    (relative) => {
+      return stageFile(root, target, relative);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  ).pipe(
+    Effect.onError(() => {
+      return Effect.ignore(
+        fileSystem.remove(target, {
+          force: true,
+          recursive: true,
+        }),
+      );
+    }),
+  );
+});
+
+/**
  * Stages the plugin deliverable: `plugin.json`, `.codex-plugin/plugin.json`, `.app.json` and every file below `skills/`,
  * minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder, and returns the plugin-relative paths it
  * copied, in order. The release archives and the update uploaded with `update_plugin` are made from this folder, so
- * what ships is this list and nothing the plugin folder happens to hold.
+ * what ships is this list and nothing the plugin folder happens to hold. When staging fails after copying has started,
+ * the folder, which this run found empty or created, is removed again so that the next run finds it fresh.
  */
 export const stagePlugin = Effect.fn('stagePlugin')(
   function* (directory: string, out: string) {
@@ -90,16 +139,7 @@ export const stagePlugin = Effect.fn('stagePlugin')(
       return !isMetadata(relative, path.sep);
     });
 
-    yield* Effect.forEach(
-      relatives,
-      (relative) => {
-        return stageFile(root, target, relative);
-      },
-      {
-        concurrency: 1,
-        discard: true,
-      },
-    );
+    yield* stageFiles(root, target, relatives);
 
     return relatives;
   },
