@@ -19,7 +19,7 @@ export type GenerationPhase = 'active' | 'deleted' | 'failed' | 'ready' | 'unkno
  * The one classification of every status. A submission in flight is still progressing; one whose outcome was never
  * saved stands at `Unknown` once it outlives the longest a submission takes (`standingStatus`).
  */
-const PHASES = LookupTable.make({
+const PHASES = LookupTable.make<typeof GenerationStatusSchema.Type, GenerationPhase>({
   'Content Moderated': 'failed',
   Deleted: 'deleted',
   Error: 'failed',
@@ -33,7 +33,7 @@ const PHASES = LookupTable.make({
   Submitting: 'active',
   'Task not found': 'failed',
   Unknown: 'unknown',
-} satisfies { readonly [Key in typeof GenerationStatusSchema.Type]: GenerationPhase });
+});
 
 /**
  * How long a generation may stay `Submitting`: BFL answers or times out within 30 seconds.

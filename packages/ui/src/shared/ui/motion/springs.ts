@@ -21,7 +21,7 @@ export interface SpringTiming {
  * bounce of -0.3; sampled until they settle, they run 350, 550 and 1050 ms.
  * They are kept here as constants, so the Studio's motion computes no spring at run time.
  */
-const SPRINGS = LookupTable.make({
+const SPRINGS = LookupTable.make<SpringPreset, SpringTiming>({
   bouncy: {
     duration: 550,
     easing:
@@ -37,7 +37,7 @@ const SPRINGS = LookupTable.make({
     easing:
       'linear(0, 0.0132 1.6%, 0.0471 3.1%, 0.0949 4.7%, 0.1514 6.3%, 0.3993 12.5%, 0.5123 15.6%, 0.6104 18.8%, 0.6927 21.9%, 0.7601 25%, 0.8142 28.1%, 0.8572 31.3%, 0.8909 34.4%, 0.9171 37.5%, 0.9372 40.6%, 0.9527 43.8%, 0.9734 50%, 0.9852 56.3%, 0.9918 62.5%, 0.9976 75%, 1)',
   },
-} satisfies { readonly [Key in SpringPreset]: SpringTiming });
+});
 
 /**
  * The media query of a person who asks to reduce motion; every motion is off under it.

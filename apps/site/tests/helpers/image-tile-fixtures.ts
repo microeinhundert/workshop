@@ -47,12 +47,12 @@ export const FAILED = cardImage(
 /**
  * The images a test draws a tile of, by name.
  */
-export const IMAGES = LookupTable.make({
+export const IMAGES = LookupTable.make<'failed' | 'favorite' | 'generating' | 'ready', ViewerImage>({
   failed: FAILED,
   favorite: FAVORITE,
   generating: GENERATING,
   ready: READY,
-} satisfies { readonly [Key in 'failed' | 'favorite' | 'generating' | 'ready']: ViewerImage });
+});
 
 /**
  * Which of {@link IMAGES} the tile shows.

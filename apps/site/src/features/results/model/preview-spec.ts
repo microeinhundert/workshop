@@ -58,7 +58,7 @@ interface ViewPolicy {
 /**
  * Supported widths, default width and JPEG quality of each preview view.
  */
-const VIEW_POLICIES = LookupTable.make({
+const VIEW_POLICIES = LookupTable.make<PreviewView, ViewPolicy>({
   detail: {
     defaultWidth: DETAIL_PREVIEW_WIDTH,
     quality: 84,
@@ -69,7 +69,7 @@ const VIEW_POLICIES = LookupTable.make({
     quality: 78,
     widths: TILE_PREVIEW_WIDTHS,
   },
-} satisfies { readonly [Key in PreviewView]: ViewPolicy });
+});
 
 /**
  * Validates a preview request against the widths its view supports, using the view's default width when it names

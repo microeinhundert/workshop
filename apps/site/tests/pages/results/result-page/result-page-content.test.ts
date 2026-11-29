@@ -33,7 +33,7 @@ const BARE_RESULT = finishedResult(generationRef('draft', 'result'));
 /**
  * The result of the result's query in each state the content is drawn for.
  */
-const CONTENT_RESULTS = LookupTable.make({
+const CONTENT_RESULTS = LookupTable.make<typeof ContentState.Type, AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>>({
   empty: AsyncResult.success(BARE_RESULT),
   failed: AsyncResult.fail(
     NotFoundError.make({
@@ -42,7 +42,7 @@ const CONTENT_RESULTS = LookupTable.make({
   ),
   loaded: AsyncResult.success(CITING_RESULT),
   loading: AsyncResult.initial(),
-} satisfies { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure> });
+});
 
 /**
  * A component that draws the content of the result's page for its query in the given state.

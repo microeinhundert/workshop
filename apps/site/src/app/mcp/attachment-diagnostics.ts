@@ -11,7 +11,13 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS = LookupTable.make({
+const ATTACHMENT_DIAGNOSTICS = LookupTable.make<
+  AttachmentReason['_tag'],
+  {
+    readonly code: string;
+    readonly stage: string;
+  }
+>({
   AttachmentDownloadFailed: {
     code: 'ATTACHMENT_DOWNLOAD_FAILED',
     stage: 'download',
@@ -48,11 +54,6 @@ const ATTACHMENT_DIAGNOSTICS = LookupTable.make({
     code: 'ATTACHMENT_VALIDATION_BUSY',
     stage: 'image_validation',
   },
-} satisfies {
-  readonly [Key in AttachmentReason['_tag']]: {
-    readonly code: string;
-    readonly stage: string;
-  };
 });
 
 /**

@@ -9,7 +9,7 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
 /**
  * The images a test draws a slide of, by name: a ready one, one still generating and one that did not finish.
  */
-export const IMAGES = LookupTable.make({
+export const IMAGES = LookupTable.make<'failed' | 'generating' | 'ready', ViewerImage>({
   failed: cardImage(
     imageCard('failed', {
       status: 'Failed',
@@ -25,7 +25,7 @@ export const IMAGES = LookupTable.make({
       created: '2026-11-19',
     }),
   ),
-} satisfies { readonly [Key in 'failed' | 'generating' | 'ready']: ViewerImage });
+});
 
 /**
  * Which of {@link IMAGES} the slide shows, whether as a stand-in, and whether it is on screen.

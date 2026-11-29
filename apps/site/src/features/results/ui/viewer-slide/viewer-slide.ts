@@ -73,7 +73,7 @@ interface SlideStateView {
 /**
  * What a slide without a picture shows of each state.
  */
-const SLIDE_STATES = LookupTable.make({
+const SLIDE_STATES = LookupTable.make<SlideState, SlideStateView>({
   failed: {
     note: 'The image service sent no picture.',
     title: "This image didn't finish",
@@ -84,7 +84,7 @@ const SLIDE_STATES = LookupTable.make({
     title: 'Generating',
     tone: 'thinking',
   },
-} satisfies { readonly [Key in SlideState]: SlideStateView });
+});
 
 /**
  * The state the slide of an image without a picture shows.

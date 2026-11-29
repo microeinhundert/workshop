@@ -21,7 +21,7 @@ export const UNCACHED_RESPONSE_OPTIONS = {
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
  * status is chosen.
  */
-const ERROR_STATUSES = LookupTable.make({
+const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag'], number>({
   AttachmentError: 400,
   AuthenticationError: 401,
   BflError: 502,
@@ -40,7 +40,7 @@ const ERROR_STATUSES = LookupTable.make({
   SchemaUpdatingError: 503,
   StorageConflictError: 409,
   ValidationError: 400,
-} satisfies { readonly [Key in (InboundFailure | StudioFailure)['_tag']]: number });
+});
 
 /**
  * The HTTP status of a typed failure.

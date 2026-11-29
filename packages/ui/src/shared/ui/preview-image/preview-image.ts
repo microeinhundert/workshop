@@ -28,7 +28,7 @@ export const WaitBeforeRetry = Command.make(
  * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
  * it comes near the screen.
  */
-const LOADING = LookupTable.make({
+const LOADING = LookupTable.make<PreviewPriority, { readonly [Property in 'fetchpriority' | 'loading']: string }>({
   deferred: {
     fetchpriority: 'auto',
     loading: 'lazy',
@@ -41,7 +41,7 @@ const LOADING = LookupTable.make({
     fetchpriority: 'auto',
     loading: 'eager',
   },
-} satisfies { readonly [Key in PreviewPriority]: { readonly [Property in 'fetchpriority' | 'loading']: string } });
+});
 
 /**
  * What a preview draws while it pauses before a retry, or once a blank one is out of retries: an empty text.

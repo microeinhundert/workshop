@@ -119,7 +119,7 @@ const SUCCESS_DECODERS = LookupTable.make({
   compose_stage_catalog: structuredContentOf(TOOLS.compose_stage_catalog),
   compose_status: structuredContentOf(TOOLS.compose_status),
   compose_update: structuredContentOf(TOOLS.compose_update),
-} satisfies SuccessDecoders);
+});
 
 /**
  * Decodes the structured content of a successful call of the named tool.

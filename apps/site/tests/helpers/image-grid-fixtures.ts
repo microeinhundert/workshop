@@ -64,11 +64,11 @@ const GridListingSchema = Schema.Literals(['few', 'crowded', 'interleaved']);
 /**
  * The images of each listing a {@link GridHost} can draw.
  */
-const LISTINGS = LookupTable.make({
+const LISTINGS = LookupTable.make<typeof GridListingSchema.Type, readonly ViewerImage[]>({
   crowded: Array.appendAll(CROWD, IMAGES),
   few: IMAGES,
   interleaved: INTERLEAVED,
-} satisfies { readonly [Key in typeof GridListingSchema.Type]: readonly ViewerImage[] });
+});
 
 /**
  * Whether the grid sections its images by day, and the listing it draws.

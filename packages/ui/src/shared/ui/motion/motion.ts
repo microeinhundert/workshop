@@ -94,7 +94,7 @@ interface Movement {
 /**
  * The motion of each way to enter, on the smooth spring.
  */
-const ENTERING = LookupTable.make({
+const ENTERING = LookupTable.make<Exclude<Enter, 'none'>, Movement>({
   drop: {
     isHeld: false,
     keyframes: {
@@ -118,7 +118,7 @@ const ENTERING = LookupTable.make({
     },
     timing: Springs.timing('smooth'),
   },
-} satisfies { readonly [Key in Exclude<Enter, 'none'>]: Movement });
+});
 
 /**
  * A leaving element shrinks as it fades out, accelerating out on the leave timing (the CSS `--motion-leave`), which is

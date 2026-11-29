@@ -32,7 +32,7 @@ const readyStatus = (id: FakeJobId): StatusAnswer => {
  * What a poll reports for a job, by the behaviour the job was submitted under. A refused submission creates no job,
  * so `insufficient-credits` only reaches a job that was accepted before the behaviour was selected, which succeeds.
  */
-const STATUS_BY_BEHAVIOUR = LookupTable.make({
+const STATUS_BY_BEHAVIOUR = LookupTable.make<BflBehaviour, (id: FakeJobId) => StatusAnswer>({
   failed: (id) => {
     return {
       details: {
@@ -63,7 +63,7 @@ const STATUS_BY_BEHAVIOUR = LookupTable.make({
   success: (id) => {
     return readyStatus(id);
   },
-} satisfies { readonly [Key in BflBehaviour]: (id: FakeJobId) => StatusAnswer });
+});
 
 /**
  * What a poll reports for a job: the status its behaviour gives it, or `Task not found` for a job the fake never

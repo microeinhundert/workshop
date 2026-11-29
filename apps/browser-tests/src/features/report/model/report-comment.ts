@@ -12,11 +12,11 @@ export const REPORT_MARKER = '<!-- browser-tests-report -->';
 /**
  * How each verdict reads in the report.
  */
-const VERDICT_LABELS = LookupTable.make({
+const VERDICT_LABELS = LookupTable.make<Verdict, string>({
   failed: '❌ failed',
   inconclusive: '⚠️ inconclusive',
   passed: '✅ passed',
-} satisfies { readonly [Key in Verdict]: string });
+});
 
 /**
  * The placements of the recordings, by case id.
