@@ -1,7 +1,7 @@
 import { Locator } from '@effect/ui/testing';
 import { Redacted } from 'effect';
 
-import { ConnectionPageMessage } from '#src/features/connections/pages/connection-page/connection-page-messages.ts';
+import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 
 /**
  * The connection page's key form.

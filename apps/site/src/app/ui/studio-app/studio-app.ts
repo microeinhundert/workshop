@@ -10,11 +10,11 @@ import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
-import { ConnectionPage } from '#src/features/connections/pages/connection-page/connection-page.ts';
-import { GroupsPage } from '#src/features/generations/pages/groups-page/groups-page.ts';
-import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';
-import { LibraryPage } from '#src/features/results/pages/library-page/library-page.ts';
-import { ResultPage } from '#src/features/results/pages/result-page/result-page.ts';
+import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
+import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
+import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
+import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
+import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page

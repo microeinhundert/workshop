@@ -3,9 +3,10 @@ import { HashMap, type Record, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
- * A module may depend only on its own layer and the layers listed before it.
+ * A module may depend only on its own layer and the layers listed before it. The pages sit above every feature and
+ * below the app, so a page imports features, shared components and queries, and none of them imports a page.
  */
-const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/app');
+const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/pages', 'src/app');
 
 /**
  * Hexagonal role of a source module, derived from its path.
@@ -82,7 +83,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/shared\/rpc\/contract\//u, 'contract'],
   [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
   [/^src\/features\/[^/]+\/client\//u, 'presentation'],
-  [/^src\/features\/[^/]+\/pages\//u, 'presentation'],
+  [/^src\/pages\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],

@@ -16,7 +16,7 @@ describe('Architecture dependency rules', () => {
       specifier: '#src/shared/model/studio-failures.ts',
     },
     {
-      source: 'src/features/connections/pages/connection-page/connection-page.ts',
+      source: 'src/pages/connect/connection-page/connection-page.ts',
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {
@@ -38,6 +38,18 @@ describe('Architecture dependency rules', () => {
     {
       source: 'src/app/views/view-links.ts',
       specifier: '#src/shared/routes/studio-routes.ts',
+    },
+    {
+      source: 'src/pages/groups/group-page/group-page.ts',
+      specifier: '#src/features/results/ui/group-hero/group-hero.ts',
+    },
+    {
+      source: 'src/pages/groups/group-page/group-page-queries.ts',
+      specifier: '#src/features/generations/client/listing-queries.ts',
+    },
+    {
+      source: 'src/app/ui/studio-app/studio-app.ts',
+      specifier: '#src/pages/groups/group-page/group-page.ts',
     },
   ])('lets $source import $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
@@ -70,6 +82,14 @@ describe('Architecture dependency rules', () => {
       source: 'src/features/generations/model/listing-views.ts',
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
+    {
+      source: 'src/features/results/ui/group-hero/group-hero.ts',
+      specifier: '#src/pages/groups/group-page/group-page.ts',
+    },
+    {
+      source: 'src/shared/ui/page-header/page-header.ts',
+      specifier: '#src/pages/library/library-page/library-page-messages.ts',
+    },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
 
@@ -90,7 +110,7 @@ describe('Architecture dependency rules', () => {
       role: 'presentation',
     });
     assertSome(server, {
-      layer: 5,
+      layer: 6,
       role: 'inbound',
     });
   });

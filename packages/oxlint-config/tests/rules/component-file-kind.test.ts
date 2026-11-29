@@ -42,7 +42,7 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
           messageId: 'viewInKind',
         },
       ],
-      filename: 'src/pages/group-page/group-page-stand-in.ts',
+      filename: 'src/pages/groups/group-page/group-page-stand-in.ts',
     },
     {
       code: 'export const GroupPageMessage = Schema.Union([]);\nexport const GroupPageMessages = (h, options) => { return h.ul; };',
@@ -55,7 +55,7 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
           messageId: 'viewInKind',
         },
       ],
-      filename: 'src/pages/group-page/group-page-messages.ts',
+      filename: 'src/pages/groups/group-page/group-page-messages.ts',
     },
     {
       code: 'export const openedAt = (index) => { return GroupPageMessage.OpenedImage({ index }); };',
@@ -64,25 +64,25 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
           messageId: 'partWithoutView',
         },
       ],
-      filename: 'src/pages/group-page/group-page-viewer.ts',
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
     },
   ],
   valid: [
     {
       code: `${DEFINITION}\nconst GroupPageHeader = (h) => { return h.header; };`,
-      filename: 'src/pages/group-page/group-page.ts',
+      filename: 'src/pages/groups/group-page/group-page.ts',
     },
     {
       code: 'export const GroupPageModel = Schema.Struct({});\nexport const openedAt = (index) => { return GroupPageMessage.OpenedImage({ index }); };',
-      filename: 'src/pages/group-page/group-page-messages.ts',
+      filename: 'src/pages/groups/group-page/group-page-messages.ts',
     },
     {
       code: 'export const shownGroup = (model) => { return model.group; };',
-      filename: 'src/pages/group-page/group-page-state.ts',
+      filename: 'src/pages/groups/group-page/group-page-state.ts',
     },
     {
       code: 'export const GroupPageViewer = (h, options) => { return LibraryViewer(h, options); };',
-      filename: 'src/pages/group-page/group-page-viewer.ts',
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
     },
     {
       code: 'export const ListingContent = (h) => { return h.div; };',

@@ -78,7 +78,7 @@ ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
           messageId: 'foreignPrefix',
         },
       ],
-      filename: 'src/pages/group-page/group-page-content.ts',
+      filename: 'src/pages/groups/group-page/group-page-content.ts',
     },
     {
       code: 'export const GroupPageViewer = (h) => { return h.div; };',
@@ -101,11 +101,11 @@ ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
     },
     {
       code: `${HTML}export const GroupPageNoDeps = Html.component({ name: 'GroupPage' }).make({ view });\nexport const GroupPage = GroupPageNoDeps.pipe(provide);`,
-      filename: 'src/pages/group-page/group-page.ts',
+      filename: 'src/pages/groups/group-page/group-page.ts',
     },
     {
       code: 'export const GroupPageViewer = (h) => { return h.div; };\nconst GroupPageViewerImage = (h) => { return h.img; };',
-      filename: 'src/pages/group-page/group-page-viewer.ts',
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
     },
     {
       code: 'const viewerLabel = (h) => { return []; };\nconst ConnectionCardTop = (h) => { return h.div; };',

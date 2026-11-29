@@ -7,8 +7,8 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { STAND_IN_GROUP } from '#src/features/results/pages/group-page/group-page-stand-in.ts';
 import { GroupCompositionNoDeps, RefetchMemberInfo } from '#src/features/results/ui/group-composition/group-composition.ts';
+import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';

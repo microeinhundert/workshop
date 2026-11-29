@@ -15,14 +15,14 @@ ruleTester.run('studio/page-placement', pagePlacement, {
           messageId: 'missingPage',
         },
       ],
-      filename: 'src/features/generations/pages/groups-page/groups-page.ts',
+      filename: 'src/pages/groups/groups-page/groups-page.ts',
     },
     {
-      code: "import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';",
+      code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
       errors: [
         {
           data: {
-            source: '#src/features/results/pages/group-page/group-page.ts',
+            source: '#src/pages/groups/group-page/group-page.ts',
           },
           messageId: 'pageImport',
         },
@@ -30,7 +30,7 @@ ruleTester.run('studio/page-placement', pagePlacement, {
       filename: 'src/features/results/ui/group-composition/group-composition.ts',
     },
     {
-      code: "import { groupPageProps } from '../pages/group-page/group-page-props.ts';",
+      code: "import { groupPageProps } from '../../../pages/groups/group-page/group-page-props.ts';",
       errors: [
         {
           messageId: 'pageImport',
@@ -39,44 +39,89 @@ ruleTester.run('studio/page-placement', pagePlacement, {
       filename: 'src/features/results/lib/group-route.ts',
     },
     {
+      code: "import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';",
+      errors: [
+        {
+          data: {
+            source: '#src/pages/groups/group-page/group-page-messages.ts',
+          },
+          messageId: 'otherPageImport',
+        },
+      ],
+      filename: 'src/pages/groups/groups-page/groups-page-messages.ts',
+    },
+    {
+      code: "import { LibraryPageMessage } from '../../library/library-page/library-page-messages.ts';",
+      errors: [
+        {
+          messageId: 'otherPageImport',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
+    },
+    {
       code: `${HTML}export const StudioPage = (h) => { return h.main; };\nexport const ResultPageNoDeps = Html.component({ name: 'ResultPage' }).make({ view });`,
       errors: [
         {
           data: {
             name: 'StudioPage',
           },
-          messageId: 'pageInUi',
+          messageId: 'pageOutsidePages',
         },
         {
           data: {
             name: 'ResultPage',
           },
-          messageId: 'pageInUi',
+          messageId: 'pageOutsidePages',
         },
       ],
       filename: 'src/app/ui/studio-app/studio-app.ts',
+    },
+    {
+      code: `${HTML}export const GroupPageNoDeps = Html.component({ name: 'GroupPage' }).make({ view });`,
+      errors: [
+        {
+          data: {
+            name: 'GroupPage',
+          },
+          messageId: 'pageOutsidePages',
+        },
+      ],
+      filename: 'src/features/results/pages/group-page/group-page.ts',
     },
   ],
   valid: [
     {
       code: `${HTML}export const GroupsPageNoDeps = Html.component({ name: 'GroupsPage' }).make({ view });`,
-      filename: 'src/features/generations/pages/groups-page/groups-page.ts',
+      filename: 'src/pages/groups/groups-page/groups-page.ts',
     },
     {
-      code: "import { GroupPageMessage } from '#src/features/results/pages/group-page/group-page-messages.ts';\nexport const GroupPageContent = (h) => { return h.div; };",
-      filename: 'src/features/results/pages/group-page/group-page-content.ts',
+      code: "import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';\nexport const GroupPageContent = (h) => { return h.div; };",
+      filename: 'src/pages/groups/group-page/group-page-content.ts',
     },
     {
-      code: "import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';",
+      code: "import { GroupPageMessage } from './group-page-messages.ts';",
+      filename: 'src/pages/groups/group-page/group-page-content.ts',
+    },
+    {
+      code: "import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.ts';",
+      filename: 'src/pages/groups/group-page/group-page-content.ts',
+    },
+    {
+      code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
       filename: 'src/app/ui/studio-app/studio-app.ts',
     },
     {
-      code: "import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';",
-      filename: 'tests/features/results/pages/group-page/group-page.test.ts',
+      code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
+      filename: 'tests/pages/groups/group-page/group-page.test.ts',
     },
     {
       code: 'export const PageInset = (h) => { return h.div; };',
       filename: 'src/shared/ui/page-inset/page-inset.ts',
+    },
+    {
+      code: 'export const GroupPageFixture = (h) => { return h.div; };',
+      filename: 'tests/helpers/group-page-fixtures.ts',
     },
   ],
 });

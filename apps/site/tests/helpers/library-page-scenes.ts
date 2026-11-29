@@ -7,8 +7,8 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import type { LibraryFilter, LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import type { LibraryPageProps } from '#src/features/results/pages/library-page/library-page-messages.ts';
-import { LibraryPageNoDeps } from '#src/features/results/pages/library-page/library-page.ts';
+import type { LibraryPageProps } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 

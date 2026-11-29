@@ -12,7 +12,7 @@ import { componentDefinitions } from '../shared/effect-ui-components.ts';
 const KINDS: readonly string[] = ['messages', 'props', 'queries', 'stand-in', 'state'];
 
 /**
- * The directories whose subdirectories are components: a feature's or the app's view components, a feature's pages
+ * The directories whose subdirectories are components: a feature's or the app's view components, the pages
  * and the UI kit's primitives.
  */
 const COMPONENT_HOMES: readonly string[] = ['pages', 'primitives', 'ui'];
