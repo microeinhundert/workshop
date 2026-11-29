@@ -50,6 +50,28 @@ describe('Route matching', () => {
     });
   });
 
+  it.effect.each([
+    {
+      method: 'POST',
+      path: '/assets',
+    },
+    {
+      method: 'POST',
+      path: '/assets/',
+    },
+  ])('answers $method $path, which the router serves with GET, with the 405 that lists GET and HEAD', ({ method, path }) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.request(path, {
+        body: {},
+        method,
+      });
+
+      assert.deepStrictEqual([response.status, response.headers.get('allow')], [405, 'GET, HEAD']);
+    });
+  });
+
   it.effect('matches a path whose query string names other things', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
