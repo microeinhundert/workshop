@@ -251,12 +251,13 @@ const checkImport = (context: Context, place: PagePlace, node: ESTree.ImportDecl
 };
 
 /**
- * Keeps the pages in `src/pages/`, in folders that mirror their URLs (the "Organizing an app" section of
- * `@effect/ui`'s `AGENTS.md`: "Keep one file per route in `pages/`, in folders that mirror the URL", and "Pages import
- * features, shared components and queries, and none of them imports pages"): the root module of a page
- * (`src/pages/<url>/<name>-page/<name>-page.ts`) defines an `Html.component` named `…Page`; no component of the source
- * outside `src/pages/`, in `ui/` or elsewhere, is named `…Page`; only the app shell (`src/app/`) and the tests import a
- * page; and a page's modules import from their own page directory but never from another page.
+ * Keeps the pages in `src/pages/` and apart from the rest of the source (the "Organizing an app" section of
+ * `@effect/ui`'s `AGENTS.md`: "Pages import features, shared components and queries, and none of them imports pages"):
+ * the root module of a component directory under `src/pages/` (`<name>-page/<name>-page.ts`) defines an
+ * `Html.component` named `…Page`; no component of the source outside `src/pages/`, in `ui/` or elsewhere, is named
+ * `…Page`; only the app shell (`src/app/`) and the tests import a page; and a page's modules import from their own page
+ * directory but never from another page. Whether the folder of a page is the static segments of its URL needs the route
+ * table, which a syntax tree does not hold, so the Site's `tests/tooling/architecture.page-folders.test.ts` checks it.
  */
 export const pagePlacement = defineRule({
   create: (context) => {
