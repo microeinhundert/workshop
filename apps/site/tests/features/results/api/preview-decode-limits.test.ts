@@ -1,26 +1,103 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
-import { CODEC_MEMORY_BUDGET_BYTES, PREVIEW_DECODE_LIMITS, previewWorstCaseBytes, WORKER_MEMORY_BYTES } from '#src/features/results/api/preview-decode-limits.ts';
+import { CODEC_MEMORY_BUDGET_BYTES, previewDecodeLimits, previewWorstCaseBytes, WORKER_MEMORY_BYTES } from '#src/features/results/api/preview-decode-limits.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
+import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
+
+/**
+ * One mebibyte, in bytes.
+ */
+const MIB = 1024 * 1024;
+
+/**
+ * The sizes in bytes of the originals whose limits are checked: from nothing to the largest result.
+ */
+const INPUT_SIZES = [0, 5 * MIB, 24 * MIB, 48 * MIB];
+
+/**
+ * Renders a detail preview of the given bytes at a width.
+ */
+const renderedDimensions = Effect.fnUntraced(function* (bytes: Uint8Array, width: number) {
+  const permit = yield* CodecPermit.make;
+
+  const preview = yield* new ImagePreviewRenderer(permit).render(
+    Effect.succeed(bytes),
+    {
+      key: PreviewKeySchema.make('test-detail'),
+      quality: 80,
+      view: 'detail',
+      width,
+    },
+    Effect.succeed(true),
+  );
+
+  return dimensionsOf(Option.getOrThrow(preview).data);
+});
 
 describe('Preview decode limits', () => {
-  it('keep the worst case of a render within the codec memory budget', () => {
-    assert.isAtMost(previewWorstCaseBytes(PREVIEW_DECODE_LIMITS), CODEC_MEMORY_BUDGET_BYTES);
+  it.effect('render a 12 megapixel phone photo', () => {
+    return Effect.gen(function* () {
+      const dimensions = yield* renderedDimensions(
+        png({
+          height: 3024,
+          width: 4032,
+        }),
+        640,
+      );
+
+      assert.deepStrictEqual(dimensions, [640, 480]);
+    });
+  });
+
+  it.effect('scale an image taller than the largest preview down to fit it', () => {
+    return Effect.gen(function* () {
+      const dimensions = yield* renderedDimensions(
+        png({
+          height: 5120,
+          width: 800,
+        }),
+        960,
+      );
+
+      assert.deepStrictEqual(dimensions, [400, 2560]);
+    });
+  });
+
+  it('keep the worst case of a render within the codec memory budget for an original of any size', () => {
+    const worstCases = Array.map(INPUT_SIZES, (inputBytes) => {
+      return previewWorstCaseBytes(inputBytes, previewDecodeLimits(inputBytes));
+    });
+
+    assert.isTrue(
+      Array.every(worstCases, (bytes) => {
+        return bytes <= CODEC_MEMORY_BUDGET_BYTES;
+      }),
+    );
   });
 
   it('keep the codec memory budget within the isolate memory with headroom for the runtime', () => {
-    assert.isAtMost(CODEC_MEMORY_BUDGET_BYTES, WORKER_MEMORY_BYTES - 32 * 1024 * 1024);
+    assert.isAtMost(CODEC_MEMORY_BUDGET_BYTES, WORKER_MEMORY_BYTES - 32 * MIB);
+  });
+
+  it('leave room for a 2752 by 1536 pixel original of 6 MiB', () => {
+    assert.isAtLeast(previewDecodeLimits(6 * MIB).maxPixels, 2752 * 1536);
+  });
+
+  it('leave room for a 4032 by 3024 pixel phone photo of 8 MiB', () => {
+    assert.isAtLeast(previewDecodeLimits(8 * MIB).maxPixels, 4032 * 3024);
   });
 
   it('bound the decoded frame by the pixels of the original', () => {
-    assert.strictEqual(PREVIEW_DECODE_LIMITS.maxDecodedBytes, PREVIEW_DECODE_LIMITS.maxPixels * 4);
+    const limits = previewDecodeLimits(5 * MIB);
+
+    assert.strictEqual(limits.maxDecodedBytes, limits.maxPixels * 4);
   });
 
-  it.effect('refuse a preview of an original with more pixels than the limit', () => {
+  it.effect('refuse a preview of an original with more pixels than its limit', () => {
     return Effect.gen(function* () {
       const permit = yield* CodecPermit.make;
       const renderer = new ImagePreviewRenderer(permit);
@@ -29,8 +106,8 @@ describe('Preview decode limits', () => {
         .render(
           Effect.succeed(
             png({
-              height: 2049,
-              width: 2048,
+              height: 4096,
+              width: 4096,
             }),
           ),
           {

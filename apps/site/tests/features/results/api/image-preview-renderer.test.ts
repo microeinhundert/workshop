@@ -190,19 +190,6 @@ describe('Image preview renderer', () => {
     });
   });
 
-  it.effect('handles a source at the pixel limit without sending its full pixel dimensions', () => {
-    return Effect.gen(function* () {
-      const bytes = png({
-        height: 2048,
-        width: 2048,
-      });
-
-      const preview = yield* renderDetail(bytes, 640);
-
-      assert.deepStrictEqual(dimensionsOf(preview.data), [640, 640]);
-    });
-  });
-
   it.effect('renders nothing when the preview is no longer needed', () => {
     return Effect.gen(function* () {
       const renderer = yield* previewRenderer;

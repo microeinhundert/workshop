@@ -2,7 +2,7 @@ import { Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } fr
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
-import { PREVIEW_DECODE_LIMITS } from '#src/features/results/api/preview-decode-limits.ts';
+import { PREVIEW_MAX_HEIGHT, previewDecodeLimits } from '#src/features/results/api/preview-decode-limits.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { tileCrop } from '#src/features/results/model/tile-crop.ts';
@@ -70,7 +70,7 @@ const inspectOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
   return yield* openImage(
     reader,
     {
-      limits: PREVIEW_DECODE_LIMITS,
+      limits: previewDecodeLimits(source.size),
     },
     previewUnavailable,
   );
@@ -137,6 +137,8 @@ const encodedPreview = Effect.fnUntraced(function* ({ image, metadata, size }: O
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
 
   const resized = framed.resize({
+    fit: 'inside',
+    height: PREVIEW_MAX_HEIGHT,
     kernel: 'lanczos3',
     width: Number.min(spec.width, availableWidth),
     withoutEnlargement: true,
@@ -165,7 +167,7 @@ const renderPreview = Effect.fnUntraced(function* (original: Uint8Array, spec: P
   const opened = yield* openImage(
     original,
     {
-      limits: PREVIEW_DECODE_LIMITS,
+      limits: previewDecodeLimits(original.length),
     },
     previewUnavailable,
   );

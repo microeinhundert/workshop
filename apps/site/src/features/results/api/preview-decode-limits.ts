@@ -1,4 +1,7 @@
+import { Array, Number } from 'effect';
+
 import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
+import { DETAIL_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 
 /**
  * The memory of a Workers isolate, in bytes (128 MiB), which every request of the isolate shares.
@@ -18,34 +21,60 @@ export const CODEC_MEMORY_BUDGET_BYTES = 96 * 1024 * 1024;
 const DECODED_BYTES_PER_PIXEL = 4;
 
 /**
- * The buffers a render holds at once beyond the original: the decoded frame, the resized frame and the encoded preview.
- * A resize never enlarges and an encoding is no larger than its frame, so each is at most the decoded frame.
+ * The widest preview, in pixels: the widest detail width.
  */
-const FRAME_BUFFERS = 3;
+const PREVIEW_MAX_WIDTH = Array.reduce(DETAIL_PREVIEW_WIDTHS, 0, Number.max);
 
 /**
- * The most pixels an original may have so that its worst case fits {@link CODEC_MEMORY_BUDGET_BYTES}: the budget left by
- * the largest original, divided over the frame-sized buffers. An original of 2048 by 2048 pixels is the limit exactly.
+ * The tallest preview, in pixels: a 4:5 frame of the widest preview, the tallest shape a tile is cropped to. The
+ * renderer scales a taller image down to fit it.
  */
-const MAX_PIXELS = Math.floor((CODEC_MEMORY_BUDGET_BYTES - MAX_RESULT_BYTES) / (FRAME_BUFFERS * DECODED_BYTES_PER_PIXEL));
+export const PREVIEW_MAX_HEIGHT = (PREVIEW_MAX_WIDTH * 5) / 4;
 
 /**
- * Decoding limits that keep a hostile or oversized original from exhausting Worker memory: an original within them
- * takes at most {@link previewWorstCaseBytes} to render.
+ * The most bytes the resized frame of a preview takes, and so its encoded preview, which is no larger than the frame it
+ * encodes.
  */
-export const PREVIEW_DECODE_LIMITS = {
-  maxDecodedBytes: MAX_PIXELS * DECODED_BYTES_PER_PIXEL,
-  maxFrames: 1,
-  maxHeight: 8192,
-  maxInputBytes: MAX_RESULT_BYTES,
-  maxPixels: MAX_PIXELS,
-  maxWidth: 8192,
+const PREVIEW_FRAME_BYTES = PREVIEW_MAX_WIDTH * PREVIEW_MAX_HEIGHT * DECODED_BYTES_PER_PIXEL;
+
+/**
+ * The decoding limits of an original.
+ */
+export interface PreviewDecodeLimits {
+  readonly maxDecodedBytes: number;
+  readonly maxFrames: number;
+  readonly maxHeight: number;
+  readonly maxInputBytes: number;
+  readonly maxPixels: number;
+  readonly maxWidth: number;
+}
+
+/**
+ * Decoding limits for an original of `inputBytes` bytes that keep a hostile or oversized original from exhausting Worker
+ * memory. A render holds the original, its decoded frame, the resized frame and the encoded preview at once; the
+ * resized frame and the encoded preview are bounded by the largest preview, not by the original, so the pixels left to
+ * the decoded frame are what {@link CODEC_MEMORY_BUDGET_BYTES} leaves after the original and those two. A phone photo
+ * of a few MiB keeps room for tens of megapixels, while an original of the largest size (48 MiB) keeps about two.
+ */
+export const previewDecodeLimits = (inputBytes: number): PreviewDecodeLimits => {
+  const frameBytes = CODEC_MEMORY_BUDGET_BYTES - inputBytes - 2 * PREVIEW_FRAME_BYTES;
+  const maxPixels = Number.max(1, Math.floor(frameBytes / DECODED_BYTES_PER_PIXEL));
+
+  return {
+    maxDecodedBytes: maxPixels * DECODED_BYTES_PER_PIXEL,
+    maxFrames: 1,
+    maxHeight: 8192,
+    maxInputBytes: MAX_RESULT_BYTES,
+    maxPixels,
+    maxWidth: 8192,
+  };
 };
 
 /**
- * The most memory, in bytes, a render of an original within the given limits holds at once: the original, plus the
- * decoded frame, the resized frame and the encoded preview.
+ * The most memory, in bytes, a render of an original of `inputBytes` bytes within the given limits holds at once: the
+ * original, the decoded frame, the resized frame (no larger than the decoded frame or the largest preview) and the
+ * encoded preview.
  */
-export const previewWorstCaseBytes = ({ maxDecodedBytes, maxInputBytes }: Pick<typeof PREVIEW_DECODE_LIMITS, 'maxDecodedBytes' | 'maxInputBytes'>) => {
-  return maxInputBytes + FRAME_BUFFERS * maxDecodedBytes;
+export const previewWorstCaseBytes = (inputBytes: number, { maxDecodedBytes }: Pick<PreviewDecodeLimits, 'maxDecodedBytes'>) => {
+  return inputBytes + maxDecodedBytes + 2 * Number.min(maxDecodedBytes, PREVIEW_FRAME_BYTES);
 };
