@@ -2,7 +2,8 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from './references.ts';
+import { isNodeOfType } from './node-types.ts';
+import { isReferenceTo, packageReferences, type References } from './references.ts';
 
 /**
  * The package that defines Effect UI components, Commands and mounts.
@@ -52,6 +53,28 @@ export const declarators = (statement: ESTree.Program['body'][number]): readonly
 };
 
 /**
+ * The classes a top-level statement declares, exported or not.
+ */
+export const topLevelClasses = (statement: ESTree.Program['body'][number]): readonly ESTree.Class[] => {
+  if (statement.type === 'ExportDefaultDeclaration' || statement.type === 'ExportNamedDeclaration') {
+    return Match.value(statement.declaration).pipe(
+      Match.withReturnType<readonly ESTree.Class[]>(),
+      Match.when(
+        {
+          type: 'ClassDeclaration',
+        },
+        (declaration) => {
+          return [declaration];
+        },
+      ),
+      Match.orElse(Function.constant([])),
+    );
+  }
+
+  return Array.filter([statement], isNodeOfType('ClassDeclaration'));
+};
+
+/**
  * The top-level declarations of a module that bind an HTML component, in source order.
  */
 export const componentDefinitions = (sourceCode: SourceCode): readonly ESTree.VariableDeclarator[] => {
@@ -66,7 +89,7 @@ export const componentDefinitions = (sourceCode: SourceCode): readonly ESTree.Va
  * Whether a node is a call of the HTML component constructor (`Html.component(…)`) under any local name of the import.
  */
 export const isComponentConstruction = (references: References, node: ESTree.Node): node is ESTree.CallExpression => {
-  return node.type === 'CallExpression' && Option.contains(referencePath(references, node.callee), COMPONENT_CONSTRUCTOR);
+  return node.type === 'CallExpression' && isReferenceTo(references, node.callee, [COMPONENT_CONSTRUCTOR]);
 };
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { componentBindings, componentNameLiteral, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
+import { componentBindings, componentName, type ComponentName, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
 import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 
@@ -144,11 +144,17 @@ const isPageName = (name: string): boolean => {
 };
 
 /**
- * The `name` literals the `Html.component` definitions of a module give.
+ * The names the `Html.component` definitions of a module give.
  */
-const definitionNames = (sourceCode: SourceCode): readonly ESTree.StringLiteral[] => {
+const definitionNames = (sourceCode: SourceCode): readonly ComponentName[] => {
   return Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
-    return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(componentNameLiteral), Option.toArray);
+    return pipe(
+      Option.fromNullishOr(declarator.init),
+      Option.flatMap((init) => {
+        return componentName(sourceCode, init);
+      }),
+      Option.toArray,
+    );
   });
 };
 
@@ -177,8 +183,8 @@ const checkNames = (context: Context) => {
   Array.forEach(componentBindings(context.sourceCode), (binding) => {
     checkName(context, binding.name, binding);
   });
-  Array.forEach(definitionNames(context.sourceCode), (literal) => {
-    checkName(context, literal.value, literal);
+  Array.forEach(definitionNames(context.sourceCode), (name) => {
+    checkName(context, name.value, name.node);
   });
 };
 
@@ -187,8 +193,8 @@ const checkNames = (context: Context) => {
  */
 const checkPageRoot = (context: Context, program: ESTree.Program) => {
   if (
-    Array.some(definitionNames(context.sourceCode), (literal) => {
-      return isPageName(literal.value);
+    Array.some(definitionNames(context.sourceCode), (name) => {
+      return isPageName(name.value);
     })
   ) {
     return;

@@ -35,6 +35,24 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       errors: [COMMAND_ERROR],
       filename: 'src/features/notes/ui/ids.ts',
     },
+    {
+      code: "import { make } from '@effect/ui/Command';\nexport const MintId = make('notes/MintId', body);",
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/ui/ids.ts',
+      name: 'a named import of make',
+    },
+    {
+      code: "import { make as makeCommand } from '@effect/ui/Command';\nexport const MintId = makeCommand('notes/MintId', body);",
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/ui/ids.ts',
+      name: 'an aliased named import of make',
+    },
+    {
+      code: "import { Service } from '@effect/ui/Command';\nexport class SaveNote extends Service<SaveNote>()('notes/SaveNote', options) {}",
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/ui/note-commands.ts',
+      name: 'a named import of Service',
+    },
   ],
   valid: [
     {
@@ -48,6 +66,10 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
     {
       code: `${COMMAND}export const ended = Command.asNoop(task);`,
       filename: 'src/features/notes/ui/ended.ts',
+    },
+    {
+      code: "import { make } from './local-command.ts';\nexport const MintId = make('MintId');",
+      filename: 'src/features/notes/ui/ids.ts',
     },
     {
       code: "const Command = { make: (name) => name };\nexport const MintId = Command.make('MintId');",

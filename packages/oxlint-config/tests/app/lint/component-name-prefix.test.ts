@@ -55,6 +55,62 @@ ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
       filename: 'src/ui/connection/connection.ts',
     },
     {
+      code: `${HTML}const NAME = 'ConnectionPage';\nexport const ConnectionNoDeps = Html.component({ name: NAME }).make({ view });`,
+      errors: [
+        {
+          data: {
+            head: 'Connection',
+            name: 'ConnectionPage',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection/connection.ts',
+      name: 'a name bound to a const',
+    },
+    {
+      code: `${HTML}const NAME = 'ConnectionPage' as const;\nexport const ConnectionNoDeps = Html.component({ name: NAME }).make({ view });`,
+      errors: [
+        {
+          data: {
+            head: 'Connection',
+            name: 'ConnectionPage',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection/connection.ts',
+      name: 'a name bound to a const with as const',
+    },
+    {
+      code: `${HTML}export const ConnectionNoDeps = Html.component({ name: 'ConnectionPage' } as Definition).make({ view });`,
+      errors: [
+        {
+          data: {
+            head: 'Connection',
+            name: 'ConnectionPage',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection/connection.ts',
+      name: 'a definition object wrapped in as',
+    },
+    {
+      code: `${HTML}export const ConnectionNoDeps = Html.component({ name: \`ConnectionPage\` } satisfies Definition).make({ view });`,
+      errors: [
+        {
+          data: {
+            head: 'Connection',
+            name: 'ConnectionPage',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection/connection.ts',
+      name: 'a template name in a definition object wrapped in satisfies',
+    },
+    {
       code: 'const ToneMark = (h, tone) => { return Match.value(tone).pipe(Match.orElse(() => { return Spinner(h); })); };',
       errors: [
         {
@@ -95,6 +151,14 @@ ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
     },
   ],
   valid: [
+    {
+      code: `${HTML}const NAME = 'Connection';\nexport const ConnectionNoDeps = Html.component({ name: NAME } as Definition).make({ view });`,
+      filename: 'src/ui/connection/connection.ts',
+    },
+    {
+      code: `${HTML}let name = 'ConnectionPage';\nexport const ConnectionNoDeps = Html.component({ name }).make({ view });`,
+      filename: 'src/ui/connection/connection.ts',
+    },
     {
       code: 'export const ViewerStage = (h) => { return h.div; };\nconst ViewerStageArrow = (h, options) => { return h.button; };',
       filename: 'src/ui/viewer-stage/viewer-stage.ts',

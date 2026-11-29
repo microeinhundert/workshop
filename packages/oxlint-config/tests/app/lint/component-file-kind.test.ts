@@ -102,8 +102,36 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
       ],
       filename: 'src/pages/groups/group-page/group-page-viewer.ts',
     },
+    {
+      code: `${DEFINITION}\nexport class GroupPageEntry extends Schema.Class<GroupPageEntry>('GroupPageEntry')({}) {}`,
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page.ts',
+      name: 'a Schema.Class superclass',
+    },
+    {
+      code: "class Opened extends Schema.TaggedClass<Opened>()('Opened', {}) {}\nexport const GroupPageViewer = (h) => { return h.div; };",
+      errors: [
+        {
+          messageId: 'schemaOutsideMessages',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page-viewer.ts',
+      name: 'a Schema.TaggedClass superclass',
+    },
   ],
   valid: [
+    {
+      code: "export class GroupPageEntry extends Schema.Class<GroupPageEntry>('GroupPageEntry')({}) {}",
+      filename: 'src/pages/groups/group-page/group-page-messages.ts',
+    },
+    {
+      code: `${DEFINITION}\nclass GroupPageError extends Error {}`,
+      filename: 'src/pages/groups/group-page/group-page.ts',
+    },
     {
       code: `${DEFINITION}\nconst GroupPageHeader = (h) => { return h.header; };`,
       filename: 'src/pages/groups/group-page/group-page.ts',

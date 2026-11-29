@@ -1,165 +1,14 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { memberName } from '../../shared/lib/member-name.ts';
-
-/**
- * The binding of a component's messages: `NoteEditorMessage`, `HostMessage`.
- */
-const MESSAGES_BINDING = /(?:Message|Messages)$/u;
-
-/**
- * The type a map of event handlers satisfies: `View.Child.EmitHandlers<Events, Message>`.
- */
-const EMIT_HANDLERS = 'EmitHandlers';
+import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
+import { messageTags, returnedTags } from '../../shared/lib/message-tags.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
  * The prefix of a parent's message for a child's request to close.
  */
 const REQUESTED_CLOSE = 'RequestedClose';
-
-/**
- * The name a property key spells, written as an identifier or a string.
- */
-const keyName = (key: ESTree.PropertyKey): Option.Option<string> => {
-  return Match.value(key).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some(identifier.name);
-    }),
-    Match.discriminator('type')('Literal', (literal) => {
-      return Option.liftPredicate(literal.value, Predicate.isString);
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
- * The name of an object property, written as an identifier or a string.
- */
-const propertyName = (node: ESTree.Node): Option.Option<string> => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('Property', (property) => {
-      return Option.flatMap(
-        Option.liftPredicate(property, (written) => {
-          return !written.computed;
-        }),
-        (written) => {
-          return keyName(written.key);
-        },
-      );
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
- * The tag a call constructs a message of, `Tag` of `NoteMessage.Tag(…)`; none for any other expression.
- */
-const messageTag = (expression: ESTree.Node | null | undefined): Option.Option<string> => {
-  if (expression?.type !== 'CallExpression' || expression.callee.type !== 'MemberExpression') {
-    return Option.none();
-  }
-
-  const { callee } = expression;
-
-  if (callee.object.type !== 'Identifier' || !MESSAGES_BINDING.test(callee.object.name)) {
-    return Option.none();
-  }
-
-  return memberName(callee);
-};
-
-/**
- * The tag of the message a statement returns, if it is a `return` of one.
- */
-const statementTags = (statement: ESTree.Node): readonly string[] => {
-  return Match.value(statement).pipe(
-    Match.discriminator('type')('ReturnStatement', (returned) => {
-      return Option.toArray(messageTag(returned.argument));
-    }),
-    Match.orElse(Function.constant([])),
-  );
-};
-
-/**
- * The tags of the messages a function body returns: an expression body's own, or each top-level `return`'s.
- */
-const bodyTags = (body: ESTree.Node): readonly string[] => {
-  return Match.value(body).pipe(
-    Match.discriminator('type')('BlockStatement', (block) => {
-      return Array.flatMap(block.body, statementTags);
-    }),
-    Match.orElse((expression) => {
-      return Option.toArray(messageTag(expression));
-    }),
-  );
-};
-
-/**
- * The tags of the messages a handler returns: its expression body, or each `return` among its top-level statements.
- */
-const returnedTags = (handler: ESTree.Node): readonly string[] => {
-  return Match.value(handler).pipe(
-    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (fn) => {
-      return Option.match(Option.fromNullishOr(fn.body), {
-        onNone: Function.constant([]),
-        onSome: bodyTags,
-      });
-    }),
-    Match.orElse(Function.constant([])),
-  );
-};
-
-/**
- * The last segment of a type name: `EmitHandlers` of `View.Child.EmitHandlers`.
- */
-const typeNameSegment = (name: ESTree.TSTypeName): Option.Option<string> => {
-  return Match.value(name).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some(identifier.name);
-    }),
-    Match.discriminator('type')('TSQualifiedName', (qualified) => {
-      return Option.some(qualified.right.name);
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
- * The last segment of the name a type reference names, `EmitHandlers` of `View.Child.EmitHandlers<…>`.
- */
-const referencedTypeName = (type: ESTree.TSType): Option.Option<string> => {
-  return Match.value(type).pipe(
-    Match.discriminator('type')('TSTypeReference', (reference) => {
-      return typeNameSegment(reference.typeName);
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
- * Whether an object maps a child's events to the parent's messages: the value of an `onEmit` property, or an object
- * that satisfies `EmitHandlers`.
- */
-const isEmitMap = (node: ESTree.ObjectExpression): boolean => {
-  return Match.value(node.parent).pipe(
-    Match.discriminator('type')('Property', (property) => {
-      return property.value === node && Option.contains(propertyName(property), 'onEmit');
-    }),
-    Match.discriminator('type')('TSSatisfiesExpression', (satisfies) => {
-      return Option.contains(referencedTypeName(satisfies.typeAnnotation), EMIT_HANDLERS);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
 
 /**
  * A message a handler of an event maps to: the event's tag, the message's tag and the property it is written at.
@@ -173,9 +22,9 @@ interface Mapping {
 /**
  * The messages one handler of an emit map returns, with the event it answers.
  */
-const handlerMappings = (handler: ESTree.ObjectProperty): readonly Mapping[] => {
-  return Array.flatMap(Option.toArray(propertyName(handler)), (event) => {
-    return Array.map(returnedTags(handler.value), (tag) => {
+const handlerMappings = (sourceCode: SourceCode, handler: ESTree.ObjectProperty): readonly Mapping[] => {
+  return Array.flatMap(Option.toArray(staticKeyName(handler)), (event) => {
+    return Array.map(returnedTags(sourceCode, handler.value), (tag) => {
       return {
         event,
         node: handler,
@@ -188,9 +37,15 @@ const handlerMappings = (handler: ESTree.ObjectProperty): readonly Mapping[] => 
 /**
  * Every message the handlers of an emit map return, with the event each answers.
  */
-const mappings = (map: ESTree.ObjectExpression): readonly Mapping[] => {
+const mappings = (sourceCode: SourceCode, map: ESTree.ObjectExpression): readonly Mapping[] => {
   return Array.flatMap(map.properties, (property) => {
-    return Match.value(property).pipe(Match.discriminator('type')('Property', handlerMappings), Match.orElse(Function.constant([])));
+    return Match.value(property).pipe(
+      Match.withReturnType<readonly Mapping[]>(),
+      Match.discriminator('type')('Property', (handler) => {
+        return handlerMappings(sourceCode, handler);
+      }),
+      Match.orElse(Function.constant([])),
+    );
   });
 };
 
@@ -253,42 +108,42 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
  * Reports a child's `onClose` message unless it is `RequestedClose` followed by the parent's name for the child.
  */
 const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
-  if (node.type !== 'Property' || !Option.contains(propertyName(node), 'onClose')) {
+  if (node.type !== 'Property' || !Option.contains(staticKeyName(node), 'onClose')) {
     return;
   }
 
-  const unrequested = Option.filter(messageTag(node.value), (tag) => {
+  const unrequested = Array.filter(messageTags(context.sourceCode, node.value), (tag) => {
     return !pipe(tag, String.startsWith(REQUESTED_CLOSE)) || tag.length === REQUESTED_CLOSE.length;
   });
 
-  Option.match(unrequested, {
-    onNone: Function.constVoid,
-    onSome: (tag) => {
-      context.report({
-        data: {
-          tag,
-        },
-        messageId: 'closeNotRequested',
-        node,
-      });
-    },
+  Array.forEach(unrequested, (tag) => {
+    context.report({
+      data: {
+        tag,
+      },
+      messageId: 'closeNotRequested',
+      node,
+    });
   });
 };
 
 /**
  * Requires a parent's message for a child's event to be the event's tag followed by the parent's name for the child,
  * the same name for every event of that child, which a message may extend with a suffix: `RequestedClose` →
- * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onClose` message is `RequestedClose` followed by that name, never a `Closed…` fact.
+ * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onClose` message is `RequestedClose` followed by that name, never a `Closed…` fact. An emit map is found
+ * wherever it is written (`onEmit: { … }`, `{ … } satisfies EmitHandlers<…>` or `as`, a binding annotated with
+ * `EmitHandlers` or read as an `onEmit` value), a handler's messages through each branch of a conditional, and a
+ * component's messages by their binding's name or by the name they are imported under.
  */
 export const childNamedMessages = defineRule({
   create: (context) => {
     return {
       ObjectExpression: (node) => {
-        if (!isEmitMap(node)) {
+        if (!isEmitMap(context.sourceCode, node)) {
           return;
         }
 
-        const mapped = mappings(node);
+        const mapped = mappings(context.sourceCode, node);
 
         reportUnnamed(context, mapped);
         reportInconsistent(context, mapped);

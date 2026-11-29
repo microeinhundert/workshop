@@ -1,8 +1,8 @@
 import { Array, pipe, String } from 'effect';
-import { defineRule } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructors of a Command below the package.
@@ -15,8 +15,23 @@ const COMMAND_CONSTRUCTORS: readonly string[] = ['Command.Service', 'Command.mak
 const CLIENT_DIRECTORY = '/client/';
 
 /**
+ * Reports a node that reads a Command constructor.
+ */
+const reportCommand = (context: Context, references: References, node: ESTree.Node): void => {
+  if (!isReferenceTo(references, node, COMMAND_CONSTRUCTORS)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'commandOutsideIssuer',
+    node,
+  });
+};
+
+/**
  * Keeps each Command in the module of the component that issues it: a `Command.Service` or `Command.make` in a module
- * that defines no `Html.component` is reported, unless the module lies in a `client/` directory, where the pieces
+ * that defines no `Html.component` is reported, whether read from the `Command` module or imported by name from
+ * `@effect/ui/Command` (`import { make } from '@effect/ui/Command'`), unless the module lies in a `client/` directory, where the pieces
  * several issuers build their own Commands from live.
  */
 export const commandInIssuerFile = defineRule({
@@ -24,18 +39,18 @@ export const commandInIssuerFile = defineRule({
     const references = packageReferences(context.sourceCode, EFFECT_UI);
     const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode)) || pipe(context.filename, String.replaceAll('\\', '/'), String.includes(CLIENT_DIRECTORY));
 
+    if (isIssuer) {
+      return {};
+    }
+
     return {
-      MemberExpression: (node) => {
-        const isCommand = isReferenceTo(references, node, COMMAND_CONSTRUCTORS);
-
-        if (isIssuer || !isCommand) {
-          return;
+      CallExpression: (node) => {
+        if (node.callee.type === 'Identifier') {
+          reportCommand(context, references, node.callee);
         }
-
-        context.report({
-          messageId: 'commandOutsideIssuer',
-          node,
-        });
+      },
+      MemberExpression: (node) => {
+        reportCommand(context, references, node);
       },
     };
   },

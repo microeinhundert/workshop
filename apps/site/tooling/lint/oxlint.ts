@@ -112,9 +112,9 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The boot modules schedule the first paint, follow the page's lifecycle and hydrate the document, before and
-    // beneath every component.
-    files: ['src/app/ui/first-paint.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts'],
+    // The boot modules schedule the first paint, follow the page's lifecycle, hydrate the document and reload the page
+    // when hydration cannot go on, before and beneath every component.
+    files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts'],
     rules: {
       'studio/no-dom-outside-primitives': 'off',
     },

@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import { noDomOutsidePrimitives } from '#src/app/lint/no-dom-outside-primitives.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -56,6 +58,44 @@ ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
       code: 'element.animate(frames, timing);',
       errors: [METHOD_ERROR],
     },
+    ...Array.map(['location', 'history', 'innerWidth', 'visualViewport', 'requestIdleCallback', 'customElements', 'PerformanceObserver'], (name) => {
+      return {
+        code: `const read = ${name};`,
+        errors: [globalError(name)],
+        name: `the global ${name}`,
+      };
+    }),
+    {
+      code: 'const path = globalThis.location.pathname;',
+      errors: [globalError('location')],
+      name: 'a newer global read from a global owner',
+    },
+    {
+      code: 'const clipboard = navigator.clipboard;',
+      errors: [globalError('navigator')],
+      name: 'a navigator member a Worker does not have',
+    },
+    ...Array.map(["element.closest('form')", "element.dispatchEvent(new Event('change'))", "element.setAttribute('hidden', '')", 'list.appendChild(item)', 'element.focus()'], (code) => {
+      return {
+        code: `${code};`,
+        errors: [METHOD_ERROR],
+      };
+    }),
+    {
+      code: "element.innerHTML = '';",
+      errors: [METHOD_ERROR],
+      name: 'a write of a DOM property',
+    },
+    {
+      code: "element.classList.add('open');",
+      errors: [METHOD_ERROR],
+      name: 'a read of a DOM property',
+    },
+    {
+      code: "element.addEventListener('click', open);",
+      errors: [METHOD_ERROR],
+      name: 'a listener of an element',
+    },
   ],
   valid: [
     'const document = parse(text);\nconst name = document.schema;',
@@ -63,7 +103,13 @@ ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
     'const fields = { document: text, window: range };',
     'const shown = page.window;',
     "const button = HtmlLocator.role('button');",
-    'element.focus();',
+    "signal.addEventListener('abort', stop);",
+    "request.signal.removeEventListener('abort', stop);",
+    "abortSignal.addEventListener('abort', stop);",
+    'const agent = navigator.userAgent;',
+    'const agent = globalThis.navigator.userAgent;',
+    'const cores = navigator.hardwareConcurrency;',
+    'const location = route.location;\nconst path = location.pathname;',
     'interface BrowserEntries { readonly document: string; }',
     'class Frame { window = 1; }',
   ],
