@@ -22,6 +22,7 @@
     "effect": "4.1.6"
   },
   "devDependencies": {
+    "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",

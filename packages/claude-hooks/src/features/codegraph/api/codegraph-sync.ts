@@ -1,7 +1,7 @@
+import { runProcess } from '@studio/effect-kit';
 import { Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { runProcess } from '#src/shared/api/run-process.ts';
 import { CodeGraphSyncFailed } from '#src/shared/model/hook-failures.ts';
 
 /**

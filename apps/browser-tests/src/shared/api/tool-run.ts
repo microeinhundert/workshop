@@ -1,4 +1,5 @@
-import { Duration, Effect, Stream, String } from 'effect';
+import { runProcess } from '@studio/effect-kit';
+import { Duration, Effect, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
@@ -7,13 +8,6 @@ import { ToolFailed } from '#src/shared/model/tool-failed.ts';
  * How long a tool gets to stop when its run is interrupted before it is killed.
  */
 export const TOOL_SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
 
 /**
  * The outcome of a tool that ran to its end.
@@ -32,14 +26,7 @@ export interface ToolRun {
  */
 export const runTool = Effect.fn('runTool')(
   function* (tool: string, command: ChildProcess.Command) {
-    const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const handle = yield* childProcessSpawner.spawn(command);
-
-    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-      concurrency: 2,
-    });
-
-    const exitCode = yield* handle.exitCode;
+    const { exitCode, stderr, stdout } = yield* runProcess(command);
 
     return {
       exitCode,
@@ -48,7 +35,6 @@ export const runTool = Effect.fn('runTool')(
       tool,
     };
   },
-  Effect.scoped,
   (effect, tool) => {
     return Effect.mapError(effect, (cause) => {
       return ToolFailed.make({

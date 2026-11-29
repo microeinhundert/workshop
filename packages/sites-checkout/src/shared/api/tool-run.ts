@@ -1,4 +1,5 @@
-import { Duration, Effect, Stream, String } from 'effect';
+import { runProcess } from '@studio/effect-kit';
+import { Duration, Effect, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failed.ts';
@@ -7,13 +8,6 @@ import { PreparationFailed, preparationFailed } from '#src/shared/model/preparat
  * How long a tool gets to stop when its run is interrupted before it is killed.
  */
 const TOOL_SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
 
 /**
  * A tool's command line and the directory it runs in.
@@ -30,21 +24,13 @@ interface ToolInvocation {
  */
 export const runTool = Effect.fn('runTool')(
   function* ({ args, cwd, tool }: ToolInvocation) {
-    const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-    const handle = yield* childProcessSpawner.spawn(
+    const { exitCode, stderr, stdout } = yield* runProcess(
       ChildProcess.make(tool, args, {
         cwd,
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
         stdin: 'ignore',
       }),
     );
-
-    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-      concurrency: 2,
-    });
-
-    const exitCode = yield* handle.exitCode;
 
     if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* PreparationFailed.make({
@@ -55,7 +41,6 @@ export const runTool = Effect.fn('runTool')(
 
     return stdout;
   },
-  Effect.scoped,
   (effect, { tool }) => {
     return Effect.catchTag(effect, 'PlatformError', (cause) => {
       return Effect.fail(preparationFailed(`Could not run ${tool}: ${cause.message}`));

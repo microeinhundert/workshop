@@ -7,6 +7,13 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The one place that spawns a process and holds its handle: it reads both outputs to their end.
+    files: ['src/shared/lib/run-process.ts'],
+    rules: {
+      'studio/no-raw-child-process-spawn': 'off',
+    },
+  },
+  {
     // Vite takes its configuration as a default export.
     files: ['vite.config.ts'],
     rules: {

@@ -180,12 +180,4 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/single-top-level-suite': 'error',
     },
   },
-  {
-    // This test needs the exit code and the output of one Oxlint run, and the process primitive lives in a package that
-    // lints with this one, so this package cannot depend on it; it reads both outputs to their end at once.
-    files: ['tests/app/lint/require-readable-spacing.cli.test.ts'],
-    rules: {
-      'studio/no-raw-child-process-spawn': 'off',
-    },
-  },
 ];
