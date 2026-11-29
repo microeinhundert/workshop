@@ -60,11 +60,23 @@ In production the ChatGPT Sites platform signs people in. Under `npm run dev`, `
 
 Only requests from this machine to a loopback host (`localhost`, `127.0.0.1`, `::1`) can sign in; any other request to a sign-in path gets `403`. `/callback`, where the platform completes a real sign-in, answers `501` locally. To work with images, connect a BFL API key through `/connect` once signed in. The [`@studio/sites-vite-plugin` README](../../packages/sites-vite-plugin/README.md#local-sign-in) describes the emulation in full.
 
+### Running with seed data
+
+`npm run browser-tests -- serve`, run in `apps/browser-tests/`, starts the dev server with seeded state and needs no `.env`: it sets its own encryption key and migration token, migrates the database and answers every outbound request with a fake BFL, so generations finish without spending credits. `--scenario` takes a JSON list of builders, run in order after the local storage (`.wrangler/state`) is emptied:
+
+```sh
+npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":3}]'
+npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":2},{"builder":"failed-generation"}]'
+npm run browser-tests -- serve --scenario '[{"builder":"group-in-progress","size":4}]' --bfl-behaviour failed
+```
+
+The builders are `connected-key`, `empty-library`, `completed-generations` (`count` 1 to 6), `group-in-progress` (`size` 2 to 6) and `failed-generation`; the [browser-tests README](../browser-tests/README.md#seeding) describes each. The command prints the sign-in URL (by default `http://localhost:5173/signin-with-chatgpt?return_to=/connect`); any key of at least 8 characters connects. `--bfl-behaviour` decides how new generations end (`success` by default) and `--port` moves the dev server. Without `--scenario` the state of the last run stays. Keep using `serve` for seeded state: `npm run dev` reads the key of your `.env`, which cannot decrypt the key the seeding connected.
+
 ## Tests
 
 `npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user ([Signing in locally](#signing-in-locally)). Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/app/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
+`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user ([Signing in locally](#signing-in-locally)); `npm run browser-tests -- serve` in `apps/browser-tests/` starts it with seeded state instead ([Running with seed data](#running-with-seed-data)). Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/app/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 ## Effect UI frontend
 
