@@ -36,7 +36,7 @@ layer(NodeServices.layer)('Tool runs', (it) => {
       const failure = yield* Effect.flip(
         runTool(
           'node',
-          ChildProcess.make('node', ['-e', "process.stdout.write('out '); process.stderr.write('err'); process.kill(process.pid, 'SIGKILL');"], {
+          ChildProcess.make('node', ['-e', "process.stdout.write('out ', () => process.stderr.write('err', () => process.kill(process.pid, 'SIGKILL')));"], {
             forceKillAfter: TOOL_SHUTDOWN_GRACE,
             stdin: 'ignore',
           }),

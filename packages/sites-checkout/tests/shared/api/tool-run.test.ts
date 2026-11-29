@@ -50,7 +50,7 @@ layer(NodeServices.layer)('Tool run', (it) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(
         runTool({
-          args: ['-e', "process.stdout.write('out '); process.stderr.write('err'); process.kill(process.pid, 'SIGKILL');"],
+          args: ['-e', "process.stdout.write('out ', () => process.stderr.write('err', () => process.kill(process.pid, 'SIGKILL')));"],
           cwd: '.',
           tool: 'node',
         }),

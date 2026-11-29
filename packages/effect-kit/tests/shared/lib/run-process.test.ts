@@ -104,7 +104,7 @@ layer(NodeServices.layer, {
     'fails with what a child wrote when a signal ended it',
     () => {
       return Effect.gen(function* () {
-        const failure = yield* runProcess(node(`process.stdout.write('before'); process.stderr.write('warning'); process.kill(process.pid, 'SIGKILL');`)).pipe(Effect.flip);
+        const failure = yield* runProcess(node(`process.stdout.write('before', () => process.stderr.write('warning', () => process.kill(process.pid, 'SIGKILL')));`)).pipe(Effect.flip);
 
         assert.instanceOf(failure, ProcessSignalled);
         assert.strictEqual(failure.stdout, 'before');
