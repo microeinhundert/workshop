@@ -188,4 +188,68 @@ layer(NodeServices.layer, {
       assert.isFalse(left);
     });
   });
+
+  it.effect('refuses a symbolic link as the staging directory and leaves its destination alone', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture();
+      const destination = yield* filesFixture({});
+      const parent = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const out = path.join(parent, 'stage');
+
+      yield* fileSystem.symlink(destination, out);
+
+      const failure = yield* Effect.flip(stagePlugin(root, out));
+
+      const kept = yield* fileSystem.readLink(out);
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.include(failure.message, 'symbolic link');
+      assert.strictEqual(kept, destination);
+    });
+  });
+
+  it.effect('refuses a folder of the plugin that is a symbolic link', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture();
+
+      const outside = yield* filesFixture({
+        'SKILL.md': '# Outside',
+      });
+
+      const parent = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* fileSystem.remove(path.join(root, 'skills/example/references'), {
+        recursive: true,
+      });
+
+      yield* fileSystem.symlink(outside, path.join(root, 'skills/example/references'));
+
+      const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'stage')));
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.include(failure.message, 'symbolic link');
+    });
+  });
+
+  it.effect('removes an existing empty staging directory when staging fails', () => {
+    return Effect.gen(function* () {
+      const root = yield* filesFixture({
+        '.codex-plugin/plugin.json': '{}',
+        'plugin.json': '{}',
+        'skills/example/SKILL.md': '# Router',
+      });
+
+      const out = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const failure = yield* Effect.flip(stagePlugin(root, out));
+      const left = yield* fileSystem.exists(out);
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.isFalse(left);
+    });
+  });
 });

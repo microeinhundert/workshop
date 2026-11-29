@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Match, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
@@ -30,18 +30,29 @@ const isMetadata = (relative: string, separator: string): boolean => {
 };
 
 /**
- * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
- * left behind from an earlier staging would ship.
+ * Refuses a staging folder that is a symbolic link: a failed run would remove the link and leave its copies behind at the
+ * destination.
  */
-const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
+const refuseLinkedTarget = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const inside = path.relative(root, target);
+  const link = yield* Effect.option(fileSystem.lstat(target));
 
-  if (!pipe(inside, String.startsWith('..')) && !path.isAbsolute(inside)) {
-    return yield* validationFailed(`The staging directory must be outside the plugin: ${target}`);
+  const isLink = Option.exists(link, (information) => {
+    return information.type === 'SymbolicLink';
+  });
+
+  if (isLink) {
+    return yield* validationFailed(`The staging directory must not be a symbolic link: ${target}`);
   }
 
+  return yield* Effect.void;
+});
+
+/**
+ * Refuses a staging folder that holds files.
+ */
+const refuseFilledTarget = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
   const exists = yield* fileSystem.exists(target);
   const entries = exists ? yield* fileSystem.readDirectory(target) : [];
 
@@ -53,14 +64,36 @@ const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: st
 });
 
 /**
- * Refuses a symbolic link, which the staging would read through.
+ * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
+ * left behind from an earlier staging would ship.
  */
-const refuseSymbolicLink = Effect.fnUntraced(function* (file: string, relative: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const information = yield* fileSystem.lstat(file);
+const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
+  const path = yield* Path.Path;
+  const inside = path.relative(root, target);
 
-  return yield* Match.value(information.type).pipe(
-    Match.when('SymbolicLink', () => {
+  if (!pipe(inside, String.startsWith('..')) && !path.isAbsolute(inside)) {
+    return yield* validationFailed(`The staging directory must be outside the plugin: ${target}`);
+  }
+
+  yield* refuseLinkedTarget(target);
+
+  yield* refuseFilledTarget(target);
+
+  return yield* Effect.void;
+});
+
+/**
+ * Refuses a file reached through a symbolic link, be it the file or a folder on its way: the real path of the file must
+ * be its path below the real plugin root, or the staging would ship what lies outside the plugin.
+ */
+const refuseSymbolicLink = Effect.fnUntraced(function* (root: string, relative: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const real = yield* fileSystem.realPath(path.join(root, relative));
+  const realRoot = yield* fileSystem.realPath(root);
+
+  return yield* Match.value(real === path.join(realRoot, relative)).pipe(
+    Match.when(false, () => {
       return validationFailed(`The plugin must not contain symbolic links: ${relative}`);
     }),
     Match.orElse(() => {
@@ -77,7 +110,7 @@ const refuseSymbolicLink = Effect.fnUntraced(function* (file: string, relative: 
 const stageFile = Effect.fnUntraced(function* (root: string, target: string, relative: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* refuseSymbolicLink(path.join(root, relative), relative);
+  yield* refuseSymbolicLink(root, relative);
 
   const bytes = yield* fileSystem.readFile(path.join(root, relative));
 
@@ -106,12 +139,16 @@ const stageFiles = Effect.fnUntraced(function* (root: string, target: string, re
     },
   ).pipe(
     Effect.onError(() => {
-      return Effect.ignore(
-        fileSystem.remove(target, {
+      return fileSystem
+        .remove(target, {
           force: true,
           recursive: true,
-        }),
-      );
+        })
+        .pipe(
+          Effect.ignore({
+            log: true,
+          }),
+        );
     }),
   );
 });

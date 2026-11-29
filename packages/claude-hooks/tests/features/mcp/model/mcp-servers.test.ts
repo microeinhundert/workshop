@@ -69,6 +69,7 @@ layer(NodeServices.layer)('MCP server configurations', (it) => {
       const failure = yield* Effect.flip(codexServers('[mcp_servers.docs]\nurl = "x"\ncwd = "/a"'));
 
       assert.strictEqual(failure._tag, 'SchemaError');
+      assert.include(failure.message, 'cwd');
     });
   });
 

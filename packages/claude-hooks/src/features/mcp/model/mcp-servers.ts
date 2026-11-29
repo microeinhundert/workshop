@@ -76,10 +76,11 @@ const ASSIGNMENT = /^([\w-]+) = (.+)$/u;
 const decodeValue = Schema.decodeEffect(Schema.fromJsonString(Schema.Union([Schema.String, Schema.Array(Schema.String)])));
 
 /**
- * Decodes the servers read from the Codex configuration; the call refuses the keys of a server that the schema does not
- * read.
+ * Decodes the servers read from the Codex configuration; it refuses the keys of a server that the schema does not read.
  */
-const decodeServers = Schema.decodeUnknownEffect(McpServersSchema);
+const decodeServers = Schema.decodeUnknownEffect(McpServersSchema, {
+  onExcessProperty: 'error',
+});
 
 /**
  * The values read so far: the server whose table is open and the fields of every server by name.
@@ -181,9 +182,7 @@ export const codexServers = (text: string) => {
   return pipe(
     Effect.reduce(lines, noFields, readLine),
     Effect.flatMap(({ servers }) => {
-      return decodeServers(servers, {
-        onExcessProperty: 'error',
-      });
+      return decodeServers(servers);
     }),
   );
 };
