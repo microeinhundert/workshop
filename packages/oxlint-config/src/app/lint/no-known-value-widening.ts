@@ -6,12 +6,12 @@ import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { expressionBody, isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { checkRecordTypeArguments } from '../../shared/lib/record-type-arguments.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
+import { checkWideningCall } from '../../shared/lib/widening-call-checks.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../../shared/lib/widening-target.ts';
 
 /**
@@ -335,7 +335,7 @@ export const noKnownValueWidening = defineRule({
       AssignmentPattern: checkDefault(widening),
       CallExpression: (call) => {
         checkPredicateArgument(widening)(call);
-        checkRecordTypeArguments(widening.context)(call);
+        checkWideningCall(widening.context)(call);
       },
       PropertyDefinition: checkProperty(widening),
       ReturnStatement: checkReturn(widening),
@@ -349,6 +349,7 @@ export const noKnownValueWidening = defineRule({
       description: 'Disallow syntactically established values from flowing into explicitly broad or anonymous target types that discard useful evidence.',
     },
     messages: {
+      literalsWidening: 'A `Schema.Literals` argument that is a call or a name is a widened array, which it does not support: write the literals inline as an array and check a table against them with `satisfies`.',
       recordWidening:
         'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `LookupTable.lookup(table, key)` from `@studio/effect-kit` instead of widening it.',
       widening: 'The explicit {{target}} type on {{subject}} discards known type evidence. Keep inference, validate with `satisfies`, or use a named owner contract; a table read by a key is a `LookupTable`, read with `LookupTable.lookup`.',

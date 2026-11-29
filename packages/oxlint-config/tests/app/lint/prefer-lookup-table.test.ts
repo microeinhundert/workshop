@@ -22,6 +22,13 @@ const AS_CONST_ERROR = {
   messageId: 'makeAsConst',
 };
 
+/**
+ * The diagnostic of entries of `LookupTable.make` that are not an object literal.
+ */
+const INLINE_ERROR = {
+  messageId: 'makeInline',
+};
+
 ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
@@ -89,9 +96,18 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
       errors: [AS_CONST_ERROR],
       name: 'as const on a const passed to LookupTable.make',
     },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 }; const TONES = LookupTable.make(ENTRIES);",
+      errors: [INLINE_ERROR],
+      name: 'a const that is not passed inline to LookupTable.make',
+    },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make(build());",
+      errors: [INLINE_ERROR],
+      name: 'a call result passed to LookupTable.make',
+    },
   ],
   valid: [
-    "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 }; const TONES = LookupTable.make(ENTRIES);",
     "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const OTHER = other(ENTRIES);",
     "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
     'const TONES = LookupTable.make({ error: 1 } satisfies { readonly error: number });',

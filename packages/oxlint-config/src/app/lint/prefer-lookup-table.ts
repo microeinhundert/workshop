@@ -163,27 +163,43 @@ const wrapperMessageId = (wrapper: ESTree.TSAsExpression | ESTree.TSSatisfiesExp
 
 /**
  * Reports the `satisfies` or `as` on the entries of a `LookupTable.make` call, directly or on the `const` they are read
- * from.
+ * from, and entries that are not an object literal: a variable skips the excess-property check of the type arguments
+ * and widens what `isKey` narrows to.
  */
 const reportMakeEntries = (context: Context, effectKit: References, call: ESTree.CallExpression) => {
   if (!isReferenceTo(effectKit, call.callee, ['LookupTable.make'])) {
     return;
   }
 
-  const wrapper = Array.head(call.arguments).pipe(
-    Option.flatMap((argument) => {
-      return checkedEntries(context.sourceCode, argument);
+  const argument = Array.head(call.arguments);
+
+  const wrapper = argument.pipe(
+    Option.flatMap((entries) => {
+      return checkedEntries(context.sourceCode, entries);
     }),
   );
 
-  if (Option.isNone(wrapper)) {
+  if (Option.isSome(wrapper)) {
+    context.report({
+      messageId: wrapperMessageId(wrapper.value),
+      node: wrapper.value,
+    });
+
     return;
   }
 
-  context.report({
-    messageId: wrapperMessageId(wrapper.value),
-    node: wrapper.value,
-  });
+  const notInline = argument.pipe(
+    Option.filter((entries) => {
+      return entries.type !== 'SpreadElement' && !isObjectLiteral(entries);
+    }),
+  );
+
+  if (Option.isSome(notInline)) {
+    context.report({
+      messageId: 'makeInline',
+      node: notInline.value,
+    });
+  }
 };
 
 /**
@@ -229,6 +245,7 @@ export const preferLookupTable = defineRule({
       lookupTable:
         'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`.',
       makeAsConst: 'Drop `as const` on the entries of `LookupTable.make`: its `const` type parameter already infers literal keys and values.',
+      makeInline: 'Pass the entries of `LookupTable.make` inline, as an object literal: an argument that is not one skips the excess-property check, so an extra key compiles and `isKey` narrows to it.',
       makeTypeArguments:
         'A `satisfies` or `as` on the entries of `LookupTable.make` checks them by hand: pass the type arguments instead, `LookupTable.make<Key, Value>({ … })` for one value type or `LookupTable.make<Entries>({ … })` for a value type per key, which make a missing key, an extra key and a wrong value type errors.',
     },

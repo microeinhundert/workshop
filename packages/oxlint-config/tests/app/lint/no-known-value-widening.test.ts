@@ -16,6 +16,13 @@ const RECORD_ERROR = {
 };
 
 /**
+ * The diagnostic a `Schema.Literals` call with a widened array reports.
+ */
+const LITERALS_ERROR = {
+  messageId: 'literalsWidening',
+};
+
+/**
  * Declarations the cases build on: a command type and a command value.
  */
 const PRELUDE = 'type Command = () => void; const startCommand = () => {};';
@@ -202,8 +209,22 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
       errors: [ERROR],
       name: 'a known table asserted as a dictionary at the call',
     },
+    {
+      code: "import { Schema, Struct } from 'effect'; const Id = Schema.Literals(Struct.keys(TABLE));",
+      errors: [LITERALS_ERROR],
+      name: 'a call result passed to Schema.Literals',
+    },
+    {
+      code: "import { Schema } from 'effect'; const NAMES = ['a', 'b']; const Id = Schema.Literals(NAMES);",
+      errors: [LITERALS_ERROR],
+      name: 'a name passed to Schema.Literals',
+    },
   ],
   valid: [
+    "import { Schema } from 'effect'; const Id = Schema.Literals(['a', 'b']);",
+    "import { Schema } from 'effect'; const Id = Schema.Literals(Failure.discriminants);",
+    "import { Schema } from 'effect'; const Id = Schema.Literals(Other.literals);",
+    'const Schema = { Literals: (names) => names }; const Id = Schema.Literals(Struct.keys(TABLE));',
     `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; const a = isKey(key) ? Record.get(TABLE, key) : undefined;`,
     `import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'png', number>({ png: 1 });`,
     `import { Record } from 'effect'; declare const names: { readonly [key: string]: number }; Record.get<string, number>(names, key);`,
