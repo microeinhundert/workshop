@@ -33,7 +33,7 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 
 ## Licenses
 
-`src/app/lint/LICENSE` and `src/features/spacing/lib/LICENSE` keep the MIT notices of the upstream code some rules and the spacing policy derive from. `vite.config.ts` leaves both files out of formatting.
+`src/app/lint/LICENSE` and `src/features/spacing/lib/LICENSE` keep the MIT notices of the upstream code some rules and the spacing policy derive from. The root `vite.config.ts` leaves every `LICENSE` file out of formatting (`**/LICENSE`).
 
 ## Development
 
