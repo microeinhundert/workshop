@@ -22,11 +22,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The CLI is local tooling like the Site's `scripts/`: it has no application runtime and its failures cross no wire.
-    files: ['src/**', ...CONFIG_FILES],
+    // Vite and Playwright run their configuration files outside any application runtime.
+    files: [...CONFIG_FILES],
     rules: {
       'studio/no-detached-effect-run': 'off',
-      'studio/no-encoded-failure-cause': 'off',
     },
   },
   {

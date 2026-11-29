@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Function, Match, pipe, Redacted, type Schema, String } from 'effect';
+import { Config, Duration, Effect, Function, Match, pipe, Redacted, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
@@ -113,17 +113,22 @@ const requestTimedOut = () => {
 };
 
 /**
- * Sends one operator request to the targeted Site and decodes the JSON it answers with through the endpoint's schema,
+ * Decodes the JSON migration status an operator endpoint answers with.
+ */
+const statusBody = HttpClientResponse.schemaBodyJson(MigrationStatusSchema);
+
+/**
+ * Sends one operator request to the targeted Site and decodes the migration status it answers with,
  * within the request limit and with its secret headers redacted.
  */
 const operatorRequest = Effect.fn('operatorRequest')(
-  function* <Body, Encoded>(target: SiteTarget, request: HttpClientRequest.HttpClientRequest, schema: Schema.Codec<Body, Encoded>) {
+  function* (target: SiteTarget, request: HttpClientRequest.HttpClientRequest) {
     const access = yield* operatorAccess(target);
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
     const response = yield* client.execute(request.pipe(HttpClientRequest.prependUrl(access.url), HttpClientRequest.setHeaders(access.headers)));
 
-    return yield* HttpClientResponse.schemaBodyJson(schema)(response);
+    return yield* statusBody(response);
   },
   Effect.mapError(requestFailed),
   Effect.timeoutOrElse({
@@ -137,12 +142,12 @@ const operatorRequest = Effect.fn('operatorRequest')(
  * Asks the targeted Site to apply its pending migrations, within that one request, and answers the resulting status.
  */
 export const migrateSite = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.post(AdminRoute.print(AdminRoute.Migrate())), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.post(AdminRoute.print(AdminRoute.Migrate())));
 };
 
 /**
  * Reads the applied and pending migrations of the targeted Site.
  */
 export const siteMigrationStatus = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.get(AdminRoute.print(AdminRoute.Migrations())), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.get(AdminRoute.print(AdminRoute.Migrations())));
 };

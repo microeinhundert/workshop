@@ -6,9 +6,123 @@ import type { OxlintConfig } from 'vite-plus/lint';
 import { GENERATED_PATHS } from '../vite/project-paths.ts';
 
 /**
- * Site files where a house rule or an Effect replacement does not apply, each with its reason.
+ * Site files where a house rule or an Effect replacement does not apply, each with its reason. The `*Unsafe` APIs of
+ * `studio/no-unsafe-effect-apis` must act outside a runtime; an override replaces the rule's options, so it lists
+ * exactly the APIs its own files use.
  */
 const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+  {
+    // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
+    files: ['src/app/worker.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Layer.makeMemoMapUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
+    files: ['src/shared/api/image-codec-permit.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Semaphore.makeUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
+    files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['DateTime.makeUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // Error bodies are acyclic data without BigInts, which JSON always serializes.
+    files: ['src/app/http/error-responses.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['HttpServerResponse.jsonUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // Tests build fixtures at fixed instants, which reads no clock.
+    files: ['tests/**'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['DateTime.makeUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The test clock's `nowUnsafe` answers synchronously from the `Ref` the test owns.
+    files: ['tests/app/lib/studio-service.polling-deadline.test.ts', 'tests/app/lib/studio-service.polling-window.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Ref.getUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // A stream's `pull` callback is called by the platform outside any fiber, so it completes the test's `Deferred`
+    // directly.
+    files: ['tests/features/drafts/api/chat-image-source.lifecycle.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Deferred.doneUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The tests' `SecureRandom` is the real bytes source, passed as the service's own implementation.
+    files: ['tests/helpers/in-memory-ports.ts', 'tests/app/http/page-csp-policy.test.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['SecureRandom.randomBytesUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The Vite configuration starts the build's effects itself, with no application runtime around it.
+    files: ['vite.config.ts'],
+    rules: {
+      'studio/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // A build step's failure never crosses a wire, so its cause may encode.
+    files: ['tooling/esbuild.ts'],
+    rules: {
+      'studio/no-encoded-failure-cause': 'off',
+    },
+  },
   {
     // The boot modules schedule the first paint, follow the page's lifecycle and hydrate the document, before and
     // beneath every component.

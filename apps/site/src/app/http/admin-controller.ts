@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { runOperatorProgram } from '#src/app/http/effect-boundary.ts';
@@ -10,16 +10,14 @@ import { type MigrationStatus, MigrationStatusSchema, SchemaMigrations } from '#
 /**
  * Encodes a migration status as the JSON body of an operator response.
  */
-const encodeStatus = Schema.encodeEffect(MigrationStatusSchema);
+const statusJson = HttpServerResponse.schemaJson(MigrationStatusSchema);
 
 /**
  * Answers a migration status as uncached JSON.
  */
 const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
-  const body = yield* encodeStatus(status).pipe(Effect.orDie);
-
-  return HttpServerResponse.jsonUnsafe(body, UNCACHED_RESPONSE_OPTIONS);
-});
+  return yield* statusJson(status, UNCACHED_RESPONSE_OPTIONS);
+}, Effect.orDie);
 
 /**
  * Applies the pending migrations within this one request and answers the resulting status.

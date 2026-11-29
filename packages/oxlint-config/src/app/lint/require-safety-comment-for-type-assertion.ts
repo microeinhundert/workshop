@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Predicate, RegExp, String } from 'effect';
+import { Array, HashSet, Predicate, RegExp, String } from 'effect';
 import { defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
@@ -74,9 +74,13 @@ const isExportOf = (node: ESTree.Node, declaration: ESTree.Node): boolean => {
  * Whether an owning statement is exported and its `export` keyword carries the justification.
  */
 const isJustifiedBeforeExport = (check: SafetyCheck, owner: ESTree.Node): boolean => {
-  return Option.exists(Option.fromNullishOr(owner.parent), (exportDeclaration) => {
-    return isExportOf(exportDeclaration, owner) && isJustifiedBefore(check, exportDeclaration);
-  });
+  const { parent } = owner;
+
+  if (Predicate.isNull(parent)) {
+    return false;
+  }
+
+  return isExportOf(parent, owner) && isJustifiedBefore(check, parent);
 };
 
 /**

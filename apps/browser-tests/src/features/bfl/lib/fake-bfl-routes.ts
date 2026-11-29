@@ -33,6 +33,16 @@ const KeyHeaderSchema = Schema.Struct({
 });
 
 /**
+ * Reads the key header of a request.
+ */
+const keyHeaders = KeyHeaderSchema.pipe(HttpServerRequest.schemaHeaders);
+
+/**
+ * Reads the polled job's id from the query of a request.
+ */
+const jobQuery = HttpServerRequest.schemaSearchParams(JobQuerySchema);
+
+/**
  * Answers a credits read.
  */
 const creditsAnswer = HttpServerResponse.schemaJson(CreditsAnswerSchema);
@@ -79,7 +89,7 @@ const refuse = (status: number, detail: string) => {
  * Runs a handler for a request with an accepted key; the designated invalid key and a missing key are refused.
  */
 const withAcceptedKey = Effect.fnUntraced(function* <Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Requirements>) {
-  const headers = yield* KeyHeaderSchema.pipe(HttpServerRequest.schemaHeaders, Effect.option);
+  const headers = yield* keyHeaders.pipe(Effect.option);
 
   if (Option.isNone(headers) || headers.value['x-key'] === INVALID_BFL_KEY) {
     return yield* refuse(403, 'Not authenticated - Invalid Authentication');
@@ -133,7 +143,7 @@ const acceptSubmission = withAcceptedKey(
  */
 const reportStatus = Effect.gen(function* () {
   const script = yield* BflScript;
-  const { id } = yield* HttpServerRequest.schemaSearchParams(JobQuerySchema);
+  const { id } = yield* jobQuery;
   const behaviour = yield* script.behaviourOf(id);
 
   return yield* Effect.orDie(statusAnswer(jobStatus(id, behaviour)));

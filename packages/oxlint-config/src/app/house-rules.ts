@@ -63,25 +63,10 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-unknown-returns': 'error',
   'studio/no-unknown-type-aliases': 'error',
   'studio/no-unsafe-dictionary-type': 'error',
-  // The `*Unsafe` APIs that must act outside a runtime, each with its reason.
   'studio/no-unsafe-effect-apis': [
     'error',
     {
-      allow: [
-        // A reading the polling schedule already took from the clock, turned into a DateTime without reading the clock again,
-        // and the literal timestamps of the stand-ins and test fixtures (`*-stand-in.ts`, `apps/site/tests/helpers`), which are
-        // valid by construction.
-        'DateTime.makeUnsafe',
-        // Error bodies are acyclic data without BigInts, which JSON always serializes.
-        'HttpServerResponse.jsonUnsafe',
-        // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
-        'Layer.makeMemoMapUnsafe',
-        // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
-        'Semaphore.makeUnsafe',
-        // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
-        // `Stream.fromEventListener` does (`reportEach` of `@studio/ui`'s event streams).
-        'Queue.offerUnsafe',
-      ],
+      allow: [],
     },
   ],
   'studio/no-url-constructor': 'error',
@@ -125,16 +110,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
  */
 export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
-    rules: {
-      // Local tooling has no application runtime: each script and build step runs its own effects.
-      'studio/no-detached-effect-run': 'off',
-      'studio/no-effect-promise': 'off',
-      // Tooling failures never cross a wire, so their causes may encode.
-      'studio/no-encoded-failure-cause': 'off',
-    },
-  },
-  {
     // Tests.
     files: ['tests/**'],
     rules: {
@@ -150,8 +125,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-effect-promise': 'off',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
-      // Fixtures build fixed instants and read test-owned state synchronously.
-      'studio/no-unsafe-effect-apis': 'off',
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
       'studio/one-component-per-file': 'off',
