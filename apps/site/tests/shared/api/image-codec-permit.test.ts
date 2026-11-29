@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function } from 'effect';
+import { Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CodecPermit, STALE_TICKET_AGE } from '#src/shared/api/image-codec-permit.ts';
@@ -24,9 +24,11 @@ describe('Image codec permit', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
+      const settled = yield* Ref.make(false);
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.ensuring(Ref.set(settled, true)), Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(10));
-      assert.isUndefined(waiting.pollUnsafe());
+      const settledAtTenSeconds = yield* Ref.get(settled);
+      assert.isFalse(settledAtTenSeconds);
       yield* TestClock.adjust(Duration.millis(50));
       const failure = yield* Fiber.join(waiting);
 
@@ -41,16 +43,17 @@ describe('Image codec permit', () => {
       yield* Effect.yieldNow;
 
       yield* TestClock.adjust(STALE_TICKET_MILLIS);
-      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      const ran = yield* Ref.make(false);
+      const waiting = yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
-      const pending = waiting.pollUnsafe();
+      const pending = yield* Ref.get(ran);
       yield* Fiber.interrupt(waiting);
 
       yield* TestClock.adjust(Duration.millis(1));
       const control = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
       const result = yield* Fiber.join(control);
 
-      assert.deepStrictEqual([pending, result], [undefined, 'decoded']);
+      assert.deepStrictEqual([pending, result], [false, 'decoded']);
     });
   });
 
@@ -60,10 +63,12 @@ describe('Image codec permit', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const second = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      const ran = yield* Ref.make(false);
+      yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(1));
+      const secondRan = yield* Ref.get(ran);
 
-      assert.isUndefined(second.pollUnsafe());
+      assert.isFalse(secondRan);
     });
   });
 });

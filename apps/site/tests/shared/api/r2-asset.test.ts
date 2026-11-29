@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Exit, Fiber, MutableRef, Option } from 'effect';
+import { Cause, Effect, Exit, Fiber, MutableRef, Option } from 'effect';
 
 import { asset } from '#src/shared/api/r2-asset.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -160,7 +160,7 @@ describe('Native R2 image streams', () => {
 
       const exit = yield* Fiber.await(reading);
 
-      assert.isTrue(Exit.hasInterrupts(exit));
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
     });
   });
 });

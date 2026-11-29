@@ -104,9 +104,11 @@ describe('Fair permit line', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.forkScoped);
+      const settled = yield* Ref.make(false);
+      const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.ensuring(Ref.set(settled, true)), Effect.forkScoped);
       yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS));
-      assert.isUndefined(waiting.pollUnsafe());
+      const settledAtTheBound = yield* Ref.get(settled);
+      assert.isFalse(settledAtTheBound);
       yield* TestClock.adjust(Duration.millis(50));
       const failure = yield* Fiber.join(waiting);
 
@@ -185,12 +187,13 @@ describe('Fair permit line', () => {
       yield* Effect.yieldNow;
 
       yield* TestClock.adjust(Duration.millis(STALE_AGE_MILLIS));
-      const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
+      const ran = yield* Ref.make(false);
+      const waiting = yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
-      const pending = waiting.pollUnsafe();
+      const pending = yield* Ref.get(ran);
       yield* Fiber.interrupt(waiting);
 
-      assert.isUndefined(pending);
+      assert.isFalse(pending);
     });
   });
 
@@ -230,14 +233,16 @@ describe('Fair permit line', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const third = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
+      const thirdRan = yield* Ref.make(false);
+      const third = yield* Ref.set(thirdRan, true).pipe(underPermit, Effect.forkScoped);
       yield* TestClock.adjust(Duration.millis(100));
-      const whileFull = third.pollUnsafe();
+      const whileFull = yield* Ref.get(thirdRan);
       yield* Fiber.interrupt(first);
       yield* TestClock.adjust(Duration.millis(50));
-      const result = yield* Fiber.join(third);
+      yield* Fiber.join(third);
+      const afterRelease = yield* Ref.get(thirdRan);
 
-      assert.deepStrictEqual([whileFull, result], [undefined, 'done']);
+      assert.deepStrictEqual([whileFull, afterRelease], [false, true]);
     });
   });
 
@@ -273,10 +278,12 @@ describe('Fair permit line', () => {
     return Effect.gen(function* () {
       const line = yield* stoppedRequestLine;
 
-      const behind = yield* Effect.succeed('done').pipe(underPermitOf(line), Effect.forkScoped);
+      const ran = yield* Ref.make(false);
+      yield* Ref.set(ran, true).pipe(underPermitOf(line), Effect.forkScoped);
       yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS / 2));
+      const behindRan = yield* Ref.get(ran);
 
-      assert.isUndefined(behind.pollUnsafe());
+      assert.isFalse(behindRan);
     });
   });
 });
