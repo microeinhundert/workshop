@@ -8,10 +8,15 @@ import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type MigrationStatus, MigrationStatusSchema, SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
 
 /**
+ * Encodes a migration status as the JSON body of an operator response.
+ */
+const statusJson = HttpServerResponse.schemaJson(MigrationStatusSchema);
+
+/**
  * Answers a migration status as uncached JSON.
  */
 const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
-  return yield* HttpServerResponse.schemaJson(MigrationStatusSchema)(status, UNCACHED_RESPONSE_OPTIONS);
+  return yield* statusJson(status, UNCACHED_RESPONSE_OPTIONS);
 }, Effect.orDie);
 
 /**

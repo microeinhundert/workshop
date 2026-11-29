@@ -62,11 +62,16 @@ const requireBody = <Failure extends StudioFailure>(limit: DownloadLimit<Failure
 };
 
 /**
+ * Decodes the headers of a download response.
+ */
+const downloadHeaders = HttpIncomingMessage.schemaHeaders(DownloadHeaders);
+
+/**
  * Checks a download before its body is read: its headers decode, its declared length fits the limit and it has a
  * body. Returns the declared content type.
  */
 export const checkDownload = Effect.fnUntraced(function* <Failure extends StudioFailure>(response: HttpClientResponse.HttpClientResponse, limit: DownloadLimit<Failure>): Effect.fn.Return<string | undefined, Failure> {
-  const headers = yield* HttpIncomingMessage.schemaHeaders(DownloadHeaders)(response).pipe(Effect.mapError(limit.failed));
+  const headers = yield* downloadHeaders(response).pipe(Effect.mapError(limit.failed));
   yield* Effect.fromResult(requireDeclaredSize(limit, headers['content-length']));
   yield* Effect.fromResult(requireBody(limit, response));
 
