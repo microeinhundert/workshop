@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Duration, Effect, FileSystem, Function, HashMap, Layer, Option, Path, pipe, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
@@ -72,12 +72,21 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 });
 
 /**
- * Loads the built Worker module itself, never the source the alias points at.
+ * Why the suite cannot run when the built Worker is missing, and how to build it.
+ */
+const MISSING_BUILD = 'The artifact suite tests the built Worker, and dist/server/index.js is missing: run `npx turbo run build` first, or run the suite with `npx turbo run test:artifact`.';
+
+/**
+ * Loads the built Worker module itself, never the source the alias points at, dying with {@link MISSING_BUILD} when it
+ * was not built.
  */
 const loadBuiltWorker = Effect.flatMap(Effect.fromResult(Url.fromString('../../dist/server/index.js', import.meta.url)), (url) => {
-  return Effect.promise<WorkerBundle>(() => {
-    return import(url.href);
-  });
+  return Effect.tryPromise({
+    catch: Function.constant(MISSING_BUILD),
+    try: (): Promise<WorkerBundle> => {
+      return import(url.href);
+    },
+  }).pipe(Effect.orDie);
 });
 
 /**
