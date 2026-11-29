@@ -61,5 +61,5 @@ ruleTester.run('node-types isNodeOfType', reportsNarrowedNodes, {
       errors: [ERROR],
     },
   ],
-  valid: ['const run = function () { return 1; };', 'const run = () => { return 1; };', 'const run = async function () { return 1; };'],
+  valid: ['const run = function () { return 1; };', 'const run = () => { return 1; };', 'const run = async function () { return 1; };', 'function* run() { return 1; }', 'run();'],
 });
