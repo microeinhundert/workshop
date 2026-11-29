@@ -1,8 +1,8 @@
 /**
- * The step down, the count and the step up as one pill of glass.
+ * The step down, the count and the step up as one pill of glass, as wide as its field.
  */
 .stepper {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -39,11 +39,12 @@
 }
 
 /**
- * The count itself, large and centered, without the browser's own spin buttons.
+ * The count itself, large and centered in the room between the steps, without the browser's own spin buttons.
  */
 .input {
   appearance: textfield;
-  width: var(--size-count-field);
+  flex: 1;
+  min-width: 0;
   min-height: var(--size-touch);
   border: 0;
   border-radius: var(--radius-small);
