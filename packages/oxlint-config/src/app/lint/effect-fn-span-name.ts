@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
@@ -20,7 +20,7 @@ const spanLiteral = (value: ESTree.Node | null | undefined): Option.Option<ESTre
  * The last dot-separated segment of a span name: `writeRecord` of `UserStorage.writeRecord`.
  */
 const lastSegment = (span: string): string => {
-  return pipe(span, String.split('.'), Array.last, Option.getOrElse(Function.constant(span)));
+  return pipe(span, String.split('.'), Array.lastNonEmpty);
 };
 
 /**

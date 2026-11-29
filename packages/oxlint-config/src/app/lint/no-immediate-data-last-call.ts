@@ -65,7 +65,7 @@ const messageIdFor = (helper: string): string => {
  * The module an imported path starts in, as `String` for `String.endsWith`.
  */
 const moduleOf = (path: string): string => {
-  return pipe(path, String.split('.'), Array.head, Option.getOrElse(Function.constant(path)));
+  return pipe(path, String.split('.'), Array.headNonEmpty);
 };
 
 /**

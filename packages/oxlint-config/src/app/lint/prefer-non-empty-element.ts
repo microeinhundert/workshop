@@ -1,0 +1,103 @@
+import { Array, Function, HashMap, Option, Tuple } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+
+/**
+ * The element readers of `Array` that have a non-empty twin, with the twin's name.
+ */
+const NON_EMPTY_TWINS: HashMap.HashMap<string, string> = HashMap.make(Tuple.make('Array.head', 'Array.headNonEmpty'), Tuple.make('Array.last', 'Array.lastNonEmpty'));
+
+/**
+ * The reader of `Array` a node refers to (`Array.head`, `Array.last`) with its twin, whatever name the program imports it under.
+ */
+const readerOf = (imports: PackageImports, node: ESTree.Node | undefined): Option.Option<readonly [string, string]> => {
+  return Option.flatMap(Option.fromUndefinedOr(node), (found) => {
+    return Option.flatMap(importedPath(imports, found), (path) => {
+      return Option.map(HashMap.get(NON_EMPTY_TWINS, path), (twin) => {
+        return Tuple.make(path, twin);
+      });
+    });
+  });
+};
+
+/**
+ * Whether a node is a call of `String.split`.
+ */
+const isSplitCall = (imports: PackageImports, node: ESTree.Node | undefined): boolean => {
+  return node?.type === 'CallExpression' && Option.contains(importedPath(imports, node.callee), 'String.split');
+};
+
+/**
+ * The steps of a `pipe(...)` call that read an element directly after a `String.split(...)` step, with their twins.
+ */
+const pipedReaders = (imports: PackageImports, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
+  return Array.flatMap(node.arguments, (step, index) => {
+    const reader = Option.filter(readerOf(imports, step), () => {
+      return isSplitCall(imports, node.arguments[index - 1]);
+    });
+
+    return Option.match(reader, {
+      onNone: Function.constant([]),
+      onSome: ([name, twin]) => {
+        return [Tuple.make(step, name, twin)];
+      },
+    });
+  });
+};
+
+/**
+ * The reads of a call that this rule rejects: the piped readers of `pipe(...)`, or the call itself when it is a reader
+ * applied to a `String.split(...)` call.
+ */
+const rejectedReads = (imports: PackageImports, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
+  if (Option.contains(importedPath(imports, node.callee), 'pipe')) {
+    return pipedReaders(imports, node);
+  }
+
+  return Option.match(readerOf(imports, node.callee), {
+    onNone: Function.constant([]),
+    onSome: ([name, twin]) => {
+      if (!isSplitCall(imports, node.arguments[0])) {
+        return [];
+      }
+
+      return [Tuple.make(node, name, twin)];
+    },
+  });
+};
+
+/**
+ * Rejects reading the first or last element of a `String.split` result with `Array.head` or `Array.last`: the split
+ * returns a non-empty array, so the `Option` is always `Some` and its fallback is dead code. Write
+ * `Array.headNonEmpty` or `Array.lastNonEmpty`, which return the element itself.
+ */
+export const preferNonEmptyElement = defineRule({
+  create: (context) => {
+    const imports = packageImports(context.sourceCode.ast, 'effect');
+
+    return {
+      CallExpression: (node) => {
+        Array.forEach(rejectedReads(imports, node), ([reported, reader, twin]) => {
+          context.report({
+            data: {
+              reader,
+              twin,
+            },
+            messageId: 'nonEmpty',
+            node: reported,
+          });
+        });
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Disallow reading a `String.split` result with `Array.head` or `Array.last`, which return an `Option` for an array that is never empty.',
+    },
+    messages: {
+      nonEmpty: '`String.split` returns a non-empty array; read it with `{{twin}}` instead of `{{reader}}`, which drops the dead `Option` fallback.',
+    },
+    type: 'suggestion',
+  },
+});

@@ -66,6 +66,7 @@ import { pickCapturedContext } from './lint/pick-captured-context.ts';
 import { preferChaiAssert } from './lint/prefer-chai-assert.ts';
 import { preferEffectMatch } from './lint/prefer-effect-match.ts';
 import { preferFunctionConstant } from './lint/prefer-function-constant.ts';
+import { preferNonEmptyElement } from './lint/prefer-non-empty-element.ts';
 import { preferPipe } from './lint/prefer-pipe.ts';
 import { preferPredicateCallback } from './lint/prefer-predicate-callback.ts';
 import { preferPredicateCombinators } from './lint/prefer-predicate-combinators.ts';
@@ -164,6 +165,7 @@ export default definePlugin({
     'prefer-chai-assert': preferChaiAssert,
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,
+    'prefer-non-empty-element': preferNonEmptyElement,
     'prefer-pipe': preferPipe,
     'prefer-predicate-callback': preferPredicateCallback,
     'prefer-predicate-combinators': preferPredicateCombinators,

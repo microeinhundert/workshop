@@ -69,7 +69,7 @@ const serviceLiteral = (imports: PackageImports, superClass: ESTree.Node | null 
  * The last slash-separated segment of a definition's name: `SaveNote` of `notes/SaveNote`.
  */
 const lastSegment = (name: string): string => {
-  return pipe(name, String.split('/'), Array.last, Option.getOrElse(Function.constant(name)));
+  return pipe(name, String.split('/'), Array.lastNonEmpty);
 };
 
 /**
