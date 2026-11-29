@@ -63,5 +63,29 @@ ruleTester.run('studio/no-raw-child-process-spawn effect callbacks', noRawChildP
       code: withProcess("const run = Effect.provideService(Tag)(ChildProcess.make('x', { stdin: 'ignore' }));"),
       name: 'a command given as the implementation of a curried provideService',
     },
+    {
+      code: withProcess("const run = Effect.match(first, { onFailure: log, onSuccess: () => ChildProcess.make('x', { stdin: 'ignore' }) });"),
+      name: 'a command folded into the value by a case of Effect.match',
+    },
+    {
+      code: withProcess("const run = Effect.zipWith(first, second, () => ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command combined into the value by Effect.zipWith',
+    },
+    {
+      code: withProcess("const run = first.pipe(Effect.mapEager(() => ChildProcess.make('x', { stdin: 'ignore' })));"),
+      name: 'a command returned as the new value by Effect.mapEager',
+    },
+    {
+      code: withProcess("const run = first.pipe(Effect.provideService(Tag, ChildProcess.make('x', { stdin: 'ignore' })));"),
+      name: 'a command given as the implementation of a data-last provideService',
+    },
+    {
+      code: withProcess("const run = Effect.annotateSpans('command', ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command held as the value of a data-last annotateSpans',
+    },
+    {
+      code: withProcess("const run = Effect.filterMap([ChildProcess.make('x', { stdin: 'ignore' })], check);"),
+      name: 'a command held among the elements of Effect.filterMap',
+    },
   ],
 });

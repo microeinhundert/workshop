@@ -22,7 +22,7 @@ const LOGGER_PREFIX = 'Effect.log';
  * The `Effect` functions that take the elements to go through and a callback, so a command in the elements is a value
  * and only what the callback returns is run.
  */
-const EFFECT_ITERABLE_FUNCTIONS = ['Effect.filter', 'Effect.findFirst', 'Effect.forEach', 'Effect.partition', 'Effect.reduce', 'Effect.validate'];
+const EFFECT_ITERABLE_FUNCTIONS = ['Effect.filter', 'Effect.filterMap', 'Effect.filterMapEffect', 'Effect.findFirst', 'Effect.findFirstFilter', 'Effect.forEach', 'Effect.partition', 'Effect.reduce', 'Effect.validate'];
 
 /**
  * The `Effect` functions that read the effects of an object given to them (`Effect.all({ a: command })`).
@@ -37,26 +37,39 @@ const EFFECT_LAST_CALLBACK_RUNNERS = ['Effect.reduce'];
 
 /**
  * The `Effect` functions whose callbacks return a value and not an effect to run: the callback of `map` returns the new
- * value, the one of `sync` the value it computes, the generator of `gen` the result. Every other `Effect` function runs
+ * value, the cases of `match` the folded value, the one of `sync` the value it computes, the generator of `gen` the
+ * result. A callback that returns an error, a cause, a predicate result or a `Filter` result cannot return a command, so
+ * those functions are not listed. Every other `Effect` function runs
  * the effect its callback returns, so a command a callback returns is spawned: `Effect.flatMap(effect, () => command)`,
  * the cases of `catchTags`, the `onFailure` and `onSuccess` of `matchEffect`, the `orElse` of `timeoutOrElse`, the body
  * of `whileLoop`. Listing the few value callbacks, instead of the many runners, keeps a runner Effect adds reported.
  */
 const EFFECT_VALUE_CALLBACK_FUNCTIONS = [
   'Effect.all',
-  'Effect.dieSync',
   'Effect.failSync',
   'Effect.fn',
   'Effect.fnUntraced',
+  'Effect.fnUntracedEager',
   'Effect.gen',
+  'Effect.let',
   'Effect.map',
   'Effect.mapBoth',
+  'Effect.mapBothEager',
+  'Effect.mapEager',
   'Effect.mapError',
-  'Effect.mapErrorCause',
+  'Effect.mapErrorEager',
+  'Effect.match',
+  'Effect.matchCause',
+  'Effect.matchCauseEager',
+  'Effect.matchEager',
+  'Effect.orElseSucceed',
   'Effect.promise',
   'Effect.sync',
   'Effect.try',
   'Effect.tryPromise',
+  'Effect.updateService',
+  'Effect.withFiberSucceed',
+  'Effect.zipWith',
 ];
 
 /**

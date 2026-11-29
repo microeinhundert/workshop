@@ -208,9 +208,9 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * `setCwd` or `setEnv`), and a command given to an `Effect` function in an argument it runs, are reported too: the
  * effect itself, an element of an array, a property of the struct of `Effect.all`, or a command returned by a callback of
  * any other `Effect` function, which runs the effect its callback returns (`flatMap`, `tap`, `catchEager`, `scopedWith`,
- * `whileLoop`, …; only the value callbacks of `map`, `mapError`, `sync`, `try`, `promise`, `gen` and `fn`, their variants
- * and the struct of `Effect.all` are not run), by a `return` nested in its `if`, `try`, `switch` or loop blocks (not by a
- * function declared inside), or by a function of the cases or options object it is given (`catchTags`, `matchEffect`,
+ * `whileLoop`, …; only the value callbacks of `map*`, `match` and `matchCause` and their `Eager` forms, `zipWith`,
+ * `orElseSucceed`, `let`, `sync`, `try`, `promise`, `gen`, `fn*` and the struct of `Effect.all` are not run), by a
+ * `return` nested in its `if`, `try`, `switch` or loop blocks (not by a function declared inside), or by a function of the cases or options object it is given (`catchTags`, `matchEffect`,
  * `timeoutOrElse`, …); and a command piped into one. An argument that only holds a value is not run: the value of
  * `Effect.as`, the service of `provideService` (also curried), the values of `annotateLogs`, `annotateLogsScoped`,
  * `annotateSpans` and `annotateCurrentSpan`, and what `succeed`, `succeedSome`, `sync`, `fail`, `failSync`, `die`,
