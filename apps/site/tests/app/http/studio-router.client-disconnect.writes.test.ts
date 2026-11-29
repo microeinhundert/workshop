@@ -1,12 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Deferred, Effect, Fiber, Function, MutableRef, Option } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option } from 'effect';
 
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { BFL_RESULT_URL, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { abortableToolCall, clientConnection, droppedDuringWrite, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { settlesWithin } from '#tests/helpers/request-end.ts';
 import { MIGRATION_TOKEN } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -189,7 +190,8 @@ describe('A client disconnect on a route that writes', () => {
       assert.isFalse(isEarly);
 
       yield* Deferred.succeed(stall.release, undefined);
-      yield* Deferred.await(hasEnded);
+      const isSettled = yield* settlesWithin(fixture, Duration.seconds(2));
+      assert.isTrue(isSettled);
       yield* Fiber.join(pending);
 
       const reader = yield* fixture.rpc();
