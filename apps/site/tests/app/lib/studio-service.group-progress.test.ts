@@ -7,7 +7,7 @@ import { TestClock } from 'effect/testing';
 import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { listedCover, listedGroup, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { listedCover, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -188,7 +188,7 @@ layer(applicationLayer, {
         yield* app.poll(polled);
         yield* app.deleteGeneration(deleted);
 
-        const card = yield* listedGroup(app);
+        const card = yield* onlyListedGroup(app);
 
         assert.deepInclude(card, {
           count: 2,

@@ -1,18 +1,20 @@
 import { Effect, FileSystem, PlatformError } from 'effect';
 
 /**
- * The methods of the platform file system a test can make misbehave.
+ * The methods of the platform file system a test can make misbehave: those that return an effect, which leaves out its
+ * type id, `sink`, `stream` and `watch`.
  */
-type Method = keyof FileSystem.FileSystem;
+type Method = {
+  readonly [Name in keyof FileSystem.FileSystem]: FileSystem.FileSystem[Name] extends (...parameters: readonly never[]) => Effect.Effect<unknown, unknown, unknown> ? Name : never;
+}[keyof FileSystem.FileSystem];
 
 /**
  * A file system whose given method is replaced and whose other methods are those of `FileSystem.makeNoop`.
  */
-const withMethod = (method: Method, replacement: () => Effect.Effect<never, PlatformError.PlatformError>) => {
-  return {
-    ...FileSystem.makeNoop({}),
+const withMethod = (method: Method, replacement: () => Effect.Effect<never, PlatformError.PlatformError>): FileSystem.FileSystem => {
+  return FileSystem.makeNoop({
     [method]: replacement,
-  };
+  });
 };
 
 /**

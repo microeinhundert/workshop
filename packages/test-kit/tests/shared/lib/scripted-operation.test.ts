@@ -67,13 +67,15 @@ describe('Scripted operations', () => {
         return Effect.succeed(value * 2);
       });
 
+      const pending = operation.run(1);
+
       answerNext(operation, () => {
         return Effect.succeed(-1);
       });
 
-      const answers = [yield* operation.run(1), yield* operation.run(1)];
+      const answer = yield* pending;
 
-      assert.deepStrictEqual(answers, [-1, 2]);
+      assert.strictEqual(answer, -1);
     });
   });
 });

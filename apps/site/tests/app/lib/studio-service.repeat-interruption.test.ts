@@ -5,13 +5,18 @@ import { Deferred, Effect, Fiber } from 'effect';
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed, listedGroup } from '#tests/helpers/application-scenarios.ts';
+import { completed, onlyListedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
  * Request ID of the repeat a test asks for.
  */
 const REPEAT = RequestIdSchema.make('repeat-1');
+
+/**
+ * The submission of the completed generation each test repeats, which the provider has run before the repeat starts.
+ */
+const SETUP_SUBMISSIONS = 1;
 
 /**
  * Group memberships whose group start waits to be released, after reporting that it was reached.
@@ -56,10 +61,10 @@ layer(applicationLayer, {
       yield* Fiber.join(interruption);
 
       const again = yield* app.repeat(request);
-      yield* expectSubmissions(1);
+      yield* expectSubmissions(SETUP_SUBMISSIONS);
       assert.strictEqual(again.status, 'Unknown');
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 2,
         kind: 'group',
@@ -90,9 +95,9 @@ layer(applicationLayer, {
       yield* Deferred.await(cancelled);
       yield* Fiber.join(interruption);
 
-      yield* expectSubmissions(2);
+      yield* expectSubmissions(SETUP_SUBMISSIONS + 1);
       const again = yield* app.repeat(request);
-      yield* expectSubmissions(2);
+      yield* expectSubmissions(SETUP_SUBMISSIONS + 1);
 
       assert.strictEqual(again.requestId, REPEAT);
       assert.strictEqual(again.status, 'Unknown');

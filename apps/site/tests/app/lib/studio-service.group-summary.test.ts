@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { listedGroup, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { memberRef, onlyListedGroup, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 
 /**
  * A storage failure a test injects.
@@ -49,7 +49,7 @@ layer(applicationLayer, {
 
       yield* Effect.flip(request);
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 1,
       });
@@ -87,7 +87,7 @@ layer(applicationLayer, {
         pollCursor: 0,
       });
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 2,
       });
@@ -105,7 +105,7 @@ layer(applicationLayer, {
 
       yield* Effect.flip(app.deleteGeneration(member));
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepNestedInclude(card, {
         'counts.deleted': 1,
       });

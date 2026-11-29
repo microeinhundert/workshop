@@ -125,9 +125,9 @@ export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
 
 /**
  * The card of the group the library lists, read from the group's saved summary without touching its members; the
- * listing holds that one card and nothing else.
+ * listing holds that one card and nothing else, which the helper asserts by dying when it holds more.
  */
-export const listedGroup = Effect.fn('listedGroup')(function* (app: Studio) {
+export const onlyListedGroup = Effect.fn('onlyListedGroup')(function* (app: Studio) {
   const { generations } = yield* app.listGenerations({});
   const card = yield* firstOf(generations);
 

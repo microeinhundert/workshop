@@ -5,7 +5,7 @@ import { Array, Effect, Function, Option, Struct } from 'effect';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed, listedGroup, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { completed, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
@@ -72,7 +72,7 @@ layer(applicationLayer, {
         repeatRequestId: REPEAT,
       });
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 2,
         kind: 'group',
@@ -146,7 +146,7 @@ layer(applicationLayer, {
         }),
       ]);
 
-      const card = yield* listedGroup(app);
+      const card = yield* onlyListedGroup(app);
       assert.deepInclude(card, {
         count: 3,
         kind: 'group',

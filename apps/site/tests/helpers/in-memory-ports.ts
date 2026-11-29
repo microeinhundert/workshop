@@ -256,9 +256,10 @@ const createCredentials = (): CredentialVault => {
 
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
- * through `@studio/test-kit/shared/lib/scripted-operation.ts`, which records a call when its effect runs; time follows Effect's Clock, so `it.effect` drives it with
- * `TestClock`. Drafts, generations and results use the production adapters over one `ScriptedBucket` and the given migrated
- * database, so their claim, tombstone, listing and range rules are the production ones.
+ * through `@studio/test-kit/shared/lib/scripted-operation.ts`, which records a call when its effect runs; time follows
+ * Effect's Clock, so `it.effect` drives it with `TestClock`. Drafts, generations and results use the production
+ * adapters over one `ScriptedBucket` and the given migrated database, so their claim, tombstone, listing and range
+ * rules are the production ones.
  */
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();

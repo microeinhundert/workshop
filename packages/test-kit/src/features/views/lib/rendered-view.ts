@@ -29,8 +29,11 @@ const viewHost = (view: StatelessView) => {
 };
 
 /**
- * Renders a stateless view on the server and hydrates it in a fresh document, failing with its cause when the view throws (``ssr` alone renders such a view as an empty section) and when hydration does not adopt
- * the server's markup; succeeds with the element that holds the hydrated view.
+ * Renders a stateless view on the server and hydrates it in a fresh document, succeeding with the element that holds
+ * the hydrated view. It fails with its cause when the view throws, which `ssr` alone shows only as a fallback section,
+ * and when hydration does not adopt the server's markup. The throw is read by starting a scene with `HtmlScene.start`,
+ * not `HtmlScene.make`: the end check of `make` fails the test on a mount nothing acknowledged, and a view with
+ * mounts, such as one with an animation, would fail it.
  */
 export const renderedView = Effect.fn('renderedView')(function* (view: StatelessView) {
   const host = viewHost(view);

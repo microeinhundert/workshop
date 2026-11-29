@@ -25,6 +25,7 @@ describe('Failing file system', () => {
       const failure = yield* listing.pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('readDirectory')), Effect.flip);
 
       assert.strictEqual(failure.reason._tag, 'NotFound');
+      assert.strictEqual(failure.reason.method, 'readDirectory');
     });
   });
 
