@@ -1,7 +1,7 @@
 import { Function, Match } from 'effect';
 
-import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
-import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
+import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
+import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 
 /**
  * The title of the library page, naming which images it shows.

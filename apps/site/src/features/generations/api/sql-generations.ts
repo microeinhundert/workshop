@@ -8,11 +8,11 @@ import { recordBody, recordRow, RecordRowSchema } from '#src/features/generation
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type DraftId, DraftIdSchema, type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 
 /**
  * Where one draft's history continues: the draft, and the position after which its next page starts.

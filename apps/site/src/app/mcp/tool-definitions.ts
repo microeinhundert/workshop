@@ -10,11 +10,11 @@ import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts'
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { HistoryPageSchema, HistoryStartSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { InspectionRequestSchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**

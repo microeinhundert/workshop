@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { ANSWERS_AFTER, JOINED_ENTER } from '#src/features/generations/ui/listing-answers.ts';
+import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 
 describe('Listing answers', () => {
   it('counts a listing from never answered to answered again, and stays there', () => {

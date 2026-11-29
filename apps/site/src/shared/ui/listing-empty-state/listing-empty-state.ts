@@ -3,10 +3,10 @@ import type { Html } from '@effect/ui/html';
 import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
 import { Array } from 'effect';
 
-import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
+import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
-import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
+import styles from '#src/shared/ui/listing-empty-state/listing-empty-state.module.css';
 
 /**
  * How many faded tiles the backdrop of an empty listing shows, three rows of three.

@@ -3,8 +3,8 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**

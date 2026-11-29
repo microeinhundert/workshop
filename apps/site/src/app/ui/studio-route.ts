@@ -2,9 +2,9 @@ import { Route } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
 /**
  * The search of a library URL: the library query, and the image its viewer shows, if one is open (`?image=`), which

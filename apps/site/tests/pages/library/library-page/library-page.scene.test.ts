@@ -5,12 +5,12 @@ import { Locator, Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
-import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { FACTS, heading, link, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
 import { libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 

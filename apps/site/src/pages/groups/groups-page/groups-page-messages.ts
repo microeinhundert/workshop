@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
+import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 
 /**
  * What the groups page is told: its listing query wrote a result. A settled page after the first one swaps in under a

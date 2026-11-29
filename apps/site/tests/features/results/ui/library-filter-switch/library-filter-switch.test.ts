@@ -5,9 +5,9 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
-import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
-import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
+import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 
 /**
  * Renders the switch while the library shows `filter`; succeeds with its choices, as their text, address and whether

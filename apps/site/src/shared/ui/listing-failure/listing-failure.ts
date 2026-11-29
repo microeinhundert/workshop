@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import { ListingContent } from '#src/features/generations/ui/listing-content/listing-content.ts';
+import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 /**

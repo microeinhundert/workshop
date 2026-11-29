@@ -4,10 +4,10 @@ import { Function, Match, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
-import { ANSWERS_AFTER, JOINED_ENTER } from '#src/features/generations/ui/listing-answers.ts';
 import { GroupsPageMessage, GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
+import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 

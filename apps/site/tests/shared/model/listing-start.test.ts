@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import { startsAtNewest } from '#src/shared/model/listing-start.ts';
 
 describe('Listing start', () => {
   it('starts a page without a cursor at the newest entry', () => {

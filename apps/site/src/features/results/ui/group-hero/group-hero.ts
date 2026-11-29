@@ -10,9 +10,9 @@ import { Array } from 'effect';
 import { groupSummary, groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.ts';
-import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';
+import { groupsPageHref } from '#src/shared/ui/listing-pages.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 

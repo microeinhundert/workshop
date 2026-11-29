@@ -4,11 +4,11 @@ import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
 import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { Function, Option } from 'effect';
 
-import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
+import { type ListingStart, startsAtNewest } from '#src/shared/model/listing-start.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
-import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
+import styles from '#src/shared/ui/listing-pagination/listing-pagination.module.css';
 
 /**
  * Props of {@link ListingPagination}: the address of the listing's page after a cursor or, without one, of its newest

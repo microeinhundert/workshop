@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 
 /**
  * Lists generations across all drafts for the generation listing from where the page starts, newest first, one card per group.

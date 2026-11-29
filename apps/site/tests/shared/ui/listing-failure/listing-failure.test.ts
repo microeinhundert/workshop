@@ -4,9 +4,9 @@ import { assert, layer } from '@effect/vitest';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
-import { ListingFailure } from '#src/features/generations/ui/listing-failure/listing-failure.ts';
+import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
 
-import styles from '#src/features/generations/ui/listing-content/listing-content.module.css';
+import styles from '#src/shared/ui/listing-content/listing-content.module.css';
 
 layer(TestHost.layer())('Listing failure', (it) => {
   it.effect('announces the failure as an alert in the listing content', () => {

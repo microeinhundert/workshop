@@ -1,4 +1,4 @@
-import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
+import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 

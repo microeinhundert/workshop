@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
 
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
-import type { LibraryFilter } from '#src/features/generations/model/library-query.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
 import { LibraryImagesCount, type LibraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
+import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 
 /**

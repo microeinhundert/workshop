@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import { groupsPageHref, libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 
 /**
  * The cursor of a later page.

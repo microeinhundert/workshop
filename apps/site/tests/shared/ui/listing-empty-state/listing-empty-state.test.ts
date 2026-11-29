@@ -7,9 +7,9 @@ import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';
-import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.ts';
+import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 
-import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
+import styles from '#src/shared/ui/listing-empty-state/listing-empty-state.module.css';
 
 /**
  * The empty groups listing, pointing to the library.

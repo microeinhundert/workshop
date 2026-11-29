@@ -2,8 +2,8 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
-import { ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in

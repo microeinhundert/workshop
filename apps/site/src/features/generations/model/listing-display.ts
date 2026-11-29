@@ -8,15 +8,6 @@ import type { ListingPage } from '#src/features/generations/model/listing-views.
 const MORE_BELOW = ' · more below';
 
 /**
- * What an empty listing's placeholder says: its title, its explanation and its closing note.
- */
-export interface EmptyListingCopy {
-  readonly note: string;
-  readonly text: string;
-  readonly title: string;
-}
-
-/**
  * Whether a listing page lists nothing, so it shows its placeholder instead.
  */
 export const isEmptyListing = (page: ListingPage) => {

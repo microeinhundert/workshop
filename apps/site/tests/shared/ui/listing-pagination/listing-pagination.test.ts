@@ -5,12 +5,12 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Effect, Option } from 'effect';
 
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
-import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
-import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
+import { groupsPageHref } from '#src/shared/ui/listing-pages.ts';
+import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
 
-import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
+import styles from '#src/shared/ui/listing-pagination/listing-pagination.module.css';
 
 /**
  * The cursor of the page after the shown one.

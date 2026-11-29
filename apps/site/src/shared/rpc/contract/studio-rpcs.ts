@@ -6,10 +6,10 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**

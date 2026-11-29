@@ -6,12 +6,12 @@ import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
 import { GroupsPageNoDeps } from '#src/pages/groups/groups-page/groups-page.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { groupsPageHref, libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { BUSY, FACTS, NEWEST, NO_GROUPS, ONE_GROUP, READY_GROUP, STATUS } from '#tests/helpers/groups-page-fixtures.ts';
 
 /**

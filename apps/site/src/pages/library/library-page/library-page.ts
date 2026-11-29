@@ -6,7 +6,6 @@ import { AsyncResult } from 'effect/reactivity';
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { isSameLibraryQuery } from '#src/features/generations/model/library-query.ts';
-import { ANSWERS_AFTER, JOINED_ENTER } from '#src/features/generations/ui/listing-answers.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
@@ -15,6 +14,7 @@ import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, requestedImage } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
+import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**

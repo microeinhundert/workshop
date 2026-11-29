@@ -2,9 +2,9 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**

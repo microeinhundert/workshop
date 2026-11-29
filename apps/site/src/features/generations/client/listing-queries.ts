@@ -1,9 +1,9 @@
 import { Query } from '@effect/ui';
 import { Duration } from 'effect';
 
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { GENERATIONS_TAG, SAVED_GENERATION_TAGS } from '#src/shared/rpc/client/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 

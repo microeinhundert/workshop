@@ -1,8 +1,8 @@
 import { Context, type DateTime, type Option } from 'effect';
 
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
