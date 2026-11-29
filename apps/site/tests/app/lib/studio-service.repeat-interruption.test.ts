@@ -1,13 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Deferred, Effect, Fiber, MutableRef } from 'effect';
+import { Deferred, Effect, Fiber } from 'effect';
 
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed } from '#tests/helpers/application-scenarios.ts';
-import type { Ports } from '#tests/helpers/in-memory-ports.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -32,27 +31,13 @@ const pausedStart = (memberships: GroupMembershipRepository, reached: Deferred.D
   });
 };
 
-/**
- * A provider submission that counts each time it is run, then answers as the provider usually does.
- */
-const countingSubmission = (paid: MutableRef.MutableRef<number>, usual: Ports['generator']['submit']['run']) => {
-  return (...parameters: Parameters<typeof usual>) => {
-    return Effect.suspend(() => {
-      MutableRef.increment(paid);
-
-      return usual(...parameters);
-    });
-  };
-};
-
 layer(applicationLayer, {
   buildPerTest: true,
 })('Interrupting a repeat', (it) => {
   it.effect('keeps the repeat in the group it started, unpaid and unknown, when interrupted while it is claimed', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      const { generator, ports } = yield* ApplicationFixture;
-      const paid = MutableRef.make(0);
+      const { ports } = yield* ApplicationFixture;
       const reached = yield* Deferred.make<void>();
       const released = yield* Deferred.make<void>();
 
@@ -60,10 +45,6 @@ layer(applicationLayer, {
         ...ref,
         repeatRequestId: REPEAT,
       };
-
-      const usual = MutableRef.get(generator.submit.usualAnswer);
-
-      answerNext(generator.submit, countingSubmission(paid, usual));
 
       const first = yield* app.repeat(request).pipe(Effect.provideService(GroupMemberships, pausedStart(ports.groupMemberships, reached, released)), Effect.forkChild);
       yield* Deferred.await(reached);
@@ -76,7 +57,7 @@ layer(applicationLayer, {
       yield* Fiber.join(interruption);
 
       const again = yield* app.repeat(request);
-      assert.strictEqual(MutableRef.get(paid), 0);
+      yield* expectSubmissions(1);
       assert.strictEqual(again.status, 'Unknown');
 
       const { generations } = yield* app.listGenerations({});

@@ -1,4 +1,4 @@
-import { Array, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option } from 'effect';
 
 /**
  * A test double of one port operation: it records the arguments of every call and answers each call from its script,
@@ -12,9 +12,10 @@ export interface ScriptedOperation<Arguments extends readonly unknown[], Answer>
 }
 
 /**
- * A scripted port operation that answers every call the given way until a test scripts it otherwise.
+ * A scripted operation whose calls are recorded and answered when `start` runs the step that does both, which is the
+ * call itself for a plain operation and the running of its effect for an effectful one.
  */
-export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(answer: (...parameters: Arguments) => Answer): ScriptedOperation<Arguments, Answer> => {
+const scripted = <Arguments extends readonly unknown[], Answer>(answer: (...parameters: Arguments) => Answer, start: (step: () => Answer) => Answer): ScriptedOperation<Arguments, Answer> => {
   const calls = MutableRef.make<readonly Arguments[]>([]);
   const nextAnswers = MutableRef.make<readonly ((...parameters: Arguments) => Answer)[]>([]);
   const usualAnswer = MutableRef.make(answer);
@@ -23,18 +24,41 @@ export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(
     calls,
     nextAnswers,
     run: (...parameters) => {
-      const scripted = nextAnswers.pipe(MutableRef.get, Array.head);
-      MutableRef.update(calls, Array.append(parameters));
-      MutableRef.update(nextAnswers, Array.drop(1));
+      return start(() => {
+        const scriptedAnswer = nextAnswers.pipe(MutableRef.get, Array.head);
+        MutableRef.update(calls, Array.append(parameters));
+        MutableRef.update(nextAnswers, Array.drop(1));
 
-      const next = Option.getOrElse(scripted, () => {
-        return MutableRef.get(usualAnswer);
+        const next = Option.getOrElse(scriptedAnswer, () => {
+          return MutableRef.get(usualAnswer);
+        });
+
+        return next(...parameters);
       });
-
-      return next(...parameters);
     },
     usualAnswer,
   };
+};
+
+/**
+ * A scripted port operation that answers every call the given way until a test scripts it otherwise; it records a call
+ * when it is made.
+ */
+export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(answer: (...parameters: Arguments) => Answer): ScriptedOperation<Arguments, Answer> => {
+  return scripted(answer, (step) => {
+    return step();
+  });
+};
+
+/**
+ * A scripted port operation that answers with an effect, until a test scripts it otherwise; it records a call, and
+ * takes the scripted answer for it, when the returned effect runs, so an effect that is dropped or interrupted before it
+ * started leaves no call behind.
+ */
+export const scriptedEffect = <Arguments extends readonly unknown[], Success, Failure, Requirements>(
+  answer: (...parameters: Arguments) => Effect.Effect<Success, Failure, Requirements>,
+): ScriptedOperation<Arguments, Effect.Effect<Success, Failure, Requirements>> => {
+  return scripted(answer, Effect.suspend);
 };
 
 /**

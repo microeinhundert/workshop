@@ -1,4 +1,4 @@
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { scriptedEffect, type ScriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
@@ -22,8 +22,8 @@ export interface ScriptedGenerations extends GenerationRepository {
  */
 export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations => {
   const repository = new SqlGenerations(records);
-  const claims = scriptedOperation(repository.claim);
-  const saves = scriptedOperation(repository.save);
+  const claims = scriptedEffect(repository.claim);
+  const saves = scriptedEffect(repository.save);
 
   return {
     claim: claims.run,

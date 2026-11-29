@@ -1,4 +1,4 @@
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { scriptedEffect, type ScriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -22,6 +22,7 @@ import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
@@ -144,9 +145,9 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
   };
 
   return {
-    download: scriptedOperation(delivery),
-    poll: scriptedOperation(readyObservation),
-    submit: scriptedOperation(pendingSubmission),
+    download: scriptedEffect(delivery),
+    poll: scriptedEffect(readyObservation),
+    submit: scriptedEffect(pendingSubmission),
   };
 };
 
@@ -206,8 +207,8 @@ const leadingBytes: PreviewRenderer['render'] = (source) => {
  */
 const createPreviewRenderer = (): ScriptedPreviewRenderer => {
   return {
-    inspect: scriptedOperation(fixedDimensions),
-    render: scriptedOperation(leadingBytes),
+    inspect: scriptedEffect(fixedDimensions),
+    render: scriptedEffect(leadingBytes),
   };
 };
 
@@ -216,7 +217,7 @@ const createPreviewRenderer = (): ScriptedPreviewRenderer => {
  */
 const createFaceMask = (): ScriptedFaceMask => {
   return {
-    blur: scriptedOperation<Parameters<SceneFaceMasking['blur']>, Operation<Uint8Array>>((scene) => {
+    blur: scriptedEffect<Parameters<SceneFaceMasking['blur']>, Uint8Array, StudioFailure, never>((scene) => {
       return Effect.succeed(scene);
     }),
   };
@@ -255,7 +256,7 @@ const createCredentials = (): CredentialVault => {
 
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
- * through `@studio/test-kit/shared/lib/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
+ * through `@studio/test-kit/shared/lib/scripted-operation.ts`, which records a call when its effect runs; time follows Effect's Clock, so `it.effect` drives it with
  * `TestClock`. Drafts, generations and results use the production adapters over one `ScriptedBucket` and the given migrated
  * database, so their claim, tombstone, listing and range rules are the production ones.
  */
