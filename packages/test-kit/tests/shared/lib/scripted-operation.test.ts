@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 
 import { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
 
@@ -22,9 +22,7 @@ describe('Scripted operations', () => {
 
   it('gives each scripted next answer once, in order, before the usual one', () => {
     const operation = doubling();
-    answerNext(operation, () => {
-      return -1;
-    });
+    answerNext(operation, Function.constant(-1));
     answerNext(operation, (value) => {
       return value + 100;
     });

@@ -21,8 +21,8 @@ const isLiteral = (node: ESTree.Node): boolean => {
 /**
  * Source text of the value an equality test compares against a literal.
  */
-const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.Option<string> => {
-  if (test.type !== 'BinaryExpression' || !HashSet.has(EQUALITY_OPERATORS, test.operator)) {
+const literalComparedValue = (sourceCode: SourceCode, test: ESTree.BinaryExpression | ESTree.PrivateInExpression): Option.Option<string> => {
+  if (!HashSet.has(EQUALITY_OPERATORS, test.operator)) {
     return Option.none();
   }
 
@@ -35,6 +35,60 @@ const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.
   }
 
   return Option.none();
+};
+
+/**
+ * The operators that hold when a value equals a literal, which an `||` of comparisons joins into one `Match.whenOr`.
+ */
+const EQUAL_OPERATORS = HashSet.make('==', '===');
+
+/**
+ * Source text of the value an equality test finds equal to a literal, or that both sides of an `||` of them do
+ * (`kind === 'a' || kind === 'b'`); `none` when the sides compare different values or one is not such a test.
+ */
+const equalledValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.Option<string> => {
+  return Match.value(test).pipe(
+    Match.discriminator('type')('LogicalExpression', (logical) => {
+      return pipe(
+        Option.all([equalledValue(sourceCode, logical.left), equalledValue(sourceCode, logical.right)]),
+        Option.filter(([left, right]) => {
+          return logical.operator === '||' && left === right;
+        }),
+        Option.map(([left]) => {
+          return left;
+        }),
+      );
+    }),
+    Match.discriminator('type')('BinaryExpression', (binary) => {
+      return pipe(
+        literalComparedValue(sourceCode, binary),
+        Option.filter(() => {
+          return HashSet.has(EQUAL_OPERATORS, binary.operator);
+        }),
+      );
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Source text of the value an equality test compares against a literal, or that an `||` of equality tests compares
+ * against several.
+ */
+const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.Option<string> => {
+  return Match.value(test).pipe(
+    Match.discriminator('type')('LogicalExpression', (logical) => {
+      return equalledValue(sourceCode, logical);
+    }),
+    Match.discriminator('type')('BinaryExpression', (binary) => {
+      return literalComparedValue(sourceCode, binary);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -94,7 +148,8 @@ const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): bo
 
 /**
  * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
- * `if` statement that returns when a value equals a literal and goes on otherwise.
+ * `if` statement that returns when a value equals a literal and goes on otherwise, an `||` of comparisons of one value
+ * included (`Match.whenOr`).
  */
 export const preferEffectMatch = defineRule({
   create: (context) => {

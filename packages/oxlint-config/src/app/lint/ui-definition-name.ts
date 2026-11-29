@@ -2,6 +2,7 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -33,10 +34,32 @@ const firstLiteral = (call: ESTree.CallExpression): Option.Option<ESTree.StringL
 };
 
 /**
- * The name literal of a `Command.make`, `Mount.make` or `Mount.makeStream` call.
+ * The call a value starts from: the value piped first through every `pipe` around it, `Mount.make(…)` of
+ * `Mount.make(…).pipe(f)` and of `pipe(Mount.make(…), f)`.
  */
-const constructorLiteral = (references: References, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
-  const constructed = Option.filter(callOf(init), (call) => {
+const pipedFrom = (effect: References, call: ESTree.CallExpression): ESTree.CallExpression => {
+  return Option.match(
+    Option.flatMap(pipeCall(effect, call), ({ value }) => {
+      return callOf(value);
+    }),
+    {
+      onNone: Function.constant(call),
+      onSome: (value) => {
+        return pipedFrom(effect, value);
+      },
+    },
+  );
+};
+
+/**
+ * The name literal of a `Command.make`, `Mount.make` or `Mount.makeStream` call, piped or not.
+ */
+const constructorLiteral = (references: References, effect: References, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
+  const piped = Option.map(callOf(init), (call) => {
+    return pipedFrom(effect, call);
+  });
+
+  const constructed = Option.filter(piped, (call) => {
     return isReferenceTo(references, call.callee, NAMED_CONSTRUCTORS);
   });
 
@@ -87,20 +110,41 @@ const check = (context: Context, binding: ESTree.Node | null | undefined, litera
 };
 
 /**
+ * The name literal a variable's initializer gives its definition: the constructor call, piped or not, or the Command
+ * class expression it holds.
+ */
+const initializerLiteral = (references: References, effect: References, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
+  const classExpression = Option.filter(Option.fromNullishOr(init), (candidate): candidate is ESTree.Class => {
+    return candidate.type === 'ClassExpression';
+  });
+
+  return Option.match(classExpression, {
+    onNone: () => {
+      return constructorLiteral(references, effect, init);
+    },
+    onSome: ({ superClass }) => {
+      return serviceLiteral(references, superClass);
+    },
+  });
+};
+
+/**
  * Requires the name of an Effect UI Command or mount to end in the name it is bound to, as
  * `const DrawChart = Mount.make('DrawChart', …)` and `class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', …)`
- * do, so a log entry and the code name the same definition.
+ * do, so a log entry and the code name the same definition. A definition piped on (`Mount.make(…).pipe(f)`) and a
+ * class expression bound to a variable are named by that variable.
  */
 export const uiDefinitionName = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
+    const effect = packageReferences(context.sourceCode, 'effect');
 
     return {
       ClassDeclaration: (node) => {
         check(context, node.id, serviceLiteral(references, node.superClass));
       },
       VariableDeclarator: (node) => {
-        check(context, node.id, constructorLiteral(references, node.init));
+        check(context, node.id, initializerLiteral(references, effect, node.init));
       },
     };
   },

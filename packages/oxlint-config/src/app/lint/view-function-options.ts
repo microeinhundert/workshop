@@ -1,7 +1,7 @@
-import { Array, Function, HashMap, Match, Option, pipe, String, Tuple } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, String, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { builderFunctions, type ViewFunction } from '../../shared/lib/component-files.ts';
+import { boundBuilderFunction, declaredBuilderFunction, type ViewFunction } from '../../shared/lib/component-files.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 
@@ -121,14 +121,42 @@ const isKitMember = (member: ESTree.TSPropertySignature, parameters: readonly st
 };
 
 /**
- * The members of an options interface that are neither an option the kit names nor content.
+ * The module-level interfaces an interface extends by a plain name (`interface CardOptions extends BaseOptions`).
  */
-const foreignMembers = (declaration: ESTree.TSInterfaceDeclaration): readonly ESTree.TSPropertySignature[] => {
+const extendedInterfaces = (interfaces: Interfaces, declaration: ESTree.TSInterfaceDeclaration): readonly ESTree.TSInterfaceDeclaration[] => {
+  return Array.flatMap(declaration.extends, (heritage) => {
+    return Match.value(heritage.expression).pipe(
+      Match.discriminator('type')('Identifier', (name) => {
+        return Option.toArray(HashMap.get(interfaces, name.name));
+      }),
+      Match.orElse(Function.constant([])),
+    );
+  });
+};
+
+/**
+ * The members of an options interface that are neither an option the kit names nor content, its own and those it
+ * inherits from the module's interfaces, each interface read once.
+ */
+const foreignMembers = (interfaces: Interfaces, declaration: ESTree.TSInterfaceDeclaration, read: HashSet.HashSet<string> = HashSet.empty()): readonly ESTree.TSPropertySignature[] => {
+  if (HashSet.has(read, declaration.id.name)) {
+    return [];
+  }
+
   const parameters = typeParameterNames(declaration);
 
-  return Array.filter(declaration.body.body, (member): member is ESTree.TSPropertySignature => {
+  const own = Array.filter(declaration.body.body, (member): member is ESTree.TSPropertySignature => {
     return member.type === 'TSPropertySignature' && !isKitMember(member, parameters);
   });
+
+  const withThis = HashSet.add(read, declaration.id.name);
+
+  return [
+    ...own,
+    ...Array.flatMap(extendedInterfaces(interfaces, declaration), (base) => {
+      return foreignMembers(interfaces, base, withThis);
+    }),
+  ];
 };
 
 /**
@@ -151,7 +179,12 @@ const declaredInterface = (statement: ESTree.Directive | ESTree.ModuleDeclaratio
 /**
  * The module-level interfaces of a program by name.
  */
-const moduleInterfaces = (program: ESTree.Program): HashMap.HashMap<string, ESTree.TSInterfaceDeclaration> => {
+type Interfaces = HashMap.HashMap<string, ESTree.TSInterfaceDeclaration>;
+
+/**
+ * The module-level interfaces of a program by name.
+ */
+const moduleInterfaces = (program: ESTree.Program): Interfaces => {
   return pipe(
     program.body,
     Array.flatMap(declaredInterface),
@@ -165,11 +198,13 @@ const moduleInterfaces = (program: ESTree.Program): HashMap.HashMap<string, ESTr
 /**
  * Reports the members of a view function's options interface that are neither kit options nor content.
  */
-const checkMembers = (context: Context, interfaces: HashMap.HashMap<string, ESTree.TSInterfaceDeclaration>, typeName: string) => {
+const checkMembers = (context: Context, interfaces: Interfaces, typeName: string) => {
   pipe(
     HashMap.get(interfaces, typeName),
     Option.toArray,
-    Array.flatMap(foreignMembers),
+    Array.flatMap((declaration) => {
+      return foreignMembers(interfaces, declaration);
+    }),
     Array.forEach((member) => {
       context.report({
         data: {
@@ -216,7 +251,7 @@ const checkPositional = (context: Context, view: ViewFunction) => {
 /**
  * Reports a view function that takes anything but one `options` parameter, typed by an `…Options` interface, after `h`.
  */
-const checkViewFunction = (context: Context, interfaces: HashMap.HashMap<string, ESTree.TSInterfaceDeclaration>, view: ViewFunction) => {
+const checkViewFunction = (context: Context, interfaces: Interfaces, view: ViewFunction) => {
   pipe(
     view.fn.params,
     Array.drop(1),
@@ -249,17 +284,31 @@ const checkViewFunction = (context: Context, interfaces: HashMap.HashMap<string,
  * since a caller reads both the same way. An options interface of the module holds only the kit's options
  * (`props` for the data the view shows, `element`, `key`, `onEmit` and the `on…` messages it sends, and `parts` for the
  * parts of a headless kit component) and content, typed as a view (a type parameter, `View.Children`, or a function
- * returning one).
+ * returning one), its inherited members included. It holds for a function bound to a name at any depth, so a view
+ * function nested in another is held to it too.
  */
 export const viewFunctionOptions = defineRule({
   create: (context) => {
-    return {
-      Program: (node) => {
-        const interfaces = moduleInterfaces(node);
+    const interfaces = moduleInterfaces(context.sourceCode.ast);
 
-        Array.forEach(builderFunctions(node), (view) => {
-          checkViewFunction(context, interfaces, view);
-        });
+    /**
+     * Checks a builder function, when the node defines one.
+     */
+    const check = (view: Option.Option<ViewFunction>) => {
+      Option.match(view, {
+        onNone: Function.constVoid,
+        onSome: (found) => {
+          checkViewFunction(context, interfaces, found);
+        },
+      });
+    };
+
+    return {
+      FunctionDeclaration: (node) => {
+        check(declaredBuilderFunction(node));
+      },
+      VariableDeclarator: (node) => {
+        check(boundBuilderFunction(node));
       },
     };
   },

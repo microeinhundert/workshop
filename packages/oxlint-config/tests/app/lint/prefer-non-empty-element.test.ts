@@ -30,6 +30,31 @@ ruleTester.run('studio/prefer-non-empty-element', preferNonEmptyElement, {
       code: "import * as Arr from 'effect/Array';\nimport * as Str from 'effect/String';\nconst first = Arr.head(Str.split(line, ','));",
       errors: [ERROR],
     },
+    {
+      code: "import { Array, String } from 'effect';\nconst first = line.pipe(String.split(','), Array.head);",
+      errors: [ERROR],
+      name: 'the pipe method',
+    },
+    {
+      code: "import { Array, String } from 'effect';\nconst first = String.split(line, ',').pipe(Array.head);",
+      errors: [ERROR],
+      name: 'the pipe method of a split',
+    },
+    {
+      code: "import { Array, Function, String } from 'effect';\nconst last = Function.pipe(line, String.split(','), Array.last);",
+      errors: [ERROR],
+      name: 'Function.pipe',
+    },
+    {
+      code: "import { Array, pipe, String } from 'effect';\nconst first = pipe(String.split(line, ','), Array.head);",
+      errors: [ERROR],
+      name: 'a pipe that starts from a split',
+    },
+    {
+      code: "import { Array, String } from 'effect';\nconst first = Array.head(String.split(',')(line));",
+      errors: [ERROR],
+      name: 'a curried split applied to its text',
+    },
   ],
   valid: [
     {
@@ -49,6 +74,12 @@ ruleTester.run('studio/prefer-non-empty-element', preferNonEmptyElement, {
     },
     {
       code: "import { Array, pipe } from 'effect';\nconst first = pipe(lines, Array.head);",
+    },
+    {
+      code: "import { Array } from 'effect';\nconst first = lines.pipe(Array.head);",
+    },
+    {
+      code: "import { Array, String } from 'effect';\nconst first = line.pipe(String.split(','), Array.map(String.trim), Array.head);",
     },
     {
       code: "import { String } from 'effect';\nimport { Array } from 'other';\nconst first = Array.head(String.split(line, ','));",

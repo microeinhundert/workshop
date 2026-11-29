@@ -34,6 +34,21 @@ ruleTester.run('studio/ui-schema-type-name', uiSchemaTypeName, {
       code: 'type CardEvent = typeof CardEvents.Type;',
       errors: [NAME_ERROR],
     },
+    {
+      code: 'type CardInputs = Schema.Schema.Type<typeof CardProps>;',
+      errors: [NAME_ERROR],
+      name: 'the Schema.Schema.Type helper',
+    },
+    {
+      code: "type CardInputs = (typeof CardProps)['Type'];",
+      errors: [NAME_ERROR],
+      name: 'an indexed access of Type',
+    },
+    {
+      code: 'interface CardInputs extends Schema.Schema.Type<typeof CardProps> {}',
+      errors: [NAME_ERROR],
+      name: 'an interface that only extends the Schema type',
+    },
   ],
   valid: [
     'export type NoteEditorModel = typeof NoteEditorModel.Type;',
@@ -43,5 +58,12 @@ ruleTester.run('studio/ui-schema-type-name', uiSchemaTypeName, {
     'type Raw = typeof Model.Type;',
     'type Nested = typeof notes.NoteEditorModel.Type;',
     'type Plain = NoteEditorModel;',
+    'type CardProps = Schema.Schema.Type<typeof CardProps>;',
+    "type CardProps = (typeof CardProps)['Type'];",
+    "type CardEncoded = (typeof CardProps)['Encoded'];",
+    'type CardEncoded = Schema.Codec.Encoded<typeof CardProps>;',
+    'interface CardProps extends Schema.Schema.Type<typeof CardProps> {}',
+    'interface CardView extends Schema.Schema.Type<typeof CardProps> { readonly shown: boolean; }',
+    'interface CardView extends Base {}',
   ],
 });

@@ -1,4 +1,4 @@
-import { Array, Data, HashSet, Match, Option } from 'effect';
+import { Array, Data, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { identifierName } from './effect-source-scope.ts';
@@ -92,19 +92,20 @@ export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMet
  * Whether a type annotation denotes an array or tuple, possibly readonly or parenthesized.
  */
 const isArrayAnnotation = (type: ESTree.TSType): boolean => {
-  if (type.type === 'TSArrayType' || type.type === 'TSTupleType') {
-    return true;
-  }
-
-  if (type.type === 'TSParenthesizedType' || (type.type === 'TSTypeOperator' && type.operator === 'readonly')) {
-    return isArrayAnnotation(type.typeAnnotation);
-  }
-
-  return (
-    type.type === 'TSTypeReference' &&
-    Option.exists(identifierName(type.typeName), (name) => {
-      return HashSet.has(ARRAY_TYPE_NAMES, name);
-    })
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSArrayType', 'TSTupleType', Function.constTrue),
+    Match.discriminator('type')('TSParenthesizedType', ({ typeAnnotation }) => {
+      return isArrayAnnotation(typeAnnotation);
+    }),
+    Match.discriminator('type')('TSTypeOperator', ({ operator, typeAnnotation }) => {
+      return operator === 'readonly' && isArrayAnnotation(typeAnnotation);
+    }),
+    Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
+      return Option.exists(identifierName(typeName), (name) => {
+        return HashSet.has(ARRAY_TYPE_NAMES, name);
+      });
+    }),
+    Match.orElse(Function.constFalse),
   );
 };
 

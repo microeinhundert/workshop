@@ -198,7 +198,8 @@ const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
 };
 
 /**
- * A view function a module defines at its top level: the identifier it is bound to and the function.
+ * A view function a module defines, at its top level or inside another function: the identifier it is bound to and
+ * the function.
  */
 export interface ViewFunction {
   readonly binding: ComponentBinding;
@@ -309,11 +310,18 @@ const takesBuilders: FunctionFilter = (_name, fn) => {
 };
 
 /**
- * The functions a module defines at its top level that take the builders `h` first, whatever they return: its view
- * functions and the helpers that build a list of children, a function or anything else from `h`, in source order.
+ * The function a declarator binds, at any depth, when it takes the builders `h` first, whatever it returns: a view
+ * function or a helper that builds a list of children, a function or anything else from `h`.
  */
-export const builderFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
-  return topLevelFunctions(program, takesBuilders);
+export const boundBuilderFunction = (declarator: ESTree.VariableDeclarator): Option.Option<ViewFunction> => {
+  return boundViewFunction(declarator, takesBuilders);
+};
+
+/**
+ * The function a function declaration declares, at any depth, when it takes the builders `h` first.
+ */
+export const declaredBuilderFunction = (declaration: ESTree.Function): Option.Option<ViewFunction> => {
+  return Array.head(functionViewFunction(declaration, takesBuilders));
 };
 
 /**

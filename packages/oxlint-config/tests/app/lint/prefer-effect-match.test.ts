@@ -41,6 +41,18 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
       code: 'function pick(card) { if (card.kind === "group") { return group(card); } else { return single(card); } }',
       errors: [STATEMENT],
     },
+    {
+      code: 'function pick(view) { if (view === "tile") { throw new Error(view); } return large; }',
+      errors: [STATEMENT],
+    },
+    {
+      code: 'function pick(view) { if (view === "tile" || view === "cover") { return small; } return large; }',
+      errors: [STATEMENT],
+    },
+    {
+      code: 'const width = view === "tile" || "cover" === view || view === "folder" ? small : large;',
+      errors: [TERNARY],
+    },
   ],
   valid: [
     'const ready = status === "Ready";',
@@ -50,5 +62,8 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     'function check(id) { if (id !== INSTALLER_ID) { return null; } return source; }',
     'function last(view) { if (view === "tile") { return small; } }',
     'function record(view) { if (view === "tile") { log(view); } return view; }',
+    'function pick(view, card) { if (view === "tile" || card === "cover") { return small; } return large; }',
+    'function pick(view) { if (view !== "tile" || view !== "cover") { return small; } return large; }',
+    'const width = view === "tile" && ready ? small : large;',
   ],
 });

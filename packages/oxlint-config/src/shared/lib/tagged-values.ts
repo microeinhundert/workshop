@@ -157,11 +157,12 @@ const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.Ar
     return Option.none();
   }
 
-  if (parent.type === 'ArrowFunctionExpression' || parent.type === 'FunctionExpression') {
-    return Option.some(parent);
-  }
-
-  return enclosingFunctionExpression(parent);
+  return Match.value(parent).pipe(
+    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (found) => {
+      return Option.some<ESTree.ArrowFunctionExpression | ESTree.Function>(found);
+    }),
+    Match.orElse(enclosingFunctionExpression),
+  );
 };
 
 /**

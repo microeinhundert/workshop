@@ -1,4 +1,4 @@
-import { HashSet, Match } from 'effect';
+import { Function, HashSet, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -71,4 +71,19 @@ export const unwrapCheckedExpression = (expression: ESTree.Expression): ESTree.E
       return unwrapped;
     }),
   );
+};
+
+/**
+ * The outermost of the parentheses, type assertions, non-null assertions and `satisfies` clauses that wrap a node, or
+ * the node itself when none does: the expression its surroundings read.
+ */
+export const outermostTypedWrapper = (node: ESTree.Node): ESTree.Node => {
+  const wrapper = Option.filter(Option.fromNullishOr(node.parent), (parent) => {
+    return HashSet.has(TYPED_WRAPPERS, parent.type);
+  });
+
+  return Option.match(wrapper, {
+    onNone: Function.constant(node),
+    onSome: outermostTypedWrapper,
+  });
 };

@@ -16,11 +16,14 @@ export interface TypeEnvironment {
  * Declaration a module-level statement introduces, looking through `export` and `export default`.
  */
 const declaredNode = (statement: ESTree.Statement): Option.Option<ESTree.Node> => {
-  if (statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') {
-    return Option.fromNullishOr(statement.declaration);
-  }
-
-  return Option.some(statement);
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('ExportNamedDeclaration', 'ExportDefaultDeclaration', ({ declaration }) => {
+      return Option.fromNullishOr<ESTree.Node | null>(declaration);
+    }),
+    Match.orElse((other) => {
+      return Option.some<ESTree.Node>(other);
+    }),
+  );
 };
 
 /**

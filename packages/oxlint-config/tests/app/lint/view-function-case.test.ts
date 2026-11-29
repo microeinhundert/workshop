@@ -30,6 +30,21 @@ ruleTester.run('studio/view-function-case', viewFunctionCase, {
       code: 'function spinner(h) { if (busy) { return Spinner(h); } return h.span; }',
       errors: [CASE_ERROR],
     },
+    {
+      code: 'const spinner = (h) => { return busy ? Spinner(h) : h.span; };',
+      errors: [CASE_ERROR],
+      name: 'a conditional view return',
+    },
+    {
+      code: 'const spinner = <Msg>(h: Html.H<Msg>) => { return Spinner(h) as Html.Html<Msg>; };',
+      errors: [CASE_ERROR],
+      name: 'an `as`-wrapped view return',
+    },
+    {
+      code: 'const spinner = <Msg>(h: Html.H<Msg>) => h.span satisfies Html.Html<Msg>;',
+      errors: [CASE_ERROR],
+      name: 'a `satisfies`-wrapped view body',
+    },
   ],
   valid: [
     'const CardTop = (h, view) => { return h.div.class(styles.top); };',
@@ -38,5 +53,7 @@ ruleTester.run('studio/view-function-case', viewFunctionCase, {
     'const label = (view) => { return h.span; };',
     'const describe = (h) => { return format(h); };',
     'const backOf = (h, back) => { if (back === undefined) { return []; } return [PageHeaderBack(h, back)]; };',
+    'const spinnerOf = (h) => { return busy ? [Spinner(h)] : []; };',
+    'const spinnerOf = (h) => { return busy ? Spinner(h) : undefined; };',
   ],
 });

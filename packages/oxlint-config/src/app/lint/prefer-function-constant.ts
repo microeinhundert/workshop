@@ -1,13 +1,14 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
 
 /**
- * The value a parameterless arrow function returns, or `none` for an empty body.
+ * The value a parameterless function returns, or `none` for an empty body.
  */
 type Returned = Option.Option<ESTree.Expression>;
 
@@ -43,13 +44,9 @@ const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => 
 };
 
 /**
- * What a parameterless, synchronous arrow function returns: `none` for an arrow that does more than return a value.
+ * What a parameterless arrow function's body returns: its expression, or what its block returns.
  */
-const returnedBy = (node: ESTree.ArrowFunctionExpression): Option.Option<Returned> => {
-  if (Array.isReadonlyArrayNonEmpty(node.params) || node.async) {
-    return Option.none();
-  }
-
+const returnedByArrow = (node: ESTree.ArrowFunctionExpression): Option.Option<Returned> => {
   return Match.value(node.body).pipe(
     Match.discriminator('type')('BlockStatement', returnedByBlock),
     Match.orElse((expression) => {
@@ -59,9 +56,46 @@ const returnedBy = (node: ESTree.ArrowFunctionExpression): Option.Option<Returne
 };
 
 /**
+ * Whether a function expression is the value of a method, getter or setter, which is called on its object rather
+ * than passed as a value.
+ */
+const isMethodValue = (node: ESTree.Function): boolean => {
+  return Match.value(node.parent).pipe(
+    Match.discriminator('type')('MethodDefinition', Function.constTrue),
+    Match.discriminator('type')('Property', ({ kind, method }) => {
+      return method || kind !== 'init';
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * What a function expression's body returns: `none` for a generator, which returns an iterator, or a method.
+ */
+const returnedByFunction = (node: ESTree.Function): Option.Option<Returned> => {
+  if (node.generator || isMethodValue(node)) {
+    return Option.none();
+  }
+
+  return pipe(Option.fromNullishOr(node.body), Option.flatMap(returnedByBlock));
+};
+
+/**
+ * What a parameterless, synchronous arrow function or function expression returns: `none` for a function that does
+ * more than return a value.
+ */
+const returnedBy = (node: FunctionLike): Option.Option<Returned> => {
+  if (node.params.length > 0 || node.async) {
+    return Option.none();
+  }
+
+  return Match.value(node).pipe(Match.discriminator('type')('ArrowFunctionExpression', returnedByArrow), Match.orElse(returnedByFunction));
+};
+
+/**
  * Whether a variable is a `const` whose declaration ends before the arrow function starts.
  */
-const isConstBefore = (variable: Variable, declarationEnd: number, arrow: ESTree.ArrowFunctionExpression): boolean => {
+const isConstBefore = (variable: Variable, declarationEnd: number, arrow: FunctionLike): boolean => {
   return Option.isSome(constInitializer(variable)) && declarationEnd <= arrow.range[0];
 };
 
@@ -69,7 +103,7 @@ const isConstBefore = (variable: Variable, declarationEnd: number, arrow: ESTree
  * Whether an identifier is a binding that never changes and exists when the arrow function is made: a parameter, or a
  * `const` declared before the arrow function that is not part of its own initializer.
  */
-const isSettledBinding = (references: References, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): boolean => {
+const isSettledBinding = (references: References, arrow: FunctionLike, identifier: ESTree.IdentifierReference): boolean => {
   return Option.exists(resolveVariable(references.sourceCode, identifier), (variable) => {
     if (isReassigned(variable)) {
       return false;
@@ -108,7 +142,7 @@ const FRESH_VALUE_FUNCTIONS: readonly string[] = [
  * Whether an arrow function is an argument of a call of one of the `FRESH_VALUE_FUNCTIONS`, as an import of `effect`
  * names it (`Effect.sync`, a bare imported `sync`, a namespace import under another name).
  */
-const makesFreshValues = (references: References, arrow: ESTree.ArrowFunctionExpression): boolean => {
+const makesFreshValues = (references: References, arrow: FunctionLike): boolean => {
   const { parent } = arrow;
 
   return parent.type === 'CallExpression' && isReferenceTo(references, parent.callee, FRESH_VALUE_FUNCTIONS);
@@ -142,6 +176,40 @@ const isZero = (expression: ESTree.Expression): boolean => {
 };
 
 /**
+ * Whether a literal's value is a number or a bigint.
+ */
+const isNumeric = Predicate.or(Predicate.isNumber, Predicate.isBigInt);
+
+/**
+ * Whether an expression is a number or bigint literal.
+ */
+const isNumberLiteral = (expression: ESTree.Expression): boolean => {
+  return expression.type === 'Literal' && isNumeric(expression.value);
+};
+
+/**
+ * The helper that replaces an arrow function returning this unary expression: `void 0`, or a signed number literal
+ * such as `-1`.
+ */
+const helperForUnary = ({ argument, operator }: ESTree.UnaryExpression): Option.Option<string> => {
+  return Match.value(operator).pipe(
+    Match.when('void', () => {
+      return Option.liftPredicate('Function.constUndefined', () => {
+        return isZero(argument);
+      });
+    }),
+    Match.whenOr('-', '+', () => {
+      return Option.liftPredicate('Function.constant(value)', () => {
+        return isNumberLiteral(argument);
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
  * The helper that replaces an arrow function returning this literal: `none` for a regular expression, which keeps its
  * `lastIndex` state.
  */
@@ -168,7 +236,7 @@ const helperForLiteral = (literal: LiteralExpression): Option.Option<string> => 
  * The helper that replaces an arrow function returning this identifier: `undefined` of the global scope, or a binding
  * that never changes.
  */
-const helperForIdentifier = (references: References, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): Option.Option<string> => {
+const helperForIdentifier = (references: References, arrow: FunctionLike, identifier: ESTree.IdentifierReference): Option.Option<string> => {
   const isGlobal = !Option.exists(resolveVariable(references.sourceCode, identifier), ({ defs }) => {
     return Array.isReadonlyArrayNonEmpty(defs);
   });
@@ -186,7 +254,7 @@ const helperForIdentifier = (references: References, arrow: ESTree.ArrowFunction
  * The helper that replaces an arrow function returning this expression, or `none` when the value is none a constant
  * can stand in for: a call, an object or array with content, or a binding that can still change.
  */
-const helperFor = (references: References, arrow: ESTree.ArrowFunctionExpression, expression: ESTree.Expression): Option.Option<string> => {
+const helperFor = (references: References, arrow: FunctionLike, expression: ESTree.Expression): Option.Option<string> => {
   return Match.value(unwrapTypedExpression(expression)).pipe(
     Match.discriminator('type')('Literal', helperForLiteral),
     Match.discriminator('type')('TemplateLiteral', ({ expressions }) => {
@@ -194,11 +262,7 @@ const helperFor = (references: References, arrow: ESTree.ArrowFunctionExpression
         return Array.isReadonlyArrayEmpty(expressions);
       });
     }),
-    Match.discriminator('type')('UnaryExpression', ({ argument, operator }) => {
-      return Option.liftPredicate('Function.constUndefined', () => {
-        return operator === 'void' && isZero(argument);
-      });
-    }),
+    Match.discriminator('type')('UnaryExpression', helperForUnary),
     Match.discriminator('type')('ArrayExpression', ({ elements }) => {
       return helperForEmpty(makesFreshValues(references, arrow), elements, 'Function.constant([])');
     }),
@@ -215,15 +279,15 @@ const helperFor = (references: References, arrow: ESTree.ArrowFunctionExpression
 };
 
 /**
- * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function that only
- * returns a literal, `undefined`, an empty array or object, or a binding that does not change.
+ * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
+ * expression that only returns a literal, `undefined`, an empty array or object, or a binding that does not change.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, 'effect');
 
     return {
-      ArrowFunctionExpression: (node) => {
+      'ArrowFunctionExpression, FunctionExpression': (node: FunctionLike) => {
         const returned = returnedBy(node);
 
         if (Option.isNone(returned)) {
@@ -255,10 +319,10 @@ export const preferFunctionConstant = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require `Function.constant` or a `Function.const*` helper for a parameterless arrow function that only returns a constant.',
+      description: 'Require `Function.constant` or a `Function.const*` helper for a parameterless function that only returns a constant.',
     },
     messages: {
-      useConstant: 'This arrow function only returns a constant. Use `{{helper}}` from `effect`.',
+      useConstant: 'This function only returns a constant. Use `{{helper}}` from `effect`.',
     },
     type: 'suggestion',
   },

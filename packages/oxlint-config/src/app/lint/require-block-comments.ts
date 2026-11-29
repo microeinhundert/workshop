@@ -106,17 +106,20 @@ const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
 };
 
 /**
+ * The declarations that export the declaration they wrap, whose comment sits above the `export`.
+ */
+const EXPORT_DECLARATIONS = HashSet.make('ExportNamedDeclaration', 'ExportDefaultDeclaration');
+
+/**
  * The statement a comment must precede: the declaration itself, or its `export` wrapper when it has one.
  * The comment of `export const x = ...` sits before `export`, not before `const`.
  */
 const commentTarget = (node: ESTree.Node): ESTree.Node => {
-  const { parent } = node;
+  const exported = Option.filter(Option.fromNullishOr(node.parent), (parent) => {
+    return HashSet.has(EXPORT_DECLARATIONS, parent.type);
+  });
 
-  if (parent?.type === 'ExportNamedDeclaration' || parent?.type === 'ExportDefaultDeclaration') {
-    return parent;
-  }
-
-  return node;
+  return Option.getOrElse(exported, Function.constant(node));
 };
 
 /**
