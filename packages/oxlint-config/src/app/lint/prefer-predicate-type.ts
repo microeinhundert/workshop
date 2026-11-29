@@ -8,7 +8,7 @@ const soleTypedParameter = (node: ESTree.TSFunctionType): Option.Option<ESTree.T
   return pipe(
     Array.head(node.params),
     Option.filter(() => {
-      return node.params.length === 1 && Predicate.isNull(node.typeParameters);
+      return Predicate.isTupleOf(node.params, 1) && Predicate.isNull(node.typeParameters);
     }),
     Option.flatMap((parameter) => {
       return Match.value(parameter).pipe(

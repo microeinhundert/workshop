@@ -38,7 +38,7 @@ const isCallArgument = (node: InspectedFunction): boolean => {
  */
 const onlyReturned = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
   return Option.flatMap(Array.get(block.body, 0), (statement) => {
-    if (block.body.length !== 1 || statement.type !== 'ReturnStatement') {
+    if (!Predicate.isTupleOf(block.body, 1) || statement.type !== 'ReturnStatement') {
       return Option.none();
     }
 
@@ -145,7 +145,7 @@ const isCalledOnce = (variable: Variable): boolean => {
     return reference.isRead();
   });
 
-  return reads.length === 1 && Array.every(reads, isCall);
+  return Predicate.isTupleOf(reads, 1) && Array.every(reads, isCall);
 };
 
 /**
@@ -222,7 +222,7 @@ const isCallOnBinding = (name: string): Predicate.Predicate<ESTree.CallExpressio
  * statement, and for a yield of a call, which does more than read a service.
  */
 const boundService = (statement: ESTree.Node): Option.Option<string> => {
-  if (statement.type !== 'VariableDeclaration' || statement.declarations.length !== 1) {
+  if (statement.type !== 'VariableDeclaration' || !Predicate.isTupleOf(statement.declarations, 1)) {
     return Option.none();
   }
 

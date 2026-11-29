@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, Match, Option, pipe, Record, Result } from 'effect';
+import { Array, Function, HashMap, Match, Option, pipe, Predicate, Record, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type Substitutions, type TypeResolution } from './alias-expansion.ts';
@@ -46,7 +46,7 @@ const isEffectivelyEmptyMember = (member: ESTree.TSSignature): boolean => {
  * Whether a single interface declaration without heritage declares only members that admit no value.
  */
 const isEffectivelyEmptyInterface = (declarations: Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>): boolean => {
-  if (declarations.length !== 1) {
+  if (!Predicate.isTupleOf(declarations, 1)) {
     return false;
   }
 

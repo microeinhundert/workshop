@@ -73,7 +73,7 @@ const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
   return pipe(
     resolveVariable(sourceCode, identifier),
     Option.filter(({ defs }) => {
-      return defs.length === 1;
+      return Predicate.isTupleOf(defs, 1);
     }),
     Option.flatMap(({ defs }) => {
       return Array.head(defs);

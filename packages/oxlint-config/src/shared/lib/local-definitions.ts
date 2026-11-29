@@ -27,7 +27,7 @@ export const isFunctionLike = (node: ESTree.Node): node is FunctionLike => {
  * The only definition of a binding, or none when it is declared more than once.
  */
 const singleDefinition = (variable: Variable): Option.Option<Definition> => {
-  if (variable.defs.length !== 1) {
+  if (!Predicate.isTupleOf(variable.defs, 1)) {
     return Option.none();
   }
 

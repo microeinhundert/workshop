@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
@@ -66,7 +66,7 @@ const definitionProblem = (call: ESTree.CallExpression, typeCall: ESTree.CallExp
     return namedContractProblem(contract.value);
   }
 
-  if (parameters.length === 1 && !passesMake(call.arguments[1])) {
+  if (Predicate.isTupleOf(parameters, 1) && !passesMake(call.arguments[1])) {
     return Option.some('missingMake');
   }
 

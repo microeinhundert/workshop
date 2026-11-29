@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 /**
@@ -112,7 +112,7 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
   const span = Option.flatMap(Option.liftPredicate(positions, Array.isReadonlyArrayNonEmpty), (named) => {
     return Option.flatMap(
       Option.liftPredicate(named, (all) => {
-        return Array.length(all) === 1;
+        return Predicate.isTupleOf(all, 1);
       }),
       (single) => {
         return undefinedSpan(text, members, Array.headNonEmpty(single));

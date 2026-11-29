@@ -83,7 +83,7 @@ export const visibleTypeAlias = (name: string, use: ESTree.Node, environment: Ty
 
   const bindings = nearestTypeBindings(environment.bindingsByName, name, use);
 
-  if (bindings.length !== 1) {
+  if (!Predicate.isTupleOf(bindings, 1)) {
     return Option.none();
   }
 

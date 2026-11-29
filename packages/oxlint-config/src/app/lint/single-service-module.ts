@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
@@ -43,7 +43,7 @@ export const singleServiceModule = defineRule({
           return exportsService(references, statement);
         });
 
-        if (!USE_CASE_MODULE.test(pipe(context.filename, String.replaceAll('\\', '/'))) || services.length === 1) {
+        if (!USE_CASE_MODULE.test(pipe(context.filename, String.replaceAll('\\', '/'))) || Predicate.isTupleOf(services, 1)) {
           return;
         }
 

@@ -169,7 +169,7 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
   return Match.value(leaf).pipe(
     Match.discriminator('type')('CallExpression', ({ arguments: callArguments }: CallExpression) => {
       return Option.exists(Array.head(callArguments), (argument) => {
-        return callArguments.length === 1 && Option.contains(argumentIndex(argument, parameter), 0);
+        return Predicate.isTupleOf(callArguments, 1) && Option.contains(argumentIndex(argument, parameter), 0);
       });
     }),
     Match.orElse(Function.constFalse),

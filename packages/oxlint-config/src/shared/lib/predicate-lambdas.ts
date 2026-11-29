@@ -40,7 +40,7 @@ const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<str
  * Whether an arrow function takes exactly one parameter.
  */
 const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ params }) => {
-  return params.length === 1;
+  return Predicate.isTupleOf(params, 1);
 };
 
 /**
@@ -83,7 +83,7 @@ export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression): Optio
     Match.discriminator('type')('BlockStatement', ({ body }) => {
       return pipe(
         Option.liftPredicate(body, (statements) => {
-          return statements.length === 1;
+          return Predicate.isTupleOf(statements, 1);
         }),
         Option.flatMap(Array.head),
         Option.flatMap((statement) => {
@@ -150,7 +150,7 @@ export const guardCallOn = (context: Context, expression: ESTree.Expression, par
     Match.discriminator('type')('CallExpression', (call) => {
       return pipe(
         Option.liftPredicate(call.arguments, (passed) => {
-          return passed.length === 1 && !call.optional;
+          return Predicate.isTupleOf(passed, 1) && !call.optional;
         }),
         Option.flatMap(Array.head),
         Option.flatMap((argument) => {

@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapTypeParentheses } from './parentheses.ts';
@@ -85,7 +85,7 @@ const isBroadRecordKeyType = (type: ESTree.TSType): boolean => {
  * Whether an index signature maps one broad key to a top value.
  */
 const isBroadIndexSignature = (member: ESTree.TSSignature): boolean => {
-  if (member.type !== 'TSIndexSignature' || member.parameters.length !== 1) {
+  if (member.type !== 'TSIndexSignature' || !Predicate.isTupleOf(member.parameters, 1)) {
     return false;
   }
 
@@ -100,7 +100,7 @@ const isBroadIndexSignature = (member: ESTree.TSSignature): boolean => {
  * Whether a type literal consists of one index signature that maps a broad key to a top value.
  */
 const isBroadIndexSignatureLiteral = (type: ESTree.TSType): boolean => {
-  if (type.type !== 'TSTypeLiteral' || type.members.length !== 1) {
+  if (type.type !== 'TSTypeLiteral' || !Predicate.isTupleOf(type.members, 1)) {
     return false;
   }
 
