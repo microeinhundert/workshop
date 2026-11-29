@@ -116,7 +116,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* installedCheckout;
       yield* writeCheckout(root, {
-        'apps/.DS_Store': 'junk',
+        'apps/notes.txt': 'junk',
         'packages/README.md': '# Packages\n',
       });
 
@@ -128,6 +128,18 @@ layer(NodeServices.layer, {
   });
 
   it.effect('says why when the workspaces cannot be listed', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, FileSystem.makeNoop({})));
+
+      const context = yield* printed;
+      assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
+      assert.include(context, 'NotFound');
+    });
+  });
+
+  it.effect('says the check crashed when listing the workspaces dies', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
