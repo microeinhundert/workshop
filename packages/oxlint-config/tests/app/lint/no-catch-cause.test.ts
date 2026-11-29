@@ -48,6 +48,16 @@ ruleTester.run('studio/no-catch-cause', noCatchCause, {
       name: 'catching the cause of a channel',
     },
     {
+      code: 'const piped = Channel.catchCauseIf(channel, isDie, recover);',
+      errors: [ERROR],
+      name: 'catching a filtered cause of a channel',
+    },
+    {
+      code: 'const piped = Channel.catchCauseFilter(channel, filter, recover);',
+      errors: [ERROR],
+      name: 'catching a cause of a channel through a filter',
+    },
+    {
       code: 'const piped = channel.pipe(Channel.ignoreCause);',
       errors: [ERROR],
       name: 'ignoring the cause of a channel',

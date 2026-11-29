@@ -44,6 +44,46 @@ ruleTester.run('studio/no-duration-string', noDurationString, {
       ],
     },
     {
+      code: "const pause = Effect.sleep('1E3 millis');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const pause = Effect.sleep('.5 seconds');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const pause = Effect.sleep('+1 hour');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const pause = Effect.sleep('0x10 millis');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const pause = Effect.sleep('1_000 millis');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
       code: "const exponent = Effect.sleep('1e3 millis');",
       errors: [
         {

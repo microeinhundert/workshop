@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
 import { isPipeMethod, pipeCall } from '../../shared/lib/pipe-calls.ts';
-import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * Whether a node is the object property `cause`.
@@ -26,17 +26,34 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The schemas that give a `cause` field an encoded form: `Schema.Defect(…)` encodes the name, message and cause of the
- * wrapped error, `Schema.ErrorInstance` encodes an error the same way, `Schema.Json` and `Schema.MutableJson` encode any
+ * The schemas that give a `cause` field an encoded form: `Schema.Defect()` encodes the name, message and cause of the
+ * wrapped error, `Schema.ErrorInstance()` encodes an error the same way, `Schema.Json` and `Schema.MutableJson` encode any
  * JSON value, and `Schema.Unknown` and `Schema.Any` encode whatever value is put in.
  */
 const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.ErrorInstance', 'Schema.Json', 'Schema.MutableJson', 'Schema.Unknown'];
 
 /**
- * The schema functions that read a schema to decode or encode a value and make no schema of it, whose result is no
- * field declaration.
+ * The prefixes of the schema functions that decode or encode a value with a schema, whose result is no field declaration.
  */
-const CODEC_PREFIXES = ['Schema.asserts', 'Schema.decode', 'Schema.encode', 'Schema.is'];
+const CODEC_PREFIXES = ['Schema.decode', 'Schema.encode'];
+
+/**
+ * The schema functions that check a value against a schema, by their whole name (`Schema.is`, not every `Schema.is…`
+ * builder), whose result is no field declaration either.
+ */
+const CHECKING_FUNCTIONS = ['Schema.asserts', 'Schema.is'];
+
+/**
+ * Whether a callee decodes, encodes or checks a value with a schema, and so makes no schema of it.
+ */
+const isCodecFunction = (references: References, callee: ESTree.Node): boolean => {
+  return (
+    isReferenceTo(references, callee, CHECKING_FUNCTIONS) ||
+    Array.some(CODEC_PREFIXES, (prefix) => {
+      return isReferenceStartingWith(references, callee, prefix);
+    })
+  );
+};
 
 /**
  * Whether a callee is a function of `Schema` that builds a schema from the schemas it is given
@@ -44,12 +61,7 @@ const CODEC_PREFIXES = ['Schema.asserts', 'Schema.decode', 'Schema.encode', 'Sch
  * value with one.
  */
 const isSchemaBuilder = (references: References, callee: ESTree.Node): boolean => {
-  return (
-    isReferenceStartingWith(references, callee, 'Schema.') &&
-    !Array.some(CODEC_PREFIXES, (prefix) => {
-      return isReferenceStartingWith(references, callee, prefix);
-    })
-  );
+  return isReferenceStartingWith(references, callee, 'Schema.') && !isCodecFunction(references, callee);
 };
 
 /**
@@ -146,8 +158,9 @@ const causeOf = (references: References, node: ESTree.Node): Option.Option<ESTre
 };
 
 /**
- * Bans a `cause` field declared with `Schema.Defect`, `Schema.Unknown` or `Schema.Any`, which encode the wrapped error or
- * value and so send them to whoever receives the failure. A failure spreads `FAILURE_FIELDS`, whose cause never encodes.
+ * Bans a `cause` field declared with `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`,
+ * `Schema.MutableJson` or `Schema.Unknown`, which encode the wrapped error or value and so send them to whoever
+ * receives the failure. A failure spreads `FAILURE_FIELDS`, whose cause never encodes.
  */
 export const noEncodedFailureCause = defineRule({
   create: (context) => {
@@ -157,7 +170,11 @@ export const noEncodedFailureCause = defineRule({
      * Reports the `cause` property a reference to one of the encoding schemas is declared in.
      */
     const reportCause = (callee: ESTree.Node) => {
-      if (!isReferenceTo(references, callee, ENCODING_SCHEMAS)) {
+      const schema = Option.filter(referencePath(references, callee), (path) => {
+        return Array.contains(ENCODING_SCHEMAS, path);
+      });
+
+      if (Option.isNone(schema)) {
         return;
       }
 
@@ -165,6 +182,9 @@ export const noEncodedFailureCause = defineRule({
         onNone: Function.constVoid,
         onSome: (cause) => {
           context.report({
+            data: {
+              schema: schema.value,
+            },
             messageId: 'encodedCause',
             node: cause,
           });
@@ -180,10 +200,11 @@ export const noEncodedFailureCause = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a cause field declared with Schema.Defect, which encodes the wrapped error for the receiver.',
+      description: 'Disallow a cause field declared with Schema.Any, Defect, ErrorInstance, Json, MutableJson or Unknown, which encode the wrapped error for the receiver.',
     },
     messages: {
-      encodedCause: '`Schema.Defect`, `Schema.Unknown` and `Schema.Any` encode the wrapped error or value into the wire form of this failure. Spread `FAILURE_FIELDS`, whose `cause` stays on the server.',
+      encodedCause:
+        '`{{schema}}` encodes the wrapped error or value into the wire form of this failure; so do `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`, `Schema.MutableJson` and `Schema.Unknown`. Spread `FAILURE_FIELDS`, whose `cause` stays on the server.',
     },
     type: 'problem',
   },
