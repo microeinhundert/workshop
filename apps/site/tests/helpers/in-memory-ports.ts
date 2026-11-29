@@ -86,7 +86,7 @@ const readyObservation: ImageGenerator['poll'] = () => {
 /**
  * The image provider as a test scripts it: every operation of the port, recorded and answered from a script.
  */
-interface ScriptedGenerator {
+export interface ScriptedGenerator {
   readonly download: ScriptedOperation<Parameters<ImageGenerator['download']>, Operation<ImageBytes>>;
   readonly poll: ScriptedOperation<Parameters<ImageGenerator['poll']>, Operation<ProviderObservation>>;
   readonly submit: ScriptedOperation<Parameters<ImageGenerator['submit']>, Operation<ProviderSubmission>>;

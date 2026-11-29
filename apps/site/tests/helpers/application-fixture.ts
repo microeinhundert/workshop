@@ -27,7 +27,7 @@ import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
-import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
+import { createPorts, type Ports, type ScriptedGenerator } from '#tests/helpers/in-memory-ports.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 
 /**
@@ -116,7 +116,7 @@ const fixtureLayer = (ports: Ports) => {
  */
 interface FixtureControls {
   readonly bytes: Uint8Array;
-  readonly generator: Ports['generator'];
+  readonly generator: ScriptedGenerator;
   readonly ports: Ports;
 }
 
