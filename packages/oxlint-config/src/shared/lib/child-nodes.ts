@@ -4,7 +4,9 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 /**
  * Names of the fields that hold child nodes, per node type, as Oxlint's source code exposes them.
  */
-export type VisitorKeys = Readonly<Record<string, readonly string[]>>;
+export type VisitorKeys = {
+  readonly [Key in string]: readonly string[];
+};
 
 /**
  * Whether a field value is an AST node.

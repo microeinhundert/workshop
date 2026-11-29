@@ -46,7 +46,7 @@ const isEffectivelyEmptyMember = (member: ESTree.TSSignature): boolean => {
 /**
  * Whether a single interface declaration without heritage declares only members that admit no value.
  */
-const isEffectivelyEmptyInterface = (declarations: Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>): boolean => {
+const isEffectivelyEmptyInterface = (declarations: readonly [ESTree.TSInterfaceDeclaration, ...ESTree.TSInterfaceDeclaration[]]): boolean => {
   if (!Predicate.isTupleOf(declarations, 1)) {
     return false;
   }
@@ -117,7 +117,7 @@ const unsafeIntersectionValue = (memberValues: readonly Option.Option<UnsafeValu
 /**
  * Escape hatch an interface declares, which only an effectively empty interface does.
  */
-const unsafeInterfaceValue = (declarations: Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>): Option.Option<UnsafeValue> => {
+const unsafeInterfaceValue = (declarations: readonly [ESTree.TSInterfaceDeclaration, ...ESTree.TSInterfaceDeclaration[]]): Option.Option<UnsafeValue> => {
   if (!isEffectivelyEmptyInterface(declarations)) {
     return Option.none();
   }

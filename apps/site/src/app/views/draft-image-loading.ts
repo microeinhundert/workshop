@@ -29,7 +29,9 @@ const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: 
  */
 export const loadDraftImages = Effect.fnUntraced(function* <
   Draft extends {
-    readonly images: Record.ReadonlyRecord<string, StoredReference>;
+    readonly images: {
+      readonly [key: string]: StoredReference;
+    };
   },
 >(draft: Draft) {
   const images = yield* Effect.forEach(Record.toEntries(draft.images), loadImage, {

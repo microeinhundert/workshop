@@ -40,7 +40,7 @@ export const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loadi
 /**
  * The result of the group's queries in each state the content is drawn for.
  */
-export const CONTENT_RESULTS: Readonly<Record<typeof ContentState.Type, AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError>>> = {
+export const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError> } = {
   empty: AsyncResult.success(EMPTY),
   failed: AsyncResult.fail(
     OperationError.make({

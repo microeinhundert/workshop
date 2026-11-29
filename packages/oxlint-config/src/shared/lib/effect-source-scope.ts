@@ -32,10 +32,16 @@ export interface ImportedName {
  * A parsed module with the names it declares, imports and exports.
  */
 export interface Scope {
-  readonly declarations: Record.ReadonlyRecord<string, readonly Statement[]>;
-  readonly exports: Record.ReadonlyRecord<string, string>;
+  readonly declarations: {
+    readonly [key: string]: readonly Statement[];
+  };
+  readonly exports: {
+    readonly [key: string]: string;
+  };
   readonly file: ModuleFile;
-  readonly imports: Record.ReadonlyRecord<string, ImportedName>;
+  readonly imports: {
+    readonly [key: string]: ImportedName;
+  };
 }
 
 /**

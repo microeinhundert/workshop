@@ -15,7 +15,7 @@ const VERDICT_LABELS = {
   failed: '❌ failed',
   inconclusive: '⚠️ inconclusive',
   passed: '✅ passed',
-} satisfies Record<Verdict, string>;
+} satisfies { readonly [Key in Verdict]: string };
 
 /**
  * The placements of the recordings, by case id.

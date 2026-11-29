@@ -20,9 +20,11 @@ const SCENE_LIMITS = {
 /**
  * Samples per pixel of the pixel formats a normalized JPEG decodes to.
  */
-const CHANNELS: Record.ReadonlyRecord<string, number> = {
+const CHANNELS = {
   gray8: 1,
   rgb8: 3,
+} satisfies {
+  readonly [key: string]: number;
 };
 
 /**
@@ -137,7 +139,7 @@ const openScene = Effect.fnUntraced(function* <Failure>(source: MemorySource, fa
  * Decodes every block of an opened scene into one buffer of unpadded rows.
  */
 const readPixels = Effect.fnUntraced(function* <Failure>(decoder: ImageDecoder, failure: (cause?: unknown) => Failure) {
-  const channels = yield* Record.get(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
+  const channels = yield* Record.get<string, number>(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
   const rowBytes = decoder.width * channels;
 
   const rows = yield* Stream.fromAsyncIterable(decoder.decode(), failure).pipe(

@@ -1,5 +1,5 @@
 import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
-import { HashMap, type Record, Tuple } from 'effect';
+import { HashMap, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
@@ -19,7 +19,7 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
+const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
   application: {
     packages: ['effect'],
     roles: ['application', 'domain', 'kernel'],

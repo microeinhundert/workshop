@@ -63,7 +63,7 @@ const GridListingSchema = Schema.Literals(['few', 'crowded', 'interleaved']);
 /**
  * The images of each listing a {@link GridHost} can draw.
  */
-const LISTINGS: Readonly<Record<typeof GridListingSchema.Type, readonly ViewerImage[]>> = {
+const LISTINGS: { readonly [Key in typeof GridListingSchema.Type]: readonly ViewerImage[] } = {
   crowded: Array.appendAll(CROWD, IMAGES),
   few: IMAGES,
   interleaved: INTERLEAVED,

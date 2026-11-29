@@ -70,7 +70,7 @@ const releaseUnsentBody = (asset: StoredAsset) => {
 /**
  * The whole stored body as a response body: the open storage stream itself, or the in-memory bytes.
  */
-const wholeBody = (asset: StoredAsset, headers: Record<string, string>) => {
+const wholeBody = (asset: StoredAsset, headers: { readonly [key: string]: string }) => {
   if (Predicate.isUint8Array(asset.body)) {
     return HttpServerResponse.uint8Array(asset.body, {
       headers,
@@ -88,10 +88,16 @@ const wholeBody = (asset: StoredAsset, headers: Record<string, string>) => {
  */
 interface FileFacts {
   readonly asset: StoredAsset;
-  readonly baseHeaders: Record<string, string>;
+  readonly baseHeaders: {
+    readonly [key: string]: string;
+  };
   readonly isHead: boolean;
-  readonly representationHeaders: Record<string, string>;
-  readonly validatorHeaders: Record<string, string>;
+  readonly representationHeaders: {
+    readonly [key: string]: string;
+  };
+  readonly validatorHeaders: {
+    readonly [key: string]: string;
+  };
 }
 
 /**

@@ -317,7 +317,7 @@ const SHIFT_PRECISION = 4;
  * The median of each vital over several loads of a page, times in whole milliseconds and the layout shift to four
  * decimals, so the budget does not carry the timer's noise.
  */
-export const medianVitals = (loads: Array.NonEmptyReadonlyArray<LoadVitals>): LoadVitals => {
+export const medianVitals = (loads: readonly [LoadVitals, ...LoadVitals[]]): LoadVitals => {
   /**
    * The median of one vital: the middle one of the sorted values, the upper of the two middle ones for an even count.
    */

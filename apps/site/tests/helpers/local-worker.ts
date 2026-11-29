@@ -16,7 +16,9 @@ const WORKER_CONFIG = 'wrangler.json';
  * What a test Worker is started with: its module's source and the `vars` bindings its `env` holds.
  */
 export interface LocalWorkerOptions {
-  readonly bindings?: Readonly<Record<string, Schema.Json>>;
+  readonly bindings?: {
+    readonly [key: string]: Schema.Json;
+  };
   readonly source: string;
 }
 
@@ -43,7 +45,7 @@ const workerConfigIn = Effect.fnUntraced(function* (source: string) {
  * The test harness for the Worker at `configPath` with the given `vars`, closed with the calling scope; it is not
  * listening yet, so closing it is registered before anything can fail.
  */
-const harnessOf = (configPath: string, vars: Readonly<Record<string, Schema.Json>>) => {
+const harnessOf = (configPath: string, vars: { readonly [key: string]: Schema.Json }) => {
   return Effect.acquireRelease(
     Effect.sync(() => {
       return createTestHarness({

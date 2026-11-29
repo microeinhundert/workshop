@@ -1,4 +1,4 @@
-import type { HashMap, Record } from 'effect';
+import type { HashMap } from 'effect';
 
 /**
  * What a module in one role may depend on.
@@ -13,6 +13,11 @@ export interface RoleRule<Role extends string> {
    */
   readonly roles: readonly Role[];
 }
+
+/**
+ * What each role may depend on.
+ */
+export type RoleRules<Role extends string> = { readonly [Name in Role]: RoleRule<Role> };
 
 /**
  * The layered hexagonal architecture of one package: where its source modules sit and what each may import.
@@ -45,7 +50,7 @@ export interface Architecture<Role extends string> {
   /**
    * What each role may depend on.
    */
-  readonly roleRules: Record.ReadonlyRecord<Role, RoleRule<Role>>;
+  readonly roleRules: RoleRules<Role>;
 }
 
 /**

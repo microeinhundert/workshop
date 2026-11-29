@@ -17,7 +17,9 @@ export interface BrowserEntries {
  * One browser build: the expressions it replaces, its entries and the project root it resolves from.
  */
 interface BrowserBuild {
-  readonly define: Record<string, string>;
+  readonly define: {
+    readonly [key: string]: string;
+  };
   readonly entries: BrowserEntries;
   readonly root: string;
 }

@@ -18,7 +18,7 @@ const UTILS = '@effect/vitest/utils';
  * (which compares with `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have
  * none either.
  */
-const CHAI_EQUIVALENTS: Record.ReadonlyRecord<string, string> = {
+const CHAI_EQUIVALENTS = {
   assertDefined: 'assert.isDefined',
   assertFalse: 'assert.isFalse',
   assertInclude: 'assert.include',
@@ -26,6 +26,8 @@ const CHAI_EQUIVALENTS: Record.ReadonlyRecord<string, string> = {
   assertMatch: 'assert.match',
   assertUndefined: 'assert.isUndefined',
   fail: 'assert.fail',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
@@ -38,7 +40,7 @@ export const preferChaiAssert = defineRule({
     return {
       ImportSpecifier: (node) => {
         const replacement = Option.flatMap(importedName(node), (name) => {
-          return Record.get(CHAI_EQUIVALENTS, name);
+          return Record.get<string, string>(CHAI_EQUIVALENTS, name);
         });
 
         if (node.parent.type !== 'ImportDeclaration' || node.parent.source.value !== UTILS || Option.isNone(replacement)) {

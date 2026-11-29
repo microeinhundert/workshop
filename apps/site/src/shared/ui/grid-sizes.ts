@@ -12,7 +12,7 @@ export const TILE_GRID_SIZES = {
   column: 'min(34vw, 254px)',
   folders: `${breakpoints['wide-desktop']} 20vw, ${breakpoints['from-laptop']} 25vw, ${breakpoints['from-tablet']} 33vw, 50vw`,
   images: `${breakpoints['wide-desktop']} 13vw, ${breakpoints['from-desktop']} 17vw, ${breakpoints['from-laptop']} 20vw, ${breakpoints['from-tablet']} 25vw, 34vw`,
-} satisfies Record<TileGridLayout, string>;
+} satisfies { readonly [Key in TileGridLayout]: string };
 
 /**
  * The width a viewer slide's ambient backdrop is drawn at: an edge-to-edge grid tile's width, so the blurred backdrop

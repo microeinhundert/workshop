@@ -13,17 +13,19 @@ const BYTES_PER_MEGABYTE = 1_048_576;
 /**
  * Display names of the image formats a result can have.
  */
-const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = {
+const FORMAT_NAMES = {
   'image/jpeg': 'JPEG',
   'image/png': 'PNG',
   'image/webp': 'WebP',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return Option.getOrElse(Record.get(FORMAT_NAMES, mime), Function.constant('image'));
+  return Option.getOrElse(Record.get<string, string>(FORMAT_NAMES, mime), Function.constant('image'));
 };
 
 /**

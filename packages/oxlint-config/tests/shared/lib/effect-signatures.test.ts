@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, Predicate, type Record } from 'effect';
+import { Option, Predicate, Record } from 'effect';
 
 import { type Classification, helpersOf } from '#src/shared/lib/effect-signatures.ts';
 import type { ModuleFile } from '#src/shared/lib/effect-source-scope.ts';
@@ -165,17 +165,23 @@ export const endsWith = (searchString: string) => (self: string): boolean => sel
 /**
  * The text of the files a module imports.
  */
-const FILES: Record.ReadonlyRecord<string, ModuleFile> = {
+const FILES = {
   './internal/effect.ts': {
     path: '/effect/internal/effect.ts',
     text: INTERNAL,
   },
+} satisfies {
+  readonly [key: string]: ModuleFile;
 };
 
 /**
  * The helpers of the sample source as the module of that name.
  */
-const helpersOfModule = (module: string): Record.ReadonlyRecord<string, Classification> => {
+const helpersOfModule = (
+  module: string,
+): {
+  readonly [key: string]: Classification;
+} => {
   return helpersOf(
     module,
     {
@@ -183,7 +189,7 @@ const helpersOfModule = (module: string): Record.ReadonlyRecord<string, Classifi
       text: SOURCE,
     },
     (specifier) => {
-      return Option.fromNullishOr(FILES[specifier]);
+      return Record.get<string, ModuleFile>(FILES, specifier);
     },
   );
 };

@@ -1,11 +1,9 @@
-import type { Record } from 'effect';
-
 import type { LineageRelation } from '#src/features/generations/model/generation-lineage.ts';
 
 /**
  * The text of the link to each generation or group a generation relates to.
  */
-export const LINEAGE_LABELS: Record.ReadonlyRecord<LineageRelation, string> = {
+export const LINEAGE_LABELS: { readonly [Key in LineageRelation]: string } = {
   group: 'Open its group',
   parent: 'Open the image it was edited from',
   repeatOf: 'Open the image it repeats',

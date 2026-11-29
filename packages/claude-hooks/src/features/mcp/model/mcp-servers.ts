@@ -87,7 +87,11 @@ const decodeServers = Schema.decodeUnknownEffect(McpServersSchema, {
  */
 interface Fields {
   readonly open: Option.Option<string>;
-  readonly servers: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, readonly string[] | string>>;
+  readonly servers: {
+    readonly [key: string]: {
+      readonly [key: string]: readonly string[] | string;
+    };
+  };
 }
 
 /**

@@ -28,7 +28,7 @@ interface Requirement {
 /**
  * The operator that reads the same comparison with its operands swapped.
  */
-const MIRRORED: Record.ReadonlyRecord<string, string> = {
+const MIRRORED = {
   '!=': '!=',
   '!==': '!==',
   '<': '>',
@@ -37,6 +37,8 @@ const MIRRORED: Record.ReadonlyRecord<string, string> = {
   '===': '===',
   '>': '<',
   '>=': '<=',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
@@ -171,7 +173,7 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
 
   const swapped = Option.all({
     limit: numberLiteral(node.left),
-    operator: Record.get(MIRRORED, node.operator),
+    operator: Record.get<string, string>(MIRRORED, node.operator),
     owner: lengthOwner(sourceCode, node.right),
   });
 

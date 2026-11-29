@@ -33,7 +33,7 @@ const isCounter: Predicate.Predicate<Metric.Metric.Snapshot> = ({ type }) => {
 /**
  * The check that a metric snapshot carries exactly the given attributes.
  */
-const hasAttributes = (attributes: Record.ReadonlyRecord<string, string>): Predicate.Predicate<Metric.Metric.Snapshot> => {
+const hasAttributes = (attributes: { readonly [key: string]: string }): Predicate.Predicate<Metric.Metric.Snapshot> => {
   return (snapshot) => {
     return isSameAttributes(snapshot.attributes ?? {}, attributes);
   };
@@ -42,7 +42,7 @@ const hasAttributes = (attributes: Record.ReadonlyRecord<string, string>): Predi
 /**
  * The state of the counter with the given name and attributes, read from the current metric registry.
  */
-export const counted = Effect.fn('counted')(function* (name: string, attributes: Record.ReadonlyRecord<string, string>) {
+export const counted = Effect.fn('counted')(function* (name: string, attributes: { readonly [key: string]: string }) {
   const snapshots = yield* Metric.snapshot;
 
   const match = Array.findFirst(snapshots, (snapshot) => {
@@ -57,7 +57,7 @@ export const counted = Effect.fn('counted')(function* (name: string, attributes:
 /**
  * The running count of the counter with the given name and attributes, zero before its first increment.
  */
-export const countOf = Effect.fn('countOf')(function* (name: string, attributes: Record.ReadonlyRecord<string, string>) {
+export const countOf = Effect.fn('countOf')(function* (name: string, attributes: { readonly [key: string]: string }) {
   const state = yield* counted(name, attributes);
 
   return Option.filter(state, isCountedState).pipe(

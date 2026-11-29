@@ -93,7 +93,7 @@ interface Movement {
 /**
  * The motion of each way to enter, on the smooth spring.
  */
-const ENTERING: Readonly<Record<Exclude<Enter, 'none'>, Movement>> = {
+const ENTERING: { readonly [Key in Exclude<Enter, 'none'>]: Movement } = {
   drop: {
     isHeld: false,
     keyframes: {

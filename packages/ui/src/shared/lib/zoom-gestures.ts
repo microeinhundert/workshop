@@ -21,7 +21,7 @@ const KEY_PAN = 48;
 /**
  * How each arrow key pans a zoomed view: the picture moves away from the arrow's side, showing more of it.
  */
-const PAN_KEYS: Readonly<Record<string, ScreenPoint>> = {
+const PAN_KEYS = {
   ArrowDown: {
     x: 0,
     y: -KEY_PAN,
@@ -38,6 +38,8 @@ const PAN_KEYS: Readonly<Record<string, ScreenPoint>> = {
     x: 0,
     y: KEY_PAN,
   },
+} satisfies {
+  readonly [key: string]: ScreenPoint;
 };
 
 /**
@@ -244,7 +246,7 @@ export const keyed = (gesture: Gesture, key: string): Option.Option<ZoomView> =>
       return Option.as(Option.liftPredicate(gesture.view, isZoomed), UNZOOMED);
     }),
     Match.orElse(() => {
-      return Option.flatMap(Record.get(PAN_KEYS, key), (movement) => {
+      return Option.flatMap(Record.get<string, ScreenPoint>(PAN_KEYS, key), (movement) => {
         return pannedBy(gesture, movement);
       });
     }),

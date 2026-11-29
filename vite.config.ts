@@ -5,7 +5,7 @@ import { defineConfig } from 'vite-plus';
 /**
  * The skills installed from skills.sh, as `skills-lock.json` pins them.
  */
-const LOCKED_SKILLS: Record<string, unknown> = JSON.parse(readFileSync(new URL('./skills-lock.json', import.meta.url), 'utf8')).skills;
+const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSync(new URL('./skills-lock.json', import.meta.url), 'utf8')).skills;
 
 /**
  * Skills and rules installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as

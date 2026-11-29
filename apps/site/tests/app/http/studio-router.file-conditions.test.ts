@@ -9,7 +9,9 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
  * How a download is requested: with which headers and method.
  */
 interface Download {
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: {
+    readonly [key: string]: string;
+  };
   readonly method?: string;
 }
 

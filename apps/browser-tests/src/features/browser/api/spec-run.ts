@@ -22,7 +22,9 @@ interface SpecRunOptions {
   readonly output: string;
   readonly siteOrigin: string;
   readonly spec: string;
-  readonly variables?: Readonly<Record<string, string>>;
+  readonly variables?: {
+    readonly [key: string]: string;
+  };
 }
 
 /**

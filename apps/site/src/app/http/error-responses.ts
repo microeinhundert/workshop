@@ -1,4 +1,4 @@
-import { type Record, Schema } from 'effect';
+import { Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { UNCACHED } from '#src/app/http/cache-policies.ts';
@@ -20,7 +20,7 @@ export const UNCACHED_RESPONSE_OPTIONS = {
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
  * status is chosen.
  */
-const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_tag'], number> = {
+const ERROR_STATUSES: { readonly [Key in (InboundFailure | StudioFailure)['_tag']]: number } = {
   AttachmentError: 400,
   AuthenticationError: 401,
   BflError: 502,

@@ -41,7 +41,7 @@ const startsWithHead = (name: string, head: string): boolean => {
  * The heads a module's components may start with: the module's name in PascalCase and, for a part of a component, the
  * name of its directory.
  */
-const moduleHeads = (filename: string): Array.NonEmptyReadonlyArray<string> => {
+const moduleHeads = (filename: string): readonly [string, ...string[]] => {
   const place = modulePlace(filename);
   const head = pascalCase(place.stem);
 
@@ -55,7 +55,7 @@ const moduleHeads = (filename: string): Array.NonEmptyReadonlyArray<string> => {
 /**
  * Reports a component whose name starts with none of the module's heads.
  */
-const checkBinding = (context: Context, heads: Array.NonEmptyReadonlyArray<string>, binding: ComponentBinding) => {
+const checkBinding = (context: Context, heads: readonly [string, ...string[]], binding: ComponentBinding) => {
   if (
     Array.some(heads, (candidate) => {
       return startsWithHead(binding.name, candidate);

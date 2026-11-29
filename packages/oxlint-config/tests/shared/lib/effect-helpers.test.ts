@@ -1,16 +1,23 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, Filter, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Filter, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
-import { installedHelpers, splitName } from '#src/shared/lib/effect-installed-helpers.ts';
-import { HELPER_PACKAGES } from '#src/shared/lib/effect-packages.ts';
+import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
+import { countedDuals, type Numbered, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
+
+/**
+ * The classification of every helper, by `Module.helper`.
+ */
+interface ClassificationsByName {
+  readonly [key: string]: Classification;
+}
 
 /**
  * The helpers of the installed Effect, read from its syntax trees once for the suite.
  */
-class HelperClassifications extends Context.Service<HelperClassifications, Record.ReadonlyRecord<string, Classification>>()('@studio/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
+class HelperClassifications extends Context.Service<HelperClassifications, ClassificationsByName>()('@studio/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
 
 /**
  * How long the suite waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
@@ -30,32 +37,6 @@ const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 
 const SENTINEL_EXEMPT: readonly string[] = ['Effect.withSpan', 'Effect.withSpanScoped', 'Layer.withSpan', 'Semaphore.withPermit', 'Semaphore.withPermits', 'Semaphore.withPermitsIfAvailable', 'process.ChildProcess.make'];
 
 /**
- * The most arguments the runtime probe passes.
- */
-const MAX_PROBE = 5;
-
-/**
- * An argument no helper accepts as anything: calling a helper with it runs the data-first form only when the helper
- * counts its arguments, and the data-first form fails or returns what is no function on it.
- */
-const SENTINEL = Symbol('sentinel');
-
-/**
- * A helper of the installed Effect at runtime, as far as the probe calls it: with sentinels, returning what it returns.
- */
-type Callable = (...sentinels: readonly symbol[]) => boolean | Callable | null | number | object | string | undefined;
-
-/**
- * The exports of a module of the installed Effect.
- */
-type Exports = Record.ReadonlyRecord<string, Callable | undefined>;
-
-/**
- * A helper with the number the table or the runtime gives it.
- */
-type Numbered = readonly (readonly [string, number])[];
-
-/**
  * The entries of a table of numbers, sorted by name.
  */
 const sortedEntries = (table: HashMap.HashMap<string, number>): Numbered => {
@@ -72,7 +53,7 @@ const sortedEntries = (table: HashMap.HashMap<string, number>): Numbered => {
 /**
  * The numbers the classifications of the helpers give, sorted by name.
  */
-const numbersWhere = (helpers: Record.ReadonlyRecord<string, Classification>, pick: (helper: Classification) => Option.Option<number>): Numbered => {
+const numbersWhere = (helpers: ClassificationsByName, pick: (helper: Classification) => Option.Option<number>): Numbered => {
   return pipe(
     Record.toEntries(helpers),
     Array.flatMap(([name, helper]) => {
@@ -93,105 +74,8 @@ const numbersWhere = (helpers: Record.ReadonlyRecord<string, Classification>, pi
 /**
  * The names of the helpers a classification selects, sorted.
  */
-const namesWhere = (helpers: Record.ReadonlyRecord<string, Classification>, keep: Predicate.Predicate<Classification>): readonly string[] => {
+const namesWhere = (helpers: ClassificationsByName, keep: Predicate.Predicate<Classification>): readonly string[] => {
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
-};
-
-/**
- * What a module of the tables imports from at runtime: `effect/Array`, `effect/http/HttpClient`, or for a module of
- * another package (`@effect/ui/Command`, `@effect/ui/html.Html`) its own path.
- */
-const importSpecifier = (module: string): string => {
-  const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {
-    return prefix !== '' && pipe(module, String.startsWith(prefix));
-  });
-
-  return pipe(isOwned ? module : `effect/${module}`, String.replaceAll('.', '/'));
-};
-
-/**
- * The exports of every module that the names belong to, imported at runtime.
- */
-const runtimeModules = (names: readonly string[]): Effect.Effect<Record.ReadonlyRecord<string, Exports>> => {
-  return pipe(
-    names,
-    Array.map((name) => {
-      return splitName(name)[0];
-    }),
-    Array.dedupe,
-    Effect.forEach(
-      (module) => {
-        return Effect.promise((): Promise<Exports> => {
-          return import(importSpecifier(module));
-        }).pipe(
-          Effect.map((exports) => {
-            return Tuple.make(module, exports);
-          }),
-        );
-      },
-      {
-        concurrency: 'unbounded',
-      },
-    ),
-    Effect.map(Record.fromEntries),
-  );
-};
-
-/**
- * Whether a runtime helper returns a function when called with a number of sentinels, none when it throws.
- */
-const returnsFunction = (helper: Callable | undefined, count: number): Option.Option<boolean> => {
-  const attempt = Option.liftThrowable((callable: Callable) => {
-    return Predicate.isFunction(callable(...Array.replicate(SENTINEL, count)));
-  });
-
-  return Option.flatMap(Option.fromNullishOr(helper), attempt);
-};
-
-/**
- * The fewest sentinels that make a helper run its data-first form: the count from which the call no longer returns a
- * function, or none when it never stops returning one.
- */
-const flipsAt = (helper: Callable | undefined): Option.Option<number> => {
-  return Array.findFirst(Array.range(1, MAX_PROBE), (count) => {
-    return !Option.getOrElse(returnsFunction(helper, count), Function.constFalse);
-  });
-};
-
-/**
- * The runtime export a `Module.helper` name stands for.
- */
-const runtimeExport = (runtime: Record.ReadonlyRecord<string, Exports>, name: string): Callable | undefined => {
-  const [module, helper] = splitName(name);
-
-  return pipe(runtime, Record.get(module), Option.flatMap(Record.get(helper)), Option.getOrUndefined);
-};
-
-/**
- * The helpers of the pure data modules that the installed Effect runs as a data-first form from some number of arguments
- * on, with that number, sorted by name.
- */
-const countedDuals = (runtime: Record.ReadonlyRecord<string, Exports>): Numbered => {
-  return pipe(
-    Record.toEntries(runtime),
-    Array.flatMap(([module, exports]) => {
-      return Array.flatMap(Record.toEntries(exports), ([helper, value]) => {
-        return Option.toArray(
-          Option.map(flipsAt(value), (count) => {
-            return Tuple.make(`${module}.${helper}`, count);
-          }),
-        );
-      });
-    }),
-    Array.filter(([, count]) => {
-      return count >= 2;
-    }),
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
-        return name;
-      }),
-    ),
-  );
 };
 
 layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), NodeServices.layer), {

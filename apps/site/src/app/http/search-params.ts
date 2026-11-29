@@ -13,7 +13,9 @@ export const nonEmptySearchParam = (url: URL, name: string) => {
 /**
  * The encoded form a query schema reads: each parameter as its value, or as all of its values when it is repeated.
  */
-type QueryParameters = Readonly<Record<string, readonly string[] | string | undefined>>;
+interface QueryParameters {
+  readonly [key: string]: readonly string[] | string | undefined;
+}
 
 /**
  * Decodes a request URL's query with the given schema, failing with a validation error carrying the given message

@@ -43,7 +43,9 @@ const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 interface CaptureStateOptions {
   readonly outputs: string;
   readonly port: number;
-  readonly variables: Readonly<Record<string, string>>;
+  readonly variables: {
+    readonly [key: string]: string;
+  };
 }
 
 /**

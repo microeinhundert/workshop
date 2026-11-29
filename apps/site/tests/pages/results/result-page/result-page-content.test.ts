@@ -32,7 +32,7 @@ const BARE_RESULT = finishedResult(generationRef('draft', 'result'));
 /**
  * The result of the result's query in each state the content is drawn for.
  */
-const CONTENT_RESULTS: Readonly<Record<typeof ContentState.Type, AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>>> = {
+const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure> } = {
   empty: AsyncResult.success(BARE_RESULT),
   failed: AsyncResult.fail(
     NotFoundError.make({

@@ -18,7 +18,7 @@ const PLAIN_TYPES: readonly string[] = ['TSBigIntKeyword', 'TSLiteralType', 'TSN
 /**
  * Whether a type is one of the `PLAIN_TYPES`, or a type parameter constrained to one.
  */
-const isPlainType = (type: TSType, constraints: Record.ReadonlyRecord<string, TSType>, depth = 0): boolean => {
+const isPlainType = (type: TSType, constraints: { readonly [key: string]: TSType }, depth = 0): boolean => {
   return Match.value(type).pipe(
     Match.when(() => {
       return depth > MAX_ALIAS_DEPTH;

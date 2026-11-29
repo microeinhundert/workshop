@@ -3,7 +3,7 @@ import { Effect, FileSystem, Path, Predicate, Record, Schema, Struct } from 'eff
 /**
  * The smallest bound plugin with a skill linking to one guide.
  */
-const PLUGIN_FILES: Record.ReadonlyRecord<string, Schema.Json> = {
+const PLUGIN_FILES = {
   '.app.json': {
     apps: {
       example: {
@@ -21,6 +21,8 @@ const PLUGIN_FILES: Record.ReadonlyRecord<string, Schema.Json> = {
   },
   'skills/example/references/work.md': '# Saved work\n[Back](../SKILL.md#router)',
   'skills/example/SKILL.md': '---\nname: example\ndescription: An example skill\n---\n# Router\n[Work](references/work.md#saved-work)',
+} satisfies {
+  readonly [key: string]: Schema.Json;
 };
 
 /**
@@ -44,7 +46,7 @@ const writeFile = Effect.fnUntraced(function* (root: string, file: string, conte
 /**
  * Creates a scoped temporary directory; every file is removed when the test scope closes.
  */
-export const filesFixture = Effect.fnUntraced(function* (files: Record.ReadonlyRecord<string, Schema.Json>) {
+export const filesFixture = Effect.fnUntraced(function* (files: { readonly [key: string]: Schema.Json }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const root = yield* fileSystem.makeTempDirectoryScoped();
   yield* Effect.forEach(
@@ -64,6 +66,10 @@ export const filesFixture = Effect.fnUntraced(function* (files: Record.ReadonlyR
 /**
  * Creates a valid plugin, replacing or adding only the files a scenario changes.
  */
-export const pluginFixture = (overrides: Record.ReadonlyRecord<string, Schema.Json> = {}) => {
+export const pluginFixture = (
+  overrides: {
+    readonly [key: string]: Schema.Json;
+  } = {},
+) => {
   return filesFixture(Struct.assign(PLUGIN_FILES, overrides));
 };

@@ -43,7 +43,7 @@ const grayTaggedPng = () => {
  * Replaces the stored bytes of a draft's images in the given roles, as uploads stored before normalization would be.
  * The draft is read once, before any image changes.
  */
-const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: Record.ReadonlyRecord<string, ImageBytes>) {
+const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: { readonly [key: string]: ImageBytes }) {
   const applicationFixture = yield* ApplicationFixture;
 
   const read = yield* app.read({

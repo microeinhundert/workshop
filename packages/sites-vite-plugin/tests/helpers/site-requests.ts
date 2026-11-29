@@ -7,7 +7,9 @@ import type { SiteRequest } from '#src/features/sign-in/model/site-request.ts';
  * Headers, method and client address of a test request; each defaults to a `GET` from this machine to `localhost`.
  */
 export interface RequestOptions {
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: {
+    readonly [key: string]: string;
+  };
   readonly method?: HttpMethod.HttpMethod;
   readonly remoteAddress?: string;
 }

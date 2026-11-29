@@ -6,9 +6,11 @@ import { packageAndGlobalReferences, referencePath, type References } from '../.
 /**
  * The `MutableRef` function that does what `MutableRef.update` with a step of `Number` does.
  */
-const STEP_FUNCTIONS: Record.ReadonlyRecord<string, string> = {
+const STEP_FUNCTIONS = {
   'Number.decrement': 'MutableRef.decrement',
   'Number.increment': 'MutableRef.increment',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
@@ -27,7 +29,7 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
       return referencePath(references, step);
     }),
     Option.flatMap((path) => {
-      return Record.get(STEP_FUNCTIONS, path);
+      return Record.get<string, string>(STEP_FUNCTIONS, path);
     }),
   );
 };

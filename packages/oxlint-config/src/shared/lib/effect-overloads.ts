@@ -17,7 +17,9 @@ interface Parameter {
  * The parameters of one overload, and whether it returns a function (a data-last overload).
  */
 export interface Overload {
-  readonly constraints: Record.ReadonlyRecord<string, TSType>;
+  readonly constraints: {
+    readonly [key: string]: TSType;
+  };
   readonly curried: boolean;
   readonly first: Option.Option<TSType>;
   readonly parameters: readonly Parameter[];

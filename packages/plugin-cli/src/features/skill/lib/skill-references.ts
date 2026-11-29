@@ -17,7 +17,9 @@ interface DocumentLinks {
  * The reference graph's file boundary and loaded documents.
  */
 interface ReferenceContext {
-  readonly documents: Record.ReadonlyRecord<string, MarkdownDocument>;
+  readonly documents: {
+    readonly [key: string]: MarkdownDocument;
+  };
   readonly root: string;
 }
 
@@ -99,7 +101,7 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
 /**
  * Checks a resolved target's presence and section against loaded documents.
  */
-const checkTarget = (link: ResolvedLink, documents: Record.ReadonlyRecord<string, MarkdownDocument>) => {
+const checkTarget = (link: ResolvedLink, documents: { readonly [key: string]: MarkdownDocument }) => {
   const target = Record.get(documents, link.target);
 
   if (Option.isNone(target)) {
@@ -143,7 +145,7 @@ const checkLink = Effect.fnUntraced(function* ({ documents, root }: ReferenceCon
 /**
  * Resolves all local links from one document, preserving diagnostics and reachable target files.
  */
-const documentLinks = Effect.fnUntraced(function* (root: string, document: MarkdownDocument, documents: Record.ReadonlyRecord<string, MarkdownDocument>): Effect.fn.Return<DocumentLinks, ValidationFailed, Path.Path> {
+const documentLinks = Effect.fnUntraced(function* (root: string, document: MarkdownDocument, documents: { readonly [key: string]: MarkdownDocument }): Effect.fn.Return<DocumentLinks, ValidationFailed, Path.Path> {
   const local = Array.filter(document.links, (destination) => {
     return !/^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(destination);
   });
@@ -179,7 +181,7 @@ const documentLinks = Effect.fnUntraced(function* (root: string, document: Markd
 /**
  * Traverses immutable document edges while terminating cycles and back-links.
  */
-const reachableDocuments = (file: string, edges: Record.ReadonlyRecord<string, DocumentLinks>, visited: HashSet.HashSet<string>): HashSet.HashSet<string> => {
+const reachableDocuments = (file: string, edges: { readonly [key: string]: DocumentLinks }, visited: HashSet.HashSet<string>): HashSet.HashSet<string> => {
   if (HashSet.has(visited, file)) {
     return visited;
   }

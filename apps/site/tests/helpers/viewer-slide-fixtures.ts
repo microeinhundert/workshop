@@ -8,7 +8,7 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
 /**
  * The images a test draws a slide of, by name: a ready one, one still generating and one that did not finish.
  */
-export const IMAGES: Readonly<Record<'failed' | 'generating' | 'ready', ViewerImage>> = {
+export const IMAGES: { readonly [Key in 'failed' | 'generating' | 'ready']: ViewerImage } = {
   failed: cardImage(
     imageCard('failed', {
       status: 'Failed',

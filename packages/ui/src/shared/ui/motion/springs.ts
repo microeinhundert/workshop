@@ -19,7 +19,7 @@ export interface SpringTiming {
  * bounce of -0.3; sampled until they settle, they run 350, 550 and 1050 ms.
  * They are kept here as constants, so the Studio's motion computes no spring at run time.
  */
-const SPRINGS: Readonly<Record<SpringPreset, SpringTiming>> = {
+const SPRINGS: { readonly [Key in SpringPreset]: SpringTiming } = {
   bouncy: {
     duration: 550,
     easing:

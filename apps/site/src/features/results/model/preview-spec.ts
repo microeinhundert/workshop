@@ -1,4 +1,4 @@
-import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
+import { Array, Effect, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTH, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
@@ -57,7 +57,7 @@ interface ViewPolicy {
 /**
  * Supported widths, default width and JPEG quality of each preview view.
  */
-const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
+const VIEW_POLICIES: { readonly [Key in PreviewView]: ViewPolicy } = {
   detail: {
     defaultWidth: DETAIL_PREVIEW_WIDTH,
     quality: 84,

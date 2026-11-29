@@ -11,10 +11,12 @@ const EFFECT_UI = '@effect/ui';
 /**
  * The suffix of the file each driver of `@effect/ui` belongs in, by the driver's path below the package.
  */
-const DRIVER_SUFFIXES: Record.ReadonlyRecord<string, string> = {
+const DRIVER_SUFFIXES = {
   'html.testing.HtmlPlay.make': '.play.test.ts',
   'html.testing.HtmlScene.make': '.scene.test.ts',
   'testing.Story.make': '.story.test.ts',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
@@ -48,7 +50,7 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
   }
 
   return Option.flatMap(referencePath(references, callee), (path) => {
-    return Record.get(DRIVER_SUFFIXES, path);
+    return Record.get<string, string>(DRIVER_SUFFIXES, path);
   });
 };
 

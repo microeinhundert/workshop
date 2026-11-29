@@ -26,9 +26,11 @@ const PAGES_FOLDER = 'src/pages';
  * page and `/actions/connection` the connection page, so each of those pages sits in the folder of the route it is
  * named after.
  */
-const SHARED_PAGES: Record.ReadonlyRecord<string, string> = {
+const SHARED_PAGES = {
   ConnectionAnswer: 'Connection',
   Home: 'Library',
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
@@ -49,7 +51,7 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !Record.has(SHARED_PAGES, route);
+  return !Record.has<string, string>(SHARED_PAGES, route);
 });
 
 /**
@@ -156,7 +158,11 @@ const routeCases = (calls: readonly CallExpression[]): readonly (readonly [strin
 /**
  * The page modules the shell imports, by the name of the page each one defines, relative to the Site.
  */
-const pageImports = (program: Program): Record.ReadonlyRecord<string, string> => {
+const pageImports = (
+  program: Program,
+): {
+  readonly [key: string]: string;
+} => {
   return Record.fromEntries(
     Array.flatMap(program.body, (statement) => {
       if (statement.type !== 'ImportDeclaration' || !pipe(statement.source.value, String.startsWith(PAGE_SPECIFIER))) {
@@ -182,7 +188,11 @@ const isVariableDeclaration = (statement: Program['body'][number]): statement is
 /**
  * The value each top-level `const` of the shell is bound to, by its name.
  */
-const topLevelValues = (program: Program): Record.ReadonlyRecord<string, Span> => {
+const topLevelValues = (
+  program: Program,
+): {
+  readonly [key: string]: Span;
+} => {
   const declarators = Array.flatMap(Array.filter(program.body, isVariableDeclaration), (statement: VariableDeclaration) => {
     return statement.declarations;
   });
@@ -202,7 +212,7 @@ const topLevelValues = (program: Program): Record.ReadonlyRecord<string, Span> =
  * The source a route's case renders from: the case's expression, and the helper it calls, when it calls one of the
  * shell's own (`libraryPageIn(h)`).
  */
-const caseSpans = (helpers: Record.ReadonlyRecord<string, Span>, rendered: Expression): readonly Span[] => {
+const caseSpans = (helpers: { readonly [key: string]: Span }, rendered: Expression): readonly Span[] => {
   const helper = Match.value(rendered).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
       return Option.flatMap(calleeName(call), (name) => {

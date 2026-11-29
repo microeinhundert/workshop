@@ -46,7 +46,7 @@ export const FAILED = cardImage(
 /**
  * The images a test draws a tile of, by name.
  */
-export const IMAGES: Readonly<Record<'failed' | 'favorite' | 'generating' | 'ready', ViewerImage>> = {
+export const IMAGES: { readonly [Key in 'failed' | 'favorite' | 'generating' | 'ready']: ViewerImage } = {
   failed: FAILED,
   favorite: FAVORITE,
   generating: GENERATING,

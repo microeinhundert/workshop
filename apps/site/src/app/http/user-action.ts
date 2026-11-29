@@ -24,7 +24,9 @@ export interface PageRequest {
 /**
  * The parameters the matched route captured, by name, as the text the URL holds.
  */
-export type RouteParams = Readonly<Record<string, string | undefined>>;
+export interface RouteParams {
+  readonly [key: string]: string | undefined;
+}
 
 /**
  * Builds the program of one Studio action from its request and route parameters.

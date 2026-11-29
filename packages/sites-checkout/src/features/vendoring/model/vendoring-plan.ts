@@ -15,7 +15,9 @@ export interface WorkspacePackage {
 /**
  * The workspace packages by name.
  */
-export type Workspace = Record.ReadonlyRecord<string, WorkspacePackage>;
+export type Workspace = {
+  readonly [Key in string]: WorkspacePackage;
+};
 
 /**
  * Where the Site needs a vendored package: in the manifest section that lists it, or `indirect` when only another

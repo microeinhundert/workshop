@@ -23,10 +23,12 @@ const NO_MATCHES = ChildProcessSpawner.ExitCode(1);
 /**
  * The image types Claude is shown as images, by file extension.
  */
-const IMAGE_TYPES: Readonly<Record<string, 'image/jpeg' | 'image/png'>> = {
+const IMAGE_TYPES = {
   '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
+} satisfies {
+  readonly [key: string]: 'image/jpeg' | 'image/png';
 };
 
 /**
@@ -124,7 +126,7 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
     return yield* refused(`${requested} is a folder or larger than ${ByteSize.format(READ_LIMIT)}; list or search it instead.`);
   }
 
-  const imageType = Record.get(IMAGE_TYPES, String.toLowerCase(path.extname(absolute)));
+  const imageType = Record.get<string, 'image/jpeg' | 'image/png'>(IMAGE_TYPES, String.toLowerCase(path.extname(absolute)));
 
   if (Option.isSome(imageType)) {
     return FileContentSchema.cases.Image.make({

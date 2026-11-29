@@ -28,7 +28,7 @@ const isSameDay = (first: GridEntry, second: GridEntry) => {
 /**
  * The section of a run of entries of one day.
  */
-const sectionOf = (entries: Array.NonEmptyReadonlyArray<GridEntry>): ImageSection => {
+const sectionOf = (entries: readonly [GridEntry, ...GridEntry[]]): ImageSection => {
   return {
     entries,
     label: Array.headNonEmpty(entries).image.day,

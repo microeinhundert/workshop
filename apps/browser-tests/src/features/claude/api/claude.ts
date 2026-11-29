@@ -32,7 +32,9 @@ const API_KEY_VARIABLE = 'ANTHROPIC_API_KEY';
 /**
  * The JSON object an answer is written as.
  */
-type AnswerEncoded = Readonly<Record<string, Schema.Json>>;
+interface AnswerEncoded {
+  readonly [key: string]: Schema.Json;
+}
 
 /**
  * One task for Claude: what to do, the rules it works under, the model that does it, what it may read, and the

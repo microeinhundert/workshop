@@ -50,16 +50,18 @@ export const REMOVED_NOTICE = 'Saved key removed. You can reconnect at any time.
  * Confirmations the connection page shows after a change without JavaScript, by the name its `notice` query
  * parameter uses.
  */
-const CONNECTION_NOTICES: Record.ReadonlyRecord<string, string> = {
+const CONNECTION_NOTICES = {
   connected: CONNECTED_NOTICE,
   removed: REMOVED_NOTICE,
+} satisfies {
+  readonly [key: string]: string;
 };
 
 /**
  * The confirmation a `notice` query parameter names, if it is a known one.
  */
 export const connectionNotice = (name: string) => {
-  return Record.get(CONNECTION_NOTICES, name);
+  return Record.get<string, string>(CONNECTION_NOTICES, name);
 };
 
 /**

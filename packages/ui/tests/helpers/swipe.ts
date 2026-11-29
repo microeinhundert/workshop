@@ -12,7 +12,9 @@ const BUTTONS = {
   pointerdown: 1,
   pointermove: 1,
   pointerup: 0,
-} satisfies Record<string, number>;
+} satisfies {
+  readonly [key: string]: number;
+};
 
 /**
  * Sends `target` an event of the primary mouse pointer at its horizontal middle and `clientY` in the viewport.

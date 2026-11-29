@@ -15,7 +15,9 @@ interface TypeBinding {
 /**
  * Type bindings of a program, grouped by the name they bind.
  */
-export type TypeBindingsByName = Readonly<Record<string, readonly TypeBinding[]>>;
+export type TypeBindingsByName = {
+  readonly [Key in string]: readonly TypeBinding[];
+};
 
 /**
  * Node types that open a lexical scope for type declarations.

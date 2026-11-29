@@ -8,9 +8,11 @@ import { referencePath, type References } from './references.ts';
 /**
  * The Effect `Array` passes that must not directly follow each other, by the path that reaches them.
  */
-const EFFECT_PASSES: Record.ReadonlyRecord<string, 'filter' | 'map'> = {
+const EFFECT_PASSES = {
   'Array.filter': 'filter',
   'Array.map': 'map',
+} satisfies {
+  readonly [key: string]: 'filter' | 'map';
 };
 
 /**
@@ -44,7 +46,7 @@ const effectPass = (references: References, node: ESTree.Node, arity: number): O
       return referencePath(references, call.callee);
     }),
     Option.flatMap((path) => {
-      return Record.get(EFFECT_PASSES, path);
+      return Record.get<string, 'filter' | 'map'>(EFFECT_PASSES, path);
     }),
   );
 };

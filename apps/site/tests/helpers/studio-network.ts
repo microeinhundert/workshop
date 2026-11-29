@@ -28,7 +28,7 @@ export interface ProviderState {
 /**
  * Chat attachment bytes by fixture file role.
  */
-type AttachmentImages = Readonly<Record<(typeof ATTACHMENT_ROLES)[number], Uint8Array<ArrayBuffer>>>;
+type AttachmentImages = { readonly [Key in (typeof ATTACHMENT_ROLES)[number]]: Uint8Array<ArrayBuffer> };
 
 /**
  * Chat attachment bytes served for each fixture file role.
@@ -72,7 +72,7 @@ const jobStatus = (state: ProviderState) => {
 /**
  * The BFL endpoints the fixture answers, each with the response it builds from the provider state.
  */
-const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string, () => Response> => {
+const providerResponders = (state: ProviderState) => {
   return {
     [BFL_CREDITS_URL]: () => {
       return Response.json({
@@ -93,7 +93,7 @@ const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string,
  * Answers BFL traffic from the provider state; any other request is a test defect.
  */
 const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
-  return Option.match(Record.get(providerResponders(state), url), {
+  return Option.match(Record.get<string, () => Response>(providerResponders(state), url), {
     onNone: () => {
       return Effect.die(`Unexpected test network request: ${url}`);
     },

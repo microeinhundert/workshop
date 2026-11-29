@@ -36,7 +36,7 @@ const manifest = (name: string, sections: ManifestSections = {}): PackageManifes
 /**
  * A workspace of the given packages, each in `packages/<folder>`.
  */
-const workspace = (packages: Record.ReadonlyRecord<string, PackageManifest>): Workspace => {
+const workspace = (packages: { readonly [key: string]: PackageManifest }): Workspace => {
   const found = Record.collect(packages, (folder, packageManifest) => {
     return {
       directory: `packages/${folder}`,

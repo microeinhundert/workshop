@@ -27,7 +27,7 @@ export const WaitBeforeRetry = Command.make(
  * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
  * it comes near the screen.
  */
-const LOADING: Readonly<Record<PreviewPriority, Readonly<Record<'fetchpriority' | 'loading', string>>>> = {
+const LOADING: { readonly [Key in PreviewPriority]: { readonly [Property in 'fetchpriority' | 'loading']: string } } = {
   deferred: {
     fetchpriority: 'auto',
     loading: 'lazy',

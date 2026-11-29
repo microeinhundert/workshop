@@ -62,7 +62,7 @@ const STATUS_BY_BEHAVIOUR = {
   success: (id) => {
     return readyStatus(id);
   },
-} satisfies Record<BflBehaviour, (id: FakeJobId) => StatusAnswer>;
+} satisfies { readonly [Key in BflBehaviour]: (id: FakeJobId) => StatusAnswer };
 
 /**
  * What a poll reports for a job: the status its behaviour gives it, or `Task not found` for a job the fake never

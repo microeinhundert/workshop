@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Predicate, type Record, Schema, Struct } from 'effect';
+import { Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
@@ -10,13 +10,12 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<
-  AttachmentReason['_tag'],
-  {
+const ATTACHMENT_DIAGNOSTICS: {
+  readonly [Key in AttachmentReason['_tag']]: {
     readonly code: string;
     readonly stage: string;
-  }
-> = {
+  };
+} = {
   AttachmentDownloadFailed: {
     code: 'ATTACHMENT_DOWNLOAD_FAILED',
     stage: 'download',

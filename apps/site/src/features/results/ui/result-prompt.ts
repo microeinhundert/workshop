@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { type Record, String } from 'effect';
+import { String } from 'effect';
 
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
@@ -17,7 +17,7 @@ export interface ResultPromptProps {
   };
   readonly isPlaceholder: boolean;
   readonly label: string;
-  readonly notes: Record.ReadonlyRecord<PromptDetails['source'], string>;
+  readonly notes: { readonly [Key in PromptDetails['source']]: string };
   readonly scope: string | undefined;
 }
 

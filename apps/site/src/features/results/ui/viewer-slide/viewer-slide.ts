@@ -72,7 +72,7 @@ interface SlideStateView {
 /**
  * What a slide without a picture shows of each state.
  */
-const SLIDE_STATES: Readonly<Record<SlideState, SlideStateView>> = {
+const SLIDE_STATES: { readonly [Key in SlideState]: SlideStateView } = {
   failed: {
     note: 'The image service sent no picture.',
     title: "This image didn't finish",

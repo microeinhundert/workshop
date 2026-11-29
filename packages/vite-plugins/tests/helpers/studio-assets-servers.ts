@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path, type Record, Schema } from 'effect';
+import { Effect, FileSystem, Option, Path, Schema } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
@@ -44,7 +44,7 @@ const loadCounter = () => {
  * Starts a dev server over a project without a watcher of its own events (the test emits them), with the `studioAssets`
  * plugin, the given counter and the given project defines; closed when the test's scope closes.
  */
-const startedServer = (root: string, counter: Plugin, define: Record.ReadonlyRecord<string, string>) => {
+const startedServer = (root: string, counter: Plugin, define: { readonly [key: string]: string }) => {
   return Effect.acquireRelease(
     Effect.promise(() => {
       return createServer({
@@ -76,7 +76,12 @@ const startedServer = (root: string, counter: Plugin, define: Record.ReadonlyRec
  * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its
  * virtual module; the project config carries the given defines, none by default.
  */
-export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (files: Record.ReadonlyRecord<string, string>, define: Record.ReadonlyRecord<string, string> = {}) {
+export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
+  files: { readonly [key: string]: string },
+  define: {
+    readonly [key: string]: string;
+  } = {},
+) {
   const root = yield* projectOf(files);
   const counter = loadCounter();
   const server = yield* startedServer(root, counter.plugin, define);
