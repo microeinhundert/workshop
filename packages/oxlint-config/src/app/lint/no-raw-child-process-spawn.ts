@@ -209,7 +209,8 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * effect itself, an element of an array, a property of the struct of `Effect.all`, or a command returned by a callback of
  * any other `Effect` function, which runs the effect its callback returns (`flatMap`, `tap`, `catchEager`, `scopedWith`,
  * `whileLoop`, …; only the value callbacks of `map*`, `match` and `matchCause` and their `Eager` forms, `zipWith`,
- * `orElseSucceed`, `let`, `sync`, `try`, `promise`, `gen`, `fn*` and the struct of `Effect.all` are not run), by a
+ * `orElseSucceed`, `let`, `updateService`, `withFiberSucceed`, `sync`, `failSync`, `try`, `tryPromise`, `promise`, `gen`,
+ * `fn*` and the struct of `Effect.all` are not run), by a
  * `return` nested in its `if`, `try`, `switch` or loop blocks (not by a function declared inside), or by a function of the cases or options object it is given (`catchTags`, `matchEffect`,
  * `timeoutOrElse`, …); and a command piped into one. An argument that only holds a value is not run: the value of
  * `Effect.as`, the service of `provideService` (also curried), the values of `annotateLogs`, `annotateLogsScoped`,

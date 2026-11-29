@@ -38,11 +38,11 @@ const EFFECT_LAST_CALLBACK_RUNNERS = ['Effect.reduce'];
 /**
  * The `Effect` functions whose callbacks return a value and not an effect to run: the callback of `map` returns the new
  * value, the cases of `match` the folded value, the one of `sync` the value it computes, the generator of `gen` the
- * result. A callback that returns an error, a cause, a predicate result or a `Filter` result cannot return a command, so
- * those functions are not listed. Every other `Effect` function runs
- * the effect its callback returns, so a command a callback returns is spawned: `Effect.flatMap(effect, () => command)`,
- * the cases of `catchTags`, the `onFailure` and `onSuccess` of `matchEffect`, the `orElse` of `timeoutOrElse`, the body
- * of `whileLoop`. Listing the few value callbacks, instead of the many runners, keeps a runner Effect adds reported.
+ * result. A function whose only callbacks return an error, a cause, a predicate result or a `Filter` result
+ * (`filterOrFail`, `failCauseSync`, `filterMap`) cannot return a command, so it need not be listed. Every other `Effect`
+ * function runs the effect its callback returns, so a command a callback returns is spawned: `Effect.flatMap(effect, () =>
+ * command)`, the cases of `catchTags`, the `onFailure` and `onSuccess` of `matchEffect`, the `orElse` of
+ * `timeoutOrElse`, the body of `whileLoop`. Listing the few value callbacks, instead of the many runners, keeps a runner Effect adds reported.
  */
 const EFFECT_VALUE_CALLBACK_FUNCTIONS = [
   'Effect.all',
