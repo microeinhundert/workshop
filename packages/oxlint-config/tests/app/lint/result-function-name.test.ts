@@ -4,7 +4,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/result-function-name', resultFunctionName, {
   invalid: [
     {
-      code: 'const imageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };',
+      code: 'const parsedSize = (data: Uint8Array): Result.Result<ParsedSize, ValidationError> => { return decode(data); };',
       errors: [
         {
           messageId: 'resultWithoutRequire',
@@ -12,7 +12,7 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
       ],
     },
     {
-      code: 'function imageDimensions(data: Uint8Array): Result.Result<ImageSize, ValidationError> { return decode(data); }',
+      code: 'function parsedSize(data: Uint8Array): Result.Result<ParsedSize, ValidationError> { return decode(data); }',
       errors: [
         {
           messageId: 'resultWithoutRequire',
@@ -67,7 +67,7 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
     },
   ],
   valid: [
-    'const requireImageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };',
+    'const requireParsedSize = (data: Uint8Array): Result.Result<ParsedSize, ValidationError> => { return decode(data); };',
     'function requirePrompt(value: string): Result.Result<string, ValidationError> { return decode(value); }',
     {
       code: 'const violation = (rule: string): Result => { return build(rule); };',
