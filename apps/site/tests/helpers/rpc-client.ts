@@ -9,17 +9,17 @@ import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import type { Handler } from '#tests/helpers/worker-requests.ts';
 
 /**
- * Opens a scoped Studio RPC client calling as the given user from the given origin.
- */
-export type RpcClients = (options?: RpcCallerOptions) => Effect.Effect<RpcClient.FromGroup<typeof StudioRpcs, RpcClientError.RpcClientError>, never, Scope.Scope>;
-
-/**
  * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.
  */
 interface RpcCallerOptions {
   readonly requestOrigin?: string;
   readonly user?: null | string;
 }
+
+/**
+ * Opens a scoped Studio RPC client calling as the given user from the given origin.
+ */
+export type RpcClients = (options?: RpcCallerOptions) => Effect.Effect<RpcClient.FromGroup<typeof StudioRpcs, RpcClientError.RpcClientError>, never, Scope.Scope>;
 
 /**
  * Absolute URL of the Studio RPC endpoint on the fixture origin.

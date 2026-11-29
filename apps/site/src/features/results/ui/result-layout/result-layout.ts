@@ -145,6 +145,13 @@ const ResultLayoutMarks = <Msg>(h: Html.H<Msg>, options: ResultLayoutMarksOption
 };
 
 /**
+ * Options of {@link ResultLayout}: its `props`.
+ */
+export interface ResultLayoutOptions {
+  readonly props: ResultLayoutProps;
+}
+
+/**
  * The generated image with every box of the layout drawn where it landed, numbered like the rows below; the numbers
  * are drawn above every box so none is hidden, and keep their size however wide the image is drawn. The boxes are
  * decorative, since each row names its element.
@@ -242,13 +249,6 @@ const ResultLayoutBox = <Msg>(h: Html.H<Msg>, options: ResultLayoutBoxOptions) =
       ),
     );
 };
-
-/**
- * Options of {@link ResultLayout}: its `props`.
- */
-export interface ResultLayoutOptions {
-  readonly props: ResultLayoutProps;
-}
 
 /**
  * The bounding boxes the prompt placed elements with: the image with every box drawn on it, then one numbered row per

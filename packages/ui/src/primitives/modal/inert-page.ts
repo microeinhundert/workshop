@@ -73,6 +73,13 @@ export const inertAround = (inside: Element) => {
 };
 
 /**
+ * The args of {@link InertPage}: whether the modal is open.
+ */
+interface InertPageArgs {
+  readonly open: boolean;
+}
+
+/**
  * The body of {@link InertPage}: makes the page around the modal's `<dialog>` inert while `open`, and puts it back as
  * the modal starts to close, before focus goes back to the page, and when the panel goes.
  */
@@ -105,13 +112,6 @@ const holdInert = (node: Element, changes: Stream.Stream<InertPageArgs>) => {
     Effect.ensuring(Effect.sync(release)),
   );
 };
-
-/**
- * The args of {@link InertPage}: whether the modal is open.
- */
-interface InertPageArgs {
-  readonly open: boolean;
-}
 
 /**
  * Keeps the page behind an open modal inert, which the panel's popup takes: no element of it takes a press, focus or
