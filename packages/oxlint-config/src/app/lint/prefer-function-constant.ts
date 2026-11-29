@@ -46,7 +46,7 @@ const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => 
  * What a parameterless, synchronous arrow function returns: `none` for an arrow that does more than return a value.
  */
 const returnedBy = (node: ESTree.ArrowFunctionExpression): Option.Option<Returned> => {
-  if (node.params.length > 0 || node.async) {
+  if (Array.isReadonlyArrayNonEmpty(node.params) || node.async) {
     return Option.none();
   }
 
@@ -170,7 +170,7 @@ const helperForLiteral = (literal: LiteralExpression): Option.Option<string> => 
  */
 const helperForIdentifier = (references: References, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): Option.Option<string> => {
   const isGlobal = !Option.exists(resolveVariable(references.sourceCode, identifier), ({ defs }) => {
-    return defs.length > 0;
+    return Array.isReadonlyArrayNonEmpty(defs);
   });
 
   if (identifier.name === 'undefined' && isGlobal) {

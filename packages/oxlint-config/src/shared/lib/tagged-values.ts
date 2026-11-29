@@ -125,9 +125,6 @@ const isPatternPart = (references: References, node: ESTree.Node): boolean => {
     Match.discriminator('type')('Property', (property) => {
       return property.value === node && isPatternPart(references, property.parent);
     }),
-    Match.discriminator('type')('ObjectExpression', (object) => {
-      return isPatternPart(references, object);
-    }),
     Match.discriminator('type')('ArrayExpression', (array) => {
       return isPatternPart(references, array);
     }),

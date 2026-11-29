@@ -1,8 +1,8 @@
-import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
@@ -14,30 +14,23 @@ const EFFECT = 'effect';
 /**
  * The logging functions of `Effect`, by their qualified names.
  */
-const LOG_FUNCTIONS = HashSet.make('Effect.log', 'Effect.logDebug', 'Effect.logError', 'Effect.logFatal', 'Effect.logInfo', 'Effect.logTrace', 'Effect.logWarning');
+const LOG_FUNCTIONS: readonly string[] = ['Effect.log', 'Effect.logDebug', 'Effect.logError', 'Effect.logFatal', 'Effect.logInfo', 'Effect.logTrace', 'Effect.logWarning'];
 
 /**
  * The level-taking logging function of `Effect`, called with its level and then with the entry
  * (`Effect.logWithLevel('Warn')('reload_mark_unavailable')`).
  */
-const LOG_WITH_LEVEL = 'Effect.logWithLevel';
+const LOG_WITH_LEVEL: readonly string[] = ['Effect.logWithLevel'];
 
 /**
  * The functions of `Effect` that drop a failure and log it when given a `log` option.
  */
-const IGNORE_FUNCTIONS = HashSet.make('Effect.ignore', 'Effect.ignoreCause');
+const IGNORE_FUNCTIONS: readonly string[] = ['Effect.ignore', 'Effect.ignoreCause'];
 
 /**
  * An event name: lowercase words joined by underscores, such as `studio_request` or `preview_preparation_failed`.
  */
 const EVENT_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u;
-
-/**
- * The qualified name of a callee, read through an import of `effect` or written as `Effect.*`.
- */
-const calleeName = (references: References, callee: ESTree.Node): Option.Option<string> => {
-  return referencePath(references, callee);
-};
 
 /**
  * Whether a callee writes a log entry: one of the logging functions of `Effect`, or the function
@@ -46,12 +39,10 @@ const calleeName = (references: References, callee: ESTree.Node): Option.Option<
 const isLogCall = (references: References, callee: ESTree.Expression | ESTree.Super): boolean => {
   return Match.value(callee).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return Option.contains(calleeName(references, call.callee), LOG_WITH_LEVEL);
+      return isReferenceTo(references, call.callee, LOG_WITH_LEVEL);
     }),
     Match.orElse((written) => {
-      return Option.exists(calleeName(references, written), (qualified) => {
-        return HashSet.has(LOG_FUNCTIONS, qualified);
-      });
+      return isReferenceTo(references, written, LOG_FUNCTIONS);
     }),
   );
 };
@@ -105,11 +96,7 @@ const logOption = (argument: ESTree.CallExpression['arguments'][number]): Option
  * The `log` option of an `Effect.ignore` or `Effect.ignoreCause` call, given as its only argument or after its effect.
  */
 const ignoreLogOption = (references: References, node: ESTree.CallExpression): Option.Option<ESTree.ObjectProperty> => {
-  const isIgnore = Option.exists(calleeName(references, node.callee), (qualified) => {
-    return HashSet.has(IGNORE_FUNCTIONS, qualified);
-  });
-
-  if (!isIgnore) {
+  if (!isReferenceTo(references, node.callee, IGNORE_FUNCTIONS)) {
     return Option.none();
   }
 

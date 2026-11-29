@@ -29,7 +29,7 @@ export const noDurationString = defineRule({
           return DURATION_STRING.test(quasi.value.raw);
         });
 
-        if (node.expressions.length > 0 || !isDuration) {
+        if (Array.isReadonlyArrayNonEmpty(node.expressions) || !isDuration) {
           return;
         }
 

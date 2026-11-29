@@ -1,4 +1,4 @@
-import { Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from './parentheses.ts';
@@ -63,7 +63,7 @@ export const callOf = (guard: string, holds: boolean): string => {
  */
 const isUndeclared = (context: Context, identifier: ESTree.IdentifierReference): boolean => {
   return !Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
-    return defs.length > 0;
+    return Array.isReadonlyArrayNonEmpty(defs);
   });
 };
 

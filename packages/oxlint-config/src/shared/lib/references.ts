@@ -295,7 +295,8 @@ export const referencePath = (references: References, node: ESTree.Node): Option
 /**
  * Whether a reference reads one of the given paths (`['Effect.promise', 'Effect.runSync']`, or one path as
  * `['describe']`), as `referencePath` resolves it. Rules test a reference through this, `isReferenceStartingWith` or
- * `isDestructuredReferenceTo`, never by matching on `referencePath` to test membership (using the path as a lookup key or in a message is fine).
+ * `isDestructuredReferenceTo`, never by matching on `referencePath` to test membership (using the path as a lookup key
+ * or in a message is fine).
  */
 export const isReferenceTo = (references: References, node: ESTree.Node, paths: readonly string[]): boolean => {
   return Option.exists(referencePath(references, node), (path) => {

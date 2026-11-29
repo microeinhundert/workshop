@@ -43,7 +43,7 @@ const recordArguments = (type: ESTree.TSType): Option.Option<readonly [key: ESTr
       return Option.none();
     }
 
-    return Option.all([Array.head(parameters), Array.last(parameters)]);
+    return Option.some(parameters);
   });
 };
 

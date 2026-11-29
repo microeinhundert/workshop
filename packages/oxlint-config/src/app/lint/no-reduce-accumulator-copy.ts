@@ -87,7 +87,7 @@ const callsReducerMethod: Predicate.Predicate<ESTree.CallExpression> = ({ callee
  * Whether a call passes the reducer and at most an initial value.
  */
 const hasAtMostTwoArguments: Predicate.Predicate<ESTree.CallExpression> = ({ arguments: passed }) => {
-  return passed.length <= 2;
+  return !Predicate.isTupleOfAtLeast(passed, 3);
 };
 
 /**

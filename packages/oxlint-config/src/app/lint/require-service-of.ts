@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
@@ -61,7 +61,7 @@ const returnedLiteral = (node: ESTree.Node): Option.Option<ESTree.ObjectExpressi
  */
 const literalServiceValue = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.ObjectExpression> => {
   const value = Option.filter(Array.last(call.arguments), () => {
-    return call.arguments.length > 1;
+    return Predicate.isTupleOfAtLeast(call.arguments, 2);
   });
 
   if (Option.isNone(value)) {

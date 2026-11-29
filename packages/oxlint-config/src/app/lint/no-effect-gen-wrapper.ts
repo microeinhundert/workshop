@@ -314,7 +314,7 @@ const serviceUseMessageId = (references: References, node: ESTree.Function): 'se
     return 'serviceUseFn';
   }
 
-  if (isFunctionBuilder(references, parent) && parent.arguments.length > 1) {
+  if (isFunctionBuilder(references, parent) && Predicate.isTupleOfAtLeast(parent.arguments, 2)) {
     return 'serviceUsePiped';
   }
 
@@ -331,13 +331,7 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
 
   const statements = node.body.body;
 
-  const isServicePair =
-    Predicate.isTupleOf(statements, 2) &&
-    Option.exists(Option.all([Array.get(statements, 0), Array.get(statements, 1)]), ([binding, returned]) => {
-      return isServiceCall(context, binding, returned);
-    });
-
-  if (isServicePair) {
+  if (Predicate.isTupleOf(statements, 2) && isServiceCall(context, statements[0], statements[1])) {
     context.report({
       messageId: serviceUseMessageId(references, node),
       node,

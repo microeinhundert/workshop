@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { mirroredSources } from '../../shared/lib/mirrored-sources.ts';
@@ -134,7 +134,7 @@ const depthViolation = (below: readonly string[]): Option.Option<Violation> => {
 const folderViolation = (clause: FolderClause, parts: readonly string[], whole: readonly string[]): Option.Option<Violation> => {
   const name = pipe(parts, Array.head, Option.getOrElse(Function.constant('')));
 
-  if (parts.length < 2) {
+  if (!Predicate.isTupleOfAtLeast(parts, 2)) {
     return violated('looseFile', {
       allowed: Array.join(SEGMENTS, ', '),
       path: Array.join(whole, sep),
@@ -155,7 +155,7 @@ const folderViolation = (clause: FolderClause, parts: readonly string[], whole: 
  * The violation of a path below `app/`: a module directly in `app/` is an entry point, anything deeper sits in an adapter.
  */
 const appViolation = (below: readonly string[], parts: readonly string[]): Option.Option<Violation> => {
-  if (below.length < 2) {
+  if (!Predicate.isTupleOfAtLeast(below, 2)) {
     return Option.none();
   }
 

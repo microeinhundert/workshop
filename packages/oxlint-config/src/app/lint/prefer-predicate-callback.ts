@@ -22,7 +22,7 @@ const isGlobalBoolean = (argument: ESTree.Argument, isDeclared: Predicate.Predic
 const isDeclared = (context: Context): Predicate.Predicate<ESTree.IdentifierReference> => {
   return (identifier) => {
     return Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
-      return defs.length > 0;
+      return Array.isReadonlyArrayNonEmpty(defs);
     });
   };
 };

@@ -115,7 +115,7 @@ const isEffectFunction = (effect: References, callee: ESTree.Node): boolean => {
  * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as `() => body.pipe(Effect.scoped)`.
  */
 const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node[] => {
-  if (body.type === 'CallExpression' && isEffectFunction(effect, body.callee) && body.arguments.length > 1) {
+  if (body.type === 'CallExpression' && isEffectFunction(effect, body.callee) && Predicate.isTupleOfAtLeast(body.arguments, 2)) {
     return pipe(
       Array.last(body.arguments),
       Option.filter((step) => {

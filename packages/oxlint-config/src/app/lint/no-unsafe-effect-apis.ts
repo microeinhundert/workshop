@@ -92,7 +92,7 @@ export const noUnsafeEffectApis = defineRule({
     },
     messages: {
       unsafeApi:
-        '`{{api}}` is an unsafe variant: it either throws instead of failing in the error channel or acts outside the runtime. Use the safe variant (returning an Effect, Option or Result) or read the service; if it must exist before a runtime does, allow it with its reason in the lint configuration.',
+        '`{{api}}` is an unsafe variant: it either throws instead of failing in the error channel or acts outside the runtime. Use the safe variant where the module has one (returning an Effect, Option or Result) or read the service; if the code needs it, because it must exist before a runtime does or no safe variant exists, allow it with its reason in the lint configuration.',
     },
     schema: [
       {

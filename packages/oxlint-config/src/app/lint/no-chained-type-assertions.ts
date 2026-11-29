@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
@@ -44,7 +44,7 @@ const assertionChain = (expression: ESTree.Expression): readonly TypeAssertion[]
 const isForbiddenAssertionChain = (assertion: TypeAssertion): boolean => {
   const chain = assertionChain(assertion);
 
-  return chain.length > 1 && !Array.every(chain, isConstAssertion);
+  return Predicate.isTupleOfAtLeast(chain, 2) && !Array.every(chain, isConstAssertion);
 };
 
 /**

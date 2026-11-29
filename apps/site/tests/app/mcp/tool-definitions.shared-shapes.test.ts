@@ -99,10 +99,11 @@ const writtenTwice = Effect.fnUntraced(function* (schema: Schema.Json) {
   });
 
   return Array.filter(Array.dedupe(large), (text) => {
-    return (
+    return Predicate.isTupleOfAtLeast(
       Array.filter(large, (other) => {
         return other === text;
-      }).length > 1
+      }),
+      2,
     );
   });
 });
