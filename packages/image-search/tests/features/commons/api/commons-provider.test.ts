@@ -106,6 +106,9 @@ layer(NodeServices.layer)('Commons provider', (it) => {
     {
       host: 'https://visitor@thumb.wikimedia.org',
     },
+    {
+      host: 'https://:secret@thumb.wikimedia.org',
+    },
   ])('leaves out a file whose preview is not on an allowed image origin, such as $host', ({ host }) => {
     return Effect.gen(function* () {
       const fetch = yield* biergartenFetch(String.replace('"thumburl": "https://thumb.wikimedia.org', `"thumburl": "${host}`));

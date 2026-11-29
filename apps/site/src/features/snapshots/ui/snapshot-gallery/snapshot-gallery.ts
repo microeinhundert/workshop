@@ -3,7 +3,7 @@ import type { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Match, Option, pipe } from 'effect';
+import { Match, Option, pipe, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
@@ -27,7 +27,7 @@ type GalleryData = Component.InfiniteData<typeof SearchSnapshots>;
 /**
  * The states of the gallery's next page in which pressing for more loads it: there is one, or the last try failed.
  */
-const LOADABLE_MORE = ['Available', 'Failed'];
+const isLoadableMore = Predicate.or(Predicate.isTagged('Available'), Predicate.isTagged('Failed'));
 
 /**
  * Whether the gallery's search has a next page that nothing loads yet.
@@ -36,7 +36,7 @@ export const hasMoreToLoad = (result: GalleryResult) => {
   return pipe(
     AsyncResult.value(result),
     Option.exists((data) => {
-      return Array.contains(LOADABLE_MORE, data.more._tag);
+      return isLoadableMore(data.more);
     }),
   );
 };
@@ -175,11 +175,12 @@ const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 };
 
 /**
- * The gallery once the search has pages: its rows and what follows them, or a notice when no snapshot passed.
+ * The gallery once the search has pages: its rows and what follows them, or, when no snapshot of the pages passed
+ * the filters, a notice with what follows, so a later page can still be loaded.
  */
 const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
   if (options.props.items.length === 0) {
-    return PageInset(h, PAGE_INSET.full).children(h.p.class(styles.more).children('No snapshots match this search yet.'));
+    return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.more).children(h.p.children('No snapshots on this page of the search passed its filters.'), ...SnapshotGalleryMore(h, options)));
   }
 
   return PageInset(h, PAGE_INSET.full)

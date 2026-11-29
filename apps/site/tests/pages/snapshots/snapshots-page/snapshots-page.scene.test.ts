@@ -4,10 +4,11 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
+import { ProviderNotConfigured } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { Effect } from 'effect';
 
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { SnapshotSearchError } from '#src/shared/model/snapshot-search-errors.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -78,12 +79,32 @@ describe('Snapshots page scene', () => {
       scene
         .loadFailed(
           'snapshots',
-          OperationError.make({
+          SnapshotSearchError.make({
             message: 'Set WIKIMEDIA_USER_AGENT to the user agent that identifies this Studio to Wikimedia',
+            provider: 'commons',
+            reason: ProviderNotConfigured.make(),
           }),
         )
         .expect(HtmlLocator.role('alert'))
         .toHaveText('Set WIKIMEDIA_USER_AGENT to the user agent that identifies this Studio to Wikimedia');
+    });
+  });
+
+  it.effect('offers the next page when no snapshot of the first page passed the filters', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene
+        .loaded('snapshots', [
+          {
+            nextCursor: SnapshotCursorSchema.make('next'),
+            snapshots: [],
+          },
+        ])
+        .click(SHOW_MORE)
+        .loadedMore('snapshots', LAST_PAGE)
+        .expect(tileOf('Photo 2'))
+        .toExist();
     });
   });
 });

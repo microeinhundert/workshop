@@ -69,7 +69,7 @@ export const CommonsSearchResponseSchema = Schema.Struct({
   continue: Schema.optionalKey(
     Schema.Struct({
       continue: ContinuationValueSchema,
-      gsroffset: ContinuationValueSchema,
+      gsroffset: Schema.optionalKey(ContinuationValueSchema),
     }),
   ),
   error: Schema.optionalKey(

@@ -102,21 +102,6 @@ const readAnswer = HttpClientResponse.matchStatus({
 });
 
 /**
- * Runs a search under its deadline, covering the request, the reading of the body and its decoding, and fails
- * `unavailable` when Commons takes longer. The scope releases the response, read or not, once the search ends.
- */
-const withDeadline = Effect.fn('CommonsProvider.withDeadline')(function* <Success, Failure, Requirements>(search: Effect.Effect<Success, Failure, Requirements>) {
-  return yield* Effect.scoped(search).pipe(
-    Effect.timeoutOrElse({
-      duration: SEARCH_TIMEOUT,
-      orElse: () => {
-        return Effect.fail(commonsFailure(ProviderUnavailable.make(), 'Wikimedia Commons did not answer in time'));
-      },
-    }),
-  );
-});
-
-/**
  * Sends a request and reads the answer to it, failing `unavailable` when it cannot be sent.
  */
 const answerTo = Effect.fnUntraced(function* (client: HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>, request: HttpClientRequest.HttpClientRequest) {
@@ -130,18 +115,33 @@ const answerTo = Effect.fnUntraced(function* (client: HttpClient.HttpClient.With
 });
 
 /**
- * Searches Commons for one page of files.
+ * The failure of a search that outlived its deadline.
+ */
+const timedOut = () => {
+  return Effect.fail(commonsFailure(ProviderUnavailable.make(), 'Wikimedia Commons did not answer in time'));
+};
+
+/**
+ * Searches Commons for one page of files, under a deadline that covers the request, the reading of the body and its
+ * decoding; the scope releases the response, read or not, once the search ends.
  */
 const searchWith = (client: HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>) => {
-  return Effect.fn('CommonsProvider.search')(function* (search: ProviderSearch) {
-    const userAgent = yield* USER_AGENT.pipe(
-      Effect.mapError((cause) => {
-        return commonsFailure(ProviderNotConfigured.make(), `Set ${USER_AGENT_SETTING} to the user agent that identifies this Studio to Wikimedia`, cause);
-      }),
-    );
+  return Effect.fn('CommonsProvider.search')(
+    function* (search: ProviderSearch) {
+      const userAgent = yield* USER_AGENT.pipe(
+        Effect.mapError((cause) => {
+          return commonsFailure(ProviderNotConfigured.make(), `Set ${USER_AGENT_SETTING} to the user agent that identifies this Studio to Wikimedia`, cause);
+        }),
+      );
 
-    return yield* withDeadline(answerTo(client, commonsSearchRequest(search, userAgent)));
-  });
+      return yield* answerTo(client, commonsSearchRequest(search, userAgent));
+    },
+    Effect.scoped,
+    Effect.timeoutOrElse({
+      duration: SEARCH_TIMEOUT,
+      orElse: timedOut,
+    }),
+  );
 };
 
 /**

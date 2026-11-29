@@ -152,6 +152,14 @@ export const commonsPage = (response: CommonsSearchResponse): ProviderPage => {
 
   return {
     candidates: Array.getSomes(Array.map(pages, snapshotOf)),
-    continuation: Option.map(Option.fromUndefinedOr(response.continue), Record.map(continuationText)),
+    continuation: Option.map(Option.fromUndefinedOr(response.continue), (continuation) => {
+      return Record.map(
+        Record.getSomes({
+          continue: Option.some(continuation.continue),
+          gsroffset: Option.fromUndefinedOr(continuation.gsroffset),
+        }),
+        continuationText,
+      );
+    }),
   };
 };

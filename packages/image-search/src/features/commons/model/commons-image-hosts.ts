@@ -21,7 +21,7 @@ export const isCommonsImageUrl = (url: string) => {
   return Result.match(Url.fromString(url), {
     onFailure: Function.constFalse,
     onSuccess: (parsed) => {
-      return Array.contains(COMMONS_IMAGE_ORIGINS, parsed.origin) && parsed.username === '';
+      return Array.contains(COMMONS_IMAGE_ORIGINS, parsed.origin) && parsed.username + parsed.password === '';
     },
   });
 };

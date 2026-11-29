@@ -6,7 +6,7 @@ import { Schema } from 'effect';
  */
 export const CommonsContinuationSchema = Schema.Struct({
   continue: Schema.String,
-  gsroffset: Schema.String,
+  gsroffset: Schema.optionalKey(Schema.String),
 });
 
 /**
