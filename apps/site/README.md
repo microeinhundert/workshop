@@ -32,8 +32,9 @@ The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware
 The Site is a package of the repository's npm workspace: `npm install` runs in the repository root, which holds the one `package-lock.json` and `node_modules/`. [Turborepo](../../turbo.json) runs the tasks with their dependencies and caches their results; this package's own tasks are in [`turbo.json`](turbo.json). Run them from this directory, where `turbo` scopes itself to the Site:
 
 ```sh
-npm run check                     # turbo: format check, lint and type check, build, then the full test suite
-npx turbo run lint                # css:types, then lint and type check
+npm run check                     # turbo: format check, lint, type check, build, then the full test suite
+npx turbo run lint                # css:types, then lint and the type check of each file's own project
+npx turbo run typecheck           # css:types, then effect-tsgo tsc on tsconfig.app.json and tsconfig.node.json
 npx turbo run test                # css:types and build, then every suite
 npx turbo run test:artifact       # css:types and build, then only the artifact suite
 npx turbo run build               # css:types, then vp build: dist/server/index.js and dist/.openai/hosting.json

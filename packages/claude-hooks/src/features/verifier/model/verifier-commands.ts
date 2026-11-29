@@ -16,7 +16,7 @@ const FILE_WRITING_FLAG = '--output';
 /**
  * The npm scripts the verifier may run.
  */
-const NPM_SCRIPTS: readonly string[] = ['check', 'lint', 'test', 'fmt:check', 'boundaries'];
+const NPM_SCRIPTS: readonly string[] = ['check', 'lint', 'typecheck', 'test', 'fmt:check', 'boundaries'];
 
 /**
  * The read-only git commands the verifier may run.

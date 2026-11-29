@@ -14,6 +14,9 @@ describe('Verifier commands', () => {
       command: 'npm run lint',
     },
     {
+      command: 'npm run typecheck',
+    },
+    {
       command: 'npm run fmt:check',
     },
     {
@@ -93,7 +96,7 @@ describe('Verifier commands', () => {
   });
 
   it('names every command it admits, and the flag it bans, in the text a refusal shows', () => {
-    assert.strictEqual(VERIFIER_COMMANDS_TEXT, 'The verifier only runs: npm run check|lint|test|fmt:check|boundaries; git status|diff|log|show, without --output; node -v.');
+    assert.strictEqual(VERIFIER_COMMANDS_TEXT, 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries; git status|diff|log|show, without --output; node -v.');
 
     Array.forEach(VERIFIER_COMMANDS, ({ description }) => {
       assert.include(VERIFIER_COMMANDS_TEXT, description);

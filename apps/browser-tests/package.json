@@ -8,12 +8,13 @@
   },
   "scripts": {
     "browser-tests": "node src/app/cli.ts",
-    "check": "turbo run fmt:check lint test",
+    "check": "turbo run fmt:check lint typecheck test",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "test": "vp test",
-    "test:coverage": "vp test --coverage"
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
     "@axe-core/playwright": "4.14.1",

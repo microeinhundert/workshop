@@ -80,6 +80,11 @@
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"]
     },
+    "typecheck": {
+      "description": "Type-checks every TypeScript project (tsconfig*.json) of the package with the Effect-patched tsc, including the modules a second project compiles.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"]
+    },
     "test": {
       "description": "Runs every test suite of the package.",
       "dependsOn": ["^transit"],

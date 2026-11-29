@@ -10,6 +10,9 @@
     "lint": {
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
     },
+    "typecheck": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    },
     "test": {
       "description": "Runs every suite, including the one that loads the built Worker from dist/.",
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/plugin/skills/flux-person-compose-studio/references/image-inspection.md"],

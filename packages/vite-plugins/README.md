@@ -22,6 +22,7 @@ The package follows the code rules of `apps/site/CONVENTIONS.md`. Every module i
 npm run fmt          # format
 npm run fmt:check    # format check
 npm run lint         # house rules, the Effect language service and the type check
+npm run typecheck    # the Effect-patched tsc on every tsconfig*.json project
 npm test             # every suite
 npm run test:coverage # every suite with coverage, failing below 90% of lines or branches
 ```

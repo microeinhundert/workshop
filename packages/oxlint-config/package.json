@@ -20,7 +20,8 @@
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "test": "vp test",
-    "test:coverage": "vp test --coverage"
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
     "@effect/tsgo": "0.73.4",

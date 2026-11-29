@@ -26,7 +26,8 @@
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepare": "npm run css:types",
     "test": "vp test",
-    "test:coverage": "vp test --coverage"
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",

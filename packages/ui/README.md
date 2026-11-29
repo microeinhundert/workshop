@@ -26,6 +26,7 @@ The package follows the Site's code rules (`apps/site/AGENTS.md`, `apps/site/CON
 npm run fmt          # format
 npm run fmt:check    # format check
 npm run lint         # house rules, the architecture rule, the Effect language service and the type check
+npm run typecheck    # the Effect-patched tsc on every tsconfig*.json project
 npm test             # every suite
 npm run test:coverage # every suite, with coverage of src/
 ```
