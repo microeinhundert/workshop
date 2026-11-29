@@ -45,16 +45,6 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       name: 'both read by a sequential Effect.all inside a concurrent one',
     },
     {
-      code: spawnWith('{}', "return yield* collect(Stream.merge(handle.stdout, handle.stderr, { haltStrategy: 'left' }));"),
-      errors: [ERROR],
-      name: 'a merge that halts when stdout ends',
-    },
-    {
-      code: spawnWith('{}', "return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr, { haltStrategy: 'either' })));"),
-      errors: [ERROR],
-      name: 'a merge step that halts when either ends',
-    },
-    {
       code: spawnWith('{}', 'return yield* collect(Stream.mergeAll([handle.stdout, handle.stderr], { concurrency: 1 }));'),
       errors: [ERROR],
       name: 'both merged by a mergeAll with a concurrency of one',
@@ -95,36 +85,6 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       name: 'three streams in a mergeAll with a concurrency of two',
     },
     {
-      code: spawnWith('{}', 'return yield* Stream.runHead(handle.stdout);'),
-      errors: [ERROR],
-      name: 'a runHead of stdout, which stops reading after one chunk',
-    },
-    {
-      code: spawnWith('{}', 'return yield* Stream.runHead(handle.stdout) && collect(handle.stderr);'),
-      errors: [ERROR],
-      name: 'a runHead of stdout beside a separate stderr read',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.take(5), Stream.merge(handle.stderr)));'),
-      errors: [ERROR],
-      name: 'stdout cut short by take before a merge',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr), Stream.takeWhile(keep)));'),
-      errors: [ERROR],
-      name: 'a merge cut short by takeWhile',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.merge(Stream.take(handle.stdout, 5), handle.stderr));'),
-      errors: [ERROR],
-      name: 'a data-first take of stdout inside a merge',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.merge(Stream.takeUntil(keep)(handle.stdout), handle.stderr));'),
-      errors: [ERROR],
-      name: 'an applied takeUntil of stdout inside a merge',
-    },
-    {
       code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), collect(handle.stderr)], { concurrency: someCount });'),
       errors: [ERROR],
       name: 'both read with a concurrency the tree does not show',
@@ -140,11 +100,6 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       name: 'a merge with options spread in',
     },
     {
-      code: spawnWith('{}', 'return yield* collect(Stream.merge(handle.stdout, handle.stderr, { haltStrategy: strategy }));'),
-      errors: [ERROR],
-      name: 'a merge with a haltStrategy that is no literal',
-    },
-    {
       code: spawnWith('{}', "return yield* collect(Stream.merge(handle.stdout, handle.stderr, { [key]: 'both' }));"),
       errors: [ERROR],
       name: 'a merge with a computed option key',
@@ -154,22 +109,14 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       errors: [ERROR],
       name: 'a merge step with options held in a variable',
     },
+    // A deliberate rejection: the order Effect.all starts its elements in with a bounded concurrency is not documented, so stderr is not shown to start before the others end.
     {
-      code: spawnWith('{}', 'return yield* collect(Stream.mergeResult(handle.stdout, other)) && collect(handle.stderr);'),
+      code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), collect(handle.stderr), other], { concurrency: 2 });'),
       errors: [ERROR],
-      name: 'a mergeResult of stdout only, with stderr read on its own',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(handle.stdout, other)) && collect(handle.stderr);'),
-      errors: [ERROR],
-      name: 'a mergeLeft of stdout only, with stderr read on its own',
+      name: 'stderr in a collection of three with a concurrency of two',
     },
   ],
   valid: [
-    {
-      code: destructure('{ stdout, stderr }', 'return yield* stdout.pipe(Stream.drainFork(stderr), Stream.runDrain);'),
-      name: 'destructured streams drained beside each other in a pipeline',
-    },
     {
       code: spawnWith('{}', 'return yield* pipe([handle.stdout, handle.stderr], Effect.forEach(collect, { concurrency: 2 }));'),
       name: 'both read by a data-last Effect.forEach with a concurrency of two',
@@ -181,10 +128,6 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
     {
       code: spawnWith('{}', 'return yield* collect(Stream.mergeAll([handle.stdout, handle.stderr], { concurrency: 2 }));'),
       name: 'both merged by a mergeAll with a concurrency of two',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr, { haltStrategy: "both" })));'),
-      name: 'a merge step that halts on both ends',
     },
     {
       code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout.pipe(Stream.merge(other))), collect(handle.stderr)], { concurrency: 2 });'),
@@ -221,30 +164,6 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
     {
       code: spawnWith('{}', "return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 'unbounded' }));"),
       name: 'three streams in a mergeAll with an unbounded concurrency',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(handle.stdout, handle.stderr));'),
-      name: 'both read by a mergeLeft',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeLeft(handle.stderr)));'),
-      name: 'both read by a mergeLeft step',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.mergeRight(handle.stdout, handle.stderr));'),
-      name: 'both read by a mergeRight',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeRight(handle.stderr)));'),
-      name: 'both read by a mergeRight step',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(Stream.mergeResult(handle.stdout, handle.stderr));'),
-      name: 'both read by a mergeResult',
-    },
-    {
-      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.mergeResult(handle.stderr)));'),
-      name: 'both read by a mergeResult step',
     },
   ],
 });

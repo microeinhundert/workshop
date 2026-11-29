@@ -1,54 +1,91 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { staticKeyName } from './static-name.ts';
+import { staticKeyName, staticString } from './static-name.ts';
 
 /**
- * Whether a node is the literal `'both'`.
+ * Which operand of a merge governs how long it reads: `'both'` reads both to their ends, `'left'` reads until the first
+ * operand ends, `'right'` until the second ends.
  */
-const isBoth = (node: ESTree.Node): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('Literal', ({ value }) => {
-      return value === 'both';
-    }),
-    Match.orElse(Function.constFalse),
-  );
+export type Halt = 'both' | 'left' | 'right';
+
+/**
+ * The halt strategies a merge may be given that read to a known end. `'either'` is left out: it stops when whichever
+ * operand ends first.
+ */
+const HALTS: readonly string[] = ['both', 'left', 'right'];
+
+/**
+ * Whether a string names a halt that governs by operand.
+ */
+const isHalt = (text: string): text is Halt => {
+  return Array.contains(HALTS, text);
 };
 
 /**
- * Whether an object member keeps reading both streams to their ends: a property with a key the tree shows that is no
- * `haltStrategy`, or one that is `'both'`.
+ * The halt a `haltStrategy` value written as a literal names; none for `'either'` and any value the tree does not show.
  */
-const keepsReadingBoth = (member: ESTree.ObjectExpression['properties'][number]): boolean => {
+const literalHalt = (value: ESTree.Node): Option.Option<Halt> => {
+  return Option.filter(staticString(value), isHalt);
+};
+
+/**
+ * The value of the option `haltStrategy` an object member sets; none for any other member.
+ */
+const haltStrategyValue = (member: ESTree.ObjectExpression['properties'][number]): Option.Option<ESTree.Node> => {
   return Match.value(member).pipe(
     Match.discriminator('type')('Property', (property) => {
-      return Option.match(staticKeyName(property), {
-        onNone: Function.constFalse,
-        onSome: (key) => {
-          return key !== 'haltStrategy' || isBoth(property.value);
-        },
+      return Option.liftPredicate(property.value, () => {
+        return Option.contains(staticKeyName(property), 'haltStrategy');
       });
     }),
-    Match.orElse(Function.constFalse),
+    Match.orElse(Option.none<ESTree.Node>),
   );
 };
 
 /**
- * Whether the options of a merge keep reading both streams to their ends: no `haltStrategy`, or `'both'`. `'left'`,
- * `'right'` and `'either'` stop reading one stream when the other ends, which leaves its pipe to fill. Options the tree
- * does not show (a variable, a spread, a computed key, a `haltStrategy` that is no literal) are not shown to keep
- * reading, so they do not count.
+ * Whether an object member is written out: a property with a static name, not a spread or a computed key.
  */
-export const readsToBothEnds = (options: Option.Option<ESTree.Argument>): boolean => {
+const isShown = (member: ESTree.ObjectExpression['properties'][number]): boolean => {
+  return member.type === 'Property' && Option.isSome(staticKeyName(member));
+};
+
+/**
+ * The halt of an object of merge options: `'both'` with no `haltStrategy`, the halt the one `haltStrategy` names;
+ * none when a member is not written out or the value is not a halt the rule follows.
+ */
+const objectHalt = (options: ESTree.ObjectExpression): Option.Option<Halt> => {
+  if (!Array.every(options.properties, isShown)) {
+    return Option.none();
+  }
+
+  const values = Array.flatMap(options.properties, (member) => {
+    return Option.toArray(haltStrategyValue(member));
+  });
+
+  if (Array.isReadonlyArrayEmpty(values)) {
+    return Option.some('both');
+  }
+
+  return pipe(
+    Array.head(values),
+    Option.filter(() => {
+      return Predicate.isTupleOf(values, 1);
+    }),
+    Option.flatMap(literalHalt),
+  );
+};
+
+/**
+ * The halt of the options of a `Stream.merge`: `'both'` with no options, what an object of options names. None for
+ * options the tree does not show (a variable, a spread, a computed key, a `haltStrategy` that is no literal) and for
+ * `'either'`, which are not shown to read the stream that matters to its end, so they do not count.
+ */
+export const mergeHalt = (options: Option.Option<ESTree.Argument>): Option.Option<Halt> => {
   return Option.match(options, {
-    onNone: Function.constTrue,
+    onNone: Function.constant(Option.some<Halt>('both')),
     onSome: (argument) => {
-      return Match.value(argument).pipe(
-        Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-          return Array.every(properties, keepsReadingBoth);
-        }),
-        Match.orElse(Function.constFalse),
-      );
+      return Match.value(argument).pipe(Match.discriminator('type')('ObjectExpression', objectHalt), Match.orElse(Option.none<Halt>));
     },
   });
 };
