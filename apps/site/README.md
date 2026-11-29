@@ -59,271 +59,66 @@ Most suites import the Worker from source; a Vite plugin supplies the compiled b
 
 ## Runtime configuration
 
-Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys
-are entered privately through `/connect`, verified with BFL, and stored encrypted
-per user in D1. Records (drafts, generations, groups, preview dimensions, sealed keys) live in the D1 database
-`DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to
-`/admin/migrate` and `/admin/migrations`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
+Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys are entered privately through `/connect`, verified with BFL, and stored encrypted per user in D1. Records live in the D1 database `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404. Do not place credentials in source, hosting manifests, logs or prompts.
 
-`compose_draft_state({draftId})` returns the owned draft's saved state and reference metadata without fetching or returning image bytes. Use it for routine state checks after references have been inspected; it preserves answers, prompt/layout, nextStage, awaiting, lastJob and correction lineage. It does not mutate or submit work. `compose_read` remains the pixel-bearing read for initial, changed or missing visual context.
+## Reading drafts and results
 
-`compose_read` returns saved reference metadata in `images` and typed MCP image blocks in
-`imageContents`, keyed by the same slots. The blocks are previews, never the stored originals: `BoundedReferencePreview`
-(`features/drafts/api/bounded-reference-preview.ts`) scales each reference to at most 1280 pixels on its longer side as
-a JPEG 80, and delivers one that already fits and is at most 256 KiB unchanged, while `images` keeps the stored size.
-A preview keeps the reference's ICC profile and is cached beside its image under `image-previews/<imageId>/v1/agent-1280`
-(`REFERENCE_PREVIEW_KEY`), so only the first read of a reference renders it.
-Tool schemas define the shapes many fields share once: `StageOptionSchema`, its crop, `ImageReferenceSchema`,
-`BoundingBoxSchema` and `GenerationRefSchema` carry an `identifier`, so every published input and output schema
-references them under `$defs` (`jsonSchemaOf` in `app/mcp/content-tool.ts` for the content tools, the Effect MCP server
-for the others) and does not repeat them per field. A named shape that is a tool's whole input, such as the generation
-reference, is written out at the root, which MCP requires to be an object. Native image content is also returned. The plugin
-forwards those typed blocks to the host image sink even when code receives structured content
-only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership.
-`compose_edit` exposes `purpose` (`correction` or `user_edit`); verification-mode sources
-require it. Clients with an outdated edit schema must refresh their connection before editing
-such a version. The MCP server advertises version 1.0.3.
+`compose_draft_state` returns a draft's saved state without image bytes, for routine checks after the references have been inspected; `compose_read` is the pixel-bearing read for initial, changed or missing visual context. Its image blocks are bounded previews (`MAX_PREVIEW_SIDE`, `features/drafts/model/reference-preview.ts`), never the stored originals, so a read stays small enough for the chat. The plugin forwards the typed image blocks to the host image sink even when code receives structured content only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership. Clients with an outdated `compose_edit` schema must refresh their connection before editing a verification-mode version, which requires its `purpose`.
 
-Completed results include a private `result.viewUrl` pointing to
-`/results/:draftId/:requestId`, a full-screen Studio page that shows the image in the
-viewer, with its star, its details (download link, facts, prompt, reference images and layout boxes) and deletion. `/image/:draftId/:requestId` serves a private, optimized
-preview inline; `/download/:draftId/:requestId` remains the binary download. All
-three routes enforce the signed-in user's draft ownership. Opening a result page
-uses stored metadata and never submits or polls a BFL generation.
+Completed results include a private `result.viewUrl` to `/results/:draftId/:requestId`. That page, `/image/:draftId/:requestId` (the preview) and `/download/:draftId/:requestId` (the untouched original) enforce the signed-in user's draft ownership, as do the reference routes under them. Opening a result page uses stored metadata and never submits or polls a BFL generation. A generation pins each of its references by image id, and an upload is written once under a fresh id and never replaced, so the references outlive later edits to the draft.
 
-The details show the prompt without the layout line it ends with (`splitPromptLayout` of
-`features/drafts/model/flux-prompt-layout.ts`) and every `ref_image_N` tag it cites, bare or in
-angle brackets, as a chip of that reference's thumbnail and label, and every `<id>` of a layout row
-as a chip of the row's number and id that links to the row (`promptSegments`). Below it, a
-References grid shows the scene, the person and every additional reference the generation was
-submitted with, each with an icon button that downloads its original, and a Layout section draws
-every target box on the generated image as a thin rounded outline in its own hue, its number on
-a fixed-size tag set into the box's top-left corner and moved along its top edge when an earlier
-box's tag holds the corner, in the order of the prompt (`layoutMarks` of `features/results/model/layout-marks.ts`), then lists the
-rows with the same number, their description, and below it their id and the reference they take
-their element from. A
-preview that cannot be loaded shows a crossed-out picture on a dim red ground, labelled "Preview
-unavailable" where a person looks at the image (`PreviewImage`). A generation
-keeps its references in its saved `input`, which pins each image by id; an upload is written once
-under a fresh id in `images/` and never replaced, so the references outlive later edits to the
-draft. `/image/:draftId/:requestId/references/:imageNumber` serves a reference's preview, rendered
-once and cached under `image-previews/`, and `/download/:draftId/:requestId/references/:imageNumber`
-its original as an attachment; both check access to the generation first (`ReferenceService`).
+## Attachments
 
-Chat attachment downloads accept HTTPS subdomains of `blob.core.windows.net` in
-addition to the existing OpenAI file hosts. The hostname suffix includes a leading
-dot to reject deceptive lookalikes; credentials, custom ports, fragments and
-redirects remain blocked.
+Chat attachment downloads accept HTTPS subdomains of the OpenAI file hosts and of `blob.core.windows.net`; each suffix includes a leading dot to reject deceptive lookalikes, and credentials, custom ports, fragments and redirects are blocked. `compose_attach_image_url` attaches a linked web image: only plain public HTTPS URLs are fetched, and every redirect target is checked by the same policy before it is requested. Both share the 9 MiB download limit, the image validation and the upright JPEG storage. Attachments open with every stable purejsimage codec and its experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly carries HEVC/H.265 content that may be subject to third-party patent rights.
 
-`compose_attach_image_url({draftId, role, imageUrl, referenceKey?, purpose?})` attaches an image ChatGPT can
-link but the user did not upload, such as one found on the web, to the same slots as `compose_attach_image`. Only
-plain public HTTPS URLs are fetched (`#src/features/drafts/api/web-image-url-policy.ts`): credentials, custom
-ports, IP-address hosts and single-label or local hosts (`.localhost`, `.local`, `.internal`, `.home.arpa`,
-`.lan`) are refused as `ATTACHMENT_URL_UNSUPPORTED`. Up to three redirects are followed, each target checked by
-the same policy before it is requested (`#src/features/drafts/api/web-image-redirects.ts`). The download shares
-the chat attachment's 9 MiB limit, timeout, image validation and upright JPEG storage.
+## Library and favorites
 
-Attachments open with every stable purejsimage codec (`allCodecs`: JPEG, PNG, GIF,
-WebP, AVIF, TIFF, BMP, JPEG XL, JPEG 2000, HDR, ICO, Netpbm, QOI, TGA) and its
-experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly
-carries HEVC/H.265 content that may be subject to third-party patent rights. The
-first frame, page or primary image is checked against the 256×256 to 16 megapixel
-size limits and stored as an upright JPEG (`#src/features/drafts/api/upload-normalization.ts`).
+`/library` (also `/`) lists every image, group members included; `/groups` shows a folder per generation group. While the viewer is open the address names the shown image (`?image=<key>`), so the image can be shared or reloaded; Back leaves the page as before. Without JavaScript a tile links to its result page. Favorites are site-only: no MCP tool reads or changes them, and deleting a generation clears its favorite.
 
-`/library` (also `/`) is the private library: an edge-to-edge grid of every
-image, group members included, sectioned by day, in pages of 50 (`ListImages`).
-The grid, like a group page's, is virtualized: each day draws only the tiles near
-the visible part of the page and holds room for the rest (`VirtualGrid` of
-`@studio/ui`, on Effect UI kit's `VirtualList`); the server draws the first 24
-tiles of each day, the first screen. The tile that opened the viewer stays drawn
-while the viewer is open, since the modal locks the page's scroll, so focus goes
-back to it as the viewer closes.
-Pressing a tile opens the viewer over the grid, where a swipe moves through the
-page's images. The image in view stays in view when a repeat adds an image or
-another image leaves the list; a deleted image gives way to the next one
-(`viewerPosition` of `features/results/model/viewer-place.ts`). While the viewer is open the address names the shown image (`?image=<key>`),
-replaced without a new history entry on opening and every swipe and cleared on closing,
-so the image can be shared or reloaded and Back leaves the page as before
-(`Router.patchSearch` of Effect UI); the arrows scroll in
-place without adding history entries. Without JavaScript a tile links to its result page. Generating
-and failed images keep their tiles, marked with their state. `/groups` shows a folder
-per generation group (`ListGroups`); a folder opens the group page, whose images
-open in the same viewer. Deleting from the viewer or a group page opens a
-confirmation dialog.
+## Deletion
 
-Any generation, group members included, can be starred as a favorite from the
-viewer's action bar; the star shows the choice at once and reverts with the reason
-when the `Favorite` or `Unfavorite` RPC fails. `/library?filter=favorites` (the
-library's Favorites switch) lists only favorites, newest favorite first, in pages of
-50 (`ListFavorites`). Deleting a generation clears its favorite. Favorites are site-only: no MCP
-tool reads or changes them.
+`compose_delete_generation` deletes a generation's saved result and removes it from the library and history. It preserves drafts, reference photos and existing follow-up drafts, does not cancel a provider job or refund a charge, and is idempotent and scoped to the authenticated owner. Deletion purges prompt and provider metadata and keeps only a Deleted marker with the draft and request IDs and the deletion time, so a reused request ID cannot create another paid submission. Conditional job writes stop concurrent polls from overwriting the marker; a late result download is purged, and so are previews a transform writes after the deletion. A failed image purge can be retried with the same arguments.
 
-`ListImages` lists every live generation on its own, group members included and group records left out, each with
-its favorite state; `ListGroups` lists only the groups, each with the projection of its members. Both are site-only
-and page newest first.
+## Polling
 
-MCP operations:
+`compose_poll` with `waitSeconds` checks the same saved BFL job at `POLL_CHECK_INTERVAL` until completion, a terminal state or the end of the wait (`MAX_POLL_WAIT`, `features/generations/model/polling-policy.ts`). ChatGPT continues the same request automatically in its active turn while `polling.continuePolling` is true and delivers the result link when Ready. It never resubmits a paid generation to poll or recover status. Waits are awaited and bounded inside the hosted request, not detached background work, so no completion message is promised after the host stops the assistant turn or the user closes the conversation.
 
-- `compose_generations({cursor?})`: paginated generation summaries and private
-  preview links, with `nextCursor` for subsequent pages (absent on the last page).
-- `compose_delete_generation({draftId,requestId})`: deletes that generation's
-  saved result and removes it from the library and history. It preserves drafts, reference
-  photos and existing follow-up drafts. It does not cancel a provider job or refund
-  a charge. The operation is idempotent and scoped to the authenticated owner.
+## Prompts and revisions
 
-Deletion purges prompt/provider metadata and retains only a minimal Deleted marker
-with draft/request IDs and deletion time. This prevents a reused request ID from
-creating another paid submission. Conditional job writes stop concurrent polls
-from overwriting the marker; a late result download is purged. A failed image purge
-can be retried with the same deletion arguments.
+New jobs save the exact assembled BFL prompt before submission; it stays with that generation when the draft is edited and is not repeated in normal tool responses. Prompt text is HTML-escaped and stays behind the owner-only result access checks.
 
-`compose_poll({draftId,requestId,waitSeconds?})` supports automatic completion
-tracking. `waitSeconds` is an optional integer from 0 to 20; omitted means 0, a
-single check. A waiting call checks the same saved BFL job
-at a two-second cadence until completion, a terminal state, or the wait window
-expires. Pending responses are compact and include
-`polling.continuePolling` and, while polling should continue, `polling.retryAfterSeconds`; ChatGPT continues the
-same request automatically in its active turn and delivers the result viewer link
-when Ready. It never resubmits a paid generation to poll or recover status.
+Follow-up versions use prompt revision rather than the generated output as an image input. `compose_edit` copies the selected generation's saved caption, layout and confirmed answers into a child draft, reusing the original scene and person; `revisionPending` blocks submission until `compose_update` saves the complete revised prompt. Preparing a revision never reads or copies result pixels or submits a paid generation.
 
-Waits are awaited and bounded inside the hosted request, not detached background
-work. Provider checks use the remaining wait budget for their timeout; downloading
-and caching a finished image can require additional transfer time. Polling stops
-on failures or a deleted job. No proactive completion message is promised after
-the host stops the assistant turn or the user closes the conversation.
+## Questionnaire and references
 
-Application services are split by workflow under each slice's `lib/`, with
-`StudioService` (`src/app/lib/studio-service.ts`) keeping the existing API entry point. Browser components and styles
-live in each slice's `ui/` and in `@studio/ui`. `studioAssets` of `@studio/vite-plugins` compiles the minified
-`document` and `hydrate` entries with shared runtime chunks and one content-hashed stylesheet through Vite and embeds them in the Worker;
-`npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/hydrate.js?v=<hash>`
-hydrates the pages Effect UI renders (`src/app/ui/hydrate-entry.ts`: it imports the hydrating program, `src/app/ui/studio-hydrate.ts`, from a chunk of its own, so the browser paints the server's HTML before it compiles the app, logs a failure with its cause, and `watchPageLifecycle` of
-`src/app/ui/page-lifecycle.ts` stops the app on `pagehide` and reloads a page restored from the back/forward cache), and the chunks and the stylesheet
-are served by their content-hashed names under `/assets/<file>`.
+The questionnaire follows the stage catalog (`STAGE_CATALOG`, `src/features/drafts/model/stage-catalog.ts`), which `compose_stage_catalog` publishes. Every draft view reports `nextStage`, derived from the catalog, the attached images and the answers; answers to a stage that an earlier change made inapplicable are dropped.
 
-Version detail pages show the generation prompt below the image. New jobs save the
-exact assembled BFL prompt before submission. This text stays with that generation
-when the draft is edited and is not repeated in normal tool responses. A generation
-without a saved prompt shows an unavailable state. Prompt text is
-HTML-escaped and remains behind the existing owner-only result access checks.
+Optional user-requested images attach with `role:"reference"`, a stable `referenceKey` and a required `purpose`. Scene and person keep image positions 1 and 2; up to eight optional images follow, matching BFL's ten-reference limit (https://docs.bfl.ai/flux_3/flux3_image_overview). Reusing a key replaces that image in place, and removing a reference clears the layout rows, since later reference indices may shift; both require saving a complete reviewed prompt before submission. Combined inputs are limited to 20 MiB to bound Worker memory, and missing stored images and oversized input sets fail before a paid request is reserved. Attaching and removing references never submits to BFL.
 
-Follow-up versions use prompt revision rather than the generated output as an image
-input. `compose_edit` copies the selected generation’s saved caption, layout and
-confirmed questionnaire answers into a child draft, reusing the original uploaded scene and person.
-Its `instruction` is saved as the draft's `revisionInstruction`; `revisionPending` blocks
-submission until `compose_update` saves the complete revised prompt. Update all
-relevant layout descriptions and bounds against the original scene as needed.
-Generation snapshots retain the confirmed answers and reference provenance for later revisions.
-Preparing a revision never
-reads/copies result pixels or submits a paid generation.
+## Output resolution
 
-The questionnaire follows the stage catalog (`STAGE_CATALOG` in
-`src/features/drafts/model/stage-catalog.ts`), which `compose_stage_catalog` publishes: the scene and
-person uploads, the choice stages in order (`target` only after a `replace` operation, `placement` only after
-`add`, `hairDrape` only after a hairstyle with `hasLongVisibleHair`), the optional `lighting` and `groupCount`
-stages and the final `reviewAndGenerate`. `compose_update({draftId, answers})` confirms the selected option of a
-stage under its stage ID; each answer has the shape `{id, label, details?, crop?}` with the fields its stage adds
-(`STAGE_ANSWER_FIELDS` in `stage-answers.ts`). An unknown stage, a malformed option or a client-set `nextStage` is
-refused as invalid parameters; an answer before the stages that precede it, an answer to a stage whose condition
-does not hold or a crop of an unattached image fails with a `ValidationError`. Every draft view and overview entry
-reports `nextStage`, derived from the catalog, the attached images and the answers; answers to a stage that an
-earlier change made inapplicable are dropped.
+Output resolution is a saved draft setting, not prompt prose: the plugin routes a request such as "generate in 4K" to `compose_update({draftId, resolution:"4k"})`, and resolution-like wording in a caption alone does not override it. The supported classes are BFL's (https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3); exact pixel dimensions vary with the aspect ratio, and width and height overrides are not exposed. Resolution is snapshotted with each submission and inherited by a prompt-revision draft; changing it does not change previous jobs or bypass request idempotency. Result downloads accept up to 48 MiB for the larger resolutions, cancelled as soon as the streamed bytes exceed it.
 
-Optional user-requested images use the native `compose_attach_image` (or, for a
-linked web image, `compose_attach_image_url`) operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
-required `purpose`. Scene and person retain image positions 1 and 2; up to eight
-optional images follow in insertion order, matching BFL’s ten-reference limit
-(https://docs.bfl.ai/flux_3/flux3_image_overview). `referenceMap` returned on draft
-reads/writes maps every image key/purpose to its prompt tag and one-based image
-number. `compose_read` includes the optional image contents for inspection.
-Reusing a key replaces that image in place. `compose_remove_reference` detaches
-only the named optional reference; it preserves assets used by saved versions.
-Removal clears layout rows because later reference indices may shift. Both
-attachment and removal require saving a complete reviewed prompt before submission.
+## Previews
 
-Generation snapshots retain optional references and their purposes for fresh
-follow-up versions. Captions and layout rows may cite attached ref_image_2 through
-ref_image_9; unattached tags are rejected. All reference images use the same safe
-attachment downloader and image validation. Combined inputs are limited to
-20 MiB to bound Worker memory; missing stored images and oversized input sets fail
-before reserving a paid request. Native uploads and reference removal never submit
-to BFL. Reference metadata includes `size` in bytes.
-
-The Studio opens on the private library at `/` and `/library`; the groups are at
-`/groups` and connection setup at `/connect`. All views share the document shell
-(`#src/app/ui/studio-ssr-document.ts` and `#src/app/ui/studio-app/studio-app.ts`), its floating glass dock
-(`#src/app/ui/studio-dock/studio-dock.ts`: Library, Groups and Connection) and the
-dark glass design tokens in `@studio/ui/shared/ui/styles/tokens.module.css`; component styles
-live in CSS modules, not in a global stylesheet. The layout is mobile-first: the grid
-grows from three columns on a phone to eight on a wide screen, and the viewer's
-details open as a bottom sheet on a phone and a side panel on a desktop. Connection status is read from Studio
-and supports keyboard form submission without exposing or retaining the key input.
-
-Output resolution is a saved draft setting, not prompt prose. User requests such as
-"generate in 4K" are routed by the plugin to `compose_update({draftId,
-resolution:"4k"})`, then the normal generation flow without an extra confirmation. Drafts
-default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
-and `match_input` (see https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3).
-Exact pixel dimensions vary with aspect ratio; width/height overrides are not exposed.
-Resolution is snapshotted with each submission, reported in job/history/result
-metadata and inherited from the selected version by a fresh prompt-revision draft.
-Changing a draft setting does not mutate previous jobs or bypass request idempotency,
-reference checks or the user-requested workflow. Resolution-like wording in a caption alone
-does not override the structured setting. Grounding remains false and aspect ratio
-automatic.
-
-Provider result downloads accept up to 48 MiB for larger-resolution images. The
-adapter checks declared size and counts streamed bytes, cancelling as soon as the
-limit is exceeded before assembling the result. Upload limits remain unchanged.
-
-Preview delivery is separate from original downloads. Library tiles and group
-covers use centered 4:5 crops at 320 or 640 px. The viewer uses uncropped,
-aspect-correct previews at 960, 1600 or 2048 px, selected for the
-rendered size and screen density. The request that stores a finished result also
-renders its standard previews (both tiles and the 1600 and 2048 px detail
-previews, `STANDARD_PREVIEW_REQUESTS`), so the library and the viewer find them
-cached; any other preview is rendered when it is first requested. Previews narrower
-than 1600 px of an original wider than that are rendered from the cached 1600 px
-detail preview, the working copy (`working-copy.ts`), instead of decoding the
-original again. The first screen of library tiles and the viewer's shown slide and
-its neighbours load eagerly; other images load as they come near the screen. Images are never upscaled; opaque previews use
-JPEG, while alpha-bearing previews preserve transparency as PNG. An already-small
-original is reused only when it fits the preview bounds and would be smaller than
-re-encoding it. `/download/:draftId/:requestId` still streams the untouched
-original file, preserving its MIME type, resolution and byte content.
-
-The pinned purejsimage codec runs inside the existing Worker with bounded input,
-pixel and memory limits. R2 range reads are buffered in 8 MiB blocks, so a typical
-original is read in one request; expensive codec pipelines run serially per isolate. No external image service or public
-source URL is used. Variants are cached privately in R2 and their dimensions in D1, under the owning
-user and generation. Preview widths/view types are allowlisted, and every preview
-URL names the preview version (`version`), which the route requires to be current. A
-saved preview is served after the ownership/deletion check without reading the
-original, as `private, max-age=31536000, immutable`; ETags still answer a
-revalidation with a 304. Every `Cache-Control` header is built from the named
-policies in `src/app/http/cache-policies.ts`.
-Deleting a generation purges all preview variants and metadata; late writes are
-removed if deletion races a transform. Preview failures do not fall back to sending
-the full original, and never block the separate original download route.
+Preview delivery is separate from original downloads: `/download/:draftId/:requestId` streams the untouched original. Previews run on the pinned purejsimage codec inside the Worker, with bounded input, pixel and memory limits and expensive codec pipelines run serially per isolate; no external image service or public source URL is used. Variants are cached privately in R2 under the owning user and generation, and a saved preview is served after the ownership and deletion check without reading the original. Preview failures never fall back to sending the full original and never block the original download.
 
 ## Generation groups
 
-Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per request. After the existing images and the questionnaire stages are complete, the plugin submits the requested count without an extra confirmation. Every image uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
+Ask Studio for a specific number of images, for example "Generate 6 variations"; counts from 1 to 50 are supported per request. After the images and the questionnaire stages are complete, the plugin submits the requested count without an extra confirmation. Every image uses the group's saved prompt, references and resolution and can incur a BFL charge; separate model runs may produce different results, and no fixed degree of variation is guaranteed.
 
-A group grows. **Repeat** on a result page submits that image's saved input again as one new paid image, shows its progress inline and links to it once it is ready; the repeat joins the original's group, or forms a new group with a standalone original, and its page links back to the image it repeats and to its group. On a group page, the round **Add images** button in the header, beside the delete and refresh buttons, asks how many images to add (1 by default) and submits them only after a dialog has stated the number of paid images.
+A group grows. **Repeat** on a result submits that image's saved input again as one new paid image; the repeat joins the original's group, or forms a new group with a standalone original. On a group page, **Add images** submits more images only after a dialog has stated the number of paid images. Deleting an image or a group does not cancel or refund already-running BFL jobs.
 
-The library shows one group card. Open it for its images in the order they joined, progress, the shared prompt and a download for each untouched original. Previews use the same optimized image pipeline as individual results. You may delete an image or the whole group. Deletion does not cancel or refund already-running BFL jobs.
-
-The hosted MCP tools are `compose_generate_group`, `compose_group_status`, `compose_poll_group`, `compose_delete_group` and `compose_repeat`. A group request submits at most three images per call; repeat it with the same request ID while `submissionRemaining` is true. The same request ID never pays twice, and a larger count under it submits only the extra images. `compose_repeat` repeats one generation under a new repeat request ID; calling it again with that ID returns the same repeat. Polling rotates through at most three members per call. Reopening a group page checks existing jobs without starting paid work.
+A group request submits at most `GROUP_WORK_PER_CALL` images per call; repeat it with the same request ID while `submissionRemaining` is true. The same request ID never pays twice, and a larger count under it submits only the extra images. `compose_repeat` called again with the same repeat request ID returns the same repeat. Reopening a group page checks existing jobs without starting paid work.
 
 ## Model-visible image inspection
 
-`compose_inspect_image({draftId,requestId,width?})` returns one MCP `image` content block containing actual pixels of the signed-in user's ready stored generation. `InspectionService` checks access/readiness before rendering and again before returning, and uses `PreviewService`'s uncropped detail previews (960 default; 1600 or 2048 optional). The same typed block is available at `structuredContent.image` for hosts exposing structured results only. The plugin forwards that block through the host image helper; ordinary text contains only metadata. The transport includes both copies, each capped at 2 MiB before base64 expansion. Metadata without a forwarded image stops visual verification. Unsupported MIME, oversized, missing, deleted and unavailable images fail without submitting paid work. Storage streams are released after reads and refusals. Originals and private result-page links remain unchanged.
-
-`InspectionSummarySchema` describes the small JSON/text metadata, with no image data. Only the MCP image block carries pixels. Polling and result descriptors stay small. The plugin calls inspection after result retrieval and per Ready group member, reports observed discrepancies, and uses the existing child-draft workflow for user-authorized targeted corrections. Inspection itself never grants paid retry authorization.
+`compose_inspect_image` returns one MCP `image` block with the actual pixels of the signed-in user's ready stored generation, from its uncropped detail previews; the same block is at `structuredContent.image` for hosts that expose structured results only, and the plugin forwards it through the host image helper. Each copy is capped at `MAX_INSPECTION_BYTES` before base64 expansion. Metadata without a forwarded image stops visual verification. Inspection never submits paid work and never grants paid retry authorization; the plugin inspects after result retrieval and per Ready group member and uses the child-draft workflow for corrections.
 
 ## Generation modes
 
-After scene and person uploads, `nextStage` is `generationMode`. The catalog publishes exactly three fixed options and `defaultOptionId: "walk_through"`. `GenerationModeAnswerSchema` restricts persisted mode IDs to `surprise_me`, `walk_through` and `walk_through_and_verify`; mode selection precedes creative answers and is snapshotted with generations and inherited by correction children. Creative stages still validate in catalog order when the assistant resolves them in Surprise me. Every draft view and draft summary reports `awaiting`: `user` while it waits for an image, the mode or a walk-through choice; `assistant` at `reviewAndGenerate` and at every creative choice of a Surprise me draft, so the assistant keeps working in the same turn instead of asking; and `result` once a generation (`compose_generate`) or a generation group (`compose_generate_group`) was submitted from the draft and recorded as its `lastJob`, which is then tracked and never submitted again. A draft renders one individual generation at a time: `compose_generate` claims the draft for its request before the generation record is claimed and BFL is asked (`claimSubmission` in `features/drafts/model/submission-claim.ts`, swapped into the stored row by `SqlCompositions.claimSubmission`), a repeated call with that request ID returns the same generation, and a call with any other request ID fails with a `ValidationError` naming the submitted request. A claim supersedes the request a draft names when that request has no record, is a generation group, was deleted or ended in `Error`, `Failed`, `Content Moderated`, `Request Moderated`, `Task not found` or `Rejected` (`submissionClaim` in `features/generations/lib/draft-claim.ts`); a running, `Ready` or `Unknown` generation keeps its draft.
+After the scene and person uploads, `nextStage` is `generationMode`, with three fixed options: Surprise me delegates creative decisions and generates once; Walk through keeps the questionnaire and generates once; Walk through and verify keeps the questionnaire and automatically inspects and corrects the result until it fits the confirmed brief or reaches five additional paid attempts (`MAX_VERIFICATION_RETRIES`). The paid limit is visible before selection. Every draft view reports `awaiting` (`user`, `assistant` or `result`), so the assistant keeps working in the same turn where no choice is the user's.
 
-The plugin presents the mode choice and controls execution: Surprise me delegates creative decisions and generates once; Walk through keeps the questionnaire and generates once; Walk through and verify keeps the questionnaire and automatically inspects/corrects the result until it fits the confirmed brief or reaches five additional paid attempts. `compose_edit` of a Walk through and verify version requires `purpose`: `correction` records the requested output it corrects (the group for a group member) as the child's `correction.root`, so chained and sibling corrections share one budget, while `user_edit` starts a new requested output with its own budget. Submitting a correction draft reserves one of its root's `MAX_VERIFICATION_RETRIES` slots in `correction_attempts` (`SqlCorrectionBudgets`) in one statement before BFL is called; a resubmitted request ID keeps its slot, a correction whose draft refuses its claim gives its slot back (`SqlCorrectionBudgets.release`), and the sixth correction fails with `CorrectionBudgetSpentError`. A correction draft cannot start a group. The backend does not run a background quality loop; the server enforces only the budget, not whether a correction was needed. The paid limit is visible before selection. All modes inspect their result; only verification mode authorizes automatic paid corrections.
+A draft renders one individual generation at a time: `compose_generate` claims the draft for its request before BFL is asked, a repeated call with that request ID returns the same generation, and a call with another request ID fails with a `ValidationError` naming the submitted request. A new claim supersedes the request a draft names when that request is a generation group, was deleted or failed, or when it still has no record a minute after its claim (`features/generations/lib/draft-claim.ts`); a running, `Ready` or `Unknown` generation keeps its draft.
+
+`compose_edit` of a Walk through and verify version requires `purpose`: `correction` shares the budget of the requested output it corrects (the group for a group member), so chained and sibling corrections share one budget, while `user_edit` starts a new requested output with its own. Submitting a correction reserves one budget slot before BFL is called; a resubmitted request ID keeps its slot, a correction whose draft refuses its claim gives its slot back, and the sixth correction fails with `CorrectionBudgetSpentError`. A correction draft cannot start a group. The backend runs no background quality loop: the server enforces only the budget, not whether a correction was needed.
