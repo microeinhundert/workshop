@@ -4,6 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 
 /**
  * The constructor of a union of messages or events below the package.
@@ -141,9 +142,7 @@ export const pastTenseMessages = defineRule({
 
     return {
       CallExpression: (node) => {
-        const members = Option.filter(Array.head(node.arguments), (argument): argument is ESTree.ObjectExpression => {
-          return argument.type === 'ObjectExpression';
-        });
+        const members = Option.filter(Array.head(node.arguments), isNodeOfType('ObjectExpression'));
 
         if (!isMessageUnion(imports, node) || Option.isNone(members)) {
           return;

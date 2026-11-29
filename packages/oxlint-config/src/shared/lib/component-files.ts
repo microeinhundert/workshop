@@ -142,13 +142,18 @@ const boundIdentifier = (declarator: ESTree.VariableDeclarator): Option.Option<C
 };
 
 /**
+ * Whether a function is named in CapitalCase and takes the builders `h` first.
+ */
+const isCapitalBuilder = (name: string, fn: FunctionLike): boolean => {
+  return CAPITAL_CASE.test(name) && takesBuildersFirst(fn);
+};
+
+/**
  * Whether a function named as given draws a view: it returns one from every `return`, or it takes the builders `h`
  * first and is named in CapitalCase, as a view function is when it returns a view through a helper (`Match`, a part).
  */
 const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
-  const isCapitalBuilder = CAPITAL_CASE.test(name) && takesBuildersFirst(fn);
-
-  return isViewFunction(fn) || isCapitalBuilder;
+  return isViewFunction(fn) || isCapitalBuilder(name, fn);
 };
 
 /**

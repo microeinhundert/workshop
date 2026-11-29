@@ -151,6 +151,7 @@ describe('Chat image source normalization', () => {
 
       const colors = Array.take(pixelAt(pixels, 100, 100), 3);
 
+      assert.lengthOf(colors, 3);
       assert.isAtLeast(Number.ReducerMin.combineAll(colors), 250);
     });
   });

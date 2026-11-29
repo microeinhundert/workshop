@@ -1,7 +1,9 @@
-import { Function, Match, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * The fewest operands of a boolean expression that must be named.
@@ -9,29 +11,20 @@ import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 const OPERAND_LIMIT = 3;
 
 /**
- * How many operands a tree of `&&`, `||` and `!` has: every expression that is none of those counts as one, so a
- * comparison or a call is an operand and `??` is not a join.
+ * How deep into the tree an identifier is still followed to its binding, which ends a constant that refers to itself.
  */
-const operandCount = (expression: ESTree.Expression): number => {
-  return Match.value(unwrapParentheses(expression)).pipe(
-    Match.discriminator('type')('LogicalExpression', ({ left, operator, right }) => {
-      return Match.value(operator).pipe(
-        Match.when('??', Function.constant(1)),
-        Match.orElse(() => {
-          return operandCount(left) + operandCount(right);
-        }),
-      );
-    }),
-    Match.discriminator('type')('UnaryExpression', ({ argument, operator }) => {
-      return Match.value(operator).pipe(
-        Match.when('!', () => {
-          return operandCount(argument);
-        }),
-        Match.orElse(Function.constant(1)),
-      );
-    }),
-    Match.orElse(Function.constant(1)),
-  );
+const FOLLOW_LIMIT = 12;
+
+/**
+ * The expression a local `const` is bound to, as found for an identifier.
+ */
+type Resolve = (identifier: ESTree.IdentifierReference) => Option.Option<ESTree.Expression>;
+
+/**
+ * Whether an expression is the name of a binding.
+ */
+const isIdentifierReference = (expression: ESTree.Expression): expression is ESTree.IdentifierReference => {
+  return expression.type === 'Identifier';
 };
 
 /**
@@ -54,12 +47,100 @@ const isNegation = (expression: ESTree.Expression): boolean => {
 const isBooleanJoin: Predicate.Predicate<ESTree.Expression> = pipe(isLogicalJoin, Predicate.or(isNegation));
 
 /**
+ * Whether a node is a `const` declaration.
+ */
+const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
+  return node.type === 'VariableDeclaration' && node.kind === 'const';
+};
+
+/**
+ * Whether a node sits directly in the module.
+ */
+const isTopLevel: Predicate.Predicate<ESTree.Node> = (node) => {
+  return node.parent?.type === 'Program';
+};
+
+/**
+ * Whether a declaration is a `const` below the top level of the module.
+ */
+const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(Predicate.not(isTopLevel)));
+
+/**
+ * The expression a local `const` of a function is bound to: the sole definition of the identifier.
+ */
+const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<ESTree.Expression> => {
+  return pipe(
+    resolveVariable(sourceCode, identifier),
+    Option.filter(({ defs }) => {
+      return defs.length === 1;
+    }),
+    Option.flatMap(({ defs }) => {
+      return Array.head(defs);
+    }),
+    Option.map(({ node }) => {
+      return node;
+    }),
+    Option.filter(isNodeOfType('VariableDeclarator')),
+    Option.filter(({ parent }) => {
+      return isLocalConst(parent);
+    }),
+    Option.flatMap(({ init }) => {
+      return Option.fromNullishOr(init);
+    }),
+  );
+};
+
+/**
+ * The join a local `const` binds an identifier to, or the expression itself when it is no such identifier or the
+ * bindings are followed too deep.
+ */
+const expandBinding = (resolve: Resolve, expression: ESTree.Expression, depth: number): ESTree.Expression => {
+  return pipe(
+    Option.liftPredicate(expression, isIdentifierReference),
+    Option.filter(() => {
+      return depth < FOLLOW_LIMIT;
+    }),
+    Option.flatMap(resolve),
+    Option.map(unwrapParentheses),
+    Option.filter(isLogicalJoin),
+    Option.getOrElse(Function.constant(expression)),
+  );
+};
+
+/**
+ * How many operands a tree of `&&`, `||` and `!` has: every expression that is none of those counts as one, so a
+ * comparison or a call is an operand and `??` is not a join. A local `const` bound to a `&&`/`||` join counts the
+ * operands of that join, so splitting a chain over constants does not shorten it.
+ */
+const operandCount = (resolve: Resolve, expression: ESTree.Expression, depth: number): number => {
+  return Match.value(expandBinding(resolve, unwrapParentheses(expression), depth)).pipe(
+    Match.discriminator('type')('LogicalExpression', ({ left, operator, right }) => {
+      return Match.value(operator).pipe(
+        Match.when('??', Function.constant(1)),
+        Match.orElse(() => {
+          return operandCount(resolve, left, depth + 1) + operandCount(resolve, right, depth + 1);
+        }),
+      );
+    }),
+    Match.discriminator('type')('UnaryExpression', ({ argument, operator }) => {
+      return Match.value(operator).pipe(
+        Match.when('!', () => {
+          return operandCount(resolve, argument, depth + 1);
+        }),
+        Match.orElse(Function.constant(1)),
+      );
+    }),
+    Match.orElse(Function.constant(1)),
+  );
+};
+
+/**
  * Reports an expression that joins at least three operands.
  */
-const reportLong = (report: (node: ESTree.Expression) => void, expression: ESTree.Expression): void => {
+const reportLong = (resolve: Resolve, report: (node: ESTree.Expression) => void, expression: ESTree.Expression): void => {
   const unwrapped = unwrapParentheses(expression);
 
-  if (isBooleanJoin(unwrapped) && operandCount(unwrapped) >= OPERAND_LIMIT) {
+  if (isBooleanJoin(unwrapped) && operandCount(resolve, unwrapped, 0) >= OPERAND_LIMIT) {
     report(unwrapped);
   }
 };
@@ -68,10 +149,18 @@ const reportLong = (report: (node: ESTree.Expression) => void, expression: ESTre
  * Rejects a boolean expression of three or more `&&`/`||`/`!` operands that is returned, is the body of an arrow
  * function or initializes a variable; each check becomes a small named `Predicate`, joined with `Predicate.and` or
  * `Predicate.or`. The test of an `if` or `while` is control flow and stays, as does an expression nested in a call or
- * an object. A tree counts its leaves, so `!(a && b)` has two operands and `a && (b || c)` has three.
+ * an object. A tree counts its leaves, so `!(a && b)` has two operands and `a && (b || c)` has three. A local `const`
+ * bound to a `&&`/`||` join counts its operands where it is used, so `const ok = a && b; return ok && c;` has three.
  */
 export const noLongBooleanExpression = defineRule({
   create: (context) => {
+    /**
+     * The expression a local `const` is bound to.
+     */
+    const resolve: Resolve = (identifier) => {
+      return boundExpression(context.sourceCode, identifier);
+    };
+
     /**
      * Reports a boolean expression to name.
      */
@@ -85,17 +174,17 @@ export const noLongBooleanExpression = defineRule({
     return {
       ArrowFunctionExpression: (node) => {
         if (node.body.type !== 'BlockStatement') {
-          reportLong(report, node.body);
+          reportLong(resolve, report, node.body);
         }
       },
       ReturnStatement: (node) => {
         if (Predicate.isNotNull(node.argument)) {
-          reportLong(report, node.argument);
+          reportLong(resolve, report, node.argument);
         }
       },
       VariableDeclarator: (node) => {
         if (Predicate.isNotNull(node.init)) {
-          reportLong(report, node.init);
+          reportLong(resolve, report, node.init);
         }
       },
     };

@@ -34,8 +34,24 @@ ruleTester.run('studio/no-long-boolean-expression', noLongBooleanExpression, {
       code: 'const ok = (a === 1) && (b > 2) && isFoo(c);',
       errors: [ERROR],
     },
+    {
+      code: 'const check = () => { const both = a && b; return both && c; };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const check = () => { const either = a || b; const ok = c && either; return ok; };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const check = () => { const both = a && b; const other = c && d; return both || other; };',
+      errors: [ERROR],
+    },
   ],
   valid: [
+    'const check = () => { const both = a && b; return both; };',
+    'const check = () => { const named = compute(); return named && a; };',
+    'const both = a && b; const check = () => both && c;',
+    'const check = (both) => both && c;',
     'const ok = a && b;',
     'const ok = !a;',
     'const ok = !(a && b);',

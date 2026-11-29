@@ -1,6 +1,7 @@
-import { Array, Match, Option, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
 
 /**
@@ -103,13 +104,23 @@ const generatorOfFunctionBuilder = (declarator: ESTree.VariableDeclarator): Opti
 };
 
 /**
+ * Whether a function is a generator.
+ */
+const isGeneratorFunction: Predicate.Predicate<ESTree.Function> = ({ generator }) => {
+  return generator;
+};
+
+/**
+ * Whether a function takes no parameters.
+ */
+const takesNoParameters: Predicate.Predicate<ESTree.Function> = ({ params }) => {
+  return params.length === 0;
+};
+
+/**
  * Whether a node is a generator function without parameters.
  */
-const isParameterlessGenerator = (node: ESTree.Node): boolean => {
-  const isGenerator = node.type === 'FunctionExpression' && node.generator;
-
-  return isGenerator && node.params.length === 0;
-};
+const isParameterlessGenerator: Predicate.Predicate<ESTree.Node> = pipe(isNodeOfType('FunctionExpression'), Predicate.compose(isGeneratorFunction), Predicate.compose(takesNoParameters));
 
 /**
  * Whether a reference is a read that calls the binding, as `name()` does.

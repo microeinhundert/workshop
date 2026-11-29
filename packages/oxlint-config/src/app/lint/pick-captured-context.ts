@@ -65,6 +65,20 @@ const typeReferenceName = (type: ESTree.TSType): Option.Option<string> => {
 };
 
 /**
+ * Whether a node is a function that declares a type parameter of the given name.
+ */
+const declaresTypeParameter = (name: string): Predicate.Predicate<ESTree.Node> => {
+  return (node) => {
+    return (
+      isFunctionLike(node) &&
+      Array.some(node.typeParameters?.params ?? [], (parameter) => {
+        return parameter.name.name === name;
+      })
+    );
+  };
+};
+
+/**
  * Whether a capture names a type parameter of an enclosing function, as `Effect.context<Requirements>()`: a type
  * parameter names no keys, so there is nothing to pick and the rule accepts the capture being re-provided whole. At
  * runtime the whole context of the capturing fiber is still provided, scope and loggers included.
@@ -75,14 +89,7 @@ const isGenericCapture = (capture: ESTree.CallExpression): boolean => {
     Array.head,
     Option.flatMap(typeReferenceName),
     Option.exists((name) => {
-      return Array.some(ancestorsBelowProgram(capture), (ancestor) => {
-        return (
-          isFunctionLike(ancestor) &&
-          Array.some(ancestor.typeParameters?.params ?? [], (parameter) => {
-            return parameter.name.name === name;
-          })
-        );
-      });
+      return Array.some(ancestorsBelowProgram(capture), declaresTypeParameter(name));
     }),
   );
 };

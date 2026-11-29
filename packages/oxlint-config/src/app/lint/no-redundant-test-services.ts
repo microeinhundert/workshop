@@ -7,6 +7,7 @@ import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
 import { importedPath } from '../../shared/lib/module-imports.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { propertyName } from '../../shared/lib/tagged-values.ts';
@@ -103,15 +104,18 @@ const isScopedPropRegistration = (references: VitestReferences, callee: ESTree.N
 };
 
 /**
+ * Whether a node is a test's name: a string literal or a template.
+ */
+const isTestName: Predicate.Predicate<ESTree.Node> = pipe(isNodeOfType('Literal'), Predicate.or(isNodeOfType('TemplateLiteral')));
+
+/**
  * The body of a call that registers a scoped Effect test: a scoped tester, or one of its modifiers or factories, called
  * with the test's name and its body, as `it.live('name', () => …)`, `it.effect.each(cases)('name', (c) => …)` or
  * `nodeIt.effect('name', () => …)` of a `layer(…)`, or its `prop` called with the name, the arbitraries and the body,
  * as `it.effect.prop('name', [arbitrary], (values) => …)`; none for any other call.
  */
 const scopedTestBody = (references: VitestReferences, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  const isNamed = Option.exists(Array.head(node.arguments), (name) => {
-    return name.type === 'Literal' || name.type === 'TemplateLiteral';
-  });
+  const isNamed = Option.exists(Array.head(node.arguments), isTestName);
 
   const isProp = isScopedPropRegistration(references, node.callee);
 

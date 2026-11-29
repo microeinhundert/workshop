@@ -19,14 +19,19 @@ const asBinary = (expression: ESTree.Expression): Option.Option<ESTree.BinaryExp
 };
 
 /**
+ * Whether two comparisons are of the same value with different guards.
+ */
+const areCounterparts = (first: Absence, second: Absence): boolean => {
+  return first.subject === second.subject && first.guard !== second.guard;
+};
+
+/**
  * Whether two comparisons with absent values together say nullish: the same value is compared with `null` and with
  * `undefined`, both strictly and both for (`||`) or both against (`&&`).
  */
 const isNullishPair = (first: Absence, second: Absence, isAnd: boolean): boolean => {
-  const areCounterparts = first.subject === second.subject && first.guard !== second.guard;
-
   return (
-    areCounterparts &&
+    areCounterparts(first, second) &&
     Array.every([first, second], ({ guard, holds }) => {
       return holds === !isAnd && Array.contains(NULL_OR_UNDEFINED, guard);
     })
@@ -34,14 +39,24 @@ const isNullishPair = (first: Absence, second: Absence, isAnd: boolean): boolean
 };
 
 /**
+ * Whether a `typeof` comparison and a comparison with an absent value are of the same value and hold alike.
+ */
+const isSameCheck = (typed: ObjectTypeof, absence: Absence, isAnd: boolean): boolean => {
+  return typed.subject === absence.subject && typed.holds === isAnd;
+};
+
+/**
+ * Whether a comparison is with `null` and holds the opposite way.
+ */
+const isNullAbsence = (absence: Absence, isAnd: boolean): boolean => {
+  return absence.guard === 'isNull' && absence.holds === !isAnd;
+};
+
+/**
  * Whether a `typeof` comparison against `object` and a comparison with `null` together say object-or-array.
  */
 const isObjectProbe = (typed: ObjectTypeof, absence: Absence, isAnd: boolean): boolean => {
-  const isSameCheck = typed.subject === absence.subject && typed.holds === isAnd;
-
-  const isNullAbsence = absence.guard === 'isNull' && absence.holds === !isAnd;
-
-  return isSameCheck && isNullAbsence;
+  return isSameCheck(typed, absence, isAnd) && isNullAbsence(absence, isAnd);
 };
 
 /**
