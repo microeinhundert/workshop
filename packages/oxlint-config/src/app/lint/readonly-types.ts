@@ -211,10 +211,12 @@ const checkMappedType = (context: Context, node: ESTree.TSMappedType) => {
  * - `ReadonlyArray<T>` and `Array<T>` become `readonly T[]`, and Effect's `Array.NonEmptyReadonlyArray<T>` becomes
  *   `readonly [T, ...T[]]`;
  * - `Record<K, V>`, `Readonly<Record<K, V>>` and Effect's `Record.ReadonlyRecord<K, V>` become `{ readonly [key: string]: V }`
- *   for a `string`, `number` or `symbol` key and `{ readonly [Key in K]: V }` for any other key;
- * - `Readonly<{ … }>` becomes the object type with `readonly` members, and `Readonly<Named>` of an interface or type
- *   alias declared in the file or imported from workspace code becomes `Named`;
- * - any other `Readonly<T>` (a type parameter, another package's type) is reported without a fix, to be written
+ *   for a `string`, `number` or `symbol` key and `{ readonly [Key in K]: V }` for any other key, except a `keyof T` key,
+ *   which a mapped type would make optional where `T` is, so it is reported without a fix;
+ * - `Readonly<{ … }>` becomes the object type with `readonly` members, and `Readonly<Named>` of an interface or an
+ *   object type alias declared in the file becomes `Named`;
+ * - any other `Readonly<T>` (a type parameter, an imported name, a class, another package's type) is reported without a
+ *   fix, to be written
  *   `{ readonly [K in keyof T]: T[K] }`.
  *
  * Effect's names resolve through imports and aliases, and a local type named `Record` or `Readonly` is left alone.

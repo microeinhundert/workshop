@@ -118,6 +118,36 @@ describe('studio/readonly-types record wrappers', () => {
         output: 'type Crates = { readonly [key: string]: number };',
       },
       {
+        code: 'type Crates<T> = Record<keyof T, number>;',
+        errors: [
+          {
+            messageId: 'recordWrapper',
+          },
+        ],
+        name: 'a keyof key, which a mapped type would make optional',
+        output: null,
+      },
+      {
+        code: 'type Crates<T> = Readonly<Record<(keyof T), number>>;',
+        errors: [
+          {
+            messageId: 'readonlyGeneric',
+          },
+        ],
+        name: 'a parenthesized keyof key under Readonly',
+        output: null,
+      },
+      {
+        code: "import { Record } from 'effect'; type Crates<T> = Record.ReadonlyRecord<keyof T, number>;",
+        errors: [
+          {
+            messageId: 'recordWrapper',
+          },
+        ],
+        name: 'a keyof key of an Effect ReadonlyRecord',
+        output: null,
+      },
+      {
         code: 'type Crates = Readonly<Record<string, number>>;',
         errors: [
           {

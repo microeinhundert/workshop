@@ -40,6 +40,26 @@ describe('studio/readonly-types Readonly wrappers', () => {
         output: 'interface Crate { readonly a: string } type Crates = Crate;',
       },
       {
+        code: "import { Crate } from './crate.ts'; type Crates = Readonly<Crate>;",
+        errors: [
+          {
+            messageId: 'readonlyGeneric',
+          },
+        ],
+        name: 'a class or schema type that the rule never made readonly stays mutable',
+        output: null,
+      },
+      {
+        code: 'type Crate = typeof CrateSchema.Type; type Crates = Readonly<Crate>;',
+        errors: [
+          {
+            messageId: 'readonlyGeneric',
+          },
+        ],
+        name: 'an alias of another type',
+        output: null,
+      },
+      {
         code: 'type Crate<T> = { readonly a: T }; export type Crates = Readonly<Crate<string>>;',
         errors: [
           {
@@ -61,19 +81,19 @@ describe('studio/readonly-types Readonly wrappers', () => {
         code: "import type { Crate } from './crate.ts'; type Crates = Readonly<Crate>;",
         errors: [
           {
-            messageId: 'readonlyWrapper',
+            messageId: 'readonlyGeneric',
           },
         ],
-        output: "import type { Crate } from './crate.ts'; type Crates = Crate;",
+        output: null,
       },
       {
         code: "import type { Crate } from '@studio/crates'; type Crates = Readonly<Crate>;",
         errors: [
           {
-            messageId: 'readonlyWrapper',
+            messageId: 'readonlyGeneric',
           },
         ],
-        output: "import type { Crate } from '@studio/crates'; type Crates = Crate;",
+        output: null,
       },
       {
         code: "import type { Crate } from 'crates'; type Crates = Readonly<Crate>;",

@@ -43,11 +43,6 @@ const MAPPED_KEY_NAMES = ['Key', 'Property', 'Member'];
 const EFFECT_NAMESPACES = HashSet.make('Array', 'Record');
 
 /**
- * The module specifiers that name workspace code: a relative path, an `#` import and an `@studio/` package.
- */
-const WORKSPACE_SOURCE_PREFIXES = ['.', '#', '@studio/'];
-
-/**
  * The global wrapper types, by name.
  */
 const GLOBAL_WRAPPERS = HashMap.make<readonly (readonly [string, WrapperKind])[]>(['Array', 'arrayWrapper'], ['ReadonlyArray', 'arrayWrapper'], ['Readonly', 'readonlyWrapper'], ['Record', 'recordWrapper']);
@@ -151,11 +146,25 @@ const inPosition = (node: ESTree.Node, text: string): string => {
 };
 
 /**
+ * Whether a key type is `keyof T`, which a mapped type copies the optional and readonly modifiers of `T` through, so that
+ * the table would stop being exhaustive.
+ */
+const isKeyofOperator = (key: ESTree.TSType): boolean => {
+  const unwrapped = unparenthesize(key);
+
+  return unwrapped.type === 'TSTypeOperator' && unwrapped.operator === 'keyof';
+};
+
+/**
  * The index signature or mapped type that replaces a record reference; none when the reference lacks its key or value,
  * or when every name for the mapped key is taken.
  */
 const recordText = (context: Context, node: ESTree.TSTypeReference): Option.Option<string> => {
   return Option.flatMap(Option.all([typeArgument(node, 0), typeArgument(node, 1)]), ([key, value]) => {
+    if (isKeyofOperator(key)) {
+      return Option.none();
+    }
+
     const keyText = context.sourceCode.getText(key);
     const valueText = context.sourceCode.getText(value);
 
@@ -216,43 +225,29 @@ const readonlyLiteralText = (context: Context, literal: ESTree.TSTypeLiteral): s
 };
 
 /**
- * Whether a module specifier names workspace code (a relative path, an `#` import or an `@studio/` package), whose
- * declarations this rule makes `readonly`, rather than another package's types.
- */
-const isWorkspaceSource = (source: string): boolean => {
-  return Array.some(WORKSPACE_SOURCE_PREFIXES, (prefix) => {
-    return pipe(source, String.startsWith(prefix));
-  });
-};
-
-/**
- * Whether a statement declares an interface or type alias of this name, or imports one from workspace code.
+ * Whether a statement declares an interface, or a type alias of an object type literal, of this name: the declarations
+ * the rule makes `readonly` itself. An imported name, a class or an alias of another type is not one.
  */
 const declaresType = (statement: ESTree.Node, name: string): boolean => {
   return Match.value(statement).pipe(
-    Match.discriminator('type')('ImportDeclaration', ({ source, specifiers }) => {
-      return (
-        isWorkspaceSource(source.value) &&
-        Array.some(specifiers, ({ local }) => {
-          return local.name === name;
-        })
-      );
-    }),
     Match.discriminator('type')('ExportNamedDeclaration', ({ declaration }) => {
       return Option.exists(Option.fromNullishOr(declaration), (inner) => {
         return declaresType(inner, name);
       });
     }),
-    Match.discriminator('type')('TSInterfaceDeclaration', 'TSTypeAliasDeclaration', ({ id }) => {
+    Match.discriminator('type')('TSInterfaceDeclaration', ({ id }) => {
       return id.name === name;
+    }),
+    Match.discriminator('type')('TSTypeAliasDeclaration', ({ id, typeAnnotation }) => {
+      return id.name === name && typeAnnotation.type === 'TSTypeLiteral';
     }),
     Match.orElse(Function.constFalse),
   );
 };
 
 /**
- * Whether a type reference names an interface or type alias declared at the top level of this file or imported from
- * workspace code, which the rule makes `readonly` itself.
+ * Whether a type reference names an interface or object type alias declared at the top level of this file, which the rule
+ * makes `readonly` itself.
  */
 const isDeclaredHere = (context: Context, reference: ESTree.TSTypeReference): boolean => {
   const { typeName } = reference;
@@ -269,7 +264,7 @@ const isDeclaredHere = (context: Context, reference: ESTree.TSTypeReference): bo
 /**
  * The source that replaces `Readonly<…>` around its argument, when that is safe: an object type literal gains its
  * `readonly` members, a record becomes its index signature or mapped type, and the name of an interface or type alias
- * declared in this file or imported from workspace code stands for itself, since the rule makes its members `readonly`.
+ * declared in this file stands for itself, since the rule makes its members `readonly`.
  * None for any other argument (a type parameter, another package's type, a mapped type), whose members the rule cannot
  * see.
  */
