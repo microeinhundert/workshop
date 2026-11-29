@@ -39,8 +39,9 @@ const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(STUDIO_LINT.overrides ?? [], (over
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The suite of `assertNoMount` starts its scenes: a mount it asserts absent must stay unacknowledged, which the end
-    // check of `HtmlScene.make` would fail on.
-    files: ['tests/features/views/lib/scene-mounts.test.ts'],
+    // check of `HtmlScene.make` would fail on. `renderedView` starts the scene of the view it renders for a test and reads
+    // its defect without that end check, so that a defect fails the test with the message the view threw.
+    files: ['src/features/views/lib/rendered-view.ts', 'tests/features/views/lib/scene-mounts.test.ts'],
     rules: {
       'studio/no-scene-start': 'off',
     },
