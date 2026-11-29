@@ -1,4 +1,4 @@
-import { Effect, Schema, Sink, Stdio, Stream } from 'effect';
+import { Effect, type PlatformError, Schema, Sink, Stdio, Stream } from 'effect';
 
 import { SessionStartInputSchema } from '#src/features/checkout/model/session-start-input.ts';
 import { BashToolCallSchema } from '#src/features/verifier/model/bash-tool-call.ts';
@@ -28,7 +28,7 @@ export const bashCall = (command: string) => {
 /**
  * The standard I/O of a hook process whose standard input carries the given text and whose output goes nowhere.
  */
-export const hookStdio = (input: Stream.Stream<string>) => {
+export const hookStdio = (input: Stream.Stream<string, PlatformError.PlatformError>) => {
   return Stdio.make({
     args: Effect.succeed([]),
     stderr: () => {

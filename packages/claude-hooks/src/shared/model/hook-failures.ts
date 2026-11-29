@@ -23,9 +23,9 @@ export class CommandRefused extends Schema.TaggedError<
 }
 
 /**
- * The hook could not read its input: unreadable standard input, text that is not JSON, another tool's call, a
- * SessionStart input without a working directory, or a failed or overlong search for the session's checkout. The
- * command line prints it to standard error, where Claude Code shows it to the agent.
+ * The hook could not read its input: unreadable standard input, text that is not JSON, another tool's call, or a
+ * SessionStart input without a working directory. The command line prints it to standard error, where Claude Code
+ * shows it to the agent.
  */
 export class HookInputInvalid extends Schema.TaggedError<
   HookInputInvalid,
@@ -37,6 +37,27 @@ export class HookInputInvalid extends Schema.TaggedError<
 }) {
   /**
    * What the command line prints for the invalid input: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The session-start hook could not find the checkout the session works in: the search up from the session's working
+ * directory failed or took too long. The command line prints it to standard error, where Claude Code shows it to the
+ * agent.
+ */
+export class CheckoutSearchFailed extends Schema.TaggedError<
+  CheckoutSearchFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CheckoutSearchFailed', {
+  message: Schema.String,
+}) {
+  /**
+   * What the command line prints for the failed search: its message.
    */
   override get [CliError.userMessage]() {
     return this.message;

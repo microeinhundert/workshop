@@ -19,13 +19,14 @@ const fakeScript = (location: string, behaviour: PlaywrightBehaviour) => {
   return Match.value(behaviour).pipe(
     Match.when('failing', Function.constant("#!/bin/sh\necho 'browsers are not installable here' >&2\nexit 1\n")),
     Match.when('unlocated', Function.constant("#!/bin/sh\necho 'nothing to install'\n")),
-    Match.orElse(() => {
+    Match.whenOr('installed', 'missing', () => {
       return `#!/bin/sh
 echo 'FFmpeg (playwright ffmpeg v1013)'
 echo '  Install location:    ${location}'
 echo '  Download url:        https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip'
 `;
     }),
+    Match.exhaustive,
   );
 };
 

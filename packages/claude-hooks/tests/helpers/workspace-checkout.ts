@@ -71,7 +71,7 @@ export const worktreeOfInstalledCheckout = Effect.gen(function* () {
   const main = yield* installedCheckout;
   const worktree = path.join(main, '.claude', 'worktrees', 'agent');
 
-  yield* writeCheckout(main, {
+  yield* writeFiles(main, {
     '.git/HEAD': 'ref: refs/heads/main',
   });
 
