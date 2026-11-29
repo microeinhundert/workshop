@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Array, pipe, Schema } from 'effect';
 
-import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/primitives/snap-strip/snap-strip.ts';
+import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/shared/ui/snap-strip/snap-strip.ts';
 
 /**
  * The seasons the album under test shows, one slide each.

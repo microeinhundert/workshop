@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 
-import tokens from '#src/styles/tokens.module.css';
+import tokens from '#src/shared/ui/styles/tokens.module.css';
 
 /**
  * An empty element at the end of the test document's body for as long as the scope lives, for a browser suite to
