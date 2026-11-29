@@ -1,8 +1,11 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
-import { defineRule, type ESTree, type Reference, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Reference, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { isReferenceTo, packageAndGlobalReferences, packageReferences } from '../../shared/lib/references.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References } from '../../shared/lib/references.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
+import { isConstAssertion } from '../../shared/lib/type-assertions.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -108,30 +111,95 @@ const isConstObjectTable = (declarator: ESTree.VariableDeclarator): boolean => {
  * Whether an expression is a type assertion or a `satisfies` clause: the wrappers a `LookupTable.make` argument does
  * not need, since its type arguments check the entries.
  */
-const isTypeCheckedArgument = (expression: ESTree.Node): boolean => {
+const isTypeCheckedArgument = (expression: ESTree.Node): expression is ESTree.TSAsExpression | ESTree.TSSatisfiesExpression => {
   return expression.type === 'TSSatisfiesExpression' || expression.type === 'TSAsExpression';
+};
+
+/**
+ * The `satisfies` or `as` the `const` declaration of an identifier puts on its initializer, when there is one.
+ */
+const checkedInitializer = (sourceCode: SourceCode, identifier: ESTree.Node): Option.Option<ESTree.TSAsExpression | ESTree.TSSatisfiesExpression> => {
+  return Option.liftPredicate(identifier, isNodeOfType('Identifier')).pipe(
+    Option.flatMap((name) => {
+      return resolveVariable(sourceCode, name);
+    }),
+    Option.flatMap((variable) => {
+      return Array.head(variable.defs);
+    }),
+    Option.map((definition) => {
+      return definition.node;
+    }),
+    Option.filter(isNodeOfType('VariableDeclarator')),
+    Option.filter((declarator) => {
+      return declarator.parent.type === 'VariableDeclaration' && isConstDeclaration(declarator.parent);
+    }),
+    Option.flatMap((declarator) => {
+      return Option.fromNullishOr(declarator.init);
+    }),
+    Option.filter(isTypeCheckedArgument),
+  );
+};
+
+/**
+ * The wrapper to report on the entries a `LookupTable.make` call is given: the `satisfies` or `as` on the argument, or
+ * on the `const` it names.
+ */
+const checkedEntries = (sourceCode: SourceCode, argument: ESTree.Node) => {
+  return Option.orElse(Option.liftPredicate(argument, isTypeCheckedArgument), () => {
+    return checkedInitializer(sourceCode, argument);
+  });
+};
+
+/**
+ * The diagnostic of a wrapper on the entries: `as const` has its own, since `make` infers literals by itself.
+ */
+const wrapperMessageId = (wrapper: ESTree.TSAsExpression | ESTree.TSSatisfiesExpression) => {
+  if (wrapper.type === 'TSAsExpression' && isConstAssertion(wrapper)) {
+    return 'makeAsConst';
+  }
+
+  return 'makeTypeArguments';
+};
+
+/**
+ * Reports the `satisfies` or `as` on the entries of a `LookupTable.make` call, directly or on the `const` they are read
+ * from.
+ */
+const reportMakeEntries = (context: Context, effectKit: References, call: ESTree.CallExpression) => {
+  if (!isReferenceTo(effectKit, call.callee, ['LookupTable.make'])) {
+    return;
+  }
+
+  const wrapper = Array.head(call.arguments).pipe(
+    Option.flatMap((argument) => {
+      return checkedEntries(context.sourceCode, argument);
+    }),
+  );
+
+  if (Option.isNone(wrapper)) {
+    return;
+  }
+
+  context.report({
+    messageId: wrapperMessageId(wrapper.value),
+    node: wrapper.value,
+  });
 };
 
 /**
  * Requires a static lookup table to be a `LookupTable`: a `const` object literal that is read by a computed key that is
  * not a literal, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`. An object read only by
  * property name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to
- * `LookupTable.make`, which takes type arguments to make its entries exhaustive.
+ * `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to make the entries
+ * exhaustive, and `as const`, which `make` does by itself.
  */
 export const preferLookupTable = defineRule({
   create: (context) => {
+    const effectKit = packageReferences(context.sourceCode, '@studio/effect-kit');
+
     return {
       CallExpression: (call) => {
-        const entries = Array.head(call.arguments).pipe(Option.filter(isTypeCheckedArgument));
-
-        if (Option.isNone(entries) || !isReferenceTo(packageReferences(context.sourceCode, '@studio/effect-kit'), call.callee, ['LookupTable.make'])) {
-          return;
-        }
-
-        context.report({
-          messageId: 'makeTypeArguments',
-          node: entries.value,
-        });
+        reportMakeEntries(context, effectKit, call);
       },
       VariableDeclarator: (declarator) => {
         const variables = context.sourceCode.getDeclaredVariables(declarator);
@@ -160,8 +228,9 @@ export const preferLookupTable = defineRule({
     messages: {
       lookupTable:
         'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`.',
+      makeAsConst: 'Drop `as const` on the entries of `LookupTable.make`: its `const` type parameter already infers literal keys and values.',
       makeTypeArguments:
-        'A `satisfies` or `as` on the entries of `LookupTable.make` checks them by hand: pass the type arguments instead, `LookupTable.make<Key, Value>({ … })`, which makes a missing key, an extra key and a wrong value type errors and keeps `get` typed by `Value`.',
+        'A `satisfies` or `as` on the entries of `LookupTable.make` checks them by hand: pass the type arguments instead, `LookupTable.make<Key, Value>({ … })` for one value type or `LookupTable.make<Entries>({ … })` for a value type per key, which make a missing key, an extra key and a wrong value type errors.',
     },
     type: 'suggestion',
   },

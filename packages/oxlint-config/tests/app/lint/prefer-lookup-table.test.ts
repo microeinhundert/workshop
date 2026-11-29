@@ -15,6 +15,13 @@ const MAKE_ERROR = {
   messageId: 'makeTypeArguments',
 };
 
+/**
+ * The diagnostic of `as const` on the entries of `LookupTable.make`.
+ */
+const AS_CONST_ERROR = {
+  messageId: 'makeAsConst',
+};
+
 ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
@@ -62,8 +69,30 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
       errors: [MAKE_ERROR],
       name: 'an as on the entries of LookupTable.make under an alias',
     },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
+      errors: [MAKE_ERROR],
+      name: 'a satisfies on a const passed to LookupTable.make',
+    },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } as { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
+      errors: [MAKE_ERROR],
+      name: 'an as on a const passed to LookupTable.make',
+    },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 } as const);",
+      errors: [AS_CONST_ERROR],
+      name: 'as const on the entries of LookupTable.make',
+    },
+    {
+      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } as const; const TONES = LookupTable.make(ENTRIES);",
+      errors: [AS_CONST_ERROR],
+      name: 'as const on a const passed to LookupTable.make',
+    },
   ],
   valid: [
+    "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 }; const TONES = LookupTable.make(ENTRIES);",
+    "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const OTHER = other(ENTRIES);",
     "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
     'const TONES = LookupTable.make({ error: 1 } satisfies { readonly error: number });',
     "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 });",
