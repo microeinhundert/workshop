@@ -80,6 +80,7 @@ import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './rules/require-service-of.ts';
+import { requireSettleCall } from './rules/require-settle-call.ts';
 import { testHostBeneathAppLayers } from './rules/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './rules/ui-definition-name.ts';
 import { uiSchemaTypeName } from './rules/ui-schema-type-name.ts';
@@ -176,6 +177,7 @@ export default definePlugin({
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
+    'require-settle-call': requireSettleCall,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
     'ui-schema-type-name': uiSchemaTypeName,
