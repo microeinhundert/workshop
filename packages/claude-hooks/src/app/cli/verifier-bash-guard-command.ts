@@ -1,6 +1,6 @@
 import { Command } from 'effect/cli';
 
-import { guardVerifierCommand } from '#src/verifier-command-guard.ts';
+import { guardVerifierCommand } from '#src/features/verifier/lib/verifier-command-guard.ts';
 
 /**
  * `verifier-bash-guard`: the `PreToolUse` hook of the verifier subagent's Bash calls, which lets its checks and

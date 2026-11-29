@@ -1,6 +1,6 @@
 import { Array, pipe, RegExp, Result, String } from 'effect';
 
-import { CommandRefused } from '#src/hook-failures.ts';
+import { CommandRefused } from '#src/shared/model/hook-failures.ts';
 
 /**
  * One argument the verifier may pass to a check or to git: a flag, a package filter or a revision, with no shell

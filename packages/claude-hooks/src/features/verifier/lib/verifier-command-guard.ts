@@ -1,8 +1,8 @@
 import { Effect, Function, Stdio, Stream } from 'effect';
 
-import { decodeBashToolCall } from '#src/bash-tool-call.ts';
-import { HookInputInvalid } from '#src/hook-failures.ts';
-import { admitVerifierCommand } from '#src/verifier-commands.ts';
+import { decodeBashToolCall } from '#src/features/verifier/model/bash-tool-call.ts';
+import { admitVerifierCommand } from '#src/features/verifier/model/verifier-commands.ts';
+import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
 /**
  * Why the guard could not read its input.

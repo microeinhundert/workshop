@@ -1,6 +1,6 @@
 import { Array } from 'effect';
 
-import type { CodeGraphSyncFailed } from '#src/hook-failures.ts';
+import type { CodeGraphSyncFailed } from '#src/shared/model/hook-failures.ts';
 
 /**
  * How the agent asks CodeGraph a structural question in the repository at `root`.

@@ -1,7 +1,7 @@
 import { Duration, Effect, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { CodeGraphSyncFailed } from '#src/hook-failures.ts';
+import { CodeGraphSyncFailed } from '#src/shared/model/hook-failures.ts';
 
 /**
  * How long the sync may take before the session starts without it; a sync after a branch switch takes seconds.

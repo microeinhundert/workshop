@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Stdio, Stream } from 'effect';
 
-import { guardVerifierCommand } from '#src/verifier-command-guard.ts';
+import { guardVerifierCommand } from '#src/features/verifier/lib/verifier-command-guard.ts';
 import { bashCall, hookStdio } from '#tests/helpers/hook-input.ts';
 
 /**

@@ -1,7 +1,7 @@
 import { Effect, Stdio } from 'effect';
 import { Command } from 'effect/cli';
 
-import { claudeHooksCommand } from '#src/claude-hooks-command.ts';
+import { claudeHooksCommand } from '#src/app/cli/claude-hooks-command.ts';
 import { bashCall, hookStdio } from '#tests/helpers/hook-input.ts';
 
 /**

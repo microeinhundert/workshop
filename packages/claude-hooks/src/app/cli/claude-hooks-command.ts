@@ -1,7 +1,7 @@
 import { Command } from 'effect/cli';
 
-import { codeGraphSessionStartCommand } from '#src/commands/codegraph-session-start-command.ts';
-import { verifierBashGuardCommand } from '#src/commands/verifier-bash-guard-command.ts';
+import { codeGraphSessionStartCommand } from '#src/app/cli/codegraph-session-start-command.ts';
+import { verifierBashGuardCommand } from '#src/app/cli/verifier-bash-guard-command.ts';
 
 /**
  * The repository's Claude Code hooks as one command line, one subcommand per hook.

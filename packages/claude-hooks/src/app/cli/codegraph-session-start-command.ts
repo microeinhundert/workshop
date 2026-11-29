@@ -1,6 +1,6 @@
 import { Argument, Command } from 'effect/cli';
 
-import { startCodeGraphSession } from '#src/codegraph-session-start.ts';
+import { startCodeGraphSession } from '#src/features/codegraph/lib/codegraph-session-start.ts';
 
 /**
  * `codegraph-session-start <root>`: the `SessionStart` hook that syncs the CodeGraph index of the repository at

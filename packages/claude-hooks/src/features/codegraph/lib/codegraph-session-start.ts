@@ -1,7 +1,7 @@
 import { Console, Effect } from 'effect';
 
-import { syncedContext, unsyncedContext } from '#src/codegraph-context.ts';
-import { syncCodeGraph } from '#src/codegraph-sync.ts';
+import { syncCodeGraph } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 
 /**
  * Syncs the CodeGraph index of the repository at `root` and prints the context that tells the agent to ask CodeGraph

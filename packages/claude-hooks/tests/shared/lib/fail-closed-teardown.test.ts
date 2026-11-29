@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Exit, MutableRef } from 'effect';
 
-import { failClosedTeardown } from '#src/fail-closed-teardown.ts';
+import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
 /**
  * The exit code the teardown chooses for an outcome.

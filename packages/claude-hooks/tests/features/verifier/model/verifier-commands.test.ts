@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 
-import { CommandRefused } from '#src/hook-failures.ts';
-import { admitVerifierCommand, VERIFIER_COMMANDS_TEXT } from '#src/verifier-commands.ts';
+import { admitVerifierCommand, VERIFIER_COMMANDS_TEXT } from '#src/features/verifier/model/verifier-commands.ts';
+import { CommandRefused } from '#src/shared/model/hook-failures.ts';
 
 describe('Verifier commands', () => {
   it.each([

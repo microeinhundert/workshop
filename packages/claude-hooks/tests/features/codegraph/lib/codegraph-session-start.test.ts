@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
-import { startCodeGraphSession } from '#src/codegraph-session-start.ts';
+import { startCodeGraphSession } from '#src/features/codegraph/lib/codegraph-session-start.ts';
 import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
 
 /**
