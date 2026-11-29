@@ -6,7 +6,7 @@ import type { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Longest image side, in pixels, the decoder reads.

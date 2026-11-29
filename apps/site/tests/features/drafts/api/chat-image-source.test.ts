@@ -3,7 +3,7 @@ import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetc
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
-import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';

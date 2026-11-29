@@ -3,7 +3,7 @@ import { Url } from 'effect/http';
 
 import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
-import { BflError, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflResponseInvalid } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * The BFL API host that issues polling URLs.

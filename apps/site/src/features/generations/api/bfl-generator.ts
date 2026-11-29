@@ -11,7 +11,7 @@ import { requirePollingUrl, requireResultUrl } from '#src/features/generations/a
 import { Generator, type ImageGenerator, type SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import type { BflPollingUrl } from '#src/features/generations/model/provider-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { BflError } from '#src/shared/model/bfl-errors.ts';
+import type { BflError } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * BFL endpoint used to verify a key without spending credits.

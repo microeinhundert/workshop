@@ -5,7 +5,7 @@ import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-
 import { requireWebImageUrl } from '#src/features/drafts/api/web-image-url-policy.ts';
 import { isRedirectStatus } from '#src/shared/api/http-status.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import type { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Most redirects Studio follows from a web image URL to the image file.

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { errorResponse } from '#src/app/http/error-responses.ts';
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 
 describe('HTTP failure classification', () => {

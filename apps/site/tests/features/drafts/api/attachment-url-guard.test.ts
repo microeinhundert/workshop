@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Equal, Option, Predicate, Result, Schema } from 'effect';
 
 import { requireAttachmentUrl } from '#src/features/drafts/api/attachment-url-guard.ts';
-import { AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * The diagnostic of a download URL Studio refuses to fetch, or nothing when it may fetch it.

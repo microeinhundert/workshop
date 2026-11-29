@@ -5,7 +5,7 @@ import { Array, Duration, Effect, Fiber, Function, MutableRef, Stream } from 'ef
 import { TestClock } from 'effect/testing';
 
 import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';

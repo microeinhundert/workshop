@@ -7,7 +7,7 @@ import { Array, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';

@@ -4,7 +4,7 @@ import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.
 import { Array, Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
-import { BflError } from '#src/shared/model/bfl-errors.ts';
+import { BflError } from '#src/shared/model/bfl-failures.ts';
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 
 /**

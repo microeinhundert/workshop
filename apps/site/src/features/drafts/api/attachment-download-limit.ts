@@ -1,5 +1,5 @@
 import type { DownloadLimit } from '#src/shared/api/bounded-download.ts';
-import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Largest image Studio downloads for an attachment, in bytes (9 MiB).

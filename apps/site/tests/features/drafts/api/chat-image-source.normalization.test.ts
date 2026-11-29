@@ -7,7 +7,7 @@ import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Result } from 'effect';
 
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
-import { AttachmentError, AttachmentImageInvalid } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentImageInvalid } from '#src/shared/model/attachment-failures.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';

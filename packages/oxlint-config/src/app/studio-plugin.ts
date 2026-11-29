@@ -10,6 +10,7 @@ import { declaredDependencies } from './lint/declared-dependencies.ts';
 import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
+import { failureModuleName } from './lint/failure-module-name.ts';
 import { logEventName } from './lint/log-event-name.ts';
 import { noArrayDestructuring } from './lint/no-array-destructuring.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
@@ -135,6 +136,7 @@ export default definePlugin({
     'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
+    'failure-module-name': failureModuleName,
     'log-event-name': logEventName,
     'no-array-destructuring': noArrayDestructuring,
     'no-array-filter-map': noArrayFilterMap,

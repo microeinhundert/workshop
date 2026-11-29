@@ -4,7 +4,7 @@ import { HttpClientRequest } from 'effect/http';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { keyHeader } from '#src/features/generations/api/bfl-key-header.ts';
 import type { GenerationImages, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * BFL endpoint that accepts new image generations.

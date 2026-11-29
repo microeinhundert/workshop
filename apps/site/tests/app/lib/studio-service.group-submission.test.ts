@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function, HashSet } from 'effect';
 
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';

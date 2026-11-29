@@ -15,6 +15,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/each-object-rows': 'off',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
+  'studio/failure-module-name': 'error',
   'studio/log-event-name': 'error',
   'studio/no-array-destructuring': 'error',
   'studio/no-array-filter-map': 'error',

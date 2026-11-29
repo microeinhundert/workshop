@@ -5,7 +5,7 @@ import { Deferred, Duration, Effect, Fiber, Function, Option, Struct } from 'eff
 import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';

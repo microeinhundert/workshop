@@ -4,7 +4,7 @@ import { HttpClient } from 'effect/http';
 import { unexpectedRedirect } from '#src/features/generations/api/bfl-url-guard.ts';
 import { isRedirectStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * Retries of an idempotent read (key verification, result download) after a transient failure or response

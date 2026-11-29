@@ -3,7 +3,7 @@ import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
-import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 

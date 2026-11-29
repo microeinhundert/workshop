@@ -3,7 +3,7 @@ import { createRequests, type FetchStub, respondWith } from '@studio/test-kit/fe
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
 
-import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 
 /**
