@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { pluginCommand } from '#src/plugin-command.ts';
+import { pluginCommand } from '#src/app/cli/plugin-command.ts';
 import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 

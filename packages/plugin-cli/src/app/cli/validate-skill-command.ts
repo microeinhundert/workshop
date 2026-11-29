@@ -1,7 +1,7 @@
 import { Console, Effect } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { validateSkill } from '#src/skill-validation.ts';
+import { validateSkill } from '#src/features/skill/lib/skill-validation.ts';
 
 /**
  * Validates a standalone skill and all guides reachable from its entrypoint.

@@ -1,8 +1,8 @@
 import { Array, Effect, FileSystem, Function, HashSet, Option, Path, pipe, Record, Schema, String } from 'effect';
 
-import { directoryFiles } from '#src/directory-files.ts';
-import { markdownDocument, type MarkdownDocument } from '#src/markdown-document.ts';
-import { type ValidationFailed, validationFailed } from '#src/validation-failed.ts';
+import { directoryFiles } from '#src/shared/api/directory-files.ts';
+import { markdownDocument, type MarkdownDocument } from '#src/shared/model/markdown-document.ts';
+import { type ValidationFailed, validationFailed } from '#src/shared/model/validation-failed.ts';
 
 /**
  * The validated outgoing document edges and diagnostics of one guide.

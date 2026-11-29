@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
 
-import { directoryFiles } from '#src/directory-files.ts';
-import { validationFailed } from '#src/validation-failed.ts';
+import { directoryFiles } from '#src/shared/api/directory-files.ts';
+import { validationFailed } from '#src/shared/model/validation-failed.ts';
 
 /**
  * The shared identity fields consumed from both plugin manifests.

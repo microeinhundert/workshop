@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
-import { directoryFiles } from '#src/directory-files.ts';
+import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { filesFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 

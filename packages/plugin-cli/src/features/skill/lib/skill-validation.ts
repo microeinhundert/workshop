@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { validateReferences } from '#src/skill-references.ts';
-import { failedWith, validationFailed } from '#src/validation-failed.ts';
+import { validateReferences } from '#src/features/skill/lib/skill-references.ts';
+import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
 
 /**
  * Reads the YAML frontmatter text without mistaking body examples for metadata.

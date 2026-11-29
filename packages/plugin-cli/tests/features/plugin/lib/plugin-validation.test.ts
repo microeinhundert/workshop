@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { validatePlugin } from '#src/plugin-validation.ts';
+import { validatePlugin } from '#src/features/plugin/lib/plugin-validation.ts';
 import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 layer(NodeServices.layer, {

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { validateReferences } from '#src/skill-references.ts';
+import { validateReferences } from '#src/features/skill/lib/skill-references.ts';
 import { filesFixture } from '#tests/helpers/plugin-fixture.ts';
 
 layer(NodeServices.layer, {

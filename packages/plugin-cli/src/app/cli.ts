@@ -3,7 +3,7 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { pluginCommand } from '#src/plugin-command.ts';
+import { pluginCommand } from '#src/app/cli/plugin-command.ts';
 
 /**
  * The command version; this private workspace package has no release version.

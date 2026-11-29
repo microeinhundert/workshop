@@ -1,7 +1,7 @@
 import { Console, Effect } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { validatePlugin } from '#src/plugin-validation.ts';
+import { validatePlugin } from '#src/features/plugin/lib/plugin-validation.ts';
 
 /**
  * Validates a plugin root without changing its files or invoking a connected service.
