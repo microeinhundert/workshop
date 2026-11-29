@@ -11,7 +11,6 @@ const VENDORED_AGENT_FILES = [
   '.agents/skills/effect-ts/**',
   '.agents/skills/grilling/**',
   '.agents/skills/implement/**',
-  '.agents/skills/remix/**',
   '.agents/skills/tdd/**',
   '.agents/skills/workers-best-practices/**',
   '.agents/skills/workers-development/**',
