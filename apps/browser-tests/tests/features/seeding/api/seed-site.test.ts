@@ -68,6 +68,7 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   yield* emptySiteState;
 
   const site = yield* siteDevServer({
+    devTools: false,
     port: yield* freePort,
     standInOrigin: standIn,
   });

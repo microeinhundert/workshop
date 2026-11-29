@@ -34,9 +34,11 @@ const PROBE_INTERVAL = Duration.millis(250);
 const OUTPUT_TAIL_LINES = 40;
 
 /**
- * What a dev server is started with: the port it listens on and the stand-in its Worker reaches.
+ * What a dev server is started with: whether it runs the Effect UI DevTools, the port it listens on and the stand-in its
+ * Worker reaches.
  */
 interface SiteDevServerOptions {
+  readonly devTools: boolean;
   readonly port: number;
   readonly standInOrigin: string;
 }
@@ -45,14 +47,14 @@ interface SiteDevServerOptions {
  * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment.
  * The spawner runs it as a process group, so stopping it also stops its workerd.
  */
-const devCommand = Effect.fnUntraced(function* ({ port, standInOrigin }: SiteDevServerOptions) {
+const devCommand = Effect.fnUntraced(function* ({ devTools, port, standInOrigin }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
 
   const cwd = yield* sitePath('.');
 
   return ChildProcess.make(VP, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
     cwd,
-    env: siteEnvironment(standInOrigin),
+    env: siteEnvironment(standInOrigin, devTools),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });

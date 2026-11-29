@@ -24,6 +24,7 @@ export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure,
   yield* emptySiteState;
 
   const site = yield* siteDevServer({
+    devTools: false,
     port,
     standInOrigin: standIn,
   });

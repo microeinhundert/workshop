@@ -46,6 +46,7 @@ const serve = Effect.fn('serve')(
     yield* preparingState(scenario);
 
     const site = yield* siteDevServer({
+      devTools: true,
       port,
       standInOrigin: standIn,
     });
