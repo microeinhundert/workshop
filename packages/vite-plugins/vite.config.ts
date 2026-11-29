@@ -20,4 +20,19 @@ export default defineConfig({
     ...STUDIO_LINT,
     overrides: [...(STUDIO_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS],
   },
+  test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
 });

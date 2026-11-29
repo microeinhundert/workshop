@@ -4,7 +4,8 @@
   "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, and the browser bundle embedded into the Worker as the virtual studio:assets module.",
   "type": "module",
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   },
   "exports": {
     "./css-modules": "./src/app/vite/css-modules.ts",
@@ -13,7 +14,9 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint"
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "test": "vp test",
+    "test:coverage": "vp test --coverage"
   },
   "dependencies": {
     "effect": "4.1.6",
@@ -22,10 +25,13 @@
     "vite-plus": "1.7.0"
   },
   "devDependencies": {
+    "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"

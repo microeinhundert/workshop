@@ -15,10 +15,12 @@ The Site registers both plugins in `apps/site/vite.config.ts` and declares the `
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. Every module is build tooling that Vite runs, so `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (`studio/no-detached-effect-run`, `studio/no-effect-promise`, `studio/no-encoded-failure-cause`). The package has no suites of its own: the Site's deployment-artifact suite (`apps/site/tests/app/worker.artifact.test.ts`) tests the plugins through the built Worker.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. Every module is build tooling that Vite runs, so `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (`studio/no-detached-effect-run`, `studio/no-effect-promise`, `studio/no-encoded-failure-cause`). Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks; they build real browser projects in temporary directories, and `tests/app/vite/studio-assets.test.ts` drives a real Vite development server. The package does not use `@studio/test-kit`, since Turborepo's boundaries keep `config` packages from depending on a `library`; its own helpers live in `tests/helpers/`. `npm run test:coverage` fails below 90% of the lines and branches of `src/`. The Site's deployment-artifact suite (`apps/site/tests/app/worker.artifact.test.ts`) tests the plugins through the built Worker as well.
 
 ```sh
 npm run fmt          # format
 npm run fmt:check    # format check
 npm run lint         # house rules, the Effect language service and the type check
+npm test             # every suite
+npm run test:coverage # every suite with coverage, failing below 90% of lines or branches
 ```
