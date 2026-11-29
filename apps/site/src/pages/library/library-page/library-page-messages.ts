@@ -9,11 +9,12 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
  * the viewer at its position, the image its address names left the settled listing for the image that took its place,
- * or none, the viewer was moved to the image at another position, and the viewer asked to close. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
+ * or none, the viewer was moved to the image at another position, the viewer asked to close, and its close played out. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
  * out while the others glide to their new places; the browser host skips it under reduced motion.
  */
 export const LibraryPageMessage = UiSchema.TaggedEnum({
   ChangedImages: {},
+  ClosedViewer: {},
   OpenedImage: {
     index: Schema.Int,
   },
@@ -46,7 +47,7 @@ export const LibraryPageProps = Schema.Struct({
  * library query of the page its listing holds or first fetches (`heldQuery`), so a press on a page held while another
  * query's page loads is told apart from one on the page the query names, and the position the viewer last showed an
  * image at (`shownAt`), never a copy of it: the address names the image, and the image whose tile opened the viewer
- * (`openedFrom`), which the grid keeps drawn while the viewer is open so its close gives focus back to that tile, and how
+ * (`openedFrom`), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that tile, and how
  * many times the viewer opened, moved to another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range. The images of the first page shown are simply
  * there; an image that joins a later one rises into place. A closed viewer keeps its position, so it shows its images
  * while its close plays out, and the neighbour of an image that left the listing takes its place.

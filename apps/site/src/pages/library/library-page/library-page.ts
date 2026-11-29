@@ -127,6 +127,11 @@ export const LibraryPageNoDeps = Html.component({
 
       return shown.viewTransition(['library']);
     },
+    ClosedViewer: ($) => {
+      return $.evolve({
+        openedFrom: Option.none(),
+      });
+    },
     OpenedImage: ($, { index }) => {
       const listing = shownListing(libraryQuery($.props), $.queries);
 
@@ -183,7 +188,7 @@ export const LibraryPageNoDeps = Html.component({
           onOpen: openedAt,
           props: {
             listing: libraryImages,
-            state: imageGridState(JOINED_ENTER[model.listed], openerOf(model, place)),
+            state: imageGridState(JOINED_ENTER[model.listed], openerOf(model)),
           },
         }),
         LibraryPageViewer(h, {

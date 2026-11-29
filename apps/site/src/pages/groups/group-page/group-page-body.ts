@@ -26,13 +26,12 @@ export interface GroupPageBodyOptions {
 }
 
 /**
- * Props of {@link GroupPageBodyContent}: the content of the page and the place of its viewer, with the Model, whose
- * opener the content's grid keeps drawn.
+ * Props of {@link GroupPageBodyContent}: the content of the page and the Model, whose opener the content's grid keeps
+ * drawn.
  */
 interface GroupPageBodyContentProps {
   readonly content: GroupPageContentProps;
   readonly model: typeof GroupPageModel.Type;
-  readonly place: ViewerPlace;
 }
 
 /**
@@ -46,7 +45,7 @@ interface GroupPageBodyContentOptions {
  * The content of the group's page, whose grid keeps the tile of the viewer's opener drawn.
  */
 const GroupPageBodyContent = (h: Html.H<typeof GroupPageMessage.Type>, options: GroupPageBodyContentOptions) => {
-  const { content, model, place } = options.props;
+  const { content, model } = options.props;
 
   return GroupPageContent(h, {
     onAdded: GroupPageMessage.AddedImages(),
@@ -55,7 +54,7 @@ const GroupPageBodyContent = (h: Html.H<typeof GroupPageMessage.Type>, options: 
     onRefresh: GroupPageMessage.ClickedRefresh(),
     props: {
       content,
-      state: imageGridState('none', openerOf(model, place)),
+      state: imageGridState('none', openerOf(model)),
     },
   });
 };
@@ -73,7 +72,6 @@ export const GroupPageBody = (h: Html.H<typeof GroupPageMessage.Type>, options: 
         props: {
           content,
           model,
-          place,
         },
       }),
       GroupPageViewer(h, {

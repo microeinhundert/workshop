@@ -73,6 +73,7 @@ export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, opti
     Shown: ({ isWaiting, shown }) => {
       return LibraryViewer(h, {
         onEmit: {
+          Closed: Function.constUndefined,
           DeletedImage: () => {
             return ResultPageMessage.DeletedImageViewer();
           },

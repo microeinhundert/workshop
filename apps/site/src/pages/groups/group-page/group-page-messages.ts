@@ -19,6 +19,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   ClickedConfirmDeleteGroup: {},
   ClickedDeleteGroup: {},
   ClickedRefresh: {},
+  ClosedViewer: {},
   DeletedImageViewer: {
     emptiedGroup: Schema.Boolean,
   },
@@ -70,7 +71,7 @@ export const GroupPageProps = Schema.Struct({
  * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition
  * and once the browser found the saved group generating; the position the viewer last showed an image at, never a
  * copy of it, since the address names the image; the image whose tile opened the viewer, which the grid keeps drawn
- * while the viewer is open so its close gives focus back to that tile, with how many times the viewer opened, moved to
+ * until the viewer's close has played out so its close gives focus back to that tile, with how many times the viewer opened, moved to
  * another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range; and whether the delete dialog is open, with the progress of the deletion.
  */
 export const GroupPageModel = Schema.Struct({

@@ -7,7 +7,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
- * What the viewer's images are told: their strip moved to an image or asked to close; the star of the image on screen
+ * What the viewer's images are told: their strip moved to an image, asked to close or finished closing; the star of the image on screen
  * was pressed, the time of the press was read into the choice it saves and the save ended; the Details sheet asked to
  * open or close and its details asked to repeat the image; and the Delete button and the confirm choice of its dialog
  * were pressed, and the image was kept, by the dialog's keep choice or Escape. A favorite's result carries the key of
@@ -17,6 +17,7 @@ export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
   ClickedConfirmDelete: {},
   ClickedDelete: {},
   ClickedFavorite: {},
+  ClosedViewer: {},
   CompletedReadPressTime: {
     choice: FavoriteStateSchema,
   },
@@ -36,10 +37,11 @@ export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the viewer's images ask of the viewer, which owns the saves that outlive them: to close or show another image,
+ * What the viewer's images tell the viewer, which owns the saves that outlive them: that they closed, to close or show another image,
  * to repeat an image, and to delete one, keep it or confirm its deletion.
  */
 export const LibraryViewerImagesEvents = UiSchema.TaggedEnum({
+  Closed: {},
   ConfirmedDelete: {},
   KeptImage: {},
   RequestedClose: {},

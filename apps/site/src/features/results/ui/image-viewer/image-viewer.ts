@@ -18,12 +18,13 @@ export interface ImageViewerProps extends ViewerStageProps {
 }
 
 /**
- * What the viewer gets besides its props: the slot for the image on screen, and the messages its close and its strip
- * send.
+ * What the viewer gets besides its props: the slot for the image on screen, and the messages its close, the end of its
+ * close and its strip send.
  */
 interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
   readonly actions: (image: ViewerImage) => Actions;
   readonly onClose: Msg;
+  readonly onClosed: Msg;
   readonly onShow: (index: number) => Msg;
   readonly props: ImageViewerProps;
 }
@@ -104,6 +105,7 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
 export const ImageViewer = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerOptions<Msg, Actions>) => {
   return Modal(h, {
     onClose: options.onClose,
+    onClosed: options.onClosed,
     props: {
       id: ModalIdSchema.make('viewer'),
       open: options.props.isOpen,

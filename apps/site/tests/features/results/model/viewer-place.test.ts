@@ -79,20 +79,14 @@ describe('Viewer place', () => {
     );
   });
 
-  it('names the image that opened the viewer while the address names an image', () => {
+  it('names the image that opened the viewer with the opening it was kept for', () => {
     const image = ImageKeySchema.make('a');
 
     assert.deepStrictEqual(
-      openerOf(
-        {
-          openedFrom: Option.some(image),
-          opening: 3,
-        },
-        {
-          index: Option.some(0),
-          key: Option.some(ImageKeySchema.make('b')),
-        },
-      ),
+      openerOf({
+        openedFrom: Option.some(image),
+        opening: 3,
+      }),
       Option.some({
         image,
         opening: 3,
@@ -100,18 +94,12 @@ describe('Viewer place', () => {
     );
   });
 
-  it('names no opener while the address names no image', () => {
+  it('names no opener once the page forgot the tile that opened the viewer', () => {
     assert.deepStrictEqual(
-      openerOf(
-        {
-          openedFrom: Option.some(ImageKeySchema.make('a')),
-          opening: 3,
-        },
-        {
-          index: Option.some(0),
-          key: Option.none(),
-        },
-      ),
+      openerOf({
+        openedFrom: Option.none(),
+        opening: 3,
+      }),
       Option.none(),
     );
   });

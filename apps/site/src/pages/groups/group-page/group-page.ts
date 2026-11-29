@@ -185,6 +185,11 @@ export const GroupPageNoDeps = Html.component({
         isFollowing: true,
       }).run(RefreshGroup.make($.props.route.params));
     },
+    ClosedViewer: ($) => {
+      return $.evolve({
+        openedFrom: Option.none(),
+      });
+    },
     DeletedImageViewer: ($, { emptiedGroup }) => {
       if (!emptiedGroup) {
         return $.model;

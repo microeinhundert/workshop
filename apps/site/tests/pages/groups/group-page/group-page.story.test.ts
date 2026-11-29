@@ -162,6 +162,70 @@ describe('Group page', () => {
     });
   });
 
+  it.effect('counts each move and close request of its viewer, and forgets the tile that opened it once its close played out', () => {
+    return Effect.gen(function* () {
+      const route = StudioRoute.Group({
+        params: ADDRESS,
+        search: {
+          image: ImageKeySchema.make('draft-first'),
+        },
+      });
+
+      const story = yield* Story.make(GroupPageNoDeps, {
+        route,
+      });
+
+      story.loaded('saved', group()).send(
+        GroupPageMessage.ReplacedImage({
+          image: ImageKeySchema.make('draft-newer'),
+        }),
+      );
+
+      const replaced = story.model.opening;
+
+      story.resolve(patchedImage(route, ImageKeySchema.make('draft-newer')), 'navigated').send(GroupPageMessage.RequestedCloseViewer());
+
+      const closing = story.model.opening;
+
+      story.resolve(patchedImage(route, undefined), 'navigated');
+
+      assert.deepStrictEqual([replaced, closing], [1, 2]);
+    });
+  });
+
+  it.effect('opens the image at a position, noting its tile and a new opening, and forgets the tile once the close played out', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded(
+          'saved',
+          group({
+            items: [
+              {
+                draftId: ADDRESS.draftId,
+                error: Option.none(),
+                index: 1,
+                requestId: ADDRESS.requestId,
+                status: 'Ready',
+              },
+            ],
+          }),
+        )
+        .send(
+          GroupPageMessage.OpenedImage({
+            index: 0,
+          }),
+        );
+
+      const opened = [story.model.opening, Option.isSome(story.model.openedFrom)];
+
+      story.resolve(patchedImage(PAGE.route, ImageKeySchema.make('draft-group')), 'navigated').send(GroupPageMessage.ClosedViewer());
+
+      assert.deepStrictEqual([opened, story.model.openedFrom], [[1, true], Option.none()]);
+    });
+  });
+
   it.effect('saves for history neither an open delete dialog, nor a deletion in flight, nor the tile that opened the viewer', () => {
     return Effect.gen(function* () {
       const { restore } = GroupPageNoDeps.definition;

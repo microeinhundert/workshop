@@ -132,6 +132,9 @@ const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRe
  * its page.
  */
 const IMAGES_EVENTS = {
+  Closed: () => {
+    return LibraryViewerMessage.ClosedImages();
+  },
   ConfirmedDelete: () => {
     return LibraryViewerMessage.ConfirmedDeleteImages();
   },
@@ -184,6 +187,9 @@ export const LibraryViewerNoDeps = Html.component({
     };
   },
   update: {
+    ClosedImages: ($) => {
+      return $.emit(LibraryViewerEvents.Closed());
+    },
     CompletedMintRequestId: ($, { generation, requestId }) => {
       const image = generationKey(generation);
 

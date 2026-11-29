@@ -7,12 +7,13 @@ import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifi
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
- * What the viewer is told: its images asked to close the viewer or showed another image; they asked to repeat an
+ * What the viewer is told: its images asked to close the viewer, finished closing it or showed another image; they asked to repeat an
  * image, whose request ID was minted and whose repeat ended; and they asked to delete an image, kept it or confirmed
  * its deletion, and the deletion ended, emptying the image's group or not. A repeat's result carries the key of the image repeated, so it reaches that
  * image whichever image is on screen.
  */
 export const LibraryViewerMessage = UiSchema.TaggedEnum({
+  ClosedImages: {},
   CompletedMintRequestId: {
     generation: GenerationRefSchema,
     requestId: RequestIdSchema,
@@ -47,9 +48,10 @@ export const LibraryViewerMessage = UiSchema.TaggedEnum({
 
 /**
  * What the viewer tells the page that holds it: an image was deleted, emptying its group or not; and what it asks of
- * it: to close, or to show the image at another position.
+ * it: that it finished closing, to close, or to show the image at another position.
  */
 export const LibraryViewerEvents = UiSchema.TaggedEnum({
+  Closed: {},
   DeletedImage: {
     emptiedGroup: Schema.Boolean,
   },
