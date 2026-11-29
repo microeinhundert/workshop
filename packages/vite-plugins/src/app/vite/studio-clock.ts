@@ -1,4 +1,4 @@
-import { DateTime, Effect, Function, Option, Record, Schema } from 'effect';
+import { DateTime, Effect, Option, Record, Schema } from 'effect';
 import type { Plugin } from 'vite-plus';
 
 /**
@@ -8,6 +8,13 @@ import type { Plugin } from 'vite-plus';
 const CLOCK_START = 'import.meta.env.STUDIO_CLOCK_START';
 
 /**
+ * The expression the Worker reads the real instant at which the dev server started from: an ISO 8601 string whenever
+ * {@link CLOCK_START} is one, an empty string otherwise. The Worker's clock reads the start at that instant, so every
+ * runtime the server builds, after each reload of the Worker included, reads one continuous clock.
+ */
+const SERVER_STARTED_AT = 'import.meta.env.STUDIO_SERVER_STARTED_AT';
+
+/**
  * Options of {@link studioClock}: the instant the Worker's clock starts at under `vp dev`, none for the real clock.
  */
 interface StudioClockOptions {
@@ -15,33 +22,52 @@ interface StudioClockOptions {
 }
 
 /**
- * Encodes the define's value as a JSON literal, which is also valid JavaScript source.
+ * Encodes the defines' values as JSON literals, which are also valid JavaScript source.
  */
-const encodeDefine = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+const encodeDefines = Schema.encodeEffect(
+  Schema.Struct({
+    serverStartedAt: Schema.fromJsonString(Schema.String),
+    start: Schema.fromJsonString(Schema.String),
+  }),
+);
 
 /**
- * The clock start a run defines: the start's ISO 8601 string when the run is `vp dev`, an empty string otherwise.
+ * The instants a run defines, as ISO 8601 strings: the start and the real instant of now, when the server starts, for
+ * `vp dev` with a start given; empty strings otherwise.
  */
-const clockStartOf = (start: Option.Option<DateTime.Utc>, serving: boolean) => {
-  if (!serving) {
-    return '';
+const clockInstantsOf = Effect.fnUntraced(function* (start: Option.Option<DateTime.Utc>, serving: boolean) {
+  if (!serving || Option.isNone(start)) {
+    return {
+      serverStartedAt: '',
+      start: '',
+    };
   }
 
-  return Option.getOrElse(Option.map(start, DateTime.formatIso), Function.constant(''));
-};
+  const now = yield* DateTime.now;
 
-/**
- * The define of a run, its clock start ({@link clockStartOf}) as a JSON literal.
- */
-const clockDefines = Effect.fnUntraced(function* (start: Option.Option<DateTime.Utc>, serving: boolean) {
-  const value = yield* encodeDefine(clockStartOf(start, serving));
-
-  return Record.fromEntries([[CLOCK_START, value]]);
+  return {
+    serverStartedAt: DateTime.formatIso(now),
+    start: DateTime.formatIso(start.value),
+  };
 });
 
 /**
- * Sets the define of the Worker's clock start for every run, Vitest's included: the given start under `vp dev`, the
- * real clock under `vp build` whatever the options say, so a deployed Worker never runs on a shifted clock.
+ * The defines of a run, its instants ({@link clockInstantsOf}) as JSON literals.
+ */
+const clockDefines = Effect.fnUntraced(function* (start: Option.Option<DateTime.Utc>, serving: boolean) {
+  const instants = yield* clockInstantsOf(start, serving);
+  const { serverStartedAt, start: clockStart } = yield* encodeDefines(instants);
+
+  return Record.fromEntries([
+    [CLOCK_START, clockStart],
+    [SERVER_STARTED_AT, serverStartedAt],
+  ]);
+});
+
+/**
+ * Sets the defines of the Worker's clock for every run, Vitest's included: the given start and the instant the server
+ * started under `vp dev`, the real clock under `vp build` whatever the options say, so a deployed Worker never runs on
+ * a shifted clock.
  */
 export const studioClock = ({ start }: StudioClockOptions): Plugin => {
   return {

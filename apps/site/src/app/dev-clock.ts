@@ -6,9 +6,9 @@ import { Clock, DateTime, Effect, Layer, Schema, String } from 'effect';
 const NANOS_PER_MILLI = 1_000_000n;
 
 /**
- * Decodes the instant a development clock starts at from its ISO 8601 string.
+ * Decodes an instant of the development clock from its ISO 8601 string.
  */
-const decodeStart = Schema.decodeUnknownEffect(Schema.DateTimeUtcFromString);
+const decodeInstant = Schema.decodeUnknownEffect(Schema.DateTimeUtcFromString);
 
 /**
  * The clock `underlying` reads, shifted by `offsetMillis`: wall-clock readings move by the offset and advance as the
@@ -42,30 +42,39 @@ export const shiftedClock = (underlying: Clock.Clock, offsetMillis: number): Clo
 };
 
 /**
- * A clock that reads `start` when the layer is built and advances from there with the clock it replaces, so the
- * dates the Worker stamps are the same on every day while "now" still moves for the timing that compares against it.
+ * A clock that reads `start` at the instant the clock it replaces reads `anchor`, and advances from there with it: every
+ * runtime built with the same two instants reads one continuous clock, whenever it is built, so the dates the Worker
+ * stamps are the same on every day while "now" still moves for the timing that compares against it.
  */
-export const clockStartingAt = (start: DateTime.Utc) => {
+export const clockStartingAt = (start: DateTime.Utc, anchor: DateTime.Utc) => {
   return Layer.effect(
     Clock.Clock,
-    Effect.gen(function* () {
-      const underlying = yield* Clock.Clock;
-      const now = yield* underlying.currentTimeMillis;
-
-      return shiftedClock(underlying, DateTime.toEpochMillis(start) - now);
+    Effect.map(Clock.Clock, (underlying) => {
+      return shiftedClock(underlying, DateTime.toEpochMillis(start) - DateTime.toEpochMillis(anchor));
     }),
   );
 };
 
 /**
- * The Worker's clock for the `STUDIO_CLOCK_START` define of `studioClock` (`@studio/vite-plugins`): the real clock for
- * an empty start, as every build and every run without the variable has, and a clock starting at the given instant
- * under `vp dev` with it, as browser testing's capture and verify runs set.
+ * The clock of a start and the instant the dev server started, decoded from their ISO 8601 strings.
  */
-export const devClockLayer = (start: string) => {
+const devClock = Effect.fnUntraced(function* (start: string, serverStartedAt: string) {
+  const instant = yield* decodeInstant(start);
+  const anchor = yield* decodeInstant(serverStartedAt);
+
+  return clockStartingAt(instant, anchor);
+});
+
+/**
+ * The Worker's clock for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines of `studioClock`
+ * (`@studio/vite-plugins`): the real clock for an empty start, as every build and every run without the variable has,
+ * and under `vp dev` with it, as browser testing's capture and verify runs set, a clock that read the start when the
+ * dev server started, so a reload of the Worker, which builds a new runtime, keeps the clock where it was.
+ */
+export const devClockLayer = (start: string, serverStartedAt: string) => {
   if (String.isEmpty(start)) {
     return Layer.empty;
   }
 
-  return decodeStart(start).pipe(Effect.orDie, Effect.map(clockStartingAt), Layer.unwrap);
+  return devClock(start, serverStartedAt).pipe(Effect.orDie, Layer.unwrap);
 };

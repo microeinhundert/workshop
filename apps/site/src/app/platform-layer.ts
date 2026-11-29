@@ -13,9 +13,10 @@ const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsol
 
 /**
  * The platform the Studio runs on: HTTP over the global `fetch`, Web Crypto randomness and digests, JSON logging and the
- * clock `devClockLayer` chooses for the `STUDIO_CLOCK_START` define (Effect's own clock in every build), beside the
- * defaults of Effect's console and metric registry. Fibers yield on microtasks, so a request's continuations
- * stay in that request's async context instead of a timer another request scheduled in this shared runtime.
+ * clock `devClockLayer` chooses for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines (Effect's own clock
+ * in every build), beside the defaults of Effect's console and metric registry. Fibers yield on microtasks, so a
+ * request's continuations stay in that request's async context instead of a timer another request scheduled in this
+ * shared runtime.
  */
 export const platformLayer = Layer.mergeAll(
   Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')),
@@ -23,5 +24,5 @@ export const platformLayer = Layer.mergeAll(
   FetchHttpClient.layer,
   SecureRandom.layerWebCrypto,
   Digest.layerWebCrypto,
-  devClockLayer(import.meta.env.STUDIO_CLOCK_START),
+  devClockLayer(import.meta.env.STUDIO_CLOCK_START, import.meta.env.STUDIO_SERVER_STARTED_AT),
 );

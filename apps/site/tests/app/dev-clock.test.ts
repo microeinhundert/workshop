@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Clock, DateTime, Duration, Effect, Exit, Fiber, Layer } from 'effect';
+import { Clock, type Context, DateTime, Duration, Effect, Exit, Fiber, Layer } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { devClockLayer } from '#src/app/dev-clock.ts';
@@ -10,9 +10,33 @@ import { devClockLayer } from '#src/app/dev-clock.ts';
 const START = '2026-11-28T12:00:00.000Z';
 
 /**
- * The time the clock under the development clock reads when the layer is built, a day after the start.
+ * The instant the dev server started, a day after the start.
  */
-const UNDERLYING_NOW = DateTime.make('2026-11-29T08:30:00.000Z');
+const SERVER_STARTED_AT = '2026-11-29T08:30:00.000Z';
+
+/**
+ * The time the clock under the development clock reads at the server's start.
+ */
+const UNDERLYING_NOW = DateTime.make(SERVER_STARTED_AT);
+
+/**
+ * Builds the development clock of {@link START} once the clock below it has passed `sinceServerStart` beyond the
+ * server's start, as a reload of the Worker builds a new runtime.
+ */
+const runtimeBuiltAfter = Effect.fnUntraced(function* (sinceServerStart: Duration.Duration) {
+  const underlyingNow = yield* Effect.fromOption(UNDERLYING_NOW);
+
+  yield* underlyingNow.pipe(DateTime.addDuration(sinceServerStart), DateTime.toEpochMillis, TestClock.setTime);
+
+  return yield* Layer.build(devClockLayer(START, SERVER_STARTED_AT));
+});
+
+/**
+ * Reads the wall clock of a runtime's context as an ISO 8601 string.
+ */
+const nowIn = <Services>(context: Context.Context<Services>) => {
+  return Effect.map(DateTime.now, DateTime.formatIso).pipe(Effect.provideContext(context));
+};
 
 /**
  * Reads the wall clock and the monotonic clock with the clock the layer of `start` provides, built at
@@ -24,7 +48,7 @@ const readingsWith = Effect.fnUntraced(function* (start: string) {
 
   yield* underlyingNow.pipe(DateTime.toEpochMillis, TestClock.setTime);
 
-  const context = yield* Layer.build(devClockLayer(start));
+  const context = yield* Layer.build(devClockLayer(start, SERVER_STARTED_AT));
 
   const read = Effect.all(
     {
@@ -51,7 +75,19 @@ const readingsWith = Effect.fnUntraced(function* (start: string) {
 });
 
 describe('The development clock', () => {
-  it.effect('reads the start when built and advances from there with the clock below it', () => {
+  it.effect('reads one continuous clock in every runtime built after the same server start', () => {
+    return Effect.gen(function* () {
+      const firstRuntime = yield* runtimeBuiltAfter(Duration.minutes(5));
+      const reloadedRuntime = yield* runtimeBuiltAfter(Duration.minutes(20));
+      const first = yield* nowIn(firstRuntime);
+      const reloaded = yield* nowIn(reloadedRuntime);
+
+      assert.strictEqual(first, '2026-11-28T12:20:00.000Z');
+      assert.strictEqual(reloaded, '2026-11-28T12:20:00.000Z');
+    });
+  });
+
+  it.effect('reads the start at the server start and advances from there with the clock below it', () => {
     return Effect.gen(function* () {
       const { first, later } = yield* readingsWith(START);
 
@@ -75,7 +111,7 @@ describe('The development clock', () => {
 
       yield* underlyingNow.pipe(DateTime.toEpochMillis, TestClock.setTime);
 
-      const context = yield* Layer.build(devClockLayer(START));
+      const context = yield* Layer.build(devClockLayer(START, SERVER_STARTED_AT));
       const sleeping = yield* Effect.sleep(Duration.seconds(5)).pipe(Effect.provideContext(context), Effect.forkScoped);
 
       yield* TestClock.adjust(Duration.seconds(4));
