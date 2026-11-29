@@ -7,11 +7,13 @@ import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Port that reads a stored result's dimensions and renders a resized preview of it. A render asks `isNeeded` once it
- * holds the codec permit, before it reads the original, and renders nothing when another request has cached the preview already.
+ * holds the codec permit, before it reads the original, and renders nothing when another request has cached the preview
+ * already. The original is an operation that reads all its bytes, run only once the permit is held, so nothing touches
+ * storage before.
  */
 export interface PreviewRenderer {
   readonly inspect: (source: RangeImageSource) => Operation<Dimensions>;
-  readonly render: (source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) => Operation<Option.Option<ImageBytes>>;
+  readonly render: (original: Operation<Uint8Array>, spec: PreviewSpec, isNeeded: Operation<boolean>) => Operation<Option.Option<ImageBytes>>;
 }
 
 /**

@@ -8,7 +8,6 @@ import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/feature
 import { type ReferenceAddress, requireReferenceImage, requireStoredReference } from '#src/features/results/model/result-references.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
-import { assetSource } from '#src/shared/model/asset-image-source.ts';
 import { GENERATION_REF_KEYS, type ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -46,16 +45,22 @@ const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, id: Imag
 });
 
 /**
+ * The whole stored original of a reference image: nothing touches storage until the operation runs, which the renderer
+ * does once it holds the codec permit.
+ */
+const originalBytes = (images: ImageStore, id: ImageId) => {
+  return Effect.flatMap(storedOriginal(images, id), Struct.get('readBytes'));
+};
+
+/**
  * The cache slot of one preview of a stored reference, rendered from its upload.
  */
 const referenceSlot = ({ images, renderer }: ReferenceDependencies, id: ImageId, spec: PreviewSpec): PreviewSlot<StoredAsset, ImageBytes, never> => {
   return {
     cached: images.getPreview(id, spec.key),
-    render: Effect.fnUntraced(function* (isMissing: Operation<boolean>) {
-      const original = yield* storedOriginal(images, id);
-
-      return yield* renderer.render(assetSource(original), spec, isMissing);
-    }),
+    render: (isMissing: Operation<boolean>) => {
+      return renderer.render(originalBytes(images, id), spec, isMissing);
+    },
     requireStored: requireStoredReference,
     store: (image: ImageBytes) => {
       return images.putPreview(id, spec.key, image);

@@ -190,12 +190,12 @@ const fixedDimensions: PreviewRenderer['inspect'] = () => {
 };
 
 /**
- * Renders a preview as the first bytes of the original, read through its ranged source.
+ * Renders a preview as the first bytes of the original.
  */
-const leadingBytes: PreviewRenderer['render'] = (source) => {
-  return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
+const leadingBytes: PreviewRenderer['render'] = (original) => {
+  return Effect.map(original, (data) => {
     return Option.some({
-      data,
+      data: data.subarray(0, PREVIEW_BYTES),
       mime: 'image/jpeg',
     });
   });

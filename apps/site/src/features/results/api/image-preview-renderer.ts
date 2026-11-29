@@ -48,12 +48,29 @@ const reportedPreviewUnavailable = (cause: unknown) => {
 };
 
 /**
- * The failure of a preview that waited too long for the codec work of other requests.
+ * The typed failure of a preview that could not get through the codec permit in time, with the server-only cause that
+ * tells the two ways apart in the log: the wait for the permit ran out, or the read of the original under the permit
+ * outlasted its bound. The message the user sees is the same.
  */
-const previewBusy = () => {
+const previewBusy = (cause: string) => {
   return PreviewUnavailableError.make({
+    cause,
     message: 'Preview unavailable right now. The original image can still be downloaded.',
   });
+};
+
+/**
+ * The failure when the wait for the codec permit ran out.
+ */
+const permitWaitExpired = () => {
+  return previewBusy('The wait for the codec permit ran out');
+};
+
+/**
+ * The failure when the read of the original under the codec permit outlasted its bound.
+ */
+const originalReadExpired = () => {
+  return previewBusy('The read of the original outlasted its bound under the codec permit');
 };
 
 /**
@@ -179,11 +196,11 @@ const renderPreview = Effect.fnUntraced(function* (original: Uint8Array, spec: P
 });
 
 /**
- * A preview to render: the stored original, the spec and the check whether the preview is still missing.
+ * A preview to render: how to read the whole original, the spec and the check whether the preview is still missing.
  */
 interface PreviewRequest {
   readonly isNeeded: Operation<boolean>;
-  readonly source: RangeImageSource;
+  readonly original: Operation<Uint8Array>;
   readonly spec: PreviewSpec;
 }
 
@@ -192,20 +209,20 @@ interface PreviewRequest {
  * {@link MAX_PERMIT_IO}. Fails with the busy failure when storage is too slow, since the read holds the permit other
  * requests wait for.
  */
-const readIfNeeded = ({ isNeeded, source }: PreviewRequest) => {
+const readIfNeeded = ({ isNeeded, original }: PreviewRequest) => {
   return Effect.gen(function* () {
     if (!(yield* isNeeded)) {
       return Option.none<Uint8Array>();
     }
 
-    const original = yield* source.read(0, source.size);
+    const bytes = yield* original;
 
-    return Option.some(original);
+    return Option.some(bytes);
   }).pipe(
     Effect.timeoutOrElse({
       duration: MAX_PERMIT_IO,
       orElse: () => {
-        return Effect.fail(previewBusy());
+        return Effect.fail(originalReadExpired());
       },
     }),
   );
@@ -213,10 +230,10 @@ const readIfNeeded = ({ isNeeded, source }: PreviewRequest) => {
 
 /**
  * Renders a preview of the original held in memory, uninterruptibly so codec memory is always released. A failed
- * decode or encode becomes the typed preview failure; a crash of the codec is reported as a defect first.
+ * decode or encode is the typed preview failure; a crash of the codec is reported as a defect first.
  */
 const renderUninterruptibly = (original: Uint8Array, spec: PreviewSpec) => {
-  return Effect.uninterruptible(renderPreview(original, spec)).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
+  return Effect.uninterruptible(renderPreview(original, spec)).pipe(Effect.catchDefect(reportedPreviewUnavailable));
 };
 
 /**
@@ -236,12 +253,12 @@ const renderUnderPermit = Effect.fnUntraced(function* (request: PreviewRequest) 
 });
 
 /**
- * Renders a preview when `isNeeded` says so, failing with the typed preview failure when the render fails or crashes.
- * The cache check and the read of the original run under the codec permit, after the wait, so a request that waited
- * renders nothing another request cached meanwhile and only the requests holding the permit buffer an original.
+ * Renders a preview when `isNeeded` says so. The cache check and the read of the original run under the codec permit,
+ * after the wait, so a request that waited renders nothing another request cached meanwhile and only the request
+ * holding the permit buffers an original.
  */
 const renderIfNeeded = (permit: CodecPermit['Service'], request: PreviewRequest) => {
-  return renderUnderPermit(request).pipe(permit.withPermit(previewBusy));
+  return renderUnderPermit(request).pipe(permit.withPermit(permitWaitExpired));
 };
 
 /**
@@ -275,16 +292,17 @@ export class ImagePreviewRenderer implements PreviewRenderer {
   }
 
   /**
-   * Renders a preview unless `isNeeded` reports that it is no longer missing. Once it holds the shared codec
-   * permit it checks `isNeeded` and reads the original within {@link MAX_PERMIT_IO}, then decodes and encodes
-   * uninterruptibly so codec memory is always released; a read that outlasts the bound fails as busy. A failed read or encode becomes the typed preview failure; a crash of the
-   * foreign codec is reported as a defect before it becomes that failure too, so the original stays downloadable
+   * Renders a preview unless `isNeeded` reports that it is no longer missing. Once it holds the shared codec permit it
+   * checks `isNeeded` and reads the original within {@link MAX_PERMIT_IO}, then decodes and encodes uninterruptibly so
+   * codec memory is always released. A failed decode or encode, and a read or wait that outlasts its bound, is the
+   * typed preview failure; a failed read of storage fails with the storage adapter's own failure; a crash of the
+   * foreign codec is reported as a defect before it becomes the typed failure too, so the original stays downloadable
    * without the bug going unseen.
    */
-  render(source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
+  render(original: Operation<Uint8Array>, spec: PreviewSpec, isNeeded: Operation<boolean>) {
     return renderIfNeeded(this.permit, {
       isNeeded,
-      source,
+      original,
       spec,
     });
   }

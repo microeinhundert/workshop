@@ -76,7 +76,7 @@ const resultSlot = ({ renderer, results, storedResult }: PreviewDependencies, re
   return {
     cached: results.getPreview(ref, spec.key),
     render: (isMissing: Operation<boolean>) => {
-      return renderer.render(source, spec, isMissing);
+      return renderer.render(source.read(0, source.size), spec, isMissing);
     },
     requireStored: requireStoredResult,
     store: (image: ImageBytes) => {
