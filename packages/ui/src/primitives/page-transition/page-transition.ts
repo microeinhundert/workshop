@@ -15,6 +15,13 @@ export interface PageTransitionProps {
 }
 
 /**
+ * Options of {@link PageTransition}: its `props`.
+ */
+export interface PageTransitionOptions {
+  readonly props: PageTransitionProps;
+}
+
+/**
  * The page a route shows, keyed by its path, whose parts rise into place once it is committed when it enters
  * (`Motion.EnterPage`: every child of the page's main landmark but its head, which swaps in place), and which is simply
  * there under reduced motion or on the page the document was loaded with. It returns the page's builder, and the
@@ -23,12 +30,7 @@ export interface PageTransitionProps {
  * Studio's glass leans on it (commit 270ef6d took view transitions off the Site's page changes for this). Effect UI's
  * browser Router moves focus and announces the page once the navigation has settled, so it does neither itself.
  */
-export const PageTransition = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: PageTransitionProps;
-  },
-) => {
+export const PageTransition = <Msg>(h: Html.H<Msg>, options: PageTransitionOptions) => {
   const page = h.div.key(options.props.path);
 
   if (!options.props.isEntering) {

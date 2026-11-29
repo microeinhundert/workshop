@@ -126,7 +126,10 @@ export const GroupAdditionDialog = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
       open: options.props.open,
     },
     view: (dialog) => {
-      return ModalPanel(h, dialog, GroupAdditionDialogContent(h, dialog, options));
+      return ModalPanel(h, {
+        parts: dialog,
+        view: GroupAdditionDialogContent(h, dialog, options),
+      });
     },
   });
 };

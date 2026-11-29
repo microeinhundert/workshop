@@ -40,12 +40,19 @@ export interface SnapStripProps {
 }
 
 /**
- * Options of {@link SnapStripArrow}: its label, its direction and the slide it steps to.
+ * Props of {@link SnapStripArrow}: its label, its direction and the slide it steps to.
  */
-interface SnapStripArrowOptions {
+interface SnapStripArrowProps {
   readonly label: string;
   readonly step: -1 | 1;
   readonly target: Option.Option<SlideId>;
+}
+
+/**
+ * Options of {@link SnapStripArrow}: its `props`.
+ */
+interface SnapStripArrowOptions {
+  readonly props: SnapStripArrowProps;
 }
 
 /**
@@ -53,27 +60,45 @@ interface SnapStripArrowOptions {
  * in place once the page runs, or nothing at the strip's end.
  */
 const SnapStripArrow = <Msg>(h: Html.H<Msg>, options: SnapStripArrowOptions) => {
-  return Option.match(options.target, {
+  const { label, step, target } = options.props;
+
+  return Option.match(target, {
     onNone: Function.constant([]),
     onSome: (id) => {
       return IconButtonLink(h, {
         props: {
           href: `#${id}`,
-          label: options.label,
+          label,
           size: 'large',
         },
       })
-        .attr(STEP_ATTRIBUTE, `${options.step}`)
-        .class(options.step < 0 ? styles.previous : styles.next)
-        .children(options.step < 0 ? ChevronLeftIcon(h) : ChevronRightIcon(h));
+        .attr(STEP_ATTRIBUTE, `${step}`)
+        .class(step < 0 ? styles.previous : styles.next)
+        .children(step < 0 ? ChevronLeftIcon(h) : ChevronRightIcon(h));
     },
   });
 };
 
 /**
+ * Props of {@link SnapStripTrack}: the carousel's name.
+ */
+interface SnapStripTrackProps {
+  readonly label: string;
+}
+
+/**
+ * Options of {@link SnapStripTrack}: its `props`.
+ */
+interface SnapStripTrackOptions {
+  readonly props: SnapStripTrackProps;
+}
+
+/**
  * The scroll-snap strip the slides sit on, named and announced as a carousel, and focusable, so the arrow keys move it.
  */
-const SnapStripTrack = <Msg>(h: Html.H<Msg>, label: string) => {
+const SnapStripTrack = <Msg>(h: Html.H<Msg>, options: SnapStripTrackOptions) => {
+  const { label } = options.props;
+
   return h.div
     .attrs({
       'aria-label': label,
@@ -100,7 +125,7 @@ export interface SnapStripOptions<Msg, Content extends View.Children<Msg>> {
  * pointer. The caller draws the slides with {@link SnapStripSlide}.
  */
 export const SnapStrip = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: SnapStripOptions<Msg, Content>) => {
-  const { label, nextLabel, previousLabel, shown, slides, start } = options.props;
+  const { nextLabel, previousLabel, shown, slides, start } = options.props;
 
   return h.div
     .class(styles.carousel)
@@ -110,16 +135,22 @@ export const SnapStrip = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg
       }).pipe(Mount.map(options.onShow)),
     )
     .children(
-      SnapStripTrack(h, label).children(options.view),
+      SnapStripTrack(h, {
+        props: options.props,
+      }).children(options.view),
       SnapStripArrow(h, {
-        label: previousLabel,
-        step: -1,
-        target: Array.get(slides, shown - 1),
+        props: {
+          label: previousLabel,
+          step: -1,
+          target: Array.get(slides, shown - 1),
+        },
       }),
       SnapStripArrow(h, {
-        label: nextLabel,
-        step: 1,
-        target: Array.get(slides, shown + 1),
+        props: {
+          label: nextLabel,
+          step: 1,
+          target: Array.get(slides, shown + 1),
+        },
       }),
     );
 };

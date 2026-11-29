@@ -49,24 +49,27 @@ const Viewer = Html.component({
         open: true,
       },
       view: (dialog) => {
-        return ModalPanel<typeof ViewerMessage.Type, never>(h, dialog, [
-          AlertModal(h, {
-            icon: TrashIcon(h),
-            onConfirm: ViewerMessage.ConfirmedDeleteAlert(),
-            onKeep: ViewerMessage.KeptDeleteAlert(),
-            props: {
-              confirmLabel: 'Delete image',
-              description: 'The image goes for good.',
-              eyebrow: 'MANAGE GENERATION',
-              failure: Option.none(),
-              id: ModalIdSchema.make('delete-dialog'),
-              isBusy: false,
-              keepLabel: 'Keep image',
-              open: true,
-              title: 'Delete this image?',
-            },
-          }),
-        ]);
+        return ModalPanel<typeof ViewerMessage.Type, never>(h, {
+          parts: dialog,
+          view: [
+            AlertModal(h, {
+              icon: TrashIcon(h),
+              onConfirm: ViewerMessage.ConfirmedDeleteAlert(),
+              onKeep: ViewerMessage.KeptDeleteAlert(),
+              props: {
+                confirmLabel: 'Delete image',
+                description: 'The image goes for good.',
+                eyebrow: 'MANAGE GENERATION',
+                failure: Option.none(),
+                id: ModalIdSchema.make('delete-dialog'),
+                isBusy: false,
+                keepLabel: 'Keep image',
+                open: true,
+                title: 'Delete this image?',
+              },
+            }),
+          ],
+        });
       },
     });
   },

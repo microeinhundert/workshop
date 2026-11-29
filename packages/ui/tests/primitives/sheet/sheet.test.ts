@@ -63,10 +63,13 @@ const Viewer = Html.component({
         return h.div.children(
           drawer.trigger(h.button.attr('id', 'details')).children('Details'),
           h.button.attr('id', 'notify').on('click', ViewerMessage.ClickedNotify()).children('Notify'),
-          SheetPanel(h, drawer, {
-            closeLabel: 'Close details',
-            content: [h.h2.children('Details'), h.p.children('A lighthouse at dusk.')],
-            label: 'Details',
+          SheetPanel(h, {
+            parts: drawer,
+            props: {
+              closeLabel: 'Close details',
+              label: 'Details',
+            },
+            view: [h.h2.children('Details'), h.p.children('A lighthouse at dusk.')],
           }),
         );
       },

@@ -113,10 +113,27 @@ const LOADING: Readonly<Record<PreviewPriority, Readonly<Record<'fetchpriority' 
 const NOTHING = View.text('');
 
 /**
+ * Props of {@link PreviewImagePicture}: the preview's props and how many times its image has been tried again.
+ */
+interface PreviewImagePictureProps {
+  readonly image: typeof PreviewImageProps.Type;
+  readonly retries: number;
+}
+
+/**
+ * Options of {@link PreviewImagePicture}: its `props`.
+ */
+interface PreviewImagePictureOptions {
+  readonly props: PreviewImagePictureProps;
+}
+
+/**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
  * again fades in.
  */
-const PreviewImagePicture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImageProps.Type) => {
+const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOptions) => {
+  const { image: props, retries } = options.props;
+
   const image = h.img
     .key(`${retries}`)
     .attrs({
@@ -138,9 +155,18 @@ const PreviewImagePicture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof
 };
 
 /**
+ * Options of {@link PreviewImageSpent}: its `props`, the preview's.
+ */
+interface PreviewImageSpentOptions {
+  readonly props: typeof PreviewImageProps.Type;
+}
+
+/**
  * What a preview shows once its retries are spent: its fallback, or nothing for a blank one.
  */
-const PreviewImageSpent = <Msg>(h: Html.H<Msg>, props: typeof PreviewImageProps.Type) => {
+const PreviewImageSpent = <Msg>(h: Html.H<Msg>, options: PreviewImageSpentOptions) => {
+  const { props } = options;
+
   return Match.value(props.fallback).pipe(
     Match.when('blank', Function.constant(NOTHING)),
     Match.orElse(() => {
@@ -205,11 +231,18 @@ export const PreviewImage = Html.component({
 
     return Match.value(model.phase).pipe(
       Match.when('loading', () => {
-        return PreviewImagePicture(h, model.retries, props).on('error', PreviewImageMessage.ErroredImage());
+        return PreviewImagePicture(h, {
+          props: {
+            image: props,
+            retries: model.retries,
+          },
+        }).on('error', PreviewImageMessage.ErroredImage());
       }),
       Match.when('retrying', Function.constant(NOTHING)),
       Match.orElse(() => {
-        return PreviewImageSpent(h, props);
+        return PreviewImageSpent(h, {
+          props,
+        });
       }),
     );
   },

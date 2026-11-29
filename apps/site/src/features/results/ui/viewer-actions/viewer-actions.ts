@@ -67,10 +67,13 @@ const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: V
     view: (drawer) => {
       return h.div.children(
         drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
-        SheetPanel<Msg, Requirements>(h, drawer, {
-          closeLabel: 'Close details',
-          content: details.content,
-          label: 'Details',
+        SheetPanel<Msg, Requirements>(h, {
+          parts: drawer,
+          props: {
+            closeLabel: 'Close details',
+            label: 'Details',
+          },
+          view: details.content,
         }),
       );
     },

@@ -35,10 +35,27 @@ const IN_PLACE: Omit<DrawerProps, 'open'> = {
 };
 
 /**
+ * Props of {@link SheetClose}: the name of the button.
+ */
+interface SheetCloseProps {
+  readonly label: string;
+}
+
+/**
+ * Options of {@link SheetClose}: the kit's `parts` and its `props`.
+ */
+interface SheetCloseOptions {
+  readonly parts: SheetParts;
+  readonly props: SheetCloseProps;
+}
+
+/**
  * The close button of a sheet, named `label`: a bare icon in its top right corner on wide screens.
  */
-const SheetClose = <Msg>(h: Html.H<Msg>, drawer: SheetParts, label: string) => {
-  return drawer
+const SheetClose = <Msg>(h: Html.H<Msg>, options: SheetCloseOptions) => {
+  const { label } = options.props;
+
+  return options.parts
     .close(
       IconButton(h, {
         props: {
@@ -62,12 +79,20 @@ const isContentDeferred = (drawer: SheetParts) => {
 };
 
 /**
- * Options of {@link SheetPanel}: the label of its close button, its content and its label.
+ * Props of {@link SheetPanel}: the label of its close button and its label.
+ */
+export interface SheetPanelProps {
+  readonly closeLabel: string;
+  readonly label: string;
+}
+
+/**
+ * Options of {@link SheetPanel}: the kit's `parts`, its `props` and its content, the `view`.
  */
 export interface SheetPanelOptions<Msg, Requirements> {
-  readonly closeLabel: string;
-  readonly content: View.Children<Msg, Requirements>;
-  readonly label: string;
+  readonly parts: SheetParts;
+  readonly props: SheetPanelProps;
+  readonly view: View.Children<Msg, Requirements>;
 }
 
 /**
@@ -78,8 +103,10 @@ export interface SheetPanelOptions<Msg, Requirements> {
  * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server render,
  * which never leave the starting style, it draws the frame alone.
  */
-export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, drawer: SheetParts, options: SheetPanelOptions<Msg, Requirements>) => {
-  return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog.attr('aria-label', options.label))), {
+export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, options: SheetPanelOptions<Msg, Requirements>) => {
+  const { parts: drawer } = options;
+
+  return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog.attr('aria-label', options.props.label))), {
     onNone: () => {
       return View.text('');
     },
@@ -87,9 +114,17 @@ export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, drawer: SheetParts
       const body = h.div.class(styles.body);
 
       return portal.children(
-        drawer
-          .popup(h.div.class(styles.sheet))
-          .children(ProgressiveBlur(h).class(styles.blur), h.span.attr('aria-hidden', 'true').class(styles.handle), SheetClose(h, drawer, options.closeLabel), isContentDeferred(drawer) ? body : body.children(options.content)),
+        drawer.popup(h.div.class(styles.sheet)).children(
+          ProgressiveBlur(h).class(styles.blur),
+          h.span.attr('aria-hidden', 'true').class(styles.handle),
+          SheetClose(h, {
+            parts: drawer,
+            props: {
+              label: options.props.closeLabel,
+            },
+          }),
+          isContentDeferred(drawer) ? body : body.children(options.view),
+        ),
       );
     },
   });

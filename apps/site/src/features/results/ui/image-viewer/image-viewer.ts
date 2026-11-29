@@ -59,14 +59,20 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
     onSome: (portal) => {
       return portal.children(
         imageViewer.backdrop(h.div.class(styles.backdrop)),
-        imageViewer.initialFocus(ModalPopup(h, imageViewer).class(styles.popup)).children(
-          ViewerStage(h, {
-            actions,
-            close: ImageViewerClose(h, imageViewer),
-            onShow,
-            props: stage,
-          }),
-        ),
+        imageViewer
+          .initialFocus(
+            ModalPopup(h, {
+              parts: imageViewer,
+            }).class(styles.popup),
+          )
+          .children(
+            ViewerStage(h, {
+              actions,
+              close: ImageViewerClose(h, imageViewer),
+              onShow,
+              props: stage,
+            }),
+          ),
       );
     },
   });

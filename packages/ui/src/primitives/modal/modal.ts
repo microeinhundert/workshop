@@ -33,10 +33,19 @@ export interface ModalProps {
 export type ModalParts = AlertDialogParts;
 
 /**
+ * Options of {@link ModalPopup}: the kit's `parts`.
+ */
+export interface ModalPopupOptions {
+  readonly parts: ModalParts;
+}
+
+/**
  * The popup of a modal, as the kit's `popup` part on a `<div>`: while the modal is open the page behind it is inert
  * ({@link InertPage}), so a view that draws its own panel takes its popup from here.
  */
-export const ModalPopup = <Msg>(h: Html.H<Msg>, dialog: ModalParts) => {
+export const ModalPopup = <Msg>(h: Html.H<Msg>, options: ModalPopupOptions) => {
+  const { parts: dialog } = options;
+
   return dialog.popup(
     h.div.onMount(
       InertPage({
@@ -47,17 +56,36 @@ export const ModalPopup = <Msg>(h: Html.H<Msg>, dialog: ModalParts) => {
 };
 
 /**
- * The glass panel of a modal, centred over a veil of the page, with `content` in it: scaling up and fading in as it
+ * Options of {@link ModalPanel}: the kit's `parts` and the content of the panel, its `view`.
+ */
+export interface ModalPanelOptions<Msg, Requirements> {
+  readonly parts: ModalParts;
+  readonly view: View.Children<Msg, Requirements>;
+}
+
+/**
+ * The glass panel of a modal, centred over a veil of the page, with its `view` in it: scaling up and fading in as it
  * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. It draws nothing
  * while the modal is closed.
  */
-export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, dialog: ModalParts, content: View.Children<Msg, Requirements>) => {
+export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Requirements>) => {
+  const { parts: dialog } = options;
+
   return Option.match(Option.fromUndefinedOr(dialog.portal(h.dialog)), {
     onNone: () => {
       return View.text('');
     },
     onSome: (portal) => {
-      return portal.children(dialog.backdrop(h.div.class(styles.backdrop)), dialog.viewport(h.div.class(styles.viewport)).children(ModalPopup(h, dialog).class(styles.popup).children(content)));
+      return portal.children(
+        dialog.backdrop(h.div.class(styles.backdrop)),
+        dialog.viewport(h.div.class(styles.viewport)).children(
+          ModalPopup(h, {
+            parts: dialog,
+          })
+            .class(styles.popup)
+            .children(options.view),
+        ),
+      );
     },
   });
 };

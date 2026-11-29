@@ -52,7 +52,10 @@ const Settings = Html.component({
             h.p.attr('id', 'announcements').attr('aria-live', 'polite'),
             h.output.attr('id', 'progress'),
             dialog.trigger(h.button.attr('id', 'open')).children('Settings'),
-            ModalPanel(h, dialog, [dialog.title(h.h2).children('Settings'), h.label.children('Name', h.input.attr('id', 'name')), dialog.close(h.button.attr('id', 'done')).children('Done')]),
+            ModalPanel(h, {
+              parts: dialog,
+              view: [dialog.title(h.h2).children('Settings'), h.label.children('Name', h.input.attr('id', 'name')), dialog.close(h.button.attr('id', 'done')).children('Done')],
+            }),
           );
         },
       }),

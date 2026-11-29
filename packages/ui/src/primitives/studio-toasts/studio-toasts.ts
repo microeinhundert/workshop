@@ -84,10 +84,24 @@ const close = (id: ToastId): ToastRequest => {
 };
 
 /**
+ * Props of {@link StudioToastsMark}: the tone of its toast, as the kit carries it.
+ */
+interface StudioToastsMarkProps {
+  readonly tone: string | undefined;
+}
+
+/**
+ * Options of {@link StudioToastsMark}: its `props`.
+ */
+interface StudioToastsMarkOptions {
+  readonly props: StudioToastsMarkProps;
+}
+
+/**
  * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
  */
-const StudioToastsMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
-  return Match.value(tone).pipe(
+const StudioToastsMark = <Msg>(h: Html.H<Msg>, options: StudioToastsMarkOptions) => {
+  return Match.value(options.props.tone).pipe(
     Match.when('progress', () => {
       return Spinner(h);
     }),
@@ -103,16 +117,40 @@ const StudioToastsMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
 type ToastProviderParts<Msg> = Parameters<Parameters<typeof ToastProvider<Msg>>[1]['view']>[0];
 
 /**
+ * Props of {@link StudioToastsItem}: the toast it shows.
+ */
+interface StudioToastsItemProps {
+  readonly toast: ToastItem;
+}
+
+/**
+ * Options of {@link StudioToastsItem}: the provider's `parts` and its `props`.
+ */
+interface StudioToastsItemOptions<Msg> {
+  readonly parts: ToastProviderParts<Msg>;
+  readonly props: StudioToastsItemProps;
+}
+
+/**
  * One toast: its mark, its message, and the button that dismisses it.
  */
-const StudioToastsItem = <Msg>(h: Html.H<Msg>, toastProvider: ToastProviderParts<Msg>, toast: ToastItem) => {
+const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
+  const { parts: toastProvider } = options;
+  const { toast } = options.props;
+
   return toastProvider
     .root({
       element: h.div.class(styles.toast),
       toast,
     })
     .children(
-      h.span.class(styles.mark).children(StudioToastsMark(h, toast.type)),
+      h.span.class(styles.mark).children(
+        StudioToastsMark(h, {
+          props: {
+            tone: toast.type,
+          },
+        }),
+      ),
       toastProvider
         .title({
           element: h.p.class(styles.message),
@@ -155,7 +193,12 @@ export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioT
           ...pipe(
             toastProvider.toasts,
             Array.map((toast) => {
-              return StudioToastsItem(h, toastProvider, toast);
+              return StudioToastsItem(h, {
+                parts: toastProvider,
+                props: {
+                  toast,
+                },
+              });
             }),
           ),
         ),
