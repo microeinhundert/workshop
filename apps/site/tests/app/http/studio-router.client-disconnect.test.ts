@@ -4,7 +4,8 @@ import { Deferred, Effect, Fiber, MutableRef, Redacted } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { generationPath } from '#tests/helpers/addresses.ts';
-import { clientConnection, droppedDuringWrite, isConnected, newStall, stalled, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
+import { clientConnection, droppedDuringWrite, isConnected, stalled, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
+import { newStall } from '#tests/helpers/stalled-writes.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
@@ -23,7 +24,7 @@ describe('A client disconnect on a read route and the connection routes', () => 
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const stall = newStall();
+      const stall = yield* newStall;
       const client = clientConnection();
       answerAlways(fixture.bucket.gets, stalled(stall, MutableRef.get(fixture.bucket.gets.usualAnswer)));
 
@@ -45,7 +46,7 @@ describe('A client disconnect on a read route and the connection routes', () => 
   it.effect('answers 499 and saves no key when the connection form is aborted while the key is verified', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const stall = newStall();
+      const stall = yield* newStall;
       const client = clientConnection();
       answerNext(fixture.fetch, stalled(stall, MutableRef.get(fixture.fetch.usualAnswer)));
 
@@ -72,7 +73,7 @@ describe('A client disconnect on a read route and the connection routes', () => 
     return Effect.gen(function* () {
       const { fixture, writes } = yield* studioWithStallableWrites(true);
       const client = clientConnection();
-      const stall = writes.stall(KEY_SAVE);
+      const stall = yield* writes.stall(KEY_SAVE);
 
       yield* droppedDuringWrite(
         fixture.request('/actions/connection', {
@@ -99,7 +100,7 @@ describe('A client disconnect on a read route and the connection routes', () => 
         signal: client.signal,
       });
 
-      const stall = writes.stall(KEY_SAVE);
+      const stall = yield* writes.stall(KEY_SAVE);
 
       yield* droppedDuringWrite(
         rpc.Connect({
@@ -119,7 +120,7 @@ describe('A client disconnect on a read route and the connection routes', () => 
       const { fixture, writes } = yield* studioWithStallableWrites(true);
       yield* fixture.connect;
       const client = clientConnection();
-      const stall = writes.stall(KEY_REMOVAL);
+      const stall = yield* writes.stall(KEY_REMOVAL);
 
       yield* droppedDuringWrite(
         fixture.request('/actions/disconnect', {

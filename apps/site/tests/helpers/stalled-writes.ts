@@ -35,12 +35,15 @@ const heldBack = <Row, Failure>(statement: Effect.Effect<Row, Failure>, { entere
 /**
  * A stall that holds back the first statement matching the pattern, once armed.
  */
-const newStall = (): WriteStall => {
-  return {
-    entered: Deferred.makeUnsafe<void>(),
-    release: Deferred.makeUnsafe<void>(),
-  };
-};
+export const newStall = Effect.all(
+  {
+    entered: Deferred.make<void>(),
+    release: Deferred.make<void>(),
+  },
+  {
+    concurrency: 1,
+  },
+);
 
 /**
  * Whether a call of the database client is a tagged template, the only way the Site calls it.
@@ -98,8 +101,8 @@ export const stallingWrites = (database: StudioDatabase) => {
     /**
      * Arms the pattern and answers the stall that holds back the first statement matching it.
      */
-    stall: (pattern: RegExp) => {
-      const stall = newStall();
+    stall: Effect.fnUntraced(function* (pattern: RegExp) {
+      const stall = yield* newStall;
 
       MutableRef.set(
         armed,
@@ -110,6 +113,6 @@ export const stallingWrites = (database: StudioDatabase) => {
       );
 
       return stall;
-    },
+    }),
   };
 };

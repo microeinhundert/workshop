@@ -32,21 +32,11 @@ export const clientConnection = (): ClientConnection => {
  */
 export const stalled = <Call extends readonly unknown[], Answer>(stall: WriteStall, answer: (...call: Call) => Promise<Answer>) => {
   return (...call: Call) => {
-    Deferred.doneUnsafe(stall.entered, Effect.void);
-
-    return stall.release.pipe(Deferred.await, Effect.runPromise).then(() => {
-      return answer(...call);
-    });
-  };
-};
-
-/**
- * A call a test holds back.
- */
-export const newStall = (): WriteStall => {
-  return {
-    entered: Deferred.makeUnsafe<void>(),
-    release: Deferred.makeUnsafe<void>(),
+    return Deferred.succeed(stall.entered, undefined)
+      .pipe(Effect.andThen(Deferred.await(stall.release)), Effect.runPromise)
+      .then(() => {
+        return answer(...call);
+      });
   };
 };
 

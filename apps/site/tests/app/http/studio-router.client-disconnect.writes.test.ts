@@ -38,7 +38,7 @@ describe('A client disconnect on a route that writes', () => {
       const { fixture, writes } = yield* studioWithStallableWrites(true);
       const { ref } = yield* fixture.completed;
       const client = clientConnection();
-      const stall = writes.stall(GENERATION_WRITE);
+      const stall = yield* writes.stall(GENERATION_WRITE);
 
       yield* droppedDuringWrite(
         abortableToolCall(fixture, {
@@ -60,7 +60,7 @@ describe('A client disconnect on a route that writes', () => {
     return Effect.gen(function* () {
       const { database, fixture, writes } = yield* studioWithStallableWrites(false);
       const client = clientConnection();
-      const stall = writes.stall(MIGRATION_RECORD);
+      const stall = yield* writes.stall(MIGRATION_RECORD);
 
       yield* droppedDuringWrite(
         fixture.request(AdminRoute.print(AdminRoute.Migrate()), {
@@ -86,7 +86,7 @@ describe('A client disconnect on a route that writes', () => {
       const { fixture, writes } = yield* studioWithStallableWrites(true);
       const draft = yield* fixture.tool('compose_create');
       const client = clientConnection();
-      const stall = writes.stall(DRAFT_WRITE);
+      const stall = yield* writes.stall(DRAFT_WRITE);
 
       yield* droppedDuringWrite(
         abortableToolCall(fixture, {
@@ -116,7 +116,7 @@ describe('A client disconnect on a route that writes', () => {
       const { ref } = yield* fixture.submitted;
       MutableRef.set(fixture.state.ready, true);
       const client = clientConnection();
-      const stall = writes.stall(GENERATION_WRITE);
+      const stall = yield* writes.stall(GENERATION_WRITE);
 
       yield* droppedDuringWrite(
         abortableToolCall(fixture, {
@@ -141,7 +141,7 @@ describe('A client disconnect on a route that writes', () => {
         return Promise.resolve(readyStatus('Error'));
       });
       const client = clientConnection();
-      const stall = writes.stall(GENERATION_WRITE);
+      const stall = yield* writes.stall(GENERATION_WRITE);
 
       yield* droppedDuringWrite(
         abortableToolCall(fixture, {
@@ -168,7 +168,7 @@ describe('A client disconnect on a route that writes', () => {
       const { fixture, writes } = yield* studioWithStallableWrites(true);
       const { ref } = yield* fixture.completed;
       const client = clientConnection();
-      const stall = writes.stall(GENERATION_WRITE);
+      const stall = yield* writes.stall(GENERATION_WRITE);
 
       const pending = yield* abortableToolCall(fixture, {
         args: ref,
