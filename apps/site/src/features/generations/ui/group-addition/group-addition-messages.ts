@@ -56,3 +56,8 @@ export const GroupAdditionModel = Schema.Struct({
 export const GroupAdditionProps = Schema.Struct({
   group: GenerationRefSchema,
 });
+
+/**
+ * The addition's Model, as {@link GroupAdditionModel} holds it.
+ */
+export type GroupAdditionState = typeof GroupAdditionModel.Type;

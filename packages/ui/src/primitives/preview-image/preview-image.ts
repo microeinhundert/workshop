@@ -4,23 +4,8 @@ import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/primitives/preview-image/preview-image-messages.ts';
+import { savedPreview } from '#src/primitives/preview-image/preview-image-state.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
-
-/**
- * What a history entry keeps of a preview: a pause before a retry is left out, since the pause it waits for is not
- * running after Back, so a preview restored mid-pause loads its image again at once.
- */
-export const savedPreview = (model: typeof PreviewImageModel.Type): typeof PreviewImageModel.Type => {
-  return Match.value(model.phase).pipe(
-    Match.when('retrying', () => {
-      return PreviewImageModel.make({
-        ...model,
-        phase: 'loading',
-      });
-    }),
-    Match.orElse(Function.constant(model)),
-  );
-};
 
 /**
  * Waits `pause` milliseconds before a failed preview is tried again.

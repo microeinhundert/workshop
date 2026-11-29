@@ -9,18 +9,14 @@ import { invalidatesGenerations } from '#src/features/generations/client/generat
 import { ADDITION_COPY, additionCount, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
-import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionProps } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionProps, type GroupAdditionState } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { changedEntry, closedAddition } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
 
 import styles from '#src/features/generations/ui/group-addition/group-addition.module.css';
-
-/**
- * The addition's Model, as {@link GroupAdditionModel} holds it.
- */
-type GroupAdditionState = typeof GroupAdditionModel.Type;
 
 /**
  * Mints the request ID of an addition from the platform's Web Crypto ({@link freshRequestId}).
@@ -87,35 +83,6 @@ const submission = (group: typeof GenerationRefSchema.Type, model: GroupAddition
       },
     });
   });
-};
-
-/**
- * The addition with its dialog closed and its intent settled: the next one mints a request ID of its own.
- */
-const closedAddition = (model: GroupAdditionState): GroupAdditionState => {
-  return {
-    ...model,
-    isOpen: false,
-    progress: IDLE,
-    requestId: Option.none(),
-  };
-};
-
-/**
- * The addition with its entry changed by `change`, unless it was submitted, after which the count stays as it is.
- */
-const changedEntry = (model: GroupAdditionState, change: (entry: string) => string): GroupAdditionState => {
-  if (model.draft.isSubmitted) {
-    return model;
-  }
-
-  return {
-    ...model,
-    draft: {
-      ...model.draft,
-      entry: change(model.draft.entry),
-    },
-  };
 };
 
 /**

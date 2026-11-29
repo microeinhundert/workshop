@@ -6,6 +6,7 @@ import { Effect, Function, Option, Struct } from 'effect';
 import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleProps } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
+import { shownFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
@@ -104,16 +105,6 @@ export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, options: FavoriteToggleS
     .class(styles.toggle)
     .on('click', options.onPress)
     .children(StarIcon(h));
-};
-
-/**
- * Whether the star shows a favorite: the state the owner last chose while its save is not yet issued, else the state
- * its props carry, which the save's optimistic patch holds at the choice until the save settles.
- */
-const shownFavorite = (props: typeof FavoriteToggleProps.Type, model: typeof FavoriteToggleModel.Type) => {
-  return Option.getOrElse(model.choice, () => {
-    return isFavorite(props.generation);
-  });
 };
 
 /**
