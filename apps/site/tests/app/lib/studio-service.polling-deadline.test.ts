@@ -48,11 +48,11 @@ layer(applicationLayer, {
 })('Generation polling deadline boundaries', (it) => {
   it.effect('uses an integer timeout for a fractional remaining budget', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
 
       yield* waitWakingAt(19_999.9);
 
-      const secondCheck = yield* Effect.fromOption(Array.get(recordedCalls(fixture.generator.poll), 1));
+      const secondCheck = yield* Effect.fromOption(Array.get(recordedCalls(applicationFixture.generator.poll), 1));
       assertSome(Option.map(Option.fromUndefinedOr(secondCheck[2]), Duration.toMillis), 1);
     });
   });

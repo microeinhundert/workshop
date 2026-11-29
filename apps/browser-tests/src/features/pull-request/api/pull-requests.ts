@@ -64,11 +64,11 @@ const readPullRequest = Effect.fn('PullRequests.readPullRequest')(function* (num
  * Pull requests through GitHub's CLI, on the process spawner the layer is built with.
  */
 const make = Effect.gen(function* () {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   return {
     read: (number: number) => {
-      return Effect.provideService(readPullRequest(number), ChildProcessSpawner.ChildProcessSpawner, spawner);
+      return Effect.provideService(readPullRequest(number), ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner);
     },
   };
 });

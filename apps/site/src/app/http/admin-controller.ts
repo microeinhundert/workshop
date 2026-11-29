@@ -24,9 +24,9 @@ const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
  */
 const migrate = Effect.gen(function* () {
   yield* requireOperator();
-  const migrations = yield* SchemaMigrations;
+  const schemaMigrations = yield* SchemaMigrations;
 
-  const status = yield* migrations.migrate;
+  const status = yield* schemaMigrations.migrate;
 
   return yield* statusResponse(status);
 });
@@ -36,9 +36,9 @@ const migrate = Effect.gen(function* () {
  */
 const migrationStatus = Effect.gen(function* () {
   yield* requireOperator();
-  const migrations = yield* SchemaMigrations;
+  const schemaMigrations = yield* SchemaMigrations;
 
-  const status = yield* migrations.status;
+  const status = yield* schemaMigrations.status;
 
   return yield* statusResponse(status);
 });

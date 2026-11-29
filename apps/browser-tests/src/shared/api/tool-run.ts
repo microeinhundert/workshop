@@ -32,8 +32,8 @@ export interface ToolRun {
  */
 export const runTool = Effect.fn('runTool')(
   function* (tool: string, command: ChildProcess.Command) {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const handle = yield* spawner.spawn(command);
+    const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const handle = yield* childProcessSpawner.spawn(command);
 
     const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
       concurrency: 2,

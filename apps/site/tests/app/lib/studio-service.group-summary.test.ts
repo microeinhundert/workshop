@@ -23,12 +23,12 @@ const unavailable = () => {
  */
 const requestingTwo = Effect.gen(function* () {
   const { app, draft } = yield* prepared;
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
   const ref = generationRef(draft.id, 'group-request');
 
   return {
     app,
-    ports: fixture.ports,
+    ports: applicationFixture.ports,
     ref,
     request: app.submitGroup({
       ...ref,

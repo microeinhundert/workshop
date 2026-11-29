@@ -51,10 +51,10 @@ export class ChatImageSource implements ChatImages {
   static readonly layerNoDeps = Layer.effect(
     Attachments,
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const permit = yield* CodecPermit;
+      const httpClient = yield* HttpClient.HttpClient;
+      const codecPermit = yield* CodecPermit;
 
-      return new ChatImageSource(client, permit);
+      return new ChatImageSource(httpClient, codecPermit);
     }),
   );
 

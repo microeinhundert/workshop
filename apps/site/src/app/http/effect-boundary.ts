@@ -32,13 +32,13 @@ const answerFailures = Effect.match({
  * responses in one exhaustive place, defects an opaque 500 reported under a request id; interruption stays interruption.
  */
 const runRoute = Effect.fnUntraced(function* <Requirements>(span: string, route: string, program: RouteProgram<Requirements>) {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
   return yield* program.pipe(
     answerFailures,
     Effect.catchCause(defectResponse),
     Effect.annotateLogs({
-      method: request.method,
+      method: httpServerRequest.method,
       route,
     }),
     Effect.withLogSpan('request'),

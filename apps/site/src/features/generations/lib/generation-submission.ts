@@ -130,9 +130,9 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
     return;
   }
 
-  const budgets = yield* CorrectionBudgets;
+  const correctionBudgets = yield* CorrectionBudgets;
 
-  const isReserved = yield* budgets.reserve({
+  const isReserved = yield* correctionBudgets.reserve({
     ref,
     root: composition.correction.value.root,
   });
@@ -147,9 +147,9 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
  * submitted spends none; a request that holds no slot gives none back. A slot that cannot be given back is logged.
  */
 const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
-  const budgets = yield* CorrectionBudgets;
+  const correctionBudgets = yield* CorrectionBudgets;
 
-  yield* budgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
+  yield* correctionBudgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
 });
 
 /**

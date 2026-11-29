@@ -8,10 +8,10 @@ import { newId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
  * without a runtime that provides the `SecureRandom` service.
  */
 export const freshRequestId = Effect.gen(function* () {
-  const crypto = yield* WebCrypto.WebCrypto;
+  const webCrypto = yield* WebCrypto.WebCrypto;
 
   const random = SecureRandom.make((size) => {
-    return crypto.getRandomValues(new Uint8Array(size));
+    return webCrypto.getRandomValues(new Uint8Array(size));
   });
 
   return yield* newId(RequestIdSchema, random);

@@ -252,10 +252,10 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
 export const contentTool = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
   return Layer.effectDiscard(
     Effect.gen(function* () {
-      const server = yield* McpServer.McpServer;
+      const mcpServer = yield* McpServer.McpServer;
       const tool = yield* describeTool(spec.tool);
 
-      yield* server.addTool({
+      yield* mcpServer.addTool({
         annotations: spec.tool.annotations,
         handle: handleWith(spec),
         tool,

@@ -26,10 +26,10 @@ const behaviourSelection = HttpServerRequest.schemaBodyJson(BflBehaviourSelectio
  * Selects the behaviour the request names for every generation submitted from now on.
  */
 const selectBehaviour = Effect.gen(function* () {
-  const script = yield* BflScript;
+  const bflScript = yield* BflScript;
   const { behaviour } = yield* behaviourSelection;
 
-  yield* script.select(behaviour);
+  yield* bflScript.select(behaviour);
 
   return HttpServerResponse.empty({
     status: 204,

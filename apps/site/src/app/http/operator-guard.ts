@@ -71,7 +71,7 @@ const requireToken = (configured: Redacted.Redacted, request: HttpServerRequest.
  * exist, and with an unusable one they fail as misconfigured; the hosting platform admits the request only with the Sites bypass token or a signed-in user before that.
  */
 export const requireOperator = Effect.fnUntraced(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
   const configured = yield* CONFIGURED_TOKEN;
 
   if (Option.isNone(configured)) {
@@ -80,5 +80,5 @@ export const requireOperator = Effect.fnUntraced(function* () {
     });
   }
 
-  return yield* requireToken(configured.value, request);
+  return yield* requireToken(configured.value, httpServerRequest);
 });

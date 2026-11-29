@@ -74,8 +74,8 @@ layer(applicationLayer, {
       const calls = yield* Ref.make(0);
       const client = yield* stubClient(awaitingHeaders(started, calls));
       const provider = new BflImageGenerator(client);
-      const fixture = yield* ApplicationFixture;
-      answerAlways(fixture.generator.submit, provider.submit.bind(provider));
+      const applicationFixture = yield* ApplicationFixture;
+      answerAlways(applicationFixture.generator.submit, provider.submit.bind(provider));
       const { app, ref } = yield* prepared;
 
       const fiber = yield* Effect.forkScoped(app.generate(ref));
@@ -84,7 +84,7 @@ layer(applicationLayer, {
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
       const fetched = yield* Ref.get(calls);
-      const stored = yield* fixture.ports.generations.get(ref);
+      const stored = yield* applicationFixture.ports.generations.get(ref);
 
       assert.strictEqual(fetched, 1);
       assertSome(Option.map(stored, Struct.get('status')), 'Unknown');

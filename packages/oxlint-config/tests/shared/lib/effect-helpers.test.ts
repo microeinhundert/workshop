@@ -10,7 +10,7 @@ import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 /**
  * The helpers of the installed Effect, read from its syntax trees once for the suite.
  */
-class InstalledHelpers extends Context.Service<InstalledHelpers, Record.ReadonlyRecord<string, Classification>>()('@studio/oxlint-config/tests/shared/lib/effect-helpers.test/InstalledHelpers') {}
+class HelperClassifications extends Context.Service<HelperClassifications, Record.ReadonlyRecord<string, Classification>>()('@studio/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
 
 /**
  * How long the suite waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
@@ -194,16 +194,16 @@ const countedDuals = (runtime: Record.ReadonlyRecord<string, Exports>): Numbered
   );
 };
 
-layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeServices.layer), {
+layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), NodeServices.layer), {
   timeout: PARSE_TIMEOUT,
 })('effect-helpers', (it) => {
   it.effect('lists every dual helper of the installed Effect with the arguments that make its call data-first', () => {
     return Effect.gen(function* () {
-      const helpers = yield* InstalledHelpers;
+      const helperClassifications = yield* HelperClassifications;
 
       assert.deepStrictEqual(
         sortedEntries(DUAL_THRESHOLDS),
-        numbersWhere(helpers, (helper) => {
+        numbersWhere(helperClassifications, (helper) => {
           return helper.threshold;
         }),
       );
@@ -212,11 +212,11 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
 
   it.effect('lists the helpers that tell a function argument from the options of the data-last form', () => {
     return Effect.gen(function* () {
-      const helpers = yield* InstalledHelpers;
+      const helperClassifications = yield* HelperClassifications;
 
       assert.deepStrictEqual(
         sortedEntries(FUNCTION_ARGUMENTS),
-        numbersWhere(helpers, (helper) => {
+        numbersWhere(helperClassifications, (helper) => {
           return helper.functionAt;
         }),
       );
@@ -225,17 +225,17 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
 
   it.effect('lists the helpers whose string or number argument tells the data-first form from the data-last one', () => {
     return Effect.gen(function* () {
-      const helpers = yield* InstalledHelpers;
+      const helperClassifications = yield* HelperClassifications;
 
       assert.deepStrictEqual(
         sortedEntries(STRING_ARGUMENTS),
-        numbersWhere(helpers, (helper) => {
+        numbersWhere(helperClassifications, (helper) => {
           return helper.stringAt;
         }),
       );
       assert.deepStrictEqual(
         sortedEntries(NUMBER_ARGUMENTS),
-        numbersWhere(helpers, (helper) => {
+        numbersWhere(helperClassifications, (helper) => {
           return helper.numberAt;
         }),
       );
@@ -244,13 +244,13 @@ layer(Layer.provideMerge(Layer.effect(InstalledHelpers, installedHelpers), NodeS
 
   it.effect('lists the helpers whose first argument is their data and the unary helpers that are a pipe step', () => {
     return Effect.gen(function* () {
-      const helpers = yield* InstalledHelpers;
+      const helperClassifications = yield* HelperClassifications;
 
-      const firstArguments = namesWhere(helpers, (helper) => {
+      const firstArguments = namesWhere(helperClassifications, (helper) => {
         return helper.firstArgument;
       });
 
-      const unary = namesWhere(helpers, (helper) => {
+      const unary = namesWhere(helperClassifications, (helper) => {
         return helper.unary;
       });
 

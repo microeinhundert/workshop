@@ -104,8 +104,8 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
 
   const userData = yield* UserData;
   const studio = yield* StudioService;
-  const random = yield* SecureRandom.SecureRandom;
-  const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio), Context.add(SecureRandom.SecureRandom, random));
+  const secureRandom = yield* SecureRandom.SecureRandom;
+  const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio), Context.add(SecureRandom.SecureRandom, secureRandom));
 
   return McpCaller.of({
     provide: (effect) => {
@@ -157,8 +157,8 @@ export const respond = Effect.fnUntraced(function* <Input, Value, View>(linked: 
  * Runs one tool call as the caller of its HTTP request; a defect rejects the call as a reported internal error.
  */
 const callAsRequester = Effect.fnUntraced(function* (call: Effect.Effect<McpServer.MiddlewareSuccess, McpSchema.McpErrorBase, McpCaller>) {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const caller = yield* callerOf(request);
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
+  const caller = yield* callerOf(httpServerRequest);
 
   return yield* Effect.provideService(call, McpCaller, caller);
 }, rejectingDefects);

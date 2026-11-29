@@ -21,9 +21,9 @@ export interface VideoSources {
  * and the recording is left to the artifact; the rest of the report still goes out.
  */
 const uploadOrLeave = Effect.fnUntraced(function* (file: string) {
-  const uploads = yield* VideoUploads;
+  const videoUploads = yield* VideoUploads;
 
-  return yield* uploads.upload(file).pipe(
+  return yield* videoUploads.upload(file).pipe(
     Effect.asSome,
     Effect.catchTag('ToolFailed', (failure) => {
       return Effect.as(Console.error(`${failure.message} It is linked to the artifact instead.\n${failure.output}`), Option.none<string>());

@@ -70,7 +70,7 @@ const generationsGroupMembersIndex = (sql: SqlClient) => {
  * add a required column to a table, and restores its indexes beside the one that reads a group's members.
  */
 export const groupsMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [groupedGenerationsTable(sql), copyGenerations(sql), dropGenerations(sql), renameGroupedGenerations(sql), generationsListedIndex(sql), generationsFavoritesIndex(sql), generationsGroupMembersIndex(sql)];
+  return [groupedGenerationsTable(sqlClient), copyGenerations(sqlClient), dropGenerations(sqlClient), renameGroupedGenerations(sqlClient), generationsListedIndex(sqlClient), generationsFavoritesIndex(sqlClient), generationsGroupMembersIndex(sqlClient)];
 });

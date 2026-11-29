@@ -51,7 +51,7 @@ export interface ClaudeTask<Answer> {
  * answer in the task's structure, decoded through the task's schema.
  */
 const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
-  const tools = yield* FileTools;
+  const fileTools = yield* FileTools;
 
   const chat = yield* Chat.fromPrompt([
     {
@@ -68,7 +68,7 @@ const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) 
     chat.streamText({
       maxSteps: MAX_TURNS,
       prompt: [],
-      toolkit: tools,
+      toolkit: fileTools,
     }),
   );
 

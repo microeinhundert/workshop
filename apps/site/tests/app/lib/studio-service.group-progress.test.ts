@@ -143,10 +143,10 @@ layer(applicationLayer, {
 
     it.effect('keeps the other members’ results when one status check fails', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
         answerNext(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.fail(
               BflError.make({

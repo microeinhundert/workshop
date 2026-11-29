@@ -45,11 +45,11 @@ layer(queriesLayer, {
   it.effect('lists only the favorites as the favorites page', () => {
     return Effect.gen(function* () {
       const { ref } = yield* completed;
-      const client = yield* StudioRpcClient;
+      const studioRpcClient = yield* StudioRpcClient;
       const listFavorites = yield* ListFavorites;
       const before = yield* listFavorites({});
 
-      yield* client.Favorite(ref);
+      yield* studioRpcClient.Favorite(ref);
       const after = yield* listFavorites({});
 
       assert.deepStrictEqual([before.generations.length, after.generations.length], [0, 1]);

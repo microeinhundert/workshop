@@ -109,8 +109,8 @@ const readCredits = creditsAnswer({
  * Opens a new job for a submission, polled at BFL's API host.
  */
 const openJob = Effect.gen(function* () {
-  const script = yield* BflScript;
-  const id = yield* script.submit;
+  const bflScript = yield* BflScript;
+  const id = yield* bflScript.submit;
 
   return yield* Effect.orDie(
     submissionAnswer({
@@ -126,8 +126,8 @@ const openJob = Effect.gen(function* () {
  */
 const acceptSubmission = withAcceptedKey(
   Effect.gen(function* () {
-    const script = yield* BflScript;
-    const behaviour = yield* script.current;
+    const bflScript = yield* BflScript;
+    const behaviour = yield* bflScript.current;
 
     return yield* Match.value(behaviour).pipe(
       Match.when('insufficient-credits', () => {
@@ -142,9 +142,9 @@ const acceptSubmission = withAcceptedKey(
  * Reports the status the script gives the polled job.
  */
 const reportStatus = Effect.gen(function* () {
-  const script = yield* BflScript;
+  const bflScript = yield* BflScript;
   const { id } = yield* jobQuery;
-  const behaviour = yield* script.behaviourOf(id);
+  const behaviour = yield* bflScript.behaviourOf(id);
 
   return yield* Effect.orDie(statusAnswer(jobStatus(id, behaviour)));
 }).pipe(

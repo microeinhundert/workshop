@@ -40,7 +40,7 @@ const preparingState = (scenario: Scenario) => {
  */
 const serve = Effect.fn('serve')(
   function* ({ bflBehaviour, port, scenario }: ServeCommandOptions) {
-    const script = yield* BflScript;
+    const bflScript = yield* BflScript;
     const standIn = yield* standInOrigin;
 
     yield* preparingState(scenario);
@@ -59,7 +59,7 @@ const serve = Effect.fn('serve')(
       },
       scenario,
     );
-    yield* script.select(bflBehaviour);
+    yield* bflScript.select(bflBehaviour);
 
     yield* Console.log(`Studio is running with a fake BFL (${bflBehaviour}). Sign in at ${site.origin}${SIGN_IN_PATH} and connect any key.`);
     yield* Console.log('Press Ctrl+C to stop.');

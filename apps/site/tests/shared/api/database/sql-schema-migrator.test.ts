@@ -14,9 +14,9 @@ const CREATE_NOTES: MigrationModule = {
   id: 1,
   name: 'notes',
   statements: Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sqlClient = yield* SqlClient;
 
-    return [sql`CREATE TABLE notes (id TEXT PRIMARY KEY)`];
+    return [sqlClient`CREATE TABLE notes (id TEXT PRIMARY KEY)`];
   }),
 };
 
@@ -27,9 +27,9 @@ const BROKEN_TAGS: MigrationModule = {
   id: 2,
   name: 'tags',
   statements: Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sqlClient = yield* SqlClient;
 
-    return [sql`CREATE TABLE tags (id TEXT PRIMARY KEY)`, sql`INSERT INTO missing_table VALUES (1)`];
+    return [sqlClient`CREATE TABLE tags (id TEXT PRIMARY KEY)`, sqlClient`INSERT INTO missing_table VALUES (1)`];
   }),
 };
 

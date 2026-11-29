@@ -25,20 +25,20 @@ const committed = <Args extends readonly unknown[], Success, Failure, Requiremen
  */
 const makeDraftOperations = Effect.gen(function* () {
   const connection = yield* ConnectionService;
-  const drafts = yield* DraftService;
-  const followUps = yield* FollowUpService;
+  const draft = yield* DraftService;
+  const followUp = yield* FollowUpService;
 
   return {
-    attachImage: drafts.attachImage,
+    attachImage: draft.attachImage,
     connect: connection.connect,
-    create: committed(drafts.create),
+    create: committed(draft.create),
     disconnect: committed(connection.disconnect),
-    draftState: drafts.state,
-    edit: committed(followUps.edit),
-    read: drafts.read,
-    removeReference: committed(drafts.removeReference),
-    status: drafts.status,
-    update: committed(drafts.update),
+    draftState: draft.state,
+    edit: committed(followUp.edit),
+    read: draft.read,
+    removeReference: committed(draft.removeReference),
+    status: draft.status,
+    update: committed(draft.update),
   };
 });
 
@@ -46,28 +46,28 @@ const makeDraftOperations = Effect.gen(function* () {
  * Generation and generation group use cases of the facade.
  */
 const makeGenerationOperations = Effect.gen(function* () {
-  const generations = yield* GenerationService;
+  const generation = yield* GenerationService;
 
   return {
-    addToGroup: generations.addToGroup,
-    deleteGeneration: committed(generations.delete),
-    deleteGroup: committed(generations.deleteGroup),
-    favorite: committed(generations.favorite),
-    generate: generations.submit,
-    generationProgress: generations.generationProgress,
-    groupProgress: generations.groupProgress,
-    groupStatus: generations.groupStatus,
-    history: generations.history,
-    listFavorites: generations.listFavorites,
-    listGenerations: generations.list,
-    listGroups: generations.listGroups,
-    listImages: generations.listImages,
-    poll: generations.poll,
-    pollGroup: generations.pollGroup,
-    repeat: generations.repeat,
-    submitGroup: generations.submitGroup,
-    unfavorite: committed(generations.unfavorite),
-    waitForGeneration: generations.wait,
+    addToGroup: generation.addToGroup,
+    deleteGeneration: committed(generation.delete),
+    deleteGroup: committed(generation.deleteGroup),
+    favorite: committed(generation.favorite),
+    generate: generation.submit,
+    generationProgress: generation.generationProgress,
+    groupProgress: generation.groupProgress,
+    groupStatus: generation.groupStatus,
+    history: generation.history,
+    listFavorites: generation.listFavorites,
+    listGenerations: generation.list,
+    listGroups: generation.listGroups,
+    listImages: generation.listImages,
+    poll: generation.poll,
+    pollGroup: generation.pollGroup,
+    repeat: generation.repeat,
+    submitGroup: generation.submitGroup,
+    unfavorite: committed(generation.unfavorite),
+    waitForGeneration: generation.wait,
   };
 });
 
@@ -76,19 +76,19 @@ const makeGenerationOperations = Effect.gen(function* () {
  */
 const makeResultOperations = Effect.gen(function* () {
   const inspection = yield* InspectionService;
-  const previews = yield* PreviewService;
-  const references = yield* ReferenceService;
-  const results = yield* ResultService;
+  const preview = yield* PreviewService;
+  const reference = yield* ReferenceService;
+  const result = yield* ResultService;
 
   return {
-    download: results.download,
-    image: previews.image,
+    download: result.download,
+    image: preview.image,
     inspectImage: inspection.inspectImage,
-    referenceDownload: references.download,
-    referenceImage: references.image,
-    result: results.result,
-    resultChunk: results.resultChunk,
-    resultInfo: previews.resultInfo,
+    referenceDownload: reference.download,
+    referenceImage: reference.image,
+    result: result.result,
+    resultChunk: result.resultChunk,
+    resultInfo: preview.resultInfo,
   };
 });
 

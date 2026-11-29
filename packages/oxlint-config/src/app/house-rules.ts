@@ -123,6 +123,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-readable-spacing': 'error',
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
+  'studio/service-binding-name': 'error',
   // Enabled for tests below.
   'studio/single-top-level-suite': 'off',
   'studio/test-host-beneath-app-layers': 'error',

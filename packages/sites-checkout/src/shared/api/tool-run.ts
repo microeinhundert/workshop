@@ -30,9 +30,9 @@ interface ToolInvocation {
  */
 export const runTool = Effect.fn('runTool')(
   function* ({ args, cwd, tool }: ToolInvocation) {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-    const handle = yield* spawner.spawn(
+    const handle = yield* childProcessSpawner.spawn(
       ChildProcess.make(tool, args, {
         cwd,
         forceKillAfter: TOOL_SHUTDOWN_GRACE,

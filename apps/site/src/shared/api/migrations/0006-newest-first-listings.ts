@@ -27,7 +27,7 @@ const generationsDraftNewestIndex = (sql: SqlClient) => {
  * page through by creation time.
  */
 export const newestFirstListingsMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [dropGenerationsListedIndex(sql), generationsNewestIndex(sql), generationsDraftNewestIndex(sql)];
+  return [dropGenerationsListedIndex(sqlClient), generationsNewestIndex(sqlClient), generationsDraftNewestIndex(sqlClient)];
 });

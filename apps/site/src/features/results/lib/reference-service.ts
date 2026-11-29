@@ -83,13 +83,13 @@ const downloadOperation = (dependencies: ReferenceDependencies) => {
  */
 const make = Effect.gen(function* () {
   const generationAccess = yield* GenerationAccess;
-  const renderer = yield* PreviewImages;
+  const previewImages = yield* PreviewImages;
 
   const dependencies = Effect.map(Effect.service(Images), (images): ReferenceDependencies => {
     return {
       generationAccess,
       images,
-      renderer,
+      renderer: previewImages,
     };
   });
 

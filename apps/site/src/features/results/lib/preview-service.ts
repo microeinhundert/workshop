@@ -284,13 +284,13 @@ const imageOperation = (dependencies: PreviewDependencies) => {
  */
 const make = Effect.gen(function* () {
   const generationAccess = yield* GenerationAccess;
-  const renderer = yield* PreviewImages;
+  const previewImages = yield* PreviewImages;
   const storedResult = yield* StoredResult;
 
   const dependencies = Effect.map(Effect.service(Results), (results): PreviewDependencies => {
     return {
       generationAccess,
-      renderer,
+      renderer: previewImages,
       results,
       storedResult,
     };

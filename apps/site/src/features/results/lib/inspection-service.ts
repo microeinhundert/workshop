@@ -74,7 +74,7 @@ const readPreview = Effect.fnUntraced(function* (asset: StoredAsset) {
  */
 const make = Effect.gen(function* () {
   const storedResult = yield* StoredResult;
-  const previews = yield* PreviewService;
+  const preview = yield* PreviewService;
 
   /**
    * Retrieves a ready generation's pixels and checks visibility again before returning.
@@ -83,8 +83,8 @@ const make = Effect.gen(function* () {
     yield* storedResult.ready(request);
     const previewWidth = request.width ?? DETAIL_PREVIEW_WIDTH;
 
-    const preview = yield* Effect.acquireUseRelease(
-      previews.image(request, {
+    const previewImage = yield* Effect.acquireUseRelease(
+      preview.image(request, {
         version: PREVIEW_VERSION,
         view: 'detail',
         width: previewWidth,
@@ -97,9 +97,9 @@ const make = Effect.gen(function* () {
 
     return yield* decodeInspectionImage({
       ...request,
-      ...preview,
+      ...previewImage,
       previewWidth,
-      size: preview.data.length,
+      size: previewImage.data.length,
     }).pipe(Effect.mapError(unavailable));
   });
 

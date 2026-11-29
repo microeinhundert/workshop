@@ -15,11 +15,11 @@ layer(queryLayer, {
 })('Connection status query', (it) => {
   it.effect('reads whether the signed-in user has saved a key', () => {
     return Effect.gen(function* () {
-      const client = yield* StudioRpcClient;
+      const studioRpcClient = yield* StudioRpcClient;
       const connectionStatus = yield* ConnectionStatus;
       const before = yield* connectionStatus({});
 
-      yield* client.Connect({
+      yield* studioRpcClient.Connect({
         key: Redacted.make('bfl-test-private-key'),
       });
       const after = yield* connectionStatus({});

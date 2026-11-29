@@ -86,9 +86,9 @@ describe('Library page play', () => {
         yield* play.click(Locator.attr('href', '/results/draft/first'));
         yield* settledRuns(play.root.pending);
 
-        const history = yield* AddressHistory;
+        const addressHistory = yield* AddressHistory;
 
-        assert.deepStrictEqual(history.entries(), ['/library?filter=favorites&image=draft-first']);
+        assert.deepStrictEqual(addressHistory.entries(), ['/library?filter=favorites&image=draft-first']);
       });
     });
   });

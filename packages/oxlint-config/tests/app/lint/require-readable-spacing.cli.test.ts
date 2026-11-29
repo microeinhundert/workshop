@@ -102,8 +102,8 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
  * whole plugin and a workspace under load runs few of them within the case limit.
  */
 const lintRun = Effect.fn('lintRun')(function* (probe: Probe, flags: readonly string[]) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const handle = yield* spawner.spawn(oxlint(probe, flags));
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* childProcessSpawner.spawn(oxlint(probe, flags));
 
   const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
     concurrency: 2,

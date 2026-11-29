@@ -177,8 +177,8 @@ describe('Library viewer play', () => {
   })('repeat', (it) => {
     it.effect('repeats a generation into a group, answering with the viewer message, and refetches the groups it invalidates', () => {
       return Effect.gen(function* () {
-        const fixture = yield* StudioFixture;
-        const generation = yield* fixture.completed;
+        const studioFixture = yield* StudioFixture;
+        const generation = yield* studioFixture.completed;
         const address = yield* decodeRef(generation.ref);
         const play = yield* HtmlPlay.make(ViewerCommandHarness, address);
         yield* play.expect(GROUPS).toHaveText('0 groups');

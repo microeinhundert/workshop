@@ -12,8 +12,8 @@ const NONCE_BYTES = 16;
  * A fresh nonce for one request's document: random bytes in Base64, which only its own script and style tags carry.
  */
 export const newNonce = Effect.gen(function* () {
-  const random = yield* SecureRandom.SecureRandom;
-  const bytes = yield* random.randomBytes(NONCE_BYTES);
+  const secureRandom = yield* SecureRandom.SecureRandom;
+  const bytes = yield* secureRandom.randomBytes(NONCE_BYTES);
 
   return Base64.encode(bytes);
 });

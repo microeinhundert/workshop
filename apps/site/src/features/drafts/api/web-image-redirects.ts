@@ -40,8 +40,8 @@ const redirectTarget = (response: HttpClientResponse.HttpClientResponse, url: st
  * so only the image response stays open.
  */
 const requestFollowing = Effect.fnUntraced(function* (client: WebImageClient, url: string, redirectsLeft: number): Effect.fn.Return<HttpClientResponse.HttpClientResponse, AttachmentError, Scope.Scope> {
-  const download = yield* Scope.Scope;
-  const hop = yield* Scope.fork(download);
+  const scope = yield* Scope.Scope;
+  const hop = yield* Scope.fork(scope);
   const response = yield* client.get(url).pipe(Scope.provide(hop));
 
   if (!isRedirectStatus(response.status)) {

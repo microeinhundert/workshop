@@ -26,8 +26,8 @@ const announceConnection = Effect.fnUntraced(function* (events: (typeof Connecti
  * Builds the connection service from the credential vault, the provider's key check and the connection event bus.
  */
 const make = Effect.gen(function* () {
-  const events = yield* ConnectionEvents;
-  const verification = yield* KeyVerification;
+  const connectionEvents = yield* ConnectionEvents;
+  const keyVerification = yield* KeyVerification;
 
   /**
    * Validates the BFL key of a connection request, verifies it with the provider and stores it encrypted, so only
@@ -38,7 +38,7 @@ const make = Effect.gen(function* () {
       return requireBflKey(request.key);
     });
 
-    yield* verification.verify(validatedKey);
+    yield* keyVerification.verify(validatedKey);
 
     // The save is the write: a disconnect after the key was verified never leaves it unsaved.
     return yield* Effect.uninterruptible(
@@ -46,7 +46,7 @@ const make = Effect.gen(function* () {
         const credentials = yield* Credentials;
         yield* credentials.save(validatedKey);
 
-        return yield* announceConnection(events, true);
+        return yield* announceConnection(connectionEvents, true);
       }),
     );
   });
@@ -58,7 +58,7 @@ const make = Effect.gen(function* () {
     const credentials = yield* Credentials;
     yield* credentials.remove;
 
-    return yield* announceConnection(events, false);
+    return yield* announceConnection(connectionEvents, false);
   });
 
   return {

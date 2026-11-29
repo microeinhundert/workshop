@@ -234,10 +234,10 @@ layer(applicationLayer, {
 
   it.effect('does not resubmit a member whose submission outcome is uncertain', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(4);
       answerAlways(
-        fixture.generator.submit,
+        applicationFixture.generator.submit,
         Function.constant(
           Effect.fail(
             BflError.make({
@@ -251,7 +251,7 @@ layer(applicationLayer, {
         ...ref,
         count: 4,
       });
-      forgetCalls(fixture.generator.submit);
+      forgetCalls(applicationFixture.generator.submit);
 
       yield* app.submitGroup({
         ...ref,

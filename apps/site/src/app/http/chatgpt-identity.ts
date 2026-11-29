@@ -19,10 +19,10 @@ const invalidRequestUrl = () => {
  * The absolute URL of the current request, from which its public origin is read.
  */
 export const requestUrl = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
   return yield* domain(() => {
-    return Url.fromString(request.originalUrl);
+    return Url.fromString(httpServerRequest.originalUrl);
   }).pipe(Effect.mapError(invalidRequestUrl));
 });
 
@@ -33,10 +33,10 @@ export const requestUrl = Effect.gen(function* () {
  * sign-in and sign-out.
  */
 export const requestViewer = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
   const userId = yield* domain(() => {
-    return requireAuthenticatedUser(request.headers);
+    return requireAuthenticatedUser(httpServerRequest.headers);
   });
 
   const url = yield* requestUrl;

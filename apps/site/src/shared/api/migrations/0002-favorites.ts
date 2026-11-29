@@ -19,7 +19,7 @@ const generationsFavoritesIndex = (sql: SqlClient) => {
  * Favorites: a nullable favorite time on every generation row and the index the favorites listing reads.
  */
 export const favoritesMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [favoritedAtColumn(sql), generationsFavoritesIndex(sql)];
+  return [favoritedAtColumn(sqlClient), generationsFavoritesIndex(sqlClient)];
 });

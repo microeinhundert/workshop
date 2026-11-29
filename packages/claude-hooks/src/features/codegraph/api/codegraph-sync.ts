@@ -54,7 +54,7 @@ export type SyncOutcome = 'skipped' | 'synced';
  */
 const runSync = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const handle = yield* spawner.spawn(
     ChildProcess.make(codeGraphBin(path, root), ['sync', root], {

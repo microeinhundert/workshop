@@ -49,8 +49,8 @@ const STEPS = Effect.gen(function* () {
     events: yield* GenerationEvents,
   };
 
-  const drafts = yield* DraftService;
-  const faceMask = yield* SceneFaceMask;
+  const draft = yield* DraftService;
+  const sceneFaceMask = yield* SceneFaceMask;
   const generator = yield* Generator;
 
   const observation = {
@@ -62,14 +62,14 @@ const STEPS = Effect.gen(function* () {
 
   return {
     digest: yield* Digest.Digest,
-    drafts,
+    drafts: draft,
     ...observations(observation),
     random: yield* SecureRandom.SecureRandom,
     records,
     submission: submitOperations({
       ...records,
-      drafts,
-      faceMask,
+      drafts: draft,
+      faceMask: sceneFaceMask,
       generator,
     }),
   };

@@ -42,14 +42,14 @@ const referenceOf = (ref: GenerationRef, imageNumber: number) => {
  * Replaces the stored bytes of the draft's current scene, as if that scene had been uploaded with them.
  */
 const storeScene = Effect.fn('storeScene')(function* (app: Studio, draftId: DraftId) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   const read = yield* app.read({
     draftId,
   });
 
   const scene = yield* Effect.fromOption(Record.get(read.images, 'scene'));
-  yield* fixture.ports.images.put(scene.id, {
+  yield* applicationFixture.ports.images.put(scene.id, {
     data: SCENE_BYTES,
     mime: 'image/png',
   });
@@ -139,16 +139,16 @@ layer(applicationLayer, {
 
   it.effect('renders each preview of a reference once', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      forgetCalls(fixture.ports.previewRenderer.render);
+      forgetCalls(applicationFixture.ports.previewRenderer.render);
 
       yield* app.referenceImage(referenceOf(ref, 2), TILE_640);
       const preview = yield* app.referenceImage(referenceOf(ref, 2), TILE_640);
 
       const bytes = yield* preview.readBytes;
       const rendered = yield* renders;
-      assert.deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
+      assert.deepStrictEqual(bytes, applicationFixture.bytes.slice(0, 16));
       assert.strictEqual(rendered, 1);
     });
   });

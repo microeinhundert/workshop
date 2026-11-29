@@ -151,14 +151,14 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
  * stand-in.
  */
 export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = `http://localhost:${options.port}`;
 
   yield* requireFreePort(origin, output);
 
-  const handle = yield* Effect.catch(spawner.spawn(command), (cause) => {
+  const handle = yield* Effect.catch(childProcessSpawner.spawn(command), (cause) => {
     return startFailed(output, cause.message);
   });
 
