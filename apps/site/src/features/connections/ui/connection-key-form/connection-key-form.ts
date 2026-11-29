@@ -85,7 +85,9 @@ export interface ConnectionKeyFormOptions<Msg> {
 /**
  * The form that submits a new BFL API key for verification and storage: with JavaScript a submit sends `onSubmit` with
  * the form's fields, and without it the form posts to the server. It is locked while the page verifies a key, and
- * cleared whenever `submittedKeys`, the page's count of the keys it was sent, grows.
+ * cleared whenever `submittedKeys`, the page's count of the keys it was sent, grows. It is a plain form, not the
+ * Studio's `Form`: the kit's form logs every named field of a submit unredacted, and the key's field must be named for
+ * the post without JavaScript, so the submit goes straight to the page's redacted message.
  */
 export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormOptions<Msg>) => {
   return h.form

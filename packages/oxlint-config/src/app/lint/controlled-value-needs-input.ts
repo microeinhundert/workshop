@@ -14,7 +14,7 @@ const TYPED_TAGS: readonly string[] = ['input', 'textarea'];
 /**
  * The `type` values of an `input` that take no free typing, which do not need an `input` handler.
  */
-const UNTYPED_INPUT_TYPES: readonly string[] = ['checkbox', 'radio', 'file', 'range', 'color', 'hidden', 'submit', 'button'];
+const UNTYPED_INPUT_TYPES: readonly string[] = ['checkbox', 'radio', 'file', 'hidden', 'submit', 'button'];
 
 /**
  * Whether a call is of a member named `name`.
@@ -142,7 +142,7 @@ const lacksInputHandler = (call: ESTree.CallExpression): boolean => {
  * Reports a controlled `.value(…)` on a builder chain that starts at `h.input` or `h.textarea` without a chained
  * `.on('input', …)`. Effect UI's host puts the Model's value back after every `input` event, so a field without a
  * handler that sends the new value cannot be typed in. An `input` of a type that takes no free typing (`checkbox`,
- * `radio`, `file`, `range`, `color`, `hidden`, `submit`, `button`) and a `select`, which takes `change`, are exempt.
+ * `radio`, `file`, `hidden`, `submit`, `button`; a `range` or `color` input fires `input` as it is dragged) and a `select`, which takes `change`, are exempt.
  */
 export const controlledValueNeedsInput = defineRule({
   create: (context) => {

@@ -112,6 +112,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-controlled-form-value': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-function-constant': 'error',
+  'studio/prefer-kit-form': 'error',
   'studio/prefer-match-status': 'error',
   'studio/prefer-non-empty-element': 'error',
   'studio/prefer-nullish-predicate': 'error',

@@ -21,6 +21,11 @@ ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput,
       name: 'a change handler only',
     },
     {
+      code: "const view = (h) => h.input.attrs({ type: 'range' }).value(level).on('change', released);",
+      errors: [ERROR],
+      name: 'a range input with a change handler only',
+    },
+    {
       code: 'const view = (h) => h.textarea.class(styles.area).value(text);',
       errors: [ERROR],
       name: 'a controlled value on a textarea',
@@ -54,8 +59,8 @@ ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput,
       name: 'a checkbox type by attr',
     },
     {
-      code: "const view = (h) => h.input.attrs({ type: 'range' }).value(level);",
-      name: 'a range type by attrs',
+      code: "const view = (h) => h.input.attrs({ type: 'range' }).value(level).on('input', moved);",
+      name: 'a range type with an input handler',
     },
     {
       code: "const view = (h) => h.input.attr('type', 'hidden').value(token);",

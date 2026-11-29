@@ -146,6 +146,19 @@ describe('Snapshots page scene', () => {
     });
   });
 
+  it.effect('draws the filters as a search form that, without JavaScript, submits them to its address', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene.keepPending('snapshots').expect(HtmlLocator.role('search')).toHaveAttributes({
+        action: '/snapshots',
+        'aria-label': 'Snapshot filters',
+        method: 'get',
+        novalidate: '',
+      });
+    });
+  });
+
   it.effect('writes a camera model into the address as it is typed', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;

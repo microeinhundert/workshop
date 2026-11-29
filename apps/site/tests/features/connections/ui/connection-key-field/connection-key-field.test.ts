@@ -4,22 +4,28 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { Array, Effect } from 'effect';
+import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { Array, Effect, Function } from 'effect';
 
 import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
 
 /**
- * The key field, locked or not.
+ * The key field, locked or not, in the Studio's form.
  */
 const field = (isDisabled: boolean) => {
   return renderedView((h) => {
-    return h.form(
-      ...ConnectionKeyField(h, {
-        props: {
-          isDisabled,
-        },
-      }),
-    );
+    return Form(h, {
+      onSubmit: Function.constUndefined,
+      view: (form) => {
+        return form.root(h.form).children(
+          ...ConnectionKeyField(h, {
+            props: {
+              isDisabled,
+            },
+          }),
+        );
+      },
+    });
   });
 };
 

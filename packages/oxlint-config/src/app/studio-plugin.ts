@@ -90,6 +90,7 @@ import { preferChaiAssert } from './lint/prefer-chai-assert.ts';
 import { preferControlledFormValue } from './lint/prefer-controlled-form-value.ts';
 import { preferEffectMatch } from './lint/prefer-effect-match.ts';
 import { preferFunctionConstant } from './lint/prefer-function-constant.ts';
+import { preferKitForm } from './lint/prefer-kit-form.ts';
 import { preferMatchStatus } from './lint/prefer-match-status.ts';
 import { preferNonEmptyElement } from './lint/prefer-non-empty-element.ts';
 import { preferPipe } from './lint/prefer-pipe.ts';
@@ -218,6 +219,7 @@ export default definePlugin({
     'prefer-controlled-form-value': preferControlledFormValue,
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,
+    'prefer-kit-form': preferKitForm,
     'prefer-match-status': preferMatchStatus,
     'prefer-non-empty-element': preferNonEmptyElement,
     'prefer-pipe': preferPipe,

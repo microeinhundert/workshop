@@ -1,7 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { Array } from 'effect';
+import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { Array, Function } from 'effect';
 
 import { choiceValue, SNAPSHOT_FILTER_CHOICES, type SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotFilterName, SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-filters/snapshot-filters.module.css';
@@ -90,28 +92,37 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 };
 
 /**
- * The Snapshot Finder's filters: each one a labelled choice that applies as soon as it changes, and a camera model
- * that applies as it is typed. Every filter is judged from the snapshot's evidence; the five-year capture window always
- * holds.
+ * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: each one a labelled choice that applies as
+ * soon as it changes, and a camera model that applies as it is typed, so a submit sends nothing; without JavaScript,
+ * Enter in the camera model submits every filter to the Snapshot Finder's address. Every filter is judged from the
+ * snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.div
-    .attrs({
-      'aria-label': 'Snapshot filters',
-      role: 'search',
-    })
-    .class(styles.filters)
-    .children(
-      ...Array.map(SNAPSHOT_FILTER_CHOICES, (choice) => {
-        return SnapshotFiltersChoice(h, {
-          onChange: options.onChange,
-          props: {
-            choice,
-            query: options.props.query,
-          },
-        });
-      }),
-      SnapshotFiltersModel(h, options),
-      h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
-    );
+  return Form(h, {
+    onSubmit: Function.constUndefined,
+    view: (form) => {
+      return form
+        .root(h.form)
+        .attrs({
+          action: StudioRoute.print(StudioRoute.Snapshots()),
+          'aria-label': 'Snapshot filters',
+          method: 'get',
+          role: 'search',
+        })
+        .class(styles.filters)
+        .children(
+          ...Array.map(SNAPSHOT_FILTER_CHOICES, (choice) => {
+            return SnapshotFiltersChoice(h, {
+              onChange: options.onChange,
+              props: {
+                choice,
+                query: options.props.query,
+              },
+            });
+          }),
+          SnapshotFiltersModel(h, options),
+          h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
+        );
+    },
+  });
 };
