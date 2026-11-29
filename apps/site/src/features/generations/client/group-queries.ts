@@ -21,9 +21,9 @@ export class GroupStatus extends Query.Service<GroupStatus>()('@studio/site/feat
    * The query answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.GroupStatus(address);
+        return studioRpcClient.GroupStatus(address);
       };
     }),
   );

@@ -62,13 +62,13 @@ const STEPS = Effect.gen(function* () {
 
   return {
     digest: yield* Digest.Digest,
-    drafts: draft,
+    draft,
     ...observations(observation),
     random: yield* SecureRandom.SecureRandom,
     records,
     submission: submitOperations({
       ...records,
-      drafts: draft,
+      draft,
       faceMask: sceneFaceMask,
       generator,
     }),
@@ -136,7 +136,7 @@ const groupOperations = (steps: Steps) => {
     ...groupRequestOperations({
       ...steps.records,
       digest: steps.digest,
-      drafts: steps.drafts,
+      draft: steps.draft,
       submitMember: steps.submission.submitMember,
     }),
     deleteGroup: deleteGroupOperation(steps.records),

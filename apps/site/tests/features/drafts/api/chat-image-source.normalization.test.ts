@@ -109,7 +109,7 @@ describe('Chat image source normalization', () => {
       const download = yield* normalize(png());
 
       const upload = Result.getOrThrow(
-        ImageUpload.make({
+        ImageUpload.requireImageUpload({
           ...download,
           role: 'scene',
         }),

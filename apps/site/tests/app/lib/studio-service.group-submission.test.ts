@@ -30,8 +30,8 @@ const memberIds = (group: {
 /**
  * Resolutions of every submission the provider received, in submission order.
  */
-const submittedResolutions = ApplicationFixture.useSync((fixture) => {
-  return Array.map(recordedCalls(fixture.generator.submit), ([submission]) => {
+const submittedResolutions = ApplicationFixture.useSync((applicationFixture) => {
+  return Array.map(recordedCalls(applicationFixture.generator.submit), ([submission]) => {
     return submission.resolution;
   });
 });

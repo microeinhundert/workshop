@@ -68,7 +68,7 @@ export class ImageUpload {
   /**
    * Validates the upload's role, format and dimensions and builds the upload.
    */
-  static make(input: ImageUploadInput) {
+  static requireImageUpload(input: ImageUploadInput) {
     return Result.gen(function* () {
       yield* requireImageFormat(input.role, input.mime);
       const [width, height] = yield* requireImageSize(input.data, input.mime);

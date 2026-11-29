@@ -119,7 +119,7 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.removeReference')(function* (removal: typeof ReferenceRemovalSchema.Type) {
     return yield* change(removal.draftId, (composition) => {
       return domain(() => {
-        return composition.removeReference(removal.referenceKey);
+        return composition.requireRemovedReference(removal.referenceKey);
       });
     });
   });
@@ -135,7 +135,7 @@ const updateDraft = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.update')(function* (revision: typeof DraftRevisionSchema.Type) {
     return yield* change(revision.draftId, (composition) => {
       return domain(() => {
-        return composition.revise(revision);
+        return composition.requireRevision(revision);
       });
     });
   });

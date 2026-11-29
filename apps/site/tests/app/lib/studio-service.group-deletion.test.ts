@@ -89,8 +89,8 @@ const isTombstone = Effect.fn('isTombstone')(function* (ref: GenerationRef) {
 /**
  * Storage keys of the fixture user's result images.
  */
-const storedResultKeys = ApplicationFixture.useSync((fixture) => {
-  return keysUnder(fixture.ports.bucket, RESULTS_PREFIX);
+const storedResultKeys = ApplicationFixture.useSync((applicationFixture) => {
+  return keysUnder(applicationFixture.ports.bucket, RESULTS_PREFIX);
 });
 
 layer(applicationLayer, {

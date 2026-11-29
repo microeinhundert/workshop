@@ -34,9 +34,9 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
 /**
  * The sizes of the sources the renderer rendered from, in render order.
  */
-const renderedSourceSizes = ApplicationFixture.use((fixture) => {
+const renderedSourceSizes = ApplicationFixture.use((applicationFixture) => {
   return Effect.forEach(
-    recordedCalls(fixture.ports.previewRenderer.render),
+    recordedCalls(applicationFixture.ports.previewRenderer.render),
     ([original]) => {
       return Effect.map(original, (data) => {
         return data.length;

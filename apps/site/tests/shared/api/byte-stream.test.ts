@@ -17,7 +17,7 @@ const transportFailure = (cause: unknown) => {
 /**
  * Size guard that accepts every download.
  */
-const acceptAnySize = () => {
+const requireAnySize = () => {
   return Result.succeed(undefined);
 };
 
@@ -35,7 +35,7 @@ describe('Bounded byte streams', () => {
     return Effect.gen(function* () {
       const parts = fragments(10_000);
 
-      const bytes = yield* readBounded(Stream.fromIterable(parts), acceptAnySize, transportFailure);
+      const bytes = yield* readBounded(Stream.fromIterable(parts), requireAnySize, transportFailure);
 
       assert.deepStrictEqual(
         Array.fromIterable(bytes),

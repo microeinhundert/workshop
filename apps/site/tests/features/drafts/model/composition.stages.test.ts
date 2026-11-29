@@ -92,7 +92,7 @@ const emptyDraft = () => {
 /**
  * The creative answers of a successful revision, with mode persistence tested separately.
  */
-const creativeAnswersOf = (revision: Result.Result<Composition, ValidationError>) => {
+const requireCreativeAnswers = (revision: Result.Result<Composition, ValidationError>) => {
   return Result.map(revision, (composition) => {
     return Struct.omit(composition.answers, ['generationMode']);
   });
@@ -171,20 +171,20 @@ describe('Draft questionnaire stages', () => {
     it('confirms the next stage and keeps the earlier answers', () => {
       const revision = answered({
         operation: REPLACE,
-      }).revise({
+      }).requireRevision({
         answers: {
           target: OPTION,
         },
       });
 
-      assertSuccess(creativeAnswersOf(revision), {
+      assertSuccess(requireCreativeAnswers(revision), {
         operation: REPLACE,
         target: OPTION,
       });
     });
 
     it('confirms several stages of one revision in catalog order', () => {
-      const revision = answered({}).revise({
+      const revision = answered({}).requireRevision({
         answers: {
           operation: ADD,
           placement: OPTION,
@@ -192,7 +192,7 @@ describe('Draft questionnaire stages', () => {
         },
       });
 
-      assertSuccess(creativeAnswersOf(revision), {
+      assertSuccess(requireCreativeAnswers(revision), {
         operation: ADD,
         placement: OPTION,
         pose: OPTION,
@@ -200,13 +200,13 @@ describe('Draft questionnaire stages', () => {
     });
 
     it('confirms an optional stage at any point', () => {
-      const revision = answered({}).revise({
+      const revision = answered({}).requireRevision({
         answers: {
           lighting: OPTION,
         },
       });
 
-      assertSuccess(creativeAnswersOf(revision), {
+      assertSuccess(requireCreativeAnswers(revision), {
         lighting: OPTION,
       });
     });
@@ -215,19 +215,19 @@ describe('Draft questionnaire stages', () => {
       const revision = answered({
         operation: REPLACE,
         target: OPTION,
-      }).revise({
+      }).requireRevision({
         answers: {
           operation: ADD,
         },
       });
 
-      assertSuccess(creativeAnswersOf(revision), {
+      assertSuccess(requireCreativeAnswers(revision), {
         operation: ADD,
       });
     });
 
     it('rejects an answer before the stages that precede it', () => {
-      const revision = answered({}).revise({
+      const revision = answered({}).requireRevision({
         answers: {
           pose: OPTION,
         },
@@ -242,7 +242,7 @@ describe('Draft questionnaire stages', () => {
     });
 
     it('rejects an answer before the images are attached', () => {
-      const revision = emptyDraft().revise({
+      const revision = emptyDraft().requireRevision({
         answers: {
           operation: REPLACE,
         },
@@ -259,7 +259,7 @@ describe('Draft questionnaire stages', () => {
     it('rejects an answer to a stage whose condition does not hold', () => {
       const revision = answered({
         operation: REPLACE,
-      }).revise({
+      }).requireRevision({
         answers: {
           placement: OPTION,
         },
@@ -276,7 +276,7 @@ describe('Draft questionnaire stages', () => {
     it('rejects an option that crops an image the draft does not have', () => {
       const revision = answered({
         operation: REPLACE,
-      }).revise({
+      }).requireRevision({
         answers: {
           target: {
             ...OPTION,
@@ -307,13 +307,13 @@ describe('Draft questionnaire stages', () => {
 
       const revision = answered({
         operation: REPLACE,
-      }).revise({
+      }).requireRevision({
         answers: {
           target,
         },
       });
 
-      assertSuccess(creativeAnswersOf(revision), {
+      assertSuccess(requireCreativeAnswers(revision), {
         operation: REPLACE,
         target,
       });

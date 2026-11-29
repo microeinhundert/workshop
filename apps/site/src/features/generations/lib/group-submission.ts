@@ -12,7 +12,7 @@ import { requireGeneration, requireVisibleGeneration } from '#src/features/gener
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
-import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUncorrectedGroupDraft, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { type GroupRequest, requireGroupRequestCount, requireGroupRequestMembers, requireUncorrectedGroupDraft, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -23,7 +23,7 @@ import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
  */
 interface GroupSubmissionServices<Failure, Requirements> extends RecordServices {
   readonly digest: Digest.Digest['Service'];
-  readonly drafts: SubmissionServices['drafts'];
+  readonly draft: SubmissionServices['draft'];
   readonly submitMember: (ref: GenerationRef, member: MemberSubmission) => Effect.Effect<unknown, Failure, Requirements>;
 }
 
@@ -73,11 +73,11 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
     return requireUncorrectedGroupDraft(composition);
   });
   yield* loadClaimableDraft(composition, ref);
-  yield* prepareSubmission(services.drafts, composition);
+  yield* prepareSubmission(services.draft, composition);
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
-    return GenerationGroup.create({
+    return GenerationGroup.requireNewGroup({
       composition,
       now,
       ref,
@@ -113,7 +113,7 @@ const requestMembers = Effect.fn('Generations.requestMembers')(function* (digest
   const requestDigest = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(`${group.requestId}/${request.requestId}`));
 
   return yield* domain(() => {
-    return groupRequestMembers(group.draftId, requestDigest, request.count);
+    return requireGroupRequestMembers(group.draftId, requestDigest, request.count);
   });
 });
 

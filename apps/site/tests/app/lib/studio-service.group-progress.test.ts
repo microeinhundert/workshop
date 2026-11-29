@@ -14,10 +14,10 @@ import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/pro
  * Makes the provider give every accepted submission its own polling URL, numbered in submission order, so a test
  * can tell which member a status check was for.
  */
-const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
+const numberPollingUrls = ApplicationFixture.useSync((applicationFixture) => {
   const submissions = MutableRef.make(0);
 
-  answerAlways(fixture.generator.submit, () => {
+  answerAlways(applicationFixture.generator.submit, () => {
     const index = MutableRef.getAndIncrement(submissions);
 
     return Effect.succeed(
@@ -33,8 +33,8 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
  * The polling URLs of the status checks the provider received after the given number of earlier checks.
  */
 const checkedUrlsAfter = (earlier: number) => {
-  return ApplicationFixture.useSync((fixture) => {
-    return Array.map(Array.drop(recordedCalls(fixture.generator.poll), earlier), ([url]) => {
+  return ApplicationFixture.useSync((applicationFixture) => {
+    return Array.map(Array.drop(recordedCalls(applicationFixture.generator.poll), earlier), ([url]) => {
       return url;
     });
   });

@@ -10,7 +10,7 @@ describe('Draft composition', () => {
   it('leaves the original draft unchanged when a revision succeeds', () => {
     const original = draft();
 
-    const revised = original.revise({
+    const revised = original.requireRevision({
       answers: {
         operation: {
           id: 'add',
@@ -86,7 +86,7 @@ describe('Draft composition', () => {
       name: 'answer order',
     },
   ])('rejects the whole revision when $name validation fails', ({ invalid }) => {
-    const revised = draft().revise({
+    const revised = draft().requireRevision({
       resolution: '4k',
       ...invalid,
     });

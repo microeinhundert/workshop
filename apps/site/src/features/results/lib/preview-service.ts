@@ -316,9 +316,9 @@ export class PreviewService extends Context.Service<PreviewService>()('@studio/s
    */
   static readonly preparationLayerNoDeps = Layer.effect(
     PreviewPreparation,
-    PreviewService.useSync((previews) => {
+    PreviewService.useSync((preview) => {
       return PreviewPreparation.of({
-        prepare: previews.prepare,
+        prepare: preview.prepare,
       });
     }),
   );

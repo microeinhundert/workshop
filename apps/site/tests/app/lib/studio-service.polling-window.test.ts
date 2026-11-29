@@ -77,10 +77,10 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
  * Makes the provider report the given statuses for the next status checks, in order.
  */
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
-  return ApplicationFixture.useSync((fixture) => {
+  return ApplicationFixture.useSync((applicationFixture) => {
     Array.forEach(statuses, (status) => {
       answerNext(
-        fixture.generator.poll,
+        applicationFixture.generator.poll,
         Function.constant(
           Effect.succeed(
             ProviderObservationSchema.make({

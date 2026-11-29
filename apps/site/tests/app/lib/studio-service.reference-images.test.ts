@@ -58,8 +58,8 @@ const storeScene = Effect.fn('storeScene')(function* (app: Studio, draftId: Draf
 /**
  * How many previews the renderer rendered.
  */
-const renders = ApplicationFixture.useSync((fixture) => {
-  return recordedCalls(fixture.ports.previewRenderer.render).length;
+const renders = ApplicationFixture.useSync((applicationFixture) => {
+  return recordedCalls(applicationFixture.ports.previewRenderer.render).length;
 });
 
 layer(applicationLayer, {

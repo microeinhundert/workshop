@@ -28,7 +28,7 @@ export interface RequestCookies {
 /**
  * The value of a sign-in cookie pair, or the pair itself as the failure when it belongs to the application.
  */
-const signInValue = (pair: string) => {
+const requireSignInValue = (pair: string) => {
   if (!pipe(pair, String.startsWith(SIGN_IN_PAIR))) {
     return Result.fail(pair);
   }
@@ -49,7 +49,7 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
     },
   });
 
-  const [signIn, application] = Array.partition(pairs, signInValue);
+  const [signIn, application] = Array.partition(pairs, requireSignInValue);
 
   return {
     application,

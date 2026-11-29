@@ -132,8 +132,8 @@ export class BoundedReferencePreview implements ReferencePreviewRenderer {
    */
   static readonly layerNoDeps = Layer.effect(
     ReferencePreviews,
-    CodecPermit.useSync((permit) => {
-      return new BoundedReferencePreview(permit);
+    CodecPermit.useSync((codecPermit) => {
+      return new BoundedReferencePreview(codecPermit);
     }),
   );
 

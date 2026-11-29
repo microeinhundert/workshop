@@ -22,9 +22,9 @@ export class GroupProgress extends Query.StreamService<GroupProgress>()('@studio
    * The stream answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.GroupProgress(address);
+        return studioRpcClient.GroupProgress(address);
       };
     }),
   );
@@ -42,9 +42,9 @@ export class GenerationProgress extends Query.StreamService<GenerationProgress>(
    * The stream answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.GenerationProgress(address);
+        return studioRpcClient.GenerationProgress(address);
       };
     }),
   );

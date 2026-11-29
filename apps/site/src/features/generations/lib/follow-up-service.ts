@@ -42,7 +42,7 @@ const make = Effect.gen(function* () {
     const now = yield* DateTime.now;
 
     const child = yield* domain(() => {
-      return Composition.branch({
+      return Composition.requireBranch({
         correction,
         id,
         instruction: request.instruction,

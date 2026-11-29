@@ -35,14 +35,12 @@ export const LayoutRowSchema = Schema.Struct({
 export type LayoutRow = typeof LayoutRowSchema.Type;
 
 /**
- * Fails with a ValidationError carrying the given message.
+ * A ValidationError carrying the given message.
  */
 const invalid = (message: string) => {
-  return Result.fail(
-    ValidationError.make({
-      message,
-    }),
-  );
+  return ValidationError.make({
+    message,
+  });
 };
 
 /**
@@ -50,7 +48,7 @@ const invalid = (message: string) => {
  */
 const requireThat = (isValid: boolean, message: string): Result.Result<void, ValidationError> => {
   if (!isValid) {
-    return invalid(message);
+    return Result.fail(invalid(message));
   }
 
   return Result.void;
@@ -88,11 +86,11 @@ const isAttachedSource = (from: null | string, images: ReferenceImages) => {
  */
 const requireBoxPresence = (row: LayoutRow) => {
   if (Predicate.isNull(row.from) && (Predicate.isNotNull(row.srcBbox) || Predicate.isNull(row.tgtBbox))) {
-    return invalid('New rows require null source and a target box');
+    return Result.fail(invalid('New rows require null source and a target box'));
   }
 
   if (Predicate.isNotNull(row.from) && Predicate.isNull(row.srcBbox)) {
-    return invalid('Reference rows need a source box');
+    return Result.fail(invalid('Reference rows need a source box'));
   }
 
   return Result.void;
@@ -157,7 +155,7 @@ const requireRowsInOrder = (rows: readonly LayoutRow[], images: ReferenceImages)
 export const requireLayoutRows = (rows: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(rows) || !Array.isReadonlyArrayNonEmpty(rows) || Array.length(rows) > MAX_ROWS) {
-      return yield* invalid('Save 1–64 measured bounding-box rows before generating');
+      return yield* Result.fail(invalid('Save 1–64 measured bounding-box rows before generating'));
     }
 
     yield* requireRowsInOrder(rows, images);

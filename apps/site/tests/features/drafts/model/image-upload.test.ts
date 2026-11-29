@@ -8,7 +8,7 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
 describe('Image uploads', () => {
   it.effect('identifies an undersized image as validation failure', () => {
     return Effect.gen(function* () {
-      const upload = ImageUpload.make({
+      const upload = ImageUpload.requireImageUpload({
         data: png({
           width: 128,
         }),

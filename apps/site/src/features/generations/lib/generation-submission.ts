@@ -31,8 +31,8 @@ import { CorrectionBudgetSpentError, type StudioFailure } from '#src/shared/mode
  * events to announce it.
  */
 export interface SubmissionServices {
+  readonly draft: (typeof DraftService)['Service'];
   readonly draftAccess: (typeof DraftAccess)['Service'];
-  readonly drafts: (typeof DraftService)['Service'];
   readonly events: (typeof GenerationEvents)['Service'];
   readonly faceMask: SceneFaceMask['Service'];
   readonly generator: (typeof Generator)['Service'];
@@ -92,7 +92,7 @@ const loadClaim = Effect.fn('Generations.loadClaim')(function* ({ composition, m
  */
 const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, request: SubmissionRequest) {
   yield* loadClaim(request);
-  const { images, input, key } = yield* prepareSubmission(services.drafts, request.composition);
+  const { images, input, key } = yield* prepareSubmission(services.draft, request.composition);
   const sent = yield* maskedSubmission(services.faceMask, images, input.layout);
 
   return {

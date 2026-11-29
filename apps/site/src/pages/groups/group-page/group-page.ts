@@ -33,9 +33,9 @@ export class DeleteGroup extends Command.Service<DeleteGroup>()('@studio/site/pa
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.DeleteGroup(address).pipe(
+        return studioRpcClient.DeleteGroup(address).pipe(
           settleCall({
             onFailure: (message) => {
               return GroupPageMessage.FailedDeleteGroup({

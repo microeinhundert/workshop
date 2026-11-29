@@ -165,11 +165,11 @@ export const applicationLayer = applicationLayerOf(png());
  * outside the test's context.
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
-  return StudioService.use((app) => {
+  return StudioService.use((studio) => {
     return Effect.context<UserPorts>().pipe(
       Effect.map(pickUserPorts),
       Effect.map((context) => {
-        return run(app).pipe(Effect.provideContext(context));
+        return run(studio).pipe(Effect.provideContext(context));
       }),
     );
   });

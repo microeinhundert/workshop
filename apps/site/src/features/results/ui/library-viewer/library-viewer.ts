@@ -48,9 +48,9 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.DeleteGeneration(address).pipe(
+        return studioRpcClient.DeleteGeneration(address).pipe(
           settleCall({
             onFailure: (message) => {
               return LibraryViewerMessage.FailedDeleteGeneration({
@@ -84,11 +84,11 @@ export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@stud
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (request) => {
         const image = generationKey(request);
 
-        return client.Repeat(request).pipe(
+        return studioRpcClient.Repeat(request).pipe(
           settleCall({
             onFailure: (message) => {
               return LibraryViewerMessage.FailedRepeatGeneration({

@@ -72,8 +72,8 @@ export class SceneFaceBlur implements SceneFaceMasking {
    */
   static readonly layerNoDeps = Layer.effect(
     SceneFaceMask,
-    CodecPermit.useSync((permit) => {
-      return new SceneFaceBlur(permit);
+    CodecPermit.useSync((codecPermit) => {
+      return new SceneFaceBlur(codecPermit);
     }),
   );
 

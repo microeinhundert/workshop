@@ -56,15 +56,15 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
 /**
  * How many previews the renderer rendered.
  */
-const renders = ApplicationFixture.useSync((fixture) => {
-  return recordedCalls(fixture.ports.previewRenderer.render).length;
+const renders = ApplicationFixture.useSync((applicationFixture) => {
+  return recordedCalls(applicationFixture.ports.previewRenderer.render).length;
 });
 
 /**
  * Forgets the previews rendered so far, so a case counts only the renders of its act phase.
  */
-const forgetRenders = ApplicationFixture.useSync((fixture) => {
-  forgetCalls(fixture.ports.previewRenderer.render);
+const forgetRenders = ApplicationFixture.useSync((applicationFixture) => {
+  forgetCalls(applicationFixture.ports.previewRenderer.render);
 });
 
 layer(applicationLayer, {

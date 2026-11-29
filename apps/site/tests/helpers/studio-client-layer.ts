@@ -17,7 +17,7 @@ export const studioClientLayer = inProcessRpcClient.pipe(Layer.provideMerge(appl
  */
 export const fixtureClientLayer = Layer.effect(
   StudioRpcClient,
-  StudioFixture.use((fixture) => {
-    return fixture.rpc();
+  StudioFixture.use((studioFixture) => {
+    return studioFixture.rpc();
   }),
 ).pipe(Layer.provideMerge(Layer.effect(StudioFixture, studio())));
