@@ -1,11 +1,12 @@
+import type { Validation } from '@effect/ui';
 import { HtmlCommand } from '@effect/ui/html';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, Redacted } from 'effect';
+import { Array, Effect, Function, Match, Option, Redacted } from 'effect';
 
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyFormEvents, ConnectionKeyFormMessage } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
-import { keyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
+import { ConnectionKeyValidation, keyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
 import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { IDLE_FORM } from '#tests/helpers/connection-key-form-fixtures.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
@@ -17,6 +18,18 @@ const typed = (key: string) => {
   return ConnectionKeyFormMessage.UpdatedKey({
     key: Redacted.make(key),
   });
+};
+
+/**
+ * The errors a validated field shows, none while it is not invalid.
+ */
+const errorsOf = (field: Validation.Field<unknown>): readonly string[] => {
+  return Match.value(field).pipe(
+    Match.tag('Invalid', ({ errors }) => {
+      return errors;
+    }),
+    Match.orElse(Function.constant([])),
+  );
 };
 
 describe('Connection key form story', () => {
@@ -42,14 +55,14 @@ describe('Connection key form story', () => {
       const story = yield* Story.make(ConnectionKeyForm, IDLE_FORM);
 
       story.send(ConnectionKeyFormMessage.SubmittedForm()).expectHas(HtmlCommand.Focus);
-      const empty = keyFieldState(story.model.form, Option.none());
+      const empty = ConnectionKeyValidation.validate(story.model.form).fields.key;
       story.resolve(HtmlCommand.Focus, {
         found: true,
       });
       story.send(typed('short')).send(ConnectionKeyFormMessage.SubmittedForm()).expectHas(HtmlCommand.Focus);
-      const short = keyFieldState(story.model.form, Option.none());
+      const short = ConnectionKeyValidation.validate(story.model.form).fields.key;
 
-      assert.deepStrictEqual([empty.invalid, empty.error, short.invalid, short.error], [true, INVALID_KEY_NOTICE, true, INVALID_KEY_NOTICE]);
+      assert.deepStrictEqual(Array.map([empty, short], errorsOf), [[INVALID_KEY_NOTICE], [INVALID_KEY_NOTICE]]);
       story.resolve(HtmlCommand.Focus, {
         found: true,
       });

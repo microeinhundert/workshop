@@ -1,7 +1,7 @@
-import type { Component, View } from '@effect/ui';
-import { Field } from '@effect/ui-kit';
+import type { Component, Validation, View } from '@effect/ui';
+import { Field, fieldValidationProps } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { Option, pipe, Predicate, Schema } from 'effect';
+import { Function, Match, Option, pipe, Predicate, Schema } from 'effect';
 
 import styles from '#src/shared/ui/form-field/form-field.module.css';
 
@@ -29,7 +29,8 @@ export const FORM_FIELD_CONTROL = styles.control;
 /**
  * Props of {@link FormField}: its label; what the field asks for, if it says; the error it shows while `invalid`;
  * whether it is locked, valid (`false`), invalid (`true`) or not yet judged (left out), and whether it holds a value;
- * and the control's id, when a page's selectors name it.
+ * the control's id, when a page's selectors name it; and the field's `Validation` result, from which a verdict, a
+ * filled state and an error the props leave out are derived.
  */
 export interface FormFieldProps {
   readonly description?: string;
@@ -39,7 +40,55 @@ export interface FormFieldProps {
   readonly id?: FormFieldId;
   readonly invalid?: boolean;
   readonly label: string;
+  readonly validation?: Validation.Field<unknown>;
 }
+
+/**
+ * What a field shows of its verdict: whether it is invalid, left out while not judged, whether it holds a value, and
+ * the error it shows while invalid.
+ */
+interface FormFieldVerdict {
+  readonly error: string | undefined;
+  readonly filled: boolean | undefined;
+  readonly invalid: boolean | undefined;
+}
+
+/**
+ * The first error of a validated field, while it is invalid.
+ */
+const firstError = (validation: Validation.Field<unknown>) => {
+  return Match.value(validation).pipe(
+    Match.tag('Invalid', ({ errors }) => {
+      return errors[0];
+    }),
+    Match.orElse(Function.constUndefined),
+  );
+};
+
+/**
+ * A field's verdict: what its props say, else what its `validation` derives, as the kit's `fieldValidationProps` maps
+ * it, with the first error of an invalid field.
+ */
+const verdictOf = (props: FormFieldProps): FormFieldVerdict => {
+  return Option.match(Option.fromUndefinedOr(props.validation), {
+    onNone: () => {
+      return {
+        error: props.error,
+        filled: props.filled,
+        invalid: props.invalid,
+      };
+    },
+    onSome: (validation) => {
+      const judged = fieldValidationProps(validation);
+
+      return {
+        error: props.error ?? firstError(validation),
+        filled: props.filled ?? judged.filled,
+        invalid: props.invalid ?? judged.invalid,
+      };
+    },
+  });
+};
 
 /**
  * Options of {@link FormField}: the key that tells it apart from the other fields of its parent, its props, and its
@@ -80,15 +129,16 @@ const FormFieldDescription = <Msg>(h: Html.H<Msg>, options: FormFieldDescription
  */
 export const FormField = <Msg, Requirements>(h: Html.H<Msg>, options: FormFieldOptions<Msg, Requirements>) => {
   const { props } = options;
+  const verdict = verdictOf(props);
 
   return Field(h, {
     key: options.key,
     props: {
       described: Predicate.isNotUndefined(props.description),
       disabled: props.disabled,
-      filled: props.filled,
+      filled: verdict.filled,
       id: props.id,
-      invalid: props.invalid,
+      invalid: verdict.invalid,
     },
     view: (field) => {
       return field.root(h.div.class(styles.field)).children(
@@ -98,7 +148,7 @@ export const FormField = <Msg, Requirements>(h: Html.H<Msg>, options: FormFieldO
           parts: field,
           props,
         }),
-        field.error(h.p.class(styles.error))?.children(props.error),
+        field.error(h.p.class(styles.error))?.children(verdict.error),
       );
     },
   });

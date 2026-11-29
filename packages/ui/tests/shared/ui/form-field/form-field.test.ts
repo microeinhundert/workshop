@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Validation } from '@effect/ui';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
@@ -31,6 +32,39 @@ const nameField = (invalid: boolean) => {
 };
 
 /**
+ * A name form that requires a name, submitted empty, so its name field is invalid.
+ */
+const NameForm = Validation.make({
+  name: {
+    required: 'Enter your name.',
+  },
+});
+
+/**
+ * A name field that shows the verdict of its validation.
+ */
+const validatedNameField = renderedView((h) => {
+  return h.div.children(
+    FormField(h, {
+      control: (field) => {
+        return field.control(h.input).class(FORM_FIELD_CONTROL).attr('name', 'name');
+      },
+      props: {
+        id: FormFieldIdSchema.make('name'),
+        label: 'Name',
+        validation: NameForm.validate(
+          NameForm.submit(
+            NameForm.init({
+              name: '',
+            }),
+          ),
+        ).fields.name,
+      },
+    }),
+  );
+});
+
+/**
  * The texts of the elements the control points at with `aria-describedby`, in order.
  */
 const descriptionsOf = (view: ParentNode) => {
@@ -52,6 +86,15 @@ layer(TestHost.layer())('Form field', (it) => {
       const violations = yield* accessibilityViolations(view);
 
       assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('shows the verdict and the first error of its validation', () => {
+    return Effect.gen(function* () {
+      const view = yield* validatedNameField;
+
+      assert.strictEqual(view.querySelector('#name')?.getAttribute('aria-invalid'), 'true');
+      assert.strictEqual(view.querySelector('[role="alert"]')?.textContent, 'Enter your name.');
     });
   });
 

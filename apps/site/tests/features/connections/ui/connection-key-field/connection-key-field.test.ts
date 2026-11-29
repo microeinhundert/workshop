@@ -15,9 +15,7 @@ import { submissionHost } from '#tests/helpers/submission-host.ts';
 const IDLE: ConnectionKeyFieldProps = {
   busy: false,
   key: Redacted.make(''),
-  state: {
-    filled: false,
-  },
+  state: {},
 };
 
 /**
@@ -74,7 +72,6 @@ layer(TestHost.layer())('Connection key field', (it) => {
         ...IDLE,
         state: {
           error: 'Enter a valid BFL API key.',
-          filled: false,
           invalid: true,
         },
       });

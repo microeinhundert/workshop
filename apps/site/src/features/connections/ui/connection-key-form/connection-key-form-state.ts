@@ -1,6 +1,6 @@
 import { Validation } from '@effect/ui';
-import { fieldValidationProps } from '@effect/ui-kit';
-import { Option, Predicate, Redacted, Schema } from 'effect';
+import type { FormFieldProps } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { Array, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionKeySchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
@@ -27,48 +27,42 @@ export const emptyKeyForm = () => {
 };
 
 /**
- * What the key field shows: whether it is invalid (`undefined` while it is not judged yet), whether it holds a key,
- * and the error it shows while invalid, if it has one.
+ * What the key field shows: its own validation, and the server's rejection as its error while the field shows no
+ * error of its own.
  */
-export interface ConnectionKeyFieldState {
-  readonly error?: string;
-  readonly filled: boolean;
-  readonly invalid?: boolean;
-}
+export type ConnectionKeyFieldState = Pick<FormFieldProps, 'error' | 'invalid' | 'validation'>;
 
 /**
- * What the key field shows: its own result once it shows one, else the server's rejection while nothing was typed
- * since the form was last submitted.
+ * Whether the server's rejection is still the field's to show: the field shows no error of its own, and nothing was
+ * typed since the form was last submitted.
+ */
+const showsRejection = (form: typeof ConnectionKeyValidation.State.Type, validation: Validation.Field<unknown>) => {
+  return !Predicate.isTagged(validation, 'Invalid') && Array.isReadonlyArrayEmpty(form.edited);
+};
+
+/**
+ * What the key field shows: its own result, or the server's rejection while that is still the field's to show.
  */
 export const keyFieldState = (form: typeof ConnectionKeyValidation.State.Type, rejection: Option.Option<string>): ConnectionKeyFieldState => {
-  const field = ConnectionKeyValidation.validate(form).fields.key;
+  const validation = ConnectionKeyValidation.validate(form).fields.key;
 
-  const { filled, invalid } = fieldValidationProps(field);
-
-  if (Predicate.isTagged(field, 'Invalid')) {
-    return {
-      error: field.errors[0],
-      filled,
-      invalid: true,
-    };
-  }
-
-  if (Option.isSome(rejection) && form.edited.length === 0) {
-    return {
-      error: rejection.value,
-      filled: false,
-      invalid: true,
-    };
-  }
-
-  if (Predicate.isUndefined(invalid)) {
-    return {
-      filled,
-    };
-  }
-
-  return {
-    filled,
-    invalid,
-  };
+  return Option.match(
+    Option.filter(rejection, () => {
+      return showsRejection(form, validation);
+    }),
+    {
+      onNone: () => {
+        return {
+          validation,
+        };
+      },
+      onSome: (error) => {
+        return {
+          error,
+          invalid: true,
+          validation,
+        };
+      },
+    },
+  );
 };

@@ -1,10 +1,8 @@
 import type { Validation } from '@effect/ui';
-import { fieldValidationProps } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { MinusIcon } from '@studio/icons/shared/ui/minus.ts';
 import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
 import { type FieldParts, FormField, FormFieldIdSchema } from '@studio/ui/shared/ui/form-field/form-field.ts';
-import { Function, Match, Option } from 'effect';
 
 import { ADDITION_COPY, isStepOff } from '#src/features/generations/model/group-addition.ts';
 
@@ -100,37 +98,6 @@ const GroupAdditionCountInput = <Msg>(h: Html.H<Msg>, options: GroupAdditionCoun
 };
 
 /**
- * The first reason the count is refused, while its field shows an error, else none.
- */
-const countError = (field: Validation.Field<string>) => {
-  return Match.value(field).pipe(
-    Match.tag('Invalid', ({ errors }) => {
-      return errors[0];
-    }),
-    Match.orElse(Function.constant('')),
-  );
-};
-
-/**
- * The props the field's validation sets: whether it holds a value and, once it was judged, whether it is invalid.
- */
-const validationProps = (field: Validation.Field<string>) => {
-  const { filled, invalid } = fieldValidationProps(field);
-
-  return {
-    filled,
-    ...Option.match(Option.fromUndefinedOr(invalid), {
-      onNone: Function.constant({}),
-      onSome: (judged) => {
-        return {
-          invalid: judged,
-        };
-      },
-    }),
-  };
-};
-
-/**
  * The stepper of the count: the step down, the field and the step up.
  */
 const GroupAdditionCountStepper = <Msg>(h: Html.H<Msg>, options: GroupAdditionCountInputOptions<Msg>) => {
@@ -169,11 +136,10 @@ export const GroupAdditionCount = <Msg>(h: Html.H<Msg>, options: GroupAdditionCo
       });
     },
     props: {
-      ...validationProps(field),
       disabled: isLocked,
-      error: countError(field),
       id: FormFieldIdSchema.make('addition-count'),
       label: ADDITION_COPY.countLabel,
+      validation: field,
     },
   });
 };
