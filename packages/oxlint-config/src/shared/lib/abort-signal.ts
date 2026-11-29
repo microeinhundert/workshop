@@ -3,8 +3,9 @@ import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from './identifier-named.ts';
 import { isMemberNamed } from './member-name.ts';
+import type { IdentifierNode } from './node-types.ts';
 import { globalReferences, isReferenceTo } from './references.ts';
-import { type IdentifierNode, resolveVariable } from './scope.ts';
+import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer } from './variable-bindings.ts';
 

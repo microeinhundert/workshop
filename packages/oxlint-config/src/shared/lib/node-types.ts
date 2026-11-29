@@ -15,6 +15,23 @@ type NodeOfType<Type extends ESTree.Node['type']> = ESTree.Node extends infer Ca
   : never;
 
 /**
+ * An identifier of any kind, one that reads a binding or one that declares it.
+ */
+export type IdentifierNode = NodeOfType<'Identifier'>;
+
+/**
+ * A literal: a boolean, `null`, a number, a string, a bigint or a regular expression. `vite-plus/lint/plugins` exports
+ * no `ESTree.Literal`, so rule code names it through this alias, derived from the node union.
+ */
+export type LiteralNode = NodeOfType<'Literal'>;
+
+/**
+ * A property of an object literal or an object pattern. `vite-plus/lint/plugins` exports no `ESTree.Property`, so rule
+ * code names it through this alias, derived from the node union.
+ */
+export type PropertyNode = NodeOfType<'Property'>;
+
+/**
  * The refinement that holds for a syntax-tree node of the given type and narrows it to that node.
  */
 export const isNodeOfType = <const Type extends ESTree.Node['type']>(type: Type): Predicate.Refinement<ESTree.Node, NodeOfType<Type>> => {

@@ -12,6 +12,12 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule` lists what it reports (below).
 
+## Writing rule code against the node types
+
+- `vite-plus/lint/plugins` exports `ESTree` node types by name for most nodes but not for `ESTree.Property` or `ESTree.Literal` (a type check reports `Namespace 'types_d_exports' has no exported member 'Property'`). Name them through `PropertyNode` and `LiteralNode` of `src/shared/lib/node-types.ts`, derived from the node union without a cast, as `IdentifierNode` is; do not restate the shape with `Extract` in a rule. `isNodeOfType('Property')` narrows to the same type.
+- Match over the node union with the discriminator: `Match.value(node).pipe(Match.discriminator('type')('Identifier', …), …, Match.orElse(…))` infers the union of the branches' results. State the result with `Match.withReturnType<Result>()` as the first step when the branches return differently typed `Option.none()` or an object shape the first branch would otherwise fix (`receiverName` in `src/app/lint/no-dom-outside-primitives.ts`), and give an `orElse` that returns `Option.none` its type argument (`Match.orElse(Option.none<T>)`, `studio/no-untyped-option-none-fallback`). A branch that needs more than one statement is a named function the branch calls, not a block inside the matcher.
+- `Array.zip` over `call.arguments` keeps the argument type (`[Argument, string][]`), so no accessor is needed.
+
 ## Running one rule over the workspace
 
 `npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about a minute and a half, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.

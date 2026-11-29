@@ -1,7 +1,8 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { type IdentifierNode, isImportBinding, resolveVariable } from './scope.ts';
+import type { IdentifierNode } from './node-types.ts';
+import { isImportBinding, resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
