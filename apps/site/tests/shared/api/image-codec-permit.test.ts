@@ -18,13 +18,15 @@ describe('Image codec permit', () => {
     });
   });
 
-  it.effect('fails a request with its busy failure when other codec work holds the permit for ten seconds', () => {
+  it.effect('fails a request with its busy failure at its first check after other codec work held the permit for ten seconds', () => {
     return Effect.gen(function* () {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
       const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(10));
+      assert.isUndefined(waiting.pollUnsafe());
+      yield* TestClock.adjust(Duration.millis(50));
       const failure = yield* Fiber.join(waiting);
 
       assert.strictEqual(failure, 'busy');
@@ -41,6 +43,21 @@ describe('Image codec permit', () => {
       yield* Fiber.interrupt(holder);
       yield* TestClock.adjust(Duration.millis(50));
       const result = yield* Fiber.join(waiting);
+
+      assert.strictEqual(result, 'decoded');
+    });
+  });
+
+  it.effect('frees the permit when a waiting request gives up', () => {
+    return Effect.gen(function* () {
+      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(10_050));
+      yield* Fiber.join(waiting);
+      yield* Fiber.interrupt(holder);
+      const result = yield* underPermit(Effect.succeed('decoded'));
 
       assert.strictEqual(result, 'decoded');
     });
