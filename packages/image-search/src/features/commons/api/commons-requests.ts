@@ -19,10 +19,11 @@ export const COMMONS_PAGE_SIZE = 50;
 const PREVIEW_WIDTH = 640;
 
 /**
- * The extended metadata a search reads: the photograph's name, its creator, its licence and its capture date as its
- * description states it. The upload time (`DateTime`) is left out, since it is no capture date.
+ * The extended metadata a search reads: the photograph's name, its creator, its licence (the template code, short name and
+ * address), its categories and description, which tell how it was made, and its capture date as its description
+ * states it. The upload time (`DateTime`) is left out, since it is no capture date.
  */
-const METADATA_FIELDS = ['Artist', 'DateTimeOriginal', 'LicenseShortName', 'LicenseUrl', 'ObjectName'];
+const METADATA_FIELDS = ['Artist', 'Categories', 'DateTimeOriginal', 'ImageDescription', 'License', 'LicenseShortName', 'LicenseUrl', 'ObjectName'];
 
 /**
  * The parameters of a file search that answers with each file's information in the same batch: bitmap files of the

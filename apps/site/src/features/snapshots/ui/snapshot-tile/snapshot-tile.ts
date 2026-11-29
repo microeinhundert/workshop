@@ -3,7 +3,7 @@ import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
-import { captureLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
@@ -21,9 +21,27 @@ export interface SnapshotTileOptions {
 }
 
 /**
- * One snapshot of the gallery: its preview, with a shimmer while it loads and a crossed-out picture once it could not
- * be loaded, and its source, capture date and original size along its foot. It links to the photograph's page at its
- * provider, which opens in a new tab and names it by its title.
+ * A snapshot's facts along its tile's foot, one per line: its source; its capture date and original size; its licence
+ * with what it asks of a reuser; and its authenticity status.
+ */
+const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) => {
+  const snapshot = options.props;
+
+  return h.span
+    .class(styles.facts)
+    .children(
+      h.span.class(styles.source).children(sourceLabel(snapshot.provider)),
+      h.span.children(`${captureLabel(snapshot.captureDate)} · ${resolutionLabel(snapshot.original)}`),
+      h.span.children(`${licenceLabel(snapshot.licence)} · ${obligationsLabel(snapshot.licence.kind)}`),
+      h.span.children(authenticityLabel(snapshot.authenticity.status)),
+    );
+};
+
+/**
+ * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
+ * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
+ * asks of a reuser, and its authenticity status. It links to the photograph's page at its provider, which opens in a
+ * new tab and names it by its title.
  */
 export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) => {
   const snapshot = options.props;
@@ -48,6 +66,6 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) 
           srcset: '',
         },
       }),
-      h.span.class(styles.facts).children(h.span.class(styles.source).children(sourceLabel(snapshot.provider)), h.span.children(captureLabel(snapshot.captureDate)), h.span.children(resolutionLabel(snapshot.original))),
+      SnapshotTileFacts(h, options),
     );
 };

@@ -1,0 +1,42 @@
+/**
+ * The filters stack in one column beside the gallery, or above it on a narrow screen.
+ */
+.filters {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/**
+ * A choice or a typed camera model: text at least as large as iOS keeps from zooming into.
+ */
+.control {
+  width: 100%;
+  min-height: var(--size-round);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+  color: var(--color-ink);
+  font-size: var(--font-size-body-large);
+  transition: border-color var(--spring-snappy);
+}
+
+.control:focus {
+  border-color: var(--color-line-strong);
+}
+
+.note {
+  color: var(--color-muted);
+  font-size: var(--font-size-label);
+}

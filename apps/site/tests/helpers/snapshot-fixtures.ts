@@ -5,27 +5,45 @@ import { DateTime } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
- * A Commons snapshot of a 4000 × 3000 photograph whose description states the day it was taken.
+ * What every Commons snapshot of the examples shares: a 4000 × 3000 JPEG original by one creator under CC BY-SA 4.0,
+ * taken with a camera whose EXIF shows no editing.
+ */
+const COMMONS_PHOTO = {
+  authenticity: {
+    reasons: ['EXIF camera: FUJIFILM X100V'],
+    status: 'no-guarantee',
+  },
+  camera: {
+    kind: 'camera',
+    make: 'FUJIFILM',
+    model: 'X100V',
+  },
+  creator: 'Ada Example',
+  licence: {
+    kind: 'cc-by-sa',
+    name: 'CC BY-SA 4.0',
+    url: 'https://creativecommons.org/licenses/by-sa/4.0',
+  },
+  original: {
+    height: 3000,
+    mediaType: 'image/jpeg',
+    width: 4000,
+  },
+  provider: 'commons',
+} satisfies Partial<Snapshot>;
+
+/**
+ * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken.
  */
 export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot => {
   return SnapshotSchema.make({
+    ...COMMONS_PHOTO,
     captureDate: CaptureDateEvidence.cases.Known.make({
       date,
       precision: 'day',
       source: 'description',
     }),
-    creator: 'Ada Example',
     id: SnapshotIdSchema.make(`commons:${pageId}`),
-    licence: {
-      name: 'CC BY-SA 4.0',
-      url: 'https://creativecommons.org/licenses/by-sa/4.0',
-    },
-    original: {
-      height: 3000,
-      mediaType: 'image/jpeg',
-      width: 4000,
-    },
-    provider: 'commons',
     sourceUrl: `https://commons.wikimedia.org/wiki/File:Photo_${pageId}.jpg`,
     thumbnail: {
       height: 480,
@@ -41,3 +59,21 @@ export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot =
  * their five-year window from.
  */
 export const onSnapshotTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pipe(DateTime.toEpochMillis, TestClock.setTime);
+
+/**
+ * The scan of a gallery page that judged its candidates in one request and dropped none.
+ */
+export const CLEAN_SCAN = {
+  candidates: 1,
+  dropped: {
+    aspect: 0,
+    authenticity: 0,
+    camera: 0,
+    'capture-date': 0,
+    licence: 0,
+    orientation: 0,
+    resolution: 0,
+  },
+  isBudgetSpent: false,
+  requests: 1,
+};

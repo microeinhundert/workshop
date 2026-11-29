@@ -1,0 +1,125 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, Predicate, Ref } from 'effect';
+
+import { PAGE_TARGET, REQUEST_BUDGET, searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
+import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
+import { eligible, FIRST_PAGE, idsOf, onTestDay, providerPaging, takenOn } from '#tests/helpers/snapshot-providers.ts';
+import { snapshotWith } from '#tests/helpers/snapshots.ts';
+
+describe('Snapshot search paging', () => {
+  it.effect('keeps requesting pages, each continuing the last, until it holds a page of eligible snapshots', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider, searches } = yield* providerPaging([eligible(1, 25), eligible(100, 25), eligible(200, 25)]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const seen = yield* Ref.get(searches);
+
+      assert.deepStrictEqual([page.snapshots.length, seen.length, page.scan.requests, page.scan.candidates, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [50, 2, 2, 50, false, false]);
+      assert.isAtLeast(page.snapshots.length, PAGE_TARGET);
+    });
+  });
+
+  it.effect('stops at the request budget while the provider has more and says so', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const { provider, searches } = yield* providerPaging(
+        Array.makeBy(6, () => {
+          return [takenOn(1, '2019-01-01')];
+        }),
+      );
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const seen = yield* Ref.get(searches);
+
+      assert.deepStrictEqual([seen.length, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [REQUEST_BUDGET, true, false]);
+    });
+  });
+
+  it.effect('stops when the provider results end, even below the budget, with the budget not spent', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerPaging([eligible(1, 3), eligible(10, 3)]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+
+      assert.deepStrictEqual([page.scan.requests, page.scan.isBudgetSpent, page.nextCursor], [2, false, undefined]);
+    });
+  });
+
+  it.effect('does not spend the budget when the last request fills the page', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerPaging([eligible(1, 10), eligible(20, 10), eligible(40, 10), eligible(60, 10), eligible(80, 10)]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+
+      assert.deepStrictEqual([page.scan.requests, page.snapshots.length, page.scan.isBudgetSpent], [REQUEST_BUDGET, 40, false]);
+    });
+  });
+
+  it.effect('tallies the drops of every rule across every candidate it judged', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const { provider } = yield* providerPaging([
+        [
+          takenOn(1, '2019-01-01'),
+          takenOn(2, '2019-01-01'),
+          snapshotWith(3, {
+            licence: {
+              kind: 'cc-by-nd',
+            },
+          }),
+          snapshotWith(4, {
+            authenticity: {
+              reasons: ['Category: AI-generated images'],
+              status: 'ai-generated',
+            },
+          }),
+          takenOn(5, '2025-01-01'),
+        ],
+      ]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+
+      assert.deepStrictEqual(page.scan, {
+        candidates: 5,
+        dropped: {
+          aspect: 0,
+          authenticity: 1,
+          camera: 0,
+          'capture-date': 2,
+          licence: 1,
+          orientation: 0,
+          resolution: 0,
+        },
+        isBudgetSpent: false,
+        requests: 1,
+      });
+    });
+  });
+
+  it.effect('ranks the edited snapshots after the others', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const { provider } = yield* providerPaging([
+        [
+          snapshotWith(1, {
+            authenticity: {
+              reasons: [],
+              status: 'edited',
+            },
+          }),
+          takenOn(2, '2025-01-01'),
+        ],
+      ]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+
+      assert.deepStrictEqual(idsOf(page.snapshots), ['commons:2', 'commons:1']);
+    });
+  });
+});

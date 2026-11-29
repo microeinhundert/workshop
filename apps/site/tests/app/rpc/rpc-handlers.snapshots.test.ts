@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
+import { DEFAULT_SNAPSHOT_FILTERS } from '@studio/image-search/shared/model/snapshot-filters.ts';
 import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';
@@ -26,7 +27,9 @@ layer(handlersLayer, {
 
       const client = yield* RpcTest.makeClient(StudioRpcs);
 
-      const page = yield* client.SearchSnapshots({});
+      const page = yield* client.SearchSnapshots({
+        filters: DEFAULT_SNAPSHOT_FILTERS,
+      });
 
       assert.deepStrictEqual(
         Array.map(page.snapshots, (snapshot) => {
@@ -44,6 +47,7 @@ layer(handlersLayer, {
       const failure = yield* client
         .SearchSnapshots({
           cursor: SnapshotCursorSchema.make('forged'),
+          filters: DEFAULT_SNAPSHOT_FILTERS,
         })
         .pipe(Effect.flip);
 

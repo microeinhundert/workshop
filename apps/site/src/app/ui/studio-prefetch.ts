@@ -59,7 +59,11 @@ export const studioPrefetch = Router.prefetch(STUDIO_CLIENT_ROUTES, {
   Result: (result) => {
     return [Router.page(ResultPage, resultPageProps(result))];
   },
-  Snapshots: () => {
-    return [Router.page(SnapshotsPage, {})];
+  Snapshots: (snapshots) => {
+    return [
+      Router.page(SnapshotsPage, {
+        route: snapshots,
+      }),
+    ];
   },
 });

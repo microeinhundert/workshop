@@ -7,7 +7,7 @@ import { Function, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute, type SnapshotsRoute } from '#src/app/ui/studio-page-props.ts';
+import { type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
@@ -15,7 +15,7 @@ import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
 import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
@@ -123,7 +123,9 @@ const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
   return (snapshots: SnapshotsRoute) => {
     return SnapshotsPage(h, {
       key: StudioRoute.printPath(snapshots),
-      props: {},
+      props: {
+        route: snapshots,
+      },
     });
   };
 };

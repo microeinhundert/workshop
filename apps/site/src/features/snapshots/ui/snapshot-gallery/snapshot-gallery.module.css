@@ -1,7 +1,14 @@
 /**
- * The gallery's rows sit edge to edge within the page's gutters, below its header and above the dock.
+ * The gallery's rows fill the width its page gives them, below the page's header and above the dock.
  */
 .gallery {
+  padding-block: var(--space-4);
+}
+
+/**
+ * A search that failed with nothing to show says why in its place.
+ */
+.failure {
   padding-block: var(--space-4);
 }
 

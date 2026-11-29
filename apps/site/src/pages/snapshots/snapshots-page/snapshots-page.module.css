@@ -1,0 +1,16 @@
+@value from-laptop from '#breakpoints';
+
+/**
+ * The filters above the gallery on a narrow screen, and beside it, in a column of their own, from a laptop on.
+ */
+.layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media from-laptop {
+  .layout {
+    grid-template-columns: var(--size-panel) minmax(0, 1fr);
+    align-items: start;
+  }
+}

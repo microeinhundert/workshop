@@ -1,7 +1,9 @@
+import type { AuthenticityStatus } from '@studio/image-search/shared/model/authenticity.ts';
 import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
+import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { DateTime, Function, Number, Option } from 'effect';
+import type { PixelSizeSchema, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { Array, DateTime, Function, Number, Option } from 'effect';
 
 /**
  * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
@@ -74,4 +76,68 @@ export const resolutionLabel = (size: typeof PixelSizeSchema.Type) => {
   const megapixels = Number.round((size.width * size.height) / PIXELS_PER_MEGAPIXEL, 1);
 
   return `${size.width} × ${size.height} · ${megapixels} MP`;
+};
+
+/**
+ * The name each kind of licence is shown under when the provider states no name of its own.
+ */
+const LICENCE_NAMES: Record<LicenceKind, string> = {
+  cc0: 'CC0',
+  'cc-by': 'CC BY',
+  'cc-by-nc': 'CC BY-NC',
+  'cc-by-nc-nd': 'CC BY-NC-ND',
+  'cc-by-nc-sa': 'CC BY-NC-SA',
+  'cc-by-nd': 'CC BY-ND',
+  'cc-by-sa': 'CC BY-SA',
+  'public-domain': 'Public domain',
+  unknown: 'Unknown licence',
+};
+
+/**
+ * A snapshot's licence as its tile reads it: the provider's name for it, or the name of its kind.
+ */
+export const licenceLabel = (licence: typeof SnapshotLicenceSchema.Type) => {
+  return Option.getOrElse(Option.fromUndefinedOr(licence.name), () => {
+    return LICENCE_NAMES[licence.kind];
+  });
+};
+
+/**
+ * What a licence asks of whoever reuses the photograph, as one line: credit, share-alike and noncommercial use, or
+ * that it asks nothing.
+ */
+export const obligationsLabel = (kind: LicenceKind) => {
+  const obligations = licenceObligations(kind);
+
+  const asked = Array.getSomes([
+    Option.liftPredicate('Credit the creator', Function.constant(obligations.attribution)),
+    Option.liftPredicate('Share alike', Function.constant(obligations.shareAlike)),
+    Option.liftPredicate('Noncommercial use only', Function.constant(obligations.noncommercial)),
+  ]);
+
+  if (Array.isReadonlyArrayEmpty(asked)) {
+    return 'No conditions';
+  }
+
+  return Array.join(asked, ' · ');
+};
+
+/**
+ * How each authenticity status reads; a creator's statement is never a verified camera original.
+ */
+const AUTHENTICITY_LABELS: Record<AuthenticityStatus, string> = {
+  'ai-generated': 'AI-generated',
+  'creator-declared-sooc': 'Creator-declared SOOC',
+  edited: 'Edited',
+  'heavily-processed': 'Heavily processed',
+  'no-guarantee': 'No authenticity guarantee',
+  stylized: 'Stylized',
+  unknown: 'Authenticity unknown',
+};
+
+/**
+ * A snapshot's authenticity status as its tile reads it.
+ */
+export const authenticityLabel = (status: AuthenticityStatus) => {
+  return AUTHENTICITY_LABELS[status];
 };

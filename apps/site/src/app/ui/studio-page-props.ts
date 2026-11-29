@@ -33,16 +33,6 @@ export type ResultRoute = Extract<
 >;
 
 /**
- * The route of the Snapshot Finder's page.
- */
-export type SnapshotsRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Snapshots';
-  }
->;
-
-/**
  * The route of the groups listing, with the start of the page it shows in its search.
  */
 type GroupsRoute = Extract<

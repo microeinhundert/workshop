@@ -3,14 +3,15 @@ import type { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Match, Option, pipe, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
+import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.ts';
 import { SnapshotTile } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';
 import { type CallFailure, callFailureMessage, causeFailureMessage } from '#src/shared/model/call-failure.ts';
-import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
-import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.module.css';
 
@@ -57,12 +58,13 @@ const ROW_HEIGHT = 240;
 const ESTIMATED_WIDTH = 1200;
 
 /**
- * Options of {@link SnapshotGallery}: the message that asks for the next page (`onRequestMore`), and the search as the
- * page's query holds it, as its `props`.
+ * Options of {@link SnapshotGallery}: the message that asks for the next page (`onRequestMore`), and the address's
+ * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
   readonly onRequestMore: Msg;
   readonly props: {
+    readonly query: SnapshotQuery;
     readonly result: GalleryResult;
   };
 }
@@ -72,7 +74,9 @@ export interface SnapshotGalleryOptions<Msg> {
  */
 interface SnapshotGalleryPartOptions<Msg> {
   readonly onRequestMore: Msg;
-  readonly props: GalleryData;
+  readonly props: GalleryData & {
+    readonly query: SnapshotQuery;
+  };
 }
 
 /**
@@ -175,33 +179,39 @@ const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 };
 
 /**
- * The gallery once the search has pages: its rows and what follows them, or, when no snapshot of the pages passed
- * the filters, a notice with what follows, so a later page can still be loaded.
+ * The gallery once the search has pages: its rows, then what its search scanned and what follows; when no snapshot of
+ * the pages passed the filters, why and how to widen the search, with what follows, so a later page can still load.
  */
 const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
-  if (options.props.items.length === 0) {
-    return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.more).children(h.p.children('No snapshots on this page of the search passed its filters.'), ...SnapshotGalleryMore(h, options)));
+  const isEmpty = Array.isReadonlyArrayEmpty(options.props.items);
+
+  const coverage = SnapshotCoverage(h, {
+    props: {
+      coverage: coverageOf(options.props.pages),
+      isEmpty,
+      query: options.props.query,
+    },
+  });
+
+  const following = h.div.class(styles.more).children(coverage, ...SnapshotGalleryMore(h, options));
+
+  if (isEmpty) {
+    return h.div.children(following);
   }
 
-  return PageInset(h, PAGE_INSET.full)
-    .class(styles.gallery)
-    .children(SnapshotGalleryGrid(h, options), h.div.class(styles.more).children(...SnapshotGalleryMore(h, options)));
+  return h.div.class(styles.gallery).children(SnapshotGalleryGrid(h, options), following);
 };
 
 /**
- * The Snapshot Finder's gallery: a loading region while the first page loads, the failure's message as an alert when
- * it failed, and otherwise the snapshots in justified rows, which ask for the next page as the page scrolls to their
+ * The Snapshot Finder's gallery, laid out in the width its page gives it: a loading region while the first page
+ * loads, the failure's message as an alert when it failed, and otherwise the snapshots in justified rows, which ask for the next page as the page scrolls to their
  * end or as "Show more" is pressed.
  */
 export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOptions<Msg>) => {
   const { result } = options.props;
 
   if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return ListingFailure(h, {
-      props: {
-        message: causeFailureMessage(result.cause),
-      },
-    });
+    return h.p.attr('role', 'alert').class(styles.failure).children(causeFailureMessage(result.cause));
   }
 
   return LoadingRegion(h, {
@@ -215,7 +225,10 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
         Option.map((data) => {
           return SnapshotGalleryRows(h, {
             onRequestMore: options.onRequestMore,
-            props: data,
+            props: {
+              ...data,
+              query: options.props.query,
+            },
           });
         }),
         Option.toArray,

@@ -1,9 +1,13 @@
-import { Array, Function, Option, Order, pipe, Record, String, Struct } from 'effect';
+import { Array, Function, Option, Order, pipe, Record, String } from 'effect';
 
+import { commonsAuthenticity } from '#src/features/commons/model/commons-authenticity.ts';
+import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
 import { commonsCaptureDate } from '#src/features/commons/model/commons-capture-date.ts';
 import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hosts.ts';
+import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage, CommonsSearchResponse } from '#src/features/commons/model/commons-responses.ts';
+import { optionalField } from '#src/features/commons/model/optional-field.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';
@@ -33,22 +37,18 @@ const thumbnailOf = (info: CommonsImageInfo) => {
 };
 
 /**
- * The licence the file's description states, by its short name and the address of its terms.
+ * The licence a file states: its kind, classified from the template code and the short name, and the short name and
+ * the address of its terms when the description gives them.
  */
 const licenceOf = (info: CommonsImageInfo) => {
-  return Option.map(metadataText(info, 'LicenseShortName'), (name) => {
-    return {
-      name,
-      ...Option.match(metadataText(info, 'LicenseUrl'), {
-        onNone: Function.constant({}),
-        onSome: (url) => {
-          return {
-            url,
-          };
-        },
-      }),
-    };
-  });
+  const name = metadataText(info, 'LicenseShortName');
+  const url = metadataText(info, 'LicenseUrl');
+
+  return {
+    kind: commonsLicenceKind([metadataText(info, 'License'), name]),
+    ...optionalField('name', name),
+    ...optionalField('url', url),
+  };
 };
 
 /**
@@ -86,20 +86,6 @@ const creatorField = (info: CommonsImageInfo) => {
 };
 
 /**
- * The licence a file's description states, as a field of its snapshot, or no field.
- */
-const licenceField = (info: CommonsImageInfo) => {
-  return Option.match(licenceOf(info), {
-    onNone: Function.constant({}),
-    onSome: (licence) => {
-      return {
-        licence,
-      };
-    },
-  });
-};
-
-/**
  * A file page as a snapshot: none for a page without file information, for a file that is not an image, for one
  * without a preview on an allowed host, or for one whose data is no snapshot (a file without extent, say).
  */
@@ -111,10 +97,15 @@ const snapshotOf = (page: CommonsPage): Option.Option<Snapshot> => {
     }),
     Option.flatMap((info) => {
       return Option.flatMap(thumbnailOf(info), (thumbnail) => {
+        const camera = commonsCamera(info);
+
         return SnapshotSchema.makeOption({
-          ...Struct.assign(creatorField(info), licenceField(info)),
+          ...creatorField(info),
+          authenticity: commonsAuthenticity(info, camera),
+          camera,
           captureDate: captureDateOf(info),
           id: SnapshotIdSchema.make(`commons:${page.pageid}`),
+          licence: licenceOf(info),
           original: {
             height: info.height,
             mediaType: info.mime,

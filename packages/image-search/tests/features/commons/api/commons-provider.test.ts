@@ -21,6 +21,13 @@ layer(NodeServices.layer)('Commons provider', (it) => {
         Array.head(page.candidates),
         Option.some(
           SnapshotSchema.make({
+            authenticity: {
+              reasons: [],
+              status: 'unknown',
+            },
+            camera: {
+              kind: 'unknown',
+            },
             captureDate: CaptureDateEvidence.cases.Known.make({
               date: '2013-08-02',
               precision: 'day',
@@ -29,6 +36,7 @@ layer(NodeServices.layer)('Commons provider', (it) => {
             creator: 'Martin Falbisoner',
             id: SnapshotIdSchema.make('commons:27562138'),
             licence: {
+              kind: 'cc-by-sa',
               name: 'CC BY-SA 3.0',
               url: 'https://creativecommons.org/licenses/by-sa/3.0',
             },

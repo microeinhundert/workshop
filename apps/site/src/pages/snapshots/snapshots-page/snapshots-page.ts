@@ -3,22 +3,30 @@ import { Html } from '@effect/ui/html';
 import { Function, Schema } from 'effect';
 
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
-import { hasMoreToLoad, SnapshotGallery } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
-import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
+import { SnapshotsPageMessage, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { filteredSnapshots } from '#src/shared/model/routes/studio-route.ts';
+import { snapshotFilters } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
  * The Snapshot Finder's page without its query layer: recent photographs from Germany, taken in the last five years,
- * from Wikimedia Commons, in a gallery that loads its next page as the page scrolls to its end.
+ * from Wikimedia Commons, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
+ * that live in the address. A changed filter writes the address, and the new filters start a list of their own.
  */
 export const SnapshotsPageNoDeps = Html.component({
   message: SnapshotsPageMessage,
   model: Schema.Struct({}),
   name: 'SnapshotsPage',
+  props: SnapshotsPageProps,
   queries: {
     snapshots: {
-      args: Function.constant({}),
+      args: ({ props }) => {
+        return snapshotFilters(props.route.search);
+      },
       query: SearchSnapshots,
     },
   },
@@ -28,6 +36,11 @@ export const SnapshotsPageNoDeps = Html.component({
   },
   init: Function.constant({}),
   update: {
+    ChangedSnapshotFilter: ($, { name, value }) => {
+      const { route } = $.props;
+
+      return $.set($.model).run(filteredSnapshots(route, withChoice(route.search, name, value)));
+    },
     RequestedMoreSnapshots: ($) => {
       if (!hasMoreToLoad($.queries.snapshots)) {
         return $.model;
@@ -37,11 +50,15 @@ export const SnapshotsPageNoDeps = Html.component({
     },
   },
   view: (h) => {
+    const query = h.props.route.search;
+
     return PageShell(h, {
       content: [
-        SnapshotGallery(h, {
+        SnapshotsPageContent(h, {
+          onChangeFilter: SnapshotsPageMessage.ChangedSnapshotFilter,
           onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
           props: {
+            query,
             result: h.queries.snapshots,
           },
         }),

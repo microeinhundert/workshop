@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Router } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
@@ -8,14 +9,16 @@ import { ProviderNotConfigured } from '@studio/image-search/shared/model/snapsho
 import { Effect } from 'effect';
 
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
-import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
  * The first page of the gallery: one snapshot, and the cursor of a next page.
  */
 const FIRST_PAGE = {
   nextCursor: SnapshotCursorSchema.make('next'),
+  scan: CLEAN_SCAN,
   snapshots: [commonsSnapshotTakenOn(1, '2021-11-28')],
 };
 
@@ -23,6 +26,7 @@ const FIRST_PAGE = {
  * The second and last page of the gallery.
  */
 const LAST_PAGE = {
+  scan: CLEAN_SCAN,
   snapshots: [commonsSnapshotTakenOn(2, '2024-06-02')],
 };
 
@@ -45,7 +49,9 @@ const tileOf = (title: string) => {
 /**
  * A scene of the Snapshot Finder's page.
  */
-const snapshotsScene = HtmlScene.make(SnapshotsPageNoDeps, {});
+const snapshotsScene = HtmlScene.make(SnapshotsPageNoDeps, {
+  route: StudioRoute.Snapshots(),
+});
 
 describe('Snapshots page scene', () => {
   it.effect('announces the loading snapshots while the first page loads', () => {
@@ -60,7 +66,12 @@ describe('Snapshots page scene', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 20214000 × 3000 · 12 MP').expect(tileOf('Photo 1')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg');
+      scene
+        .loaded('snapshots', [FIRST_PAGE])
+        .expect(tileOf('Photo 1'))
+        .toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
+        .expect(tileOf('Photo 1'))
+        .toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg');
     });
   });
 
@@ -98,12 +109,112 @@ describe('Snapshots page scene', () => {
         .loaded('snapshots', [
           {
             nextCursor: SnapshotCursorSchema.make('next'),
+            scan: CLEAN_SCAN,
             snapshots: [],
           },
         ])
         .click(SHOW_MORE)
         .loadedMore('snapshots', LAST_PAGE)
         .expect(tileOf('Photo 2'))
+        .toExist();
+    });
+  });
+
+  it.effect('writes a chosen filter into the address, clearing the filters left at their default', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene
+        .loaded('snapshots', [FIRST_PAGE])
+        .change(
+          HtmlLocator.role('combobox', {
+            name: 'Original size',
+          }),
+          '6',
+        )
+        .resolve(
+          Router.PatchSearch.make({
+            history: 'replace',
+            patch: {
+              aspect: undefined,
+              authenticity: undefined,
+              camera: undefined,
+              cameraModel: undefined,
+              licenceMode: undefined,
+              minMegapixels: 6,
+              orientation: undefined,
+            },
+            route: StudioRoute.Snapshots(),
+            scroll: false,
+          }),
+          'navigated',
+        );
+    });
+  });
+
+  it.effect('names why nothing passed and offers to widen the search, one constraint at a time', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+        route: StudioRoute.Snapshots({
+          search: {
+            minMegapixels: 24,
+          },
+        }),
+      });
+
+      scene
+        .loaded('snapshots', [
+          {
+            scan: {
+              ...CLEAN_SCAN,
+              candidates: 50,
+              dropped: {
+                ...CLEAN_SCAN.dropped,
+                'capture-date': 41,
+                resolution: 9,
+              },
+            },
+            snapshots: [],
+          },
+        ])
+        .expect(
+          HtmlLocator.role('list', {
+            name: 'Why candidates were left out',
+          }),
+        )
+        .toHaveText('41 left out: capture date unknown, unclear or outside the last five years9 left out: original too small or of unknown size')
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Drop “At least 24 MP”',
+          }),
+        )
+        .toHaveAttribute('href', '/snapshots')
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Include noncommercial licences (CC BY-NC, CC BY-NC-SA)',
+          }),
+        )
+        .toHaveAttribute('href', '/snapshots?licenceMode=noncommercial&minMegapixels=24');
+    });
+  });
+
+  it.effect('warns that filters may limit coverage when the request budget ended the scan', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene
+        .loaded('snapshots', [
+          {
+            ...FIRST_PAGE,
+            scan: {
+              ...CLEAN_SCAN,
+              candidates: 200,
+              isBudgetSpent: true,
+              requests: 4,
+            },
+          },
+        ])
+        .expect(Locator.text('Filters may limit coverage: 200 candidates checked in 4 requests, and more may match further on.'))
         .toExist();
     });
   });

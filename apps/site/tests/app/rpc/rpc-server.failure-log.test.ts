@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { DEFAULT_SNAPSHOT_FILTERS } from '@studio/image-search/shared/model/snapshot-filters.ts';
 import { Effect, Schema } from 'effect';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -26,7 +27,11 @@ describe('Studio RPC failure logs', () => {
       const fixture = yield* studio();
       const client = yield* fixture.rpc();
 
-      const failure = yield* client.SearchSnapshots({}).pipe(Effect.flip);
+      const failure = yield* client
+        .SearchSnapshots({
+          filters: DEFAULT_SNAPSHOT_FILTERS,
+        })
+        .pipe(Effect.flip);
 
       const warnings = yield* Effect.flatMap(fixture.loggedLines('warn'), decodeWarningLines);
       const errors = yield* fixture.loggedLines('error');

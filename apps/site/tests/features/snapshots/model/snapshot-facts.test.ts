@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
+import type { LicenceKind } from '@studio/image-search/shared/model/licence.ts';
 
-import { captureLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 
 describe('Snapshot facts', () => {
   it.each<{
@@ -58,5 +59,48 @@ describe('Snapshot facts', () => {
 
   it('names Commons as Wikimedia Commons', () => {
     assert.strictEqual(sourceLabel('commons'), 'Wikimedia Commons');
+  });
+
+  it.each<{
+    readonly kind: LicenceKind;
+    readonly obligations: string;
+  }>([
+    {
+      kind: 'cc0',
+      obligations: 'No conditions',
+    },
+    {
+      kind: 'cc-by',
+      obligations: 'Credit the creator',
+    },
+    {
+      kind: 'cc-by-sa',
+      obligations: 'Credit the creator · Share alike',
+    },
+    {
+      kind: 'cc-by-nc-sa',
+      obligations: 'Credit the creator · Share alike · Noncommercial use only',
+    },
+  ])('reads what $kind asks of a reuser as "$obligations"', ({ kind, obligations }) => {
+    assert.strictEqual(obligationsLabel(kind), obligations);
+  });
+
+  it('names a licence by the provider’s name, or by its kind when the provider states none', () => {
+    assert.deepStrictEqual(
+      [
+        licenceLabel({
+          kind: 'cc-by-sa',
+          name: 'CC BY-SA 4.0',
+        }),
+        licenceLabel({
+          kind: 'unknown',
+        }),
+      ],
+      ['CC BY-SA 4.0', 'Unknown licence'],
+    );
+  });
+
+  it('reads a creator’s statement as declared, never as a verified camera original', () => {
+    assert.strictEqual(authenticityLabel('creator-declared-sooc'), 'Creator-declared SOOC');
   });
 });

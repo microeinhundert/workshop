@@ -1,6 +1,6 @@
 import { type FetchStub, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { ConfigProvider, Effect, Option } from 'effect';
+import { Array, ConfigProvider, Effect, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { CommonsProvider } from '#src/features/commons/api/commons-provider.ts';
@@ -41,4 +41,26 @@ export const biergartenFetch = Effect.fnUntraced(function* (edit: (text: string)
   const text = yield* commonsFixture('biergarten-search');
 
   return scriptedFetch(answer(edit(text), 200));
+});
+
+/**
+ * Searches Commons through a scripted `fetch` answering the Biergarten search rewritten by `edit`, and gives the
+ * first snapshot it found.
+ */
+export const firstBiergartenSnapshot = Effect.fnUntraced(function* (edit: (text: string) => string) {
+  const fetch = yield* biergartenFetch(edit);
+  const page = yield* searchThrough(fetch, CONFIGURED);
+
+  return yield* Effect.fromOption(Array.head(page.candidates));
+});
+
+/**
+ * Searches Commons through a scripted `fetch` answering the camera-dated fixture rewritten by `edit`, and gives the
+ * first snapshot it found.
+ */
+export const firstDatedSnapshot = Effect.fnUntraced(function* (edit: (text: string) => string) {
+  const text = yield* commonsFixture('camera-dated-search');
+  const page = yield* searchThrough(scriptedFetch(answer(edit(text), 200)), CONFIGURED);
+
+  return yield* Effect.fromOption(Array.head(page.candidates));
 });
