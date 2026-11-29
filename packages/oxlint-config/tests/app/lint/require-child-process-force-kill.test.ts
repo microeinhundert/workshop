@@ -55,6 +55,51 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
       ],
       name: 'a computed key that reads a variable',
     },
+    {
+      code: "const args = ['pr', 'view']; const command = ChildProcess.make('gh', args);",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'arguments held in a const of an array literal',
+    },
+    {
+      code: "const args = ['pr', 'view'] as const; const command = ChildProcess.make('gh', args);",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'arguments held in a const of an array literal as const',
+    },
+    {
+      code: "const run = (args: readonly string[]) => ChildProcess.make('gh', args);",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'arguments held in a parameter typed as a readonly array',
+    },
+    {
+      code: "const run = (args: string[]) => ChildProcess.make('gh', args);",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'arguments held in a parameter typed as an array',
+    },
+    {
+      code: "const run = (args: Array<string>) => ChildProcess.make('gh', args);",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'arguments held in a parameter typed as Array of strings',
+    },
   ],
   valid: [
     "const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });",
@@ -69,5 +114,21 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
     "const command = ChildProcess.make('vp', ['dev'], { 'forceKillAfter': grace });",
     "const command = ChildProcess.make('vp', ['dev'], { ['forceKillAfter']: grace });",
     'const command = ChildProcess.make({ forceKillAfter: grace })`vp dev`;',
+    {
+      code: "const run = (options) => ChildProcess.make('gh', options);",
+      name: 'a parameter without a type, taken as options the rule cannot see',
+    },
+    {
+      code: "const run = (options: CommandOptions) => ChildProcess.make('gh', options);",
+      name: 'a parameter typed as options',
+    },
+    {
+      code: "import { args } from './args.ts'; const command = ChildProcess.make('gh', args);",
+      name: 'an imported name, taken as options the rule cannot see',
+    },
+    {
+      code: "const args = ['pr']; const command = ChildProcess.make('gh', args, { forceKillAfter: grace });",
+      name: 'arguments held in a const, with options after them',
+    },
   ],
 });
