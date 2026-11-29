@@ -12,6 +12,12 @@ const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.tes
 const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
 
 /**
+ * The test directory of the helpers that tests share: a test of a helper sits beside it and mirrors it at the same path
+ * below `tests/`.
+ */
+const HELPERS_DIRECTORY = 'helpers/';
+
+/**
  * Whether a module path lies in one of the Node.js tooling directories.
  */
 const isToolingModule = (modulePath: string) => {
@@ -28,13 +34,18 @@ const moduleFiles = (modulePath: string) => {
     return [`${modulePath}.ts`];
   }
 
+  if (pipe(modulePath, String.startsWith(HELPERS_DIRECTORY))) {
+    return [`tests/${modulePath}.ts`];
+  }
+
   return [`src/${modulePath}.ts`];
 };
 
 /**
  * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts`
  * tests `src/<path>/<module>.ts`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
- * `tooling/<path>/<module>.ts` and `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts`.
+ * `tooling/<path>/<module>.ts`, `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts` and
+ * `tests/helpers/<path>/<module>[.<aspect>].test.ts` tests the helper `tests/helpers/<path>/<module>.ts`.
  * None when the path is not a test file.
  */
 export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
