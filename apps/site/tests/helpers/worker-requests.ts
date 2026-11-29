@@ -5,6 +5,11 @@ import { UrlParams } from 'effect/http';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 
 /**
+ * The signal of a request that is never aborted.
+ */
+const NEVER_ABORTED = new AbortController().signal;
+
+/**
  * Whether a request body is a multipart form.
  */
 const isFormData = Schema.is(Schema.instanceOf(FormData));
@@ -22,6 +27,7 @@ interface RequestOptions {
   readonly headers?: Record.ReadonlyRecord<string, string>;
   readonly method?: string;
   readonly requestOrigin?: null | string;
+  readonly signal?: AbortSignal;
   readonly user?: null | string;
 }
 
@@ -96,13 +102,14 @@ const requestHeaders = ({ body, headers: extraHeaders = {}, requestOrigin = ORIG
  * Request for a Studio path, sent as a signed-in user from the Studio origin; it carries a body only when one is given.
  */
 const studioRequest = Effect.fn('studioRequest')(function* (path: string, options: RequestOptions) {
-  const { body, method = 'POST' } = options;
+  const { body, method = 'POST', signal = NEVER_ABORTED } = options;
   const headers = requestHeaders(options);
 
   if (Predicate.isUndefined(body)) {
     return new Request(ORIGIN + path, {
       headers,
       method,
+      signal,
     });
   }
 
@@ -112,6 +119,7 @@ const studioRequest = Effect.fn('studioRequest')(function* (path: string, option
     body: encoded,
     headers,
     method,
+    signal,
   });
 });
 

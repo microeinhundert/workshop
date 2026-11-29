@@ -10,6 +10,17 @@ import { ReferenceService } from '#src/features/results/lib/reference-service.ts
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
 /**
+ * Makes an operation that only writes to the user's storage run to its end: a client disconnect, which interrupts a
+ * request's fiber, never leaves its write half done. Operations that read first or call the provider protect their own
+ * write steps, and are not wrapped.
+ */
+const committed = <Args extends readonly unknown[], Success, Failure, Requirements>(operation: (...args: Args) => Effect.Effect<Success, Failure, Requirements>) => {
+  return (...args: Args) => {
+    return Effect.uninterruptible(operation(...args));
+  };
+};
+
+/**
  * Connection, draft and follow-up use cases of the facade.
  */
 const makeDraftOperations = Effect.gen(function* () {
@@ -20,14 +31,14 @@ const makeDraftOperations = Effect.gen(function* () {
   return {
     attachImage: drafts.attachImage,
     connect: connection.connect,
-    create: drafts.create,
-    disconnect: connection.disconnect,
+    create: committed(drafts.create),
+    disconnect: committed(connection.disconnect),
     draftState: drafts.state,
-    edit: followUps.edit,
+    edit: committed(followUps.edit),
     read: drafts.read,
-    removeReference: drafts.removeReference,
+    removeReference: committed(drafts.removeReference),
     status: drafts.status,
-    update: drafts.update,
+    update: committed(drafts.update),
   };
 });
 
@@ -39,9 +50,9 @@ const makeGenerationOperations = Effect.gen(function* () {
 
   return {
     addToGroup: generations.addToGroup,
-    deleteGeneration: generations.delete,
-    deleteGroup: generations.deleteGroup,
-    favorite: generations.favorite,
+    deleteGeneration: committed(generations.delete),
+    deleteGroup: committed(generations.deleteGroup),
+    favorite: committed(generations.favorite),
     generate: generations.submit,
     generationProgress: generations.generationProgress,
     groupProgress: generations.groupProgress,
@@ -55,7 +66,7 @@ const makeGenerationOperations = Effect.gen(function* () {
     pollGroup: generations.pollGroup,
     repeat: generations.repeat,
     submitGroup: generations.submitGroup,
-    unfavorite: generations.unfavorite,
+    unfavorite: committed(generations.unfavorite),
     waitForGeneration: generations.wait,
   };
 });

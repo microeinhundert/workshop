@@ -15,6 +15,8 @@ import { SITE_LINT } from './tooling/lint/oxlint.ts';
  */
 const WORKER = {
   compatibility_date: '2026-11-01',
+  // Fires `request.signal` on a client disconnect, which interrupts the request's fiber, without the date's other defaults.
+  compatibility_flags: ['enable_request_signal'],
   d1_databases: [
     {
       binding: hosting.d1,

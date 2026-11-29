@@ -63,13 +63,15 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
   const observation = yield* services.generator.poll(pollingUrl, key, timeout);
   const observed = generation.observe(observation);
 
+  // The provider check above is interruptible; the write it leads to, the saved progress or the stored image with its
+  // record, finishes despite a disconnect.
   if (!observed.isReady) {
-    yield* saveLiveRecord(observed);
+    yield* Effect.uninterruptible(saveLiveRecord(observed));
 
     return observed;
   }
 
-  return yield* storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation)));
+  return yield* Effect.uninterruptible(storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation))));
 });
 
 /**

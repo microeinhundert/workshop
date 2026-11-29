@@ -9,6 +9,7 @@ import { getPlatformProxy } from 'wrangler';
 const LOCAL_WORKER: FileTree = {
   'wrangler.json': {
     compatibility_date: '2026-11-01',
+    compatibility_flags: ['enable_request_signal'],
     d1_databases: [
       {
         binding: 'DB',

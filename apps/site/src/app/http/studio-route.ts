@@ -42,6 +42,7 @@ export interface StudioEndpoint {
   readonly method: RouteMethod;
   readonly paths: readonly RoutePath[];
   readonly route: Route.Any;
+  readonly writes: boolean;
 }
 
 /**
@@ -53,10 +54,11 @@ const isRoutePath = (path: string): path is RoutePath => {
 
 /**
  * Options of an endpoint: whether it is also registered with a trailing slash, which the strict router does not match
- * otherwise.
+ * otherwise, and whether the whole route is a write, which a client disconnect never cuts short (`writes`).
  */
 interface EndpointOptions {
   readonly trailingSlash?: boolean;
+  readonly writes?: boolean;
 }
 
 /**
@@ -79,6 +81,7 @@ const endpoint = (method: RouteMethod, route: Route.Any, options?: EndpointOptio
     method,
     paths: routerPaths(route, options),
     route,
+    writes: options?.writes === true,
   };
 };
 
@@ -91,6 +94,13 @@ const PAGE_OPTIONS = {
 };
 
 /**
+ * The options of a route that is one write: a client disconnect never interrupts it, so its write finishes.
+ */
+const WRITE_OPTIONS = {
+  writes: true,
+};
+
+/**
  * Every route of the Studio with its method, grouped by the controller that owns it: browser scripts and the stylesheet,
  * the operator's schema migrations, the pages' data calls, result files and the reference images they were generated
  * from, native form actions, pages and the platform endpoints. The routes are the templates of the route unions, which
@@ -98,7 +108,7 @@ const PAGE_OPTIONS = {
  */
 export const studioEndpoints = {
   admin: {
-    migrate: endpoint('POST', AdminRoute.routes.Migrate),
+    migrate: endpoint('POST', AdminRoute.routes.Migrate, WRITE_OPTIONS),
     migrations: endpoint('GET', AdminRoute.routes.Migrations),
   },
   assets: {
@@ -118,10 +128,10 @@ export const studioEndpoints = {
     referenceImage: endpoint('GET', FileRoute.routes.ReferenceImage),
   },
   forms: {
-    connect: endpoint('POST', FormRoute.routes.Connect),
+    connect: endpoint('POST', FormRoute.routes.Connect, WRITE_OPTIONS),
     // A reload of the connection page the server answered a rejected key with, at the form's action.
     connectReload: endpoint('GET', StudioRoute.routes.ConnectionAnswer),
-    disconnect: endpoint('POST', FormRoute.routes.Disconnect),
+    disconnect: endpoint('POST', FormRoute.routes.Disconnect, WRITE_OPTIONS),
   },
   pages: {
     connection: endpoint('GET', StudioRoute.routes.Connection, PAGE_OPTIONS),
@@ -147,11 +157,14 @@ export const STUDIO_ROUTES = Array.flatMap(Record.values(studioEndpoints), (grou
 
 /**
  * Registers a route's handler on the router, under each path the route is registered with, answering the route's method
- * (`GET` routes answer `HEAD` as well).
+ * (`GET` routes answer `HEAD` as well). A route that writes runs uninterruptibly: a client disconnect interrupts every
+ * other route's fiber, but never leaves a write half done.
  */
 export const studioRoute = <Failure, Requirements>(route: StudioEndpoint, handler: Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Requirements>) => {
   const routes = Array.map(route.paths, (path) => {
-    return HttpRouter.route(route.method, path, handler);
+    return HttpRouter.route(route.method, path, handler, {
+      uninterruptible: route.writes,
+    });
   });
 
   return HttpRouter.addAll(routes);
