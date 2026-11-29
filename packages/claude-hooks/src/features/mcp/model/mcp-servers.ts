@@ -10,7 +10,7 @@ export const McpServerSchema = Schema.Union([
     url: Schema.String,
   }),
   Schema.Struct({
-    args: Schema.Array(Schema.String).pipe(Schema.optional),
+    args: Schema.Array(Schema.String).pipe(Schema.optionalKey),
     command: Schema.String,
   }),
 ]);
@@ -176,13 +176,9 @@ const isContent = (line: string): boolean => {
 /**
  * The servers `.codex/config.toml` declares, by name, from its `[mcp_servers.<name>]` tables.
  */
-export const codexServers = (text: string) => {
+export const codexServers = Effect.fn('codexServers')(function* (text: string) {
   const lines = pipe(text, String.split(/\r?\n/u), Array.map(String.trim), Array.filter(isContent));
+  const { servers } = yield* Effect.reduce(lines, noFields, readLine);
 
-  return pipe(
-    Effect.reduce(lines, noFields, readLine),
-    Effect.flatMap(({ servers }) => {
-      return decodeServers(servers);
-    }),
-  );
-};
+  return yield* decodeServers(servers);
+});
