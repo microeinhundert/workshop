@@ -1,14 +1,14 @@
-import { Command, Component, UiSchema } from '@effect/ui';
+import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/primitives/button/button.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { COMPOSITION_COPY, compositionMember, compositionNotice, groupComposition, type SharedComposition } from '#src/features/results/model/group-composition.ts';
 import { GROUP_PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { GroupCompositionMessage, GroupCompositionProps } from '#src/features/results/ui/group-composition/group-composition-messages.ts';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.ts';
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
@@ -23,21 +23,6 @@ import styles from '#src/features/results/ui/group-composition/group-composition
  * The scope of the ids the composition's citations and references take, apart from those of the viewer's details.
  */
 const SCOPE = 'group';
-
-/**
- * What the composition is told: the user asked to load the details of its member again.
- */
-export const GroupCompositionMessage = UiSchema.TaggedEnum({
-  ClickedRetry: {},
-});
-
-/**
- * Props of the composition: the group whose composition it shows, and whether that is the page's stand-in.
- */
-export const GroupCompositionProps = Schema.Struct({
-  group: GroupStateSchema,
-  isPlaceholder: Schema.Boolean,
-});
 
 /**
  * Loads the details of the composition's member again: it does nothing itself, and its run marks their entry stale,

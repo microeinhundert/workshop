@@ -1,48 +1,16 @@
-import { Command, Component, UiSchema } from '@effect/ui';
+import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/views/star.ts';
-import { Effect, Function, Option, Schema, Struct } from 'effect';
+import { Effect, Function, Option, Struct } from 'effect';
 
 import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
-import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
+import { FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleProps } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 import styles from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
-
-/**
- * What the star is told: it was pressed, the time of a press was read into the choice it saves, and the save of a
- * choice ended, saved or failed with its message.
- */
-export const FavoriteToggleMessage = UiSchema.TaggedEnum({
-  ClickedToggle: {},
-  CompletedReadPressTime: {
-    choice: FavoriteStateSchema,
-  },
-  FailedSetFavorite: {
-    message: Schema.String,
-  },
-  SucceededSetFavorite: {},
-});
-
-/**
- * Props of the star: the generation it stars, with its saved favorite time when it is a favorite.
- */
-export const FavoriteToggleProps = Schema.Struct({
-  generation: FavoriteStateSchema,
-});
-
-/**
- * What the star holds beside the saved state its props carry: the favorite state the owner last chose, until the
- * press time of that choice is read and its save is issued, whose optimistic patch then carries the choice in the
- * props until the save settles, and the failure of the last save, which its title names.
- */
-export const FavoriteToggleModel = Schema.Struct({
-  choice: Schema.Option(Schema.Boolean),
-  failure: Schema.Option(Schema.String),
-});
 
 /**
  * The star's message once a save ended: saved, or failed with its message.

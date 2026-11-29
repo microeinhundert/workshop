@@ -3,7 +3,8 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { FavoriteToggleMessage, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
+import { FavoriteToggleMessage } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
+import { FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
 import { GENERATION, MARKED } from '#tests/helpers/favorite-toggle-fixtures.ts';
 
 describe('Favorite toggle story', () => {

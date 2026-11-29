@@ -6,7 +6,8 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { ConnectionPage, ConnectionPageModel, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/pages/connection-page/connection-page.ts';
+import { ConnectionPageModel } from '#src/features/connections/pages/connection-page/connection-page-messages.ts';
+import { ConnectionPage, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/pages/connection-page/connection-page.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';

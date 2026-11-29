@@ -3,7 +3,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
-import { AddToGroup, GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionNoDeps, MintRequestId } from '#src/features/generations/ui/group-addition/group-addition.ts';
+import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { AddToGroup, GroupAdditionNoDeps, MintRequestId } from '#src/features/generations/ui/group-addition/group-addition.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 

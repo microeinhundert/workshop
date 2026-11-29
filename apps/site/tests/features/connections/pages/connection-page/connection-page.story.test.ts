@@ -3,7 +3,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { CONNECTED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionPageMessage, ConnectionPageNoDeps, SetConnection } from '#src/features/connections/pages/connection-page/connection-page.ts';
+import { ConnectionPageMessage } from '#src/features/connections/pages/connection-page/connection-page-messages.ts';
+import { ConnectionPageNoDeps, SetConnection } from '#src/features/connections/pages/connection-page/connection-page.ts';
 import { submitted } from '#tests/helpers/connection-harness.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 

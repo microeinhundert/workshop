@@ -6,7 +6,8 @@ import { Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { GroupsPageModel, GroupsPageNoDeps } from '#src/features/generations/pages/groups-page/groups-page.ts';
+import { GroupsPageModel } from '#src/features/generations/pages/groups-page/groups-page-messages.ts';
+import { GroupsPageNoDeps } from '#src/features/generations/pages/groups-page/groups-page.ts';
 import { groupsPageHref, libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';

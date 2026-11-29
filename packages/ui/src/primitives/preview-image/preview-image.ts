@@ -1,60 +1,10 @@
-import { Command, UiSchema, View } from '@effect/ui';
+import { Command, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-image-fallback.ts';
+import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/primitives/preview-image/preview-image-messages.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
-
-/**
- * What a preview shows in place of its image once it could not be loaded: a crossed-out picture over "Preview
- * unavailable" for an image a person looks at (`labelled`), the picture alone for a small decorative image beside its
- * own label (`icon`), or nothing for a blurred backdrop (`blank`).
- */
-const PreviewFallbackSchema = Schema.Literals(['blank', 'icon', 'labelled']);
-
-/**
- * How soon a preview is wanted: the main picture first (`main`), a visible one at once (`visible`), a deferred one as
- * it comes near the screen (`deferred`).
- */
-const PreviewPrioritySchema = Schema.Literals(['deferred', 'main', 'visible']);
-
-/**
- * How soon a preview is wanted, as {@link PreviewPrioritySchema} reads it.
- */
-export type PreviewPriority = typeof PreviewPrioritySchema.Type;
-
-/**
- * Props of {@link PreviewImage}: the preview's address, its renderings (`srcset`) and the widths it is drawn at, its
- * text and class, what it shows once it could not be loaded, the class that places that fallback when it should not
- * simply fill the image's frame, and how soon it is wanted: deferred unless named otherwise.
- */
-export const PreviewImageProps = Schema.Struct({
-  alt: Schema.String,
-  class: Schema.String,
-  fallback: PreviewFallbackSchema,
-  fallbackClass: Schema.optional(Schema.String),
-  priority: Schema.optional(PreviewPrioritySchema),
-  sizes: Schema.String,
-  src: Schema.String,
-  srcset: Schema.String,
-});
-
-/**
- * What a preview hears: its image failed to load, or the pause before trying it again ran out.
- */
-export const PreviewImageMessage = UiSchema.TaggedEnum({
-  CompletedWaitBeforeRetry: {},
-  ErroredImage: {},
-});
-
-/**
- * Where a preview is: loading or showing its image (`loading`), pausing before it tries again (`retrying`), or out of
- * retries (`failed`), with how many retries it has made.
- */
-const PreviewImageModel = Schema.Struct({
-  phase: Schema.Literals(['failed', 'loading', 'retrying']),
-  retries: Schema.Finite,
-});
 
 /**
  * What a history entry keeps of a preview: a pause before a retry is left out, since the pause it waits for is not

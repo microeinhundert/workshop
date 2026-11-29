@@ -1,31 +1,15 @@
-import { Component, Head, UiSchema } from '@effect/ui';
+import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Function, Match, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
+import { GroupsPageMessage, GroupsPageModel } from '#src/features/generations/pages/groups-page/groups-page-messages.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
-import { ANSWERS_AFTER, JOINED_ENTER, ListingAnswersSchema } from '#src/features/generations/ui/listing-answers.ts';
+import { ANSWERS_AFTER, JOINED_ENTER } from '#src/features/generations/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-
-/**
- * What the groups page is told: its listing query wrote a result. A settled page after the first one swaps in under a
- * view transition, so a folder that left the listing fades out while the others glide to their new places; the
- * browser host skips it under reduced motion.
- */
-export const GroupsPageMessage = UiSchema.TaggedEnum({
-  ChangedGroups: {},
-});
-
-/**
- * The groups page's UI state: how often its listing query has answered with a page, `never`, `once` or `again`. The
- * groups of the first page shown are simply there; a group that joins a later one rises into place.
- */
-export const GroupsPageModel = Schema.Struct({
-  listed: ListingAnswersSchema,
-});
 
 /**
  * The groups page without its query layer: it reads one page of the groups listing at the start its props name and

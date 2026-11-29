@@ -5,7 +5,8 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
 import { Motion } from '#src/primitives/motion/motion.ts';
-import { PreviewImage, PreviewImageMessage, WaitBeforeRetry } from '#src/primitives/preview-image/preview-image.ts';
+import { PreviewImageMessage } from '#src/primitives/preview-image/preview-image-messages.ts';
+import { PreviewImage, WaitBeforeRetry } from '#src/primitives/preview-image/preview-image.ts';
 import { summer } from '#tests/helpers/preview-image-fixtures.ts';
 
 /**

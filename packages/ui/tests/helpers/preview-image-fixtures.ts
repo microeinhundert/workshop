@@ -1,4 +1,4 @@
-import type { PreviewImageProps } from '#src/primitives/preview-image/preview-image.ts';
+import type { PreviewImageProps } from '#src/primitives/preview-image/preview-image-messages.ts';
 
 /**
  * A tile's preview of a summer photo, with the fallback `fallback`.

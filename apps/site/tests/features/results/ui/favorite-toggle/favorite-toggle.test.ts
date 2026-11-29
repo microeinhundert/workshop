@@ -4,7 +4,8 @@ import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
-import { FavoriteToggle, FavoriteToggleModel, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
+import { FavoriteToggleModel } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
+import { FavoriteToggle, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
 import { FAVORITES_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { GENERATION, GONE, MARKED, withQueries } from '#tests/helpers/favorite-toggle-fixtures.ts';
 
