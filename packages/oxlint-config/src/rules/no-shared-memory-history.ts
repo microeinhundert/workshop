@@ -11,9 +11,10 @@ import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 const MEMORY_HISTORY = 'Router.memoryHistory';
 
 /**
- * The layer constructors whose callback runs once per build of the layer.
+ * The layer constructors whose argument (a callback, or an Effect such as `Effect.sync(() => …)`) is evaluated once per
+ * build of the layer.
  */
-const LAYER_BUILDS = ['Layer.effect', 'Layer.effectContext', 'Layer.effectDiscard', 'Layer.suspend', 'Layer.sync', 'Layer.syncContext', 'Layer.unwrap'];
+const LAYER_BUILDS = ['Layer.effect', 'Layer.effectContext', 'Layer.effectDiscard', 'Layer.fromBuild', 'Layer.fromBuildMemo', 'Layer.suspend', 'Layer.sync', 'Layer.syncContext', 'Layer.unwrap'];
 
 /**
  * Whether a node reads one of the given paths below the package, under any local name of its import.

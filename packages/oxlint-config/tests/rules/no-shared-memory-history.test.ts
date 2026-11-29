@@ -51,6 +51,9 @@ ruleTester.run('studio/no-shared-memory-history', noSharedMemoryHistory, {
       code: `${IMPORTS}export const appAt = (url) => Layer.suspend(() => appOn(Router.memoryHistory(url)));`,
     },
     {
+      code: `${IMPORTS}export const appAt = (url) => Layer.fromBuild(() => appOn(Router.memoryHistory(url)));`,
+    },
+    {
       code: `${IMPORTS}export const freshHistory = (url) => Router.memoryHistory(url);`,
     },
     {
