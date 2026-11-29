@@ -15,7 +15,7 @@ test('rejects a key BFL refuses and connects one it accepts, which stays across 
   await page.goto('/connect');
 
   await connect(page, INVALID_BFL_KEY);
-  await expect(page.locator('#status')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#key')).toHaveAttribute('aria-invalid', 'true');
 
   await connect(page, 'bfl-e2e-key-0001');
   await expect(page.locator('#status')).toContainText('connected');

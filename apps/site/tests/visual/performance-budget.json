@@ -1,122 +1,122 @@
 {
   "bundle": {
-    "cssGzipBytes": 12078,
-    "jsGzipBytes": 243513
+    "cssGzipBytes": 12212,
+    "jsGzipBytes": 251006
   },
   "interactions": {
     "no-key/connect-accepted": {
-      "inp": 48
+      "inp": 72
     },
     "no-key/connect-rejected": {
-      "inp": 48
+      "inp": 56
     },
     "connected-empty/connect-disconnected": {
       "inp": 56
     },
     "library/delete-dialog": {
-      "inp": 264
+      "inp": 192
     },
     "library/result-details": {
-      "inp": 120
+      "inp": 96
     },
     "library/viewer-details": {
-      "inp": 152
+      "inp": 224
     },
     "library/viewer-failed": {
-      "inp": 64
+      "inp": 48
     },
     "library/viewer-favorite": {
-      "inp": 184
+      "inp": 152
     },
     "library/viewer": {
-      "inp": 72
+      "inp": 56
     },
     "groups/addition-dialog": {
-      "inp": 48
+      "inp": 40
     }
   },
   "loads": {
     "no-key/connect": {
       "cls": 0,
-      "fcp": 108,
-      "lcp": 108,
+      "fcp": 100,
+      "lcp": 100,
       "tbt": 0,
-      "ttfb": 32
+      "ttfb": 29
     },
     "no-key/groups": {
       "cls": 0,
-      "fcp": 68,
-      "lcp": 68,
+      "fcp": 80,
+      "lcp": 80,
       "tbt": 0,
-      "ttfb": 25
+      "ttfb": 28
     },
     "no-key/home": {
       "cls": 0,
-      "fcp": 96,
-      "lcp": 96,
+      "fcp": 92,
+      "lcp": 92,
       "tbt": 0,
-      "ttfb": 44
+      "ttfb": 31
     },
     "no-key/library": {
       "cls": 0,
-      "fcp": 88,
-      "lcp": 88,
+      "fcp": 80,
+      "lcp": 80,
       "tbt": 0,
       "ttfb": 29
     },
     "connected-empty/connect-connected-notice": {
       "cls": 0,
-      "fcp": 132,
-      "lcp": 132,
+      "fcp": 116,
+      "lcp": 116,
       "tbt": 0,
-      "ttfb": 32
+      "ttfb": 30
     },
     "connected-empty/connect-removed-notice": {
       "cls": 0,
-      "fcp": 144,
-      "lcp": 144,
+      "fcp": 96,
+      "lcp": 96,
       "tbt": 0,
-      "ttfb": 33
+      "ttfb": 28
     },
     "connected-empty/connect": {
       "cls": 0,
       "fcp": 120,
       "lcp": 120,
       "tbt": 0,
-      "ttfb": 28
+      "ttfb": 29
     },
     "connected-empty/favorites": {
       "cls": 0,
-      "fcp": 80,
-      "lcp": 80,
-      "tbt": 0,
-      "ttfb": 32
-    },
-    "connected-empty/groups": {
-      "cls": 0,
-      "fcp": 76,
-      "lcp": 76,
+      "fcp": 84,
+      "lcp": 84,
       "tbt": 0,
       "ttfb": 29
     },
+    "connected-empty/groups": {
+      "cls": 0,
+      "fcp": 68,
+      "lcp": 68,
+      "tbt": 0,
+      "ttfb": 25
+    },
     "connected-empty/home": {
       "cls": 0,
-      "fcp": 116,
-      "lcp": 116,
+      "fcp": 88,
+      "lcp": 88,
       "tbt": 0,
-      "ttfb": 44
+      "ttfb": 33
     },
     "connected-empty/library": {
       "cls": 0,
-      "fcp": 76,
-      "lcp": 76,
+      "fcp": 88,
+      "lcp": 88,
       "tbt": 0,
       "ttfb": 31
     },
     "library/favorites-empty": {
       "cls": 0,
-      "fcp": 84,
-      "lcp": 84,
+      "fcp": 88,
+      "lcp": 88,
       "tbt": 0,
       "ttfb": 33
     },
@@ -125,56 +125,56 @@
       "fcp": 76,
       "lcp": 76,
       "tbt": 0,
-      "ttfb": 32
+      "ttfb": 31
     },
     "library/home": {
       "cls": 0,
-      "fcp": 112,
-      "lcp": 112,
+      "fcp": 128,
+      "lcp": 128,
       "tbt": 0,
-      "ttfb": 52
+      "ttfb": 67
     },
     "library/library": {
       "cls": 0,
-      "fcp": 92,
-      "lcp": 92,
+      "fcp": 100,
+      "lcp": 100,
       "tbt": 0,
       "ttfb": 28
     },
     "library/result": {
       "cls": 0,
-      "fcp": 220,
-      "lcp": 220,
+      "fcp": 188,
+      "lcp": 188,
       "tbt": 0,
-      "ttfb": 38
+      "ttfb": 33
     },
     "groups/group-completed": {
       "cls": 0,
-      "fcp": 84,
-      "lcp": 84,
+      "fcp": 96,
+      "lcp": 96,
       "tbt": 0,
-      "ttfb": 31
+      "ttfb": 35
     },
     "groups/group-in-progress": {
-      "cls": 0,
-      "fcp": 124,
-      "lcp": 124,
-      "tbt": 0,
-      "ttfb": 45
-    },
-    "groups/groups-with-completed": {
       "cls": 0,
       "fcp": 100,
       "lcp": 100,
       "tbt": 0,
-      "ttfb": 26
+      "ttfb": 38
+    },
+    "groups/groups-with-completed": {
+      "cls": 0,
+      "fcp": 92,
+      "lcp": 92,
+      "tbt": 0,
+      "ttfb": 24
     },
     "groups/groups": {
       "cls": 0,
-      "fcp": 104,
-      "lcp": 104,
+      "fcp": 96,
+      "lcp": 96,
       "tbt": 0,
-      "ttfb": 28
+      "ttfb": 24
     }
   }
 }
