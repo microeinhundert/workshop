@@ -13,11 +13,13 @@ layer(TestHost.layer())('Group addition count', (it) => {
     return Effect.gen(function* () {
       const unlocked = yield* ssr(Owner, {
         entry: '3',
+        isLeft: false,
         isLocked: false,
       });
 
       const locked = yield* ssr(Owner, {
         entry: '3',
+        isLeft: false,
         isLocked: true,
       });
 

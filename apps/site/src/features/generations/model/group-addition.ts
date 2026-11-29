@@ -4,20 +4,6 @@ import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 
 /**
- * An addition the group page is preparing in its dialog: the count as its field reads, and whether it was submitted,
- * after which the count stays as it is until the addition is accepted or abandoned.
- */
-export const AdditionDraftSchema = Schema.Struct({
-  entry: Schema.String,
-  isSubmitted: Schema.Boolean,
-});
-
-/**
- * An addition the group page is preparing, as {@link AdditionDraftSchema} holds it.
- */
-export type AdditionDraft = typeof AdditionDraftSchema.Type;
-
-/**
  * The fewest images one addition adds.
  */
 const MIN_ADDITION_COUNT = 1;
@@ -44,14 +30,6 @@ export const ADDITION_COPY = {
 };
 
 /**
- * The addition a newly opened dialog prepares: one image, not yet submitted.
- */
-export const NEW_ADDITION: AdditionDraft = {
-  entry: `${MIN_ADDITION_COUNT}`,
-  isSubmitted: false,
-};
-
-/**
  * Keeps a count within the request limit.
  */
 const withinLimit = Number.clamp({
@@ -60,9 +38,15 @@ const withinLimit = Number.clamp({
 });
 
 /**
+ * The text of the count field as a count within the request limit: the codec of its validation rule and of the count
+ * the dialog reads, so the field's verdict and the count cannot disagree.
+ */
+export const CountEntryCodec = Schema.toCodecStringTree(GroupRequestCountSchema);
+
+/**
  * Decodes the text of the count field into a count within the request limit.
  */
-const decodeCount = Schema.decodeUnknownOption(Schema.toCodecStringTree(GroupRequestCountSchema));
+const decodeCount = Schema.decodeUnknownOption(CountEntryCodec);
 
 /**
  * The number of images the count field asks for, or none while it holds no whole number within the request limit.
@@ -77,7 +61,7 @@ export const additionCount = (entry: string): Option.Option<number> => {
  */
 export const steppedEntry = (entry: string, step: -1 | 1) => {
   return Option.match(additionCount(entry), {
-    onNone: Function.constant(NEW_ADDITION.entry),
+    onNone: Function.constant(`${MIN_ADDITION_COUNT}`),
     onSome: (count) => {
       return `${withinLimit(count + step)}`;
     },
@@ -92,17 +76,6 @@ export const isStepOff = (entry: string, step: -1 | 1) => {
   return Option.exists(additionCount(entry), (count) => {
     return steppedEntry(entry, step) === `${count}`;
   });
-};
-
-/**
- * Why the count field is refused, if it holds no count within the request limit.
- */
-export const countProblem = (entry: string) => {
-  if (Option.isSome(additionCount(entry))) {
-    return Option.none<string>();
-  }
-
-  return Option.some(ADDITION_COPY.invalidCount);
 };
 
 /**

@@ -10,21 +10,24 @@ import { placedServerMarkup } from '@studio/test-kit/features/views/lib/server-m
 import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Effect, Schema } from 'effect';
 
-import { ADDITION_COPY, AdditionDraftSchema, NEW_ADDITION } from '#src/features/generations/model/group-addition.ts';
+import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionDialog, type GroupAdditionDialogProps } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
+import { AdditionDraftSchema } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { additionDraft, AdditionValidation, NEW_ADDITION } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 
 /**
- * What the owner of the dialog hears: a close, a confirm, a typed count and a step.
+ * What the owner of the dialog hears: a close, a submit, a typed count, leaving the count and a step.
  */
 const OwnerMessage = UiSchema.TaggedEnum({
-  ClickedConfirm: {},
   EnteredCount: {
     entry: Schema.String,
   },
+  LeftCount: {},
   RequestedCloseDialog: {},
   SteppedCount: {
     step: Schema.Literals([-1, 1]),
   },
+  SubmittedAddition: {},
 });
 
 /**
@@ -55,17 +58,18 @@ const Owner = Html.component({
     return h.div.children(
       GroupAdditionDialog(h, {
         onClose: OwnerMessage.RequestedCloseDialog(),
-        onConfirm: OwnerMessage.ClickedConfirm(),
         onEnter: (entry) => {
           return OwnerMessage.EnteredCount({
             entry,
           });
         },
+        onLeave: OwnerMessage.LeftCount(),
         onStep: (step) => {
           return OwnerMessage.SteppedCount({
             step,
           });
         },
+        onSubmit: OwnerMessage.SubmittedAddition(),
         props: model,
       }),
     );
@@ -99,7 +103,9 @@ const shownDialog = (view: Element) => {
     cancel: [view.querySelector('#addition-cancel')?.textContent, view.querySelector('#addition-cancel')?.hasAttribute('disabled')],
     confirm: [view.querySelector('#addition-confirm')?.textContent, view.querySelector('#addition-confirm')?.hasAttribute('disabled')],
     count: view.querySelector('#addition-count')?.getAttribute('value'),
+    countError: view.querySelector('[role="alert"]:not(#addition-error)')?.textContent,
     error: view.querySelector('#addition-error')?.textContent,
+    invalid: view.querySelector('#addition-count')?.getAttribute('aria-invalid'),
     title: view.querySelector('#addition-title')?.textContent,
   };
 };
@@ -116,23 +122,51 @@ layer(TestHost.layer())('Group addition dialog', (it) => {
         cancel: ['Cancel', false],
         confirm: ['Submit 1 paid image', false],
         count: '1',
+        countError: undefined,
         error: '',
+        invalid: null,
         title: 'Add 1 image to this group?',
       });
     });
   });
 
-  it.effect('refuses a count that is not a whole number in the limit, with the confirm off', () => {
+  it.effect('refuses a count that is not a whole number in the limit once a submit was tried, marking the field invalid', () => {
     return Effect.gen(function* () {
+      const draft = additionDraft('0', false);
+
       const view = yield* openDialog({
         draft: {
-          entry: '0',
-          isSubmitted: false,
+          ...draft,
+          form: AdditionValidation.submit(draft.form),
         },
         progress: IDLE,
       });
 
-      assert.deepStrictEqual([shownDialog(view).error, shownDialog(view).confirm[1]], [ADDITION_COPY.invalidCount, true]);
+      assert.deepStrictEqual([shownDialog(view).countError, shownDialog(view).invalid, shownDialog(view).error], [ADDITION_COPY.invalidCount, 'true', '']);
+    });
+  });
+
+  it.effect('waits to show the error of a refused count until the field is left or a submit is tried', () => {
+    return Effect.gen(function* () {
+      const view = yield* openDialog({
+        draft: additionDraft('0', false),
+        progress: IDLE,
+      });
+
+      assert.deepStrictEqual([shownDialog(view).countError, shownDialog(view).invalid], [undefined, null]);
+    });
+  });
+
+  it.effect('submits the form with the confirm, which is its submit button', () => {
+    return Effect.gen(function* () {
+      const view = yield* openDialog({
+        draft: NEW_ADDITION,
+        progress: IDLE,
+      });
+
+      const confirm = view.querySelector('#addition-confirm');
+
+      assert.deepStrictEqual([confirm?.getAttribute('type'), confirm?.closest('form')?.tagName, view.querySelector('#addition-cancel')?.getAttribute('type')], ['submit', 'FORM', 'button']);
     });
   });
 
@@ -179,10 +213,7 @@ layer(TestHost.layer())('Group addition dialog', (it) => {
             progress: IDLE,
           },
           {
-            draft: {
-              entry: '',
-              isSubmitted: false,
-            },
+            draft: additionDraft('', false),
             progress: IDLE,
           },
           {

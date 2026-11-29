@@ -24,6 +24,11 @@ const FEWER = Locator.attr('id', 'addition-fewer');
 const MORE = Locator.attr('id', 'addition-more');
 
 /**
+ * The error of the count.
+ */
+const ERROR = Locator.attr('role', 'alert');
+
+/**
  * What the count last reported to its owner.
  */
 const REPORTED = Locator.tag('output');
@@ -31,9 +36,10 @@ const REPORTED = Locator.tag('output');
 /**
  * A scene of the count holding the given entry, unlocked unless said otherwise.
  */
-const countScene = (entry: string, isLocked = false) => {
+const countScene = (entry: string, isLocked = false, isLeft = false) => {
   return HtmlScene.make(Owner, {
     entry,
+    isLeft,
     isLocked,
   });
 };
@@ -60,6 +66,22 @@ describe('Group addition count', () => {
       const scene = yield* countScene('3');
 
       scene.click(MORE).expect(REPORTED).toHaveText('stepped 1').click(FEWER).expect(REPORTED).toHaveText('stepped -1').type(FIELD, '7').expect(REPORTED).toHaveText('entered 7');
+    });
+  });
+
+  it.effect('waits to show the error of a refused count until the field is left', () => {
+    return Effect.gen(function* () {
+      const scene = yield* countScene('0');
+
+      scene.expect(ERROR).toBeAbsent().blur(FIELD).expect(REPORTED).toHaveText('left');
+    });
+  });
+
+  it.effect('shows the error of a refused count once it was left, marking the field invalid', () => {
+    return Effect.gen(function* () {
+      const scene = yield* countScene('0', false, true);
+
+      scene.expect(ERROR).toHaveText(ADDITION_COPY.invalidCount).expect(FIELD).toHaveAttribute('aria-invalid', 'true');
     });
   });
 
