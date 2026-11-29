@@ -13,7 +13,7 @@ const CODEC_CONSTRUCTOR = /^Schema\.(?:decode|encode)(?:Unknown)?(?:Effect|Exit|
  * an Effect that closes over it), such as `HttpServerResponse.schemaJson(schema)` and `HttpServerRequest.schemaHeaders(schema)`.
  */
 const HTTP_CODEC_CONSTRUCTOR =
-  /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpRouter\.schema(?:Json|NoBody|Params|PathParams)|HttpServerRequest\.schema(?:BodyFormJson|BodyJson|BodyMultipart|BodyUrlParams|Cookies|Headers|SearchParams)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;
+  /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpRouter\.schema(?:Json|NoBody|Params|PathParams)|HttpServerRequest\.schema(?:BodyForm|BodyFormJson|BodyJson|BodyMultipart|BodyUrlParams|Cookies|Headers|SearchParams)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;
 
 /**
  * Whether a node sits inside a function, where the codec it builds is rebuilt on every call.
@@ -109,7 +109,7 @@ export const noInlineCodec = defineRule({
     },
     messages: {
       inlineCodec: '`{{constructor}}(…)` rebuilds the codec on every call. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
-      inlineHttpCodec: '`{{constructor}}` builds its codec when it runs, so inside a function it rebuilds it on every call. Build it once as a module-scope constant and use that.',
+      inlineHttpCodec: '`{{constructor}}` builds its codec when it is called, so inside a function it rebuilds it on every call. Build it once as a module-scope constant and use that.',
     },
     type: 'problem',
   },

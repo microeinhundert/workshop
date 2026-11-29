@@ -58,6 +58,10 @@ ruleTester.run('studio/no-inline-codec', noInlineCodec, {
       errors: [HTTP_ERROR],
     },
     {
+      code: 'const read = () => { return HttpServerRequest.schemaBodyForm(Upload); };',
+      errors: [HTTP_ERROR],
+    },
+    {
       code: 'const read = (request) => { return HttpServerRequest.schemaBodyJson(Status); };',
       errors: [HTTP_ERROR],
     },
