@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Schema, SchemaGetter, String } from 'effect';
+import { Array, Number, Option, pipe, Schema, SchemaGetter, String } from 'effect';
 
 /**
  * One member of a `bytes=` set: an inclusive start and end, a start alone (to the end of the file) or an end alone
@@ -109,7 +109,7 @@ const membersOf = (header: string) => {
  * Whether a range header names a unit other than bytes, which a server ignores.
  */
 const hasUnknownUnit = (header: string) => {
-  const unit = pipe(String.split(header, '='), Array.head, Option.getOrElse(Function.constant('')));
+  const unit = pipe(String.split(header, '='), Array.headNonEmpty);
 
   return pipe(header, String.includes('=')) && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
 };

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, HashSet, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Option, Path, pipe, Record, Schema, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { markdownDocument, type MarkdownDocument } from '#src/shared/model/markdown-document.ts';
@@ -78,7 +78,7 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
 
   const parts = String.split(decoded, '#');
 
-  const file = Option.getOrElse(Array.head(parts), Function.constant(''));
+  const file = Array.headNonEmpty(parts);
 
   const target = Option.match(Option.liftPredicate(file, String.isNonEmpty), {
     onNone: () => {

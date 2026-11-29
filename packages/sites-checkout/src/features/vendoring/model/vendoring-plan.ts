@@ -70,7 +70,7 @@ const meet = (workspace: Workspace, requirement: Requirement) => {
     Result.map(({ directory, manifest, name }) => {
       const vendored: VendoredPackage = {
         directory,
-        folder: pipe(directory, String.split('/'), Array.last, Option.getOrElse(Function.constant(directory))),
+        folder: pipe(directory, String.split('/'), Array.lastNonEmpty),
         name,
         section: requirement.section,
       };

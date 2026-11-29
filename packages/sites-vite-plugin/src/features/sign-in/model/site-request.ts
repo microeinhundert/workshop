@@ -89,14 +89,7 @@ export const isLoopback = (request: SiteRequest, target: RequestTarget) => {
 export const requestPath = (request: SiteRequest, target: Option.Option<RequestTarget>) => {
   return Option.match(target, {
     onNone: () => {
-      return pipe(
-        request.url,
-        String.split('?'),
-        Array.head,
-        Option.getOrElse(() => {
-          return request.url;
-        }),
-      );
+      return pipe(request.url, String.split('?'), Array.headNonEmpty);
     },
     onSome: ({ url }) => {
       return url.pathname;
