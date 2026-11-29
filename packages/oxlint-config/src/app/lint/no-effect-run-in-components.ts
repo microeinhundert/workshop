@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
 import { isReferenceStartingWith, packageReferences } from '../../shared/lib/references.ts';
 
 /**
@@ -22,7 +22,7 @@ const RUN_PREFIX = 'Effect.run';
 export const noEffectRunInComponents = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT);
-    const isComponentModule = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode));
+    const isComponentModule = Array.isReadonlyArrayNonEmpty(componentConstructions(context.sourceCode));
 
     return {
       ImportSpecifier: (node) => {

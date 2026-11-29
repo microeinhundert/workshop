@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentBindings, componentName, type ComponentName, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
-import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
@@ -147,14 +147,8 @@ const isPageName = (name: string): boolean => {
  * The names the `Html.component` definitions of a module give.
  */
 const definitionNames = (sourceCode: SourceCode): readonly ComponentName[] => {
-  return Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
-    return pipe(
-      Option.fromNullishOr(declarator.init),
-      Option.flatMap((init) => {
-        return componentName(sourceCode, init);
-      }),
-      Option.toArray,
-    );
+  return Array.flatMap(componentConstructions(sourceCode), (construction) => {
+    return Option.toArray(componentName(sourceCode, construction));
   });
 };
 

@@ -56,6 +56,16 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
   ],
   valid: [
     {
+      code: `${COMMAND}import { Html } from '@effect/ui/html';\nexport default Html.component(definition).make(behaviour);\nexport const MintId = Command.make('notes/MintId', body);`,
+      filename: 'src/features/notes/ui/ids.ts',
+      name: 'a Command beside a component in the default export',
+    },
+    {
+      code: `${COMMAND}import { Html } from '@effect/ui/html';\nexport const cardOf = () => { return Html.component(definition).make(behaviour); };\nexport const MintId = Command.make('notes/MintId', body);`,
+      filename: 'src/features/notes/ui/ids.ts',
+      name: 'a Command beside a component returned from a factory',
+    },
+    {
       code: `${COMMAND}${ISSUER}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
       filename: 'src/features/notes/ui/card/card.ts',
     },

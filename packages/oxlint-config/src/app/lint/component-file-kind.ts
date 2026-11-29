@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
-import { componentDefinitions, declarators, topLevelClasses } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions, declarators, topLevelClasses } from '../../shared/lib/effect-ui-components.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { CAPITAL_CASE } from '../../shared/lib/view-functions.ts';
 
@@ -63,10 +63,10 @@ const componentSuffix = (filename: string): Option.Option<string> => {
  * Reports each `Html.component` a module defines outside the module named for its directory.
  */
 const checkDefinitions = (context: Context) => {
-  Array.forEach(componentDefinitions(context.sourceCode), (declarator) => {
+  Array.forEach(componentConstructions(context.sourceCode), (construction) => {
     context.report({
       messageId: 'misplacedComponent',
-      node: declarator,
+      node: construction,
     });
   });
 };
@@ -193,7 +193,7 @@ const checkSchemas = (context: Context, program: ESTree.Program) => {
 const maySchema = (sourceCode: SourceCode, suffix: Option.Option<string>): boolean => {
   return Option.match(suffix, {
     onNone: () => {
-      return !Array.isReadonlyArrayNonEmpty(componentDefinitions(sourceCode));
+      return !Array.isReadonlyArrayNonEmpty(componentConstructions(sourceCode));
     },
     onSome: (kind) => {
       return kind === MESSAGES;

@@ -14,6 +14,26 @@ const DEFINITION = `${HTML}export const GroupPageNoDeps = Html.component({ name:
 ruleTester.run('studio/component-file-kind', componentFileKind, {
   invalid: [
     {
+      code: `${HTML}export default Html.component({ name: 'GroupPage' }).make({ view });`,
+      errors: [
+        {
+          messageId: 'misplacedComponent',
+        },
+      ],
+      filename: 'src/app/ui/group-page.ts',
+      name: 'a component in the default export',
+    },
+    {
+      code: `${HTML}export const makeGroupPage = () => { return Html.component({ name: 'GroupPage' }).make({ view }); };`,
+      errors: [
+        {
+          messageId: 'misplacedComponent',
+        },
+      ],
+      filename: 'src/app/ui/group-page.ts',
+      name: 'a component returned from a factory',
+    },
+    {
       code: DEFINITION,
       errors: [
         {
