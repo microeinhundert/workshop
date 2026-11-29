@@ -64,12 +64,15 @@ describe('Fair permit line', () => {
         },
       );
 
+      yield* TestClock.adjust(Duration.millis(25));
       yield* Fiber.interrupt(holder);
-      yield* TestClock.adjust(Duration.millis(200));
+      yield* TestClock.adjust(Duration.millis(10));
+      const beforeFirstChecks = yield* Ref.get(served);
+      yield* TestClock.adjust(Duration.millis(300));
       yield* Fiber.joinAll(waiting);
       const order = yield* Ref.get(served);
 
-      assert.deepStrictEqual(order, ['first', 'second', 'third']);
+      assert.deepStrictEqual([beforeFirstChecks, order], [[], ['first', 'second', 'third']]);
     });
   });
 

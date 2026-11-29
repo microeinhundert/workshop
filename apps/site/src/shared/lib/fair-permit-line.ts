@@ -188,7 +188,10 @@ const checkInLine = <Value, Failure, Requirements, Busy>(line: PermitLine, ticke
 };
 
 /**
- * Runs the request's work once its ticket is among the first permits of `line`, checking on a timer of its own.
+ * Runs the request's work once its ticket is among the first permits of `line`, checking on a timer of its own. The
+ * check schedule never ends, so the repeat stops only on a check that ran the work or failed with the busy failure;
+ * the typed `none` branch after it cannot happen at run time and only closes the repeat's `Option` result, which
+ * `Effect.repeat` does not narrow, with the same busy failure.
  */
 const runInLine = Effect.fnUntraced(function* <Value, Failure, Requirements, Busy>(line: PermitLine, request: Request<Value, Failure, Requirements, Busy>) {
   const result = yield* Effect.acquireUseRelease(
