@@ -12,6 +12,20 @@ const TONES = LookupTable.make({
 });
 
 /**
+ * Entries of one key, a count.
+ */
+interface Counted {
+  readonly count: number;
+}
+
+/**
+ * Entries of two keys with values of two types.
+ */
+interface Labelled extends Counted {
+  readonly label: string;
+}
+
+/**
  * A table made of a record with a string index signature, which a `get` by key could not total.
  */
 const makeWide = (wide: { readonly [name: string]: number }) => {
@@ -113,21 +127,26 @@ describe('LookupTable', () => {
 
     it('rejects a missing key, an extra key and a wrong value with type arguments', () => {
       // @ts-expect-error The key `second` is missing.
-      LookupTable.make<'first' | 'second', string>({
+      const missing = LookupTable.make<'first' | 'second', string>({
         first: 'x',
       });
-      LookupTable.make<'first' | 'second', string>({
+
+      const extra = LookupTable.make<'first' | 'second', string>({
         first: 'x',
         second: 'y',
         // @ts-expect-error The key `third` is not a key of the table.
         third: 'z',
       });
-      LookupTable.make<'first' | 'second', string>({
+
+      const wrong = LookupTable.make<'first' | 'second', string>({
         first: 'x',
         // @ts-expect-error The value of `second` is no string.
         second: 1,
       });
-      assert.isTrue(true);
+
+      assert.isFalse(LookupTable.isKey(missing)('second'));
+      assert.isTrue(LookupTable.isKey(extra)('third'));
+      assert.isTrue(LookupTable.isKey(wrong)('second'));
     });
 
     it('rejects a table with a string index signature', () => {
@@ -136,10 +155,56 @@ describe('LookupTable', () => {
 
     it('rejects a number key, which `Object.keys` reads back as a string', () => {
       // @ts-expect-error The key `1` would be read as `'1'`.
-      LookupTable.make({
+      const table = LookupTable.make({
         1: 'x',
       });
-      assert.isTrue(true);
+
+      assert.isTrue(LookupTable.isKey(table)('1'));
+    });
+
+    it('rejects a template-literal key, which is a pattern and not a key', () => {
+      // @ts-expect-error The key type `a${string}` is open.
+      const pairs = LookupTable.make<`a${string}`, number>({
+        a1: 1,
+      });
+
+      // @ts-expect-error The key type `a${string}` is open.
+      const entries = LookupTable.make<{ readonly [Name in `a${string}`]: number }>({
+        a1: 1,
+      });
+
+      assert.isTrue(LookupTable.isKey(pairs)('a1'));
+      assert.isTrue(LookupTable.isKey(entries)('a1'));
+    });
+
+    it('rejects a table with no key', () => {
+      // @ts-expect-error An empty table has no key to get.
+      const table = LookupTable.make({});
+
+      assert.isFalse(LookupTable.isKey(table)('toString'));
+    });
+
+    it('types each key of an entries type with its own value type', () => {
+      const table = LookupTable.make<Labelled>({
+        count: 1,
+        label: 'x',
+      });
+
+      const extra = LookupTable.make<Counted>({
+        count: 1,
+        // @ts-expect-error The key `extra` is not a key of the entries type.
+        extra: 2,
+      });
+
+      // @ts-expect-error The key `label` is missing.
+      const missing = LookupTable.make<Labelled>({
+        count: 1,
+      });
+
+      expectTypeOf(LookupTable.get(table, 'count')).toEqualTypeOf<number>();
+      expectTypeOf(LookupTable.get(table, 'label')).toEqualTypeOf<string>();
+      assert.isTrue(LookupTable.isKey(extra)('extra'));
+      assert.isFalse(LookupTable.isKey(missing)('label'));
     });
 
     it('keeps the exact keys and the value type of each key', () => {

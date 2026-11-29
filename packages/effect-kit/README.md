@@ -22,9 +22,10 @@ LookupTable.isKey(Tone)(input); // a refinement of the string to the table's key
 Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 ```
 
-- `make(entries)` freezes the entries and infers every key and value as a literal (`const` inference, so nested values are readonly literals too).
+- `make(entries)` freezes the entries (the top level only: `Object.freeze` is shallow) and infers every key and value as a literal (`const` inference, so nested values have readonly literal types).
 - `make<Key, Value>(entries)` types the table: the entries must have exactly the keys of `Key`, each a `Value`. A missing key, an extra key and a wrong value are type errors, and `get` returns `Value`. Use it for a table that has to cover a union; never write `satisfies` or `as` on the entries.
-- A string index signature, a number key and a symbol key are rejected at the type level: `get` would not be total, and `Object.keys` reads a number key back as a string.
+- `make<Entries>(entries)` takes an entries type instead, for an exhaustive table whose value type differs by key (`make<{ readonly count: number; readonly label: string }>({ … })`, or a mapped type over a union): a missing key, an extra key and a wrong value are type errors, and `get` returns the value type of that key.
+- An empty table, a string index signature, a template-literal key, a number key and a symbol key are rejected at the type level: `get` would not be total, and `Object.keys` reads a number key back as a string.
 - `get` and `lookup` are data-first and data-last (`pipe(Tone, LookupTable.lookup(input))`). The table is pipeable (`Tone.pipe(LookupTable.get('info'))`).
 - `isKey(table)` is `Schema.is(table.keys)`, and `lookup` narrows through it before it reads the entries. `keys` is built from the keys at run time, so it is typed as their union and not as a tuple: decode and narrow with it, do not derive schemas from it that need the keys in order.
 

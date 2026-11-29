@@ -94,7 +94,7 @@ const structuredContentOf = <
 /**
  * The structured content decoder of every public tool.
  */
-const SUCCESS_DECODERS = LookupTable.make({
+const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_attach_image: structuredContentOf(TOOLS.compose_attach_image),
   compose_attach_image_url: structuredContentOf(TOOLS.compose_attach_image_url),
   compose_create: structuredContentOf(TOOLS.compose_create),

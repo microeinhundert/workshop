@@ -1,4 +1,4 @@
-import { Function, Option, Pipeable, Record, Schema } from 'effect';
+import { Function, Option, Pipeable, Predicate, Record, Schema } from 'effect';
 
 /**
  * The keys of a table's entries, which are strings.
@@ -6,10 +6,31 @@ import { Function, Option, Pipeable, Record, Schema } from 'effect';
 type KeyOf<Table> = Extract<keyof Table, string>;
 
 /**
- * What entries must satisfy to hold a total `get`: a closed set of string keys. A string index signature, which no
- * key is missing from, and a number or symbol key, which `Object.keys` reads back as a string, make this `never`.
+ * A record of any string keys, which carries no required key.
  */
-type ClosedKeys<Held> = string extends keyof Held ? never : keyof Held extends string ? unknown : never;
+type OpenRecord = {
+  readonly [Key in string]: number;
+};
+
+/**
+ * A record of every key of `Key`, each required when `Key` is a literal.
+ */
+type KeyedRecord<Key extends string> = {
+  readonly [Name in Key]: number;
+};
+
+/**
+ * The members of a key type that are patterns and not literals (`string`, `` `a${string}` ``): a record of one has no
+ * required key, so an object with a string index signature is assignable to it.
+ */
+type PatternKeys<Key> = Key extends unknown ? (OpenRecord extends KeyedRecord<Key & string> ? Key : never) : never;
+
+/**
+ * What entries must satisfy to hold a total `get`: a non-empty closed set of string literal keys. A string index
+ * signature, a template-literal pattern key, which no key is missing from, no key at all, and a number or symbol key,
+ * which `Object.keys` reads back as a string, make this `never`.
+ */
+type ClosedKeys<Held> = keyof Held extends never ? never : keyof Held extends string ? (PatternKeys<keyof Held> extends never ? unknown : never) : never;
 
 /**
  * The entries of a table made with type arguments: every key of `Key`, each with a `Value`.
@@ -47,11 +68,12 @@ class Table<Held> extends Pipeable.Class implements LookupTable<Held> {
 }
 
 /**
- * Makes a table of entries, frozen. Without type arguments it infers every key and value as a literal (`const`
- * inference, so nested values are readonly literals too). With type arguments, `make<Key, Value>({ … })`, the entries
- * must have exactly the keys of `Key`, each a `Value`: a missing key, an extra key and a wrong value are type errors,
- * which is how a table is made exhaustive without `satisfies`. A string index signature, a number key or a symbol key
- * is rejected, since `get` would not be total.
+ * Makes a table of entries, frozen at the top level (`Object.freeze` is shallow; the types are readonly all the way
+ * down). Without type arguments it infers every key and value as a literal (`const` inference, so nested values have
+ * readonly literal types). With type arguments the entries are checked exhaustively without `satisfies`: a missing key,
+ * an extra key and a wrong value are type errors. `make<Key, Value>({ … })` takes the keys of `Key`, each a `Value`;
+ * `make<Entries>({ … })` takes an entries type, for a table whose value type differs by key. An empty table, a string
+ * index signature, a template-literal key, a number key or a symbol key is rejected, since `get` would not be total.
  */
 function make<const Held extends object>(entries: ClosedKeys<Held> & Held): LookupTable<Held>;
 function make<Key extends string, Value>(entries: ClosedKeys<EntriesOf<Key, Value>> & EntriesOf<Key, Value>): LookupTable<EntriesOf<Key, Value>>;
@@ -59,7 +81,14 @@ function make<Key extends string, Value>(entries: ClosedKeys<EntriesOf<Key, Valu
  * The implementation of both overloads, which hold the same entries by their keys.
  */
 function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<string, Value>> {
-  return new Table(Object.freeze(entries), Schema.Literals(Record.keys(entries)));
+  // `Schema.Literals` documents widened arrays as unsupported, so the key set of a run-time object is a `declare` with a
+  // membership guard, typed as the `Codec` of the keys, which is all `keys` promises.
+  return new Table(
+    Object.freeze(entries),
+    Schema.declare((input): input is string => {
+      return Predicate.isString(input) && Record.has(entries, input);
+    }),
+  );
 }
 
 /**
