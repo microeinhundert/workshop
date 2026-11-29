@@ -40,8 +40,14 @@ export const STUDIO_LINT: OxlintConfig = {
     ...EFFECT_REPLACEMENT_RULES,
     // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
     'effecttsgo/api-stability-leak': 'off',
+    // From the `effect-native` preset, which the strict preset leaves out: Promises appear only at foreign boundaries.
+    'effecttsgo/async-function': 'error',
+    // From the `style` preset: a service or error id is its package, module path and class name.
+    'effecttsgo/deterministic-keys': 'error',
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
     'effecttsgo/experimental-api-usage': 'off',
+    // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
+    'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
