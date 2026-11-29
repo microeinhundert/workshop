@@ -4,6 +4,14 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
   invalid: [
     {
+      code: 'const digest = Effect.fnUntraced(function* (token) { const hasher = yield* Digest.Digest; return yield* hasher.digest(token); });',
+      errors: [
+        {
+          messageId: 'serviceUse',
+        },
+      ],
+    },
+    {
       code: 'const open = (index) => { return Effect.gen(function* () { yield* show(index); }); };',
       errors: [
         {
@@ -35,8 +43,23 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
         },
       ],
     },
+    {
+      code: 'const members = Effect.fn("members")(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });',
+      errors: [
+        {
+          messageId: 'serviceUse',
+        },
+      ],
+    },
   ],
   valid: [
+    'const respond = Effect.fnUntraced(function* (input) { const caller = yield* currentCaller; return yield* caller.provide(input); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(memberships.of(group)); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; yield* memberships.touch(group); return yield* memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* load(group); return yield* memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* members(group); });',
+
     "const migrate = Effect.fn('migrate')(function* () { yield* run(); }); const program = run(migrate());",
     'const migrate = Effect.fnUntraced(function* () { yield* run(); }); const first = migrate(); const second = migrate();',
     'const migrate = Effect.fnUntraced(function* (index) { yield* run(index); }); const program = migrate(1);',

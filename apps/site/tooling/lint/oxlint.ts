@@ -67,6 +67,32 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The one place a `Result` is lifted into an Effect: `domain` wraps `Effect.fromResult` in `Effect.suspend`. The
+    // tests lift the `Result` of a model function they check as it is, beside the assertion.
+    files: ['src/shared/lib/domain-effect.ts', 'tests/**'],
+    rules: {
+      'studio/no-effect-from-result': 'off',
+    },
+  },
+  {
+    // The use cases of the Site's `lib/` are the only code that takes the request's Worker bindings: these two modules
+    // open the D1 database and the R2 bucket from them, and the entry hands the record on as the `ConfigProvider`
+    // every `Config` reads. Tests build the record they pass in.
+    files: ['src/app/worker.ts', 'src/app/request-database.ts', 'src/app/stored-user-data.ts', 'tests/**'],
+    rules: {
+      'studio/no-worker-environment-import': 'off',
+    },
+  },
+  {
+    // The response headers of a download are a foreign shape that Studio only reads, and the built Worker's module is
+    // a foreign shape that a test loads: both are absent or present as the other side sends them, so they may be
+    // `undefined`.
+    files: ['src/shared/api/bounded-download.ts', 'tests/app/worker.artifact.test.ts'],
+    rules: {
+      'studio/no-schema-optional': 'off',
+    },
+  },
+  {
     // The Workers runtime loads the Worker as the module's default export.
     files: ['src/app/worker.ts'],
     rules: {
@@ -94,7 +120,12 @@ export const SITE_LINT: OxlintConfig = {
         sceneHelpers: ['libraryScene'],
       },
     ],
+    // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
+    'studio/no-effect-from-result': 'error',
+    'studio/no-worker-environment-import': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
     'studio/require-settle-call': 'error',
+    // A use case's `lib/*-service.ts` module exports exactly one service.
+    'studio/single-service-module': 'error',
   },
 };

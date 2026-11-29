@@ -1,6 +1,7 @@
-import { Array, Match, Option, Predicate } from 'effect';
+import { Array, Match, Option, Predicate, RegExp } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { memberName } from '../../shared/lib/member-name.ts';
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
 
 /**
@@ -145,13 +146,131 @@ const reportOneShot = (context: Context, declarator: ESTree.VariableDeclarator) 
 };
 
 /**
+ * Whether an expression names a service class: an identifier or the last member of a path (`Digest.Digest`) that starts
+ * with a capital, as a service class does, where an effect constant does not.
+ */
+const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
+  const name = Match.value(node).pipe(
+    Match.when(
+      {
+        type: 'Identifier',
+      },
+      ({ name: identifier }) => {
+        return Option.some(identifier);
+      },
+    ),
+    Match.when(
+      {
+        type: 'MemberExpression',
+      },
+      (member) => {
+        return memberName(member);
+      },
+    ),
+    Match.orElse(Option.none<string>),
+  );
+
+  return Option.exists(name, (value) => {
+    return /^\p{Lu}/u.test(value);
+  });
+};
+
+/**
+ * The service a statement binds with `const name = yield* Service;`, as the binding's name; none for any other
+ * statement, and for a yield of a call, which does more than read a service.
+ */
+const boundService = (statement: ESTree.Node): Option.Option<string> => {
+  if (statement.type !== 'VariableDeclaration' || statement.declarations.length !== 1) {
+    return Option.none();
+  }
+
+  return Array.get(statement.declarations, 0).pipe(
+    Option.filter(({ id, init }) => {
+      return id.type === 'Identifier' && init?.type === 'YieldExpression' && init.delegate && isServiceReference(init.argument);
+    }),
+    Option.flatMap(({ id }) => {
+      return Option.liftPredicate(id, (binding): binding is ESTree.IdentifierName => {
+        return binding.type === 'Identifier';
+      });
+    }),
+    Option.map(({ name }) => {
+      return name;
+    }),
+  );
+};
+
+/**
+ * The call a statement returns with `return yield* name.method(…)` on the given binding, none for any other
+ * statement.
+ */
+const returnedServiceCall = (statement: ESTree.Node, name: string): Option.Option<ESTree.CallExpression> => {
+  if (statement.type !== 'ReturnStatement' || statement.argument?.type !== 'YieldExpression' || !statement.argument.delegate) {
+    return Option.none();
+  }
+
+  return Option.fromNullishOr(statement.argument.argument).pipe(
+    Option.filter((call): call is ESTree.CallExpression => {
+      return call.type === 'CallExpression' && call.callee.type === 'MemberExpression' && call.callee.object.type === 'Identifier' && call.callee.object.name === name;
+    }),
+  );
+};
+
+/**
+ * Whether the text of any argument mentions the name, which then needs the binding the generator makes.
+ */
+const mentionsName = (context: Context, call: ESTree.CallExpression, name: string): boolean => {
+  const mention = new RegExp.RegExp(globalThis.String.raw`(?<![\p{L}\p{N}_$])${RegExp.escape(name)}(?![\p{L}\p{N}_$])`, 'u');
+
+  return Array.some(call.arguments, (argument) => {
+    return mention.test(context.sourceCode.getText(argument));
+  });
+};
+
+/**
+ * Whether the two statements of a generator bind a service and return one call of it, whose arguments do not use the
+ * binding.
+ */
+const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.Node): boolean => {
+  return Option.exists(boundService(binding), (name) => {
+    return Option.exists(returnedServiceCall(returned, name), (call) => {
+      return !mentionsName(context, call, name);
+    });
+  });
+};
+
+/**
+ * Reports a generator that only binds a service and returns one call of it, which `Service.use` writes directly.
+ */
+const reportServiceCall = (context: Context, node: ESTree.Function) => {
+  if (!node.generator || node.body?.type !== 'BlockStatement') {
+    return;
+  }
+
+  const statements = node.body.body;
+
+  const isServicePair =
+    statements.length === 2 &&
+    Option.exists(Option.all([Array.get(statements, 0), Array.get(statements, 1)]), ([binding, returned]) => {
+      return isServiceCall(context, binding, returned);
+    });
+
+  if (isServicePair) {
+    context.report({
+      messageId: 'serviceUse',
+      node,
+    });
+  }
+};
+
+/**
  * Rejects a function that only wraps and returns `Effect.gen(…)`; Effect's guidance writes it with
  * `Effect.fnUntraced(function* (…) { … })` (or `Effect.fn` with a span name), which also takes its parameters. A
  * function that adds to the effect, such as `.pipe(…)`, or does anything before returning it, is not a wrapper, and
  * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`. It also rejects a
  * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant;
  * a function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span
- * `Effect.gen` would drop.
+ * `Effect.gen` would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one
+ * call of it (`return yield* service.method(…)`) is the service's `use` written out, which it rejects too.
  */
 export const noEffectGenWrapper = defineRule({
   create: (context) => {
@@ -164,6 +283,7 @@ export const noEffectGenWrapper = defineRule({
       },
       FunctionExpression: (node) => {
         reportWrapper(context, node);
+        reportServiceCall(context, node);
       },
       VariableDeclarator: (node) => {
         reportOneShot(context, node);
@@ -172,11 +292,13 @@ export const noEffectGenWrapper = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a function that only wraps and returns Effect.gen, and a one-shot parameterless Effect.fnUntraced; write them with Effect.fnUntraced or Effect.fn, or as an Effect.gen constant.',
+      description:
+        'Disallow a function that only wraps and returns Effect.gen, a one-shot parameterless Effect.fnUntraced, and a generator that only yields a service and calls it; write them with Effect.fnUntraced or Effect.fn, as an Effect.gen constant, or with Service.use.',
     },
     messages: {
       effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
       oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
+      serviceUse: 'This generator only yields a service and calls it. Write it as `Service.use((service) => service.method(…))`.',
     },
     type: 'suggestion',
   },

@@ -17,6 +17,7 @@ import { noDetachedEffectRun } from './lint/no-detached-effect-run.ts';
 import { noDiscardedOptionMap } from './lint/no-discarded-option-map.ts';
 import { noDomOutsidePrimitives } from './lint/no-dom-outside-primitives.ts';
 import { noDurationString } from './lint/no-duration-string.ts';
+import { noEffectFromResult } from './lint/no-effect-from-result.ts';
 import { noEffectGenWrapper } from './lint/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './lint/no-effect-promise.ts';
 import { noEffectRunInComponents } from './lint/no-effect-run-in-components.ts';
@@ -37,6 +38,7 @@ import { noModuleMocking } from './lint/no-module-mocking.ts';
 import { noMutation } from './lint/no-mutation.ts';
 import { noObjectParameters } from './lint/no-object-parameters.ts';
 import { noOptionalUndefined } from './lint/no-optional-undefined.ts';
+import { noPipeFlatMap } from './lint/no-pipe-flat-map.ts';
 import { noReExport } from './lint/no-re-export.ts';
 import { noReduceAccumulatorCopy } from './lint/no-reduce-accumulator-copy.ts';
 import { noRedundantTestServices } from './lint/no-redundant-test-services.ts';
@@ -45,6 +47,7 @@ import { noReflectGet } from './lint/no-reflect-get.ts';
 import { noReturnTernary } from './lint/no-return-ternary.ts';
 import { noReturnType } from './lint/no-return-type.ts';
 import { noRuntimeTypeof } from './lint/no-runtime-typeof.ts';
+import { noSchemaOptional } from './lint/no-schema-optional.ts';
 import { noServiceConstructorImports } from './lint/no-service-constructor-imports.ts';
 import { noForbiddenTermInSymbolNames } from './lint/no-shape-in-symbol-names.ts';
 import { noSharedMemoryHistory } from './lint/no-shared-memory-history.ts';
@@ -58,6 +61,7 @@ import { noUnsafeEffectApis } from './lint/no-unsafe-effect-apis.ts';
 import { noUrlConstructor } from './lint/no-url-constructor.ts';
 import { noVitestSpies } from './lint/no-vitest-spies.ts';
 import { noWidenThenAssert } from './lint/no-widen-then-assert.ts';
+import { noWorkerEnvironmentImport } from './lint/no-worker-environment-import.ts';
 import { oneComponentPerFile } from './lint/one-component-per-file.ts';
 import { packageLayout } from './lint/package-layout.ts';
 import { pagePlacement } from './lint/page-placement.ts';
@@ -83,6 +87,7 @@ import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './lint/require-service-of.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
+import { singleServiceModule } from './lint/single-service-module.ts';
 import { testHostBeneathAppLayers } from './lint/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './lint/ui-definition-name.ts';
 import { uiSchemaTypeName } from './lint/ui-schema-type-name.ts';
@@ -116,6 +121,7 @@ export default definePlugin({
     'no-discarded-option-map': noDiscardedOptionMap,
     'no-dom-outside-primitives': noDomOutsidePrimitives,
     'no-duration-string': noDurationString,
+    'no-effect-from-result': noEffectFromResult,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
     'no-effect-run-in-components': noEffectRunInComponents,
@@ -136,6 +142,7 @@ export default definePlugin({
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
+    'no-pipe-flat-map': noPipeFlatMap,
     'no-re-export': noReExport,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
     'no-redundant-test-services': noRedundantTestServices,
@@ -144,6 +151,7 @@ export default definePlugin({
     'no-return-ternary': noReturnTernary,
     'no-return-type': noReturnType,
     'no-runtime-typeof': noRuntimeTypeof,
+    'no-schema-optional': noSchemaOptional,
     'no-service-constructor-imports': noServiceConstructorImports,
     'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
     'no-shared-memory-history': noSharedMemoryHistory,
@@ -157,6 +165,7 @@ export default definePlugin({
     'no-url-constructor': noUrlConstructor,
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
+    'no-worker-environment-import': noWorkerEnvironmentImport,
     'one-component-per-file': oneComponentPerFile,
     'package-layout': packageLayout,
     'page-placement': pagePlacement,
@@ -182,6 +191,7 @@ export default definePlugin({
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
     'require-settle-call': requireSettleCall,
+    'single-service-module': singleServiceModule,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
     'ui-schema-type-name': uiSchemaTypeName,
