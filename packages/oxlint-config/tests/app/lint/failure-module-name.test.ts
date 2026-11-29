@@ -52,6 +52,36 @@ ruleTester.run('studio/failure-module-name', failureModuleName, {
       filename: 'src/shared/model/pair.ts',
       name: 'an aliased import',
     },
+    {
+      code: "import { Data } from 'effect';\nclass A extends Data.TaggedError('A')<{}> {}\nclass B extends Data.TaggedError('B')<{}> {}",
+      errors: [
+        {
+          messageId: 'failureModuleName',
+        },
+      ],
+      filename: 'src/shared/model/pair.ts',
+      name: 'Data.TaggedError classes',
+    },
+    {
+      code: "import { Data } from 'effect';\nclass A extends Data.Error<{}> {}\nclass B extends Data.Error<{}> {}",
+      errors: [
+        {
+          messageId: 'failureModuleName',
+        },
+      ],
+      filename: 'src/shared/model/pair.ts',
+      name: 'Data.Error classes',
+    },
+    {
+      code: "import { Schema } from 'effect';\nclass A extends Schema.Error<A>()('A', {}) {}\nclass B extends Schema.Error<B>()('B', {}) {}",
+      errors: [
+        {
+          messageId: 'failureModuleName',
+        },
+      ],
+      filename: 'src/shared/model/pair.ts',
+      name: 'Schema.Error classes',
+    },
   ],
   valid: [
     {

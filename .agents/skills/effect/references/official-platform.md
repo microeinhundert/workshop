@@ -23,9 +23,9 @@ Sources: `ai-docs/src/50_http-client/10_basics.ts`, `dist/http/HttpClient.d.ts`
 
 ```ts
 const makeProviderClient = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
+  const httpClient = yield* HttpClient.HttpClient;
 
-  return client.pipe(HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)), HttpClient.filterStatusOk, HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }));
+  return httpClient.pipe(HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)), HttpClient.filterStatusOk, HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }));
 });
 ```
 

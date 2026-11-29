@@ -1,10 +1,8 @@
-import { Function, Match, Option, pipe } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Function, Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { annotatedReturnType, createScope, isEffectFunction, isResultType, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
  * The problem with the name of a function, as the message id that explains it.
@@ -17,66 +15,6 @@ type NameProblem = 'requireWithoutResult' | 'resultWithoutRequire';
 const REQUIRE_NAME = /^require[A-Z]/u;
 
 /**
- * The `Effect` constructors of a function that returns an effect.
- */
-const EFFECT_FUNCTIONS: readonly string[] = ['Effect.fn', 'Effect.fnUntraced', 'Effect.fnUntracedEager'];
-
-/**
- * Whether a type annotation is `Result.Result<…>`.
- */
-const isResultType = (type: ESTree.TSType): boolean => {
-  return Match.value(type).pipe(
-    Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
-      return Match.value(typeName).pipe(
-        Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
-          return isIdentifierNamed(left, 'Result') && isIdentifierNamed(right, 'Result');
-        }),
-        Match.orElse(Function.constFalse),
-      );
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a node is `Effect.fn` or `Effect.fnUntraced`.
- */
-const isEffectConstructor = (references: References, node: ESTree.Node): boolean => {
-  return isReferenceTo(references, node, EFFECT_FUNCTIONS);
-};
-
-/**
- * Whether a node is `Effect.fn('name')`, the call that takes the span name.
- */
-const isNamedEffectConstructor = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isEffectConstructor(references, node.callee);
-};
-
-/**
- * Whether an expression is a function built with `Effect.fn` or `Effect.fnUntraced`, with or without a span name.
- */
-const isEffectFunction = (references: References, expression: ESTree.Node): boolean => {
-  return Match.value(expression).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isEffectConstructor(references, callee) || isNamedEffectConstructor(references, callee);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * The annotated return type of a function expression or declaration.
- */
-const annotatedReturnType = (value: ESTree.Node): Option.Option<ESTree.TSType> => {
-  return pipe(
-    Option.liftPredicate(value, isRuntimeFunction),
-    Option.flatMap(({ returnType }) => {
-      return Option.fromNullishOr(returnType?.typeAnnotation);
-    }),
-  );
-};
-
-/**
  * The problem with a `require…` name given to a function that does not return a `Result`.
  */
 const misnamedRequire = (name: string): Option.Option<NameProblem> => {
@@ -86,40 +24,94 @@ const misnamedRequire = (name: string): Option.Option<NameProblem> => {
 };
 
 /**
- * The problem with the name of a function whose annotated return type is known.
+ * The problem with the name of a function that returns a `Result`.
  */
-const annotatedProblem = (name: string, returnType: ESTree.TSType): Option.Option<NameProblem> => {
-  if (!isResultType(returnType)) {
-    return misnamedRequire(name);
-  }
-
+const unrequiredResult = (name: string): Option.Option<NameProblem> => {
   return Option.liftPredicate<NameProblem>('resultWithoutRequire', () => {
     return !REQUIRE_NAME.test(name);
   });
 };
 
 /**
- * The problem with the name given to a function: from the `Effect.fn` that builds it, or from its annotated return
- * type; none for a function whose return type is not annotated.
+ * The problem with the name of a function whose annotated return type is known.
  */
-const nameProblem = (references: References, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
-  if (isEffectFunction(references, value)) {
+const annotatedProblem = (scope: Scope, name: string, returnType: ESTree.TSType): Option.Option<NameProblem> => {
+  if (!isResultType(scope, returnType)) {
     return misnamedRequire(name);
   }
 
-  return Option.flatMap(annotatedReturnType(value), (returnType) => {
-    return annotatedProblem(name, returnType);
+  return unrequiredResult(name);
+};
+
+/**
+ * The problem with the name of a function that has no annotated return type: it returns a `Result` when it returns a
+ * `Result` constructor call.
+ */
+const inferredProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
+  if (!returnsResult(scope, value)) {
+    return Option.none();
+  }
+
+  return unrequiredResult(name);
+};
+
+/**
+ * The problem with the name given to a function: from the `Effect.fn` that builds it, from its annotated return type,
+ * or from the `Result` it builds and returns.
+ */
+const nameProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
+  if (isEffectFunction(scope, value)) {
+    return misnamedRequire(name);
+  }
+
+  return Option.match(annotatedReturnType(value), {
+    onNone: () => {
+      return inferredProblem(scope, name, value);
+    },
+    onSome: (returnType) => {
+      return annotatedProblem(scope, name, returnType);
+    },
   });
 };
 
 /**
+ * The problem with the name of a function that is a member of an object: only a `require…` name that does not fit is
+ * one, because the keys of an object are often fixed by what reads it (the handlers of a `match`).
+ */
+const memberProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
+  return Option.filter(nameProblem(scope, name, value), (problem) => {
+    return problem === 'requireWithoutResult';
+  });
+};
+
+/**
+ * What a visitor found: the name a function is bound to, the function, and the node to report.
+ */
+interface Named {
+  readonly name: Option.Option<string>;
+  readonly node: ESTree.Node;
+  readonly value: Option.Option<ESTree.Node>;
+}
+
+/**
+ * How a name is judged against the function it is given to.
+ */
+type ProblemOf = (scope: Scope, name: string, value: ESTree.Node) => Option.Option<NameProblem>;
+
+/**
  * Reports a function whose name does not fit what it returns.
  */
-const report = (context: Context, problem: Option.Option<NameProblem>, node: ESTree.Node): void => {
+const reportNamed = (scope: Scope, { name, node, value }: Named, problemOf: ProblemOf): void => {
+  const problem = Option.flatMap(name, (bound) => {
+    return Option.flatMap(value, (fn) => {
+      return problemOf(scope, bound, fn);
+    });
+  });
+
   Option.match(problem, {
     onNone: Function.constVoid,
     onSome: (messageId) => {
-      context.report({
+      scope.context.report({
         messageId,
         node,
       });
@@ -128,34 +120,74 @@ const report = (context: Context, problem: Option.Option<NameProblem>, node: EST
 };
 
 /**
- * Keeps `require…` for functions that return a `Result` and for no others: a function whose annotated return type is
- * `Result.Result<…>` is named `require<What>`, and a `require<What>` function returns a `Result`, never an effect (a
- * function built with `Effect.fn` or `Effect.fnUntraced`, or one annotated with another type). A function without an
- * annotated return type is checked only when `Effect.fn` builds it.
+ * Checks a function declaration, named by its identifier.
+ */
+const checkDeclaration = (scope: Scope, node: ESTree.Function): void => {
+  reportNamed(
+    scope,
+    {
+      name: Option.flatMap(Option.fromNullishOr(node.id), identifierName),
+      node,
+      value: Option.some(node),
+    },
+    nameProblem,
+  );
+};
+
+/**
+ * A class method or an object member: the key that names it and the function it holds.
+ */
+interface Member {
+  readonly key: ESTree.Node;
+  readonly value: ESTree.Node;
+}
+
+/**
+ * Checks the function a class method or an object member holds, named by its key.
+ */
+const checkMember = (scope: Scope, { key, value }: Member, problemOf: ProblemOf): void => {
+  reportNamed(
+    scope,
+    {
+      name: identifierName(key),
+      node: key,
+      value: Option.some(value),
+    },
+    problemOf,
+  );
+};
+
+/**
+ * Keeps `require…` for functions that return a `Result` and for no others. A function that returns a `Result` is named
+ * `require<What>`: one annotated `Result.Result<…>` (or `Result<…>` imported from `effect`), or one that returns a call
+ * of a `Result` constructor (`Result.gen`, `Result.fail`, `Result.map`, …). A `require<What>` function returns a
+ * `Result`, never an effect: not one built with `Effect.fn` or `Effect.fnUntraced` and not one annotated with another
+ * type. The functions checked are those bound to a name, declarations and class methods; a member of an object is
+ * checked only for a `require…` name that does not fit.
  */
 export const resultFunctionName = defineRule({
   create: (context) => {
-    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+    const scope = createScope(context);
 
     return {
       FunctionDeclaration: (node) => {
-        report(
-          context,
-          Option.flatMap(Option.fromNullishOr(node.id), ({ name }) => {
-            return nameProblem(references, name, node);
-          }),
-          node,
-        );
+        checkDeclaration(scope, node);
+      },
+      MethodDefinition: (node) => {
+        checkMember(scope, node, nameProblem);
+      },
+      Property: (node) => {
+        checkMember(scope, node, memberProblem);
       },
       VariableDeclarator: ({ id, init }) => {
-        report(
-          context,
-          Option.flatMap(Option.fromNullishOr(init), (value) => {
-            return Option.flatMap(identifierName(id), (name) => {
-              return nameProblem(references, name, value);
-            });
-          }),
-          id,
+        reportNamed(
+          scope,
+          {
+            name: identifierName(id),
+            node: id,
+            value: Option.fromNullishOr(init),
+          },
+          nameProblem,
         );
       },
     };

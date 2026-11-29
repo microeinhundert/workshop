@@ -1,10 +1,15 @@
 import { resultFunctionName } from '#src/app/lint/result-function-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
+/**
+ * The import of Effect's `Result`.
+ */
+const RESULT = "import { Result } from 'effect';\n";
+
 ruleTester.run('studio/result-function-name', resultFunctionName, {
   invalid: [
     {
-      code: 'const parsedSize = (data: Uint8Array): Result.Result<ParsedSize, ValidationError> => { return decode(data); };',
+      code: `${RESULT}const imageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };`,
       errors: [
         {
           messageId: 'resultWithoutRequire',
@@ -12,13 +17,67 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
       ],
     },
     {
-      code: 'function parsedSize(data: Uint8Array): Result.Result<ParsedSize, ValidationError> { return decode(data); }',
+      code: "import type { Result } from 'effect/Result';\nconst imageDimensions = (data: Uint8Array): Result<ImageSize, ValidationError> => { return decode(data); };",
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'a Result imported on its own',
+    },
+    {
+      code: "import { Result as R } from 'effect';\nconst imageDimensions = (data: Uint8Array): R.Result<ImageSize, ValidationError> => { return decode(data); };",
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
+      code: `${RESULT}function imageDimensions(data: Uint8Array): Result.Result<ImageSize, ValidationError> { return decode(data); }`,
       errors: [
         {
           messageId: 'resultWithoutRequire',
         },
       ],
       name: 'a function declaration',
+    },
+    {
+      code: `${RESULT}const parseUrl = (value: string) => { return Result.gen(function* () { return yield* decode(value); }); };`,
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'a function that returns Result.gen',
+    },
+    {
+      code: `${RESULT}const invalid = (message: string) => Result.fail(failure(message));`,
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'an expression body that is a Result constructor call',
+    },
+    {
+      code: `${RESULT}const members = (value: string) => { if (!value) { return Result.fail(refused()); } return Result.succeed(value); };`,
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'returns in nested blocks',
+    },
+    {
+      code: `${RESULT}class Composition { revise(value: string) { return Result.map(check(value), (checked) => { return checked; }); } }`,
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'a class method',
     },
     {
       code: 'const requireToken = (token: string): Effect.Effect<void, Refused> => { return check(token); };',
@@ -63,19 +122,47 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
           messageId: 'requireWithoutResult',
         },
       ],
-      name: 'an aliased import',
+      name: 'an aliased Effect import',
+    },
+    {
+      code: 'class Gate { requireOpen(): boolean { return true; } }',
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require method annotated with another type',
+    },
+    {
+      code: "const gate = { requireOpen: Effect.fn('requireOpen')(function* () { return yield* load(); }) };",
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require member built with Effect.fn',
     },
   ],
   valid: [
-    'const requireParsedSize = (data: Uint8Array): Result.Result<ParsedSize, ValidationError> => { return decode(data); };',
-    'function requirePrompt(value: string): Result.Result<string, ValidationError> { return decode(value); }',
+    `${RESULT}const requireImageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };`,
+    `${RESULT}function requirePrompt(value: string): Result.Result<string, ValidationError> { return decode(value); }`,
+    `${RESULT}const requireValue = (value: string) => Result.succeed(value);`,
+    `${RESULT}class Composition { requireRevision(value: string) { return Result.gen(function* () { return yield* check(value); }); } }`,
     {
       code: 'const violation = (rule: string): Result => { return build(rule); };',
       name: 'an unrelated type that is called Result',
     },
     {
+      code: `${RESULT}const read = (result: string) => { return Result.getOrThrow(result); };`,
+      name: 'a function that unwraps a Result',
+    },
+    {
+      code: `${RESULT}const apply = (value: string) => { return () => { return Result.succeed(value); }; };`,
+      name: 'a function that returns a function',
+    },
+    {
       code: 'const requirePrompt = (value: string) => { return decode(value); };',
-      name: 'a require function without an annotated return type',
+      name: 'a require function that returns something unknown',
     },
     {
       code: 'const loadSavedKey = Effect.fn("loadSavedKey")(function* () { return yield* load(); });',
@@ -90,8 +177,12 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
       name: 'a name that only starts with the letters',
     },
     {
-      code: 'const requireWritten = SAVE_OUTCOME.$match({ Written: (): Result.Result<void, Refused> => { return ok; } });',
+      code: `${RESULT}const requireWritten = SAVE_OUTCOME.$match({ Written: (): Result.Result<void, Refused> => { return ok; } });`,
       name: 'a handler of an object',
+    },
+    {
+      code: `${RESULT}const handlers = { onNone: () => { return Result.fail(refused()); } };`,
+      name: 'a member of an object that returns a Result',
     },
   ],
 });

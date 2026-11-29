@@ -43,18 +43,30 @@ const declaredClasses = (statement: ESTree.Node): readonly ESTree.Class[] => {
 };
 
 /**
- * Whether a node is `Schema.TaggedError<…>()`, the first call of a failure class's heritage.
+ * The constructors of a failure class: Effect's `Schema` and `Data` error classes, tagged or not.
  */
-const isTaggedErrorCall = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceTo(references, node.callee, ['Schema.TaggedError']);
+const FAILURE_CONSTRUCTORS: readonly string[] = ['Data.Error', 'Data.TaggedError', 'Schema.Error', 'Schema.TaggedError'];
+
+/**
+ * Whether a base class is a failure constructor, or a call of one at any depth (`Schema.TaggedError<Self>()('Tag', {})`,
+ * `Data.TaggedError('Tag')<{}>`).
+ */
+const isFailureBase = (references: References, node: ESTree.Node): boolean => {
+  if (isReferenceTo(references, node, FAILURE_CONSTRUCTORS)) {
+    return true;
+  }
+
+  return node.type === 'CallExpression' && isFailureBase(references, node.callee);
 };
 
 /**
- * Whether a class extends `Schema.TaggedError<…>()(…)`.
+ * Whether a class extends a failure constructor.
  */
 const isFailureClass = (references: References): Predicate.Predicate<ESTree.Class> => {
   return ({ superClass }) => {
-    return superClass?.type === 'CallExpression' && isTaggedErrorCall(references, superClass.callee);
+    return Option.exists(Option.fromNullishOr(superClass), (base) => {
+      return isFailureBase(references, base);
+    });
   };
 };
 

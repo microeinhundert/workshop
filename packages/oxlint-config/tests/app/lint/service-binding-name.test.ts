@@ -54,8 +54,51 @@ ruleTester.run('studio/service-binding-name', serviceBindingName, {
       ],
       name: 'a plural binding',
     },
+    {
+      code: 'const run = Ledgers.use((ledger) => { return ledger.read(); });',
+      errors: [
+        {
+          data: {
+            expected: 'ledgers',
+            tag: 'Ledgers',
+          },
+          messageId: 'serviceBindingName',
+        },
+      ],
+      name: 'the parameter of a use callback',
+    },
+    {
+      code: 'const run = Ledgers.useSync(function (service) { return service.size; });',
+      errors: [
+        {
+          data: {
+            expected: 'ledgers',
+            tag: 'Ledgers',
+          },
+          messageId: 'serviceBindingName',
+        },
+      ],
+      name: 'the parameter of a useSync function',
+    },
+    {
+      code: 'const run = Harness.Harness.use((client) => { return client.open(); });',
+      errors: [
+        {
+          data: {
+            expected: 'harness',
+            tag: 'Harness',
+          },
+          messageId: 'serviceBindingName',
+        },
+      ],
+      name: 'the parameter of a use callback of a namespaced tag',
+    },
   ],
   valid: [
+    'const run = Ledgers.use((ledgers) => { return ledgers.read(); });',
+    'const run = Ledgers.use(read);',
+    'const run = Ledgers.use(({ read }) => { return read(); });',
+    'const run = ledgers.use((value) => { return value; });',
     'const run = Effect.gen(function* () { const sqlClient = yield* SqlClient; });',
     'const run = Effect.gen(function* () { const studio = yield* StudioService; });',
     'const run = Effect.gen(function* () { const fileSystem = yield* FileSystem.FileSystem; });',

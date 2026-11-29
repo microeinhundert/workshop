@@ -1,8 +1,9 @@
-import { Match, Option, pipe, String } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 
 /**
  * A name in CapitalCase that is more than an acronym: `StudioService`, not `STEPS` or `A`.
@@ -84,26 +85,89 @@ const yieldedTag = ({ init }: ESTree.VariableDeclarator): Option.Option<string> 
 };
 
 /**
- * Names a service binding (`const drafts = yield* Drafts`) after its tag: the tag in camelCase, with a trailing
- * `Service` dropped (`const studio = yield* StudioService`, `const fileSystem = yield* FileSystem.FileSystem`).
+ * The methods that hand a service to a callback: `Tag.use(callback)` and `Tag.useSync(callback)`.
+ */
+const USE_METHODS: readonly string[] = ['use', 'useSync'];
+
+/**
+ * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its callee is a `use` method of a tag.
+ */
+const usedTag = ({ callee }: ESTree.CallExpression): Option.Option<string> => {
+  return pipe(
+    Option.liftPredicate(callee, isNodeOfType('MemberExpression')),
+    Option.filter(({ computed, property }) => {
+      return (
+        !computed &&
+        Array.some(USE_METHODS, (method) => {
+          return isIdentifierNamed(property, method);
+        })
+      );
+    }),
+    Option.flatMap(({ object }) => {
+      return tagName(object);
+    }),
+    Option.filter((name) => {
+      return SERVICE_NAME.test(name);
+    }),
+  );
+};
+
+/**
+ * The first parameter of the callback a call passes first, when it is a plain name.
+ */
+const callbackParameter = ({ arguments: callArguments }: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return pipe(
+    Array.head(callArguments),
+    Option.filter(isRuntimeFunction),
+    Option.flatMap(({ params }) => {
+      return Array.head(params);
+    }),
+    Option.flatMap(Option.liftPredicate(isNodeOfType('Identifier'))),
+  );
+};
+
+/**
+ * Reports a binding of a service whose name is not the one its tag gives.
+ */
+const reportBinding = (context: Context, tag: string, binding: ESTree.Node): void => {
+  const expected = bindingName(tag);
+
+  if (isIdentifierNamed(binding, expected)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      expected,
+      tag,
+    },
+    messageId: 'serviceBindingName',
+    node: binding,
+  });
+};
+
+/**
+ * Names a service binding after its tag: the tag in camelCase, with a trailing `Service` dropped. It applies to the
+ * binding of a `yield*` (`const studio = yield* StudioService`, `const fileSystem = yield* FileSystem.FileSystem`) and
+ * to the first parameter of the callback of `Tag.use` and `Tag.useSync` (`Drafts.use((drafts) => …)`).
  */
 export const serviceBindingName = defineRule({
   create: (context) => {
     return {
-      VariableDeclarator: (node) => {
-        const tag = yieldedTag(node);
-
-        if (Option.isNone(tag) || node.id.type !== 'Identifier' || node.id.name === bindingName(tag.value)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            expected: bindingName(tag.value),
-            tag: tag.value,
+      CallExpression: (node) => {
+        Option.match(Option.all([usedTag(node), callbackParameter(node)]), {
+          onNone: Function.constVoid,
+          onSome: ([tag, parameter]) => {
+            reportBinding(context, tag, parameter);
           },
-          messageId: 'serviceBindingName',
-          node: node.id,
+        });
+      },
+      VariableDeclarator: (node) => {
+        Option.match(Option.all([yieldedTag(node), Option.liftPredicate(node.id, isNodeOfType('Identifier'))]), {
+          onNone: Function.constVoid,
+          onSome: ([tag, id]) => {
+            reportBinding(context, tag, id);
+          },
         });
       },
     };
