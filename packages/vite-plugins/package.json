@@ -7,8 +7,8 @@
     "#src/*": "./src/*"
   },
   "exports": {
-    "./css-modules": "./src/css-modules.ts",
-    "./studio-assets": "./src/studio-assets.ts"
+    "./css-modules": "./src/app/vite/css-modules.ts",
+    "./studio-assets": "./src/app/vite/studio-assets.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

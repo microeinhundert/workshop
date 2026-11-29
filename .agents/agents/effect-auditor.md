@@ -50,7 +50,7 @@ Also look for what the docs recommend and the code leaves unused where it would 
 - Count occurrences honestly: "7 of 61" rather than "inconsistent", and list the exceptions.
 - When a documented mitigation is already in place, say so in the same row.
 - Before reporting, re-open every cited line and drop anything you cannot confirm. Prefer fewer, certain findings.
-- For each finding in sections 1 and 2, say whether the syntax tree alone shows the antipattern. If it does, name the house rule that should catch it (`packages/oxlint-config/src/rules/` in the repository, an existing one to extend or a new one), since the project turns every easily detectable antipattern into an Oxlint rule.
+- For each finding in sections 1 and 2, say whether the syntax tree alone shows the antipattern. If it does, name the house rule that should catch it (`packages/oxlint-config/src/app/lint/` in the repository, an existing one to extend or a new one), since the project turns every easily detectable antipattern into an Oxlint rule.
 
 ## Working method
 

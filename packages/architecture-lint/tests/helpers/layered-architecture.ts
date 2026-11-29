@@ -1,6 +1,6 @@
 import { HashMap } from 'effect';
 
-import type { Architecture } from '#src/architecture.ts';
+import type { Architecture } from '#src/shared/model/architecture.ts';
 
 /**
  * Roles of the test architecture.

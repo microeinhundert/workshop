@@ -28,8 +28,8 @@ const GENERATED_FILES = [
   '.codegraph/**',
   'apps/browser-tests/generated-specs/**',
   'package-lock.json',
-  'packages/oxlint-config/src/rules/LICENSE',
-  'packages/oxlint-config/src/spacing/LICENSE',
+  'packages/oxlint-config/src/app/lint/LICENSE',
+  'packages/oxlint-config/src/features/spacing/lib/LICENSE',
 ];
 
 /**

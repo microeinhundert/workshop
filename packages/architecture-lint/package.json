@@ -8,9 +8,9 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./architecture": "./src/architecture.ts",
-    "./dependency-violation": "./src/dependency-violation.ts",
-    "./plugin": "./src/architecture-plugin.ts"
+    "./architecture": "./src/shared/model/architecture.ts",
+    "./dependency-violation": "./src/shared/lib/dependency-violation.ts",
+    "./plugin": "./src/app/lint/architecture-plugin.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

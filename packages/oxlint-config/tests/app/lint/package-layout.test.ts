@@ -1,0 +1,215 @@
+import { join } from 'node:path';
+
+import { packageLayout } from '#src/app/lint/package-layout.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The root of this package, which holds a `package.json`.
+ */
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+
+/**
+ * The root of another package, never the directory the tests run from.
+ */
+const OTHER_ROOT = join(ROOT, '..', 'test-kit');
+
+/**
+ * The data of a rejected report, which its message interpolates: what a message does not name is empty.
+ */
+interface ReportData {
+  readonly allowed?: string;
+  readonly name?: string;
+  readonly path?: string;
+}
+
+/**
+ * A rejected module of this package at a path relative to its root, reported with one message.
+ */
+const rejected = (path: string, messageId: string, data: ReportData) => {
+  return {
+    code: 'export const value = 1;',
+    errors: [
+      {
+        data: {
+          allowed: '',
+          name: '',
+          path: '',
+          ...data,
+        },
+        messageId,
+      },
+    ],
+    filename: join(ROOT, path),
+  };
+};
+
+/**
+ * A module outside the layout: only its path is named.
+ */
+const misplaced = (path: string) => {
+  return rejected(path, 'misplaced', {
+    path,
+  });
+};
+
+/**
+ * A module in no layer of `src/`, named by its path below `src/`.
+ */
+const wrongLayer = (path: string, below: string) => {
+  return rejected(path, 'wrongLayer', {
+    allowed: 'shared, features, pages, app',
+    path: below,
+  });
+};
+
+/**
+ * A module loose in `shared/` or a slice, named by its path below `src/`.
+ */
+const looseFile = (path: string, loose: string) => {
+  return rejected(path, 'looseFile', {
+    allowed: 'model, lib, api, ui, client',
+    path: loose,
+  });
+};
+
+/**
+ * A module in a folder that is no segment.
+ */
+const unknownSegment = (path: string, name: string) => {
+  return rejected(path, 'unknownSegment', {
+    allowed: 'model, lib, api, ui, client',
+    name,
+  });
+};
+
+/**
+ * A module in a folder of `app/` that is no adapter.
+ */
+const unknownAdapter = (path: string, name: string) => {
+  return rejected(path, 'unknownAdapter', {
+    allowed: 'cli, http, lint, mcp, rpc, ui, views, vite, lib',
+    name,
+  });
+};
+
+/**
+ * A module nested deeper than one folder below its segment, adapter, `scripts/` or `tooling/`, named by its path below that folder.
+ */
+const tooDeep = (path: string, below: string) => {
+  return rejected(path, 'tooDeep', {
+    path: below,
+  });
+};
+
+/**
+ * A module with a folder or file name that is not kebab-case.
+ */
+const notKebabCase = (path: string, name: string) => {
+  return rejected(path, 'notKebabCase', {
+    name,
+  });
+};
+
+/**
+ * An accepted module at a path relative to a package root.
+ */
+const accepted = (path: string, root = ROOT) => {
+  return {
+    code: 'export const value = 1;',
+    filename: join(root, path),
+  };
+};
+
+ruleTester.run('studio/package-layout', packageLayout, {
+  invalid: [
+    // Outside the code folders.
+    misplaced('helpers/format.ts'),
+    misplaced('helper.ts'),
+    misplaced('vite.config.helpers.ts'),
+    misplaced('lib/deep/nested/module.ts'),
+    misplaced('script.mts'),
+    misplaced('helpers/view.tsx'),
+    {
+      ...misplaced('helpers/format.ts'),
+      filename: join(OTHER_ROOT, 'helpers/format.ts'),
+    },
+    // Wrong layer.
+    wrongLayer('src/view.tsx', 'view.tsx'),
+    wrongLayer('src/rules/rule.ts', 'rules/rule.ts'),
+    wrongLayer('src/primitives/button/button.ts', 'primitives/button/button.ts'),
+    // Loose file in shared/ or a slice.
+    looseFile('src/shared/format.ts', 'shared/format.ts'),
+    looseFile('src/features/format.ts', 'features/format.ts'),
+    looseFile('src/features/spacing/format.ts', 'features/spacing/format.ts'),
+    // Unknown segment.
+    unknownSegment('src/shared/helpers/format.ts', 'helpers'),
+    unknownSegment('src/features/spacing/rules/format.ts', 'rules'),
+    // Unknown adapter.
+    unknownAdapter('src/app/commands/run.ts', 'commands'),
+    unknownAdapter('src/app/rules/rule.ts', 'rules'),
+    // Too deep.
+    tooDeep('src/shared/lib/a/b/format.ts', 'a/b/format.ts'),
+    tooDeep('src/features/spacing/lib/a/b/format.ts', 'a/b/format.ts'),
+    tooDeep('src/app/lint/a/b/rule.ts', 'a/b/rule.ts'),
+    tooDeep('scripts/a/b/generate.ts', 'a/b/generate.ts'),
+    tooDeep('tooling/lint/deep/plugin.ts', 'lint/deep/plugin.ts'),
+    // Not kebab-case.
+    notKebabCase('src/shared/lib/formatDate.ts', 'formatDate.ts'),
+    notKebabCase('src/shared/lib/Format.ts', 'Format.ts'),
+    notKebabCase('src/shared/lib/format_date.ts', 'format_date.ts'),
+    notKebabCase('src/shared/ui/Button/button.ts', 'Button'),
+    notKebabCase('src/app/Worker.ts', 'Worker.ts'),
+    notKebabCase('src/features/user_profile/model/user.ts', 'user_profile'),
+    notKebabCase('scripts/generateHelpers.ts', 'generateHelpers.ts'),
+    notKebabCase('tooling/Lint/plugin.ts', 'Lint'),
+  ],
+  valid: [
+    accepted('src/app/worker.ts'),
+    accepted('src/app/lint/rule.ts'),
+    accepted('src/app/lint/rule-name.ts'),
+    accepted('src/app/http/routes/user-routes.ts'),
+    accepted('src/app/cli/run.ts'),
+    accepted('src/app/mcp/server.ts'),
+    accepted('src/app/rpc/server.ts'),
+    accepted('src/app/ui/shell.tsx'),
+    accepted('src/app/views/page-view.ts'),
+    accepted('src/app/vite/plugin.ts'),
+    accepted('src/app/lib/composition.ts'),
+    // pages/ is placed by studio/page-placement, not by this rule.
+    accepted('src/pages/docs/getting-started/page.tsx'),
+    accepted('src/pages/any/deep/Folder/Anything.tsx'),
+    accepted('src/features/spacing/lib/blank-lines.ts'),
+    accepted('src/features/user-profile/model/user.ts'),
+    accepted('src/features/user-profile/api/storage/user-store.ts'),
+    accepted('src/features/user-profile/client/queries.ts'),
+    accepted('src/features/user-profile/ui/user-card/user-card.tsx'),
+    accepted('src/shared/model/rpc/contract.ts'),
+    accepted('src/shared/lib/format-date.ts'),
+    accepted('src/shared/api/migrations/0001-init.ts'),
+    accepted('src/shared/ui/button/button.module.css.d.ts'),
+    accepted('src/shared/client/rpc/client.ts'),
+    accepted('src/shared/lib/format-date.test.ts'),
+    accepted('src/shared/lib/v2-parser.ts'),
+    // tests/ is not checked by this rule.
+    accepted('tests/app/lint/rule.test.ts'),
+    accepted('tests/helpers/Any_Name.ts'),
+    accepted('tests/anything/deep/er/than/one/Module.ts'),
+    accepted('scripts/generate.ts'),
+    accepted('scripts/generate/helpers.ts'),
+    accepted('tooling/plugin.ts'),
+    accepted('tooling/lint/plugin.ts'),
+    accepted('vite.config.ts'),
+    accepted('vitest.config.ts'),
+    accepted('src/app/worker.ts', OTHER_ROOT),
+    accepted('src/features/deep/lib/a/module.ts', OTHER_ROOT),
+    // Not TypeScript.
+    accepted('helpers/format.json'),
+    accepted('helpers/format.js'),
+    accepted('src/rules/Rule.css'),
+    // No package.json above the file: nothing to check against.
+    {
+      code: 'export const value = 1;',
+      filename: '/no-such-folder/helpers/format.ts',
+    },
+  ],
+});

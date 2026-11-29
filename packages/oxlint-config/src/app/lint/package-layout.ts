@@ -1,0 +1,338 @@
+import { existsSync } from 'node:fs';
+import { dirname, join, parse, relative, sep } from 'node:path';
+
+import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { defineRule } from 'vite-plus/lint/plugins';
+
+/**
+ * The folders of a package that hold TypeScript modules: its source (test support included), its tests, the commands
+ * its `package.json` scripts run and the modules its configuration files import.
+ */
+const CODE_FOLDERS: readonly string[] = ['scripts', 'src', 'tests', 'tooling'];
+
+/**
+ * The TypeScript module extensions Oxlint lints.
+ */
+const TYPESCRIPT_FILE = /\.[cm]?tsx?$/u;
+
+/**
+ * The ending of a configuration file at the package root.
+ */
+const CONFIG_SUFFIX = '.config.ts';
+
+/**
+ * The directories from a file's directory up to the filesystem root, nearest first.
+ */
+const ancestors = (directory: string): readonly string[] => {
+  const parent = dirname(directory);
+
+  if (parent === directory) {
+    return [directory];
+  }
+
+  return [directory, ...ancestors(parent)];
+};
+
+/**
+ * The package a file belongs to: its nearest ancestor directory that holds a `package.json`. It is found from the
+ * file's own path, never from the working directory, because Oxlint runs from the repository root, a package or an
+ * editor, and lints files of several packages in one run.
+ */
+const packageRoot = (filename: string): Option.Option<string> => {
+  return Array.findFirst(ancestors(parse(filename).dir), (directory) => {
+    return existsSync(join(directory, 'package.json'));
+  });
+};
+
+/**
+ * The layers directly below `src/`, lowest first: what no single slice owns, the domain slices, the pages placed by
+ * their route and the composition root with its adapters.
+ */
+export const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
+
+/**
+ * The segments, the only folders directly below `shared/` and a slice.
+ */
+export const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
+
+/**
+ * The adapters, the only folders directly below `app/`.
+ */
+export const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
+
+/**
+ * A kebab-case name: lowercase words and digits joined by single hyphens. A file's dotted suffixes (`.test.ts`,
+ * `.module.css.d.ts`) are not part of the name.
+ */
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+/**
+ * The most path parts below a segment, an adapter, `scripts/` or `tooling/`: one folder and the module.
+ */
+const MAX_DEPTH = 2;
+
+/**
+ * A clause of the layout a module breaks: the message it is reported with and the data that message names.
+ */
+interface Violation {
+  readonly data: {
+    readonly allowed: string;
+    readonly name: string;
+    readonly path: string;
+  };
+  readonly messageId: 'looseFile' | 'misplaced' | 'notKebabCase' | 'tooDeep' | 'unknownAdapter' | 'unknownSegment' | 'wrongLayer';
+}
+
+/**
+ * The folders directly below `app/` or below `shared/` and a slice: the names they allow and the message that reports
+ * any other name.
+ */
+interface FolderClause {
+  readonly allowed: readonly string[];
+  readonly messageId: 'unknownAdapter' | 'unknownSegment';
+}
+
+/**
+ * The adapters of `app/`.
+ */
+const ADAPTER_CLAUSE: FolderClause = {
+  allowed: ADAPTERS,
+  messageId: 'unknownAdapter',
+};
+
+/**
+ * The segments of `shared/` and of a slice.
+ */
+const SEGMENT_CLAUSE: FolderClause = {
+  allowed: SEGMENTS,
+  messageId: 'unknownSegment',
+};
+
+/**
+ * A violation with the data its message names; what a message does not name is empty.
+ */
+const violated = (messageId: Violation['messageId'], data: Partial<Violation['data']>): Option.Option<Violation> => {
+  return Option.some({
+    data: {
+      allowed: '',
+      name: '',
+      path: '',
+      ...data,
+    },
+    messageId,
+  });
+};
+
+/**
+ * The first path part that is not kebab-case: a folder's name, or a file's name before its first dot.
+ */
+const unkebabbed = (parts: readonly string[]): Option.Option<string> => {
+  return Array.findFirst(parts, (part) => {
+    const stem = pipe(part, String.split('.'), Array.head, Option.getOrElse(Function.constant(part)));
+
+    return !KEBAB_CASE.test(stem);
+  });
+};
+
+/**
+ * The violation of the depth clause: more than one folder between a segment, an adapter, `scripts/` or `tooling/` and
+ * the module.
+ */
+const depthViolation = (below: readonly string[]): Option.Option<Violation> => {
+  if (below.length <= MAX_DEPTH) {
+    return Option.none();
+  }
+
+  return violated('tooDeep', {
+    path: Array.join(below, sep),
+  });
+};
+
+/**
+ * The violation of the folders from a segment or an adapter down: a module loose where only folders go, a folder the
+ * clause does not allow, or a path nested too deep. `whole` is the path from the layer down, named by a loose module.
+ */
+const folderViolation = (clause: FolderClause, parts: readonly string[], whole: readonly string[]): Option.Option<Violation> => {
+  const name = pipe(parts, Array.head, Option.getOrElse(Function.constant('')));
+
+  if (parts.length < 2) {
+    return violated('looseFile', {
+      allowed: Array.join(SEGMENTS, ', '),
+      path: Array.join(whole, sep),
+    });
+  }
+
+  if (!Array.contains(clause.allowed, name)) {
+    return violated(clause.messageId, {
+      allowed: Array.join(clause.allowed, ', '),
+      name,
+    });
+  }
+
+  return depthViolation(Array.drop(parts, 1));
+};
+
+/**
+ * The violation of a path below `app/`: a module directly in `app/` is an entry point, anything deeper sits in an adapter.
+ */
+const appViolation = (below: readonly string[], parts: readonly string[]): Option.Option<Violation> => {
+  if (below.length < 2) {
+    return Option.none();
+  }
+
+  return folderViolation(ADAPTER_CLAUSE, below, parts);
+};
+
+/**
+ * Whether a path's names are left to another check: `tests/` mirrors `src/` (checked elsewhere) and `src/pages/` is
+ * placed by `studio/page-placement`.
+ */
+const isUnchecked = (folder: string, rest: readonly string[]): boolean => {
+  return folder === 'tests' || (folder === 'src' && Option.contains(Array.head(rest), 'pages'));
+};
+
+/**
+ * The violation of the layout below `src/`, checked clause by clause: the layer, then loose modules, the segment or
+ * adapter, and the depth.
+ */
+const sourceViolation = (parts: readonly string[]): Option.Option<Violation> => {
+  const [layer, ...below] = parts;
+
+  return Match.value(layer).pipe(
+    Match.when('pages', Function.constant(Option.none())),
+    Match.when('app', () => {
+      return appViolation(below, parts);
+    }),
+    Match.when('shared', () => {
+      return folderViolation(SEGMENT_CLAUSE, below, parts);
+    }),
+    Match.when('features', () => {
+      return folderViolation(SEGMENT_CLAUSE, Array.drop(below, 1), parts);
+    }),
+    Match.orElse(() => {
+      return violated('wrongLayer', {
+        allowed: Array.join(LAYERS, ', '),
+        path: Array.join(parts, sep),
+      });
+    }),
+  );
+};
+
+/**
+ * The violation of the names along a path, once its structure holds.
+ */
+const nameViolation = (parts: readonly string[]): Option.Option<Violation> => {
+  return Option.flatMap(unkebabbed(parts), (name) => {
+    return violated('notKebabCase', {
+      name,
+    });
+  });
+};
+
+/**
+ * The structural violation of a path below a folder of the package, by the grammar of that folder.
+ */
+const structureViolation = (folder: string, rest: readonly string[]): Option.Option<Violation> => {
+  return Match.value(folder).pipe(
+    Match.when('src', () => {
+      return sourceViolation(rest);
+    }),
+    Match.when('tests', Function.constant(Option.none())),
+    Match.orElse(() => {
+      return depthViolation(rest);
+    }),
+  );
+};
+
+/**
+ * The violation of a file at the package root: only a configuration file may sit there.
+ */
+const rootViolation = (relativePath: string): Option.Option<Violation> => {
+  if (pipe(relativePath, String.endsWith(CONFIG_SUFFIX))) {
+    return Option.none();
+  }
+
+  return violated('misplaced', {
+    path: relativePath,
+  });
+};
+
+/**
+ * The violation of a path relative to its package root, if any. `pages/` and `tests/` get no name check, since their
+ * placement is checked elsewhere.
+ */
+const violation = (relativePath: string): Option.Option<Violation> => {
+  const [folder, ...rest] = String.split(relativePath, sep);
+
+  if (Array.isReadonlyArrayEmpty(rest)) {
+    return rootViolation(relativePath);
+  }
+
+  if (!Array.contains(CODE_FOLDERS, folder)) {
+    return violated('misplaced', {
+      path: relativePath,
+    });
+  }
+
+  const structural = structureViolation(folder, rest);
+
+  if (Option.isSome(structural) || isUnchecked(folder, rest)) {
+    return structural;
+  }
+
+  return nameViolation(rest);
+};
+
+/**
+ * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
+ * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
+ * lib), `pages/…` (placed by `studio/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
+ * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold segments
+ * only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
+ * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` is
+ * not checked here, since its mirroring of `src/` is checked elsewhere. At the package root only configuration files
+ * (`*.config.ts`) may sit. A file outside any package (no `package.json` above it) is not checked.
+ */
+export const packageLayout = defineRule({
+  create: (context) => {
+    return {
+      Program: (node) => {
+        if (!TYPESCRIPT_FILE.test(context.filename)) {
+          return;
+        }
+
+        const found = Option.flatMap(
+          Option.map(packageRoot(context.filename), (root) => {
+            return relative(root, context.filename);
+          }),
+          violation,
+        );
+
+        if (Option.isNone(found)) {
+          return;
+        }
+
+        context.report({
+          data: found.value.data,
+          messageId: found.value.messageId,
+          node,
+        });
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Require every TypeScript module of a package to sit at a path of the one source layout: src/{app,pages,features,shared}, scripts/, tooling/, tests/ or a root *.config.ts.',
+    },
+    messages: {
+      looseFile: '`src/{{path}}` sits loose in `shared/` or a slice. Put it in a segment folder: {{allowed}}.',
+      misplaced: '`{{path}}` is outside the package layout. Keep source in `src/`, tests in `tests/`, commands in `scripts/` and modules that configuration files import in `tooling/`; only `*.config.ts` files sit at the package root.',
+      notKebabCase: '`{{name}}` is not kebab-case. Name every folder and module with lowercase words joined by hyphens (dotted suffixes such as `.test.ts` are allowed).',
+      tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder.',
+      unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',
+      unknownSegment: '`{{name}}` is not a segment. Use one of: {{allowed}}.',
+      wrongLayer: '`src/{{path}}` is not in a layer of `src/`. Use one of: {{allowed}}, as `src/<layer>/…`.',
+    },
+    type: 'problem',
+  },
+});

@@ -8,15 +8,15 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./plugin": "./src/studio-plugin.ts",
-    "./preset": "./src/studio-lint.ts",
-    "./effect-replacements": "./src/effect-replacements.ts",
-    "./rule-tester": "./src/rule-tester.ts"
+    "./plugin": "./src/app/studio-plugin.ts",
+    "./preset": "./src/app/studio-lint.ts",
+    "./effect-replacements": "./src/shared/model/effect-replacements.ts",
+    "./rule-tester": "./src/shared/lib/rule-tester.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/effect-helper-names.ts",
+    "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "test": "vp test",
     "test:coverage": "vp test --coverage"

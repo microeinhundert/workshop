@@ -1,0 +1,85 @@
+import { requireSettleCall } from '#src/app/lint/require-settle-call.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The diagnostic of a hand-written settle.
+ */
+const SETTLE_ERROR = {
+  messageId: 'handWrittenSettle',
+};
+
+/**
+ * The imports of the Command and Effect modules.
+ */
+const IMPORTS = "import { Command } from '@effect/ui';\nimport { Effect } from 'effect';\n";
+
+/**
+ * The match a command settles its call with by hand.
+ */
+const MATCH = 'Effect.match({ onFailure: () => Failed(), onSuccess: () => Saved() })';
+
+ruleTester.run('studio/require-settle-call', requireSettleCall, {
+  invalid: [
+    {
+      code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(${MATCH}));\n}`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', { run: (note) => save(note).pipe(${MATCH}) }) {}`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const SaveNote = class extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => Effect.match(save(note), cases));\n};`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(${MATCH}));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: "import * as Ui from '@effect/ui';\nimport * as Fx from 'effect/Effect';\nexport const MintId = Ui.Command.make('notes/MintId', mint.pipe(Fx.match(cases)));",
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCause(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEffect(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEffectEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(Effect.matchEffect({ onFailure: () => Effect.succeed(Failed()), onSuccess: () => Effect.succeed(Saved()) })));\n}`,
+      errors: [SETTLE_ERROR],
+    },
+  ],
+  valid: [
+    {
+      code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(settleCall({ onFailure: Failed, onSuccess: Saved })));\n}`,
+    },
+    {
+      code: `${IMPORTS}const settled = ${MATCH};\nexport class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
+    },
+    {
+      code: `${IMPORTS}export const answer = save(note).pipe(${MATCH});`,
+    },
+    {
+      code: `${IMPORTS}export class Notes extends Context.Service<Notes>()('Notes', { make: save.pipe(${MATCH}) }) {}`,
+    },
+    {
+      code: `import { Command } from '@effect/ui';\nconst Effect = { match: (cases) => cases };\nexport const MintId = Command.make('notes/MintId', Effect.match(cases));`,
+    },
+  ],
+});

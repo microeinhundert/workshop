@@ -20,7 +20,7 @@ const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
  * edited headers means editing that request's `headers` and `rawHeaders`.
  */
 const NODE_REQUEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/node-request.ts'],
+  files: ['src/features/sign-in/api/node-request.ts'],
   rules: {
     'eslint/no-param-reassign': 'off',
     'studio/no-mutation': 'off',

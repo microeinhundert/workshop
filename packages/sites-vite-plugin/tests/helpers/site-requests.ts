@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 import { Headers, type HttpMethod } from 'effect/http';
 
-import type { SiteRequest } from '#src/site-request.ts';
+import type { SiteRequest } from '#src/features/sign-in/model/site-request.ts';
 
 /**
  * Headers, method and client address of a test request; each defaults to a `GET` from this machine to `localhost`.
