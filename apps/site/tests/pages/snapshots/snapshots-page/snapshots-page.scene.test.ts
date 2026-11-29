@@ -120,7 +120,7 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('writes a chosen filter into the address, clearing the filters left at their default', () => {
+  it.effect('writes only the chosen filter into the address', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
@@ -136,13 +136,7 @@ describe('Snapshots page scene', () => {
           Router.PatchSearch.make({
             history: 'replace',
             patch: {
-              aspect: undefined,
-              authenticity: undefined,
-              camera: undefined,
-              cameraModel: undefined,
-              licenceMode: undefined,
               minMegapixels: 6,
-              orientation: undefined,
             },
             route: StudioRoute.Snapshots(),
             scroll: false,
@@ -152,7 +146,7 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('names why nothing passed and offers to widen the search, one constraint at a time', () => {
+  it.effect('names what the search looked for and why nothing passed, and offers to widen the search, one constraint at a time', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
         route: StudioRoute.Snapshots({
@@ -177,6 +171,14 @@ describe('Snapshots page scene', () => {
             snapshots: [],
           },
         ])
+        .expect(
+          HtmlLocator.role('list', {
+            name: 'What the search looked for',
+          }),
+        )
+        .toHaveText(
+          'Capture date: in the last five yearsLicence: Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)Original size: At least 24 MPOrientation: Any orientationAspect ratio: Any aspect ratioCamera: Any cameraAuthenticity: Reviewable: no AI, stylized or heavily processed photos',
+        )
         .expect(
           HtmlLocator.role('list', {
             name: 'Why candidates were left out',

@@ -21,9 +21,9 @@ export const takenOn = (pageId: number, date: string): Snapshot => {
 };
 
 /**
- * A provider that answers every search with the same candidates and continuation, and records the searches it got.
+ * A provider that answers every search with the same candidates, continuation and count of unreadable files, and records the searches it got.
  */
-export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>) {
+export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, unreadable?: number) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
   const provider = SnapshotProvider.of({
@@ -33,6 +33,7 @@ export const providerAnswering = Effect.fnUntraced(function* (candidates: readon
         Effect.as({
           candidates,
           continuation,
+          unreadable: unreadable ?? 0,
         }),
       );
     },

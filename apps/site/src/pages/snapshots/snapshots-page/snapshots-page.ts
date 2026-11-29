@@ -8,7 +8,6 @@ import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snaps
 import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
 import { SnapshotsPageMessage, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { filteredSnapshots } from '#src/shared/model/routes/studio-route.ts';
-import { snapshotFilters } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -25,7 +24,7 @@ export const SnapshotsPageNoDeps = Html.component({
   queries: {
     snapshots: {
       args: ({ props }) => {
-        return snapshotFilters(props.route.search);
+        return props.route.search;
       },
       query: SearchSnapshots,
     },
@@ -39,7 +38,7 @@ export const SnapshotsPageNoDeps = Html.component({
     ChangedSnapshotFilter: ($, { name, value }) => {
       const { route } = $.props;
 
-      return $.set($.model).run(filteredSnapshots(route, withChoice(route.search, name, value)));
+      return $.run(filteredSnapshots(route, name, withChoice(route.search, name, value)));
     },
     RequestedMoreSnapshots: ($) => {
       if (!hasMoreToLoad($.queries.snapshots)) {

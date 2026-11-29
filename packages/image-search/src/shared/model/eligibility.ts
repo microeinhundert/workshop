@@ -8,9 +8,10 @@ import type { AspectFilter, AuthenticityFilter, CameraFilter, OrientationFilter,
 import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
 
 /**
- * The rules that drop a snapshot, in the order they are judged.
+ * The rules that drop a candidate, in the order they are judged, and `unreadable` last: a file the provider reported
+ * that could not become a snapshot (no usable size, not an image, no allowed preview), which no filter judges.
  */
-export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity']);
+export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity', 'unreadable']);
 
 /**
  * A rule that drops a snapshot, as {@link FilterRuleSchema} decodes it.

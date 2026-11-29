@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Predicate, Ref } from 'effect';
+import { Array, Effect, Option, Predicate, Ref } from 'effect';
 
 import { PAGE_TARGET, REQUEST_BUDGET, searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
-import { eligible, FIRST_PAGE, idsOf, onTestDay, providerPaging, takenOn } from '#tests/helpers/snapshot-providers.ts';
+import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, providerPaging, takenOn } from '#tests/helpers/snapshot-providers.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
 describe('Snapshot search paging', () => {
@@ -17,6 +17,44 @@ describe('Snapshot search paging', () => {
 
       assert.deepStrictEqual([page.snapshots.length, seen.length, page.scan.requests, page.scan.candidates, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [50, 2, 2, 50, false, false]);
       assert.isAtLeast(page.snapshots.length, PAGE_TARGET);
+    });
+  });
+
+  it.effect('sends the first search with no continuation and each next one with the continuation of the page before', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider, searches } = yield* providerPaging([eligible(1, 15), eligible(100, 15), eligible(200, 15), eligible(300, 15)]);
+
+      yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const seen = yield* Ref.get(searches);
+
+      assert.deepStrictEqual(
+        Array.map(seen, (search) => {
+          return search.continuation;
+        }),
+        [
+          Option.none(),
+          Option.some({
+            continue: 'gsroffset||',
+            gsroffset: '50',
+          }),
+          Option.some({
+            continue: 'gsroffset||',
+            gsroffset: '100',
+          }),
+        ],
+      );
+    });
+  });
+
+  it.effect('counts the unreadable files of a page as candidates dropped by the unreadable rule', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerAnswering([takenOn(1, '2025-01-01')], Option.none(), 3);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+
+      assert.deepStrictEqual([page.scan.candidates, page.scan.dropped.unreadable, page.snapshots.length], [4, 3, 1]);
     });
   });
 
@@ -94,6 +132,7 @@ describe('Snapshot search paging', () => {
           licence: 1,
           orientation: 0,
           resolution: 0,
+          unreadable: 0,
         },
         isBudgetSpent: false,
         requests: 1,

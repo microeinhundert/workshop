@@ -96,6 +96,15 @@ layer(NodeServices.layer)('Commons provider authenticity', (it) => {
     });
   });
 
+  it.effect('does not take a photograph of artificial intelligence for a generated image', () => {
+    return Effect.gen(function* () {
+      const edit = yield* described('Categories', 'Robots at exhibitions|Artificial intelligence');
+      const snapshot = yield* firstDatedSnapshot(edit);
+
+      assert.deepStrictEqual(snapshot.authenticity.status, 'no-guarantee');
+    });
+  });
+
   it.effect('judges an editor in the EXIF software as edited, ahead of a SOOC statement', () => {
     return Effect.gen(function* () {
       const software = yield* withExif('Software', 'Adobe Photoshop Lightroom 6.0');

@@ -48,6 +48,7 @@ const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoi
     h.span.class(styles.label).children(choice.label),
     h.select
       .attr('name', choice.name)
+      .value(current)
       .class(styles.control)
       .on('change', ({ value }) => {
         return options.onChange({
@@ -57,13 +58,7 @@ const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoi
       })
       .children(
         ...Array.map(choice.options, (option) => {
-          return h.option
-            .key(option.value)
-            .attrs({
-              selected: option.value === current ? '' : undefined,
-              value: option.value,
-            })
-            .children(option.label);
+          return h.option.key(option.value).attr('value', option.value).children(option.label);
         }),
       ),
   );
@@ -81,8 +76,8 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
         name: 'cameraModel',
         placeholder: 'Any model, such as X100V',
         type: 'search',
-        value: choiceValue(options.props.query, 'cameraModel'),
       })
+      .value(choiceValue(options.props.query, 'cameraModel'))
       .class(styles.control)
       .on('change', ({ value }) => {
         return options.onChange({
@@ -99,7 +94,7 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
  * holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.form
+  return h.div
     .attrs({
       'aria-label': 'Snapshot filters',
       role: 'search',

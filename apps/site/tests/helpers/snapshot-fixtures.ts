@@ -73,6 +73,7 @@ export const CLEAN_SCAN = {
     licence: 0,
     orientation: 0,
     resolution: 0,
+    unreadable: 0,
   },
   isBudgetSpent: false,
   requests: 1,

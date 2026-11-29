@@ -24,11 +24,13 @@ export interface ProviderSearch {
 
 /**
  * One page of a provider's results: every photograph it returned, normalized to snapshots before any filter, and
- * where its results continue, or none once they end.
+ * where its results continue, or none once they end. Files it reported that could not become snapshots (no usable
+ * size, not an image, no allowed preview) are counted in `unreadable` (a provider with none may leave it out).
  */
 export interface ProviderPage {
   readonly candidates: readonly Snapshot[];
   readonly continuation: Option.Option<ProviderContinuation>;
+  readonly unreadable?: number;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Array, Function, Option, Order, pipe, Record, String } from 'effect';
+import { Array, Option, Order, pipe, Record, String } from 'effect';
 
 import { commonsAuthenticity } from '#src/features/commons/model/commons-authenticity.ts';
 import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
@@ -72,50 +72,34 @@ const captureDateOf = (info: CommonsImageInfo) => {
 };
 
 /**
- * The creator a file's description names, as a field of its snapshot, or no field.
+ * A file's information as a snapshot: none for a file that is not an image, for one without a preview on an allowed
+ * host, or for one whose data is no snapshot (a file without extent, say).
  */
-const creatorField = (info: CommonsImageInfo) => {
-  return Option.match(metadataText(info, 'Artist'), {
-    onNone: Function.constant({}),
-    onSome: (creator) => {
-      return {
-        creator,
-      };
-    },
-  });
-};
-
-/**
- * A file page as a snapshot: none for a page without file information, for a file that is not an image, for one
- * without a preview on an allowed host, or for one whose data is no snapshot (a file without extent, say).
- */
-const snapshotOf = (page: CommonsPage): Option.Option<Snapshot> => {
+const snapshotOf = (page: CommonsPage, info: CommonsImageInfo): Option.Option<Snapshot> => {
   return pipe(
-    Array.head(page.imageinfo ?? []),
-    Option.filter((info) => {
-      return pipe(info.mime, String.startsWith('image/'));
+    Option.liftPredicate(info, (candidate) => {
+      return pipe(candidate.mime, String.startsWith('image/'));
     }),
-    Option.flatMap((info) => {
-      return Option.flatMap(thumbnailOf(info), (thumbnail) => {
-        const camera = commonsCamera(info);
+    Option.flatMap(thumbnailOf),
+    Option.flatMap((thumbnail) => {
+      const camera = commonsCamera(info);
 
-        return SnapshotSchema.makeOption({
-          ...creatorField(info),
-          authenticity: commonsAuthenticity(info, camera),
-          camera,
-          captureDate: captureDateOf(info),
-          id: SnapshotIdSchema.make(`commons:${page.pageid}`),
-          licence: licenceOf(info),
-          original: {
-            height: info.height,
-            mediaType: info.mime,
-            width: info.width,
-          },
-          provider: 'commons',
-          sourceUrl: info.descriptionurl,
-          thumbnail,
-          title: titleOf(page, info),
-        });
+      return SnapshotSchema.makeOption({
+        ...optionalField('creator', metadataText(info, 'Artist')),
+        authenticity: commonsAuthenticity(info, camera),
+        camera,
+        captureDate: captureDateOf(info),
+        id: SnapshotIdSchema.make(`commons:${page.pageid}`),
+        licence: licenceOf(info),
+        original: {
+          height: info.height,
+          mediaType: info.mime,
+          width: info.width,
+        },
+        provider: 'commons',
+        sourceUrl: info.descriptionurl,
+        thumbnail,
+        title: titleOf(page, info),
       });
     }),
   );
@@ -136,13 +120,21 @@ const continuationText = (value: number | string) => {
 };
 
 /**
- * A search's answer as one page of candidates, in the search's order, and where its results continue.
+ * A search's answer as one page of candidates, in the search's order, where its results continue and how many of its files were unreadable.
  */
 export const commonsPage = (response: CommonsSearchResponse): ProviderPage => {
   const pages = Array.sort(response.query?.pages ?? [], BY_INDEX);
 
+  const files = Array.flatMap(pages, (page) => {
+    return Array.map(Array.take(page.imageinfo ?? [], 1), (info) => {
+      return snapshotOf(page, info);
+    });
+  });
+
+  const candidates = Array.getSomes(files);
+
   return {
-    candidates: Array.getSomes(Array.map(pages, snapshotOf)),
+    candidates,
     continuation: Option.map(Option.fromUndefinedOr(response.continue), (continuation) => {
       return Record.map(
         Record.getSomes({
@@ -152,5 +144,6 @@ export const commonsPage = (response: CommonsSearchResponse): ProviderPage => {
         continuationText,
       );
     }),
+    unreadable: files.length - candidates.length,
   };
 };

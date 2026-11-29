@@ -1,9 +1,10 @@
-import { Config, Duration, Effect, Function, Layer, Option, Predicate, Schema, type Scope } from 'effect';
+import { Config, Duration, Effect, Layer, Option, Predicate, Schema, type Scope } from 'effect';
 import { Headers, HttpClient, type HttpClientError, type HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { commonsSearchRequest } from '#src/features/commons/api/commons-requests.ts';
 import { CommonsSearchResponseSchema } from '#src/features/commons/model/commons-responses.ts';
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
+import { optionalField } from '#src/features/commons/model/optional-field.ts';
 import { ProviderNotConfigured, ProviderRateLimited, ProviderResponseInvalid, ProviderUnavailable, SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 import { type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
 
@@ -50,21 +51,7 @@ const commonsFailure = (reason: SnapshotProviderFailureReason, message: string, 
 const rateLimited = (response: HttpClientResponse.HttpClientResponse) => {
   const retryAfter = Option.flatMap(Headers.get(response.headers, 'retry-after'), RETRY_AFTER_SECONDS);
 
-  return Effect.fail(
-    commonsFailure(
-      ProviderRateLimited.make(
-        Option.match(retryAfter, {
-          onNone: Function.constant({}),
-          onSome: (seconds) => {
-            return {
-              retryAfter: seconds,
-            };
-          },
-        }),
-      ),
-      'Wikimedia Commons asked to slow down; try again shortly',
-    ),
-  );
+  return Effect.fail(commonsFailure(ProviderRateLimited.make(optionalField('retryAfter', retryAfter)), 'Wikimedia Commons asked to slow down; try again shortly'));
 };
 
 /**

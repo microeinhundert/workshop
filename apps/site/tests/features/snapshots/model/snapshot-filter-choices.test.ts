@@ -1,70 +1,84 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { relaxationsOf, withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import { constraintsOf, relaxationsOf, withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 describe('Snapshot filter choices', () => {
   it('sets a filter to a choice the address can carry', () => {
-    assert.deepStrictEqual(withChoice({}, 'minMegapixels', '6'), {
+    assert.deepStrictEqual(withChoice(DEFAULT_SNAPSHOT_QUERY, 'minMegapixels', '6'), {
+      ...DEFAULT_SNAPSHOT_QUERY,
       minMegapixels: 6,
     });
   });
 
-  it('leaves a filter out of the address when it is set back to its default', () => {
+  it('sets a filter back to its default when its value is emptied', () => {
     assert.deepStrictEqual(
       withChoice(
         {
-          licenceMode: 'noncommercial',
+          ...DEFAULT_SNAPSHOT_QUERY,
+          cameraModel: 'X100V',
           orientation: 'portrait',
         },
-        'licenceMode',
-        'commercial',
+        'cameraModel',
+        '',
       ),
       {
+        ...DEFAULT_SNAPSHOT_QUERY,
         orientation: 'portrait',
       },
     );
   });
 
   it('keeps the query as it is for a value the filter does not take', () => {
-    assert.deepStrictEqual(
-      withChoice(
-        {
-          orientation: 'portrait',
-        },
-        'orientation',
-        'diagonal',
-      ),
-      {
-        orientation: 'portrait',
-      },
-    );
+    const query: SnapshotQuery = {
+      ...DEFAULT_SNAPSHOT_QUERY,
+      orientation: 'portrait',
+    };
+
+    assert.deepStrictEqual(withChoice(query, 'orientation', 'diagonal'), query);
   });
 
   it('offers to drop each narrowing filter and to include noncommercial licences', () => {
     const relaxations = relaxationsOf({
+      ...DEFAULT_SNAPSHOT_QUERY,
       cameraModel: 'X100V',
       minMegapixels: 12,
+      orientation: 'portrait',
     });
 
     assert.deepStrictEqual(relaxations, [
       {
         label: 'Drop “At least 12 MP”',
         relaxed: {
+          ...DEFAULT_SNAPSHOT_QUERY,
           cameraModel: 'X100V',
+          orientation: 'portrait',
+        },
+      },
+      {
+        label: 'Drop “Portrait”',
+        relaxed: {
+          ...DEFAULT_SNAPSHOT_QUERY,
+          cameraModel: 'X100V',
+          minMegapixels: 12,
         },
       },
       {
         label: 'Drop the camera model “X100V”',
         relaxed: {
+          ...DEFAULT_SNAPSHOT_QUERY,
           minMegapixels: 12,
+          orientation: 'portrait',
         },
       },
       {
         label: 'Include noncommercial licences (CC BY-NC, CC BY-NC-SA)',
         relaxed: {
+          ...DEFAULT_SNAPSHOT_QUERY,
           cameraModel: 'X100V',
           licenceMode: 'noncommercial',
           minMegapixels: 12,
+          orientation: 'portrait',
         },
       },
     ]);
@@ -73,9 +87,30 @@ describe('Snapshot filter choices', () => {
   it('offers nothing to relax for the default search with noncommercial licences already included', () => {
     assert.deepStrictEqual(
       relaxationsOf({
+        ...DEFAULT_SNAPSHOT_QUERY,
         licenceMode: 'noncommercial',
       }),
       [],
+    );
+  });
+
+  it('names every constraint the search applies', () => {
+    assert.deepStrictEqual(
+      constraintsOf({
+        ...DEFAULT_SNAPSHOT_QUERY,
+        cameraModel: 'X100V',
+        minMegapixels: 12,
+      }),
+      [
+        'Capture date: in the last five years',
+        'Licence: Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)',
+        'Original size: At least 12 MP',
+        'Orientation: Any orientation',
+        'Aspect ratio: Any aspect ratio',
+        'Camera: Any camera',
+        'Authenticity: Reviewable: no AI, stylized or heavily processed photos',
+        'Camera model: X100V',
+      ],
     );
   });
 });

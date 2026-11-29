@@ -1,6 +1,6 @@
 import type { FilterRule } from '@studio/image-search/shared/model/eligibility.ts';
 import type { SnapshotPage, SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Array, Function, Number, Option, Order, pipe, Record, Result } from 'effect';
+import { Array, Function, Number, Order, pipe, Record, Result } from 'effect';
 
 /**
  * Why each rule dropped a candidate, as the gallery explains it.
@@ -13,6 +13,7 @@ const DROP_REASONS: Record<FilterRule, string> = {
   licence: 'licence not allowed, unknown or conflicting',
   orientation: 'another orientation',
   resolution: 'original too small or of unknown size',
+  unreadable: 'not an image, without a usable size or without an allowed preview',
 };
 
 /**
@@ -42,30 +43,29 @@ const BY_COUNT_DESCENDING = Order.mapInput(Order.flip(Order.Number), (drop: Snap
 });
 
 /**
+ * Whether a rule dropped any candidate.
+ */
+const isAnyDropped = (drop: SnapshotDrop) => {
+  return drop.count > 0;
+};
+
+/**
  * What the scans' rules dropped together: each rule that dropped any candidate, with how many, most first.
  */
 const dropsOf = (scans: readonly SnapshotScan[]) => {
   return pipe(
     Record.toEntries(DROP_REASONS),
     Array.filterMap(([rule, reason]) => {
-      const count = Number.sumAll(
-        Array.map(scans, (scan) => {
-          return scan.dropped[rule];
-        }),
-      );
-
-      return Result.fromOption(
-        Option.liftPredicate<SnapshotDrop>(
-          {
-            count,
-            reason,
-          },
-          (drop) => {
-            return drop.count > 0;
-          },
+      const drop: SnapshotDrop = {
+        count: Number.sumAll(
+          Array.map(scans, (scan) => {
+            return scan.dropped[rule];
+          }),
         ),
-        Function.constVoid,
-      );
+        reason,
+      };
+
+      return Result.liftPredicate(drop, isAnyDropped, Function.constVoid);
     }),
     Array.sort(BY_COUNT_DESCENDING),
   );

@@ -108,6 +108,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/past-tense-messages': 'error',
   'studio/pick-captured-context': 'error',
   'studio/prefer-chai-assert': 'error',
+  'studio/prefer-controlled-form-value': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-function-constant': 'error',
   'studio/prefer-match-status': 'error',

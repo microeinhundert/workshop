@@ -200,9 +200,22 @@ const scanProvider: (scope: Scope, scan: Scan) => Effect.Effect<Scan, SnapshotPr
     query: DEFAULT_QUERY,
   });
 
-  const judged = Array.reduce(page.candidates, scan, (current, snapshot) => {
-    return judgeInto(scope, current, snapshot);
-  });
+  const unreadable = page.unreadable ?? 0;
+
+  const judged = Array.reduce(
+    page.candidates,
+    {
+      ...scan,
+      candidates: scan.candidates + unreadable,
+      dropped: {
+        ...scan.dropped,
+        unreadable: scan.dropped.unreadable + unreadable,
+      },
+    },
+    (current, snapshot) => {
+      return judgeInto(scope, current, snapshot);
+    },
+  );
 
   return yield* scanProvider(scope, {
     ...judged,

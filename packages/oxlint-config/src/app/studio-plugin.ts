@@ -86,6 +86,7 @@ import { pagePlacement } from './lint/page-placement.ts';
 import { pastTenseMessages } from './lint/past-tense-messages.ts';
 import { pickCapturedContext } from './lint/pick-captured-context.ts';
 import { preferChaiAssert } from './lint/prefer-chai-assert.ts';
+import { preferControlledFormValue } from './lint/prefer-controlled-form-value.ts';
 import { preferEffectMatch } from './lint/prefer-effect-match.ts';
 import { preferFunctionConstant } from './lint/prefer-function-constant.ts';
 import { preferMatchStatus } from './lint/prefer-match-status.ts';
@@ -212,6 +213,7 @@ export default definePlugin({
     'past-tense-messages': pastTenseMessages,
     'pick-captured-context': pickCapturedContext,
     'prefer-chai-assert': preferChaiAssert,
+    'prefer-controlled-form-value': preferControlledFormValue,
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,
     'prefer-match-status': preferMatchStatus,

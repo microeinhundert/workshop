@@ -138,7 +138,22 @@ layer(NodeServices.layer)('Commons provider', (it) => {
 
       const page = yield* searchThrough(fetch, CONFIGURED);
 
-      assert.deepStrictEqual(page.candidates, []);
+      const wholeFetch = yield* biergartenFetch(String.trim);
+      const whole = yield* searchThrough(wholeFetch, CONFIGURED);
+
+      assert.deepStrictEqual([page.candidates, page.unreadable], [[], whole.candidates.length]);
+    });
+  });
+
+  it.effect('counts a file without an allowed preview as unreadable', () => {
+    return Effect.gen(function* () {
+      const fetch = yield* biergartenFetch(String.replaceAll('"thumburl"', '"thumburlWithdrawn"'));
+
+      const page = yield* searchThrough(fetch, CONFIGURED);
+      const wholeFetch = yield* biergartenFetch(String.trim);
+      const whole = yield* searchThrough(wholeFetch, CONFIGURED);
+
+      assert.deepStrictEqual([page.candidates, page.unreadable], [[], whole.candidates.length]);
     });
   });
 
@@ -176,6 +191,7 @@ layer(NodeServices.layer)('Commons provider', (it) => {
         }),
         [SnapshotIdSchema.make('commons:125797042')],
       );
+      assert.strictEqual(page.unreadable, 1);
     });
   });
 
@@ -209,6 +225,7 @@ layer(NodeServices.layer)('Commons provider', (it) => {
       assert.deepStrictEqual(page, {
         candidates: [],
         continuation: Option.none(),
+        unreadable: 0,
       });
     });
   });

@@ -1,11 +1,11 @@
 import { Command, Route, Router } from '@effect/ui';
-import { Schema } from 'effect';
+import { Record, Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
  * The search of a library URL: the library query, and the image its viewer shows, if one is open (`?image=`), which
@@ -89,18 +89,20 @@ export type SnapshotsRoute = Extract<
 >;
 
 /**
- * The command the Snapshot Finder's page runs to show a query's filters in its address: every filter the query leaves
- * out is cleared, the history entry is replaced, and the new route comes back to the page as its props, so the
+ * The search patch that sets one filter to a value, or takes it out of the address when the value is `undefined`.
+ */
+const filterPatch = <Name extends SnapshotFilterName>(name: Name, value: SnapshotQuery[Name] | undefined): Router.SearchPatch<SnapshotsRoute> => {
+  return Record.singleton(name, value);
+};
+
+/**
+ * The command the Snapshot Finder's page runs to show one changed filter in its address: it patches only that filter,
+ * so two changes issued before the route comes back both land, and a filter set back to its default, or to no value,
+ * leaves the address. It replaces the history entry, and the new route comes back to the page as its props, so the
  * command sends nothing.
  */
-export const filteredSnapshots = (route: SnapshotsRoute, query: SnapshotQuery) => {
-  return Router.patchSearch(StudioRoute, route, {
-    aspect: query.aspect,
-    authenticity: query.authenticity,
-    camera: query.camera,
-    cameraModel: query.cameraModel,
-    licenceMode: query.licenceMode,
-    minMegapixels: query.minMegapixels,
-    orientation: query.orientation,
-  }).pipe(Command.asNoop);
+export const filteredSnapshots = (route: SnapshotsRoute, name: SnapshotFilterName, query: SnapshotQuery) => {
+  const value = query[name] === DEFAULT_SNAPSHOT_QUERY[name] ? undefined : query[name];
+
+  return Router.patchSearch(StudioRoute, route, filterPatch(name, value)).pipe(Command.asNoop);
 };

@@ -1,47 +1,41 @@
 import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
-import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema, type SnapshotFilters } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Schema } from 'effect';
+import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { Effect, Schema, Struct } from 'effect';
 
 /**
- * The Snapshot Finder's filters as its address carries them: each one only while it differs from its default, so the
- * address of the default search is `/snapshots`, and a shared link reads the same filters back.
+ * The Snapshot Finder's filters as its address carries them: a filter the address leaves out, or carries with a value
+ * it does not take, decodes to its default, and the route prints a filter only while it differs from its default, so
+ * the address of the default search is `/snapshots` and a shared link reads the same filters back.
  */
 export const SnapshotQuerySchema = Schema.Struct({
-  aspect: Schema.optionalKey(AspectFilterSchema),
-  authenticity: Schema.optionalKey(AuthenticityFilterSchema),
-  camera: Schema.optionalKey(CameraFilterSchema),
+  aspect: AspectFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.aspect))),
+  authenticity: AuthenticityFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.authenticity))),
+  camera: CameraFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.camera))),
   cameraModel: Schema.optionalKey(Schema.NonEmptyString),
-  licenceMode: Schema.optionalKey(LicenceModeSchema),
+  licenceMode: LicenceModeSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.licenceMode))),
   minMegapixels: Schema.optionalKey(Schema.FiniteFromString.check(Schema.isGreaterThan(0))),
-  orientation: Schema.optionalKey(OrientationFilterSchema),
+  orientation: OrientationFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.orientation))),
 });
 
 /**
- * The Snapshot Finder's filters as its address carries them, as {@link SnapshotQuerySchema} decodes them.
+ * The Snapshot Finder's filters as its address carries them, as {@link SnapshotQuerySchema} decodes them: every filter
+ * the search applies.
  */
 export type SnapshotQuery = typeof SnapshotQuerySchema.Type;
 
 /**
- * The filters a query applies: its own, and the default of every filter it leaves out.
+ * The Snapshot Finder's search before a person narrows it: every filter at its default, no camera model and no minimum
+ * size.
  */
-export const snapshotFilters = (query: SnapshotQuery): SnapshotFilters => {
-  return {
-    ...query,
-    aspect: query.aspect ?? DEFAULT_SNAPSHOT_FILTERS.aspect,
-    authenticity: query.authenticity ?? DEFAULT_SNAPSHOT_FILTERS.authenticity,
-    camera: query.camera ?? DEFAULT_SNAPSHOT_FILTERS.camera,
-    licenceMode: query.licenceMode ?? DEFAULT_SNAPSHOT_FILTERS.licenceMode,
-    orientation: query.orientation ?? DEFAULT_SNAPSHOT_FILTERS.orientation,
-  };
-};
+export const DEFAULT_SNAPSHOT_QUERY: SnapshotQuery = DEFAULT_SNAPSHOT_FILTERS;
 
 /**
  * The filters of the Snapshot Finder, by the names its address carries them under: every field of
  * {@link SnapshotQuerySchema}.
  */
-export const SnapshotFilterNameSchema = Schema.Literals(['aspect', 'authenticity', 'camera', 'cameraModel', 'licenceMode', 'minMegapixels', 'orientation']);
+export const SnapshotFilterNameSchema = Schema.Literals(Struct.keys(SnapshotQuerySchema.fields));
 
 /**
  * A filter of the Snapshot Finder, by the name its address carries it under.
  */
-export type SnapshotFilterName = keyof SnapshotQuery & typeof SnapshotFilterNameSchema.Type;
+export type SnapshotFilterName = typeof SnapshotFilterNameSchema.Type;

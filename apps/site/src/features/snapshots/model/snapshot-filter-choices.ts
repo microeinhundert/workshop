@@ -1,10 +1,9 @@
-import { DEFAULT_SNAPSHOT_FILTERS } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Array, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
 
 import { type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
- * One choice of a filter: the value its address carries, empty for the filter's default, and how it reads.
+ * One choice of a filter: the value its address carries, empty for no value, and how it reads.
  */
 export interface SnapshotFilterOption {
   readonly label: string;
@@ -12,7 +11,7 @@ export interface SnapshotFilterOption {
 }
 
 /**
- * A filter the sidebar offers as a list of choices: its name, its label and its choices, the default first.
+ * A filter the sidebar offers as a list of choices: its name, its label and its choices, its default first.
  */
 export interface SnapshotFilterChoice {
   readonly label: string;
@@ -30,7 +29,7 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     options: [
       {
         label: 'Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)',
-        value: '',
+        value: 'commercial',
       },
       {
         label: 'Noncommercial too (adds CC BY-NC, CC BY-NC-SA)',
@@ -70,7 +69,7 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     options: [
       {
         label: 'Any orientation',
-        value: '',
+        value: 'any',
       },
       {
         label: 'Landscape',
@@ -92,7 +91,7 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     options: [
       {
         label: 'Any aspect ratio',
-        value: '',
+        value: 'any',
       },
       {
         label: '3:2',
@@ -118,7 +117,7 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     options: [
       {
         label: 'Any camera',
-        value: '',
+        value: 'any',
       },
       {
         label: 'A camera',
@@ -136,7 +135,7 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     options: [
       {
         label: 'Reviewable: no AI, stylized or heavily processed photos',
-        value: '',
+        value: 'reviewable',
       },
       {
         label: 'Only photos the creator declares straight out of camera',
@@ -147,50 +146,37 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
 ];
 
 /**
- * Decodes the filters an address carries.
+ * Decodes the filters an address carries; a filter it leaves out takes its default.
  */
 const decodeQuery = Schema.decodeUnknownOption(SnapshotQuerySchema);
 
 /**
- * The value of each filter's default as its address would carry it, which the address leaves out: empty for a filter
- * with no default.
+ * Encodes filters as their address carries them.
  */
-const DEFAULT_CHOICES: Readonly<Record<SnapshotFilterName, string>> = {
-  aspect: DEFAULT_SNAPSHOT_FILTERS.aspect,
-  authenticity: DEFAULT_SNAPSHOT_FILTERS.authenticity,
-  camera: DEFAULT_SNAPSHOT_FILTERS.camera,
-  cameraModel: '',
-  licenceMode: DEFAULT_SNAPSHOT_FILTERS.licenceMode,
-  minMegapixels: '',
-  orientation: DEFAULT_SNAPSHOT_FILTERS.orientation,
-};
+const encodeQuery = Schema.encodeOption(SnapshotQuerySchema);
 
 /**
- * The query with one filter set to a value its address can carry; an empty value or a filter's default leaves the
- * filter out, and a value the filter does not take leaves the query as it is.
+ * The filters with one of them set to a value its address can carry; an empty value takes the filter's default, and a
+ * value the filter does not take leaves the filters as they are.
  */
 export const withChoice = (query: SnapshotQuery, name: SnapshotFilterName, value: string): SnapshotQuery => {
-  const rest = Struct.omit(query, [name]);
-
-  if (value === '' || value === DEFAULT_CHOICES[name]) {
-    return rest;
-  }
-
-  return Option.match(
-    decodeQuery({
-      [name]: value,
+  return pipe(
+    encodeQuery(query),
+    Option.map((encoded) => {
+      return Struct.assign(Struct.omit(encoded, [name]), Record.singleton(name, value));
     }),
-    {
-      onNone: Function.constant(query),
-      onSome: (choice) => {
-        return Struct.assign(rest, choice);
-      },
-    },
+    Option.map(
+      Record.filter((field) => {
+        return field !== '';
+      }),
+    ),
+    Option.flatMap(decodeQuery),
+    Option.getOrElse(Function.constant(query)),
   );
 };
 
 /**
- * The value a query holds for a filter as its address carries it, empty for the filter's default.
+ * The value filters hold for one filter as its address carries it, empty for a filter that holds none.
  */
 export const choiceValue = (query: SnapshotQuery, name: SnapshotFilterName) => {
   return Option.match(Option.fromUndefinedOr(query[name]), {
@@ -202,7 +188,7 @@ export const choiceValue = (query: SnapshotQuery, name: SnapshotFilterName) => {
 };
 
 /**
- * One way out of an empty search: what it relaxes, and the query without it.
+ * One way out of an empty search: what it relaxes, and the filters without it.
  */
 export interface SnapshotRelaxation {
   readonly label: string;
@@ -210,7 +196,19 @@ export interface SnapshotRelaxation {
 }
 
 /**
- * The label of a filter's current choice in a query.
+ * The value of a filter's default choice, the first it offers.
+ */
+const defaultValue = (choice: SnapshotFilterChoice) => {
+  return Option.match(Array.head(choice.options), {
+    onNone: Function.constant(''),
+    onSome: (option) => {
+      return option.value;
+    },
+  });
+};
+
+/**
+ * The label of a filter's current choice.
  */
 const choiceLabel = (choice: SnapshotFilterChoice, query: SnapshotQuery) => {
   const value = choiceValue(query, choice.name);
@@ -229,7 +227,27 @@ const choiceLabel = (choice: SnapshotFilterChoice, query: SnapshotQuery) => {
 };
 
 /**
- * The relaxation of a typed camera model, if the query holds one.
+ * Every constraint the search applies, as the empty gallery names them: the five-year capture window, each filter's
+ * current choice, and the typed camera model, if any.
+ */
+export const constraintsOf = (query: SnapshotQuery): readonly string[] => {
+  const choices = Array.map(SNAPSHOT_FILTER_CHOICES, (choice) => {
+    return `${choice.label}: ${choiceLabel(choice, query)}`;
+  });
+
+  const model = pipe(
+    Option.fromUndefinedOr(query.cameraModel),
+    Option.map((cameraModel) => {
+      return `Camera model: ${cameraModel}`;
+    }),
+    Option.toArray,
+  );
+
+  return ['Capture date: in the last five years', ...choices, ...model];
+};
+
+/**
+ * The relaxation of a typed camera model, if the filters hold one.
  */
 const modelRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
   return Option.match(Option.fromUndefinedOr(query.cameraModel), {
@@ -246,34 +264,38 @@ const modelRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] =>
 };
 
 /**
- * The relaxations a query offers when nothing passes: each filter it narrows, undone one at a time, and noncommercial
- * licences while it holds to commercial ones. The capture window and the strict authenticity and licence rules are
- * never relaxed.
+ * The relaxation that includes noncommercial licences, while the filters allow only commercial ones.
+ */
+const licenceRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
+  return Match.value(query.licenceMode).pipe(
+    Match.when('noncommercial', Function.constant([])),
+    Match.orElse(() => {
+      return [
+        {
+          label: 'Include noncommercial licences (CC BY-NC, CC BY-NC-SA)',
+          relaxed: withChoice(query, 'licenceMode', 'noncommercial'),
+        },
+      ];
+    }),
+  );
+};
+
+/**
+ * The relaxations filters offer when nothing passes: each filter that narrows the search, set back to its default one
+ * at a time, the typed camera model dropped, and noncommercial licences included while only commercial ones are. The
+ * capture window and the strict authenticity and licence rules are never relaxed.
  */
 export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
   const narrowed = Array.filter(SNAPSHOT_FILTER_CHOICES, (choice) => {
-    return choice.name !== 'licenceMode' && choiceValue(query, choice.name) !== '';
+    return choice.name !== 'licenceMode' && choiceValue(query, choice.name) !== defaultValue(choice);
   });
 
   const filters = Array.map(narrowed, (choice): SnapshotRelaxation => {
     return {
       label: `Drop “${choiceLabel(choice, query)}”`,
-      relaxed: withChoice(query, choice.name, ''),
+      relaxed: withChoice(query, choice.name, defaultValue(choice)),
     };
   });
 
-  const model = modelRelaxation(query);
-
-  if (Predicate.isNotUndefined(query.licenceMode)) {
-    return [...filters, ...model];
-  }
-
-  return [
-    ...filters,
-    ...model,
-    {
-      label: 'Include noncommercial licences (CC BY-NC, CC BY-NC-SA)',
-      relaxed: withChoice(query, 'licenceMode', 'noncommercial'),
-    },
-  ];
+  return [...filters, ...modelRelaxation(query), ...licenceRelaxation(query)];
 };
