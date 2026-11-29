@@ -1,4 +1,4 @@
-import { bodyText, type RequestsMatching } from '@studio/test-kit/fetch-stub.ts';
+import { bodyText, type RequestsMatching } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { Array, Effect, Match, Schema } from 'effect';
 
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';
@@ -53,5 +53,5 @@ export const submission = Effect.fn('submission')(function* (
     Match.exhaustive,
   );
 
-  return yield* Effect.orDie(Effect.fromOption(selected));
+  return yield* selected.pipe(Effect.fromOption, Effect.orDie);
 });

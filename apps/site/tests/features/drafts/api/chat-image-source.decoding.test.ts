@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { png } from '@studio/test-kit/png-images.ts';
-import { Effect, Option, String } from 'effect';
+import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { Effect, Option, pipe, String } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { jpegOf } from '#tests/helpers/image-inspection.ts';
 
@@ -17,8 +18,9 @@ const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: imageFile(),
   });
 });
@@ -42,7 +44,7 @@ const truncatedPng = () => {
 const corruptPixelData = () => {
   const bytes = png();
   // Latin-1 decodes one character per byte, so string offsets are byte offsets.
-  const chunkType = Option.getOrThrow(String.indexOf('IDAT')(new TextDecoder('latin1').decode(bytes)));
+  const chunkType = pipe(new TextDecoder('latin1').decode(bytes), String.indexOf('IDAT'), Option.getOrThrow);
 
   const lengthOffset = chunkType + 4;
 

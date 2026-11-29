@@ -1,49 +1,11 @@
-import { Array, Option, String } from 'effect';
+/**
+ * The constructor call that defines an Effect UI component in a module's source.
+ */
+const COMPONENT_DEFINITION = /\bHtml\.component\(/u;
 
 /**
- * A test file below `tests/`: its directory, the name of the module it tests and an optional aspect.
+ * Whether a module's source defines an Effect UI component, which must have a test at its mirrored path.
  */
-const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.test\.tsx?$/u;
-
-/**
- * Test directories whose tests mirror the Node.js tooling at the same path instead of `src/`: `tooling/` and the
- * command-line `scripts/`.
- */
-const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
-
-/**
- * Whether a module path lies in one of the Node.js tooling directories.
- */
-const isToolingModule = (modulePath: string) => {
-  return Array.some(TOOLING_DIRECTORIES, (directory) => {
-    return String.startsWith(directory)(modulePath);
-  });
-};
-
-/**
- * The project paths a module of the source tree may have, given its path without an extension.
- */
-const moduleFiles = (modulePath: string) => {
-  if (isToolingModule(modulePath)) {
-    return [`${modulePath}.ts`];
-  }
-
-  return [`src/${modulePath}.ts`, `src/${modulePath}.tsx`];
-};
-
-/**
- * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts`
- * tests `src/<path>/<module>.ts(x)`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
- * `tooling/<path>/<module>.ts` and `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts`.
- * None when the path is not a test file.
- */
-export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
-  return String.match(TEST_FILE)(testPath).pipe(
-    Option.flatMap((match) => {
-      return Option.all([Array.get(match, 1), Array.get(match, 2)]);
-    }),
-    Option.map(([directory, module]) => {
-      return moduleFiles(String.concat(directory, module));
-    }),
-  );
+export const definesComponent = (source: string): boolean => {
+  return COMPONENT_DEFINITION.test(source);
 };

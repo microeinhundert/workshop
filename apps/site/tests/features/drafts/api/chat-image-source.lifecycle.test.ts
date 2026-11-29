@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { Deferred, Duration, Effect, Fiber, MutableRef } from 'effect';
+import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { Deferred, Duration, Effect, Fiber, MutableRef, Predicate } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 
 /**
  * Native chat file the attachment tests download.
@@ -23,8 +24,9 @@ const streamedDownload = Effect.fnUntraced(function* (body: ReadableStream<Uint8
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: FILE,
   });
 });
@@ -39,7 +41,7 @@ const cancellableBody = (cancelled: MutableRef.MutableRef<number>, pulled?: Defe
         MutableRef.increment(cancelled);
       },
       pull: () => {
-        if (pulled !== undefined) {
+        if (Predicate.isNotUndefined(pulled)) {
           Deferred.doneUnsafe(pulled, Effect.void);
         }
       },

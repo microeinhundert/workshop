@@ -1,9 +1,9 @@
-import { Config, Duration, Effect, Function, Match, Redacted, type Schema, String } from 'effect';
+import { Config, Duration, Effect, Function, Match, pipe, Redacted, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
+import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Where `vp dev` serves the local Site unless `STUDIO_LOCAL_URL` names another address.
@@ -44,7 +44,7 @@ const BEARER_SCHEME = /^Bearer\s+/iu;
  * `STUDIO_SITES_BYPASS_TOKEN` holds the token alone or already names its scheme.
  */
 const sitesAuthorization = (bypass: Redacted.Redacted) => {
-  return `Bearer ${String.replace(BEARER_SCHEME, '')(Redacted.value(bypass))}`;
+  return `Bearer ${pipe(Redacted.value(bypass), String.replace(BEARER_SCHEME, ''))}`;
 };
 
 /**
@@ -113,17 +113,22 @@ const requestTimedOut = () => {
 };
 
 /**
- * Sends one operator request to the targeted Site and decodes the JSON it answers with through the endpoint's schema,
+ * Decodes the JSON migration status an operator endpoint answers with.
+ */
+const statusBody = HttpClientResponse.schemaBodyJson(MigrationStatusSchema);
+
+/**
+ * Sends one operator request to the targeted Site and decodes the migration status it answers with,
  * within the request limit and with its secret headers redacted.
  */
 const operatorRequest = Effect.fn('operatorRequest')(
-  function* <Body, Encoded>(target: SiteTarget, request: HttpClientRequest.HttpClientRequest, schema: Schema.Codec<Body, Encoded>) {
+  function* (target: SiteTarget, request: HttpClientRequest.HttpClientRequest) {
     const access = yield* operatorAccess(target);
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
     const response = yield* client.execute(request.pipe(HttpClientRequest.prependUrl(access.url), HttpClientRequest.setHeaders(access.headers)));
 
-    return yield* HttpClientResponse.schemaBodyJson(schema)(response);
+    return yield* statusBody(response);
   },
   Effect.mapError(requestFailed),
   Effect.timeoutOrElse({
@@ -137,12 +142,12 @@ const operatorRequest = Effect.fn('operatorRequest')(
  * Asks the targeted Site to apply its pending migrations, within that one request, and answers the resulting status.
  */
 export const migrateSite = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.post(studioRoutes.admin.migrate.href()), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.post(AdminRoute.print(AdminRoute.Migrate())));
 };
 
 /**
  * Reads the applied and pending migrations of the targeted Site.
  */
 export const siteMigrationStatus = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.get(studioRoutes.admin.migrations.href()), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.get(AdminRoute.print(AdminRoute.Migrations())));
 };

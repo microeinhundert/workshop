@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
@@ -68,7 +68,16 @@ describe('Image-free draft state', () => {
     });
   });
 
-  it.effect.each([null, 'bob'])('rejects a caller who cannot access the draft: %s', (user) => {
+  it.effect.each([
+    {
+      caller: 'no one signed in',
+      user: null,
+    },
+    {
+      caller: 'another user',
+      user: 'bob',
+    },
+  ])('rejects a caller who cannot access the draft: $caller', ({ user }) => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 

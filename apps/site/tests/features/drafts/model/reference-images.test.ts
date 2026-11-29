@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Result, Schema, String } from 'effect';
+import { Array, Equal, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf, ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
@@ -56,9 +56,7 @@ const newReferencePurpose = (purpose: string) => {
 /**
  * Whether a key names a slot that is not an optional reference: a primary image or a generated image tag.
  */
-const isReservedKey = (key: string) => {
-  return key === 'scene' || key === 'person' || String.startsWith('ref_image_')(key);
-};
+const isReservedKey: Predicate.Predicate<string> = pipe(Equal.equals('scene'), Predicate.or(Equal.equals('person')), Predicate.or(String.startsWith('ref_image_')));
 
 /**
  * The zero-based positions of the given number of optional references; `Array.makeBy` would round zero up to one.
@@ -248,7 +246,7 @@ describe('Reference images', () => {
       key: '',
     },
     {
-      key: String.repeat(41)('x'),
+      key: pipe('x', String.repeat(41)),
     },
   ])('rejects the optional reference key $key', ({ key }) => {
     assert.isFalse(isReferenceKey(key));
@@ -276,7 +274,7 @@ describe('Reference images', () => {
       purpose: '',
     },
     {
-      purpose: String.repeat(501)('x'),
+      purpose: pipe('x', String.repeat(501)),
     },
   ])('rejects the optional reference purpose $purpose', ({ purpose }) => {
     assert.isTrue(Result.isFailure(newReferencePurpose(purpose)));

@@ -32,30 +32,6 @@
   filter: var(--blur-ambient);
 }
 
-/**
- * The frame the picture zooms and pans in: `panZoom` sets its scale and offsets. Unzoomed it leaves sideways swipes to
- * the strip, which moves between images; zoomed it takes every touch gesture, so a drag pans the picture instead. Its
- * one cell is exactly the slide, never the picture's own height, so the contained picture fits the screen whatever
- * its aspect ratio.
- */
-.zoom {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  touch-action: pan-x;
-  cursor: zoom-in;
-  transform: translate(var(--zoom-x, 0), var(--zoom-y, 0)) scale(var(--zoom-scale, 1));
-  transition: transform var(--spring-smooth);
-}
-
-.zoom[data-zoomed] {
-  touch-action: none;
-  cursor: grab;
-  transition: none;
-}
-
 .picture {
   position: relative;
   width: 100%;
@@ -76,7 +52,7 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-3);
-  padding: var(--size-viewer-header) var(--space-gutter-right) calc(var(--space-safe-bottom) + var(--space-20)) var(--space-gutter-left);
+  padding: var(--size-viewer-header) var(--space-gutter-right) calc(var(--space-gutter-bottom) + var(--space-16)) var(--space-gutter-left);
   overflow: hidden;
   isolation: isolate;
   text-align: center;
@@ -111,7 +87,7 @@
 
 .title {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 2 * (var(--space-gutter-left) + var(--size-touch) + var(--space-4)));
@@ -142,7 +118,7 @@
  */
 .position {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   right: var(--space-gutter-right);
   z-index: var(--layer-label);
   min-height: var(--size-touch);

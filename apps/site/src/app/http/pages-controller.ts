@@ -1,171 +1,44 @@
-import { Effect, Function, Match, Option } from 'effect';
-import { createElement } from 'remix/component';
-import { createController } from 'remix/router';
+import { Layer, Option } from 'effect';
 
-import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
-import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
-import { type PageRequest, renderDocument } from '#src/app/http/page-render.ts';
-import { decodeQuery, nonEmptySearchParam } from '#src/app/http/search-params.ts';
-import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
-import { StudioService } from '#src/app/lib/studio-service.ts';
-import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
-import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
-import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { libraryLabel } from '#src/features/generations/model/library-display.ts';
-import { type LibraryFilter, LibraryQuerySchema, libraryStart } from '#src/features/generations/model/library-query.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
-import { Groups } from '#src/features/generations/ui/groups/groups.tsx';
-import { Group } from '#src/features/results/ui/group/group.tsx';
-import { Library } from '#src/features/results/ui/library/library.tsx';
-import { Result } from '#src/features/results/ui/result.tsx';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { renderEffectUiPage } from '#src/app/http/effect-ui-pages.ts';
+import { type StudioEndpoint, studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
+import { type PageRequest, userAction } from '#src/app/http/user-action.ts';
 
 /**
- * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
+ * The Effect UI page of the requested URL, whose route decodes the page's address and query; the route parameters the
+ * router matched are left to it.
  */
-const requestedNotice = (url: URL) => {
-  return Option.flatMap(nonEmptySearchParam(url, 'notice'), connectionNotice);
+const studioPage = (page: PageRequest) => {
+  return renderEffectUiPage(page);
 };
 
 /**
- * Decodes where the page a library URL's query names starts, and its filter.
+ * The connection page at the form's action, showing the server's rejection of a posted key with its status.
  */
-const libraryQuery = decodeQuery(LibraryQuerySchema, 'Invalid library query');
+export const rejectedConnectionPage = (page: PageRequest, message: string, status: number) => {
+  const rejection = Option.some({
+    message,
+    status,
+  });
 
-/**
- * Decodes where the page a groups URL's query names starts.
- */
-const groupsQuery = decodeQuery(ListingStartSchema, 'Invalid groups query');
-
-/**
- * The hydration of the listing a library page shows for its filter: the favorites, or every image.
- */
-const libraryHydration = (filter: LibraryFilter) => {
-  return Match.value(filter).pipe(Match.when('favorites', Function.constant(PAGE_HYDRATION.favorites)), Match.orElse(Function.constant(PAGE_HYDRATION.images)));
+  return renderEffectUiPage(page, rejection);
 };
 
 /**
- * The library page at the requested cursor, showing every image or only the favorites, seeded with the page the
- * server loaded.
+ * One Studio page, which only signed-in users may open.
  */
-const libraryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const query = yield* libraryQuery(page.url);
-  const hydration = yield* libraryHydration(query.filter)(libraryStart(query));
-
-  const node = createElement(Library, {
-    hydration,
-    query,
-  });
-
-  return yield* renderDocument(page, {
-    active: 'library',
-    node,
-    title: libraryLabel(query.filter),
-  });
-});
-
-/**
- * The groups page at the requested cursor, seeded with the page the server loaded.
- */
-const groupsPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const start = yield* groupsQuery(page.url);
-  const hydration = yield* PAGE_HYDRATION.groups(start);
-
-  const node = createElement(Groups, {
-    hydration,
-    start,
-  });
-
-  return yield* renderDocument(page, {
-    active: 'groups',
-    node,
-    title: 'Groups',
-  });
-});
-
-/**
- * The connection page with a notice; a failure status marks the notice as an error.
- */
-export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: string, failureStatus?: number) {
-  const studio = yield* StudioService;
-  const state = yield* studio.status();
-
-  const node = createElement(Connection, {
-    notice: {
-      connected: state.connected,
-      failed: failureStatus !== undefined,
-      message,
-    },
-  });
-
-  return yield* renderDocument(page, {
-    active: 'connection',
-    node,
-    status: failureStatus ?? 200,
-    title: 'Connection',
-  });
-});
-
-/**
- * The page of the group addressed by the route, seeded with its saved state.
- */
-const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = yield* refFrom(params);
-  const hydration = yield* PAGE_HYDRATION.group(address);
-
-  const node = createElement(Group, {
-    address,
-    hydration,
-  });
-
-  return yield* renderDocument(page, {
-    active: 'groups',
-    node,
-    title: 'Group',
-  });
-});
-
-/**
- * The detail page of one finished generation, seeded with its details.
- */
-const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = yield* refFrom(params);
-  const hydration = yield* PAGE_HYDRATION.result(address);
-
-  const node = createElement(Result, {
-    address,
-    hydration,
-  });
-
-  return yield* renderDocument(page, {
-    active: 'library',
-    node,
-    title: 'Image',
-  });
-});
-
-/**
- * The connection page with the confirmation named by its `notice` query parameter.
- */
-const noticedConnectionPage = (page: PageRequest) => {
-  return connectionPage(page, Option.getOrElse(requestedNotice(page.url), Function.constant('')));
+const pageRoute = (route: StudioEndpoint) => {
+  return studioRoute(route, userAction(route, studioPage));
 };
 
 /**
- * The controller of the Studio pages, which only signed-in users may open.
+ * The routes of the Studio pages, which only signed-in users may open.
  */
-export const pagesController = (options: FrontendOptions) => {
-  const { pages } = studioRoutes;
-
-  return createController(pages, {
-    actions: {
-      connection: userAction(options, pages.connection, noticedConnectionPage),
-      group: userAction(options, pages.group, groupPage),
-      groups: userAction(options, pages.groups, groupsPage),
-      home: userAction(options, pages.home, libraryPage),
-      library: userAction(options, pages.library, libraryPage),
-      result: userAction(options, pages.result, resultPage),
-    },
-    middleware: [requireChatGptUser],
-  });
-};
+export const pageRoutes = Layer.mergeAll(
+  pageRoute(studioEndpoints.pages.connection),
+  pageRoute(studioEndpoints.pages.group),
+  pageRoute(studioEndpoints.pages.groups),
+  pageRoute(studioEndpoints.pages.home),
+  pageRoute(studioEndpoints.pages.library),
+  pageRoute(studioEndpoints.pages.result),
+);

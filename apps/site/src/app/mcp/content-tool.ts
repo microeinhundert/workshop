@@ -1,4 +1,4 @@
-import { Array, Context, Effect, flow, Function, JsonPointer, type JsonSchema, Layer, Option, Predicate, Record, Schema, String } from 'effect';
+import { Array, Context, Effect, flow, Function, JsonPointer, type JsonSchema, Layer, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
@@ -154,7 +154,7 @@ const withWrittenRoot = Effect.fnUntraced(function* (document: JsonSchema.Docume
   const text = yield* encodeJsonText([root.value, others]);
   const reference = yield* encodeJsonText(document.schema.$ref);
 
-  if (String.includes(reference)(text)) {
+  if (pipe(text, String.includes(reference))) {
     return {
       definitions: document.definitions,
       schema: root.value,

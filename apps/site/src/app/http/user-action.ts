@@ -1,75 +1,66 @@
-import type { GoodAuth } from 'remix/middleware/auth';
-import { CspNonce } from 'remix/middleware/csp';
-import type { RenderFunction } from 'remix/middleware/render';
-import type { RoutePattern } from 'remix/route-pattern';
+import { Effect } from 'effect';
+import { HttpRouter, HttpServerRequest } from 'effect/http';
 
-import { type EffectBoundary, runStudioProgram, type StudioProgram } from '#src/app/http/effect-boundary.ts';
-import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import type { PageRequest } from '#src/app/http/page-render.ts';
-import type { UserId } from '#src/shared/model/identifiers.ts';
+import { requestUrl, requestViewer } from '#src/app/http/chatgpt-identity.ts';
+import { runStudioProgram, type StudioProgram } from '#src/app/http/effect-boundary.ts';
+import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-assets.ts';
+import { newNonce, withPagePolicy } from '#src/app/http/page-csp-policy.ts';
+import { requestForm } from '#src/app/http/request-form.ts';
+import type { StudioEndpoint } from '#src/app/http/studio-route.ts';
+import { asViewer, Viewer } from '#src/app/views/viewer.ts';
 
 /**
- * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.
+ * The request a page or form program answers: its URL, the CSP nonce of its document, the assets that document links
+ * to, the request itself and the submitted form, which is empty for a page.
  */
-export interface FrontendOptions {
+export interface PageRequest {
   readonly assets: FrontendAssets;
-  readonly boundary: EffectBoundary;
-}
-
-/**
- * The parts of a signed-in user's request context the Studio actions read, with the parsed form of a form action.
- */
-interface UserContext<Params> {
-  readonly auth: GoodAuth<UserId>;
-  readonly formData?: FormData;
-  readonly get: (key: typeof CspNonce) => string;
-  readonly params: Params;
-  readonly render: RenderFunction;
-  readonly request: Request;
+  readonly form: FormData;
+  readonly nonce: string;
+  readonly request: HttpServerRequest.HttpServerRequest;
   readonly url: URL;
 }
 
 /**
+ * The parameters the matched route captured, by name, as the text the URL holds.
+ */
+export type RouteParams = Readonly<Record<string, string | undefined>>;
+
+/**
  * Builds the program of one Studio action from its request and route parameters.
  */
-type ProgramBuilder<Params> = (page: PageRequest, params: Params) => StudioProgram;
+type ProgramBuilder = (page: PageRequest, params: RouteParams) => StudioProgram;
 
 /**
- * The request a Studio action renders its page from: the browser bundle, the parsed form (empty without one), the CSP
- * nonce and the request's render function and URL.
+ * The action answering a signed-in user's request with the program built for it, logged under the route's pattern: the
+ * user is the request's viewer, the route's parameters are handed on as the URL holds them, a form action reads its form
+ * and an HTML document is protected by the page policy of its nonce. A request that is not signed in is answered with its
+ * failure before anything else is read.
  */
-const pageRequest = <Params>(assets: FrontendAssets, context: UserContext<Params>): PageRequest => {
-  return {
-    assets,
-    form: context.formData ?? new FormData(),
-    nonce: context.get(CspNonce),
-    render: context.render,
-    request: context.request,
-    url: context.url,
-  };
-};
+export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
+  return runStudioProgram(
+    route.route.path,
+    Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const viewer = yield* requestViewer;
+      const assets = yield* BrowserAssets;
+      const url = yield* requestUrl;
+      const params = yield* HttpRouter.params;
+      const form = yield* requestForm(request);
+      const nonce = yield* newNonce;
 
-/**
- * The action answering a signed-in user's request with the program built for it, logged under the route's pattern.
- * Its controller admits only signed-in users and parses the form of a form action.
- */
-export const userAction = <Params>(
-  options: FrontendOptions,
-  route: {
-    readonly pattern: RoutePattern;
-  },
-  build: ProgramBuilder<Params>,
-) => {
-  return (context: UserContext<Params>) => {
-    const target = {
-      request: context.request,
-      route: route.pattern.source,
-      viewer: {
-        origin: context.url.origin,
-        userId: context.auth.identity,
-      },
-    };
+      const response = yield* build(
+        {
+          assets,
+          form,
+          nonce,
+          request,
+          url,
+        },
+        params,
+      ).pipe(asViewer, Effect.provideService(Viewer, viewer));
 
-    return runStudioProgram(options.boundary, target, build(pageRequest(options.assets, context), context.params));
-  };
+      return withPagePolicy(response, nonce);
+    }),
+  );
 };

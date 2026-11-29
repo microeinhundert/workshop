@@ -1,5 +1,5 @@
-import { answerAlways, type ScriptedOperation } from '@studio/test-kit/scripted-operation.ts';
-import { Effect, MutableRef } from 'effect';
+import { answerAlways, type ScriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Effect, MutableRef, type Predicate } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -20,7 +20,7 @@ interface HookedWrite<Written> {
 /**
  * Selects the record whose write a hook surrounds.
  */
-type RecordMatcher = (record: GenerationRecord) => boolean;
+type RecordMatcher = Predicate.Predicate<GenerationRecord>;
 
 /**
  * Whether a write is the first one that matches; every later write is not.

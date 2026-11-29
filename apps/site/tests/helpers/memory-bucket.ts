@@ -22,6 +22,15 @@ const DEFAULT_LIST_LIMIT = 1000;
 const isAfterCursor = Order.isGreaterThan(String.Order);
 
 /**
+ * The check that a key sorts after the listing cursor, or that the listing has none.
+ */
+const isListedAfter = (cursor: string | undefined): Predicate.Predicate<string> => {
+  return (key) => {
+    return Predicate.isUndefined(cursor) || isAfterCursor(key, cursor);
+  };
+};
+
+/**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
  */
 const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
@@ -36,7 +45,7 @@ const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
  * Narrows stored bytes to the requested range, or returns them whole when no range is given.
  */
 const selectRange = (data: Uint8Array<ArrayBuffer>, range: ObjectRange | undefined) => {
-  if (range === undefined) {
+  if (Predicate.isUndefined(range)) {
     return data;
   }
 
@@ -153,9 +162,13 @@ export class MemoryBucket implements ObjectBucket {
    */
   readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ObjectListOptions) => {
     return Effect.sync(() => {
-      const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
-        return String.startsWith(prefix)(key) && (cursor === undefined || isAfterCursor(key, cursor));
-      });
+      const keys = this.objects.pipe(
+        MutableHashMap.keys,
+        Array.fromIterable,
+        Array.filter((key) => {
+          return Predicate.and(String.startsWith(prefix), isListedAfter(cursor))(key);
+        }),
+      );
 
       return listingPage(Array.sort(keys, String.Order), limit);
     });
@@ -197,7 +210,7 @@ export class MemoryBucket implements ObjectBucket {
       return false;
     }
 
-    if (conditions.etagMatches === undefined) {
+    if (Predicate.isUndefined(conditions.etagMatches)) {
       return true;
     }
 

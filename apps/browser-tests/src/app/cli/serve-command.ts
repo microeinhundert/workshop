@@ -1,0 +1,89 @@
+import { Array, Console, Effect } from 'effect';
+import { Command, Flag } from 'effect/cli';
+
+import { portFlag } from '#src/app/cli/port-flag.ts';
+import { BflScript } from '#src/features/bfl/lib/bfl-script.ts';
+import { type BflBehaviour, BflBehaviourSchema } from '#src/features/bfl/model/bfl-behaviour.ts';
+import { type Scenario, ScenarioJsonSchema } from '#src/features/scenarios/model/scenario.ts';
+import { seedSite } from '#src/features/seeding/api/seed-site.ts';
+import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
+import { emptySiteState } from '#src/features/site/api/site-state.ts';
+import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
+import { commandFailed } from '#src/shared/model/tool-failed.ts';
+
+/**
+ * The page the mock sign-in sends a person to: the connection page, where a key is entered.
+ */
+const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
+
+/**
+ * What `serve` is started with: the dev server's port, how the fake BFL treats generations and the scenario the app
+ * starts from.
+ */
+interface ServeCommandOptions {
+  readonly bflBehaviour: BflBehaviour;
+  readonly port: number;
+  readonly scenario: Scenario;
+}
+
+/**
+ * Empties the Site's local storage when a scenario is to be seeded, since builders start from an empty Site; without
+ * a scenario the storage of earlier runs stays.
+ */
+const preparingState = (scenario: Scenario) => {
+  return Effect.when(emptySiteState, Effect.succeed(Array.isReadonlyArrayNonEmpty(scenario)));
+};
+
+/**
+ * Starts the Site against the stand-in, seeds the scenario, and keeps both running until the command is
+ * interrupted. The chosen BFL behaviour applies to what the user does after the seeding.
+ */
+const serve = Effect.fn('serve')(
+  function* ({ bflBehaviour, port, scenario }: ServeCommandOptions) {
+    const script = yield* BflScript;
+    const standIn = yield* standInOrigin;
+
+    yield* preparingState(scenario);
+
+    const site = yield* siteDevServer({
+      devTools: true,
+      fixedClock: false,
+      port,
+      standInOrigin: standIn,
+    });
+
+    yield* seedSite(
+      {
+        siteOrigin: site.origin,
+        standInOrigin: standIn,
+      },
+      scenario,
+    );
+    yield* script.select(bflBehaviour);
+
+    yield* Console.log(`Studio is running with a fake BFL (${bflBehaviour}). Sign in at ${site.origin}${SIGN_IN_PATH} and connect any key.`);
+    yield* Console.log('Press Ctrl+C to stop.');
+
+    return yield* Effect.never;
+  },
+  Effect.scoped,
+  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError'], commandFailed('serve')),
+);
+
+/**
+ * `serve`: the Site's dev server with the mock sign-in, seeded with the chosen scenario, and a fake BFL that treats
+ * generations as the chosen behaviour says.
+ */
+export const serveCommand = Command.make(
+  'serve',
+  {
+    bflBehaviour: Flag.Literals('bfl-behaviour', BflBehaviourSchema.literals).pipe(Flag.withDescription('How the fake BFL treats generations'), Flag.withDefault('success')),
+    port: portFlag,
+    scenario: Flag.String('scenario').pipe(
+      Flag.withDescription('Builders that seed the app, as JSON, for example [{"builder":"completed-generations","count":2}]; seeding empties the local storage first'),
+      Flag.withSchema(ScenarioJsonSchema),
+      Flag.withDefault([]),
+    ),
+  },
+  serve,
+).pipe(Command.withDescription('Run the Site locally against a fake BFL, without spending credits'), Command.provide(standInServerLayer));

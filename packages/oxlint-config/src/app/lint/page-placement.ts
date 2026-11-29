@@ -1,0 +1,297 @@
+import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+
+import { componentBindings, componentNameLiteral, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
+import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
+
+/**
+ * The directory below `src/` that holds the pages, in folders that mirror their URLs.
+ */
+const PAGES = 'pages';
+
+/**
+ * The directory below `src/` that holds the app shell, the one source directory besides a page's own that imports a
+ * page.
+ */
+const APP = 'app';
+
+/**
+ * The directory that holds a package's source; the directories below it give a module its place.
+ */
+const SOURCE = 'src';
+
+/**
+ * The directory that holds a package's tests.
+ */
+const TESTS = 'tests';
+
+/**
+ * The prefix of a subpath import into a package's source.
+ */
+const SOURCE_IMPORT = '#src/';
+
+/**
+ * The segment of a relative specifier that names the directory above.
+ */
+const PARENT = '..';
+
+/**
+ * The segment of a relative specifier that names the directory it starts from.
+ */
+const CURRENT = '.';
+
+/**
+ * The suffix of a page's name.
+ */
+const PAGE_SUFFIX = 'Page';
+
+/**
+ * Where a module sits for this rule: whether it is in a package's source, the root module of a page or a test, and
+ * the directories below `src/` that hold it.
+ */
+interface PagePlace {
+  readonly isPageRoot: boolean;
+  readonly isSource: boolean;
+  readonly isTest: boolean;
+  readonly sourceDirectories: readonly string[];
+}
+
+/**
+ * The equivalence of two directory paths, segment by segment.
+ */
+const sameDirectories = Array.makeEquivalence(String.Equivalence);
+
+/**
+ * Whether the directories below `src/` lie under `src/pages/`.
+ */
+const isInPages = (sourceDirectories: readonly string[]): boolean => {
+  return pipe(Array.head(sourceDirectories), Option.contains(PAGES));
+};
+
+/**
+ * The directories below the last `src/` of a module's directories, when it sits in a package's source.
+ */
+const belowSource = (directories: readonly string[]): Option.Option<readonly string[]> => {
+  return pipe(
+    Array.findLastIndex(directories, (directory) => {
+      return directory === SOURCE;
+    }),
+    Option.map((index) => {
+      return Array.drop(directories, index + 1);
+    }),
+  );
+};
+
+/**
+ * The place of a module, from its path.
+ */
+const pagePlace = (filename: string): PagePlace => {
+  const directories = moduleDirectories(filename);
+  const place = modulePlace(filename);
+  const source = belowSource(directories);
+  const sourceDirectories = pipe(source, Option.getOrElse(Function.constant([])));
+
+  return {
+    isPageRoot: isInPages(sourceDirectories) && place.stem === place.directory,
+    isSource: Option.isSome(source),
+    isTest: Array.contains(directories, TESTS),
+    sourceDirectories,
+  };
+};
+
+/**
+ * The directories a relative specifier leads to from the given directories: `..` climbs one, `.` stays and every
+ * other segment descends.
+ */
+const resolvedDirectories = (from: readonly string[], segments: readonly string[]): readonly string[] => {
+  return Array.reduce(segments, from, (directories, segment) => {
+    return Match.value(segment).pipe(
+      Match.when(PARENT, () => {
+        return Array.dropRight(directories, 1);
+      }),
+      Match.when(CURRENT, Function.constant(directories)),
+      Match.orElse(() => {
+        return Array.append(directories, segment);
+      }),
+    );
+  });
+};
+
+/**
+ * The directories below `src/` of the module an import specifier names, when it names one of the package's source:
+ * through the `#src/` subpath import or relative to the importing module.
+ */
+const importedDirectories = (place: PagePlace, specifier: string): Option.Option<readonly string[]> => {
+  const segments = Array.dropRight(String.split(specifier, '/'), 1);
+
+  if (pipe(specifier, String.startsWith(SOURCE_IMPORT))) {
+    return Option.some(Array.drop(segments, 1));
+  }
+
+  if (pipe(specifier, String.startsWith(CURRENT))) {
+    return Option.some(resolvedDirectories(place.sourceDirectories, segments));
+  }
+
+  return Option.none();
+};
+
+/**
+ * Whether a component's name ends in `Page`, as a page's does.
+ */
+const isPageName = (name: string): boolean => {
+  return pipe(name, String.endsWith(PAGE_SUFFIX));
+};
+
+/**
+ * The `name` literals the `Html.component` definitions of a module give.
+ */
+const definitionNames = (sourceCode: SourceCode): readonly ESTree.StringLiteral[] => {
+  return Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
+    return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(componentNameLiteral), Option.toArray);
+  });
+};
+
+/**
+ * Reports a component outside `src/pages/` whose name ends in `Page`.
+ */
+const checkName = (context: Context, name: string, node: ESTree.Node) => {
+  if (!isPageName(name)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      name,
+    },
+    messageId: 'pageOutsidePages',
+    node,
+  });
+};
+
+/**
+ * Reports the components of a module outside `src/pages/` named like a page, by their binding or by the `name` their
+ * `Html.component` gives.
+ */
+const checkNames = (context: Context) => {
+  Array.forEach(componentBindings(context.sourceCode), (binding) => {
+    checkName(context, binding.name, binding);
+  });
+  Array.forEach(definitionNames(context.sourceCode), (literal) => {
+    checkName(context, literal.value, literal);
+  });
+};
+
+/**
+ * Reports a page module that defines no `Html.component` named `…Page`.
+ */
+const checkPageRoot = (context: Context, program: ESTree.Program) => {
+  if (
+    Array.some(definitionNames(context.sourceCode), (literal) => {
+      return isPageName(literal.value);
+    })
+  ) {
+    return;
+  }
+
+  context.report({
+    messageId: 'missingPage',
+    node: program,
+  });
+};
+
+/**
+ * Whether a module may import whatever it likes from `src/pages/`: a test, or a module of the app shell.
+ */
+const mayImportAnyPage = (place: PagePlace): boolean => {
+  return place.isTest || pipe(Array.head(place.sourceDirectories), Option.contains(APP));
+};
+
+/**
+ * The message an import of a page module earns, when it earns one: none from the app shell, a test or the page's own
+ * directory, `otherPageImport` from another page and `pageImport` from anywhere else.
+ */
+const pageImportMessage = (place: PagePlace, imported: readonly string[]): Option.Option<'otherPageImport' | 'pageImport'> => {
+  if (!isInPages(imported) || mayImportAnyPage(place)) {
+    return Option.none();
+  }
+
+  if (!isInPages(place.sourceDirectories)) {
+    return Option.some('pageImport');
+  }
+
+  if (sameDirectories(place.sourceDirectories, imported)) {
+    return Option.none();
+  }
+
+  return Option.some('otherPageImport');
+};
+
+/**
+ * Reports an import of a page module that the importing module may not make.
+ */
+const checkImport = (context: Context, place: PagePlace, node: ESTree.ImportDeclaration) => {
+  const message = pipe(
+    importedDirectories(place, node.source.value),
+    Option.flatMap((imported) => {
+      return pageImportMessage(place, imported);
+    }),
+  );
+
+  if (Option.isNone(message)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      source: node.source.value,
+    },
+    messageId: message.value,
+    node: node.source,
+  });
+};
+
+/**
+ * Keeps the pages in `src/pages/` and apart from the rest of the source (the "Organizing an app" section of
+ * `@effect/ui`'s `AGENTS.md`: "Pages import features, shared components and queries, and none of them imports pages"):
+ * the root module of a component directory under `src/pages/` (`<name>-page/<name>-page.ts`) defines an
+ * `Html.component` named `…Page`; no component of the source outside `src/pages/`, in `ui/` or elsewhere, is named
+ * `…Page`; only the app shell (`src/app/`) and the tests import a page; and a page's modules import from their own page
+ * directory but never from another page. Whether the folder of a page is the static segments of its URL needs the route
+ * table, which a syntax tree does not hold, so the Site's `tests/tooling/architecture.page-folders.test.ts` checks it.
+ */
+export const pagePlacement = defineRule({
+  create: (context) => {
+    const place = pagePlace(context.filename);
+
+    return {
+      ImportDeclaration: (node) => {
+        checkImport(context, place, node);
+      },
+      Program: (node) => {
+        if (place.isTest || !place.isSource) {
+          return;
+        }
+
+        if (!isInPages(place.sourceDirectories)) {
+          checkNames(context);
+        }
+
+        if (place.isPageRoot) {
+          checkPageRoot(context, node);
+        }
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Keep pages in `src/pages/`, named `…Page`, imported only by the app shell and the tests.',
+    },
+    messages: {
+      missingPage: 'A page module defines its page: an `Html.component` named `…Page`, after the module.',
+      otherPageImport: '`{{source}}` belongs to another page; a page imports only from its own directory. Move what both pages need into a feature or `shared/`.',
+      pageImport: '`{{source}}` is a page; only the app shell (`src/app/`) and the tests import a page. Move what this module needs from it into a feature or `shared/`.',
+      pageOutsidePages: '`{{name}}` is named like a page outside `src/pages/`. A page lives in `src/pages/`, in folders that mirror its URL; name a view component for what it draws.',
+    },
+    type: 'suggestion',
+  },
+});

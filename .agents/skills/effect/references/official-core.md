@@ -1,6 +1,6 @@
-# Effect core (4.1.5), from official sources
+# Effect core (4.1.6), from official sources
 
-All names verified against `node_modules/effect` 4.1.5 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
+All names verified against `node_modules/effect` 4.1.6 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
 
 ## Effect basics
 
@@ -30,7 +30,7 @@ export const parsePayload = Effect.fn('parsePayload')((input: string) => {
 Sources: `ai-docs/src/01_effect/04_errors/*`, https://effect.website/docs/v4/error-management/expected-errors, https://github.com/Effect-TS/effect/blob/main/migration/error-handling.md
 
 - Define: `class X extends Schema.TaggedError<X>()('X', { field: Schema.String }) {}` (schema-backed, serialisable, yieldable). `Schema.Error<X>('X')({ … })` is the untagged schema-backed variant. `Data.TaggedError('X')<{ … }>` is the non-schema form (what effect.website shows).
-- Wrap unknown causes in a field `cause: Schema.Defect()`.
+- Wrap unknown causes in a `cause` field. In the Studio a failure spreads `FAILURE_FIELDS` (`failure-fields.ts`), whose `cause` never encodes; `studio/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client.
 - Raise: `return yield* new X({ … })` inside generators; `Effect.fail(new X(…))` in combinator code.
 - Recover:
   - `Effect.catchTag('X', f)`, `Effect.catchTag(['X', 'Y'], f)`, `Effect.catchTags({ X: f, Y: g })`
@@ -84,7 +84,7 @@ export class Mailer extends Context.Service<Mailer>()('Studio/Mailer', { make })
 
 Source: `ai-docs/src/01_effect/05_resources/30_layer-map.ts`
 
-- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => userLayer(key), idleTimeToLive: '1 minute' }) {}`; or `layers: { … }` for a static set.
+- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => userLayer(key), idleTimeToLive: Duration.minutes(1) }) {}`; or `layers: { … }` for a static set.
 - Use: `effect.pipe(Effect.provide(Pools.get(key)))`, `Pools.invalidate(key)`, and provide `Pools.layer` once.
 - Evaluated and rejected for Studio's per-user repositories (`UserData.open(userId)`): they are plain objects over the request's bucket binding and the request's configured key, so caching them per user would keep request-derived values in isolate state, and `idleTimeToLive` eviction relies on a sleeping fiber (a timer) that Workers does not run between requests. Use `LayerMap` only for resources that are expensive to build and valid across requests.
 - Also: `LayerMap.make`, `LayerMap.fromRecord`.
@@ -95,7 +95,7 @@ Sources: `ai-docs/src/04_integration/10_managed-runtime.ts`, https://effect.webs
 
 - `const runtime = ManagedRuntime.make(AppLayer, { memoMap })`; `runtime.runPromise(effect)`, `runtime.runFork`, `runtime.dispose()`.
 - Share layers across runtimes with `Layer.makeMemoMapUnsafe()`.
-- Use when foreign code (Remix handlers, callbacks) must run many effects against one built layer. `Runtime<R>` from v3 is removed.
+- Use when foreign code (HTTP handlers, callbacks) must run many effects against one built layer. `Runtime<R>` from v3 is removed.
 
 ## Resources and Scope
 
@@ -125,21 +125,21 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 - Batching: `class GetUser extends Request.Class<{ id: number }, User, UserNotFound, never> {}`, `RequestResolver.make(fn)` + `RequestResolver.setDelay`, `RequestResolver.withCache`, `RequestResolver.withSpan`, then `Effect.request(new GetUser({ id }), resolver)`.
 - When batching does not pay (verified for Studio's R2 reads): a resolver only reduces I/O when the backend has a multi-key read or when identical requests run concurrently in one batch window. R2 has no multi-get, and `withCache` turns repeated sequential reads into a cache that serves pre-write snapshots to read-modify-write code guarded by ETags; keep plain reads there. R2 does have a multi-key _delete_ (`bucket.delete(keys)`, up to 1000), which Studio uses per listed page.
 - `Cache.make({ capacity, lookup, timeToLive? })` (verified 4.1.4): effectful constructor; `Cache.get` moves a hit to the end (least-recently-used eviction past `capacity`), shares one in-flight lookup between concurrent callers of a key, and caches failures too (use `timeToLive: (exit) => …` to skip them). Good for per-operation memo tables such as the preview renderer's storage blocks.
-- Bridging Promise callbacks of a foreign library (verified): capture `const services = yield* Effect.context()` once and run each callback with `Effect.runPromiseWith(services)(effect)`; it keeps the caller's scheduler, clock, tracer and references instead of starting a bare default runtime (`Effect.runPromise`).
+- Bridging Promise callbacks of a foreign library (verified): capture `const services = yield* Effect.context()` once and run each callback with `Effect.runPromiseWith(services)(effect)`; it keeps the caller's scheduler, clock, tracer and references instead of starting a bare default runtime (`Effect.runPromise`). Tests are exempt (`tests/**` turns off `studio/no-detached-effect-run`): a stub's callback whose effect needs no services, such as completing a `Deferred`, runs with `Effect.runPromise`, which is `runPromiseWith` over an empty context.
 
 ## Schedule
 
 Sources: `ai-docs/src/06_schedule/10_schedules.ts`, https://effect.website/docs/v4/scheduling/using-schedules
 
-- Building blocks: `Schedule.exponential('250 millis')`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`, `Schedule.during(duration)`.
+- Building blocks: `Schedule.exponential(Duration.millis(250))`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`, `Schedule.during(duration)`.
 - Combine: `Schedule.min([a, b])` (both must continue, longer delay; v3 `intersect`), `Schedule.max([a, b])` (either continues; v3 `union`), `Schedule.concat`.
 - Modify: `Schedule.jittered`, `Schedule.upTo({ times })`, `Schedule.while(({ input }) => …)`, `Schedule.setInputType<E>()`, `Schedule.tap`, `Schedule.addDelay`, `Schedule.modifyDelay`.
-- Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced('1 second')).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
+- Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced(Duration.seconds(1))).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
 - Verified semantics (4.1.4 source): `Effect.repeat(effect, schedule)` returns the _schedule's_ output, while `Effect.repeat(effect, { schedule, while })` returns the effect's last value. `Effect.scheduleFrom(effect, initial, schedule)` steps the schedule with `initial` first, so it sleeps before the first run; with `Schedule.passthrough` it ends with the last input. Schedule metadata `now` comes from the `Clock` service (`currentTimeMillisUnsafe`), so a custom or test clock drives it. `Schedule.upTo({ duration })`/`during` measure elapsed time from the first step and do not account for the upcoming delay; to bound by a deadline compare `now + interval < deadline` in `Schedule.while`.
 - Deadline-bounded polling (Studio `generation-wait.ts`): first check, then `Effect.scheduleFrom(checkAgain, first, Schedule.spaced(interval).pipe(Schedule.setInputType<State>(), Schedule.passthrough, Schedule.while(({ input, now }) => isPending(input) && now + interval < deadline)))`. The repeated effect still re-reads the clock, because a timer can wake after the deadline.
 
 ```ts
-const RETRY_POLICY = Schedule.exponential('250 millis').pipe(
+const RETRY_POLICY = Schedule.exponential(Duration.millis(250)).pipe(
   Schedule.jittered,
   Schedule.upTo({ times: 5 }),
   Schedule.setInputType<ProviderError>(),
@@ -169,7 +169,7 @@ Sources: `ai-docs/src/07_datetime/*`, https://effect.website/docs/v4/data-types/
 - Parse: `DateTime.make(input)` → `Option`; `DateTime.makeUnsafe` throws; in schemas use `Schema.DateTimeUtcFromString`.
 - Arithmetic/format: `DateTime.add({ hours: 2 })`, `DateTime.subtract`, `DateTime.distance`, `DateTime.isPast`, `DateTime.formatIso`, `DateTime.formatUtc`, `DateTime.toEpochMillis`.
 - Zones: `DateTime.setZoneNamed` (`Option`), `DateTime.layerCurrentZoneNamed('Europe/Berlin')`, `DateTime.makeZonedUnsafe`.
-- `Duration.Input` accepts strings like `'5 seconds'`, `'250 millis'`; `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
+- `Duration.Input` also accepts strings like `'5 seconds'`, but the Studio writes every span with a constructor (`studio/no-duration-string`): `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
 - `Effect.sleep(duration)`, `Effect.delay`, `Effect.timed`.
 
 ## Config and Redacted
@@ -181,7 +181,7 @@ Sources: `ai-docs/src/01_effect/03_services/20_layer-unwrap.ts`, https://effect.
 - Sources: default `ConfigProvider.fromEnv`. For Workers `env` bindings use `ConfigProvider.fromUnknown(env)`: `fromEnvRecord` requires string values, while `env` also holds binding objects. `ConfigProvider.ConfigProvider` is a `Context.Reference`, so a per-request provider goes into the request context (`Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))`) and every `Config` yielded in that request resolves against it; do not install a request's env with a module-scope `ConfigProvider.layer`.
 - Verified in 4.1.4: `Config.schema(Schema.Redacted(Schema.String.check(Schema.isPattern(re))), 'KEY')` reads a validated secret; `Config.option` turns an absent (or empty-string) key into `None` while a present invalid value still fails; the `ConfigError` message names the path and the expected pattern, never the value.
 - `Config<A>` is an `Effect<A, ConfigError>` with no requirements; map the `ConfigError` into the domain's typed configuration error at the composition root.
-- `Redacted.make(value)`, `Redacted.value(secret)` only where the secret leaves Effect; logs print `<redacted>`. In schemas: `Schema.Redacted(S)` / `Schema.RedactedFromValue`.
+- `Redacted.make(value)`, `Redacted.value(secret)` only where the secret leaves Effect or must be checked (a trim or length rule, `bfl-key-input.ts`), returning a new `Redacted`; logs print `<redacted>`. In schemas: `Schema.Redacted(S)` / `Schema.RedactedFromValue`.
 
 ## Observability
 

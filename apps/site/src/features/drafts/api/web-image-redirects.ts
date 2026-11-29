@@ -26,7 +26,7 @@ const redirectTarget = (response: HttpClientResponse.HttpClientResponse, url: st
   const location = Headers.get(response.headers, 'location');
 
   if (redirectsLeft === 0 || Option.isNone(location)) {
-    return Effect.fail(attachmentHttpFailure(response));
+    return response.pipe(attachmentHttpFailure, Effect.fail);
   }
 
   return domain(() => {

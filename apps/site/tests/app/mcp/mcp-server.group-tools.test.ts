@@ -1,27 +1,22 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertInclude } from '@effect/vitest/utils';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
 import { Url } from 'effect/http';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { readyGroup, setup, type WireGroupMember } from '#tests/helpers/group-scenarios.ts';
-import { responseBytes } from '#tests/helpers/response-bodies.ts';
+import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.
  */
-const downloadPathOf = (item: WireGroupMember) => {
-  return Effect.fromNullishOr(item.downloadUrl).pipe(
-    Effect.flatMap((url) => {
-      return Effect.fromResult(Url.fromString(url));
-    }),
-    Effect.map((url) => {
-      return url.pathname;
-    }),
-  );
-};
+const downloadPathOf = Effect.fnUntraced(function* (item: WireGroupMember) {
+  const download = yield* Effect.fromNullishOr(item.downloadUrl);
+  const url = yield* Effect.fromResult(Url.fromString(download));
+
+  return url.pathname;
+});
 
 describe('Generation group tools and pages', () => {
   it.effect('authorizes ownership before submitting a group', () => {
@@ -110,7 +105,7 @@ describe('Generation group tools and pages', () => {
       assert.strictEqual(repeat.groupId, state.requestId);
       assert.deepStrictEqual(
         Array.map(group.items, (item) => {
-          return `${item.requestId}: ${item.origin ?? 'alone'}${item.repeatOf === undefined ? '' : ` of ${item.repeatOf}`}`;
+          return `${item.requestId}: ${item.origin ?? 'alone'}${Predicate.isUndefined(item.repeatOf) ? '' : ` of ${item.repeatOf}`}`;
         }),
         [`${member.requestId}: bulk`, `repeat-1: repeat of ${member.requestId}`],
       );
@@ -138,7 +133,7 @@ describe('Generation group tools and pages', () => {
 
       const cover = yield* firstOf(page.generations);
       const member = yield* firstOf(state.items);
-      assertInclude(cover.imageUrl, member.requestId);
+      assert.include(cover.imageUrl, member.requestId);
     });
   });
 
@@ -152,7 +147,22 @@ describe('Generation group tools and pages', () => {
     });
   });
 
-  it.effect('does not let another user open the group page', () => {
+  it.effect('renders a deep link to an image of the group with the viewer open on it, without shipping the page props', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref, state } = yield* readyGroup(2);
+      const member = yield* firstOf(state.items);
+
+      const response = yield* fixture.get(`${generationPath('groups', ref)}?image=${member.draftId}-${member.requestId}`);
+
+      const page = yield* responseText(response);
+
+      assert.strictEqual(response.status, 200);
+      assert.match(page, /<dialog[^>]*id="viewer"/u);
+      assert.notInclude(page, '"~props"');
+    });
+  });
+
+  it.effect('answers another user the group page with a 404 that shows it as not found, without the group', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
@@ -160,7 +170,11 @@ describe('Generation group tools and pages', () => {
         user: 'bob',
       });
 
+      const page = yield* responseText(response);
+
       assert.strictEqual(response.status, 404);
+      assert.match(page, /<p role="alert">[^<]*not found[^<]*<\/p>/iu);
+      assert.notInclude(page, 'id="group-summary"');
     });
   });
 });

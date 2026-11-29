@@ -7,21 +7,23 @@ import { HashMap } from 'effect';
 type UiRole = 'presentation';
 
 /**
- * The UI kit's architecture, which its rule `ui/hexagonal-architecture` enforces: three presentation layers, lowest
- * first. `src/lib` holds the TypeScript helpers components share: class-name joining and the binding of Effect to the
- * Remix component lifecycle and the motion built on Remix's animation helpers; `src/styles` holds only stylesheets (design tokens, base styles, breakpoints);
- * `src/components` holds the generic components, one directory per component with its stylesheet, which may use both. Every
- * layer imports Effect and Remix (with Remix's `@remix-run/ui` kit) and nothing else, so no application, and no package of one, reaches into the kit.
+ * The UI kit's architecture, which its rule `ui/hexagonal-architecture` enforces: one presentation layer, `src/shared`,
+ * of three segments. `shared/model` holds the pure helpers the primitives and the Site share (class-name joining,
+ * mutation progress and the pointer and zoom arithmetic of gestures), `shared/lib` the event streams and the gesture
+ * tracking that reads the DOM, and `shared/ui`
+ * the Effect UI primitives, one directory per primitive with its stylesheet, and the design styles (`styles/`: tokens,
+ * base styles, breakpoints). Every module imports Effect, Effect UI (`@effect/ui`, `@effect/ui-kit`) and the Studio's
+ * icons and nothing else, so no application, and no package of one, reaches into the kit.
  */
 export const UI_ARCHITECTURE: Architecture<UiRole> = {
-  layers: ['src/lib', 'src/styles', 'src/components'],
+  layers: ['src/shared'],
   layerSpanningRoles: [],
   moduleRoles: HashMap.empty(),
   packageRoles: [],
   pathRoles: [[/^src\//u, 'presentation']],
   roleRules: {
     presentation: {
-      packages: ['effect', 'remix', '@remix-run/ui'],
+      packages: ['effect', '@effect/ui', '@effect/ui-kit', '@studio/icons'],
       roles: ['presentation'],
     },
   },

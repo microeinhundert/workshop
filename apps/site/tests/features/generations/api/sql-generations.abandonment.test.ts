@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertSome } from '@effect/vitest/utils';
-import { Effect, Option } from 'effect';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { DateTime, Effect, Option } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { generation } from '#tests/helpers/generation-records.ts';
+import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -18,10 +19,23 @@ const ownerGenerations = Effect.gen(function* () {
 });
 
 /**
- * The stored status of the test generation.
+ * Moves the clock to the given number of seconds after the records under test were created.
  */
-const storedStatus = Effect.fnUntraced(function* (generations: SqlGenerations) {
-  const stored = yield* generations.get(generation('Unknown').ref);
+const secondsAfterCreation = (seconds: number) => {
+  return CREATED.pipe(
+    DateTime.add({
+      seconds,
+    }),
+    DateTime.toEpochMillis,
+    TestClock.setTime,
+  );
+};
+
+/**
+ * The status the test generation reads with.
+ */
+const readStatus = Effect.fnUntraced(function* (generations: SqlGenerations) {
+  const stored = yield* generations.get(generation('Submitting').ref);
 
   return Option.map(stored, (record) => {
     return record.status;
@@ -29,30 +43,66 @@ const storedStatus = Effect.fnUntraced(function* (generations: SqlGenerations) {
 });
 
 describe('SQL generation repository, abandoned submissions', () => {
-  it.effect('replaces a record that is still submitting', () => {
+  it.effect('reads a submission younger than a minute as still submitting', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
       yield* generations.claim(generation('Submitting'));
+      yield* secondsAfterCreation(59);
 
-      const isReplaced = yield* generations.saveIfSubmitting(generation('Unknown'));
-      const status = yield* storedStatus(generations);
+      const status = yield* readStatus(generations);
 
-      assert.isTrue(isReplaced);
-      assertSome(status, 'Unknown');
+      assert.deepStrictEqual(status, Option.some('Submitting'));
     });
   });
 
-  it.effect('keeps an outcome saved meanwhile', () => {
+  it.effect('reads a submission a minute old as of unknown outcome, though nothing wrote it', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
       yield* generations.claim(generation('Submitting'));
-      yield* generations.save(generation('Pending'));
+      yield* secondsAfterCreation(60);
 
-      const isReplaced = yield* generations.saveIfSubmitting(generation('Unknown'));
-      const status = yield* storedStatus(generations);
+      const status = yield* readStatus(generations);
 
-      assert.isFalse(isReplaced);
-      assertSome(status, 'Pending');
+      assert.deepStrictEqual(status, Option.some('Unknown'));
+    });
+  });
+
+  it.effect('lists a submission a minute old as of unknown outcome', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.claim(generation('Submitting'));
+      yield* secondsAfterCreation(60);
+
+      const page = yield* generations.listAll({});
+
+      const card = yield* firstOf(page.items);
+      assert.strictEqual(card.status, 'Unknown');
+    });
+  });
+
+  it.effect('lists a group whose member was submitting when it was projected as needing attention a minute later', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.save(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* secondsAfterCreation(60);
+
+      const page = yield* generations.listGroups({});
+
+      const card = yield* firstOf(page.items);
+      assert.strictEqual(card.status, 'Needs attention');
+    });
+  });
+
+  it.effect('lists a group whose member is still submitting as generating', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.save(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* secondsAfterCreation(59);
+
+      const page = yield* generations.listGroups({});
+
+      const card = yield* firstOf(page.items);
+      assert.strictEqual(card.status, 'Generating');
     });
   });
 });

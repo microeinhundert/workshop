@@ -1,58 +1,52 @@
-import { Array, DateTime, Option, Struct } from 'effect';
+import { Array, DateTime, Match, Option, Schema, Struct } from 'effect';
 
-import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { type GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
+import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
+import { creationDay } from '#src/shared/model/creation-day.ts';
+import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
+import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
- * How a creation day reads: the day of the month, the short month and the year.
+ * How the moment an image was made reads in its label: the day and the time of day in UTC, naming the zone it is told
+ * in, since the page is rendered before the viewer's own zone is known. The formatter is built once, since building
+ * one costs far more than formatting with it.
  */
-const DAY_FORMAT = {
-  day: 'numeric',
-  locale: 'en-US',
-  month: 'short',
-  year: 'numeric',
-} satisfies Intl.DateTimeFormatOptions & {
-  readonly locale: string;
-};
-
-/**
- * How the moment an image was made reads in its label: the day and the time of day, naming the zone it is told in, since
- * the page is rendered before the viewer's own zone is known.
- */
-const MOMENT_FORMAT = {
+const MOMENT_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: 'numeric',
-  locale: 'en-US',
   minute: '2-digit',
   month: 'short',
+  timeZone: 'UTC',
   timeZoneName: 'short',
   year: 'numeric',
-} satisfies Intl.DateTimeFormatOptions & {
-  readonly locale: string;
-};
+});
 
 /**
  * The label of an image nothing else tells apart: the one a result page is about.
  */
-const UNDATED_LABEL = 'Generated image';
+export const UNDATED_LABEL = 'Generated image';
 
 /**
  * What a grid tile and a viewer slide show of an image: the generation and its favorite state, its preview once it is
  * ready, its status, the day it was made and the page of its own, when known, and the label that names it to screen
  * readers, which never quotes its prompt.
  */
-export interface ViewerImage {
-  readonly day: Option.Option<string>;
-  readonly favorite: typeof FavoriteStateSchema.Type;
-  readonly imageUrl: Option.Option<string>;
-  readonly label: string;
-  readonly status: typeof GenerationStatusSchema.Type;
-  readonly viewUrl: Option.Option<string>;
-}
+export const ViewerImageSchema = Schema.Struct({
+  day: Schema.Option(Schema.String),
+  favorite: FavoriteStateSchema,
+  imageUrl: Schema.Option(Schema.String),
+  label: Schema.String,
+  status: GenerationStatusSchema,
+  viewUrl: Schema.Option(Schema.String),
+});
+
+/**
+ * What a grid tile and a viewer slide show of an image, as {@link ViewerImageSchema} reads it.
+ */
+export type ViewerImage = typeof ViewerImageSchema.Type;
 
 /**
  * Where an image stands for the badge its tile shows: ready, still generating, or unsuccessful.
@@ -60,23 +54,16 @@ export interface ViewerImage {
 type ViewerImageState = 'failed' | 'generating' | 'ready';
 
 /**
- * The day an image was made, as its section and its viewer title read it.
- */
-const dayOf = (created: DateTime.Utc) => {
-  return DateTime.formatUtc(created, DAY_FORMAT);
-};
-
-/**
  * The image a single listing card shows.
  */
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {
-    day: Option.some(dayOf(card.created)),
+    day: card.created.pipe(creationDay, Option.some),
     favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
       return isGenerationReady(card.status);
     }),
-    label: `Image from ${DateTime.formatUtc(card.created, MOMENT_FORMAT)}`,
+    label: `Image from ${DateTime.formatIntl(card.created, MOMENT_FORMAT)}`,
     status: card.status,
     viewUrl: Option.fromUndefinedOr(card.viewUrl),
   };
@@ -128,11 +115,69 @@ export const imageState = (image: ViewerImage): ViewerImageState => {
 };
 
 /**
+ * What the overlay of an image still generating says.
+ */
+export const GENERATING_TEXT = 'Generating';
+
+/**
+ * What the overlay of an image that did not finish says.
+ */
+export const FAILED_TEXT = "Didn't finish";
+
+/**
+ * What the overlay of an image says, none for a ready image, which has no overlay.
+ */
+export const imageStateText = (image: ViewerImage) => {
+  return Match.value(imageState(image)).pipe(
+    Match.when('ready', () => {
+      return Option.none();
+    }),
+    Match.when('generating', () => {
+      return Option.some(GENERATING_TEXT);
+    }),
+    Match.when('failed', () => {
+      return Option.some(FAILED_TEXT);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The name a tile is read by: that it opens the image, and what its overlay says, so the name holds every word the
+ * tile shows (WCAG 2.5.3, Label in Name).
+ */
+export const imageTileName = (image: ViewerImage) => {
+  return Option.match(imageStateText(image), {
+    onNone: () => {
+      return `Open ${image.label}`;
+    },
+    onSome: (text) => {
+      return `Open ${image.label}, ${text}`;
+    },
+  });
+};
+
+/**
+ * What tells the image of a generation apart from every other one: its draft and its request, since request IDs repeat
+ * across drafts.
+ */
+export const generationKey = (generation: GenerationRef): ImageKey => {
+  return ImageKeySchema.make(`${generation.draftId}-${generation.requestId}`);
+};
+
+/**
  * What tells an image apart from every other one in a grid or the viewer: its draft and its request, since request IDs
  * repeat across drafts.
  */
-export const imageKey = (image: ViewerImage) => {
-  return `${image.favorite.draftId}-${image.favorite.requestId}`;
+export const imageKey = (image: ViewerImage): ImageKey => {
+  return generationKey(image.favorite);
+};
+
+/**
+ * The generation an image shows, as the commands on it address it.
+ */
+export const imageGeneration = (image: ViewerImage): GenerationRef => {
+  return Struct.pick(image.favorite, GENERATION_REF_KEYS);
 };
 
 /**

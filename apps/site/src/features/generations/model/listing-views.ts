@@ -5,10 +5,10 @@ import { DraftAddressSchema } from '#src/features/drafts/model/draft-views.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
-import { ListingStartSchema } from '#src/features/generations/model/listing-start.ts';
 import { shownInput } from '#src/features/generations/model/shown-input.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
 /**
  * Fields every listing and history card shows: the generation, when and how it was made, its status and prompt, plus

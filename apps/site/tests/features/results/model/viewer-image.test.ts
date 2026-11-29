@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Option } from 'effect';
 
-import { cardImage, imageAddress, imageState, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageAddress, imageState, imageTileName, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -20,6 +20,17 @@ describe('Viewer image', () => {
     assertSome(image.imageUrl, '/image/draft/job');
     assertSome(image.day, 'Nov 18, 2026');
     assertSome(image.viewUrl, '/results/draft/job');
+  });
+
+  it('tells the moment and the day of a card made late in the evening in UTC', () => {
+    const image = cardImage(
+      imageCard('job', {
+        created: '2026-11-18T23:05:00Z',
+      }),
+    );
+
+    assert.strictEqual(image.label, 'Image from Nov 18, 2026, 11:05 PM UTC');
+    assertSome(image.day, 'Nov 18, 2026');
   });
 
   it('shows no preview of a card that is not ready yet', () => {
@@ -76,6 +87,29 @@ describe('Viewer image', () => {
     );
 
     assert.deepStrictEqual(states, ['ready', 'generating', 'generating', 'failed']);
+  });
+
+  it('names a tile for opening its image and for what its overlay says', () => {
+    const names = Array.map(
+      [
+        imageCard('a', {
+          created: '2026-11-18T20:00:00Z',
+        }),
+        imageCard('b', {
+          created: '2026-11-18T20:00:00Z',
+          status: 'Generating',
+        }),
+        imageCard('c', {
+          created: '2026-11-18T20:00:00Z',
+          status: 'Failed',
+        }),
+      ],
+      (card) => {
+        return imageTileName(cardImage(card));
+      },
+    );
+
+    assert.deepStrictEqual(names, ['Open Image from Nov 18, 2026, 8:00 PM UTC', 'Open Image from Nov 18, 2026, 8:00 PM UTC, Generating', "Open Image from Nov 18, 2026, 8:00 PM UTC, Didn't finish"]);
   });
 
   it('names each slide by its image and counts its place among the slides from one', () => {

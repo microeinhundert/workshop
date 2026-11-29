@@ -39,10 +39,16 @@ const make = Effect.gen(function* () {
     });
 
     yield* verification.verify(validatedKey);
-    const credentials = yield* Credentials;
-    yield* credentials.save(validatedKey);
 
-    return yield* announceConnection(events, true);
+    // The save is the write: a disconnect after the key was verified never leaves it unsaved.
+    return yield* Effect.uninterruptible(
+      Effect.gen(function* () {
+        const credentials = yield* Credentials;
+        yield* credentials.save(validatedKey);
+
+        return yield* announceConnection(events, true);
+      }),
+    );
   });
 
   /**

@@ -1,0 +1,75 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Command } from 'effect/cli';
+
+import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
+import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
+import { BUDGET_FILE, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
+import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
+import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
+
+/**
+ * The `capture` command line, run on the given arguments.
+ */
+const capture = Command.runWith(captureCommand, {
+  version: '0.0.0',
+});
+
+/**
+ * Reads the budget file a capture wrote.
+ */
+const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
+
+layer(NodeServices.layer)('Capture command', (it) => {
+  it.effect('writes the budget of what every state measured and a baseline folder per state', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, BUDGET_FILE)), decodeBudget);
+      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+
+      assert.deepStrictEqual(
+        Record.keys(budget.loads),
+        Array.map(CAPTURE_STATES, (state) => {
+          return `${state.name}/home`;
+        }),
+      );
+      assert.sameMembers(
+        [...baselines],
+        Array.map(CAPTURE_STATES, (state) => {
+          return state.name;
+        }),
+      );
+    });
+  });
+
+  it.effect("fails with the reason a state's spec failed", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.succeed(failedFor('the page did not load'));
+      });
+
+      const message = yield* toolFailureMessage(capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'The capture of no-key failed: the page did not load');
+    });
+  });
+
+  it.effect("captures into the Site's visual reference unless another folder is given", () => {
+    return Effect.gen(function* () {
+      const folder = yield* captureFolder(Option.none());
+
+      assert.isTrue(pipe(folder, String.endsWith('apps/site/tests/visual')));
+    });
+  });
+});

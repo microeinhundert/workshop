@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
+import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { MIGRATION_TOKEN, type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -15,7 +16,7 @@ const decodeStatus = Schema.decodeEffect(Schema.fromJsonString(MigrationStatusSc
  * Asks the Worker to migrate its database, as `studio-db migrate` does, with the given migration token.
  */
 const migrate = (fixture: Studio, token = MIGRATION_TOKEN) => {
-  return fixture.request(studioRoutes.admin.migrate.href(), {
+  return fixture.request(AdminRoute.print(AdminRoute.Migrate()), {
     headers: {
       'studio-migration-token': token,
     },
@@ -101,7 +102,7 @@ describe('Schema migrations', () => {
         isMigrated: false,
       });
 
-      const response = yield* fixture.get(studioRoutes.admin.migrations.href(), {
+      const response = yield* fixture.get(AdminRoute.print(AdminRoute.Migrations()), {
         headers: {
           'studio-migration-token': MIGRATION_TOKEN,
         },
@@ -122,7 +123,7 @@ describe('Schema migrations', () => {
         isMigrated: false,
       });
 
-      const response = yield* fixture.get(studioRoutes.pages.library.href());
+      const response = yield* fixture.get(StudioRoute.print(StudioRoute.Library()));
 
       assert.strictEqual(response.status, 503);
     });
@@ -148,7 +149,7 @@ describe('Schema migrations', () => {
 
       yield* migrate(fixture);
 
-      const response = yield* fixture.get(studioRoutes.pages.library.href());
+      const response = yield* fixture.get(StudioRoute.print(StudioRoute.Library()));
 
       assert.strictEqual(response.status, 200);
     });

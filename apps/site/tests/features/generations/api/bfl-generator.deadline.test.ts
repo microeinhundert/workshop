@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { type Fetcher, stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
+import { type Fetcher, stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Deferred, Duration, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -98,18 +98,16 @@ layer(applicationLayer, {
       const client = yield* stubClient(stallingBody(reading, aborted));
       const provider = new BflImageGenerator(client);
 
-      const fiber = yield* Effect.forkScoped(
-        Effect.result(
-          provider.submit(
-            {
-              images: {},
-              prompt: 'mock',
-              resolution: '2k',
-            },
-            Redacted.make('mock'),
-          ),
-        ),
-      );
+      const fiber = yield* provider
+        .submit(
+          {
+            images: {},
+            prompt: 'mock',
+            resolution: '2k',
+          },
+          Redacted.make('mock'),
+        )
+        .pipe(Effect.result, Effect.forkScoped);
 
       yield* Deferred.await(reading);
       yield* TestClock.adjust(Duration.seconds(30));

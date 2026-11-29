@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Option } from 'effect';
+import { Array, DateTime, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
@@ -88,9 +88,7 @@ export const deleteOperation = (services: RecordServices) => {
       ...ref,
       deleted: true,
       ...Option.match(emptiedGroup, {
-        onNone: () => {
-          return {};
-        },
+        onNone: Function.constant({}),
         onSome: (group) => {
           return {
             emptiedGroup: group,

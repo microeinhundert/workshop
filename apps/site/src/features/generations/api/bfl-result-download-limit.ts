@@ -17,8 +17,8 @@ const RESULT_MIME_TYPES = HashSet.make('image/jpeg', 'image/png', 'image/webp');
  * The MIME type of a content-type header, without parameters such as charset.
  */
 const contentMime = (contentType: string | undefined) => {
-  return Option.flatMap(Option.fromUndefinedOr(contentType), (value) => {
-    return Array.head(String.split(value, ';'));
+  return Option.map(Option.fromUndefinedOr(contentType), (value) => {
+    return Array.headNonEmpty(String.split(value, ';'));
   });
 };
 

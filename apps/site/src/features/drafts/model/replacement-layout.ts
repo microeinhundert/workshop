@@ -1,4 +1,4 @@
-import { Array, Function, Match, type Option, Result, Schema } from 'effect';
+import { Array, Function, Match, type Option, Predicate, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
@@ -106,11 +106,11 @@ const requireLayoutJson = (rows: readonly LayoutRow[]) => {
 const regionInstruction = ({ desc, from, id, tgtBbox: targetBox }: LayoutRow) => {
   const tag = `<${id}>`;
 
-  if (from === null) {
+  if (Predicate.isNull(from)) {
     return `Create ${tag} in its target box: ${desc}.`;
   }
 
-  if (targetBox === null) {
+  if (Predicate.isNull(targetBox)) {
     return `Remove ${tag} from <${from}> and restore the scene behind it.`;
   }
 

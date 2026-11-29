@@ -1,6 +1,6 @@
 import { Script } from 'node:vm';
 
-import { Effect, FileSystem, MutableRef, Option, Path, type Schema, String } from 'effect';
+import { Effect, FileSystem, MutableRef, Option, Path, pipe, type Schema, String } from 'effect';
 
 /**
  * Image and text items the shipped plugin forwarding block emits to the host interface.
@@ -52,7 +52,7 @@ export const forwardImages = Effect.fn('forwardImages')(function* (result: Schem
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const guide = yield* fileSystem.readFileString(path.resolve('../plugin/skills/flux-person-compose-studio/references/image-inspection.md'));
-  const match = yield* Effect.fromOption(String.match(FORWARDING_BLOCKS[kind])(guide));
+  const match = yield* pipe(guide, String.match(FORWARDING_BLOCKS[kind]), Effect.fromOption);
   const source = yield* Effect.fromOption(Option.fromUndefinedOr(match[1]));
 
   return emitImages(source, result);

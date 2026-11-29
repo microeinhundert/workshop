@@ -1,0 +1,114 @@
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
+import { DateTime, Effect, Option } from 'effect';
+
+import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
+
+/**
+ * The generation of the first image, the second of the viewer's.
+ */
+const FIRST = generationRef('draft', 'first');
+
+/**
+ * The key of {@link FIRST}.
+ */
+const FIRST_KEY = ImageKeySchema.make('draft-first');
+
+/**
+ * {@link FIRST}, chosen a favorite.
+ */
+const MARKED = {
+  ...FIRST,
+  favoritedAt: DateTime.makeUnsafe('2026-01-01T00:00:00Z'),
+};
+
+describe('Library viewer images story', () => {
+  it.effect('show the favorite chosen until its save is issued, and the failure of the save', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story.send(LibraryViewerImagesMessage.ClickedFavorite()).expectExact(
+        ReadPressTime.make({
+          ...FIRST,
+          favorite: true,
+        }),
+      );
+
+      assert.deepStrictEqual(story.model.choice, Option.some(true));
+
+      story
+        .resolve(
+          ReadPressTime,
+          LibraryViewerImagesMessage.CompletedReadPressTime({
+            choice: MARKED,
+          }),
+        )
+        .expectExact(SetFavorite.make(MARKED));
+
+      assert.deepStrictEqual(story.model.choice, Option.none());
+
+      story.resolve(
+        SetFavorite,
+        LibraryViewerImagesMessage.FailedSetFavorite({
+          image: FIRST_KEY,
+          message: 'Generation not found',
+        }),
+      );
+
+      assert.deepStrictEqual(story.model.favoriteFailure, Option.some('Generation not found'));
+    });
+  });
+
+  it.effect('hand the repeat and the deletion of the image on screen up to the viewer', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story
+        .send(LibraryViewerImagesMessage.RequestedRepeatDetails())
+        .emitted(
+          LibraryViewerImagesEvents.RequestedRepeat({
+            generation: FIRST,
+          }),
+        )
+        .send(LibraryViewerImagesMessage.ClickedDelete())
+        .emitted(
+          LibraryViewerImagesEvents.RequestedDelete({
+            generation: FIRST,
+          }),
+        )
+        .send(LibraryViewerImagesMessage.KeptImage())
+        .emitted(LibraryViewerImagesEvents.KeptImage())
+        .send(LibraryViewerImagesMessage.ClickedConfirmDelete())
+        .emitted(LibraryViewerImagesEvents.ConfirmedDelete());
+    });
+  });
+
+  it.effect('ask to close, and report the image their strip moves to, closing the Details sheet of the image they leave', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story
+        .send(LibraryViewerImagesMessage.RequestedOpenDetails())
+        .send(
+          LibraryViewerImagesMessage.ShowedViewerImage({
+            index: 0,
+          }),
+        )
+        .emitted(
+          LibraryViewerImagesEvents.Showed({
+            index: 0,
+          }),
+        );
+
+      assert.isFalse(story.model.isDetailsOpen);
+
+      story.send(LibraryViewerImagesMessage.RequestedOpenDetails()).send(LibraryViewerImagesMessage.RequestedCloseViewer()).emitted(LibraryViewerImagesEvents.RequestedClose());
+
+      assert.isFalse(story.model.isDetailsOpen);
+    });
+  });
+});

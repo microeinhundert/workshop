@@ -2,14 +2,14 @@ import type { Effect } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import type { Statement } from 'effect/sql/Statement';
 
-import { recordsMigration } from '#src/shared/api/database/migrations/0001-records.ts';
-import { favoritesMigration } from '#src/shared/api/database/migrations/0002-favorites.ts';
-import { groupsMigration } from '#src/shared/api/database/migrations/0003-groups.ts';
-import { r2CopyProgressMigration } from '#src/shared/api/database/migrations/0004-r2-copy-progress.ts';
-import { dropR2CopyProgressMigration } from '#src/shared/api/database/migrations/0005-drop-r2-copy-progress.ts';
-import { newestFirstListingsMigration } from '#src/shared/api/database/migrations/0006-newest-first-listings.ts';
-import { correctionAttemptsMigration } from '#src/shared/api/database/migrations/0007-correction-attempts.ts';
-import { imageAndGroupListingsMigration } from '#src/shared/api/database/migrations/0008-image-and-group-listings.ts';
+import { recordsMigration } from '#src/shared/api/migrations/0001-records.ts';
+import { favoritesMigration } from '#src/shared/api/migrations/0002-favorites.ts';
+import { groupsMigration } from '#src/shared/api/migrations/0003-groups.ts';
+import { r2CopyProgressMigration } from '#src/shared/api/migrations/0004-r2-copy-progress.ts';
+import { dropR2CopyProgressMigration } from '#src/shared/api/migrations/0005-drop-r2-copy-progress.ts';
+import { newestFirstListingsMigration } from '#src/shared/api/migrations/0006-newest-first-listings.ts';
+import { correctionAttemptsMigration } from '#src/shared/api/migrations/0007-correction-attempts.ts';
+import { imageAndGroupListingsMigration } from '#src/shared/api/migrations/0008-image-and-group-listings.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**

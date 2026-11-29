@@ -1,0 +1,21 @@
+import { Query } from '@effect/ui';
+
+/**
+ * The invalidation tag of every query that shows generations: a command that creates, repeats or deletes one names it
+ * in its `invalidates`, so once the command's run ends, however it ends, each watched entry of such a query refetches
+ * at once or reopens its stream, a fetch in flight restarts, and every other entry is marked stale (its stream closed)
+ * and refetches the next time it is asked for.
+ */
+export const GENERATIONS_TAG = Query.Tag('generations');
+
+/**
+ * The invalidation tag of every query that shows favorite marks: marking or unmarking a favorite names it in its
+ * `invalidates`, so once the command's run ends, however it ends, each watched entry of such a query refetches at
+ * once, a fetch in flight restarts, and every other entry is marked stale and refetches the next time it is asked for.
+ */
+export const FAVORITES_TAG = Query.Tag('favorites');
+
+/**
+ * The tags of the queries that show saved generations with their favorite marks.
+ */
+export const SAVED_GENERATION_TAGS = [GENERATIONS_TAG, FAVORITES_TAG];

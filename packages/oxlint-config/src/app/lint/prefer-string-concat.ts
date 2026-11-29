@@ -1,0 +1,44 @@
+import { Array, Predicate } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+/**
+ * Whether a template literal only joins two or more values, with no text before, between or after them:
+ * `` `${a}${b}` ``.
+ */
+const isBareJoin = (node: ESTree.TemplateLiteral): boolean => {
+  return (
+    Predicate.isTupleOfAtLeast(node.expressions, 2) &&
+    Array.every(node.quasis, (quasi) => {
+      return quasi.value.raw === '';
+    })
+  );
+};
+
+/**
+ * Requires `String.concat` for a template literal that only joins strings, `` `${a}${b}` ``.
+ */
+export const preferStringConcat = defineRule({
+  create: (context) => {
+    return {
+      TemplateLiteral: (node) => {
+        if (!isBareJoin(node)) {
+          return;
+        }
+
+        context.report({
+          messageId: 'concat',
+          node,
+        });
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Require `String.concat` for a template literal that only joins strings, with no text of its own.',
+    },
+    messages: {
+      concat: 'This template only joins strings. Use `String.concat(first, second)` from `effect`, and append further parts with `pipe(first, String.concat(second), String.concat(third))`.',
+    },
+    type: 'suggestion',
+  },
+});

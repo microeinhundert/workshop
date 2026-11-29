@@ -1,11 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Schema } from 'effect';
 
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
+import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions, keepPending } from '#tests/helpers/provider-probes.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 
@@ -27,9 +28,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
 
-      yield* Effect.all([app.generate(ref), app.generate(ref)], {
-        concurrency: 'unbounded',
-      });
+      yield* concurrently([app.generate(ref), app.generate(ref)]);
 
       yield* expectSubmissions(1);
     });

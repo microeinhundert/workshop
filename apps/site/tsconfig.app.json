@@ -1,4 +1,4 @@
 {
   "extends": "@studio/typescript-config/worker.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "include": ["src/**/*.ts"]
 }

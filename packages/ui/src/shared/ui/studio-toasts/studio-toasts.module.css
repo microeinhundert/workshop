@@ -1,0 +1,115 @@
+/**
+ * The stack along the top edge, centred below the row of round controls every page keeps under the status bar (back,
+ * add, delete), so a toast never covers them; it lets taps through between its toasts.
+ */
+.stack {
+  position: fixed;
+  z-index: var(--layer-toast);
+  inset: calc(var(--space-gutter-top) + var(--size-round) + var(--space-2)) var(--space-gutter-right) auto var(--space-gutter-left);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+/**
+ * A toast: a card of dense glass with its mark, its message and the dismiss button on one row.
+ */
+.toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(100%, var(--size-dialog));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  pointer-events: auto;
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+/**
+ * A toast drops into place as it arrives, and shrinks as it fades out when it closes, accelerating out on `--motion-leave` so it leaves faster than it arrived; the provider
+ * keeps it on screen until that transition ends.
+ */
+.toast[data-starting-style] {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.toast[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+.toast[data-limited] {
+  display: none;
+}
+
+/**
+ * The mark in a small round well, tinted red for a failure.
+ */
+.mark {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-round);
+  color: var(--color-muted);
+  background: var(--color-field);
+}
+
+.toast[data-tone='failure'] .mark {
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+}
+
+.mark svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.message {
+  color: var(--color-ink);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+  text-wrap: pretty;
+}
+
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-round);
+  color: var(--color-muted);
+  transition:
+    color var(--spring-snappy),
+    background var(--spring-snappy);
+}
+
+.dismiss:hover {
+  color: var(--color-ink);
+  background: var(--color-hover);
+}
+
+.dismiss svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast[data-ending-style] {
+    transition: none;
+  }
+}

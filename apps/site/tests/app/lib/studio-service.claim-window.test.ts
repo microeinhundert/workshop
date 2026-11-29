@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext } from '@studio/test-kit/scripted-operation.ts';
+import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Duration, Effect, Exit, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -15,7 +15,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
  */
 const whilePreparing = Effect.fnUntraced(function* <Requirements>(images: ImageStore, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
   const context = yield* Effect.context<Requirements>();
-  const once = yield* Effect.cached(other.pipe(Effect.provideContext(context)));
+  const once = yield* other.pipe(Effect.provideContext(context), Effect.cached);
 
   return Images.of({
     ...images,
@@ -39,12 +39,12 @@ layer(applicationLayer, {
       });
 
       answerNext(ports.generations.claims, (record) => {
-        return Effect.exit(other).pipe(
-          Effect.flatMap((exit) => {
-            return Ref.set(second, exit);
-          }),
-          Effect.andThen(ports.generations.repository.claim(record)),
-        );
+        return Effect.gen(function* () {
+          const exit = yield* Effect.exit(other);
+          yield* Ref.set(second, exit);
+
+          return yield* ports.generations.repository.claim(record);
+        });
       });
 
       yield* app.generate(ref);

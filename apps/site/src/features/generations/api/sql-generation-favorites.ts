@@ -6,10 +6,10 @@ import { generationRowKey } from '#src/features/generations/api/generation-row-k
 import { recordBody } from '#src/features/generations/api/generation-rows.ts';
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 
 /**
  * A generation to mark a favorite, and the favorite time it gets unless it already is one.

@@ -1,4 +1,4 @@
-import { type DateTime, Option, Predicate, Result } from 'effect';
+import { type DateTime, Option, pipe, Predicate, Result } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { RequestId } from '#src/shared/model/identifiers.ts';
@@ -15,11 +15,48 @@ export interface SubmissionClaim {
 }
 
 /**
+ * A draft and the claim a request makes on it.
+ */
+interface DraftClaim {
+  readonly claim: SubmissionClaim;
+  readonly draft: Composition;
+}
+
+/**
+ * Whether the draft names no request.
+ */
+const namesNoRequest: Predicate.Predicate<DraftClaim> = ({ draft }) => {
+  return Predicate.isUndefined(draft.lastJob);
+};
+
+/**
+ * Whether the request the draft names is the claiming request itself.
+ */
+const namesClaimingRequest: Predicate.Predicate<DraftClaim> = ({ claim, draft }) => {
+  return draft.lastJob === claim.requestId;
+};
+
+/**
+ * Whether the request the draft names is the one the claim supersedes.
+ */
+const namesSupersededRequest: Predicate.Predicate<DraftClaim> = ({ claim, draft }) => {
+  return Option.contains(claim.supersedes, draft.lastJob);
+};
+
+/**
+ * Whether the draft names no request, the claiming request or the superseded one.
+ */
+const isFree: Predicate.Predicate<DraftClaim> = pipe(namesNoRequest, Predicate.or(namesClaimingRequest), Predicate.or(namesSupersededRequest));
+
+/**
  * Whether the draft is free for the claim: it names no request, the claiming request itself or the request the claim
  * supersedes.
  */
-const isFreeFor = ({ lastJob }: Composition, { requestId, supersedes }: SubmissionClaim) => {
-  return Predicate.isUndefined(lastJob) || lastJob === requestId || Option.contains(supersedes, lastJob);
+const isFreeFor = (draft: Composition, claim: SubmissionClaim) => {
+  return isFree({
+    claim,
+    draft,
+  });
 };
 
 /**

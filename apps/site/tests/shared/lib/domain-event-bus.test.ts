@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@studio/test-kit/structured-logs.ts';
+import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -30,7 +30,7 @@ class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEven
 const loggedBus = loggedDomainEvents(SliceEvents, SliceEventSchema).pipe(Layer.provideMerge(structuredLogs));
 
 layer(loggedBus)('Domain event log', (it) => {
-  it.effect('logs each published event with its encoded fields', () => {
+  it.effect('logs each published event under one event name, annotated with its encoded fields and tag', () => {
     return Effect.gen(function* () {
       const events = yield* SliceEvents;
 
@@ -50,7 +50,7 @@ layer(loggedBus)('Domain event log', (it) => {
       assert.deepStrictEqual(lines, [
         {
           annotations: fields,
-          message: 'GenerationCompleted',
+          message: 'domain_event_published',
         },
       ]);
     });

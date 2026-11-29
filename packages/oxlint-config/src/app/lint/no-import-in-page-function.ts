@@ -1,0 +1,180 @@
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
+import { type Context, defineRule, type ESTree, type Options, type Reference, type Variable } from 'vite-plus/lint/plugins';
+
+import { memberName } from '../../shared/lib/member-name.ts';
+import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
+
+/**
+ * The Playwright methods that send a function to the page as its source text.
+ */
+const PAGE_METHODS = HashSet.make('$$eval', '$eval', 'addInitScript', 'evaluate', 'evaluateHandle', 'waitForFunction');
+
+/**
+ * A function that runs in the page.
+ */
+type PageFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
+
+/**
+ * The function a variable is declared as: a function declaration, or a `const` initialized with a function expression.
+ */
+const boundFunction = ({ defs }: Variable): Option.Option<PageFunction> => {
+  return Option.flatMap(Array.head(defs), ({ node }) => {
+    return Match.value(node).pipe(
+      Match.discriminator('type')('VariableDeclarator', ({ init }) => {
+        return Option.filter(Option.fromNullishOr(init), isRuntimeFunction);
+      }),
+      Match.orElse((declaration) => {
+        return Option.liftPredicate(declaration, isRuntimeFunction);
+      }),
+    );
+  });
+};
+
+/**
+ * The function an argument of a page call stands for: written inline, or an identifier bound in the file to a function
+ * declaration, or to a function expression by a `const`.
+ */
+const functionOf = (context: Context, argument: ESTree.Argument): Option.Option<PageFunction> => {
+  return Match.value(argument).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.flatMap(resolveVariable(context.sourceCode, identifier), boundFunction);
+    }),
+    Match.orElse((expression) => {
+      return Option.liftPredicate(expression, isRuntimeFunction);
+    }),
+  );
+};
+
+/**
+ * Whether a variable has a declaration in the file.
+ */
+const isDeclared = ({ defs }: Variable): boolean => {
+  return Array.isReadonlyArrayNonEmpty(defs);
+};
+
+/**
+ * Whether an identifier sits in a type, which TypeScript erases before the function is sent.
+ */
+const isTypePosition = (identifier: ESTree.Node): boolean => {
+  return pipe(identifier.parent?.type ?? '', String.startsWith('TS'));
+};
+
+/**
+ * Whether a reference reads a binding that the file declares outside the function it sits in: an import, a module constant
+ * or a function of the module, none of which exist in the page.
+ */
+const readsModuleBinding = ({ identifier, resolved }: Reference): boolean => {
+  return !isTypePosition(identifier) && Option.exists(Option.fromNullishOr(resolved), isDeclared);
+};
+
+/**
+ * Reports each reference of a function that reaches outside it to a binding of the module.
+ */
+const reportOutsideReferences = (context: Context, page: PageFunction): void => {
+  Array.forEach(Array.filter(context.sourceCode.getScope(page).through, readsModuleBinding), ({ identifier }) => {
+    context.report({
+      data: {
+        name: identifier.name,
+      },
+      messageId: 'moduleBinding',
+      node: identifier,
+    });
+  });
+};
+
+/**
+ * Whether the call sends a function to the page.
+ */
+const isPageCall = (node: ESTree.CallExpression): boolean => {
+  return Match.value(node.callee).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Option.exists(memberName(member), (name) => {
+        return HashSet.has(PAGE_METHODS, name);
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether no function encloses the function.
+ */
+const isOutermost = (node: PageFunction): boolean => {
+  return !Array.some(ancestorsBelowProgram(node), isRuntimeFunction);
+};
+
+/**
+ * Whether the rule options ask to check every function of the file, as in a file made of in-page functions.
+ */
+const checksEveryFunction = (option: Options[number] | undefined): boolean => {
+  return Predicate.hasProperty(option, 'everyFunction') && option.everyFunction === true;
+};
+
+/**
+ * Rejects a function sent to the page that uses an import or a constant of its module. Playwright sends the function's
+ * source text, so its module scope does not exist there and the first use throws a `ReferenceError`.
+ */
+export const noImportInPageFunction = defineRule({
+  create: (context) => {
+    const everyFunction = checksEveryFunction(context.options[0]);
+
+    /**
+     * Reports the module bindings a function uses.
+     */
+    const check = (node: PageFunction) => {
+      reportOutsideReferences(context, node);
+    };
+
+    return {
+      ArrowFunctionExpression: (node) => {
+        if (everyFunction && isOutermost(node)) {
+          check(node);
+        }
+      },
+      CallExpression: (node) => {
+        if (!isPageCall(node)) {
+          return;
+        }
+
+        Array.forEach(node.arguments, (argument) => {
+          Option.match(functionOf(context, argument), {
+            onNone: Function.constVoid,
+            onSome: check,
+          });
+        });
+      },
+      FunctionDeclaration: (node) => {
+        if (everyFunction && isOutermost(node)) {
+          check(node);
+        }
+      },
+    };
+  },
+  meta: {
+    defaultOptions: [
+      {
+        everyFunction: false,
+      },
+    ],
+    docs: {
+      description: 'Disallow a function sent to the page from using an import or a constant of its module.',
+    },
+    messages: {
+      moduleBinding: '`{{name}}` is declared in this module, but Playwright sends this function to the page as source text, so it does not exist there. Pass the value as an argument, or declare it inside the function.',
+    },
+    schema: [
+      {
+        additionalProperties: false,
+        properties: {
+          everyFunction: {
+            type: 'boolean',
+          },
+        },
+        type: 'object',
+      },
+    ],
+    type: 'problem',
+  },
+});

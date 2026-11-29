@@ -1,4 +1,4 @@
-import { Predicate, Result, Schema } from 'effect';
+import { type DateTime, Predicate, Result, Schema } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
@@ -34,6 +34,18 @@ export const isListedRecord = (record: GenerationRecord) => {
   }
 
   return isGenerationGroup(record) || Predicate.isUndefined(record.groupId);
+};
+
+/**
+ * The record as it stands at a time: an individual generation whose submission lost its outcome is uncertain
+ * (`Generation.abandoned`), and any other record stands as stored.
+ */
+export const standingRecord = (record: GenerationRecord, now: DateTime.Utc): GenerationRecord => {
+  if (isGenerationGroup(record)) {
+    return record;
+  }
+
+  return record.abandoned(now);
 };
 
 /**

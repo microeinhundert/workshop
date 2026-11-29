@@ -2,15 +2,16 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
  * Port that stores the signed-in user's generation and group records: claims, reads and saves them, and lists cards
  * page by page from where a page starts, newest first: the listed ones across all drafts or within one draft, every
- * live individual generation (group members included, group records never) and every listed group. A save refuses to
+ * live individual generation (group members included, group records never) and every listed group. Reads and listings
+ * answer records and cards as they stand at the time of the read (`standingStatus`). A save refuses to
  * replace a deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
  * (`GroupMemberships`) are kept by their own ports.
  */
@@ -22,7 +23,6 @@ export interface GenerationRepository {
   readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listImages: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
-  readonly saveIfSubmitting: (value: GenerationRecord) => Operation<boolean>;
 }
 
 /**

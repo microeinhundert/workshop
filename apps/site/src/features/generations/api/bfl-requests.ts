@@ -36,6 +36,11 @@ const imageBytes = (image: GenerationImage) => {
 };
 
 /**
+ * Encodes a submission as the JSON body of a request.
+ */
+const withSubmissionBody = HttpClientRequest.schemaBodyJson(BflSubmissionBodySchema);
+
+/**
  * Encodes the reference images and builds the authenticated submission request.
  */
 export const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
@@ -46,7 +51,7 @@ export const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, 
   return yield* HttpClientRequest.post(SUBMIT_URL, {
     headers: keyHeader(key),
   }).pipe(
-    HttpClientRequest.schemaBodyJson(BflSubmissionBodySchema)(
+    withSubmissionBody(
       BflSubmissionBodySchema.make({
         images: references,
         prompt,

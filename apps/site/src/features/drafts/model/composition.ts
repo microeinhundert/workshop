@@ -115,7 +115,7 @@ const requireRevisedPrompt = (pending: boolean): Result.Result<void, ValidationE
  * Applies a requested output resolution to the draft.
  */
 const reviseResolution = (draft: CompositionFields, resolution: Resolution | undefined): CompositionFields => {
-  if (resolution === undefined) {
+  if (Predicate.isUndefined(resolution)) {
     return draft;
   }
 
@@ -130,7 +130,7 @@ const reviseResolution = (draft: CompositionFields, resolution: Resolution | und
  */
 const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
-    if (boxes === undefined) {
+    if (Predicate.isUndefined(boxes)) {
       return draft;
     }
 
@@ -147,7 +147,7 @@ const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | und
  */
 const revisePrompt = (draft: CompositionFields, prompt: string | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
-    if (prompt === undefined) {
+    if (Predicate.isUndefined(prompt)) {
       return draft;
     }
 
@@ -166,7 +166,7 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
  */
 const reviseAnswers = (draft: CompositionFields, answers: StageAnswers | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
-    if (answers === undefined) {
+    if (Predicate.isUndefined(answers)) {
       return draft;
     }
 
@@ -182,7 +182,7 @@ const reviseAnswers = (draft: CompositionFields, answers: StageAnswers | undefin
  */
 const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | undefined) => {
   return Result.gen(function* () {
-    if (outfits === undefined) {
+    if (Predicate.isUndefined(outfits)) {
       return draft;
     }
 

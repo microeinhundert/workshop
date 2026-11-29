@@ -1,23 +1,26 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@studio/test-kit/html-captures.ts';
+import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
 import { Effect } from 'effect';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { decodeRef, generationPath, viewUrl } from '#tests/helpers/addresses.ts';
-import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
+import { html } from '#tests/helpers/response-bodies.ts';
+import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
-import toggle from '#src/features/generations/ui/favorite-toggle/favorite-toggle.module.css';
+import toggle from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
  * The favorites page of the library.
  */
-const FAVORITES_PATH = studioRoutes.pages.library.href(null, {
-  searchParams: {
-    filter: 'favorites',
-  },
-});
+const FAVORITES_PATH = StudioRoute.print(
+  StudioRoute.Library({
+    search: {
+      filter: 'favorites',
+    },
+  }),
+);
 
 /**
  * The result links of the image tiles a page renders, in order.
@@ -119,18 +122,15 @@ describe('Favorites across reloads', () => {
     });
   });
 
-  it.effect('answers an unknown filter with a 400 and its JSON error body', () => {
+  it.effect('redirects an unknown filter temporarily to the library without it', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const response = yield* fixture.get('/library?filter=everything');
 
-      const answer = yield* errorAnswer(response);
-      assert.deepStrictEqual(answer, {
-        body: {
-          error: 'Invalid library query',
-        },
-        status: 400,
+      assert.deepStrictEqual(redirectOf(response), {
+        location: '/library',
+        status: 307,
       });
     });
   });

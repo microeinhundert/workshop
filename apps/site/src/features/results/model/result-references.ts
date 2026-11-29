@@ -1,7 +1,8 @@
-import { Array, Match, Option, Result, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, Result, Schema, Struct } from 'effect';
 
 import type { ReferenceImages, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { addressedInput, type ImageId } from '#src/shared/model/identifiers.ts';
+import { ImageNumberSchema } from '#src/shared/model/image-number.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -20,7 +21,7 @@ export type ResultReferenceRole = typeof ResultReferenceRoleSchema.Type;
  */
 export const ResultReferenceSchema = Schema.Struct({
   downloadUrl: Schema.String,
-  imageNumber: Schema.Int,
+  imageNumber: ImageNumberSchema,
   key: Schema.String,
   previewUrl: Schema.String,
   role: ResultReferenceRoleSchema,
@@ -41,7 +42,7 @@ export type UnlinkedResultReference = Omit<ResultReference, 'downloadUrl' | 'pre
  * Addresses one reference image of a generation: the generation, and the one-based number the image has in it.
  */
 export const ReferenceAddressSchema = addressedInput({
-  imageNumber: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  imageNumber: ImageNumberSchema,
 });
 
 /**
@@ -104,18 +105,7 @@ export const requireStoredReference = <Asset>(found: Option.Option<Asset>): Resu
  * The short label a reference is shown by: Scene, Person, or the key of an additional reference.
  */
 export const referenceLabel = ({ key, role }: Pick<UnlinkedResultReference, 'key' | 'role'>) => {
-  return Match.value(role).pipe(
-    Match.when('scene', () => {
-      return 'Scene';
-    }),
-    Match.when('person', () => {
-      return 'Person';
-    }),
-    Match.when('reference', () => {
-      return key;
-    }),
-    Match.exhaustive,
-  );
+  return Match.value(role).pipe(Match.when('scene', Function.constant('Scene')), Match.when('person', Function.constant('Person')), Match.when('reference', Function.constant(key)), Match.exhaustive);
 };
 
 /**

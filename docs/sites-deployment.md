@@ -70,7 +70,7 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    ```sh
    npm ci
    npm run check
-   node packages/sites-checkout/src/cli.ts /absolute/path/to/sites-checkout
+   node packages/sites-checkout/src/app/cli.ts /absolute/path/to/sites-checkout
    ```
 
    Preparation copies transitive workspace packages into `vendor/`, rewrites local
@@ -264,35 +264,16 @@ worktree; do not copy validation tooling into the plugin stage or archive.
 ### Package without macOS metadata
 
 macOS `tar` can add AppleDouble (`._*`) entries for extended attributes even when
-a local archive listing appears clean. Use Python's standard-library `tarfile`
-to package the staged files without filesystem extended attributes. Run this
-from any directory, with the archive outside the staging directory:
+a local archive listing appears clean. Copy the staged plugin with
+`studio-plugin stage`, which keeps only `plugin.json`, `.codex-plugin/plugin.json`,
+`.app.json` and the files below `skills/` (never `._*`, `.DS_Store` or `__MACOSX`)
+and writes their bytes into a new empty directory, so no extended attributes follow
+them. Archive that directory, with the archive outside it:
 
 ```sh
-python3 - /absolute/path/plugin-stage /absolute/path/plugin-update.tar.gz <<'PY'
-import pathlib
-import sys
-import tarfile
-
-stage = pathlib.Path(sys.argv[1]).resolve()
-archive = pathlib.Path(sys.argv[2]).resolve()
-if archive.is_relative_to(stage):
-    raise SystemExit('Write the archive outside the plugin staging directory')
-
-files = [stage / name for name in (
-    'plugin.json', '.codex-plugin/plugin.json', '.app.json'
-)]
-files += sorted(path for path in (stage / 'skills').rglob('*') if path.is_file())
-files = [path for path in files if not any(
-    part.startswith('._') or part in ('.DS_Store', '__MACOSX')
-    for part in path.relative_to(stage).parts
-)]
-with tarfile.open(archive, 'w:gz', format=tarfile.USTAR_FORMAT) as output:
-    for path in files:
-        output.add(path, arcname=str(path.relative_to(stage)), recursive=False)
-with tarfile.open(archive) as output:
-    print('\n'.join(output.getnames()))
-PY
+npm exec -- studio-plugin stage /absolute/path/plugin-stage /absolute/path/plugin-clean
+COPYFILE_DISABLE=1 tar -czf /absolute/path/plugin-update.tar.gz -C /absolute/path/plugin-clean .
+tar -tzf /absolute/path/plugin-update.tar.gz
 ```
 
 Inspect the printed inventory: manifests and skills must be rooted at their

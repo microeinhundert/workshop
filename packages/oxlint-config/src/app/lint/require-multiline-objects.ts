@@ -1,0 +1,116 @@
+import { Array, Function, HashSet, Match, Option, Record } from 'effect';
+import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+
+import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
+
+/**
+ * A node whose members sit between braces: an object literal, an object type or an interface body.
+ */
+type BracedNode = ESTree.ObjectExpression | ESTree.TSInterfaceBody | ESTree.TSTypeLiteral;
+
+/**
+ * The node types of every function and function type, whose parameters the formatter keeps object types inline in.
+ */
+const FUNCTION_TYPES = HashSet.fromIterable(Record.keys(functionSignatureVisitor(Function.constVoid)));
+
+/**
+ * The members between a braced node's braces.
+ */
+const membersOf = (node: BracedNode): readonly ESTree.Node[] => {
+  return Match.value(node).pipe(
+    Match.discriminatorsExhaustive('type')({
+      ObjectExpression: (object) => {
+        return object.properties;
+      },
+      TSInterfaceBody: (body) => {
+        return body.body;
+      },
+      TSTypeLiteral: (literal) => {
+        return literal.members;
+      },
+    }),
+  );
+};
+
+/**
+ * Whether a node is the type annotation of a function parameter.
+ */
+const isFunctionParameterAnnotation = (annotation: ESTree.Node): boolean => {
+  return annotation.type === 'TSTypeAnnotation' && HashSet.has(FUNCTION_TYPES, annotation.parent.parent?.type ?? '');
+};
+
+/**
+ * Whether an object type annotates a function parameter, which the formatter always prints on the parameter's line.
+ */
+const annotatesParameter = (node: BracedNode) => {
+  const annotation = node.parent;
+
+  return node.type === 'TSTypeLiteral' && isFunctionParameterAnnotation(annotation);
+};
+
+/**
+ * The opening brace of a braced node when its first member, or a comment before it, starts on the brace's line.
+ */
+const braceOnMemberLine = (node: BracedNode, sourceCode: SourceCode) => {
+  const openBrace = Option.fromNullishOr(sourceCode.getFirstToken(node));
+
+  return Option.filter(openBrace, (brace) => {
+    return Option.exists(
+      Option.fromNullishOr(
+        sourceCode.getTokenAfter(brace, {
+          includeComments: true,
+        }),
+      ),
+      (first) => {
+        return first.loc.start.line === brace.loc.end.line;
+      },
+    );
+  });
+};
+
+/**
+ * Requires a line break after the opening brace of every non-empty object literal, object type and interface body,
+ * so that the formatter, which keeps such objects expanded, prints one member per line. Object types that annotate a
+ * function parameter are exempt: the formatter collapses them onto the parameter's line.
+ */
+export const requireMultilineObjects = defineRule({
+  create: (context) => {
+    /**
+     * Reports a non-empty braced node whose first member shares the opening brace's line.
+     */
+    const check = (node: BracedNode) => {
+      const openBrace = braceOnMemberLine(node, context.sourceCode);
+
+      if (Array.isReadonlyArrayEmpty(membersOf(node)) || annotatesParameter(node) || Option.isNone(openBrace)) {
+        return;
+      }
+
+      context.report({
+        fix: (fixer) => {
+          return fixer.insertTextAfter(openBrace.value, '\n');
+        },
+        loc: openBrace.value.loc,
+        messageId: 'expectedLineBreak',
+        node,
+      });
+    };
+
+    return {
+      ObjectExpression: check,
+      TSInterfaceBody: check,
+      TSTypeLiteral: check,
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Require every non-empty object literal, object type and interface body to put one member per line.',
+    },
+    fixable: 'whitespace',
+    hasSuggestions: false,
+    messages: {
+      expectedLineBreak: 'Put a line break after this brace; the formatter then prints one member per line.',
+    },
+    schema: [],
+    type: 'layout',
+  },
+});

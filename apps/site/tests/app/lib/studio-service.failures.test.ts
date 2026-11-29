@@ -53,7 +53,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
 
-      const failure = yield* Effect.flip(withoutBflConnection(app.generate(ref)));
+      const failure = yield* app.generate(ref).pipe(withoutBflConnection, Effect.flip);
 
       assert.strictEqual(failure._tag, 'ConnectionRequiredError');
     });

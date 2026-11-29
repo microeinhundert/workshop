@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
 
 import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
 import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -34,9 +35,11 @@ const SMALL = png({
  * Renders the preview of a stored PNG reference.
  */
 const previewOf = (data: Uint8Array) => {
-  return new BoundedReferencePreview().render({
-    data,
-    mime: 'image/png',
+  return Effect.flatMap(CodecPermit.make, (permit) => {
+    return new BoundedReferencePreview(permit).render({
+      data,
+      mime: 'image/png',
+    });
   });
 };
 

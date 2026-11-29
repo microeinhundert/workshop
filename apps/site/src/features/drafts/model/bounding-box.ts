@@ -1,4 +1,4 @@
-import { Array, Schema } from 'effect';
+import { Array, pipe, Predicate, Schema } from 'effect';
 
 /**
  * Box coordinates are integers on a square grid of this size, independent of the image resolution.
@@ -30,13 +30,28 @@ const isGridCoordinate = Schema.is(
 );
 
 /**
+ * Whether every side of a box is a coordinate of the grid.
+ */
+const hasGridCoordinates: Predicate.Predicate<BoundingBox> = Array.every(isGridCoordinate);
+
+/**
+ * Whether a box reaches from its top to a lower bottom.
+ */
+const hasPositiveHeight: Predicate.Predicate<BoundingBox> = ([top, , bottom]) => {
+  return top < bottom;
+};
+
+/**
+ * Whether a box reaches from its left to a farther right.
+ */
+const hasPositiveWidth: Predicate.Predicate<BoundingBox> = ([, left, , right]) => {
+  return left < right;
+};
+
+/**
  * Whether a box is `[top, left, bottom, right]` on the grid with a positive area.
  */
-export const isValidBox = (box: BoundingBox) => {
-  const [top, left, bottom, right] = box;
-
-  return Array.every(box, isGridCoordinate) && top < bottom && left < right;
-};
+export const isValidBox: Predicate.Predicate<BoundingBox> = pipe(hasGridCoordinates, Predicate.and(hasPositiveHeight), Predicate.and(hasPositiveWidth));
 
 /**
  * The area of a box in grid units; the whole grid is `GRID_SIZE²`.

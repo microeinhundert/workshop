@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { answerNext, forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { answerNext, forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Record, String, Struct } from 'effect';
 
 import { StorageConflictError } from '#src/shared/model/studio-failures.ts';

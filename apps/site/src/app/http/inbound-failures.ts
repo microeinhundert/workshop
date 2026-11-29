@@ -33,6 +33,16 @@ export class ForbiddenError extends Schema.TaggedError<
 >()('ForbiddenError', fixedMessageFields('Forbidden')) {}
 
 /**
+ * A submitted form is larger than the Studio reads: it has too many parts or files, or a part that is too large.
+ */
+export class FormTooLargeError extends Schema.TaggedError<
+  FormTooLargeError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('FormTooLargeError', fixedMessageFields('The submitted form is too large')) {}
+
+/**
  * Every failure the inbound adapters raise themselves.
  */
-export type InboundFailure = AuthenticationError | ForbiddenError;
+export type InboundFailure = AuthenticationError | ForbiddenError | FormTooLargeError;

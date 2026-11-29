@@ -1,9 +1,9 @@
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
-import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
+import { pickUserPorts, UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { studioLayer } from '#src/app/studio-layer.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
@@ -22,6 +22,7 @@ import { GroupMemberships } from '#src/features/generations/model/group-membersh
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
@@ -83,8 +84,7 @@ const imageAdapters = (ports: Ports) => {
       }),
     ),
     Layer.succeed(Attachments, ports.chatImages),
-    UprightJpegNormalizer.layer,
-    BoundedReferencePreview.layer,
+    Layer.merge(UprightJpegNormalizer.layerNoDeps, BoundedReferencePreview.layerNoDeps).pipe(Layer.provide(CodecPermit.layer)),
     Layer.succeed(
       SceneFaceMask,
       SceneFaceMask.of({
@@ -127,30 +127,38 @@ interface FixtureControls {
 export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@studio/site/tests/helpers/application-fixture/ApplicationFixture') {}
 
 /**
- * Application-level fixture: the composition use cases wired to fresh in-memory ports and a fresh migrated database, with the fixture user's
- * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
- * `layer(applicationLayer, { buildPerTest: true })`; a test scripts the provider through `generator.submit`.
+ * Application-level fixture whose references and results are `bytes`: the composition use cases wired to fresh
+ * in-memory ports and a fresh migrated database, with the fixture user's repositories and viewer provided as the Worker
+ * provides them per request. Suites build it per test with `layer(applicationLayerOf(bytes), { buildPerTest: true })`;
+ * a test scripts the provider through `generator.submit`.
  */
-export const applicationLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const bytes = png();
-    const database = yield* migratedDatabase;
-    const ports = createPorts(bytes, database);
+export const applicationLayerOf = (bytes: Uint8Array<ArrayBuffer>) => {
+  return Layer.unwrap(
+    Effect.gen(function* () {
+      const database = yield* migratedDatabase;
+      const ports = createPorts(bytes, database);
 
-    return Layer.mergeAll(
-      fixtureLayer(ports),
-      requestLayer(ports),
-      Layer.succeed(
-        ApplicationFixture,
-        ApplicationFixture.of({
-          bytes,
-          generator: ports.generator,
-          ports,
-        }),
-      ),
-    );
-  }),
-);
+      return Layer.mergeAll(
+        fixtureLayer(ports),
+        requestLayer(ports),
+        Layer.succeed(
+          ApplicationFixture,
+          ApplicationFixture.of({
+            bytes,
+            generator: ports.generator,
+            ports,
+          }),
+        ),
+      );
+    }),
+  );
+};
+
+/**
+ * The application-level fixture on the test kit's default image, which every suite uses unless the size of its images
+ * costs it time it has no use for.
+ */
+export const applicationLayer = applicationLayerOf(png());
 
 /**
  * A use case bound to the calling test's facade and repositories, so a storage hook or provider stub can run it
@@ -158,8 +166,11 @@ export const applicationLayer = Layer.unwrap(
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
   return StudioService.use((app) => {
-    return Effect.map(Effect.context<UserPorts>(), (context) => {
-      return run(app).pipe(Effect.provideContext(context));
-    });
+    return Effect.context<UserPorts>().pipe(
+      Effect.map(pickUserPorts),
+      Effect.map((context) => {
+        return run(app).pipe(Effect.provideContext(context));
+      }),
+    );
   });
 };

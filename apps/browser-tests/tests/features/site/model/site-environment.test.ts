@@ -1,0 +1,49 @@
+import { assert, describe, it } from '@effect/vitest';
+import { DateTime, Option } from 'effect';
+
+import { FIXED_CLOCK_START, siteEnvironment, type SiteEnvironmentOptions } from '#src/features/site/model/site-environment.ts';
+
+/**
+ * A stand-in origin; the environment only passes it on.
+ */
+const STAND_IN = 'http://127.0.0.1:5300';
+
+/**
+ * The environment of a dev server that a run measures: no DevTools and the fixed clock.
+ */
+const MEASURED: SiteEnvironmentOptions = {
+  devTools: false,
+  fixedClock: true,
+  standInOrigin: STAND_IN,
+};
+
+/**
+ * The environment of a dev server for a person (`serve`): the DevTools and the real clock.
+ */
+const FOR_A_PERSON: SiteEnvironmentOptions = {
+  devTools: true,
+  fixedClock: false,
+  standInOrigin: STAND_IN,
+};
+
+describe('The Site environment', () => {
+  it('turns the Effect UI DevTools on when the dev server is for a person', () => {
+    assert.strictEqual(siteEnvironment(FOR_A_PERSON).STUDIO_DEVTOOLS, 'true');
+  });
+
+  it('keeps the Effect UI DevTools off for a dev server that is measured', () => {
+    assert.strictEqual(siteEnvironment(MEASURED).STUDIO_DEVTOOLS, 'false');
+  });
+
+  it("starts the Site's clock at the fixed instant for a dev server that is measured", () => {
+    assert.strictEqual(siteEnvironment(MEASURED).STUDIO_CLOCK_START, FIXED_CLOCK_START);
+  });
+
+  it("leaves the Site's clock start unset when the dev server is for a person", () => {
+    assert.isUndefined(siteEnvironment(FOR_A_PERSON).STUDIO_CLOCK_START);
+  });
+
+  it('fixes the clock at an ISO 8601 instant', () => {
+    assert.strictEqual(Option.getOrUndefined(Option.map(DateTime.make(FIXED_CLOCK_START), DateTime.formatIso)), FIXED_CLOCK_START);
+  });
+});

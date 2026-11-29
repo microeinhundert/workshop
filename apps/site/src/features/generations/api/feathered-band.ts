@@ -1,4 +1,4 @@
-import { Array, Bytes, Number, Option } from 'effect';
+import { Array, Bytes, Function, Number, Option } from 'effect';
 
 import type { Plane } from '#src/features/generations/api/box-blur.ts';
 import type { ScenePixels } from '#src/features/generations/api/scene-pixels.ts';
@@ -29,9 +29,7 @@ const blurredSample = ({ planes, region }: BlurredScene, position: readonly [col
   const [column, row, channel] = position;
 
   return Option.match(Array.get(planes, channel), {
-    onNone: () => {
-      return original;
-    },
+    onNone: Function.constant(original),
     onSome: (plane) => {
       return plane.samples[row * region.width + column] ?? original;
     },

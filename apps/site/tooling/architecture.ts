@@ -3,9 +3,12 @@ import { HashMap, type Record, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
- * A module may depend only on its own layer and the layers listed before it.
+ * A module may depend only on its own layer and the layers listed before it. The page route table sits in `shared`, since
+ * features and views print page links from it: the query schemas it decodes live in `shared/model` beside it for the same reason;
+ * the pages sit below the app, so a page imports features, shared components and queries, and none of them imports a
+ * page.
  */
-const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/app');
+const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/pages', 'src/app');
 
 /**
  * Hexagonal role of a source module, derived from its path.
@@ -34,7 +37,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel'],
   },
   inbound: {
-    packages: ['effect', 'remix'],
+    packages: ['@effect/ui', 'effect'],
     roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
   },
   kernel: {
@@ -46,7 +49,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['effect', 'remix'],
+    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 };
@@ -64,6 +67,7 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
   ['src/app/application-layer.ts', 'composition'],
   ['src/app/assets.d.ts', 'composition'],
   ['src/app/d1-database.ts', 'composition'],
+  ['src/app/dev-clock.ts', 'composition'],
   ['src/app/platform-layer.ts', 'composition'],
   ['src/app/stored-user-data.ts', 'composition'],
   ['src/app/request-boundary.ts', 'composition'],
@@ -79,8 +83,10 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
  */
 const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/app\/(?:http|mcp|rpc|views)\//u, 'inbound'],
-  [/^src\/shared\/rpc\/contract\//u, 'contract'],
-  [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
+  [/^src\/shared\/model\/rpc\//u, 'contract'],
+  [/^src\/shared\/model\/routes\//u, 'presentation'],
+  [/^src\/(?:shared|features\/[^/]+)\/client\//u, 'presentation'],
+  [/^src\/pages\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],
@@ -94,7 +100,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
  * presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/ui\/lib\/mutation-progress\.ts$/u, 'domain'],
+  [/^@studio\/ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
   [/^@studio\/icons\//u, 'presentation'],
 ];

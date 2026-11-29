@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
 
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
@@ -16,7 +16,7 @@ describe('Image uploads', () => {
         role: 'scene',
       });
 
-      const failure = yield* Effect.flip(Effect.fromResult(upload));
+      const failure = yield* upload.pipe(Effect.fromResult, Effect.flip);
 
       assert.instanceOf(failure, ValidationError);
     });

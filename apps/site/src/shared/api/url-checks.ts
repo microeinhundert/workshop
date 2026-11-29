@@ -1,4 +1,4 @@
-import { Array, String } from 'effect';
+import { Array, pipe, String } from 'effect';
 
 /**
  * Whether a URL embeds a username or password, which outbound URLs must never carry.
@@ -12,6 +12,6 @@ export const hasCredentials = (url: URL) => {
  */
 export const hasHostSuffix = (hostname: string, suffixes: readonly string[]) => {
   return Array.some(suffixes, (suffix) => {
-    return String.endsWith(suffix)(hostname);
+    return pipe(hostname, String.endsWith(suffix));
   });
 };

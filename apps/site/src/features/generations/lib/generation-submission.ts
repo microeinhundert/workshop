@@ -7,6 +7,7 @@ import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { GenerationInput } from '#src/features/drafts/model/generation-input.ts';
 import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
 import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
+import { claimIn, type MemberClaim, type MemberRecord } from '#src/features/generations/lib/member-claim.ts';
 import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
@@ -16,12 +17,12 @@ import { isSingleGeneration, requireSingleGeneration } from '#src/features/gener
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
-import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { CorrectionBudgetSpentError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -38,11 +39,12 @@ export interface SubmissionServices {
 }
 
 /**
- * Group context for a member submission: the composition it is generated from and where it joins its group.
+ * Group context for a member submission: the composition it is generated from and how it joins its group, found
+ * before its record is claimed and written together with the claim.
  */
 export interface MemberSubmission {
   readonly composition: Composition;
-  readonly join: Effect.Effect<GroupMembership, StudioFailure, Compositions | Generations | GroupMemberships>;
+  readonly join: Effect.Effect<MemberClaim, StudioFailure, Compositions | Generations | GroupMemberships>;
 }
 
 /**
@@ -147,10 +149,7 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
 const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
   const budgets = yield* CorrectionBudgets;
 
-  yield* Effect.ignore(budgets.release(ref), {
-    log: 'Warn',
-    message: 'A verification budget slot could not be released',
-  });
+  yield* budgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
 });
 
 /**
@@ -165,28 +164,33 @@ const takeDraft = Effect.fn('Generations.takeDraft')(function* ({ member, ref }:
 });
 
 /**
- * Takes what the submission needs before its record: the draft for an individual generation, its group for a member.
- * Returns the record about to be claimed.
+ * Takes what the submission needs before its record: the draft for an individual generation, its way into its group
+ * for a member. Returns how its record is claimed.
  */
-const recordFor = Effect.fn('Generations.recordFor')(function* (request: SubmissionRequest, { input, submission }: PreparedSubmission) {
+const claimFor = Effect.fn('Generations.claimFor')(function* (request: SubmissionRequest) {
   yield* takeDraft(request);
 
-  const joined = Option.map(Option.fromUndefinedOr(request.member), ({ join }) => {
-    return join;
-  });
+  if (Predicate.isUndefined(request.member)) {
+    return claimIn(undefined);
+  }
 
-  const membership = yield* Effect.transposeOption(joined);
-
-  const now = yield* DateTime.now;
-
-  return Generation.start({
-    input,
-    membership: Option.getOrUndefined(membership),
-    now,
-    ref: request.ref,
-    submittedPrompt: submission.prompt,
-  });
+  return yield* request.member.join;
 });
+
+/**
+ * The record a prepared submission claims, for the group membership it is claimed with.
+ */
+const recordOf = (ref: GenerationRef, { input, submission }: PreparedSubmission, now: DateTime.Utc): MemberRecord => {
+  return (membership) => {
+    return Generation.start({
+      input,
+      membership,
+      now,
+      ref,
+      submittedPrompt: submission.prompt,
+    });
+  };
+};
 
 /**
  * Saves the submitted generation and announces it, or returns the tombstone when the generation was deleted while it
@@ -250,32 +254,38 @@ const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(funct
 
   yield* requireLiveGroup(group).pipe(
     Effect.tapErrorTag('NotFoundError', () => {
-      return Effect.ignore(discardClaim(generation), {
-        log: 'Warn',
-        message: 'A member of a deleted group could not be tombstoned',
-      });
+      return discardClaim(generation).pipe(ignoreLogged(Effect.logWarning('deleted_group_member_untombstoned')));
     }),
   );
 });
 
 /**
+ * The generation another submission claimed first under the request ID.
+ */
+const claimedFirst = Effect.fn('Generations.claimedFirst')(function* (generation: Generation) {
+  const generations = yield* Generations;
+  const stored = yield* generations.get(generation.ref);
+
+  return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
+});
+
+/**
  * Claims a prepared submission, pays for it and records the outcome. A request ID that another submission claimed
- * first returns that generation. An interruption takes effect before the record is claimed or during the provider call,
- * so a claimed record always gets its outcome.
+ * first returns that generation. An interruption takes effect before the record is claimed or at the provider call:
+ * one that arrives while the record is claimed stops the call before it is sent and still records the outcome as
+ * unknown, so a claimed record always gets its outcome and a repeat never pays twice.
  */
 const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (services: SubmissionServices, request: SubmissionRequest, prepared: PreparedSubmission) {
   return yield* Effect.uninterruptibleMask(
     Effect.fnUntraced(function* (restore) {
-      const generation = yield* recordFor(request, prepared);
+      const claim = yield* claimFor(request);
       // A request interrupted meanwhile ends here: past the record claim it would count as paid with an unknown outcome.
       yield* restore(Effect.void);
-      const generations = yield* Generations;
-      const isClaimed = yield* generations.claim(generation);
+      const now = yield* DateTime.now;
+      const { generation, isClaimed } = yield* claim(recordOf(request.ref, prepared, now));
 
       if (!isClaimed) {
-        const stored = yield* generations.get(generation.ref);
-
-        return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
+        return yield* claimedFirst(generation);
       }
 
       yield* requireStandingGroup(generation);

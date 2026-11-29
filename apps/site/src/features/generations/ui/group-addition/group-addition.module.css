@@ -1,0 +1,6 @@
+/**
+ * The addition takes no box of its own: its button sits among the controls of the group's bar.
+ */
+.addition {
+  display: contents;
+}

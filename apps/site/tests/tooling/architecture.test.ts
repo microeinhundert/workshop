@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
-import { Array, Duration, Effect, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
+import { Array, Duration, Effect, Function, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 
 import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
@@ -51,8 +51,8 @@ const PACKAGE_PATH = /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modul
  * Import specifier the architecture rules understand for a resolved graph path.
  */
 const specifierOf = (path: string) => {
-  if (String.startsWith('src/')(path)) {
-    return `#src/${String.slice('src/'.length)(path)}`;
+  if (pipe(path, String.startsWith('src/'))) {
+    return `#src/${pipe(path, String.slice('src/'.length))}`;
   }
 
   const workspaceSpecifier = workspaceSpecifierOf(path);
@@ -61,13 +61,13 @@ const specifierOf = (path: string) => {
     return workspaceSpecifier.value;
   }
 
-  return String.match(PACKAGE_PATH)(path).pipe(
+  return pipe(
+    path,
+    String.match(PACKAGE_PATH),
     Option.flatMapNullishOr((match) => {
       return match.groups?.name;
     }),
-    Option.getOrElse(() => {
-      return path;
-    }),
+    Option.getOrElse(Function.constant(path)),
   );
 };
 
@@ -76,7 +76,7 @@ const specifierOf = (path: string) => {
  * of a workspace package. None when the architecture gives it no role.
  */
 const roleOfModule = (file: string): Option.Option<SourceRole> => {
-  if (String.startsWith('src/')(file)) {
+  if (pipe(file, String.startsWith('src/'))) {
     return Option.map(classifySource(SITE_ARCHITECTURE, file), (source) => {
       return source.role;
     });
@@ -101,9 +101,7 @@ const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
  */
 const dependenciesOf = (project: AnalyzedProject, file: string) => {
   return Option.match(Record.get(project.graph, file), {
-    onNone: () => {
-      return [];
-    },
+    onNone: Function.constant([]),
     onSome: (input) => {
       return Array.map(input.imports, (dependency) => {
         return dependency.path;
@@ -216,7 +214,7 @@ const parsedSource = (project: AnalyzedProject, file: string) => {
   const { comments } = parseSync(file, source);
 
   const code = Array.reduce(comments, source, (text, comment) => {
-    return pipe(String.slice(0, comment.start)(text), String.concat(String.repeat(comment.end - comment.start)(' ')), String.concat(String.slice(comment.end)(text)));
+    return pipe(text, String.slice(0, comment.start), String.concat(pipe(' ', String.repeat(comment.end - comment.start))), String.concat(pipe(text, String.slice(comment.end))));
   });
 
   return {

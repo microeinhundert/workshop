@@ -1,10 +1,10 @@
-import { Array, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
-import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
+import { generationCard, groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**
@@ -63,19 +63,25 @@ export const ListingRowSchema = Schema.Union([GroupRowSchema, GenerationRowSchem
 type ListingRow = typeof ListingRowSchema.Type;
 
 /**
- * The card a listing shows for a row.
+ * The card a listing shows for a row at a time.
  */
-const rowCard = ListingRowSchema.match({
-  generation: Struct.get('body'),
-  group: (row) => {
-    return groupCard(row.body);
-  },
-});
+const rowCard = (now: DateTime.Utc) => {
+  return ListingRowSchema.match({
+    generation: (row) => {
+      return generationCard(row.body, now);
+    },
+    group: (row) => {
+      return groupCard(row.body, now);
+    },
+  });
+};
 
 /**
- * One page of listing rows: at most a page of cards, and the cursor after the last one when more rows follow.
+ * One page of listing rows: at most a page of cards as they stand now, and the cursor after the last one when more
+ * rows follow.
  */
 export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) {
+  const now = yield* DateTime.now;
   const items = Array.take(rows, PAGE_LIMIT);
 
   const last = Option.filter(Array.last(items), () => {
@@ -83,7 +89,7 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) 
   });
 
   const page: Page<ListedCard> = {
-    items: Array.map(items, rowCard),
+    items: Array.map(items, rowCard(now)),
     nextCursor: yield* Effect.transposeOption(
       Option.map(last, (row) => {
         return listingCursor(Struct.pick(row, ['draftId', 'requestId', 'time']));

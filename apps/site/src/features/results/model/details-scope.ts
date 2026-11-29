@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 
 /**
  * The element id a section of image details takes inside a scope, so the same sections can stand twice on one page,
@@ -7,9 +7,7 @@ import { Option } from 'effect';
  */
 export const scopedId = (scope: string | undefined, element: string) => {
   return Option.match(Option.fromUndefinedOr(scope), {
-    onNone: () => {
-      return element;
-    },
+    onNone: Function.constant(element),
     onSome: (name) => {
       return `${name}-${element}`;
     },

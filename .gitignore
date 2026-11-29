@@ -1,3 +1,6 @@
 .DS_Store
 node_modules/
 .turbo/
+
+# Coverage reports of `npm run test:coverage`.
+coverage/

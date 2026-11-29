@@ -9,53 +9,8 @@
   background: var(--color-viewer);
 }
 
-.strip {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.strip::-webkit-scrollbar {
-  display: none;
-}
-
-.strip:focus-visible {
-  outline: none;
-}
-
 .close {
   position: absolute;
-  top: calc(var(--space-safe-top) + var(--space-4));
+  top: var(--space-gutter-top);
   left: var(--space-gutter-left);
-}
-
-/**
- * The arrows to the neighbouring images sit on the stage, not on a slide, so they stay in place while the strip moves.
- */
-.previous,
-.next {
-  position: absolute;
-  top: 50%;
-  margin-top: calc(-1 * var(--size-round) / 2);
-}
-
-.previous {
-  left: var(--space-gutter-left);
-}
-
-.next {
-  right: var(--space-gutter-right);
-}
-
-@media (hover: none) {
-  .previous,
-  .next {
-    display: none;
-  }
 }

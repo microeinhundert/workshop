@@ -1,6 +1,6 @@
-# Schema v4 (effect 4.1.5), from official sources
+# Schema v4 (effect 4.1.6), from official sources
 
-All names verified against `node_modules/effect` 4.1.5 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
+All names verified against `node_modules/effect` 4.1.6 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
 
 Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.ts`, `node_modules/effect/dist/Schema.d.ts` (JSDoc examples), https://effect.website/docs/v4/schema/introduction (and siblings: filters, transformations, classes, json-schema, arbitrary), https://github.com/Effect-TS/effect/blob/main/migration/schema.md, full guide https://github.com/Effect-TS/effect/blob/main/packages/effect/SCHEMA.md (read in chunks).
 
@@ -25,7 +25,7 @@ Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.t
 - `class User extends Schema.Class<User>('Studio/User')({ id: UserId, name: Schema.NonEmptyString }) {}`: decoded values are `User` instances; add getters/methods in the body. Statics (probed): `make`, `makeOption`, `makeEffect`, `extend`, `mapFields`, `fields`, `annotate`, `check`.
 - `Schema.TaggedClass<Self>()('Tag', fields)`: class with automatic `_tag`.
 - `Schema.Opaque<Self>()(Schema.Struct({ … }))`: nominal type without class instances (plain objects at runtime).
-- `Schema.TaggedError<Self>()('Tag', fields)` / `Schema.Error<Self>('Id')(fields)`: yieldable error classes (probed: instances are `Error`s with `_tag`; `Schema.is(E)` works). Use `cause: Schema.Defect()` for foreign causes.
+- `Schema.TaggedError<Self>()('Tag', fields)` / `Schema.Error<Self>('Id')(fields)`: yieldable error classes (probed: instances are `Error`s with `_tag`; `Schema.is(E)` works). A Studio failure carries a foreign cause by spreading `FAILURE_FIELDS`, not with `cause: Schema.Defect()` (`studio/no-encoded-failure-cause`).
 
 ## Tagged unions
 
@@ -98,7 +98,7 @@ const label = Job.match(job, {
 
 - Failures are `Schema.SchemaError` with `.message` (formatted) and `.issue` (a `SchemaIssue.Issue` tree). Probed: `decodeUnknownResult` returns `Result.Failure` with a `SchemaError`.
 - Custom formatting: `SchemaIssue.makeFormatterStandardSchemaV1()`, `SchemaIssue.makeFormatterDefault()`.
-- Parse options per call (`SchemaAST.ParseOptions`): `{ errors: 'first' | 'all', onExcessProperty: 'ignore' | 'error', disableChecks }`; excess keys are ignored by default.
+- Parse options (`SchemaAST.ParseOptions`) can be given when the decoder is created or per call, and call options override creation options: `{ errors: 'first' | 'all', onExcessProperty: 'ignore' | 'error', disableChecks }`; excess keys are ignored by default.
 - Map to a domain error at the boundary: `.pipe(Effect.mapError((error) => new ValidationError({ message: error.message })))`.
 - Interop: `Schema.toStandardSchemaV1(S)`, `Schema.toStandardJSONSchemaV1(S)`.
 

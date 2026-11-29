@@ -1,5 +1,5 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, String } from 'effect';
+import { Array, Console, Effect, pipe, String } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { migrateSite, siteMigrationStatus, type SiteTarget } from '#scripts/database/operator-endpoints.ts';
@@ -20,7 +20,7 @@ const targetFlag = Flag.Literals('target', ['local', 'hosted']).pipe(Flag.withDe
  */
 const migrationLine = (state: string) => {
   return (migration: Migration) => {
-    return `${state} ${String.padStart(MIGRATION_ID_DIGITS, '0')(`${migration.id}`)} ${migration.name}`;
+    return `${state} ${pipe(`${migration.id}`, String.padStart(MIGRATION_ID_DIGITS, '0'))} ${migration.name}`;
   };
 };
 
@@ -82,8 +82,6 @@ const statusCommand = Command.make(
  */
 const studioDb = Command.make('studio-db').pipe(Command.withDescription('Migrates the Site database through its operator endpoints'), Command.withSubcommands([migrateCommand, statusCommand]));
 
-NodeRuntime.runMain(
-  Command.run(studioDb, {
-    version: '1.0.0',
-  }).pipe(Effect.provide([NodeServices.layer, NodeHttpClient.layerUndici])),
-);
+Command.run(studioDb, {
+  version: '1.0.0',
+}).pipe(Effect.provide([NodeServices.layer, NodeHttpClient.layerUndici]), NodeRuntime.runMain());

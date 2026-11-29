@@ -1,9 +1,9 @@
-import { DateTime, Duration, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
+import { type DateTime, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
-import { GenerationStatusSchema, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { GenerationStatusSchema, isGenerationReady, standingStatus } from '#src/features/generations/model/generation-status.ts';
 import { type GroupMembership, GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { BflJobIdSchema, BflPollingUrlSchema, type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
@@ -21,11 +21,6 @@ const MAX_ERROR_LENGTH = 2000;
  * resubmission.
  */
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
-
-/**
- * How long a generation may stay `Submitting`: BFL answers or times out within 30 seconds.
- */
-const SUBMISSION_GRACE = Duration.minutes(1);
 
 /**
  * When the generation was marked a favorite. Its `favorited_at` column is the one place it is stored: the repository
@@ -170,10 +165,10 @@ export class Generation extends Schema.Class<
 
   /**
    * The generation as it stands at a time: one still `Submitting` after the longest a submission takes lost its
-   * outcome, so it is uncertain.
+   * outcome, so it is uncertain (`standingStatus`).
    */
   abandoned(now: DateTime.Utc) {
-    if (this.status !== 'Submitting' || Duration.isLessThan(DateTime.distance(this.created, now), SUBMISSION_GRACE)) {
+    if (standingStatus(this, now) === this.status) {
       return this;
     }
 

@@ -4,9 +4,9 @@ import type { RecordServices } from '#src/features/generations/lib/group-records
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { requireMarkedFavorite, requireUnmarkedFavorite } from '#src/features/generations/model/favorite.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import type { ListingStart } from '#src/features/generations/model/listing-start.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { ListingStart } from '#src/shared/model/listing-start.ts';
 
 /**
  * Lists the favorites across all drafts for the library's favorites filter from where the page starts, newest favorite

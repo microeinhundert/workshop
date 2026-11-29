@@ -2,13 +2,14 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, type Cause, Context, Duration, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Duration, Effect, FileSystem, Function, HashMap, Layer, Option, Path, pipe, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
 import type worker from '#src/app/worker.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
@@ -30,9 +31,9 @@ interface WorkerBundle {
 }
 
 /**
- * Browser entry modules every Studio page loads.
+ * Browser entry modules the Studio pages load: the script that hydrates the pages Effect UI renders.
  */
-const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`];
+const ENTRY_MODULES = [`${ORIGIN}/assets/hydrate.js`];
 
 /**
  * The page's link to its content-hashed stylesheet, which carries the CSP nonce.
@@ -40,9 +41,9 @@ const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`]
 const STYLESHEET_LINK = /<link href="(?<href>\/assets\/studio-[\w-]+\.css)" nonce="[^"]+" rel="stylesheet"/u;
 
 /**
- * Relative static import inside a compiled browser module.
+ * Relative static or dynamic import inside a compiled browser module.
  */
-const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
+const RELATIVE_MODULE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*)["'](?<specifier>\.\/[^"']+)["']/gu;
 
 /**
  * Parses the hosting manifest, failing when it is not JSON.
@@ -71,12 +72,21 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 });
 
 /**
- * Loads the built Worker module itself, never the source the alias points at.
+ * Why the suite cannot run when the built Worker is missing, and how to build it.
+ */
+const MISSING_BUILD = 'The artifact suite tests the built Worker, and dist/server/index.js is missing: run `npx turbo run build` first, or run the suite with `npx turbo run test:artifact`.';
+
+/**
+ * Loads the built Worker module itself, never the source the alias points at, dying with {@link MISSING_BUILD} when it
+ * was not built.
  */
 const loadBuiltWorker = Effect.flatMap(Effect.fromResult(Url.fromString('../../dist/server/index.js', import.meta.url)), (url) => {
-  return Effect.promise<WorkerBundle>(() => {
-    return import(url.href);
-  });
+  return Effect.tryPromise({
+    catch: Function.constant(MISSING_BUILD),
+    try: (): Promise<WorkerBundle> => {
+      return import(url.href);
+    },
+  }).pipe(Effect.orDie);
 });
 
 /**
@@ -120,13 +130,14 @@ const builtWorkerLayer = Layer.effect(
 
     const migration = yield* Effect.promise(() => {
       return bundle.default.fetch(
-        new Request(ORIGIN + studioRoutes.admin.migrate.href(), {
+        new Request(ORIGIN + AdminRoute.print(AdminRoute.Migrate()), {
           headers: {
             'studio-migration-token': MIGRATION_TOKEN,
           },
           method: 'POST',
         }),
         bindingsOf(database),
+        recordingExecutionContext(),
       );
     });
 
@@ -152,7 +163,7 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
   const { bundle, database } = yield* BuiltWorker;
 
   return yield* Effect.promise(() => {
-    return bundle.default.fetch(request, bindingsOf(database));
+    return bundle.default.fetch(request, bindingsOf(database), recordingExecutionContext());
   });
 });
 
@@ -177,16 +188,20 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 
   const source = yield* responseText(response);
 
-  const imports = yield* Effect.forEach(
-    Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)),
-    (match) => {
-      return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
-        return resolved.href;
-      });
-    },
-    {
-      concurrency: 1,
-    },
+  const imports = yield* pipe(
+    source,
+    String.matchAll(RELATIVE_MODULE_IMPORT),
+    Array.fromIterable,
+    Effect.forEach(
+      (match) => {
+        return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
+          return resolved.href;
+        });
+      },
+      {
+        concurrency: 1,
+      },
+    ),
   );
 
   const module: BrowserModule = {
@@ -227,7 +242,7 @@ const crawlFrom = Effect.fnUntraced(function* (pending: readonly string[], visit
 const crawlBrowserModules = Effect.gen(function* () {
   const visited = yield* crawlFrom(ENTRY_MODULES, HashMap.empty());
 
-  return Array.fromIterable(HashMap.values(visited));
+  return visited.pipe(HashMap.values, Array.fromIterable);
 });
 
 /**
@@ -249,7 +264,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
 
         const decoded = yield* Effect.result(decodeManifest(manifest));
 
-        assertTrue(Result.isSuccess(decoded));
+        decoded.pipe(Result.isSuccess, assertTrue);
       });
     });
 
@@ -275,7 +290,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
       {
         path: '/library',
       },
-    ])('renders the Remix page and compiled asset link for $path', ({ path }) => {
+    ])('renders the page and compiled asset links for $path', ({ path }) => {
       return Effect.gen(function* () {
         const response = yield* fetchPage(path);
 
@@ -283,7 +298,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         assert.strictEqual(response.status, 200);
         assert.match(html, /^<!DOCTYPE html>/iu);
         assert.match(html, STYLESHEET_LINK);
-        assert.match(html, /src="\/assets\/boot\.js\?v=/u);
+        assert.match(html, /src="\/assets\/hydrate\.js\?v=/u);
         assert.notMatch(html, /__PAGE_(?:SCRIPT|STYLES)__/u);
       });
     });
@@ -295,10 +310,13 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
         const page = yield* fetchPage('/connect');
         const html = yield* responseText(page);
 
-        const href = yield* Effect.fromOption(
-          Option.flatMapNullishOr(String.match(STYLESHEET_LINK)(html), (match) => {
+        const href = yield* pipe(
+          html,
+          String.match(STYLESHEET_LINK),
+          Option.flatMapNullishOr((match) => {
             return match.groups?.href;
           }),
+          Effect.fromOption,
         );
 
         const response = yield* fetchBuilt(new Request(ORIGIN + href));
@@ -313,31 +331,6 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
   });
 
   describe('Compiled browser modules', () => {
-    it.effect.each([
-      {
-        name: 'Connection',
-      },
-      {
-        name: 'Group',
-      },
-      {
-        name: 'Groups',
-      },
-      {
-        name: 'Library',
-      },
-      {
-        name: 'Result',
-      },
-    ])('exports the hydrated $name component from the Studio script', ({ name }) => {
-      return Effect.gen(function* () {
-        const response = yield* fetchBuilt(new Request(`${ORIGIN}/assets/studio.js`));
-
-        const source = yield* responseText(response);
-        assert.match(source, new RegExp(`export\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u'));
-      });
-    });
-
     it.effect('serves every compiled browser module dependency', () => {
       return Effect.gen(function* () {
         const modules = yield* crawlBrowserModules;

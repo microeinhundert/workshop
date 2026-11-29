@@ -1,9 +1,10 @@
-import { Array, DateTime, Option } from 'effect';
+import { Array, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
+import { creationDay } from '#src/shared/model/creation-day.ts';
 
 /**
  * A generation group's state.
@@ -20,18 +21,6 @@ type GroupItem = typeof GroupItemSchema.Type;
  * folder both carry them.
  */
 type GroupFacts = Pick<GroupState, 'count' | 'counts' | 'created'>;
-
-/**
- * How the day a group was made reads: the day of the month, the short month and the year.
- */
-const DAY_FORMAT = {
-  day: 'numeric',
-  locale: 'en-US',
-  month: 'short',
-  year: 'numeric',
-} satisfies Intl.DateTimeFormatOptions & {
-  readonly locale: string;
-};
 
 /**
  * Whether more images can be added to a group: every group but a deleted one.
@@ -110,7 +99,7 @@ export const groupTitle = (group: Pick<GroupFacts, 'count' | 'counts'>) => {
  * The day a group was made, as its page and its folder read it.
  */
 export const groupDay = (group: Pick<GroupFacts, 'created'>) => {
-  return DateTime.formatUtc(group.created, DAY_FORMAT);
+  return creationDay(group.created);
 };
 
 /**

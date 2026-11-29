@@ -1,4 +1,4 @@
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
+import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -255,7 +255,7 @@ const createCredentials = (): CredentialVault => {
 
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
- * through `@studio/test-kit/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
+ * through `@studio/test-kit/shared/lib/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
  * `TestClock`. Drafts, generations and results use the production adapters over one `ScriptedBucket` and the given migrated
  * database, so their claim, tombstone, listing and range rules are the production ones.
  */

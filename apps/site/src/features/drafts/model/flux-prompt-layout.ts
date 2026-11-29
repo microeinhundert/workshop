@@ -17,15 +17,13 @@ export type PromptLayoutRow = typeof PromptLayoutRowSchema.Type;
  * The layout rows as the JSON line FLUX reads at the end of a prompt: BFL's bounding-box format names the boxes
  * `src_bbox` and `tgt_bbox`.
  */
-export const FluxPromptLayoutSchema = Schema.fromJsonString(
-  Schema.Array(
-    PromptLayoutRowSchema.pipe(
-      Schema.encodeKeys({
-        srcBbox: 'src_bbox',
-        tgtBbox: 'tgt_bbox',
-      }),
-    ),
-  ),
+export const FluxPromptLayoutSchema = PromptLayoutRowSchema.pipe(
+  Schema.encodeKeys({
+    srcBbox: 'src_bbox',
+    tgtBbox: 'tgt_bbox',
+  }),
+  Schema.Array,
+  Schema.fromJsonString,
 );
 
 /**
@@ -60,7 +58,7 @@ const splitAt = (prompt: string, layoutLine: string): Option.Option<PromptWithLa
   return Option.map(decodeFluxPromptLayout(String.trim(layoutLine)), (layout) => {
     return {
       layout,
-      text: String.takeLeft(String.length(prompt) - String.length(layoutLine))(prompt),
+      text: String.takeLeft(prompt, String.length(prompt) - String.length(layoutLine)),
     };
   });
 };

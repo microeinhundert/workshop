@@ -16,6 +16,7 @@ import { measuredGenerator } from '#src/features/generations/lib/measured-genera
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 
 /**
@@ -29,10 +30,15 @@ const MEASURED_PROVIDER = Layer.mergeAll(Layer.effect(Generator, Generator.useSy
 const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAll(BflImageGenerator.layerNoDeps, BflImageGenerator.keyVerificationLayerNoDeps)));
 
 /**
- * The application-wide adapters: the BFL provider, chat image downloads, image normalization, reference previews,
+ * The image adapters, which share one codec permit: chat image downloads, image normalization, reference previews,
  * scene face blurring and preview rendering.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layerNoDeps, UprightJpegNormalizer.layer, BoundedReferencePreview.layer, SceneFaceBlur.layer, ImagePreviewRenderer.layer);
+const IMAGE_ADAPTERS = Layer.mergeAll(ChatImageSource.layerNoDeps, UprightJpegNormalizer.layerNoDeps, BoundedReferencePreview.layerNoDeps, SceneFaceBlur.layerNoDeps, ImagePreviewRenderer.layerNoDeps).pipe(Layer.provide(CodecPermit.layer));
+
+/**
+ * The application-wide adapters: the BFL provider and the image adapters.
+ */
+const ADAPTERS = Layer.merge(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

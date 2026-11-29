@@ -1,6 +1,6 @@
 ---
 name: effect-auditor
-description: Read-only audit of how the Studio's workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use proactively after any Effect code is written or changed, scoped to that change, before it is committed; and when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
+description: Read-only audit of how the Studio's workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use proactively after any Effect code is written or changed, scoped to that change, before it is committed; and when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. The `architecture-hardening` skill runs it in hardening mode, for its Phase 0 map and for every wave's review. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -15,6 +15,7 @@ The authority is the documentation of the **installed** version, read from the r
 3. The API comments in `node_modules/effect/src/**/*.ts`: the "When to use", "Details", "Gotchas" and example sections of every export the code under audit calls. Gotchas matter most; many are about shared runtimes and Workers.
 4. `node_modules/@effect/vitest/AGENTS.md` and `node_modules/@effect/vitest/src/index.ts` for tests, `node_modules/@effect/platform-node/AGENTS.md` for the Node.js code: the Site's `scripts/`, `tooling/` and `tests/`, `apps/browser-tests/` and the build and lint packages in `packages/`.
 5. The implementation in `node_modules/effect/src/internal/**` only to settle what an API does when its comment is silent. Behavior found there is fact, not a documented guarantee; say which it is.
+6. To find which module and export to read, the [primitive map](../skills/effect/references/primitive-map.md) of the playbook: a map of where to look, not evidence; what the export it leads to documents is the evidence.
 
 The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
@@ -33,7 +34,31 @@ Cover the request area by area. For each area, first inventory the distinct patt
 - **I/O**: `HttpClient` (status filtering, retries, timeouts, redirects, scopes, header redaction), RPC, MCP tools, streams, schedules and polling, `DateTime`/`Clock`, crypto and encoding.
 - **Observability**: loggers, log annotations and spans, tracing spans and whether anything exports them, metrics and whether anything reads them, error reporting.
 - **Tests**: `it.effect`/`it.live`/plain `it`, `layer(...)` and `buildPerTest`, assertions, property tests, `TestClock`/`TestConsole` against hand-written replacements, test layers against spies, scoped resources and their disposal, `Effect.run*` inside tests, `RpcTest`.
-- **Browser**: `Atom`, `AtomRegistry`, `AtomRpc`, `Reactivity`, hydration, how component programs are run and interrupted.
+- **Browser**: Effect UI's `Query` and `Command` services over the `RpcClient`, their invalidation tags, hydration, how the app and component mounts are run and interrupted.
+
+## Hardening mode
+
+When the request says _hardening_ (the [`architecture-hardening`](../skills/architecture-hardening/SKILL.md) skill asks this way), audit the areas above, and also check these Effect patterns behind the skill's properties. The evidence order and the verdicts are unchanged. The skill judges everything that is not Effect: SQL text, D1 schemas, view logic and CI.
+
+- **State and ownership (property 1).**
+  - State modelled as a Schema union of tagged members, matched with `Match.tagsExhaustive` or `Match.exhaustive`, compared with booleans that are coupled.
+  - Shared mutable state: module-level `let` or a mutable collection reached from Effect code, compared with `Ref`, `SynchronizedRef` or `SubscriptionRef`.
+  - A `Ref.get` followed by a `Ref.set` where `Ref.modify` or `Ref.update` would be atomic.
+- **Functional core (property 2).** Effect services, `Effect.sync` side effects or `Clock` and `Random` reads inside a slice's `model/`, or in a function meant to be pure. Time and randomness passed in as values, compared with time and randomness read inside the function.
+- **Single flight and caching (properties 3 and 6).** Cold caches and repeated concurrent loads, compared with `Effect.cached`, `Effect.cachedWithTTL`, `Effect.cachedInvalidateWithTTL`, a `RequestResolver` or `LayerMap`.
+- **Source of truth (property 4).** Types and literal unions that are written by hand where a Schema already exists (`Schema.Type`, the `literals` of `Schema.Literals`). Error codes repeated across an RPC or MCP boundary instead of shared through the Schema. `Config` defaults that are mixed into exported constants.
+- **Concurrency and lifecycle (property 6).**
+  - Every fork: whether it is `forkScoped`, `forkIn`, `forkDetach`, `FiberHandle`, `FiberSet` or `FiberMap`, and whether its scope ends with the request, the component or the isolate.
+  - `Effect.acquireRelease` and `Scope` around timers, listeners and streams.
+  - `Semaphore` and `withPermits` held across a wait.
+  - `Deferred` gates that can wait forever without a `timeout`.
+  - Interruption in `Query` and `Command` when a newer request supersedes them.
+  - Work registered with `waitUntil`, or emitted, before the write it reports has succeeded.
+  - Whether a `@effect/sql` compare-and-swap reads the rows it returns, so that a lost race is a typed outcome rather than silent.
+- **Tests (properties 8 and 4).**
+  - Real sleeps and `Effect.sleep` under `it.live`, where `TestClock` would do.
+  - `it.prop` arbitraries derived from the production Schema, compared with arbitraries copied by hand.
+  - Characterization tests that assert through the service interface, compared with tests that assert on internals.
 
 Also look for what the docs recommend and the code leaves unused where it would apply (for example `LayerMap`, `RequestResolver`, OTLP export). Report those only when the code has the problem the feature solves.
 
@@ -45,16 +70,20 @@ Also look for what the docs recommend and the code leaves unused where it would 
   - **PARTIAL**: the code follows the documented pattern but misses a stated condition, gotcha or "prefer"; or follows it in most places and departs in named ones.
   - **HOLDS**: matches the docs.
   - **DOCS SILENT**: the docs neither show nor rule it out. Describe it; do not count it against the code. An idiom that merely differs from every example belongs here unless the docs say the example form should be used.
+- A finding that a primitive replaces hand-written code cites the module and the export it found (path and export name, such as `node_modules/effect/src/Array.ts` and `Array.groupBy`) and quotes or paraphrases that export's comment. When the lookup found no primitive, say so and name the modules you checked; absence of a finding is then a result, not a gap.
 - Do not invent rules, and do not report general taste, performance guesses or non-Effect code quality.
 - Judge each finding by its consequence where the code runs. The Site and `@studio/ui` run in a Cloudflare Worker with one shared runtime per isolate, where data crosses to a browser over RPC and to ChatGPT over MCP; the other packages are Node.js tooling (a CLI, Vite plugins, lint rules, test support) with no application runtime. Say concretely what goes wrong (data leaves the server, a fiber runs without the logger, a request can wait forever), not only which rule is missed.
 - Count occurrences honestly: "7 of 61" rather than "inconsistent", and list the exceptions.
 - When a documented mitigation is already in place, say so in the same row.
 - Before reporting, re-open every cited line and drop anything you cannot confirm. Prefer fewer, certain findings.
-- For each finding in sections 1 and 2, say whether the syntax tree alone shows the antipattern. If it does, name the house rule that should catch it (`packages/oxlint-config/src/rules/` in the repository, an existing one to extend or a new one), since the project turns every easily detectable antipattern into an Oxlint rule.
+- In hardening mode, tag each finding with the skill's property (1–8) and the review lens (1–5) it bears on, so the skill can file it in its decision log.
+- For each finding in sections 1 and 2, say whether the syntax tree alone shows the antipattern. If it does, name the house rule that should catch it (`packages/oxlint-config/src/app/lint/` in the repository, an existing one to extend or a new one), since the project turns every easily detectable antipattern into an Oxlint rule.
 
 ## Working method
 
 For a whole-codebase audit, split the areas above across parallel read-only subagents when you can spawn them, giving each this evidence order, these verdicts and its area; then re-check their strongest findings in the code yourself before reporting. Otherwise work through the areas in order. Use `grep` to enumerate call sites of an API before judging the pattern, so that a verdict covers every use.
+
+For every hand-written helper, loop, utility or re-implementation in scope (a function that sorts, groups, retries, caches, parses, encodes, queues, polls or wraps a platform service by hand), run the lookup of the [primitive map](../skills/effect/references/primitive-map.md) for the task it performs: find the task's row, list the exports of the modules it names, grep the guides and the JSDoc by keyword, and read the comment of any export that might replace it.
 
 ## Report
 
@@ -64,6 +93,7 @@ Lead with one line: the version audited, the scope, and the counts per verdict. 
 2. **Holds partially**, most consequential first.
 3. **Docs silent**, briefly.
 4. **Holds**, as a terse list grouped by area.
-5. **Playbook drift**: each statement in `.agents/skills/effect/SKILL.md` (or the other project documents) that no longer describes the code, with the line and what the code does instead.
+5. **Hardening candidates** (hardening mode only). These are patterns the docs mark as unsafe or racy where the code only _might_ hit the problem, for example a fork with no scope on a path that may outlive the request. Each one gets its property and lens tags and the question that would settle it, such as a test, a trace or a TLA+ model. They are not findings: the skill decides whether a wave takes them up.
+6. **Playbook drift**: each statement in `.agents/skills/effect/SKILL.md` (or the other project documents) that no longer describes the code, with the line and what the code does instead.
 
-For sections 1 and 2, give each finding as: the pattern, where (`path:line`, up to three examples and a count), the documentation evidence, the consequence, and the smallest change that would make it hold. Do not make that change. State anything you could not verify and any area you did not cover.
+For sections 1 and 2, give each finding as: the pattern, where (`path:line`, up to three examples and a count), the documentation evidence, the consequence, and the smallest change that would make it hold (for a hand-written re-implementation: the primitive, as module and export, or the modules checked when none exists). Do not make that change. State anything you could not verify and any area you did not cover.

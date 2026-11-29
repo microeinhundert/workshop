@@ -1,0 +1,177 @@
+@value tablet, from-desktop from '#breakpoints';
+
+/**
+ * The glass sheet, docked at the right on wide screens: drawn in place rather than in the top layer, at the sheet's
+ * layer, so the toasts stay above it. A swipe moves it by the kit's `--drawer-swipe-movement-y`. Below a desktop
+ * screen it stops short of the bottom gutter to clear the bar centred along the bottom edge, which it would otherwise
+ * cover.
+ */
+.sheet {
+  position: fixed;
+  z-index: var(--layer-sheet);
+  top: var(--space-gutter-top);
+  right: var(--space-gutter-right);
+  bottom: calc(var(--space-gutter-bottom) + var(--space-16));
+  display: flex;
+  flex-direction: column;
+  width: var(--size-sheet);
+  overflow: hidden;
+  border-radius: var(--radius-sheet);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  text-align: left;
+  --sheet-away: calc(100% + var(--space-gutter-right)) 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition:
+    translate var(--spring-smooth),
+    transform var(--spring-bouncy);
+}
+
+/**
+ * The sheet arrives from just outside the screen, on the side `--sheet-away` names, on a smooth spring, and leaves the
+ * same way, accelerating out on `--motion-leave`; a sheet swiped away continues from where the finger left it. The kit keeps it drawn until
+ * that has played out, and sets the inline transition to none while a swipe follows the finger.
+ */
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  translate: var(--sheet-away);
+  pointer-events: none;
+}
+
+.sheet[data-ending-style] {
+  transition:
+    translate var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+/**
+ * The content, which scrolls inside the sheet beneath its handle, so the handle needs no glass of its own.
+ */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: var(--space-6);
+}
+
+/**
+ * The close button in the sheet's top right corner, standing still while the content scrolls beneath it: a bare, muted
+ * icon on the sheet's own glass, which brightens and takes a faint tint under the pointer. The sheet qualifies it so it
+ * wins over the lens it is built on.
+ */
+.sheet .close {
+  position: absolute;
+  z-index: var(--layer-content);
+  top: var(--space-3);
+  right: var(--space-3);
+  color: var(--color-muted);
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition:
+    transform var(--spring-bouncy),
+    color var(--spring-snappy),
+    background var(--spring-snappy);
+}
+
+.sheet .close:hover {
+  color: var(--color-ink);
+  background: var(--color-hover);
+}
+
+/**
+ * The grab handle across the top of the sheet on a phone, and the blur beneath its pill; elsewhere neither is drawn.
+ */
+.handle {
+  display: none;
+}
+
+.blur {
+  display: none;
+}
+
+/**
+ * On a desktop screen the sheet stands clear to the right of the bar centred along the bottom edge, so it keeps the
+ * same gutter from the bottom edge as from the top.
+ */
+@media from-desktop {
+  .sheet {
+    bottom: var(--space-gutter-bottom);
+  }
+}
+
+@media tablet {
+  .sheet {
+    top: auto;
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    max-height: var(--size-sheet-height);
+    --sheet-away: 0 calc(100% + var(--space-gutter-bottom) + var(--space-16));
+  }
+
+  .body {
+    padding-top: calc(var(--size-touch) + var(--space-1));
+  }
+
+  /**
+   * A phone's sheet is a drawer that a swipe closes, so it has no close button.
+   */
+  .sheet .close {
+    display: none;
+  }
+
+  /**
+   * The grab handle marks the sheet as a sheet on a phone: a touch-high row floating over the top of the content, with
+   * a pill in its middle. The content scrolls up beneath it through a progressive blur, strongest at the sheet's top
+   * edge and fading out below the handle. While the sheet is swiped the pill widens and brightens under the finger.
+   */
+  .handle {
+    position: absolute;
+    z-index: var(--layer-content);
+    inset: 0 0 auto;
+    display: grid;
+    place-items: center;
+    height: var(--size-touch);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .blur {
+    position: absolute;
+    z-index: var(--layer-content);
+    inset: 0 0 auto;
+    display: block;
+    height: calc(var(--size-touch) + var(--space-6));
+  }
+
+  .handle::before {
+    content: '';
+    position: relative;
+    z-index: var(--layer-content);
+    width: var(--size-sheet-handle);
+    height: var(--size-sheet-handle-thickness);
+    border-radius: var(--radius-pill);
+    background: var(--color-sheet-handle);
+    transition:
+      width var(--spring-bouncy),
+      background var(--spring-snappy);
+  }
+
+  .handle:active::before,
+  .sheet[data-swiping] .handle::before {
+    width: var(--size-sheet-handle-pressed);
+    background: var(--color-sheet-handle-pressed);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet[data-ending-style] {
+    transition: none;
+  }
+}

@@ -91,6 +91,6 @@ describe('Draft composition', () => {
       ...invalid,
     });
 
-    assert.instanceOf(Option.getOrUndefined(Result.getFailure(revised)), ValidationError);
+    assert.instanceOf(revised.pipe(Result.getFailure, Option.getOrUndefined), ValidationError);
   });
 });

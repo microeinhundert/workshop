@@ -1,6 +1,6 @@
 import { HashMap } from 'effect';
 
-import type { Architecture } from '#src/architecture.ts';
+import type { Architecture } from '#src/shared/model/architecture.ts';
 
 /**
  * Roles of the test architecture.
@@ -45,7 +45,7 @@ export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
       roles: ['domain', 'outbound'],
     },
     presentation: {
-      packages: ['effect', 'remix'],
+      packages: ['@effect/ui', 'effect'],
       roles: ['contract', 'domain', 'presentation'],
     },
   },

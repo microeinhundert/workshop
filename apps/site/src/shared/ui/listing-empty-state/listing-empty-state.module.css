@@ -1,0 +1,88 @@
+.empty {
+  min-height: var(--size-empty-state);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding-top: var(--size-topbar);
+  text-align: center;
+}
+
+/**
+ * The lens sits on the middle tile of the faded grid, over a soft accent glow that reaches past the grid; both fall off
+ * along eased stops, so neither ends in a visible edge.
+ */
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-8);
+}
+
+.art::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-12));
+  background: var(--accent-glow);
+}
+
+.ghosts {
+  width: var(--size-empty-ghosts);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  mask-image: var(--radial-fade);
+}
+
+.ghost {
+  aspect-ratio: 1;
+  border-radius: var(--radius-small);
+  background: var(--color-tile);
+  box-shadow: inset 0 0 0 var(--size-border) var(--color-divider);
+}
+
+.lens {
+  position: absolute;
+  width: var(--size-round-large);
+  height: var(--size-round-large);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  color: var(--color-accent);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.lens svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+/**
+ * The type steps down from the title: a small accent eyebrow close above it, a semibold title that wraps in balanced
+ * lines, and a muted body set at reading size whose last line keeps more than one word.
+ */
+.note {
+  margin-bottom: var(--space-3);
+  color: var(--color-accent);
+}
+
+.title {
+  max-width: 24ch;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-state-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+
+.text {
+  max-width: 40ch;
+  margin-bottom: var(--space-6);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-muted);
+  text-wrap: pretty;
+}

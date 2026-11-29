@@ -9,6 +9,10 @@
     },
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "@studio/site#css:types"]
+    },
+    "typecheck": {
+      "description": "Type-checks the package's project, which reaches the Site's typed CSS modules.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@studio/site#css:types"]
     }
   }
 }

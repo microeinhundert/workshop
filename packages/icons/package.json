@@ -12,10 +12,11 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint"
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
-    "remix": "3.3.0"
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",

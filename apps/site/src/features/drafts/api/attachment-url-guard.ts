@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Option, Result, Tuple } from 'effect';
+import { Array, Function, HashSet, Option, type Predicate, Result, Tuple } from 'effect';
 import { Url } from 'effect/http';
 
 import type { FileBinding } from '#src/features/drafts/api/attachment-file-binding.ts';
@@ -28,7 +28,7 @@ const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
 /**
  * A rejection reason and the test that triggers it.
  */
-type UrlRejection = readonly [string, (url: URL) => boolean];
+type UrlRejection = readonly [string, Predicate.Predicate<URL>];
 
 /**
  * The rules Studio checks a download URL against, and what the model should do when one rejects it.
@@ -71,12 +71,7 @@ export const NON_HTTPS: UrlRejection = [
 /**
  * Rejects every URL that embeds a username or password.
  */
-export const EMBEDDED_CREDENTIALS: UrlRejection = [
-  'embedded_credentials',
-  (url) => {
-    return hasCredentials(url);
-  },
-];
+export const EMBEDDED_CREDENTIALS: UrlRejection = ['embedded_credentials', hasCredentials];
 
 /**
  * Rejects every URL that names a port other than the HTTPS default.

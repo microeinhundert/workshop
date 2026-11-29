@@ -1,19 +1,19 @@
-# Effect community patterns (production-proven, adapted to Effect 4.1.5)
+# Effect community patterns (production-proven, adapted to Effect 4.1.6)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Remix 3 and `effect@4.1.5`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Effect UI and `effect@4.1.6`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
-- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.1.5).
+- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.1.6).
 - ⚠️ means it was not verified; check it before use.
 
 Snippets follow Studio conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code.
 
-## 0. Read this first: community material drifts from 4.1.5
+## 0. Read this first: community material drifts from 4.1.6
 
 Most "v4" posts and repos were written against the 4.0 betas. Translate them as follows:
 
-| You will see (beta / v3)                                                   | Use in 4.1.5                                                                                            |
+| You will see (beta / v3)                                                   | Use in 4.1.6                                                                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `effect/unstable/http`, `effect/unstable/httpapi`, `effect/unstable/rpc`   | `effect/http`, `effect/http-api` (hyphen), `effect/rpc`, `effect/reactivity`, `effect/observability` ✅ |
 | `ServiceMap.Service` (beta), `Context.Tag`, `Effect.Tag`, `Effect.Service` | `Context.Service<Self, Shape>()("id")` ✅ plus an explicit `Layer.effect` (no auto `.Default`)          |
@@ -105,9 +105,9 @@ The per-user part of Studio's graph is not a layer: `UserData.open(userId)` retu
 
 ### 1.4 `ManagedRuntime` / `run*` only at boundaries
 
-**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, Remix glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
+**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, HTTP boundary glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
-**Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser atom runtime.
+**Fit for Studio?** Yes. Allowed places are `worker.ts` (the `ManagedRuntime` of the isolate and its router handler), `defect-reporting.ts`, `features/results/api/buffered-range-source.ts`, and the browser entry: `apps/site/src/app/ui/hydrate-entry.ts`, which forks the hydrated app, and `apps/site/src/app/ui/page-lifecycle.ts`, which interrupts it as the page goes. A foreign callback that must run an effect (an `ErrorReporter`, a `ReadableStream` source, a body reader) runs it on the calling fiber's services with `Effect.runPromiseWith(services)` or `Effect.runSyncWith(services)`, the services captured with `Effect.context()` or read from the reporting fiber: `defectReporter` in `apps/site/src/app/http/defect-reporting.ts` and `apps/site/src/features/results/api/buffered-range-source.ts` (`studio/no-detached-effect-run` rejects every `Effect.run*` and `Stream.toReadableStream` that takes no services, however it is reached: the member form, an aliased or namespace import of `effect` or `effect/Effect` (`Fx.runPromise`, `effect.Effect.runPromise`), a function imported by name (`import { runPromise } from 'effect/Effect'`, reported at the import) and a destructuring (`const { runPromise } = Effect`); write the member form, which reads as the boundary it is). Tests run their stubs' foreign callbacks themselves, and `tests/**` turns the rule off for them.
 
 ### 1.5 Wrapping a Promise SDK
 
@@ -146,14 +146,14 @@ export class DraftNotFound extends Schema.TaggedError<DraftNotFound>()('DraftNot
 }) {}
 
 export class StorageFailure extends Schema.TaggedError<StorageFailure>()('StorageFailure', {
-  cause: Schema.Defect(),
+  ...FAILURE_FIELDS,
   operation: Schema.String,
 }) {}
 ```
 
-- Wrap foreign errors in a `cause: Schema.Defect()` field. They stay serialisable and keep the cause. Niser's warning is "don't swallow the cause".
+- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`).
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
-  - Add `override get message()` on errors that can reach a Worker or Remix boundary (huly-mcp, t3code).
+  - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
 - **Fit for Studio?** Yes. Studio's errors are `Schema.TaggedError` classes in `errors` modules, as CONVENTIONS.md requires.
 
@@ -291,7 +291,7 @@ export default {
 - **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
-**Fit for Studio?** Yes, adopted. `src/app/worker.ts` builds `applicationLayer` once per isolate with one shared `MemoMap` (a `ManagedRuntime` for pages, `HttpRouter.toWebHandler` for the API), and each request provides only a `Context` holding `UserData` and `SchemaMigrations` bound to that request's D1 and R2 bindings. The rule "no request-bound values in module-scope layers" holds: bindings and identity enter through the per-request context, never through the cached layer. User-scoped use cases are marked `@effect-leakable-service` because their methods intentionally require the user's repositories.
+**Fit for Studio?** Yes, adopted. `src/app/worker.ts` builds `applicationLayer` once per isolate with one shared `MemoMap` (a `ManagedRuntime` shares that memo map with the one `HttpRouter.toWebHandler` that serves every route), and each request provides only a `Context` holding `UserData` and `SchemaMigrations` bound to that request's D1 and R2 bindings. The rule "no request-bound values in module-scope layers" holds: bindings and identity enter through the per-request context, never through the cached layer. User-scoped use cases are marked `@effect-leakable-service` because their methods intentionally require the user's repositories.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
 
@@ -338,10 +338,10 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 
 **Rationale.**
 
-- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. This needs the `enable_request_signal` compatibility flag.
+- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. On Workers, `request.signal` fires on a client disconnect only from `compatibility_date` 2026-11-17, or earlier with the `enable_request_signal` compatibility flag (Cloudflare docs, Workers "Request" API and the changelog "Request.signal will be enabled by default in Workers on November 17"). Studio keeps the event alive the same way: `serveRequests` in `apps/site/src/app/worker.ts` passes a promise to `ExecutionContext.waitUntil`, which `reportRequestEnd` (`src/app/http/request-end.ts`, a global middleware finalizer on the request scope) settles through `RequestEnd` once the scope has closed, after the interrupted handler fibers finish their uninterruptible writes. Studio's `WORKER` in `apps/site/vite.config.ts` keeps `compatibility_date` 2026-11-01 and sets `compatibility_flags: ['enable_request_signal']`, which enables only this behaviour without the date's other runtime defaults, so a disconnect interrupts the request's fiber (the test Worker in `apps/site/tests/helpers/local-d1.ts` only opens D1 through `getPlatformProxy`, serves no request and declares no flag; the disconnect tests run in Node with their own `AbortController`). A write must not be cut half done: `POST /admin/migrate`, which is one write, is registered `writes: true` (`uninterruptible: true` of `HttpRouter.route`, in `studio-route.ts`); the facade operations that call no provider and download nothing run through `committed` (`Effect.uninterruptible`, in `studio-service.ts`); an operation that calls the provider or downloads first wraps only its write step (the connection's key save, an attached image's store and placement, a polled generation's saved progress, a downloaded result's store with its record) (#258).
 - **Streaming.** For streamed bodies, `HttpEffect.scopeTransferToStream(response)` ✅ keeps the scope open while the body is sent.
 
-**Fit for Studio?** Nice-to-have. Image downloads that stream from R2 should use `scopeTransferToStream`. This only matters if a scope-bound resource feeds the stream.
+**Fit for Studio?** Nice-to-have. In 4.1.6 `toWebHandlerWith` applies `scopeTransferToStream` to every `Stream` body it sends (not to HEAD responses or a 204, 205 or 304) automatically, so nothing is needed there. `Raw` bodies (the Site's `raw(ReadableStream)` image downloads) close the scope at hand-off and need nothing either; this only matters if a scope-bound resource feeds a stream.
 
 ### 4.6 Durable Objects (if Studio adds them)
 
@@ -407,10 +407,10 @@ export const StudioRpcHandlers = StudioRpcs.toLayer(
 - The resilience recipe is: per-attempt timeout → retry with backoff → overall timeout.
 
 ```ts
-const BACKOFF = Schedule.max([Schedule.exponential('200 millis'), Schedule.recurs(4)]);
+const BACKOFF = Schedule.max([Schedule.exponential(Duration.millis(200)), Schedule.recurs(4)]);
 
 const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
-  const response = yield* client.get(jobUrl(jobId)).pipe(Effect.timeout('10 seconds'), Effect.retry(BACKOFF));
+  const response = yield* client.get(jobUrl(jobId)).pipe(Effect.timeout(Duration.seconds(10)), Effect.retry(BACKOFF));
   return yield* HttpClientResponse.schemaBodyJson(JobStatus)(response);
 });
 ```
@@ -454,7 +454,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
-**Fit for Studio?** Yes. This is the mandated stack. Remix is not React, so bind atoms to the component `Handle` with an `AtomRegistry.make()` ✅ subscription. `@effect/atom-react` is not usable there.
+**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/client/rpc/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
 
 ### 6.2 Derived atoms, equality and lifetime
 
@@ -463,13 +463,13 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
 - Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
 
-**Fit for Studio?** Yes. One registry per page, `pageRegistry` in `@studio/ui/lib/page-registry.ts`, disposed on pagehide by `app/ui/entry.ts`.
+**Fit for Studio?** Not in use: the Studio's browser state is Effect UI Models and queries, not atoms. What this section asks of a registry, one per page and released as the page goes, the Studio gets from the app fiber: `watchPageLifecycle` (`apps/site/src/app/ui/page-lifecycle.ts`) interrupts it on `pagehide`, which releases the hydrated root and everything its scope holds.
 
 ### 6.3 Streaming RPC into atoms
 
 **Rationale.** Barake's `effect-atom-chat` streams results into the UI. A `stream: true` RPC queried through `AtomRpc` yields an `Atom.Writable<PullResult>` ✅ that pulls chunks progressively.
 
-**Fit for Studio?** Good candidate for generation progress, replacing polling.
+**Fit for Studio?** Not in use: generation progress streams through Effect UI's `Query.StreamService` over a streamed RPC instead (`GroupProgress`, `GenerationProgress` in `apps/site/src/features/generations/client/progress-queries.ts`).
 
 ---
 
@@ -498,13 +498,14 @@ it.effect('reuses the stored result', () => {
 
 **Rationale.** Barake RULES.md and beep `.patterns/testing-patterns.md`:
 
-- No `it.live` + `sleep`.
+- No `it.live` + `sleep` in a node or `TestHost` test, where the work under test runs on Effect's clock: drive it with `TestClock` under `it.effect`.
+- A browser suite on a real host (`BROWSER_SUITES` of `packages/ui/vite.config.ts`) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled` of `@studio/test-kit/features/views/lib/component-views.ts`, then asserts the outcome, so a poll that gave up still fails the test.
 - Fork the timed work, call `TestClock.adjust` ✅, then `Fiber.join`.
 - Rendezvous on `Deferred`, `Latch` or `Queue`.
 
 ```ts
 const fiber = yield * Effect.forkChild(pollUntilDone(jobId));
-yield * TestClock.adjust('30 seconds');
+yield * TestClock.adjust(Duration.seconds(30));
 const status = yield * Fiber.join(fiber);
 ```
 
@@ -531,7 +532,7 @@ const status = yield * Fiber.join(fiber);
 
 - Named `Effect.fn` gives a span plus a call-site stack.
 - Use `Effect.fnUntraced` ✅ for per-chunk or inline handlers.
-- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout('5 seconds'))` ⚠️ (check the overload).
+- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout(Duration.seconds(5)))` ⚠️ (check the overload).
 
 **Workers cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). The mitigation in the surveybeat research is `Error.stackTraceLimit = 0` in production builds ⚠️.
 

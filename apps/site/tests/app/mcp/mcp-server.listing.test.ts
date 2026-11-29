@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone, assertUndefined } from '@effect/vitest/utils';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { assertNone } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, pipe, String, Struct } from 'effect';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
@@ -32,7 +32,7 @@ const draftIdOf = (item: ListingEntry) => {
  * Distinct draft IDs of listing entries, sorted.
  */
 const distinctDraftIds = (items: readonly ListingEntry[]) => {
-  return Array.sort(pipe(items, Array.map(draftIdOf), Array.dedupe), String.Order);
+  return pipe(items, Array.map(draftIdOf), Array.dedupe, Array.sort(String.Order));
 };
 
 /**
@@ -145,7 +145,7 @@ describe('Generation listing', () => {
       const page = yield* fixture.tool('compose_generations');
 
       const card = yield* firstOf(page.generations);
-      assertUndefined(card.imageUrl);
+      assert.isUndefined(card.imageUrl);
     });
   });
 

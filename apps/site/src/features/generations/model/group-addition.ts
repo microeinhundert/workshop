@@ -7,10 +7,15 @@ import { countedNoun } from '#src/shared/lib/counted-noun.ts';
  * An addition the group page is preparing in its dialog: the count as its field reads, and whether it was submitted,
  * after which the count stays as it is until the addition is accepted or abandoned.
  */
-export interface AdditionDraft {
-  readonly entry: string;
-  readonly isSubmitted: boolean;
-}
+export const AdditionDraftSchema = Schema.Struct({
+  entry: Schema.String,
+  isSubmitted: Schema.Boolean,
+});
+
+/**
+ * An addition the group page is preparing, as {@link AdditionDraftSchema} holds it.
+ */
+export type AdditionDraft = typeof AdditionDraftSchema.Type;
 
 /**
  * The fewest images one addition adds.

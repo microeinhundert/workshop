@@ -1,0 +1,157 @@
+import type { View } from '@effect/ui';
+import type { Html } from '@effect/ui/html';
+import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
+import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
+import { AlertModal, type AlertModalProps } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
+import { Sheet, SheetPanel } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { Function, Option } from 'effect';
+
+import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
+
+import styles from '#src/features/results/ui/viewer-actions/viewer-actions.module.css';
+
+/**
+ * Props of {@link ViewerActions}: the image on screen, whether its Details sheet is open, whether its star shows a
+ * favorite and the failure of the star's last save, and the props of its delete dialog, with the copy of the image it
+ * would delete.
+ */
+export interface ViewerActionsProps {
+  readonly deletion: AlertModalProps;
+  readonly favoriteFailure: Option.Option<string>;
+  readonly image: ViewerImage;
+  readonly isDetailsOpen: boolean;
+  readonly isFavorite: boolean;
+}
+
+/**
+ * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, of the
+ * star, of the Delete button and of the delete dialog's choices, and its props.
+ */
+export interface ViewerActionsOptions<Msg, Requirements> {
+  readonly details: View.Children<Msg, Requirements>;
+  readonly onCloseDetails: Msg;
+  readonly onConfirmDelete: Msg;
+  readonly onDelete: Msg;
+  readonly onKeepDelete: Msg;
+  readonly onOpenDetails: Msg;
+  readonly onToggleFavorite: Msg;
+  readonly props: ViewerActionsProps;
+}
+
+/**
+ * Options of {@link ViewerActionsDetailsSheet}: the messages that open and close it, whether it is open, as its
+ * `props`, and the details it holds, its `view`.
+ */
+interface ViewerActionsDetailsSheetOptions<Msg, Requirements> {
+  readonly onClose: Msg;
+  readonly onOpen: Msg;
+  readonly props: {
+    readonly isOpen: boolean;
+  };
+  readonly view: View.Children<Msg, Requirements>;
+}
+
+/**
+ * Options of {@link ViewerActionsDeleteButton}: the message a press sends.
+ */
+interface ViewerActionsDeleteButtonOptions<Msg> {
+  readonly onPress: Msg;
+}
+
+/**
+ * The round trigger of the Details sheet, named "Details", and the sheet itself, whose close button is named "Close
+ * details".
+ */
+const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsDetailsSheetOptions<Msg, Requirements>) => {
+  return Sheet<Msg, Requirements>(h, {
+    onClose: options.onClose,
+    onOpen: options.onOpen,
+    props: {
+      open: options.props.isOpen,
+    },
+    view: (drawer) => {
+      return h.div.children(
+        drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
+        SheetPanel<Msg, Requirements>(h, {
+          parts: drawer,
+          props: {
+            closeLabel: 'Close details',
+            label: 'Details',
+          },
+          view: options.view,
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * The Delete button of the bar, named "Delete", which opens the delete dialog.
+ */
+const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, options: ViewerActionsDeleteButtonOptions<Msg>) => {
+  return h.button
+    .attrs({
+      'aria-label': 'Delete',
+      type: 'button',
+    })
+    .class(styles.delete)
+    .on('click', options.onPress)
+    .children(TrashIcon(h));
+};
+
+/**
+ * The favorite star and the Details sheet of a finished image; nothing while the image on screen is not finished.
+ */
+const ViewerActionsFinished = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Requirements>) => {
+  const { favoriteFailure, image, isDetailsOpen, isFavorite } = options.props;
+
+  const finished = Option.liftPredicate(image, (shown) => {
+    return imageState(shown) === 'ready';
+  });
+
+  return Option.match(finished, {
+    onNone: Function.constant([]),
+    onSome: () => {
+      return [
+        FavoriteToggleStar(h, {
+          onPress: options.onToggleFavorite,
+          props: {
+            failure: favoriteFailure,
+            isFavorite,
+          },
+        }),
+        ViewerActionsDetailsSheet(h, {
+          onClose: options.onCloseDetails,
+          onOpen: options.onOpenDetails,
+          props: {
+            isOpen: isDetailsOpen,
+          },
+          view: options.details,
+        }),
+      ];
+    },
+  });
+};
+
+/**
+ * The glass action bar under the image on screen: the favorite star and the Details sheet
+ * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar. Focus goes back to
+ * the Delete button as the dialog closes, since it had focus as the dialog opened.
+ */
+export const ViewerActions = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Requirements>) => {
+  return [
+    h.div.class(styles.actions).children(
+      ViewerActionsFinished(h, options),
+      ViewerActionsDeleteButton(h, {
+        onPress: options.onDelete,
+      }),
+    ),
+    AlertModal(h, {
+      icon: TrashIcon(h),
+      onConfirm: options.onConfirmDelete,
+      onKeep: options.onKeepDelete,
+      props: options.props.deletion,
+    }),
+  ];
+};

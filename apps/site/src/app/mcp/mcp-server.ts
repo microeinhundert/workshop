@@ -21,6 +21,7 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
 
 /**
  * The tools whose results are plain JSON: the structured content, and its JSON text as the summary.
@@ -105,7 +106,7 @@ export const studioTools = Layer.mergeAll(McpServer.toolkit(JsonTools).pipe(Laye
  */
 export const mcpRoutes = McpServer.layerHttpRequestScoped({
   name: 'flux-person-compose-studio',
-  path: '/mcp',
+  path: PlatformRoute.routes.Mcp.path,
   protocols: [McpProtocol.v2026_07_28],
   registrations: Layer.mergeAll(studioTools, callerMiddleware),
   version: '1.0.3',

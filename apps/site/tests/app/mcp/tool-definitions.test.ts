@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertInclude } from '@effect/vitest/utils';
-import { Array, Effect, Record, Schema, String } from 'effect';
+import { Array, Effect, Predicate, Record, Schema, String } from 'effect';
 
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
@@ -275,8 +274,8 @@ describe('Public tool contracts', () => {
 
       const output = yield* encodeJsonText(status.outputSchema);
 
-      assertInclude(output, '"origin"');
-      assertInclude(output, '"repeatOf"');
+      assert.include(output, '"origin"');
+      assert.include(output, '"repeatOf"');
     });
   });
 
@@ -312,7 +311,7 @@ describe('Public tool contracts', () => {
       const tools = yield* publishedTools;
 
       const withoutOutput = Array.filter(tools, (tool) => {
-        return tool.outputSchema === undefined;
+        return Predicate.isUndefined(tool.outputSchema);
       });
 
       assert.deepStrictEqual(withoutOutput, []);

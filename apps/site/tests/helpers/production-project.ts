@@ -1,20 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String, Tuple } from 'effect';
+import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import type { Metafile } from 'esbuild';
 
-import { esbuild } from '#scripts/lib/esbuild.ts';
+import { esbuild } from '#tooling/esbuild.ts';
 
 /**
  * Runtime bundles whose graphs together reach every production module.
  */
-const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
+const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/document-styles.ts'];
 
 /**
  * Whether a project path names a TypeScript module rather than a declaration file.
  */
 const isSourceModule = (path: string) => {
-  return /\.tsx?$/u.test(path) && !String.endsWith('.d.ts')(path);
+  return pipe(path, String.endsWith('.ts')) && !pipe(path, String.endsWith('.d.ts'));
 };
 
 /**
@@ -46,7 +46,7 @@ const TEST_SUPPORT = /\/testing\//u;
  */
 export const isProductionPath = (path: string) => {
   return Array.some(SOURCE_FOLDERS, (folder) => {
-    return String.startsWith(`${folder}/`)(path);
+    return pipe(path, String.startsWith(`${folder}/`));
   });
 };
 
@@ -100,8 +100,6 @@ const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: rea
     entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
     external: ['studio:assets'],
     format: 'esm',
-    jsx: 'automatic',
-    jsxImportSource: 'remix/component',
     metafile: true,
     outdir: 'architecture-check',
     platform: 'neutral',
@@ -169,16 +167,16 @@ export class Project extends Context.Service<Project, AnalyzedProject>()('@studi
 export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
 
 /**
- * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/lib/modal.ts` →
- * `@studio/ui/lib/modal.ts`), or none for any other path.
+ * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/shared/ui/modal/modal.ts` →
+ * `@studio/ui/shared/ui/modal/modal.ts`), or none for any other path.
  */
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(
     Array.findFirst(PACKAGE_SOURCES, ([, folder]) => {
-      return String.startsWith(`${folder}/`)(path);
+      return pipe(path, String.startsWith(`${folder}/`));
     }),
     ([name, folder]) => {
-      return `${name}/${String.slice(folder.length + 1)(path)}`;
+      return `${name}/${pipe(path, String.slice(folder.length + 1))}`;
     },
   );
 };

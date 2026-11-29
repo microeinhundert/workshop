@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Config, ConfigProvider, Effect, Option, Redacted, String } from 'effect';
+import { Config, ConfigProvider, Effect, Option, pipe, Redacted, String } from 'effect';
 
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
 
@@ -14,10 +14,10 @@ const readKey = (bindings: Readonly<Record<string, string>>) => {
 describe('Credential encryption key', () => {
   it.effect.each([
     {
-      hex: String.repeat(16)('ab'),
+      hex: pipe('ab', String.repeat(16)),
     },
     {
-      hex: String.repeat(32)('AB'),
+      hex: pipe('AB', String.repeat(32)),
     },
   ])('accepts the hex key $hex as a redacted value', ({ hex }) => {
     return Effect.gen(function* () {

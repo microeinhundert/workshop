@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, HashSet, Result, Schema, String } from 'effect';
+import { Array, Effect, HashSet, pipe, Result, Schema, String } from 'effect';
 
 import { groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
@@ -23,12 +23,19 @@ const RequestId = Schema.String.check(Schema.isPattern(/^(grp_)?[a-zA-Z0-9_-]{1,
 /**
  * The SHA-256 digest of a group request, as lowercase hex.
  */
-const DIGEST = String.repeat(64)('a');
+const DIGEST = pipe('a', String.repeat(64));
 
 /**
  * The draft the group belongs to.
  */
 const DRAFT = DraftIdSchema.make('draft');
+
+/**
+ * Whether a number is within the sizes a group request may have.
+ */
+const isGroupSize = (count: number) => {
+  return count >= 1 && count <= 50;
+};
 
 describe('Group requests', () => {
   it.prop(
@@ -37,7 +44,7 @@ describe('Group requests', () => {
       count: RequestedCount,
     },
     ({ count }) => {
-      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
+      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && isGroupSize(count));
     },
   );
 
@@ -47,7 +54,7 @@ describe('Group requests', () => {
       requestId: RequestId,
     },
     ({ requestId }) => {
-      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === String.startsWith('grp_')(requestId);
+      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === pipe(requestId, String.startsWith('grp_'));
     },
   );
 

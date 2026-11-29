@@ -9,7 +9,7 @@ import { CredentialConfigurationError } from '#src/shared/model/studio-failures.
  */
 export const requireEncryptionKey = (key: Option.Option<Redacted.Redacted>): Result.Result<Redacted.Redacted, CredentialConfigurationError> => {
   const configured = Option.filter(key, (secret) => {
-    return isPresentText(Redacted.value(secret));
+    return secret.pipe(Redacted.value, isPresentText);
   });
 
   return Result.fromOption(configured, () => {

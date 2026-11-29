@@ -1,0 +1,192 @@
+import { Component, Subscription } from '@effect/ui';
+import { Story } from '@effect/ui/testing';
+import { assert, describe, it } from '@effect/vitest';
+import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { Effect, Option, Schema } from 'effect';
+
+import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
+import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { group } from '#tests/helpers/group-states.ts';
+import { patchedImage } from '#tests/helpers/patched-image.ts';
+
+/**
+ * The group the page addresses.
+ */
+const ADDRESS = generationRef('draft', 'group');
+
+/**
+ * The page's props, addressing {@link ADDRESS}.
+ */
+const PAGE = {
+  route: StudioRoute.Group({
+    params: ADDRESS,
+    search: {},
+  }),
+};
+
+/**
+ * A saved group that generates.
+ */
+const GENERATING = group({
+  polling: {
+    continuePolling: true,
+  },
+});
+
+/**
+ * The key of the Subscription that tells the page its saved group generates.
+ */
+const FOUND_GENERATING = Subscription.keyOf(GENERATING_GROUP, []);
+
+describe('Group page', () => {
+  it.effect('deletes the group once confirmed, keeping the dialog while the deletion runs, and leaves for the groups', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story.loaded('saved', group()).send(GroupPageMessage.ClickedDeleteGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).send(GroupPageMessage.KeptGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).expectExact(DeleteGroup.make(ADDRESS));
+
+      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
+
+      story.resolve(DeleteGroup, GroupPageMessage.SucceededDeleteGroup()).emitted(GroupPageEvents.RequestedGroups());
+
+      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [false, IDLE]);
+    });
+  });
+
+  it.effect('shows why the deletion failed in its dialog, which stays open', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded('saved', group())
+        .send(GroupPageMessage.ClickedDeleteGroup())
+        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
+        .resolve(
+          DeleteGroup,
+          GroupPageMessage.FailedDeleteGroup({
+            message: 'Group not found',
+          }),
+        );
+
+      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, failedFor('Group not found')]);
+    });
+  });
+
+  it.effect('loads the group again and follows its progress once the user refreshes or the addition submitted', () => {
+    return Effect.gen(function* () {
+      const refreshed = yield* Story.make(GroupPageNoDeps, PAGE);
+      const added = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      refreshed.loaded('saved', group()).send(GroupPageMessage.ClickedRefresh()).expectExact(RefreshGroup.make(ADDRESS)).resolve(RefreshGroup, Component.noop).keepPending('progress');
+      added.loaded('saved', group()).send(GroupPageMessage.AddedImages()).expectExact(RefreshGroup.make(ADDRESS)).resolve(RefreshGroup, Component.noop).keepPending('progress');
+
+      assert.deepStrictEqual([refreshed.model.isFollowing, added.model.isFollowing], [true, true]);
+    });
+  });
+
+  it.effect('follows the progress of a saved group the browser found generating', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story.loaded('saved', GENERATING).subscription(FOUND_GENERATING, GroupPageMessage.FoundGroupGenerating()).keepPending('progress');
+
+      assert.deepStrictEqual([story.model.isFollowing, story.subscriptions], [true, []]);
+    });
+  });
+
+  it.effect('refreshes nothing while the group generates', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story.loaded('saved', GENERATING).subscription(FOUND_GENERATING, GroupPageMessage.FoundGroupGenerating()).keepPending('progress').send(GroupPageMessage.ClickedRefresh()).expectNone();
+    });
+  });
+
+  it.effect('leaves for the groups once a deletion in the viewer emptied the group', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded('saved', group())
+        .send(
+          GroupPageMessage.DeletedImageViewer({
+            emptiedGroup: true,
+          }),
+        )
+        .emitted(GroupPageEvents.RequestedGroups());
+    });
+  });
+
+  it.effect('stays once a deletion in the viewer left images in the group', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded('saved', group())
+        .send(
+          GroupPageMessage.DeletedImageViewer({
+            emptiedGroup: false,
+          }),
+        )
+        .expectNone();
+    });
+  });
+
+  it.effect('names in its address the image that took the place of the one it names, and none once the viewer closes', () => {
+    return Effect.gen(function* () {
+      const route = StudioRoute.Group({
+        params: ADDRESS,
+        search: {
+          image: ImageKeySchema.make('draft-first'),
+        },
+      });
+
+      const story = yield* Story.make(GroupPageNoDeps, {
+        route,
+      });
+
+      story
+        .loaded('saved', group())
+        .send(
+          GroupPageMessage.ReplacedImage({
+            image: ImageKeySchema.make('draft-newer'),
+          }),
+        )
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-newer')), 'navigated')
+        .send(GroupPageMessage.RequestedCloseViewer())
+        .resolve(patchedImage(route, undefined), 'navigated');
+    });
+  });
+
+  it.effect('saves for history neither an open delete dialog nor a deletion in flight', () => {
+    return Effect.gen(function* () {
+      const { restore } = GroupPageNoDeps.definition;
+      const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
+
+      const saved = yield* Schema.decodeUnknownEffect(GroupPageModel)(
+        save(
+          {
+            deletionProgress: BUSY,
+            isDeleting: true,
+            isFollowing: true,
+            openedFrom: Option.none(),
+            shownAt: Option.some(1),
+          },
+          PAGE,
+        ),
+      );
+
+      assert.deepStrictEqual(saved, {
+        deletionProgress: IDLE,
+        isDeleting: false,
+        isFollowing: true,
+        openedFrom: Option.none(),
+        shownAt: Option.some(1),
+      });
+    });
+  });
+});

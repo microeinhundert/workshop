@@ -1,4 +1,4 @@
-import { Bytes, HashSet, Iterable, Option } from 'effect';
+import { Bytes, HashSet, Iterable, Option, Predicate } from 'effect';
 
 import { JPEG_FRAME_MARKERS, readUint16 } from '#src/features/drafts/model/image-header.ts';
 
@@ -47,7 +47,7 @@ const fillByte = (offset: number): HeaderSegment => {
 const segmentAt = (data: Uint8Array, offset: number): Option.Option<readonly [HeaderSegment, number]> => {
   const marker = data[offset + 1];
 
-  if (data[offset] !== MARKER_PREFIX || marker === undefined || HashSet.has(IMAGE_DATA_MARKERS, marker) || offset + 4 > data.length) {
+  if (data[offset] !== MARKER_PREFIX || Predicate.isUndefined(marker) || HashSet.has(IMAGE_DATA_MARKERS, marker) || offset + 4 > data.length) {
     return Option.none();
   }
 

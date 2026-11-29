@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Result } from 'effect';
+import { Array, Option, pipe, Predicate, Result } from 'effect';
 
 import { type BoundingBox, boxArea, GRID_SIZE, isValidBox } from '#src/features/drafts/model/bounding-box.ts';
 import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
@@ -52,10 +52,57 @@ const isReplacementRow = ({ from, id }: FaceBoxRow) => {
 };
 
 /**
+ * An inner box and the outer box it is held against.
+ */
+interface Nesting {
+  readonly inner: BoundingBox;
+  readonly outer: BoundingBox;
+}
+
+/**
+ * Whether the top of the inner box is no higher than the top of the outer one, allowing the tolerance.
+ */
+const isBelowOuterTop: Predicate.Predicate<Nesting> = ({ inner, outer }) => {
+  return inner[0] >= outer[0] - FACE_BOX_TOLERANCE;
+};
+
+/**
+ * Whether the left of the inner box is no farther left than the left of the outer one, allowing the tolerance.
+ */
+const isRightOfOuterLeft: Predicate.Predicate<Nesting> = ({ inner, outer }) => {
+  return inner[1] >= outer[1] - FACE_BOX_TOLERANCE;
+};
+
+/**
+ * Whether the bottom of the inner box is no lower than the bottom of the outer one, allowing the tolerance.
+ */
+const isAboveOuterBottom: Predicate.Predicate<Nesting> = ({ inner, outer }) => {
+  return inner[2] <= outer[2] + FACE_BOX_TOLERANCE;
+};
+
+/**
+ * Whether the right of the inner box is no farther right than the right of the outer one, allowing the tolerance.
+ */
+const isLeftOfOuterRight: Predicate.Predicate<Nesting> = ({ inner, outer }) => {
+  return inner[3] <= outer[3] + FACE_BOX_TOLERANCE;
+};
+
+/**
+ * Whether the inner box lies inside the outer one on every side, allowing the tolerance.
+ */
+const isWithinTolerance: Predicate.Predicate<Nesting> = pipe(isBelowOuterTop, Predicate.and(isRightOfOuterLeft), Predicate.and(isAboveOuterBottom), Predicate.and(isLeftOfOuterRight));
+
+/**
  * Whether the inner box lies inside the outer one, allowing the tolerance on every side.
  */
-const isInside = ([top, left, bottom, right]: BoundingBox, [outerTop, outerLeft, outerBottom, outerRight]: BoundingBox) => {
-  return top >= outerTop - FACE_BOX_TOLERANCE && left >= outerLeft - FACE_BOX_TOLERANCE && bottom <= outerBottom + FACE_BOX_TOLERANCE && right <= outerRight + FACE_BOX_TOLERANCE;
+const isInside = (inner: BoundingBox, outer: BoundingBox) => {
+  return pipe(
+    {
+      inner,
+      outer,
+    },
+    isWithinTolerance,
+  );
 };
 
 /**
@@ -65,7 +112,7 @@ const isInside = ([top, left, bottom, right]: BoundingBox, [outerTop, outerLeft,
 const requireMeasuredFace = (faceBox: BoundingBox, targetBox: BoundingBox | null) => {
   return Result.gen(function* () {
     yield* check(isValidBox(faceBox), 'faceBbox must be [top,left,bottom,right] integers on the 0–1000 grid with positive area');
-    yield* check(targetBox !== null && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
+    yield* check(Predicate.isNotNull(targetBox) && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
     yield* check(boxArea(faceBox) >= MIN_FACE_BOX_AREA, 'faceBbox is too small; measure a tight box around the whole face, without hair');
   });
 };
@@ -77,7 +124,7 @@ const requireMeasuredFace = (faceBox: BoundingBox, targetBox: BoundingBox | null
 export const requireFaceBox = (row: FaceBoxRow) => {
   const faceBox = row.faceBbox;
 
-  if (faceBox === undefined) {
+  if (Predicate.isUndefined(faceBox)) {
     return Result.void;
   }
 

@@ -1,12 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Option } from 'effect';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Array, Effect, Function, Option, Struct } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -26,9 +27,7 @@ const lineup = (group: {
 }) => {
   return Array.map(group.items, (item) => {
     const repeated = Option.match(Option.fromUndefinedOr(item.repeatOf), {
-      onNone: () => {
-        return '';
-      },
+      onNone: Function.constant(''),
       onSome: (original) => {
         return ` of ${original}`;
       },
@@ -129,9 +128,7 @@ layer(applicationLayer, {
         repeatRequestId: REPEAT,
       });
 
-      yield* Effect.all([repeat, repeat], {
-        concurrency: 'unbounded',
-      });
+      yield* concurrently([repeat, repeat]);
 
       yield* expectSubmissions(2);
     });
@@ -141,21 +138,16 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const repeats = yield* Effect.all(
-        [
-          app.repeat({
-            ...ref,
-            repeatRequestId: RequestIdSchema.make('repeat-a'),
-          }),
-          app.repeat({
-            ...ref,
-            repeatRequestId: RequestIdSchema.make('repeat-b'),
-          }),
-        ],
-        {
-          concurrency: 'unbounded',
-        },
-      );
+      const repeats = yield* concurrently([
+        app.repeat({
+          ...ref,
+          repeatRequestId: RequestIdSchema.make('repeat-a'),
+        }),
+        app.repeat({
+          ...ref,
+          repeatRequestId: RequestIdSchema.make('repeat-b'),
+        }),
+      ]);
 
       const { generations } = yield* app.listGenerations({});
       const card = yield* firstOf(generations);
@@ -164,7 +156,7 @@ layer(applicationLayer, {
         count: 3,
         kind: 'group',
       });
-      assert.strictEqual(repeats[0].groupId, repeats[1].groupId);
+      assert.lengthOf(Array.dedupe(Array.map(repeats, Struct.get('groupId'))), 1);
     });
   });
 

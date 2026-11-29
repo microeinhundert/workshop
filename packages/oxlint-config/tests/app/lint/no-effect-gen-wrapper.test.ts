@@ -1,0 +1,101 @@
+import { noEffectGenWrapper } from '#src/app/lint/no-effect-gen-wrapper.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
+  invalid: [
+    {
+      code: "import { Effect as Fx } from 'effect'; const members = Fx.fn(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });",
+      errors: [
+        {
+          messageId: 'serviceUseFn',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
+      code: 'const members = Effect.fn(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });',
+      errors: [
+        {
+          messageId: 'serviceUseFn',
+        },
+      ],
+    },
+    {
+      code: 'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); }, Effect.orDie);',
+      errors: [
+        {
+          messageId: 'serviceUsePiped',
+        },
+      ],
+    },
+    {
+      code: 'const digest = Effect.fnUntraced(function* (token) { const hasher = yield* Digest.Digest; return yield* hasher.digest(token); });',
+      errors: [
+        {
+          messageId: 'serviceUse',
+        },
+      ],
+    },
+    {
+      code: 'const open = (index) => { return Effect.gen(function* () { yield* show(index); }); };',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+    },
+    {
+      code: 'const open = (index) => Effect.gen(function* () { yield* show(index); });',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+    },
+    {
+      code: 'function open(index) { return Effect.gen(function* () { yield* show(index); }); }',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+    },
+    {
+      code: 'const migrate = Effect.fnUntraced(function* () { yield* run(); }); const program = run(migrate());',
+      errors: [
+        {
+          messageId: 'oneShotFunction',
+        },
+      ],
+    },
+    {
+      code: 'const members = Effect.fn("members")(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });',
+      errors: [
+        {
+          messageId: 'serviceUseFn',
+        },
+      ],
+    },
+  ],
+  valid: [
+    'const run = Effect.fnUntraced(function* (x) { const steps = yield* STEPS; return yield* steps.run(x); });',
+    'const respond = Effect.fnUntraced(function* (input) { const caller = yield* currentCaller; return yield* caller.provide(input); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(memberships.of(group)); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; yield* memberships.touch(group); return yield* memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* load(group); return yield* memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return memberships.members(group); });',
+    'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* members(group); });',
+
+    "const migrate = Effect.fn('migrate')(function* () { yield* run(); }); const program = run(migrate());",
+    'const migrate = Effect.fnUntraced(function* () { yield* run(); }); const first = migrate(); const second = migrate();',
+    'const migrate = Effect.fnUntraced(function* (index) { yield* run(index); }); const program = migrate(1);',
+    'const migrate = Effect.fnUntraced(function* () { yield* run(); }); const program = handle(migrate);',
+    'export const migrate = Effect.fnUntraced(function* () { yield* run(); });',
+    'const migrate = Effect.gen(function* () { yield* run(); }); const program = run(migrate);',
+    'const open = Effect.fnUntraced(function* (index) { yield* show(index); });',
+    'const open = (index) => { return Effect.gen(function* () { yield* show(index); }).pipe(Effect.ignore); };',
+    'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
+    'const program = Effect.gen(function* () { yield* show(0); });',
+    "it.effect('shows the first image', () => { return Effect.gen(function* () { yield* show(0); }); });",
+  ],
+});

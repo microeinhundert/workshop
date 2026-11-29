@@ -95,7 +95,9 @@ const pendingUpload = Effect.fnUntraced(function* (services: AttachmentServices,
 const placeUpload = <Failure, Requirements>(services: AttachmentServices, { reference, request, size, store }: PendingUpload<Failure, Requirements>) => {
   return Effect.fnUntraced(function* (current: Composition) {
     const totalSize = yield* storedSize(services.images, current.referenceImages.keptAfterAttaching(request.role, request.referenceKey), size);
-    yield* Effect.fromResult(requireReferenceBudget(totalSize));
+    yield* domain(() => {
+      return requireReferenceBudget(totalSize);
+    });
 
     const placed = yield* domain(() => {
       return placeImage(current, request, reference);
@@ -121,6 +123,7 @@ export const attachDraftImage = (services: AttachmentServices) => {
     });
     const upload = yield* pendingUpload(services, request);
 
-    return yield* change(request.draftId, placeUpload(services, upload));
+    // The download is read-only; storing the bytes and placing them on the draft finish despite a disconnect.
+    return yield* Effect.uninterruptible(change(request.draftId, placeUpload(services, upload)));
   });
 };

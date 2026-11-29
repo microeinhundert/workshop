@@ -1,6 +1,6 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { answerAlways, answerNext } from '@studio/test-kit/scripted-operation.ts';
+import { answerAlways, answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Deferred, Duration, Effect, Fiber, Function, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -224,7 +224,7 @@ layer(applicationLayer, {
 
         const submitting = yield* Effect.forkScoped(app.generate(ref));
         yield* Deferred.await(entered);
-        const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
+        const interrupting = yield* submitting.pipe(Fiber.interrupt, Effect.forkScoped);
         yield* Deferred.await(cancelled);
         yield* Fiber.join(interrupting);
 

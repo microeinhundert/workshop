@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 import { migratedDatabase, openingDatabase } from '#tests/helpers/memory-database.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
@@ -15,10 +16,14 @@ const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
   const bucket = new MemoryBucket();
 
   const client = yield* rpcClients((request) => {
-    return application.fetch(request, {
-      BUCKET: bucket,
-      CREDENTIAL_ENCRYPTION_KEY: key,
-    });
+    return application.fetch(
+      request,
+      {
+        BUCKET: bucket,
+        CREDENTIAL_ENCRYPTION_KEY: key,
+      },
+      recordingExecutionContext(),
+    );
   })();
 
   return yield* client.ListImages({});

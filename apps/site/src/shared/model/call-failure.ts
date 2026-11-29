@@ -1,4 +1,4 @@
-import { Cause, Function, Option, Predicate, Schema } from 'effect';
+import { Cause, Effect, Function, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
@@ -33,6 +33,28 @@ export const callFailureMessage = (failure: StreamFailure) => {
 };
 
 /**
+ * Options of {@link settleCall}: the message a failed call ends with, given the message a page shows for its failure,
+ * and the message a successful call ends with, given its value.
+ */
+export interface SettleCallOptions<Value, Failed, Succeeded> {
+  readonly onFailure: (message: string) => Failed;
+  readonly onSuccess: (value: Value) => Succeeded;
+}
+
+/**
+ * Settles a Studio call into the message its command answers with, as `Effect.match` does: a failure becomes the
+ * failure message with the message a page shows for it ({@link callFailureMessage}), and a success the success message.
+ */
+export const settleCall = <Value, Failed, Succeeded>(options: SettleCallOptions<Value, Failed, Succeeded>) => {
+  return Effect.match({
+    onFailure: (failure: StreamFailure) => {
+      return options.onFailure(callFailureMessage(failure));
+    },
+    onSuccess: options.onSuccess,
+  });
+};
+
+/**
  * The message a page shows when a call failed without a Studio failure, as when it was interrupted or hit a defect.
  */
 const UNEXPECTED_FAILURE_MESSAGE = 'Studio ran into an unexpected problem. Reload the page to try again.';
@@ -51,7 +73,7 @@ export const causeFailureMessage = (cause: Cause.Cause<StreamFailure>) => {
 /**
  * The message a page shows while its query has no result yet.
  */
-const LOADING_MESSAGE = 'Loading…';
+export const LOADING_MESSAGE = 'Loading…';
 
 /**
  * The notice a page shows about its query's result: why the query failed, also while an earlier result is still
@@ -65,7 +87,7 @@ export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, Stream
     });
   }
 
-  if (Option.isNone(AsyncResult.value(result))) {
+  if (result.pipe(AsyncResult.value, Option.isNone)) {
     return Option.some({
       failed: false,
       message: LOADING_MESSAGE,

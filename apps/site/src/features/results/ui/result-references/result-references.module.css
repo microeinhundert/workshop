@@ -77,19 +77,15 @@
   height: var(--size-icon-small);
 }
 
+/**
+ * Under the pointer the glass thickens: only its colour changes, beneath the same sheen.
+ */
 .download:hover {
-  background: var(--glass-background-dense);
+  background-color: var(--color-glass-dense);
 }
 
 .download:active {
   transform: scale(var(--scale-pressed));
-}
-
-/**
- * The placeholder of a reference's name, centered on the line of the caption it stands for.
- */
-.pendingCaption {
-  margin-block: calc((var(--font-size-caption) * var(--line-height-body) - var(--size-skeleton-text)) / 2);
 }
 
 .caption {

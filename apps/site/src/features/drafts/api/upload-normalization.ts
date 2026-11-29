@@ -2,9 +2,10 @@ import { Effect, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
 import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
-import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import type { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
 
 /**
@@ -122,7 +123,9 @@ const codecBusy = () => {
 const requireUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
   const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
 
-  return yield* Effect.fromResult(requireImageDimensions([size.width, size.height]));
+  return yield* domain(() => {
+    return requireImageDimensions([size.width, size.height]);
+  });
 });
 
 /**
@@ -145,13 +148,13 @@ const checkedUpright = Effect.fnUntraced(function* (data: Uint8Array) {
 });
 
 /**
- * Normalizes an uploaded image of any format the codec library reads: under the codec permit it checks the image's
+ * Normalizes an uploaded image of any format the codec library reads: under the given codec permit it checks the image's
  * size from its header and then stores an upright JPEG of its first frame with the source's ICC profile instead of the
  * original bytes. Only the wait for the permit is interruptible; the header check and the codec work run to their end
  * so the permit is never released while a codec is still reading the image or a bitmap is still in memory.
  */
-export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array) {
-  const upright = yield* Effect.uninterruptible(checkedUpright(data)).pipe(withCodecPermit(codecBusy));
+export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array, permit: CodecPermit['Service']) {
+  const upright = yield* Effect.uninterruptible(checkedUpright(data)).pipe(permit.withPermit(codecBusy));
 
   return {
     data: upright.data,

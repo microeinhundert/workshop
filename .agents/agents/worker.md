@@ -13,4 +13,4 @@ You make the change the main session scoped, and nothing beyond it.
 - You may run the tests of the package you touched (`npm run test -- --filter=<package>`). The full checks are the verifier's job.
 - Never commit, push, switch branches, or add or upgrade dependencies.
 
-Report the files you changed and why, anything left undone, which checks the verifier should run, and whether the change writes or changes Effect code, which `effect-auditor` then reviews before the change is committed.
+Report the files you changed and why, anything left undone, the papercuts you met (AGENTS.md, "Papercuts"), each with where it is and why it hurts, which checks the verifier should run, and whether the change writes or changes Effect code, which `effect-auditor` then reviews before the change is committed.

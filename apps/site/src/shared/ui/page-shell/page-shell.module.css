@@ -1,0 +1,5 @@
+.page {
+  min-height: var(--size-viewport);
+  overflow-x: clip;
+  padding-bottom: var(--size-dock);
+}

@@ -33,7 +33,7 @@ const promptOf = (boxes: readonly LayoutRow[], sceneFace: SceneFace = 'visible')
  * The layout rows on the last line of the default layout's provider prompt.
  */
 const promptedRows = (prompt: string) => {
-  return pipe(prompt, String.split('\n'), Array.last, Option.flatMap(decodeLayoutLine));
+  return pipe(prompt, String.split('\n'), Array.lastNonEmpty, decodeLayoutLine);
 };
 
 /**

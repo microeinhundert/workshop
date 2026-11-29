@@ -6,8 +6,12 @@
     "lint": {
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
     },
-    "test": {
+    "typecheck": {
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    },
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"],
+      "passThroughEnv": ["PLAYWRIGHT_*"]
     }
   }
 }

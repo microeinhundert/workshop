@@ -7,7 +7,7 @@ import { NotFoundError, OperationError, StudioFailureSchema } from '#src/shared/
 /**
  * A Studio failure as the JSON text a client receives.
  */
-const WireFailure = Schema.fromJsonString(Schema.toCodecJson(StudioFailureSchema));
+const WireFailure = StudioFailureSchema.pipe(Schema.toCodecJson, Schema.fromJsonString);
 
 describe('Studio failures', () => {
   it('gives custom failures their class name in diagnostics', () => {

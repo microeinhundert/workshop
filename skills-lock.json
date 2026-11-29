@@ -45,14 +45,6 @@
       "skillPath": "skills/refactor-tests/SKILL.md",
       "computedHash": "088af0ea5d309fa4bc1a62736d2767997bf0836fea884aa4ce5ffab25d63727e"
     },
-    "remix": {
-      "source": "remix-run/remix",
-      "ref": "remix@3.3.0",
-      "commit": "7e26a4d5cb0b285deb1a9b1641291c59cedf5c19",
-      "sourceType": "github",
-      "skillPath": ".agents/skills/remix/SKILL.md",
-      "computedHash": "0326e12576d81f12b61c498b183ab4da435b2a31237e9732a5e92cb64f379850"
-    },
     "tdd": {
       "source": "mattpocock/skills",
       "sourceType": "github",

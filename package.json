@@ -9,7 +9,7 @@
   "scripts": {
     "boundaries": "turbo boundaries",
     "build": "turbo run build",
-    "check": "turbo run fmt:check fmt:root:check lint test && turbo boundaries",
+    "check": "turbo run fmt:check fmt:root:check lint typecheck test && turbo boundaries",
     "dev": "turbo run dev --filter=@studio/site",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
@@ -17,7 +17,9 @@
     "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**'",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "watch": "turbo watch fmt:check fmt:root:check lint test"
+    "test:coverage": "turbo run test:coverage --concurrency=1",
+    "typecheck": "turbo run typecheck",
+    "watch": "turbo watch fmt:check fmt:root:check lint typecheck test"
   },
   "devDependencies": {
     "@colbymchenry/codegraph": "1.6.4",
@@ -25,6 +27,7 @@
     "vite-plus": "1.7.0"
   },
   "overrides": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vitest": "5.1.0"
   },
@@ -42,9 +45,8 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "esbuild@0.27.7": true,
     "workerd@1.20261117.1": true,
-    "workerd@1.20261119.1": true,
+    "workerd@1.20261123.1": true,
     "ffmpeg-static@5.3.0": true,
     "fsevents@2.3.3": true
   }

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';

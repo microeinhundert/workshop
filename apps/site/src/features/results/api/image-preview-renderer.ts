@@ -6,7 +6,7 @@ import { bufferedSource } from '#src/features/results/api/buffered-range-source.
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { tileCrop } from '#src/features/results/model/tile-crop.ts';
-import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -180,11 +180,23 @@ const renderIfNeeded = Effect.fnUntraced(function* (source: RangeImageSource, sp
  */
 export class ImagePreviewRenderer implements PreviewRenderer {
   /**
-   * The preview renderer of the application.
+   * The preview renderer on the application's codec permit.
    */
-  static readonly layer = Layer.sync(PreviewImages, () => {
-    return new ImagePreviewRenderer();
-  });
+  static readonly layerNoDeps = Layer.effect(
+    PreviewImages,
+    CodecPermit.useSync((permit) => {
+      return new ImagePreviewRenderer(permit);
+    }),
+  );
+
+  readonly permit: CodecPermit['Service'];
+
+  /**
+   * Runs its codec work under the given codec permit, which the application shares across requests.
+   */
+  constructor(permit: CodecPermit['Service']) {
+    this.permit = permit;
+  }
 
   /**
    * Reads the displayed dimensions of an original.
@@ -202,6 +214,6 @@ export class ImagePreviewRenderer implements PreviewRenderer {
   render(source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
     const rendered = renderIfNeeded(source, spec, isNeeded);
 
-    return Effect.uninterruptible(rendered).pipe(withCodecPermit(previewBusy));
+    return Effect.uninterruptible(rendered).pipe(this.permit.withPermit(previewBusy));
   }
 }

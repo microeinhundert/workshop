@@ -1,14 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { SceneFaceBlur } from '#src/features/generations/api/scene-face-blur.ts';
 import { type FaceMaskRegion, faceMaskRegion, FEATHER_WIDTH } from '#src/features/generations/model/face-mask-region.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { type DecodedPixels, iccProfileOf, pixelAt, pixelsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
+import { type DecodedPixels, firstSampleAt, iccProfileOf, pixelsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
 
 /**
  * Whether a failure is the unclassified operation failure.
@@ -29,6 +30,13 @@ const SCENE_SIZE = {
 };
 
 /**
+ * A scene face blur on a fresh codec permit.
+ */
+const faceBlur = Effect.map(CodecPermit.make, (permit) => {
+  return new SceneFaceBlur(permit);
+});
+
+/**
  * Blurs a normalized scene of RGB noise, optionally tagged with an ICC profile, and decodes both versions.
  */
 const blurNoisyScene = Effect.fnUntraced(function* (
@@ -45,7 +53,8 @@ const blurNoisyScene = Effect.fnUntraced(function* (
     }),
   );
 
-  const blurred = yield* new SceneFaceBlur().blur(scene, faceBox);
+  const blur = yield* faceBlur;
+  const blurred = yield* blur.blur(scene, faceBox);
 
   return {
     blurred,
@@ -61,8 +70,8 @@ const blurNoisyScene = Effect.fnUntraced(function* (
 const roughness = (pixels: DecodedPixels, columns: readonly number[], rows: readonly number[]) => {
   const differences = Array.flatMap(rows, (row) => {
     return Array.map(columns, (column) => {
-      const [left = 0] = pixelAt(pixels, column, row);
-      const [right = 0] = pixelAt(pixels, column + 1, row);
+      const left = firstSampleAt(pixels, column, row);
+      const right = firstSampleAt(pixels, column + 1, row);
 
       return Math.abs(left - right);
     });
@@ -77,8 +86,8 @@ const roughness = (pixels: DecodedPixels, columns: readonly number[], rows: read
 const meanDifference = (first: DecodedPixels, second: DecodedPixels, area: { readonly columns: readonly number[]; readonly rows: readonly number[] }) => {
   const differences = Array.flatMap(area.rows, (row) => {
     return Array.map(area.columns, (column) => {
-      const [before = 0] = pixelAt(first, column, row);
-      const [after = 0] = pixelAt(second, column, row);
+      const before = firstSampleAt(first, column, row);
+      const after = firstSampleAt(second, column, row);
 
       return Math.abs(before - after);
     });
@@ -176,7 +185,8 @@ describe('Scene face blur', () => {
 
   it.effect('fails with a typed failure for bytes that are no image', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new SceneFaceBlur().blur(Uint8Array.of(1, 2, 3), FACE_BOX));
+      const blur = yield* faceBlur;
+      const failure = yield* Effect.flip(blur.blur(Uint8Array.of(1, 2, 3), FACE_BOX));
 
       assert.isTrue(isOperationError(failure));
     });

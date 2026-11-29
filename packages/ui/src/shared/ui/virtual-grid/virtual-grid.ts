@@ -1,0 +1,121 @@
+import type { View } from '@effect/ui';
+import { VirtualList, VirtualListScrollTarget, type VirtualListScrollTo } from '@effect/ui-kit';
+import type { Html } from '@effect/ui/html';
+import { Array, Function, Option } from 'effect';
+
+/**
+ * The height in pixels each cell adds to the grid until the grid is measured, when the kit's `VirtualList` takes every
+ * cell for a row of its own: about a square cell's side shared out across its row, which is near 40px at three cells
+ * across a phone and at eight across a wide screen, so the room held for the cells left out of a server render is
+ * close to theirs.
+ */
+const UNMEASURED_CELL_SHARE = 40;
+
+/**
+ * What a cell is told of its grid as it is drawn: whether the page is scrolling, so a cell that comes into range
+ * because of the scroll can tell itself from one that joined the items.
+ */
+export interface VirtualGridCellState {
+  readonly isScrolling: boolean;
+}
+
+/**
+ * The request that scrolls the cell of a key into range, leaving it where it is when it already is in full view.
+ */
+const keptInRange = (key: string): VirtualListScrollTo => {
+  return {
+    align: 'nearest',
+    id: key,
+    target: VirtualListScrollTarget.Key({
+      key,
+    }),
+  };
+};
+
+/**
+ * What a cell is told of the list the kit draws it in.
+ */
+const cellState = (virtualList: { readonly scrolling: boolean }): VirtualGridCellState => {
+  return {
+    isScrolling: virtualList.scrolling,
+  };
+};
+
+/**
+ * The kit's scroll request prop for the cell of the key to keep in range, if any.
+ */
+const scrollToKept = (keepKey: Option.Option<string>) => {
+  return Option.match(keepKey, {
+    onNone: Function.constant({}),
+    onSome: (key) => {
+      return {
+        scrollTo: keptInRange(key),
+      };
+    },
+  });
+};
+
+/**
+ * Props of {@link VirtualGrid}: the class of the CSS grid it lays its cells out in, its items, the key of each, how
+ * many of the first it draws before it is measured, as on the server, and the key of the cell it keeps in range, if
+ * any.
+ */
+export interface VirtualGridProps<Item> {
+  readonly class: string;
+  readonly initialCount: number;
+  readonly items: readonly Item[];
+  readonly keepKey: Option.Option<string>;
+  readonly keyOf: (item: Item) => string;
+}
+
+/**
+ * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`),
+ * which is also told what the grid is doing, and its `props`.
+ */
+export interface VirtualGridOptions<Msg, Item, Requirements> {
+  readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
+  readonly key: string;
+  readonly props: VirtualGridProps<Item>;
+}
+
+/**
+ * A grid that draws only the cells near the visible part of the page, on Effect UI kit's `VirtualList`, and holds room
+ * for the others, so the page scrolls as if every cell were there. Its `<div>` takes the caller's `class`: a CSS grid of
+ * equal columns, whose columns the kit reads from the cells it draws, so the grid's breakpoints keep working. Each
+ * cell is a `<div>` keyed by its item's key that holds `cell` of its item and says where it sits in the whole grid
+ * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. The server, and
+ * a host that runs no mounts, draws the first `initialCount` cells. The kit keeps the focused cell drawn wherever the
+ * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
+ * the cell drawn some other way, by naming its key as `keepKey` while focus is out: the grid then scrolls to that cell,
+ * and keeps it in range as the page resizes, until the page scrolls. Cells put before the visible ones leave those in
+ * place. It scrolls with the page.
+ */
+export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
+  const { initialCount, items, keepKey, keyOf } = options.props;
+
+  return VirtualList(h, {
+    key: options.key,
+    props: {
+      initialCount,
+      itemSize: UNMEASURED_CELL_SHARE,
+      keys: Array.map(items, keyOf),
+      ...scrollToKept(keepKey),
+    },
+    view: (virtualList) => {
+      return virtualList.list(h.div.class(options.props.class)).children(
+        Array.getSomes(
+          Array.map(virtualList.items, (index) => {
+            return Option.map(Array.get(items, index), (item) => {
+              return virtualList
+                .item({
+                  element: h.div.key(keyOf(item)),
+                  index,
+                })
+                .children(options.cell(item, cellState(virtualList)));
+            });
+          }),
+        ),
+      );
+    },
+  });
+};

@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Stream, String } from 'effect';
+import { Array, Effect, Option, pipe, Redacted, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { completed, requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -31,7 +31,7 @@ layer(handlersLayer, {
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continuePolling, String.startsWith(ORIGIN)(state.viewUrl)];
+        return [state.counts.ready, state.polling.continuePolling, pipe(state.viewUrl, String.startsWith(ORIGIN))];
       });
 
       assertSome(settled, [1, false, true]);
@@ -110,7 +110,7 @@ layer(handlersLayer, {
 
       const failure = yield* Effect.flip(
         client.Connect({
-          key: 'short',
+          key: Redacted.make('short'),
         }),
       );
 

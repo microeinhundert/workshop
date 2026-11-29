@@ -2,7 +2,7 @@ import { Effect, Layer, Number } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
 import { MAX_PREVIEW_SIDE, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
-import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
@@ -128,17 +128,29 @@ const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes) {
  */
 export class BoundedReferencePreview implements ReferencePreviewRenderer {
   /**
-   * The reference preview renderer of the application.
+   * The reference preview renderer on the application's codec permit.
    */
-  static readonly layer = Layer.sync(ReferencePreviews, () => {
-    return new BoundedReferencePreview();
-  });
+  static readonly layerNoDeps = Layer.effect(
+    ReferencePreviews,
+    CodecPermit.useSync((permit) => {
+      return new BoundedReferencePreview(permit);
+    }),
+  );
+
+  readonly permit: CodecPermit['Service'];
+
+  /**
+   * Runs its codec work under the given codec permit, which the application shares across requests.
+   */
+  constructor(permit: CodecPermit['Service']) {
+    this.permit = permit;
+  }
 
   /**
    * Renders the preview under the shared codec permit; rendering is uninterruptible so codec memory is always
    * released.
    */
   render(image: ImageBytes) {
-    return Effect.uninterruptible(renderPreview(image)).pipe(withCodecPermit(previewBusy));
+    return Effect.uninterruptible(renderPreview(image)).pipe(this.permit.withPermit(previewBusy));
   }
 }

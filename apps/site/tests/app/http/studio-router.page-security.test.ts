@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Effect, Option, String } from 'effect';
+import { Effect, Option, pipe, Predicate, String } from 'effect';
 
 import { html, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -10,11 +10,13 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
  * Nonce a CSP directive authorizes; a missing policy authorizes none.
  */
 const nonceOf = (policy: null | string, directive: string): Option.Option<string> => {
-  if (policy === null) {
+  if (Predicate.isNull(policy)) {
     return Option.none();
   }
 
-  return String.match(new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u'))(policy).pipe(
+  return pipe(
+    policy,
+    String.match(new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u')),
     Option.flatMapNullishOr((match) => {
       return match[1];
     }),
@@ -25,7 +27,9 @@ const nonceOf = (policy: null | string, directive: string): Option.Option<string
  * Nonce of the first script a page renders.
  */
 const scriptNonce = (page: string) => {
-  return String.match(/<script nonce="([^"]+)"/u)(page).pipe(
+  return pipe(
+    page,
+    String.match(/<script nonce="([^"]+)"/u),
     Option.flatMapNullishOr((match) => {
       return match[1];
     }),
@@ -53,7 +57,8 @@ describe('Private page response security', () => {
 
       const page = yield* responseText(response);
       const nonce = scriptNonce(page);
-      assertTrue(Option.isSome(nonce));
+      const hasNonce = Option.isSome(nonce);
+      assertTrue(hasNonce);
       assert.include(response.headers.get('content-security-policy'), `script-src 'nonce-${nonce.value}'`);
     });
   });
@@ -88,7 +93,7 @@ describe('Private page response security', () => {
 
       const policy = response.headers.get('content-security-policy');
       const script = nonceOf(policy, 'script-src');
-      assertTrue(Option.isSome(script));
+      script.pipe(Option.isSome, assertTrue);
       assert.deepStrictEqual(nonceOf(policy, 'style-src'), script);
     });
   });

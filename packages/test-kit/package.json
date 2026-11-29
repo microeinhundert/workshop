@@ -1,30 +1,37 @@
 {
   "name": "@studio/test-kit",
   "private": true,
-  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures and component interaction helpers.",
+  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
-    "#testing/*": "./testing/*"
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./testing/*"
+    "./*": "./src/*"
   },
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
-    "test": "vp test"
+    "test": "vp test",
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "effect": "4.1.5",
-    "remix": "3.3.0"
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
+    "@effect/vitest": "4.1.6",
+    "axe-core": "4.14.1",
+    "effect": "4.1.6"
   },
   "devDependencies": {
+    "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.5",
     "@studio/oxlint-config": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",

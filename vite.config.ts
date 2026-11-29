@@ -11,7 +11,6 @@ const VENDORED_AGENT_FILES = [
   '.agents/skills/effect-ts/**',
   '.agents/skills/grilling/**',
   '.agents/skills/implement/**',
-  '.agents/skills/remix/**',
   '.agents/skills/tdd/**',
   '.agents/skills/workers-best-practices/**',
   '.agents/skills/workers-development/**',
@@ -21,17 +20,7 @@ const VENDORED_AGENT_FILES = [
 /**
  * Build output, generated typings, local state and license notices kept as their authors wrote them.
  */
-const GENERATED_FILES = [
-  '**/.wrangler/**',
-  '**/*.module.css.d.ts',
-  '**/dist/**',
-  '.claude/**',
-  '.codegraph/**',
-  'apps/browser-tests/generated-specs/**',
-  'package-lock.json',
-  'packages/oxlint-config/src/rules/LICENSE',
-  'packages/oxlint-config/src/spacing/LICENSE',
-];
+const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', 'apps/browser-tests/generated-specs/**', 'package-lock.json'];
 
 /**
  * The one format configuration of the workspace. `vp fmt` discovers it from any directory, so a package's `fmt` and

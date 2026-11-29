@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
 import { RecordBodySchema } from '#src/features/generations/api/generation-rows.ts';
-import { groupCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
-import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { generationCard, groupCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
+import { A_MINUTE_LATER, CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
 /**
  * Encodes a record as the JSON text its row stores.
@@ -43,7 +43,7 @@ describe('Listed generations', () => {
       const body = yield* encodeBody(emptyGroup());
 
       const listed = yield* decodeListedGroup(body);
-      const card = groupCard(listed);
+      const card = groupCard(listed, CREATED);
 
       assert.strictEqual(card.count, 0);
       assert.strictEqual(card.status, 'Empty');
@@ -56,11 +56,37 @@ describe('Listed generations', () => {
       const body = yield* encodeBody(emptyGroup().observe([generation('Ready'), generation('Generating')]));
 
       const listed = yield* decodeListedGroup(body);
-      const card = groupCard(listed);
+      const card = groupCard(listed, CREATED);
 
       assert.strictEqual(card.count, 2);
       assert.strictEqual(card.status, 'Generating');
       assert.deepStrictEqual(card.coverRequestId, Option.some(generation('Ready').requestId));
+    });
+  });
+
+  it.effect('counts a member that was submitting a minute ago as of unknown outcome on its group card', () => {
+    return Effect.gen(function* () {
+      const body = yield* encodeBody(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+
+      const listed = yield* decodeListedGroup(body);
+      const card = groupCard(listed, A_MINUTE_LATER);
+
+      assert.deepInclude(card.counts, {
+        active: 0,
+        unknown: 1,
+      });
+      assert.strictEqual(card.status, 'Needs attention');
+    });
+  });
+
+  it.effect('shows a generation that was submitting a minute ago as of unknown outcome', () => {
+    return Effect.gen(function* () {
+      const body = yield* encodeBody(generation('Submitting'));
+
+      const listed = yield* decodeListedGeneration(body);
+      const card = generationCard(listed, A_MINUTE_LATER);
+
+      assert.strictEqual(card.status, 'Unknown');
     });
   });
 });

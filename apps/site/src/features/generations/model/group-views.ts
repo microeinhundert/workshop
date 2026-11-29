@@ -42,7 +42,7 @@ export const GroupStateSchema = Schema.Struct({
   ...GroupCardSchema.fields,
   items: Schema.Array(GroupItemSchema),
   nextPollCursor: Schema.optionalKey(Schema.Int),
-  pollErrors: Schema.optionalKey(Schema.Array(PollErrorSchema)),
+  pollErrors: PollErrorSchema.pipe(Schema.Array, Schema.optionalKey),
   polling: PollingGuidanceSchema,
   promptDetails: PromptDetailsSchema,
 });

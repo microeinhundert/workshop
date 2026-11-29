@@ -11,7 +11,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { ListedGenerationSchema } from '#src/features/generations/model/listed-generations.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { emptyGroup, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { tableNames } from '#tests/helpers/table-names.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
@@ -100,7 +100,7 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'moves a generation into a new group in D1, storing the group in the same batch',
+    'moves a generation into a new group in D1, storing the group and its repeat in the same batch',
     () => {
       return Effect.gen(function* () {
         const binding = yield* localD1;
@@ -111,12 +111,12 @@ layer(NodeServices.layer, {
         const groups = new SqlGenerationGroups(records);
         yield* generations.save(generation('Ready'));
 
-        const joined = yield* groups.start(generation('Ready').ref, emptyGroup());
+        const joined = yield* groups.start(generation('Ready').ref, emptyGroup(), repeatJoining(emptyGroup()));
 
         const members = yield* groups.members(emptyGroup().ref);
         const page = yield* generations.listAll({});
         assert.deepStrictEqual(Option.getOrUndefined(joined), emptyGroup().requestId);
-        assert.deepStrictEqual(Array.map(members, Struct.get('requestId')), [generation('Ready').requestId]);
+        assert.deepStrictEqual(Array.map(members, Struct.get('requestId')), [generation('Ready').requestId, repeatJoining(emptyGroup()).requestId]);
         assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), [emptyGroup().requestId]);
       });
     },

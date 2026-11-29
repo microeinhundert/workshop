@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
-import { exifOrientation, withJpegSegments } from '@studio/test-kit/jpeg-segments.ts';
-import { png } from '@studio/test-kit/png-images.ts';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts';
+import { exifOrientation, withJpegSegments } from '@studio/test-kit/features/images/lib/jpeg-segments.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';

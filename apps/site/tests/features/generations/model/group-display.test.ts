@@ -1,8 +1,8 @@
-import { describe, it } from '@effect/vitest';
-import { Option, Predicate, Schema } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { DateTime, Option, Predicate, Schema } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { isLiveMember, previewUrl } from '#src/features/generations/model/group-display.ts';
+import { groupDay, isLiveMember, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
@@ -33,31 +33,44 @@ const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupIt
   };
 };
 
-describe('Group member display', () => {
-  it.prop(
-    'offers the star and deletion for every member except deleted ones',
-    {
-      status: GenerationStatusSchema,
-    },
-    ({ status }) => {
-      return (
-        isLiveMember(
-          member({
-            status,
-          }),
-        ) ===
-        (status !== 'Deleted')
-      );
-    },
-  );
+describe('Group display', () => {
+  describe('Group member display', () => {
+    it.prop(
+      'offers the star and deletion for every member except deleted ones',
+      {
+        status: GenerationStatusSchema,
+      },
+      ({ status }) => {
+        return (
+          isLiveMember(
+            member({
+              status,
+            }),
+          ) ===
+          (status !== 'Deleted')
+        );
+      },
+    );
 
-  it.prop(
-    'previews a member image only once the member is ready',
-    {
-      fields: Member,
-    },
-    ({ fields }) => {
-      return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.imageUrl));
-    },
-  );
+    it.prop(
+      'previews a member image only once the member is ready',
+      {
+        fields: Member,
+      },
+      ({ fields }) => {
+        return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.imageUrl));
+      },
+    );
+  });
+
+  describe('Group day', () => {
+    it('reads the day a group was made in UTC, late in the evening too', () => {
+      assert.strictEqual(
+        groupDay({
+          created: DateTime.makeUnsafe('2026-11-18T23:05:00Z'),
+        }),
+        'Nov 18, 2026',
+      );
+    });
+  });
 });

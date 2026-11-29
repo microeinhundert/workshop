@@ -1,4 +1,4 @@
-import type { WireArguments } from '@studio/test-kit/wire.ts';
+import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
 import { Array, Effect, Predicate, type Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
@@ -158,7 +158,7 @@ const createToolError = (mcp: Mcp): ToolError => {
       user,
     );
 
-    if (reply.error !== undefined) {
+    if (Predicate.isNotUndefined(reply.error)) {
       return {
         message: reply.error.message,
       };

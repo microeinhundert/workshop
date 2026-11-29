@@ -1,12 +1,13 @@
-import type { FetchStub } from '@studio/test-kit/fetch-stub.ts';
-import { freshMetricRegistry } from '@studio/test-kit/metric-registry.ts';
-import { png } from '@studio/test-kit/png-images.ts';
-import { recordedConsole } from '@studio/test-kit/recorded-console.ts';
-import { Console, Context, Effect, Layer, Metric, String } from 'effect';
+import type { FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { freshMetricRegistry } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
+import { recordedConsole } from '@studio/test-kit/features/logs/lib/recorded-console.ts';
+import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { memoryDatabase, migratedDatabase, openingDatabase } from '#tests/helpers/memory-database.ts';
 import { type RpcClients, rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
@@ -19,7 +20,7 @@ import { createGet, createSend, type Handler } from '#tests/helpers/worker-reque
 /**
  * Credential encryption key of the fixture environment.
  */
-const ENCRYPTION_KEY = String.repeat(32)('ab');
+const ENCRYPTION_KEY = pipe('ab', String.repeat(32));
 
 /**
  * Migration token of the fixture environment, which the operator endpoints require.
@@ -62,15 +63,19 @@ const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<neve
  */
 const createHandler = Effect.fn('createHandler')(function* (environment: Environment, platform: TestPlatform, replacements: Layer.Layer<never>) {
   const application = yield* scopedApplication(replacementLayer(platform, replacements));
+  const executionContext = recordingExecutionContext();
 
   /**
    * Serves one fixture request with the fixture's Worker bindings.
    */
   const handler: Handler = (incoming) => {
-    return application.fetch(incoming, environment);
+    return application.fetch(incoming, environment, executionContext);
   };
 
-  return handler;
+  return {
+    executionContext,
+    handler,
+  };
 });
 
 /**
@@ -82,7 +87,7 @@ const createConnect = (rpc: RpcClients) => {
       const client = yield* rpc();
 
       return yield* client.Connect({
-        key: TEST_KEY,
+        key: Redacted.make(TEST_KEY),
       });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);
@@ -122,6 +127,17 @@ const workerClients = (handler: Handler, state: ProviderState) => {
 };
 
 /**
+ * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token.
+ */
+const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string): Environment => {
+  return {
+    BUCKET: bucket,
+    CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
+    MIGRATION_TOKEN: migrationToken,
+  };
+};
+
+/**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
 export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
@@ -131,12 +147,8 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
   const metrics = freshMetricRegistry();
   const database = yield* isMigrated ? migratedDatabase : memoryDatabase;
 
-  const handler = yield* createHandler(
-    {
-      BUCKET: bucket,
-      CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
-      MIGRATION_TOKEN: migrationToken,
-    },
+  const { executionContext, handler } = yield* createHandler(
+    fixtureEnvironment(bucket, migrationToken),
     {
       console: recorded.console,
       database,
@@ -152,6 +164,7 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
     bucket,
     database,
     everyLoggedLine: recorded.everyLoggedLine,
+    executionContext,
     loggedLines: recorded.loggedLines,
     metrics,
   };

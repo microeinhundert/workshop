@@ -13,13 +13,14 @@ const MIN_KEY_LENGTH = 8;
 const MAX_KEY_LENGTH = 4096;
 
 /**
- * Validates a submitted BFL key by length and returns it trimmed and redacted, so stray
+ * Validates a submitted BFL key by length and returns it trimmed, still redacted, so stray
  * whitespace from pasting never reaches the provider and the key never reaches a log.
  */
-export const requireBflKey = (key: string): Result.Result<Redacted.Redacted, ValidationError> => {
-  const trimmed = String.trim(key);
+export const requireBflKey = (key: Redacted.Redacted): Result.Result<Redacted.Redacted, ValidationError> => {
+  const submitted = Redacted.value(key);
+  const trimmed = String.trim(submitted);
 
-  if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(key) > MAX_KEY_LENGTH) {
+  if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(submitted) > MAX_KEY_LENGTH) {
     return Result.fail(
       ValidationError.make({
         message: 'Enter a valid BFL key',

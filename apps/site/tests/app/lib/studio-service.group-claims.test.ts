@@ -4,6 +4,7 @@ import { Effect } from 'effect';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
+import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -70,21 +71,16 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
 
-      yield* Effect.all(
-        [
-          app.submitGroup({
-            ...generationRef(draft.id, 'group-one'),
-            count: 2,
-          }),
-          app.submitGroup({
-            ...generationRef(draft.id, 'group-two'),
-            count: 2,
-          }),
-        ],
-        {
-          concurrency: 'unbounded',
-        },
-      );
+      yield* concurrently([
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-one'),
+          count: 2,
+        }),
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-two'),
+          count: 2,
+        }),
+      ]);
 
       yield* expectSubmissions(4);
     });

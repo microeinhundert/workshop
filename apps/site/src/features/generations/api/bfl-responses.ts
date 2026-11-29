@@ -40,11 +40,16 @@ export const BflObservationSchema = ProviderObservationSchema.mapFields(
 );
 
 /**
+ * Decodes the JSON body of an accepted submission.
+ */
+const acceptedBody = HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema);
+
+/**
  * Reads the response of an accepted submission into a pending provider submission whose polling URL is safe to
  * send the key to.
  */
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema)(response).pipe(
+  const accepted = yield* acceptedBody(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({
         cause,
@@ -77,10 +82,15 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
 };
 
 /**
+ * Decodes the JSON body of a job status.
+ */
+const observationBody = HttpIncomingMessage.schemaBodyJson(BflObservationSchema);
+
+/**
  * Decodes the job status BFL reported.
  */
 const observation = (response: HttpClientResponse.HttpClientResponse) => {
-  return HttpIncomingMessage.schemaBodyJson(BflObservationSchema)(response).pipe(
+  return observationBody(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({
         cause,

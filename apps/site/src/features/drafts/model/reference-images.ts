@@ -3,6 +3,7 @@ import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struc
 import type { ImageRole } from '#src/features/drafts/model/image-role.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
+import { ImageNumberSchema } from '#src/shared/model/image-number.ts';
 import { type ImageReference, ImageReferenceSchema } from '#src/shared/model/images.ts';
 import { MissingReferenceError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -52,6 +53,13 @@ const REFERENCE_KEY_RULE = 'Use a short lowercase reference key, such as outfit 
  */
 const isReservedName = (name: string) => {
   return Array.contains(PRIMARY_ROLES, name) || isReferenceTagLike(name);
+};
+
+/**
+ * Whether attaching an image in the given role under the given key replaces the reference stored under the other key.
+ */
+const replacesReference = (role: ImageRole, storedKey: string | undefined, key: string | undefined) => {
+  return role === 'reference' && storedKey === key;
 };
 
 /**
@@ -111,7 +119,7 @@ export type ReferenceSet = typeof ReferenceSetSchema.Type;
  */
 export const ReferenceMapEntrySchema = Schema.Struct({
   id: ImageIdSchema,
-  imageNumber: Schema.Int,
+  imageNumber: ImageNumberSchema,
   key: Schema.String,
   purpose: Schema.String,
   role: Schema.String,
@@ -303,9 +311,7 @@ export class ReferenceImages extends Schema.Class<
    */
   keptAfterAttaching(role: ImageRole, key: ReferenceKey | undefined) {
     return Array.filter(this.entries(), ([slot, image]) => {
-      const isReplaced = slot === role || (role === 'reference' && image.key === key);
-
-      return !isReplaced;
+      return !(slot === role || replacesReference(role, image.key, key));
     });
   }
 

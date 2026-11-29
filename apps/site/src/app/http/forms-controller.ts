@@ -1,29 +1,26 @@
-import { Effect, Result } from 'effect';
-import { SuperHeaders } from 'remix/headers';
-import { formData } from 'remix/middleware/form-data';
-import { createRedirectResponse } from 'remix/response/redirect';
-import { createController } from 'remix/router';
+import { Effect, Layer, Result } from 'effect';
+import { HttpServerResponse } from 'effect/http';
 
 import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
-import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import { errorResponse } from '#src/app/http/error-responses.ts';
 import { formDecoder } from '#src/app/http/form-bodies.ts';
-import type { PageRequest } from '#src/app/http/page-render.ts';
-import { connectionPage } from '#src/app/http/pages-controller.ts';
-import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
+import { rejectedConnectionPage } from '#src/app/http/pages-controller.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
+import { type PageRequest, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
- * Redirects a completed form submission so a reload does not submit it again.
+ * Redirects to a page the browser then requests with GET, never cached: a completed form submission, so a reload does
+ * not submit it again, and a reload of a form's action.
  */
 const redirect = (location: string) => {
-  return createRedirectResponse(location, {
-    headers: new SuperHeaders({
-      cacheControl: PRIVATE_UNCACHED,
-    }),
+  return HttpServerResponse.redirect(location, {
+    headers: {
+      'cache-control': PRIVATE_UNCACHED,
+    },
     status: 303,
   });
 };
@@ -40,22 +37,24 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
   const form = yield* Effect.result(decodeConnectionForm(page.form));
 
   if (Result.isFailure(form)) {
-    return yield* connectionPage(page, INVALID_KEY_NOTICE, 400);
+    return yield* rejectedConnectionPage(page, INVALID_KEY_NOTICE, 400);
   }
 
   const studio = yield* StudioService;
   const outcome = yield* Effect.result(studio.connect(form.success));
 
   if (Result.isFailure(outcome)) {
-    return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
+    return yield* rejectedConnectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
 
   return redirect(
-    studioRoutes.pages.connection.href(null, {
-      searchParams: {
-        notice: 'connected',
-      },
-    }),
+    StudioRoute.print(
+      StudioRoute.Connection({
+        search: {
+          notice: 'connected',
+        },
+      }),
+    ),
   );
 });
 
@@ -67,31 +66,30 @@ const disconnectKey = Effect.fnUntraced(function* () {
   yield* studio.disconnect();
 
   return redirect(
-    studioRoutes.pages.connection.href(null, {
-      searchParams: {
-        notice: 'removed',
-      },
-    }),
+    StudioRoute.print(
+      StudioRoute.Connection({
+        search: {
+          notice: 'removed',
+        },
+      }),
+    ),
   );
 });
 
 /**
- * The controller of the Studio's native form submissions: signed-in users only, with the parsed form. Cross-origin
- * submissions never reach it, and an unreadable body parses as an empty form that the form schemas reject.
+ * Sends a reload of the page the server answered a rejected key with, which the browser requests from the form's
+ * action, to the connection page, since only a posted form carries a key.
  */
-export const formsController = (options: FrontendOptions) => {
-  const { forms } = studioRoutes;
-
-  return createController(forms, {
-    actions: {
-      connect: userAction(options, forms.connect, connectKey),
-      disconnect: userAction(options, forms.disconnect, disconnectKey),
-    },
-    middleware: [
-      requireChatGptUser,
-      formData({
-        suppressErrors: true,
-      }),
-    ],
-  });
+const reloadConnection = () => {
+  return Effect.succeed(redirect(StudioRoute.print(StudioRoute.Connection())));
 };
+
+/**
+ * The routes of the Studio's native form submissions: signed-in users only, with the parsed form. Cross-origin
+ * submissions never reach them, and an unreadable body parses as an empty form that the form schemas reject.
+ */
+export const formRoutes = Layer.mergeAll(
+  studioRoute(studioEndpoints.forms.connect, userAction(studioEndpoints.forms.connect, connectKey)),
+  studioRoute(studioEndpoints.forms.connectReload, userAction(studioEndpoints.forms.connectReload, reloadConnection)),
+  studioRoute(studioEndpoints.forms.disconnect, userAction(studioEndpoints.forms.disconnect, disconnectKey)),
+);

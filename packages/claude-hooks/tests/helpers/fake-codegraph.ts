@@ -1,4 +1,4 @@
-import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
+import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, String } from 'effect';
 
 /**

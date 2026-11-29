@@ -1,4 +1,4 @@
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
+import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 
 import type { ObjectBody, ObjectBucket, ObjectVersion } from '#src/shared/api/object-bucket.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';

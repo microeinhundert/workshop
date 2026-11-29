@@ -20,7 +20,7 @@ const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
  * edited headers means editing that request's `headers` and `rawHeaders`.
  */
 const NODE_REQUEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/node-request.ts'],
+  files: ['src/features/sign-in/api/node-request.ts'],
   rules: {
     'eslint/no-param-reassign': 'off',
     'studio/no-mutation': 'off',
@@ -34,6 +34,15 @@ export default defineConfig({
     overrides: [...(STUDIO_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_REQUEST_EXEMPTIONS],
   },
   test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
