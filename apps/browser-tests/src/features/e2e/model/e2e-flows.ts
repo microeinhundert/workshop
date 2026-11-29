@@ -13,7 +13,7 @@ export interface E2eFlow extends SeededState {
 
 /**
  * The flows the Site must keep working, each on a Site of its own: connecting, keeping and removing a key; favoriting
- * and deleting images of the library; resizing the window under the viewer of its virtualized grid; and repeating a result into a group whose images complete.
+ * and deleting images of the library; resizing the window under the viewer of its virtualized grid and switching its filter; and repeating a result into a group whose images complete.
  */
 export const E2E_FLOWS: readonly E2eFlow[] = [
   {
