@@ -1,6 +1,6 @@
 import { Component, type Mount } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
-import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { Motion } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
 import type { LibraryRoute } from '#src/app/ui/studio-page-props.ts';
@@ -10,8 +10,8 @@ import type { LibraryPageProps } from '#src/pages/library/library-page/library-p
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
-import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**

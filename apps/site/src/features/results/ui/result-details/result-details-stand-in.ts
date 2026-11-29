@@ -1,4 +1,4 @@
-import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Array } from 'effect';
 
 import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';

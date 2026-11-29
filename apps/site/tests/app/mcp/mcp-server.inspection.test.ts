@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Effect, MutableRef, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 

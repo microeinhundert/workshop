@@ -1,7 +1,7 @@
 import { Effect, flow, Result, Schema } from 'effect';
 
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { FileRoute } from '#src/shared/model/routes/file-route.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The failure for route parameters that address no reference image.

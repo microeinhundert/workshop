@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 import { RpcSchema } from 'effect/rpc';
 
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 import { RPC_DEFECT, StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 describe('Studio RPCs', () => {
   it.effect('encode a defect without the error it wraps', () => {

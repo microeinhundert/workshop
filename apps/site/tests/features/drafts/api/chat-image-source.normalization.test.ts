@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { respondWith } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
-import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@studio/test-kit/jpeg-segments.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts';
+import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@studio/test-kit/features/images/lib/jpeg-segments.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Result } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';

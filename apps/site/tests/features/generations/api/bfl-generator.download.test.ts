@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { type FetchStub, respondWith } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { Array, Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';

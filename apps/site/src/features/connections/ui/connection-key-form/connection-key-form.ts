@@ -1,6 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/primitives/button/button.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { Effect, Schema, Stream } from 'effect';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';

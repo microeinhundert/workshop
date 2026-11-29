@@ -2,7 +2,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Layer } from 'effect';
 
 import { GroupAddition } from '#src/features/generations/ui/group-addition/group-addition.ts';

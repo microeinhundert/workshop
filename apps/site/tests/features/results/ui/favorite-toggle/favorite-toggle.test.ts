@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { ssr } from '@effect/ui/html/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { FavoriteToggleModel } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';

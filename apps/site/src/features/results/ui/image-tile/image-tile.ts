@@ -1,9 +1,9 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { StarIcon } from '@studio/icons/views/star.ts';
-import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
-import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
+import { type Enter, Motion } from '@studio/ui/shared/ui/motion/motion.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
 import { Function, Match, Option, pipe, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';

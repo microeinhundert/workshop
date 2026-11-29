@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 

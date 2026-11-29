@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/primitives/button/button.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 
 import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 

@@ -99,7 +99,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
  * presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/ui\/lib\/mutation-progress\.ts$/u, 'domain'],
+  [/^@studio\/ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
   [/^@studio\/icons\//u, 'presentation'],
 ];

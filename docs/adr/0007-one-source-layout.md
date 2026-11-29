@@ -49,7 +49,7 @@ The rule checks paths only. What belongs in which segment is checked by each pac
 
 ## Consequences
 
-- Wildcard-exported packages change their specifiers. For example, `@studio/ui/primitives/button/button.ts` becomes `@studio/ui/shared/ui/button/button.ts` and `@studio/test-kit/recorded-console.ts` becomes a path below `shared/` or `features/`. Packages with named exports change only their `exports` map.
+- Wildcard-exported packages change their specifiers. For example, `@studio/ui/shared/ui/button/button.ts` becomes `@studio/ui/shared/ui/button/button.ts` and `@studio/test-kit/features/logs/lib/recorded-console.ts` becomes a path below `shared/` or `features/`. Packages with named exports change only their `exports` map.
 - In the Site:
   - `src/shared/routes/` moves to `src/shared/model/routes/`.
   - The RPC contract moves to `src/shared/model/rpc/`, and its browser client to `src/shared/client/rpc/`.

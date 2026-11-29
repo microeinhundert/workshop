@@ -272,7 +272,7 @@ The Studio opens on the private library at `/` and `/library`; the groups are at
 `/groups` and connection setup at `/connect`. All views share the document shell
 (`#src/app/ui/studio-ssr-document.ts` and `#src/app/ui/studio-app/studio-app.ts`), its floating glass dock
 (`#src/app/ui/studio-dock/studio-dock.ts`: Library, Groups and Connection) and the
-dark glass design tokens in `@studio/ui/styles/tokens.module.css`; component styles
+dark glass design tokens in `@studio/ui/shared/ui/styles/tokens.module.css`; component styles
 live in CSS modules, not in a global stylesheet. The layout is mobile-first: the grid
 grows from three columns on a phone to eight on a wide screen, and the viewer's
 details open as a bottom sheet on a phone and a side panel on a desktop. Connection status is read from Studio

@@ -2,13 +2,13 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/primitives/modal/inert-page.ts';
+import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GroupPageNoDeps } from '#src/pages/groups/group-page/group-page.ts';
-import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { placedTile, withStandInTiles } from '#tests/helpers/library-page-scenes.ts';

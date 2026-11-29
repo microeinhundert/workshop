@@ -2,7 +2,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect } from 'effect';
 
 import { GridHost } from '#tests/helpers/image-grid-fixtures.ts';

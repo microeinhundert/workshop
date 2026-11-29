@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { capturesOf } from '@studio/test-kit/html-captures.ts';
+import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Effect, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 

@@ -1,8 +1,8 @@
 import { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
-import { IconButton } from '@studio/ui/primitives/icon-button/icon-button.ts';
-import { Modal, ModalIdSchema, type ModalParts, ModalPopup } from '@studio/ui/primitives/modal/modal.ts';
+import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
+import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { Modal, ModalIdSchema, type ModalParts, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';

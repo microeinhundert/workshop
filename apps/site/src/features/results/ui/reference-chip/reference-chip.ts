@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
 import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';

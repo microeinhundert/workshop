@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { ConnectionIcon } from '@studio/icons/views/connection.ts';
-import { GroupsIcon } from '@studio/icons/views/groups.ts';
-import { LibraryIcon } from '@studio/icons/views/library.ts';
-import { ProgressiveBlur } from '@studio/ui/primitives/progressive-blur/progressive-blur.ts';
+import { ConnectionIcon } from '@studio/icons/shared/ui/connection.ts';
+import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
+import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
+import { ProgressiveBlur } from '@studio/ui/shared/ui/progressive-blur/progressive-blur.ts';
 import { Function } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

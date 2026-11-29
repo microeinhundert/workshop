@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
-import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
+import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

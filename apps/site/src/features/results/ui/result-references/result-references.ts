@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@studio/icons/views/download.ts';
-import { LoadingImage, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
+import { LoadingImage, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { Array } from 'effect';
 
 import { scopedId } from '#src/features/results/model/details-scope.ts';

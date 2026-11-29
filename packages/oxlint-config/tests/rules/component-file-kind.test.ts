@@ -138,7 +138,7 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
     },
     {
       code: 'export const ModalProps = Schema.Struct({});\nexport const Modal = (h, options) => { return h.dialog; };',
-      filename: 'packages/ui/src/primitives/modal/modal.ts',
+      filename: 'packages/ui/src/shared/ui/modal/modal.ts',
     },
     {
       code: `${DEFINITION}\nconst decoded = Schema.decodeUnknownSync(GroupPageModel);\nconst shown = Option.some(1);`,

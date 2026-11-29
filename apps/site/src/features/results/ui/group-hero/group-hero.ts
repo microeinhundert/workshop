@@ -1,10 +1,10 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { RepeatIcon } from '@studio/icons/views/repeat.ts';
-import { TrashIcon } from '@studio/icons/views/trash.ts';
-import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
-import { IconButton } from '@studio/ui/primitives/icon-button/icon-button.ts';
-import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
+import { RepeatIcon } from '@studio/icons/shared/ui/repeat.ts';
+import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
+import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
+import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Array } from 'effect';
 
 import { groupSummary, groupTitle } from '#src/features/generations/model/group-display.ts';

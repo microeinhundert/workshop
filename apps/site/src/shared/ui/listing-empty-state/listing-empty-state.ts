@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
+import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { Array } from 'effect';
 
 import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';

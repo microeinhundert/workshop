@@ -167,8 +167,8 @@ export class Project extends Context.Service<Project, AnalyzedProject>()('@studi
 export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
 
 /**
- * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/lib/modal.ts` →
- * `@studio/ui/lib/modal.ts`), or none for any other path.
+ * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/shared/ui/modal/modal.ts` →
+ * `@studio/ui/shared/ui/modal/modal.ts`), or none for any other path.
  */
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(

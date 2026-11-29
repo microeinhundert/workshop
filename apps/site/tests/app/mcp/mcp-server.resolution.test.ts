@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, MutableRef } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';

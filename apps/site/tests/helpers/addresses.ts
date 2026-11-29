@@ -1,4 +1,4 @@
-import type { WireArguments } from '@studio/test-kit/wire.ts';
+import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
 import { Schema } from 'effect';
 
 import { DraftIdSchema, GenerationRefSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';

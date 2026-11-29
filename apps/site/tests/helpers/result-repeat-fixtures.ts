@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, IDLE } from '@studio/ui/lib/mutation-progress.ts';
+import { BUSY, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

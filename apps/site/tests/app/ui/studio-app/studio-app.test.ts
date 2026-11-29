@@ -3,7 +3,7 @@ import { Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';

@@ -10,9 +10,9 @@ import { imageActions, type ImageActionsOptions, loadedActions, shownFavorite } 
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerImagesModel, LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { actionsOf, FRESH_ACTIONS, isSubject, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
-import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 
 /**

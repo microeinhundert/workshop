@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unusedCrypto } from '@studio/test-kit/unused-crypto.ts';
+import { unusedCrypto } from '@studio/test-kit/shared/lib/unused-crypto.ts';
 import { ConfigProvider, Context, Effect, Redacted } from 'effect';
 
 import { schemaGate } from '#src/app/schema-gate.ts';

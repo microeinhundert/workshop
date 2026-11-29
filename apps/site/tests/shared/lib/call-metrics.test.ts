@@ -1,8 +1,8 @@
 import { layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { withFreshMetrics } from '@studio/test-kit/metric-registry.ts';
-import { counted } from '@studio/test-kit/metrics.ts';
-import { structuredLogs } from '@studio/test-kit/structured-logs.ts';
+import { withFreshMetrics } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
+import { counted } from '@studio/test-kit/features/logs/lib/metrics.ts';
+import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
 import { Array, Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 

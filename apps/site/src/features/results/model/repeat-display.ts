@@ -1,4 +1,4 @@
-import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
+import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Function, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

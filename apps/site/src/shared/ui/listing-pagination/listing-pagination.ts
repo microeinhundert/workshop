@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@studio/icons/views/chevron-left.ts';
-import { ChevronRightIcon } from '@studio/icons/views/chevron-right.ts';
-import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
+import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
+import { ChevronRightIcon } from '@studio/icons/shared/ui/chevron-right.ts';
+import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { Function, Option } from 'effect';
 
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';

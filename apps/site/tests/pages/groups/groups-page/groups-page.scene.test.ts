@@ -2,7 +2,7 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { Motion } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';

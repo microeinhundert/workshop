@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@studio/test-kit/html-captures.ts';
+import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

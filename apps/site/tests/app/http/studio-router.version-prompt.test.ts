@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Predicate, Result, Struct } from 'effect';
 
 import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';

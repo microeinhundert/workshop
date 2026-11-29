@@ -1,4 +1,4 @@
-import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
+import { encodeJson, type WireValue } from '@studio/test-kit/shared/lib/wire.ts';
 import { Array, Effect, Option, Predicate, Record, Schema, Tuple } from 'effect';
 import { UrlParams } from 'effect/http';
 

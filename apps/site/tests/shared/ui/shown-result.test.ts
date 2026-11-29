@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Cause, Option, Result, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

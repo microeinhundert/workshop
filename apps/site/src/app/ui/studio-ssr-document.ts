@@ -1,6 +1,6 @@
 import { HtmlServer } from '@effect/ui/html';
-import { classNames } from '@studio/ui/lib/class-names.ts';
-import { Springs } from '@studio/ui/primitives/motion/springs.ts';
+import { classNames } from '@studio/ui/shared/model/class-names.ts';
+import { Springs } from '@studio/ui/shared/ui/motion/springs.ts';
 import { Array, pipe, Record, String } from 'effect';
 
 import { DOCUMENT_CLASSES } from '#src/app/ui/document-styles.ts';

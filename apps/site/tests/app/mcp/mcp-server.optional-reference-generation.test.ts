@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, Schema, String } from 'effect';
 
 import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';

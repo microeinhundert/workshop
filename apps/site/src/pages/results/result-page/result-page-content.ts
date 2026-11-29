@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Placeholder, type Shown } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Data, Function, Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

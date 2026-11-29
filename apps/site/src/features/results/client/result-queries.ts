@@ -2,10 +2,10 @@ import { Query } from '@effect/ui';
 import { Duration } from 'effect';
 
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { FAVORITES_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The details of the finished generation its arguments address. A finished result changes only in its favorite mark, so

@@ -1,10 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { LibraryIcon } from '@studio/icons/views/library.ts';
-import { StarIcon } from '@studio/icons/views/star.ts';
-import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
+import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
+import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
+import { Placeholder, type Shown } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Data, Function, Match, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 

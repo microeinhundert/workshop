@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
+import { MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';

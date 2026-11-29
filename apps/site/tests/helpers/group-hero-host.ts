@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Option, Schema } from 'effect';
 
 import { type GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';

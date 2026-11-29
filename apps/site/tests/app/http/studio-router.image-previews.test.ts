@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { png } from '@studio/test-kit/png-images.ts';
-import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Struct } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';

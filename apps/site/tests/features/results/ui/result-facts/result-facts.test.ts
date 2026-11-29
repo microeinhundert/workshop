@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { renderedView } from '@studio/test-kit/rendered-view.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Array, Effect } from 'effect';
 
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.ts';

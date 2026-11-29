@@ -1,4 +1,4 @@
-import { type MutationProgress, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
+import { type MutationProgress, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Record, Schema, Struct } from 'effect';
 
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';

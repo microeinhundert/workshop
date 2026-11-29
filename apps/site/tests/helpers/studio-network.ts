@@ -1,5 +1,5 @@
-import { createRequests, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { createRequests, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, MutableRef, Option, Record, Tuple } from 'effect';
 
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';

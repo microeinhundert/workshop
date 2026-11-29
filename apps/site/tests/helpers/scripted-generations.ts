@@ -1,4 +1,4 @@
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
+import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
