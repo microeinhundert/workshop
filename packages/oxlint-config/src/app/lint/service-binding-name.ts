@@ -4,6 +4,7 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * A name in CapitalCase that is more than an acronym: `StudioService`, not `STEPS` or `A`.
@@ -90,11 +91,21 @@ const yieldedTag = ({ init }: ESTree.VariableDeclarator): Option.Option<string> 
 const USE_METHODS: readonly string[] = ['use', 'useSync'];
 
 /**
- * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its callee is a `use` method of a tag.
+ * The `use` functions of Effect's modules, which hand their callback a resource that is not a service: `Pool.use` an
+ * item of the pool, `Scope.use` nothing a binding names after a tag.
  */
-const usedTag = ({ callee }: ESTree.CallExpression): Option.Option<string> => {
+const EFFECT_USE_FUNCTIONS: readonly string[] = ['Pool.use', 'Scope.use'];
+
+/**
+ * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its callee is a `use` method of a tag and
+ * not one of Effect's own `use` functions.
+ */
+const usedTag = (references: References, { callee }: ESTree.CallExpression): Option.Option<string> => {
   return pipe(
     Option.liftPredicate(callee, isNodeOfType('MemberExpression')),
+    Option.filter((member) => {
+      return !isReferenceTo(references, member, EFFECT_USE_FUNCTIONS);
+    }),
     Option.filter(({ computed, property }) => {
       return (
         !computed &&
@@ -153,9 +164,11 @@ const reportBinding = (context: Context, tag: string, binding: ESTree.Node): voi
  */
 export const serviceBindingName = defineRule({
   create: (context) => {
+    const references = packageReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        Option.match(Option.all([usedTag(node), callbackParameter(node)]), {
+        Option.match(Option.all([usedTag(references, node), callbackParameter(node)]), {
           onNone: Function.constVoid,
           onSome: ([tag, parameter]) => {
             reportBinding(context, tag, parameter);

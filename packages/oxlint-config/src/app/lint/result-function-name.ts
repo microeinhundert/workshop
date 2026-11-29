@@ -2,17 +2,12 @@ import { Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
-import { annotatedReturnType, createScope, isEffectFunction, isResultType, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
+import { annotatedReturnType, createScope, isEffectFunction, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
  * The problem with the name of a function, as the message id that explains it.
  */
 type NameProblem = 'requireWithoutResult' | 'resultWithoutRequire';
-
-/**
- * The name of a function that returns a `Result`: `require` and a CapitalCase word.
- */
-const REQUIRE_NAME = /^require[A-Z]/u;
 
 /**
  * The problem with a `require…` name given to a function that does not return a `Result`.
@@ -158,12 +153,51 @@ const checkMember = (scope: Scope, { key, value }: Member, problemOf: ProblemOf)
 };
 
 /**
- * Keeps `require…` for functions that return a `Result` and for no others. A function that returns a `Result` is named
- * `require<What>`: one annotated `Result.Result<…>` (or `Result<…>` imported from `effect`), or one that returns a call
- * of a `Result` constructor (`Result.gen`, `Result.fail`, `Result.map`, …). A `require<What>` function returns a
- * `Result`, never an effect: not one built with `Effect.fn` or `Effect.fnUntraced` and not one annotated with another
- * type. The functions checked are those bound to a name, declarations and class methods; a member of an object is
- * checked only for a `require…` name that does not fit.
+ * Checks the function a class field holds, named by its key.
+ */
+const checkField = (scope: Scope, { key, value }: ESTree.PropertyDefinition): void => {
+  Option.match(Option.fromNullishOr(value), {
+    onNone: Function.constVoid,
+    onSome: (held) => {
+      checkMember(
+        scope,
+        {
+          key,
+          value: held,
+        },
+        nameProblem,
+      );
+    },
+  });
+};
+
+/**
+ * Checks the function a variable is bound to, named by its identifier.
+ */
+const checkDeclarator = (scope: Scope, { id, init }: ESTree.VariableDeclarator): void => {
+  reportNamed(
+    scope,
+    {
+      name: identifierName(id),
+      node: id,
+      value: Option.fromNullishOr(init),
+    },
+    nameProblem,
+  );
+};
+
+/**
+ * Keeps `require…` for functions that return a `Result` and for no others. A function bound to a name (a declaration,
+ * a `const`, a class method or a class field) is reported when:
+ *
+ * - it returns a `Result` and is not named `require<What>`: it is annotated `Result.Result<…>` (or `Result<…>` imported
+ *   from `effect`), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
+ *   `Result.fail`, `Result.map`, …), a `Result` value (`Result.void`) or a call of a `require…` function or method;
+ * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, or is
+ *   annotated with a type other than `Result`. A `require…` function without an annotation is never reported.
+ *
+ * A member of an object is checked only for the second problem, because the keys of an object are often fixed by what
+ * reads it (the handlers of a `match`).
  */
 export const resultFunctionName = defineRule({
   create: (context) => {
@@ -179,22 +213,17 @@ export const resultFunctionName = defineRule({
       Property: (node) => {
         checkMember(scope, node, memberProblem);
       },
-      VariableDeclarator: ({ id, init }) => {
-        reportNamed(
-          scope,
-          {
-            name: identifierName(id),
-            node: id,
-            value: Option.fromNullishOr(init),
-          },
-          nameProblem,
-        );
+      PropertyDefinition: (node) => {
+        checkField(scope, node);
+      },
+      VariableDeclarator: (node) => {
+        checkDeclarator(scope, node);
       },
     };
   },
   meta: {
     docs: {
-      description: 'Name a function that returns a `Result` `require…`, and return a `Result` from every `require…` function.',
+      description: 'Name a function that returns a `Result` `require…` (found by its annotation or its returned `Result` calls), and report a `require…` function built with `Effect.fn` or annotated with another type.',
     },
     messages: {
       requireWithoutResult: 'A `require…` function returns a `Result`. This one returns an effect or another type: name it for what it does (`load…`, `read…`, `check…`).',

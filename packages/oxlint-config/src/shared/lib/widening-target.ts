@@ -64,7 +64,7 @@ const keyAliasBody = (reference: ESTree.TSTypeReference, name: string, resolutio
  * Where a key type reference leads: the type it stands for, or, failing that, whether it settles on a broad key.
  * Bound type parameters and plain aliases lead on; `PropertyKey` settles as broad.
  */
-const keyReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, boolean> => {
+const requireKeyReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, boolean> => {
   const name = typeReferenceName(reference);
 
   if (Option.isNone(name)) {
@@ -105,7 +105,7 @@ const isBroadMappedKey = (type: ESTree.TSType, resolution: TypeResolution): bool
       });
     }),
     Match.discriminator('type')('TSTypeReference', (reference) => {
-      return Result.match(keyReferenceStep(reference, resolution), {
+      return Result.match(requireKeyReferenceStep(reference, resolution), {
         onFailure: Function.identity,
         onSuccess: (next) => {
           return isBroadMappedKey(next.type, next.resolution);
@@ -163,7 +163,7 @@ const structuralBroadTarget = (type: ESTree.TSType, resolution: TypeResolution):
  * Where a reference inside an alias body leads: the type it stands for, or, failing that, the target it settles on.
  * Bound type parameters, transparent wrappers and aliases lead on; `Record` settles on its key.
  */
-const aliasReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<WideningTargetKind>> => {
+const requireAliasReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<WideningTargetKind>> => {
   if (HashMap.has(resolution.substitutions, name)) {
     return Result.fromOption(readIn(resolution, substitutedType(resolution.substitutions, name)), Option.none);
   }
@@ -192,7 +192,7 @@ const aliasBroadTarget = (type: ESTree.TSType, resolution: TypeResolution): Opti
         return Option.none();
       }
 
-      return Result.match(aliasReferenceStep(reference, name.value, resolution), {
+      return Result.match(requireAliasReferenceStep(reference, name.value, resolution), {
         onFailure: Function.identity,
         onSuccess: (next) => {
           return aliasBroadTarget(next.type, next.resolution);
@@ -236,7 +236,7 @@ const aliasWideningTarget = (reference: ESTree.TSTypeReference, name: string, en
  * Where a type reference leads: the wrapped type of a transparent wrapper, or, failing that, the target it settles on.
  * `Record` settles on its key and other references on the alias they name.
  */
-const wideningReferenceStep = (reference: ESTree.TSTypeReference, name: string, environment: TypeEnvironment): Result.Result<ESTree.TSType, Option.Option<WideningTargetKind>> => {
+const requireWideningReferenceStep = (reference: ESTree.TSTypeReference, name: string, environment: TypeEnvironment): Result.Result<ESTree.TSType, Option.Option<WideningTargetKind>> => {
   if (isTransparentWrapper(name, reference, environment)) {
     return Result.fromOption(typeArgument(reference, 0), Option.none);
   }
@@ -298,7 +298,7 @@ export const classifyWideningTarget = (type: ESTree.TSType, environment: TypeEnv
         return Option.none();
       }
 
-      return Result.match(wideningReferenceStep(reference, name.value, environment), {
+      return Result.match(requireWideningReferenceStep(reference, name.value, environment), {
         onFailure: Function.identity,
         onSuccess: (wrapped) => {
           return classifyWideningTarget(wrapped, environment);

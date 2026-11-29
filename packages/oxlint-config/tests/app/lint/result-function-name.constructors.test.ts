@@ -1,0 +1,84 @@
+import { describe } from '@effect/vitest';
+import { Array } from 'effect';
+
+import { resultFunctionName } from '#src/app/lint/result-function-name.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The import of Effect's `Result`.
+ */
+const RESULT = "import { Result } from 'effect';\n";
+
+/**
+ * The functions of `effect`'s `Result` module that produce a `Result` (checked against `Result.ts` of effect 4.1.6).
+ */
+const FUNCTIONS: readonly string[] = [
+  'all',
+  'andThen',
+  'bind',
+  'bindTo',
+  'fail',
+  'filterOrFail',
+  'flatMap',
+  'flip',
+  'fromNullishOr',
+  'fromOption',
+  'gen',
+  'let',
+  'liftPredicate',
+  'map',
+  'mapBoth',
+  'mapError',
+  'orElse',
+  'succeed',
+  'succeedSome',
+  'tap',
+  'transposeMapOption',
+  'transposeOption',
+  'try',
+];
+
+/**
+ * The values of `effect`'s `Result` module that are a `Result`.
+ */
+const VALUES: readonly string[] = ['Do', 'failVoid', 'succeedNone', 'void'];
+
+/**
+ * The names `effect`'s `Result` module does not export.
+ */
+const UNKNOWN: readonly string[] = ['tapError', 'zip', 'zipWith'];
+
+describe('studio/result-function-name constructors', () => {
+  ruleTester.run('studio/result-function-name', resultFunctionName, {
+    invalid: [
+      ...Array.map(FUNCTIONS, (name) => {
+        return {
+          code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
+          errors: [
+            {
+              messageId: 'resultWithoutRequire',
+            },
+          ],
+          name: `a function that returns a call of Result.${name}`,
+        };
+      }),
+      ...Array.map(VALUES, (name) => {
+        return {
+          code: `${RESULT}const build = () => { return Result.${name}; };`,
+          errors: [
+            {
+              messageId: 'resultWithoutRequire',
+            },
+          ],
+          name: `a function that returns Result.${name}`,
+        };
+      }),
+    ],
+    valid: Array.map(UNKNOWN, (name) => {
+      return {
+        code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
+        name: `a function that returns a call of Result.${name}, which effect does not export`,
+      };
+    }),
+  });
+});

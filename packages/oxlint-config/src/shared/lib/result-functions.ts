@@ -2,8 +2,9 @@ import { Array, Function, Match, Option, pipe } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
+import { identifierName } from './effect-source-scope.ts';
 import { isRuntimeFunction } from './node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References, typeReferences } from './references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References, typeReferences } from './references.ts';
 
 /**
  * What a rule run reads names and types through: the references to the `effect` package for values and for types, and
@@ -27,31 +28,38 @@ const EFFECT_FUNCTIONS: readonly string[] = ['Effect.fn', 'Effect.fnUntraced', '
 const RESULT_TYPES: readonly string[] = ['Result', 'Result.Result'];
 
 /**
- * The `Result` functions that build or transform a `Result`, so that a function returning their call returns a
- * `Result`.
+ * The exports of `effect`'s `Result` module that produce a `Result` (`Result.void`, `Result.failVoid`,
+ * `Result.succeedNone` and `Result.Do` are values, the others functions), so that a function returning one returns a
+ * `Result`. It is the list of `Result.ts` in the installed `effect`, less the guards, getters and matchers.
  */
 const RESULT_CONSTRUCTORS: readonly string[] = [
   'Result.all',
   'Result.andThen',
+  'Result.bind',
+  'Result.bindTo',
+  'Result.Do',
   'Result.fail',
+  'Result.failVoid',
   'Result.filterOrFail',
   'Result.flatMap',
   'Result.flip',
   'Result.fromNullishOr',
   'Result.fromOption',
   'Result.gen',
+  'Result.let',
   'Result.liftPredicate',
   'Result.map',
   'Result.mapBoth',
   'Result.mapError',
   'Result.orElse',
   'Result.succeed',
+  'Result.succeedNone',
+  'Result.succeedSome',
   'Result.tap',
-  'Result.tapError',
+  'Result.transposeMapOption',
+  'Result.transposeOption',
   'Result.try',
   'Result.void',
-  'Result.zip',
-  'Result.zipWith',
 ];
 
 /**
@@ -60,9 +68,7 @@ const RESULT_CONSTRUCTORS: readonly string[] = [
 export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
   return Match.value(type).pipe(
     Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
-      return Option.exists(referencePath(scope.typeReferences, typeName), (path) => {
-        return Array.contains(RESULT_TYPES, path);
-      });
+      return isReferenceTo(scope.typeReferences, typeName, RESULT_TYPES);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -95,12 +101,41 @@ export const isEffectFunction = (scope: Scope, expression: ESTree.Node): boolean
 };
 
 /**
- * Whether an expression builds a `Result`: a call of a `Result` constructor, or `Result.void`.
+ * The name of a function that returns a `Result`: `require` and a CapitalCase word.
+ */
+export const REQUIRE_NAME = /^require[A-Z]/u;
+
+/**
+ * Whether a node is an identifier named `require…`.
+ */
+const isRequireName = (node: ESTree.Node): boolean => {
+  return Option.exists(identifierName(node), (name) => {
+    return REQUIRE_NAME.test(name);
+  });
+};
+
+/**
+ * Whether a callee is a function or a method named `require…`: `requireAttachedReference(…)` or
+ * `composition.requireAttachedReference(…)`.
+ */
+const isRequireCallee = (callee: ESTree.Node): boolean => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('Identifier', isRequireName),
+    Match.discriminator('type')('MemberExpression', ({ computed, property }) => {
+      return !computed && isRequireName(property);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether an expression builds a `Result`: a call of a `Result` constructor, `Result.void`, or a call of a `require…`
+ * function or method, which returns a `Result` itself.
  */
 const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
   return Match.value(expression).pipe(
     Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isReferenceTo(scope.references, callee, RESULT_CONSTRUCTORS);
+      return isReferenceTo(scope.references, callee, RESULT_CONSTRUCTORS) || isRequireCallee(callee);
     }),
     Match.orElse((node) => {
       return isReferenceTo(scope.references, node, RESULT_CONSTRUCTORS);
@@ -157,7 +192,7 @@ const returnedExpressions = (scope: Scope, fn: ESTree.Node): readonly ESTree.Nod
 };
 
 /**
- * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor.
+ * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor or of a `require…` function.
  */
 export const returnsResult = (scope: Scope, fn: ESTree.Node): boolean => {
   return Array.some(returnedExpressions(scope, fn), (expression) => {

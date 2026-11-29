@@ -142,8 +142,39 @@ ruleTester.run('studio/result-function-name', resultFunctionName, {
       ],
       name: 'a require member built with Effect.fn',
     },
+    {
+      code: 'const placeImage = (value: string) => { return composition.requireAttachedReference(value); };',
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'a function that returns a call of a require method',
+    },
+    {
+      code: 'const placeImage = (value: string) => requireImage(value);',
+      errors: [
+        {
+          messageId: 'resultWithoutRequire',
+        },
+      ],
+      name: 'a function that returns a call of a require function',
+    },
+    {
+      code: 'class Gate { requireClose = (): boolean => { return false; }; }',
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require class field annotated with another type',
+    },
   ],
   valid: [
+    {
+      code: 'const requireTrimmed = (value: string) => { return requireValue(value); };',
+      name: 'a require function that returns a require call',
+    },
     `${RESULT}const requireImageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };`,
     `${RESULT}function requirePrompt(value: string): Result.Result<string, ValidationError> { return decode(value); }`,
     `${RESULT}const requireValue = (value: string) => Result.succeed(value);`,

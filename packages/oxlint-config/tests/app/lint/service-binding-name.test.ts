@@ -4,6 +4,19 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/service-binding-name', serviceBindingName, {
   invalid: [
     {
+      code: 'const run = Pool.use((item) => { return item.read(); });',
+      errors: [
+        {
+          data: {
+            expected: 'pool',
+            tag: 'Pool',
+          },
+          messageId: 'serviceBindingName',
+        },
+      ],
+      name: 'a Pool that is not Effect Pool',
+    },
+    {
       code: 'const run = Effect.gen(function* () { const sql = yield* SqlClient; });',
       errors: [
         {
@@ -95,6 +108,14 @@ ruleTester.run('studio/service-binding-name', serviceBindingName, {
     },
   ],
   valid: [
+    {
+      code: "import { Pool } from 'effect';\nconst run = Pool.use(pool, (item) => { return item.read(); });",
+      name: 'the callback of Effect Pool.use',
+    },
+    {
+      code: "import { Scope } from 'effect';\nconst run = Scope.use((value) => { return value; });",
+      name: 'the callback of Effect Scope.use',
+    },
     'const run = Ledgers.use((ledgers) => { return ledgers.read(); });',
     'const run = Ledgers.use(read);',
     'const run = Ledgers.use(({ read }) => { return read(); });',
