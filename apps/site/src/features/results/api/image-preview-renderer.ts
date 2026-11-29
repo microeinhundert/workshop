@@ -250,6 +250,23 @@ const renderIfNeeded = (permit: CodecPermit['Service'], request: PreviewRequest)
 };
 
 /**
+ * Reads the displayed dimensions of an original under the codec permit, within {@link MAX_PERMIT_IO}: opening an image
+ * and reading its metadata pulls read blocks of the original into memory, so concurrent inspections are as bounded as
+ * renders. A result's dimensions are inspected once and cached, so the wait costs a request once.
+ */
+const inspectUnderPermit = (permit: CodecPermit['Service'], source: RangeImageSource) => {
+  return Effect.map(inspectOriginal(source), Struct.get('size')).pipe(
+    Effect.timeoutOrElse({
+      duration: MAX_PERMIT_IO,
+      orElse: () => {
+        return Effect.fail(originalReadExpired());
+      },
+    }),
+    permit.withPermit(permitWaitExpired),
+  );
+};
+
+/**
  * Preview renderer that decodes images in the Worker with purejsimage.
  */
 export class ImagePreviewRenderer implements PreviewRenderer {
@@ -273,10 +290,11 @@ export class ImagePreviewRenderer implements PreviewRenderer {
   }
 
   /**
-   * Reads the displayed dimensions of an original.
+   * Reads the displayed dimensions of an original under the shared codec permit. A wait or read that outlasts its bound
+   * is the typed preview failure.
    */
   inspect(source: RangeImageSource) {
-    return Effect.map(inspectOriginal(source), Struct.get('size'));
+    return inspectUnderPermit(this.permit, source);
   }
 
   /**
