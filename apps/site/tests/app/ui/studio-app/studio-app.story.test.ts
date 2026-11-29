@@ -5,8 +5,8 @@ import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**

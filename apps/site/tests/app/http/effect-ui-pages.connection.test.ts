@@ -5,8 +5,8 @@ import { Effect, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { CONNECTED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 

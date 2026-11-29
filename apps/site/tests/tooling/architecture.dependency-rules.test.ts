@@ -51,6 +51,18 @@ describe('Architecture dependency rules', () => {
       source: 'src/app/ui/studio-app/studio-app.ts',
       specifier: '#src/pages/groups/group-page/group-page.ts',
     },
+    {
+      source: 'src/pages/results/result-page/result-page-content.ts',
+      specifier: '#src/routes/studio-route.ts',
+    },
+    {
+      source: 'src/app/ui/studio-dock/studio-dock.ts',
+      specifier: '#src/routes/studio-route.ts',
+    },
+    {
+      source: 'src/routes/studio-route.ts',
+      specifier: '#src/features/generations/model/library-query.ts',
+    },
   ])('lets $source import $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
 
@@ -90,6 +102,14 @@ describe('Architecture dependency rules', () => {
       source: 'src/shared/ui/page-header/page-header.ts',
       specifier: '#src/pages/library/library-page/library-page-messages.ts',
     },
+    {
+      source: 'src/features/results/ui/library-viewer/library-viewer.ts',
+      specifier: '#src/routes/studio-route.ts',
+    },
+    {
+      source: 'src/routes/studio-route.ts',
+      specifier: '#src/pages/library/library-page/library-page.ts',
+    },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
 
@@ -110,7 +130,7 @@ describe('Architecture dependency rules', () => {
       role: 'presentation',
     });
     assertSome(server, {
-      layer: 6,
+      layer: 7,
       role: 'inbound',
     });
   });

@@ -1,8 +1,8 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**

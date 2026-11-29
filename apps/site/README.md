@@ -58,7 +58,7 @@ Lint runs `SITE_LINT` (`tooling/lint/oxlint.ts`): the shared preset and house ru
 ## Effect UI frontend
 
 The frontend is Effect UI (`@effect/ui`, `@effect/ui-kit`), with no React, React Router or JSX.
-`#src/shared/routes/studio-routes.ts` is the typed URL contract of the Worker, and `#src/app/ui/studio-route.ts` the
+`#src/shared/routes/studio-routes.ts` is the typed URL contract of the Worker, and `#src/routes/studio-route.ts` the
 `Route` union of the pages; `src/app/http/studio-router.ts` maps requests to `effect/http` controllers backed directly by
 Effect use cases, and the page controllers render the pages with Effect UI's `HtmlServer.renderToHtml`. Library,
 groups, group, connection and result pages arrive with their saved data already rendered.

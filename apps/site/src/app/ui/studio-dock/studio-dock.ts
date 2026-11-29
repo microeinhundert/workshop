@@ -5,7 +5,7 @@ import { LibraryIcon } from '@studio/icons/views/library.ts';
 import { ProgressiveBlur } from '@studio/ui/primitives/progressive-blur/progressive-blur.ts';
 import { Function } from 'effect';
 
-import { StudioRoute } from '#src/app/ui/studio-route.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 
 import styles from '#src/app/ui/studio-dock/studio-dock.module.css';
 
