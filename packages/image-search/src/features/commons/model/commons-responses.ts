@@ -62,11 +62,16 @@ export type CommonsPage = typeof CommonsPageSchema.Type;
 const ContinuationValueSchema = Schema.Union([Schema.String, Schema.Finite]);
 
 /**
- * The Commons API's answer to a file search with file information: the pages found, where the results continue, or
+ * The Commons API's answer to a file search with file information: the pages found, where the results continue (the two parameters a search continues with), or
  * the error it reports instead.
  */
 export const CommonsSearchResponseSchema = Schema.Struct({
-  continue: Schema.optionalKey(Schema.Record(Schema.String, ContinuationValueSchema)),
+  continue: Schema.optionalKey(
+    Schema.Struct({
+      continue: ContinuationValueSchema,
+      gsroffset: ContinuationValueSchema,
+    }),
+  ),
   error: Schema.optionalKey(
     Schema.Struct({
       code: Schema.String,

@@ -3,6 +3,7 @@ import { Schema } from 'effect';
 import { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 import { BflError } from '#src/shared/model/bfl-failures.ts';
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
+import { SnapshotSearchError } from '#src/shared/model/snapshot-search-errors.ts';
 
 /**
  * Input that breaks a domain rule, such as a malformed identifier or an over-long prompt.
@@ -151,6 +152,7 @@ export const StudioFailureSchema = Schema.Union([
   PreviewUnavailableError,
   ResultUnavailableError,
   SchemaUpdatingError,
+  SnapshotSearchError,
   StorageConflictError,
   ValidationError,
 ]).pipe(Schema.toTaggedUnion('_tag'));

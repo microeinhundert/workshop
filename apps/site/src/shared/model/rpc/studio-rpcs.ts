@@ -1,3 +1,4 @@
+import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
@@ -179,7 +180,35 @@ export const Disconnect = Rpc.make('Disconnect', {
 });
 
 /**
+ * One page of the Snapshot Finder's gallery: recent photographs from Germany whose capture date lies in the rolling
+ * five-year window, from the cursor of its payload or from the first page when the payload has none.
+ */
+export const SearchSnapshots = Rpc.make('SearchSnapshots', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotSearchStartSchema,
+  success: SnapshotPageSchema,
+});
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
-export class StudioRpcs extends RpcGroup.make(ListFavorites, ListImages, ListGroups, GroupStatus, GroupProgress, ResultInfo, GenerationProgress, Repeat, AddToGroup, DeleteGeneration, DeleteGroup, Favorite, Unfavorite, ConnectionStatus, Connect, Disconnect) {}
+export class StudioRpcs extends RpcGroup.make(
+  ListFavorites,
+  ListImages,
+  ListGroups,
+  GroupStatus,
+  GroupProgress,
+  ResultInfo,
+  GenerationProgress,
+  Repeat,
+  AddToGroup,
+  DeleteGeneration,
+  DeleteGroup,
+  Favorite,
+  Unfavorite,
+  ConnectionStatus,
+  Connect,
+  Disconnect,
+  SearchSnapshots,
+) {}

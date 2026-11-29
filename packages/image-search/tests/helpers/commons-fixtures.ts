@@ -1,16 +1,19 @@
-import { FileSystem } from 'effect';
+import { FileSystem, Path } from 'effect';
 
 /**
- * The folder of the trimmed answers captured from the Commons API.
+ * The folder of the trimmed answers captured from the Commons API, relative to this file, so no working directory
+ * matters.
  */
-const FIXTURES = 'tests/features/commons/fixtures';
+const FIXTURES = '../features/commons/fixtures';
 
 /**
  * The text of a trimmed answer the Commons API gave, by its name.
  */
 export const commonsFixture = (name: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.readFileString(`${FIXTURES}/${name}.json`);
+    return Path.Path.use((path) => {
+      return fileSystem.readFileString(path.resolve(import.meta.dirname, FIXTURES, `${name}.json`));
+    });
   });
 };
 

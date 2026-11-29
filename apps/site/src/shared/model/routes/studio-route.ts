@@ -49,6 +49,7 @@ export const StudioRoute = Route.union({
   Result: Route.make('/results/:draftId/:requestId', {
     params: GenerationRefSchema.fields,
   }),
+  Snapshots: Route.make('/snapshots'),
 });
 
 /**

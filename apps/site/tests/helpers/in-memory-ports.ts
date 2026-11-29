@@ -26,6 +26,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
+import { type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
@@ -109,7 +110,7 @@ interface ScriptedFaceMask {
 
 /**
  * The fixture ports: the in-memory repositories, the production generation and result adapters over one scripted
- * bucket and an in-memory database, and the scripted provider and preview renderer.
+ * bucket and an in-memory database, and the scripted provider, preview renderer and snapshot provider search.
  */
 export interface Ports {
   readonly bucket: ScriptedBucket;
@@ -127,6 +128,7 @@ export interface Ports {
   readonly previewRenderer: ScriptedPreviewRenderer;
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: R2Results;
+  readonly snapshotSearch: ScriptedSnapshotSearch;
 }
 
 /**
@@ -285,5 +287,6 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage, new SqlPreviewDimensions(records)),
+    snapshotSearch: scriptedSnapshotSearch(),
   };
 };

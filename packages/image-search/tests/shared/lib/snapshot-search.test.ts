@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, DateTime, Effect, Option, Ref } from 'effect';
+import { Array, DateTime, Effect, Option, pipe, Predicate, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
@@ -137,6 +137,25 @@ describe('Snapshot search', () => {
       }).pipe(Effect.provideService(SnapshotProvider, provider.provider), Effect.flip);
 
       assert.strictEqual(failure._tag, 'SnapshotCursorError');
+    });
+  });
+
+  it.effect('fails as an invalid provider response when the continuation does not fit a cursor', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const provider = yield* providerAnswering(
+        [],
+        Option.some({
+          continue: 'gsroffset||',
+          gsroffset: pipe('x', String.repeat(5000)),
+        }),
+      );
+
+      const failure = yield* searchSnapshots({}).pipe(Effect.provideService(SnapshotProvider, provider.provider), Effect.flip);
+
+      assert.isTrue(Predicate.isTagged(failure, 'SnapshotProviderError'));
+      assert.strictEqual(Predicate.isTagged(failure, 'SnapshotProviderError') ? failure.reason._tag : '', 'ProviderResponseInvalid');
     });
   });
 });

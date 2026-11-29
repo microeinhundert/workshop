@@ -2,9 +2,9 @@ import { Array, DateTime, Effect, Option, Result, Schema } from 'effect';
 
 import { captureWindowAt, requireCaptureInWindow } from '#src/shared/model/capture-window.ts';
 import { CursorPositionSchema } from '#src/shared/model/snapshot-cursor.ts';
-import { SnapshotCursorError } from '#src/shared/model/snapshot-failures.ts';
+import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import { SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
-import { type ProviderContinuation, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
+import { type ProviderContinuation, SnapshotProvider, type SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
 /**
  * The words a search sends the provider: the place the gallery shows by default, Germany.
@@ -17,9 +17,10 @@ const DEFAULT_QUERY = 'Germany';
 const decodeCursor = Schema.decodeEffect(CursorPositionSchema);
 
 /**
- * Encodes where the search continues as the cursor of the next page.
+ * Encodes where the search continues as the cursor of the next page. The provider's continuation arrives as it gave
+ * it, so encoding checks it against what a cursor may hold.
  */
-const encodeCursor = Schema.encodeEffect(CursorPositionSchema);
+const encodeCursor = Schema.encodeUnknownEffect(CursorPositionSchema);
 
 /**
  * Where the provider's results continue after the cursor, or none for the first page; a cursor the finder did not
@@ -33,8 +34,9 @@ const continuationAfter = (start: SnapshotSearchStart) => {
     onSome: (cursor) => {
       return decodeCursor(cursor).pipe(
         Effect.mapBoth({
-          onFailure: () => {
+          onFailure: (cause) => {
             return SnapshotCursorError.make({
+              cause,
               message: 'This search cursor was not issued by the Snapshot Finder; start the search again',
             });
           },
@@ -48,10 +50,11 @@ const continuationAfter = (start: SnapshotSearchStart) => {
 };
 
 /**
- * The cursor of the page after the provider's, as a field of the page, or no field once its results end. Encoding a
- * continuation the provider gave cannot fail.
+ * The cursor of the page after the provider's, as a field of the page, or no field once its results end. A
+ * continuation that does not fit a cursor (past its longest length, or not what the provider continues with) fails
+ * as an invalid response of the provider.
  */
-const nextCursorField = (continuation: Option.Option<ProviderContinuation>) => {
+const nextCursorField = (provider: SnapshotProviderPort, continuation: Option.Option<ProviderContinuation>) => {
   return Option.match(continuation, {
     onNone: () => {
       return Effect.succeed({});
@@ -60,11 +63,20 @@ const nextCursorField = (continuation: Option.Option<ProviderContinuation>) => {
       return encodeCursor({
         commons,
       }).pipe(
-        Effect.orDie,
-        Effect.map((nextCursor) => {
-          return {
-            nextCursor,
-          };
+        Effect.mapBoth({
+          onFailure: (cause) => {
+            return SnapshotProviderError.make({
+              cause,
+              message: `The continuation of ${provider.name} does not fit a search cursor`,
+              provider: provider.name,
+              reason: ProviderResponseInvalid.make(),
+            });
+          },
+          onSuccess: (nextCursor) => {
+            return {
+              nextCursor,
+            };
+          },
         }),
       );
     },
@@ -91,7 +103,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
     return Result.isSuccess(requireCaptureInWindow(snapshot.captureDate, window));
   });
 
-  const cursor = yield* nextCursorField(page.continuation);
+  const cursor = yield* nextCursorField(provider, page.continuation);
 
   return SnapshotPageSchema.make({
     ...cursor,

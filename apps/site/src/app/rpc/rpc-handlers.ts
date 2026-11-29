@@ -1,5 +1,6 @@
 import { followGeneration, followGroup } from '#src/app/views/followed-views.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { SNAPSHOT_VIEWS } from '#src/app/views/snapshot-views.ts';
 import { view } from '#src/app/views/view.ts';
 import { asViewer, streamAsViewer } from '#src/app/views/viewer.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
@@ -53,6 +54,9 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   },
   ResultInfo: (address) => {
     return asViewer(view(LINKED_VIEWS.resultInfo, address));
+  },
+  SearchSnapshots: (start) => {
+    return asViewer(view(SNAPSHOT_VIEWS.searchSnapshots, start));
   },
   Unfavorite: (address) => {
     return asViewer(view(LINKED_VIEWS.unfavorite, address));

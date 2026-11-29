@@ -1,4 +1,5 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Result } from 'effect';
+import { Url } from 'effect/http';
 
 /**
  * The hosts Commons serves files and previews from, which the gallery's pages allow by exact host in `img-src`.
@@ -6,19 +7,21 @@ import { Array, Option, pipe } from 'effect';
 export const COMMONS_IMAGE_HOSTS: readonly string[] = ['thumb.wikimedia.org', 'upload.wikimedia.org'];
 
 /**
- * The host of an HTTPS address.
+ * The origins of {@link COMMONS_IMAGE_HOSTS}: HTTPS on the default port.
  */
-const HTTPS_HOST = /^https:\/\/([^/?#:]+)(?:[/?#]|$)/u;
+const COMMONS_IMAGE_ORIGINS = Array.map(COMMONS_IMAGE_HOSTS, (host) => {
+  return `https://${host}`;
+});
 
 /**
- * Whether an address is an HTTPS address on one of {@link COMMONS_IMAGE_HOSTS}.
+ * Whether an address is an HTTPS address on the default port of one of {@link COMMONS_IMAGE_HOSTS}, with no user
+ * information.
  */
 export const isCommonsImageUrl = (url: string) => {
-  return pipe(
-    Option.fromNullOr(HTTPS_HOST.exec(url)),
-    Option.flatMap(Array.get(1)),
-    Option.exists((host) => {
-      return Array.contains(COMMONS_IMAGE_HOSTS, host);
-    }),
-  );
+  return Result.match(Url.fromString(url), {
+    onFailure: Function.constFalse,
+    onSuccess: (parsed) => {
+      return Array.contains(COMMONS_IMAGE_ORIGINS, parsed.origin) && parsed.username === '';
+    },
+  });
 };

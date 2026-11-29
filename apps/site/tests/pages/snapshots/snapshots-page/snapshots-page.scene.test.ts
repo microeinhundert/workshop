@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+
+import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
+import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
+import { Effect } from 'effect';
+
+import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
+import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+
+/**
+ * The first page of the gallery: one snapshot, and the cursor of a next page.
+ */
+const FIRST_PAGE = {
+  nextCursor: SnapshotCursorSchema.make('next'),
+  snapshots: [commonsSnapshotTakenOn(1, '2021-11-28')],
+};
+
+/**
+ * The second and last page of the gallery.
+ */
+const LAST_PAGE = {
+  snapshots: [commonsSnapshotTakenOn(2, '2024-06-02')],
+};
+
+/**
+ * The page's control that loads the next page.
+ */
+const SHOW_MORE = HtmlLocator.role('button', {
+  name: 'Show more',
+});
+
+/**
+ * The tile of a snapshot, by its title.
+ */
+const tileOf = (title: string) => {
+  return HtmlLocator.role('link', {
+    name: title,
+  });
+};
+
+/**
+ * A scene of the Snapshot Finder's page.
+ */
+const snapshotsScene = HtmlScene.make(SnapshotsPageNoDeps, {});
+
+describe('Snapshots page scene', () => {
+  it.effect('announces the loading snapshots while the first page loads', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene.keepPending('snapshots').expect(Locator.tag('output')).toHaveText('Loading snapshots');
+    });
+  });
+
+  it.effect('shows each snapshot with its source, capture date and original size, linking to its page at the source', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 20214000 × 3000 · 12 MP').expect(tileOf('Photo 1')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg');
+    });
+  });
+
+  it.effect('loads the next page when "Show more" is pressed, and says when the gallery ends', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene.loaded('snapshots', [FIRST_PAGE]).click(SHOW_MORE).loadedMore('snapshots', LAST_PAGE).expect(tileOf('Photo 2')).toExist().expect(Locator.text('That is every snapshot for this search.')).toExist();
+    });
+  });
+
+  it.effect('shows why the search failed when it has nothing to show', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      scene
+        .loadFailed(
+          'snapshots',
+          OperationError.make({
+            message: 'Set WIKIMEDIA_USER_AGENT to the user agent that identifies this Studio to Wikimedia',
+          }),
+        )
+        .expect(HtmlLocator.role('alert'))
+        .toHaveText('Set WIKIMEDIA_USER_AGENT to the user agent that identifies this Studio to Wikimedia');
+    });
+  });
+});

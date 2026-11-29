@@ -1,0 +1,70 @@
+/**
+ * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over a shimmer that shows
+ * while the preview loads, and its facts sit on a strip of glass along its foot.
+ */
+.tile {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--color-tile);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.tile:not(:has(img))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--shimmer-sheen);
+  background-size: var(--size-shimmer) 100%;
+  background-attachment: fixed;
+  animation: shimmer var(--duration-shimmer) linear infinite;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--spring-smooth);
+}
+
+@media (hover: hover) {
+  .tile:hover .picture {
+    transform: scale(var(--scale-hover));
+  }
+}
+
+.tile:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+
+/**
+ * The facts: where the snapshot comes from, when it was taken and how large its original is, one per line.
+ */
+.facts {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: var(--space-hairline);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-caption);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+}
+
+.source {
+  font-weight: var(--font-weight-semibold);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}

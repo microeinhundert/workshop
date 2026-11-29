@@ -1,3 +1,4 @@
+import { COMMONS_IMAGE_HOSTS } from '@studio/image-search/features/commons/model/commons-image-hosts.ts';
 import { Array, Effect, Function, Option, pipe, String, Tuple } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
@@ -63,8 +64,16 @@ const devToolsImages = (devTools: Option.Option<string>) => {
 };
 
 /**
+ * The image hosts of the snapshot providers, allowed by exact host, so the Snapshot Finder's previews load from them.
+ */
+const SNAPSHOT_IMAGE_SOURCES = Array.map(COMMONS_IMAGE_HOSTS, (host) => {
+  return `https://${host}`;
+});
+
+/**
  * The page policy's directives in the order they are sent: only same-origin resources plus this request's nonce-tagged
- * scripts and styles; under `vp dev` with the DevTools on, the DevTools server, inline styles and `data:` images as well.
+ * scripts and styles and the snapshot providers' image hosts; under `vp dev` with the DevTools on, the DevTools
+ * server, inline styles and `data:` images as well.
  */
 const pageDirectives = (nonce: string, devTools: Option.Option<string>) => {
   return [
@@ -73,7 +82,7 @@ const pageDirectives = (nonce: string, devTools: Option.Option<string>) => {
     Tuple.make('default-src', ["'none'"]),
     Tuple.make('form-action', ["'self'"]),
     Tuple.make('frame-ancestors', ["'self'"]),
-    Tuple.make('img-src', ["'self'", ...devToolsImages(devTools)]),
+    Tuple.make('img-src', ["'self'", ...SNAPSHOT_IMAGE_SOURCES, ...devToolsImages(devTools)]),
     Tuple.make('script-src', [`'nonce-${nonce}'`, "'self'"]),
     Tuple.make('style-src', styleSources(nonce, devTools)),
     Tuple.make('style-src-attr', ["'unsafe-inline'"]),

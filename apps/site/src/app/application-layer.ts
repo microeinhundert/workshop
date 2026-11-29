@@ -1,5 +1,7 @@
+import { CommonsProvider } from '@studio/image-search/features/commons/api/commons-provider.ts';
 import { Layer } from 'effect';
 import { Aead } from 'effect/crypto';
+import { HttpClient } from 'effect/http';
 
 import { platformLayer } from '#src/app/platform-layer.ts';
 import { Databases } from '#src/app/request-database.ts';
@@ -17,6 +19,7 @@ import { GenerationEvents, GenerationEventSchema } from '#src/features/generatio
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { outboundTransport } from '#src/shared/api/outbound-http-client.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 
 /**
@@ -36,9 +39,15 @@ const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAl
 const IMAGE_ADAPTERS = Layer.mergeAll(ChatImageSource.layerNoDeps, UprightJpegNormalizer.layerNoDeps, BoundedReferencePreview.layerNoDeps, SceneFaceBlur.layerNoDeps, ImagePreviewRenderer.layerNoDeps).pipe(Layer.provide(CodecPermit.layer));
 
 /**
- * The application-wide adapters: the BFL provider and the image adapters.
+ * The Snapshot Finder's Wikimedia Commons provider on the outbound HTTP client, which follows no redirect and sends no
+ * trace headers to Wikimedia.
  */
-const ADAPTERS = Layer.merge(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS);
+const COMMONS_PROVIDER = CommonsProvider.layerNoDeps.pipe(Layer.provide(Layer.effect(HttpClient.HttpClient, HttpClient.HttpClient.useSync(outboundTransport))));
+
+/**
+ * The application-wide adapters: the BFL provider, the image adapters and the Snapshot Finder's Commons provider.
+ */
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, COMMONS_PROVIDER);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

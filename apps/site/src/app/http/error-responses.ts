@@ -38,6 +38,7 @@ const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag']
   PreviewUnavailableError: 503,
   ResultUnavailableError: 404,
   SchemaUpdatingError: 503,
+  SnapshotSearchError: 502,
   StorageConflictError: 409,
   ValidationError: 400,
 });

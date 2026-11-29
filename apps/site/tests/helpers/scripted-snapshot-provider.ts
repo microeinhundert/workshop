@@ -1,0 +1,27 @@
+import type { SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import type { ProviderPage, ProviderSearch } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Effect, Option } from 'effect';
+
+/**
+ * The snapshot provider's search as a test scripts it.
+ */
+export type ScriptedSnapshotSearch = ScriptedOperation<readonly [ProviderSearch], Effect.Effect<ProviderPage, SnapshotProviderError>>;
+
+/**
+ * A page that holds no candidates and ends the results.
+ */
+const EMPTY_PAGE: ProviderPage = {
+  candidates: [],
+  continuation: Option.none(),
+};
+
+/**
+ * A scripted snapshot provider search: by default it answers every search with an empty last page; its calls record
+ * the searches it got.
+ */
+export const scriptedSnapshotSearch = (): ScriptedSnapshotSearch => {
+  return scriptedOperation<readonly [ProviderSearch], Effect.Effect<ProviderPage, SnapshotProviderError>>(() => {
+    return Effect.succeed(EMPTY_PAGE);
+  });
+};

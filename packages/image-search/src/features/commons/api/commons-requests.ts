@@ -47,7 +47,7 @@ const searchParameters = (query: string) => {
 };
 
 /**
- * The request of one page of a Commons file search, continuing where the last page left off, sent with the
+ * The request of one page of a Commons file search, continuing where the last page left off (the fixed search parameters always win over the continuation), sent with the
  * identifying user agent Wikimedia asks every client for, also as `Api-User-Agent`.
  */
 export const commonsSearchRequest = (search: ProviderSearch, userAgent: string) => {
@@ -56,6 +56,6 @@ export const commonsSearchRequest = (search: ProviderSearch, userAgent: string) 
       'api-user-agent': userAgent,
       'user-agent': userAgent,
     },
-    urlParams: Struct.assign(searchParameters(search.query), Option.getOrElse(search.continuation, Function.constant({}))),
+    urlParams: Struct.assign(Option.getOrElse(search.continuation, Function.constant({})), searchParameters(search.query)),
   });
 };

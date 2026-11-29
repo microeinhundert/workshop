@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 
+import { UiSchema } from '@effect/ui';
+import { VirtualList, VirtualListEvents } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
@@ -68,6 +70,55 @@ const hostOf = (name: string, keepKey: Option.Option<string>) => {
 };
 
 /**
+ * What the loading host hears: its grid reached its end.
+ */
+const LoadingHostMessage = UiSchema.TaggedEnum({
+  ReachedEnd: {},
+});
+
+/**
+ * A component that draws {@link PHOTOS} on a justified grid and counts how often the page reached the grid's end.
+ */
+const LoadingHost = Html.component({
+  message: LoadingHostMessage,
+  model: Schema.Finite,
+  name: 'LoadingHost',
+}).make({
+  init: Function.constant(0),
+  update: {
+    ReachedEnd: ($) => {
+      return $.set($.model + 1);
+    },
+  },
+  view: (h, reached) => {
+    return h.main.children(
+      h.output.children(String(reached)),
+      JustifiedVirtualGrid(h, {
+        cell: (photo: Photo) => {
+          return h.span.children(photo.name);
+        },
+        key: 'photos',
+        onReachEnd: LoadingHostMessage.ReachedEnd(),
+        props: {
+          class: 'photos',
+          estimatedWidth: 1000,
+          initialCount: 6,
+          items: PHOTOS,
+          keepKey: Option.none(),
+          keyOf: (photo) => {
+            return photo.name;
+          },
+          ratioOf: (photo) => {
+            return photo.ratio;
+          },
+          rowHeight: 200,
+        },
+      }),
+    );
+  },
+});
+
+/**
  * The host that keeps no photo in range.
  */
 const PhotosHost = hostOf('PhotosHost', Option.none());
@@ -127,6 +178,30 @@ describe('Justified virtual grid scene', () => {
       const rows = yield* drawnRows(KeepingHost);
 
       assert.include(Array.flatten(cellKeys(rows)), 'photo-12');
+    });
+  });
+
+  it.effect('tells its owner when the page scrolls to its end', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LoadingHost, {});
+
+      scene
+        .childEmit(
+          VirtualList,
+          'photos',
+          VirtualListEvents.Scrolled({
+            atEnd: true,
+            atStart: false,
+            first: 6,
+            height: 800,
+            last: 11,
+            length: 1600,
+            offset: 800,
+            scrolling: false,
+          }),
+        )
+        .expect(Locator.tag('output'))
+        .toHaveText('1');
     });
   });
 });

@@ -100,8 +100,8 @@ const licenceField = (info: CommonsImageInfo) => {
 };
 
 /**
- * A file page as a snapshot: none for a page without file information, for a file that is not an image, or for one
- * without a preview on an allowed host.
+ * A file page as a snapshot: none for a page without file information, for a file that is not an image, for one
+ * without a preview on an allowed host, or for one whose data is no snapshot (a file without extent, say).
  */
 const snapshotOf = (page: CommonsPage): Option.Option<Snapshot> => {
   return pipe(
@@ -110,8 +110,8 @@ const snapshotOf = (page: CommonsPage): Option.Option<Snapshot> => {
       return pipe(info.mime, String.startsWith('image/'));
     }),
     Option.flatMap((info) => {
-      return Option.map(thumbnailOf(info), (thumbnail) => {
-        return SnapshotSchema.make({
+      return Option.flatMap(thumbnailOf(info), (thumbnail) => {
+        return SnapshotSchema.makeOption({
           ...Struct.assign(creatorField(info), licenceField(info)),
           captureDate: captureDateOf(info),
           id: SnapshotIdSchema.make(`commons:${page.pageid}`),

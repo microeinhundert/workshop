@@ -66,6 +66,9 @@ export default defineConfig({
         test: {
           include: ['tests/**/*.live.test.ts'],
           name: 'live',
+          // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
+          // does not (it bounds the layer's hooks only).
+          testTimeout: 30_000,
         },
       },
     ],

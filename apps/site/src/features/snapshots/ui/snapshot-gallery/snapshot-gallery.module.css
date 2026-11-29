@@ -1,0 +1,18 @@
+/**
+ * The gallery's rows sit edge to edge within the page's gutters, below its header and above the dock.
+ */
+.gallery {
+  padding-block: var(--space-4);
+}
+
+/**
+ * The control that loads the next page and the notices about the gallery sit centred below its rows.
+ */
+.more {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}

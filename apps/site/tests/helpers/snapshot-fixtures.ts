@@ -1,0 +1,43 @@
+import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { DateTime } from 'effect';
+import { TestClock } from 'effect/testing';
+
+/**
+ * A Commons snapshot of a 4000 × 3000 photograph whose description states the day it was taken.
+ */
+export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot => {
+  return SnapshotSchema.make({
+    captureDate: CaptureDateEvidence.cases.Known.make({
+      date,
+      precision: 'day',
+      source: 'description',
+    }),
+    creator: 'Ada Example',
+    id: SnapshotIdSchema.make(`commons:${pageId}`),
+    licence: {
+      name: 'CC BY-SA 4.0',
+      url: 'https://creativecommons.org/licenses/by-sa/4.0',
+    },
+    original: {
+      height: 3000,
+      mediaType: 'image/jpeg',
+      width: 4000,
+    },
+    provider: 'commons',
+    sourceUrl: `https://commons.wikimedia.org/wiki/File:Photo_${pageId}.jpg`,
+    thumbnail: {
+      height: 480,
+      url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo_${pageId}.jpg/640px-Photo_${pageId}.jpg`,
+      width: 640,
+    },
+    title: `Photo ${pageId}`,
+  });
+};
+
+/**
+ * Sets the test clock to the morning of 28 November 2026 in Berlin, the day the Snapshot Finder's examples count
+ * their five-year window from.
+ */
+export const onSnapshotTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pipe(DateTime.toEpochMillis, TestClock.setTime);

@@ -1,52 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { type FetchStub, firstRequest, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Effect, Option, pipe, String } from 'effect';
-import { HttpClient } from 'effect/http';
+import { firstRequest, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { Array, Effect, Option, pipe, String } from 'effect';
+import { Url } from 'effect/http';
 
-import { CommonsProvider } from '#src/features/commons/api/commons-provider.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import { SnapshotSchema } from '#src/shared/model/snapshot.ts';
 import { answer, commonsFixture } from '#tests/helpers/commons-fixtures.ts';
-
-/**
- * The user agent the tests configure.
- */
-const USER_AGENT = 'StudioTests/1.0 (test fixture)';
-
-/**
- * The settings of a deployment that identifies itself to Wikimedia.
- */
-const CONFIGURED = ConfigProvider.fromUnknown({
-  WIKIMEDIA_USER_AGENT: USER_AGENT,
-});
-
-/**
- * Searches Commons for the first page of `Biergarten` through a scripted `fetch`, under the given settings.
- */
-const searchThrough = Effect.fnUntraced(function* (fetch: FetchStub, settings: ConfigProvider.ConfigProvider) {
-  const client = yield* stubClient(fetch.run);
-  const provider = yield* CommonsProvider.make.pipe(Effect.provideService(HttpClient.HttpClient, client));
-
-  return yield* provider
-    .search({
-      continuation: Option.none(),
-      query: 'Biergarten',
-    })
-    .pipe(Effect.provideService(ConfigProvider.ConfigProvider, settings));
-});
-
-/**
- * A `fetch` that answers with the captured Biergarten search, rewritten by `edit`.
- */
-const biergartenFetch = Effect.fnUntraced(function* (edit: (text: string) => string) {
-  const text = yield* commonsFixture('biergarten-search');
-
-  return scriptedFetch(answer(edit(text), 200));
-});
+import { biergartenFetch, CONFIGURED, searchThrough, USER_AGENT } from '#tests/helpers/commons-search.ts';
 
 layer(NodeServices.layer)('Commons provider', (it) => {
   it.effect('normalizes each file of the answer to a snapshot, in the order of the search', () => {
@@ -132,61 +94,21 @@ layer(NodeServices.layer)('Commons provider', (it) => {
     });
   });
 
-  it.effect('fails naming the setting, and sends nothing, while the user agent is not configured', () => {
+  it.effect.each<{
+    readonly host: string;
+  }>([
+    {
+      host: 'https://images.example.org',
+    },
+    {
+      host: 'https://thumb.wikimedia.org:8443',
+    },
+    {
+      host: 'https://visitor@thumb.wikimedia.org',
+    },
+  ])('leaves out a file whose preview is not on an allowed image origin, such as $host', ({ host }) => {
     return Effect.gen(function* () {
-      const fetch = yield* biergartenFetch(String.trim);
-
-      const failure = yield* searchThrough(fetch, ConfigProvider.fromUnknown({})).pipe(Effect.flip);
-
-      assert.deepStrictEqual([failure.reason, pipe(failure.message, String.includes('WIKIMEDIA_USER_AGENT')), recordedCalls(fetch).length], ['configuration', true, 0]);
-    });
-  });
-
-  it.effect('reports a refusal to go faster as rate-limited', () => {
-    return Effect.gen(function* () {
-      const fetch = scriptedFetch(answer('', 429));
-
-      const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
-
-      assert.strictEqual(failure.reason, 'rate-limited');
-    });
-  });
-
-  it.effect('reports an answer it cannot read as an invalid response', () => {
-    return Effect.gen(function* () {
-      const fetch = scriptedFetch(answer('{"error":{"code":"badvalue"}}', 200));
-
-      const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
-
-      assert.strictEqual(failure.reason, 'invalid-response');
-    });
-  });
-
-  it.effect('reports a server error as unavailable', () => {
-    return Effect.gen(function* () {
-      const fetch = scriptedFetch(answer('', 503));
-
-      const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
-
-      assert.strictEqual(failure.reason, 'unavailable');
-    });
-  });
-
-  it.effect('reports a request that could not be sent as unavailable', () => {
-    return Effect.gen(function* () {
-      const fetch = scriptedFetch(() => {
-        return Promise.reject(new TypeError('network down'));
-      });
-
-      const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
-
-      assert.strictEqual(failure.reason, 'unavailable');
-    });
-  });
-
-  it.effect('leaves out a file whose preview is on a host outside the allowlist', () => {
-    return Effect.gen(function* () {
-      const fetch = yield* biergartenFetch(String.replace('"thumburl": "https://thumb.wikimedia.org', '"thumburl": "https://images.example.org'));
+      const fetch = yield* biergartenFetch(String.replace('"thumburl": "https://thumb.wikimedia.org', `"thumburl": "${host}`));
 
       const page = yield* searchThrough(fetch, CONFIGURED);
 
@@ -228,6 +150,42 @@ layer(NodeServices.layer)('Commons provider', (it) => {
           }),
         ],
       );
+    });
+  });
+
+  it.effect('leaves out a file without extent and keeps the rest', () => {
+    return Effect.gen(function* () {
+      const fetch = yield* biergartenFetch(String.replace('"width": 4800', '"width": 0'));
+
+      const page = yield* searchThrough(fetch, CONFIGURED);
+
+      assert.deepStrictEqual(
+        Array.map(page.candidates, (snapshot) => {
+          return snapshot.id;
+        }),
+        [SnapshotIdSchema.make('commons:125797042')],
+      );
+    });
+  });
+
+  it.effect('lets the fixed search parameters win over a continuation that carries them', () => {
+    return Effect.gen(function* () {
+      const fetch = yield* biergartenFetch(String.trim);
+
+      yield* searchThrough(
+        fetch,
+        CONFIGURED,
+        Option.some({
+          continue: 'gsroffset||',
+          generator: 'allpages',
+          gsrlimit: '500',
+          gsroffset: '50',
+        }),
+      );
+
+      const url = yield* Effect.fromResult(Url.fromString(firstRequest(fetch).url));
+
+      assert.deepStrictEqual([url.searchParams.get('generator'), url.searchParams.get('gsrlimit'), url.searchParams.get('gsroffset'), url.searchParams.get('continue')], ['search', '50', '50', 'gsroffset||']);
     });
   });
 

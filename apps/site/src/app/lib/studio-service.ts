@@ -8,6 +8,7 @@ import { InspectionService } from '#src/features/results/lib/inspection-service.
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
  * Makes an operation that calls no provider and downloads nothing (it reads and writes the user's storage only) run to
@@ -93,6 +94,17 @@ const makeResultOperations = Effect.gen(function* () {
 });
 
 /**
+ * The Snapshot Finder's operations.
+ */
+const makeSnapshotOperations = Effect.gen(function* () {
+  const snapshots = yield* SnapshotService;
+
+  return {
+    searchSnapshots: snapshots.search,
+  };
+});
+
+/**
  * Builds the single application facade the inbound adapters talk to, combining the use cases
  * of every feature slice under one flat set of operation names.
  */
@@ -101,6 +113,7 @@ const make = Effect.gen(function* () {
     ...(yield* makeDraftOperations),
     ...(yield* makeGenerationOperations),
     ...(yield* makeResultOperations),
+    ...(yield* makeSnapshotOperations),
   };
 });
 

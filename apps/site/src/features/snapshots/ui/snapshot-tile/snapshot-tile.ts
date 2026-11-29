@@ -1,0 +1,52 @@
+import type { Html } from '@effect/ui/html';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+
+import { captureLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+
+import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
+
+/**
+ * The widths a snapshot's preview is drawn at: a gallery cell is a row's share of the screen, never wider than the
+ * preview Commons renders.
+ */
+const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
+
+/**
+ * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`.
+ */
+export interface SnapshotTileOptions {
+  readonly props: Snapshot;
+}
+
+/**
+ * One snapshot of the gallery: its preview, with a shimmer while it loads and a crossed-out picture once it could not
+ * be loaded, and its source, capture date and original size along its foot. It links to the photograph's page at its
+ * provider, which opens in a new tab and names it by its title.
+ */
+export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) => {
+  const snapshot = options.props;
+
+  return h.a
+    .attrs({
+      'aria-label': snapshot.title,
+      href: snapshot.sourceUrl,
+      rel: 'noopener noreferrer',
+      target: '_blank',
+    })
+    .class(styles.tile)
+    .children(
+      PreviewImage(h, {
+        key: `snapshot-${snapshot.id}`,
+        props: {
+          alt: '',
+          class: styles.picture,
+          fallback: 'labelled',
+          sizes: TILE_SIZES,
+          src: snapshot.thumbnail.url,
+          srcset: '',
+        },
+      }),
+      h.span.class(styles.facts).children(h.span.class(styles.source).children(sourceLabel(snapshot.provider)), h.span.children(captureLabel(snapshot.captureDate)), h.span.children(resolutionLabel(snapshot.original))),
+    );
+};

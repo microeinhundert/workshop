@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import { VirtualList } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { Array, Option, type Types } from 'effect';
+import { Array, Function, Option, pipe, Struct, type Types } from 'effect';
 
 import type { JustifiedRow } from '#src/shared/model/justified-rows.ts';
 import { rowKey, rowListProps, rowsAt } from '#src/shared/ui/justified-virtual-grid/justified-row-list.ts';
@@ -27,13 +27,27 @@ export interface JustifiedVirtualGridProps<Item> {
 
 /**
  * Options of {@link JustifiedVirtualGrid}: its `key` among the grids of one view, the content of the cell of an item
- * (`cell`), which is also told what the grid is doing, and its `props`.
+ * (`cell`), which is also told what the grid is doing, the message it sends when the page scrolls to its end
+ * (`onReachEnd`), if any, and its `props`.
  */
 export interface JustifiedVirtualGridOptions<Msg, Item, Requirements> {
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
   readonly key: string;
+  readonly onReachEnd?: Msg;
   readonly props: JustifiedVirtualGridProps<Item>;
 }
+
+/**
+ * What the grid's list sends for its events: `onReachEnd` for a scroll once the page shows the grid's end, and nothing
+ * otherwise.
+ */
+const listEvents = <Msg>(onReachEnd: Msg | undefined) => {
+  return {
+    Scrolled: ({ atEnd }: { readonly atEnd: boolean }) => {
+      return pipe(Option.fromUndefinedOr(onReachEnd), Option.filter(Function.constant(atEnd)), Option.getOrUndefined);
+    },
+  };
+};
 
 /**
  * Options of {@link JustifiedVirtualGridCells} and {@link JustifiedVirtualGridRow}: the grid's cell content, and the grid's props with the row it draws
@@ -100,6 +114,7 @@ const JustifiedVirtualGridRow = <Msg, Item, Requirements>(h: Html.H<Msg>, option
 interface JustifiedVirtualGridListOptions<Msg, Item, Requirements> {
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
   readonly key: string;
+  readonly onReachEnd?: Msg;
   readonly parts: {
     readonly frame: View.Part<'div', Types.Mutable<readonly []>>;
   };
@@ -118,6 +133,7 @@ const JustifiedVirtualGridList = <Msg, Item, Requirements>(h: Html.H<Msg>, optio
 
   return VirtualList(h, {
     key: options.key,
+    onEmit: listEvents(options.onReachEnd),
     props: rowListProps(props, rows),
     view: (virtualList) => {
       const drawnRows = Array.getSomes(
@@ -151,7 +167,7 @@ const JustifiedVirtualGridList = <Msg, Item, Requirements>(h: Html.H<Msg>, optio
  * cuts them at `estimatedWidth` and draws the rows of the first `initialCount` items, holding the room the others take
  * at that width. Its `<div>` takes the caller's `class` and is a table of rows (`role="table"`), each row says where it
  * sits among all the rows (`aria-rowindex`), and its cells (`role="cell"`) follow in reading order, so Tab moves through
- * them as they read. Like the square grid, it scrolls to the cell of `keepKey` and keeps it in range until the page
+ * them as they read. It sends `onReachEnd` each time the page scrolls to its end, so its owner can load more. Like the square grid, it scrolls to the cell of `keepKey` and keeps it in range until the page
  * scrolls. It scrolls with the page.
  */
 export const JustifiedVirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: JustifiedVirtualGridOptions<Msg, Item, Requirements>) => {
@@ -162,8 +178,7 @@ export const JustifiedVirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, op
     },
     view: (measuredWidth) => {
       return JustifiedVirtualGridList(h, {
-        cell: options.cell,
-        key: options.key,
+        ...Struct.pick(options, ['cell', 'key', 'onReachEnd']),
         parts: {
           frame: measuredWidth.frame,
         },

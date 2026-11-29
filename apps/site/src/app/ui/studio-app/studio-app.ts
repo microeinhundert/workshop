@@ -7,13 +7,14 @@ import { Function, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
+import { type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute, type SnapshotsRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
 import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
+import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -116,6 +117,18 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
+ * The view of the Snapshot Finder's page, keyed by its path.
+ */
+const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
+  return (snapshots: SnapshotsRoute) => {
+    return SnapshotsPage(h, {
+      key: StudioRoute.printPath(snapshots),
+      props: {},
+    });
+  };
+};
+
+/**
  * The view of the result page of a result route, keyed by its path; its request to leave for the library and its
  * report that its result could not be loaded come up as {@link StudioAppMessage}s.
  */
@@ -178,6 +191,7 @@ const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options:
     Library: libraryPageIn(h),
     NotFound: unported,
     Result: resultPageIn(h),
+    Snapshots: snapshotsPageIn(h),
   });
 };
 

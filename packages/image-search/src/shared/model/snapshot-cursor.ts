@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { ProviderContinuationSchema } from '#src/shared/model/snapshot-provider.ts';
+import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
 
 /**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
@@ -19,10 +19,10 @@ export const SnapshotCursorSchema = Schema.NonEmptyString.check(Schema.isMaxLeng
 export type SnapshotCursor = typeof SnapshotCursorSchema.Type;
 
 /**
- * Where a search continues at each provider: the provider's own continuation.
+ * Where a search continues at each provider: the provider's own continuation, which only carries the parameters that provider continues with.
  */
 export const SearchPositionSchema = Schema.Struct({
-  commons: ProviderContinuationSchema,
+  commons: CommonsContinuationSchema,
 });
 
 /**
