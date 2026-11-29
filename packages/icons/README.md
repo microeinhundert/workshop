@@ -1,10 +1,10 @@
 # @studio/icons
 
-The Studio Site's icons, one Effect UI view function per icon (`src/views/`, #242). Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but the types of `@effect/ui`. The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
+The Studio Site's icons, one Effect UI view function per icon (`src/shared/ui/`, #242). Each draws a decorative 24-unit SVG (`viewBox="0 0 24 24"`, `aria-hidden="true"`) with outline strokes in `currentColor`, so it takes its size and color from the element it sits in. At runtime the package imports nothing but the types of `@effect/ui`. The Site bundles it into the Worker and the browser bundle. The package carries the Turborepo tag `library`.
 
 ## Icons
 
-An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/views/star.ts'`, then `StarIcon(h)` among a view's children. Each file in `src/views/` but the frame (`outline-icon.ts`) holds one icon. The file is named after the icon (`<name>.ts`, in kebab case) and exports `<Name>Icon`, a function of the caller's view helper that returns the `<svg>` builder, drawn on the frame of `src/views/outline-icon.ts`:
+An icon is imported by path, with its file's extension: `import { StarIcon } from '@studio/icons/shared/ui/star.ts'`, then `StarIcon(h)` among a view's children. Each file in `src/shared/ui/` but the frame (`outline-icon.ts`) holds one icon. The file is named after the icon (`<name>.ts`, in kebab case) and exports `<Name>Icon`, a function of the caller's view helper that returns the `<svg>` builder, drawn on the frame of `src/shared/ui/outline-icon.ts`:
 
 | Icon               | Shape                                              |
 | ------------------ | -------------------------------------------------- |
@@ -26,7 +26,7 @@ An icon is imported by path, with its file's extension: `import { StarIcon } fro
 
 ## Style
 
-All icons share one outline style. `OutlineIcon` (`src/views/outline-icon.ts`) holds that style, and every icon draws inside it. These are the constraints an icon meets:
+All icons share one outline style. `OutlineIcon` (`src/shared/ui/outline-icon.ts`) holds that style, and every icon draws inside it. These are the constraints an icon meets:
 
 | Constraint    | Rule                                                                                                                                                                                                                 |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ A new icon follows the same structure as the existing ones:
 ```ts
 import type { Html } from '@effect/ui/html';
 
-import { OutlineIcon, OutlineIconDot } from '#src/views/outline-icon.ts';
+import { OutlineIcon, OutlineIconDot } from '#src/shared/ui/outline-icon.ts';
 
 /**
  * Exclamation-in-a-circle icon of something that went wrong.

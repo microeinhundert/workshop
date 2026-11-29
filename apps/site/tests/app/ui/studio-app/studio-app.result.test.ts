@@ -7,7 +7,7 @@ import { Array, Effect, Option, Predicate, String } from 'effect';
 import type { StudioAppModel } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { completed } from '#tests/helpers/application-scenarios.ts';
 import { studioAppAt } from '#tests/helpers/studio-app-at.ts';

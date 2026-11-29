@@ -1,6 +1,6 @@
 import { Router } from '@effect/ui';
 
-import type { ViewerRoute } from '#src/shared/routes/studio-route.ts';
+import type { ViewerRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The patch of the search of `route` that names `image` in place of the image it names, if any, as a page with a

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { answerNext } from '@studio/test-kit/scripted-operation.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';

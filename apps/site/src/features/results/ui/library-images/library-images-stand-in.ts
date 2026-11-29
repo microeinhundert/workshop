@@ -1,4 +1,4 @@
-import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Array, DateTime, Option } from 'effect';
 
 import { ListingPageSchema, type SingleCardSchema } from '#src/features/generations/model/listing-views.ts';

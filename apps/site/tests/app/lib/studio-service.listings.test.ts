@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, DateTime, Duration, Effect, Match, Order, Predicate, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

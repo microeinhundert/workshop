@@ -1,15 +1,15 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { StarIcon } from '@studio/icons/views/star.ts';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { Effect, Function, Option, Struct } from 'effect';
 
 import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleProps } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
 import { shownFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle-state.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 import styles from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 

@@ -4,7 +4,7 @@ import { HashMap, type Record, Tuple } from 'effect';
 /**
  * Source layers from lowest to highest.
  * A module may depend only on its own layer and the layers listed before it. The page route table sits in `shared`, since
- * features and views print page links from it: the query schemas it decodes live in `shared/model` for the same reason;
+ * features and views print page links from it: the query schemas it decodes live in `shared/model` beside it for the same reason;
  * the pages sit below the app, so a page imports features, shared components and queries, and none of them imports a
  * page.
  */
@@ -82,9 +82,9 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
  */
 const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/app\/(?:http|mcp|rpc|views)\//u, 'inbound'],
-  [/^src\/shared\/rpc\/contract\//u, 'contract'],
-  [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
-  [/^src\/features\/[^/]+\/client\//u, 'presentation'],
+  [/^src\/shared\/model\/rpc\//u, 'contract'],
+  [/^src\/shared\/model\/routes\//u, 'presentation'],
+  [/^src\/(?:shared|features\/[^/]+)\/client\//u, 'presentation'],
   [/^src\/pages\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
@@ -99,7 +99,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
  * presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/ui\/lib\/mutation-progress\.ts$/u, 'domain'],
+  [/^@studio\/ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
   [/^@studio\/icons\//u, 'presentation'],
 ];

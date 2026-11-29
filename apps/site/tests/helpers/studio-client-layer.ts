@@ -1,7 +1,7 @@
 import { Layer } from 'effect';
 
 import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { studio, StudioFixture } from '#tests/helpers/studio-fixture.ts';
 

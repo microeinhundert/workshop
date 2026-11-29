@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@studio/test-kit/html-captures.ts';
+import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
 import { Array, Effect, pipe, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { html } from '#tests/helpers/response-bodies.ts';
 import { redirectOf } from '#tests/helpers/response-redirects.ts';

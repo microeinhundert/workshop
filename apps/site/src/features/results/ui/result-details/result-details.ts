@@ -1,11 +1,11 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { AlertIcon } from '@studio/icons/views/alert.ts';
-import { DownloadIcon } from '@studio/icons/views/download.ts';
-import { isBusy } from '@studio/ui/lib/mutation-progress.ts';
-import { Button, ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
+import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
+import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
+import { isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
+import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
+import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
+import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Deferred, Effect, Fiber } from 'effect';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';

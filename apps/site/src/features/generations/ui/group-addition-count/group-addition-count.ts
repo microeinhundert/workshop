@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { MinusIcon } from '@studio/icons/views/minus.ts';
-import { PlusIcon } from '@studio/icons/views/plus.ts';
+import { MinusIcon } from '@studio/icons/shared/ui/minus.ts';
+import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
 
 import { ADDITION_COPY, isStepOff } from '#src/features/generations/model/group-addition.ts';
 

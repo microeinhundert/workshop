@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { TrashIcon } from '@studio/icons/views/trash.ts';
-import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
-import { AlertModal } from '@studio/ui/primitives/alert-modal/alert-modal.ts';
-import { ModalIdSchema } from '@studio/ui/primitives/modal/modal.ts';
+import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
+import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/shared/model/mutation-progress.ts';
+import { AlertModal } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
+import { ModalIdSchema } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';

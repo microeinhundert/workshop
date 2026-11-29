@@ -4,7 +4,7 @@ import { Effect, Schema } from 'effect';
 
 import { StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { studioHydrationProps } from '#src/app/ui/studio-hydration-props.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * A Router at the given URL of the Studio routes.

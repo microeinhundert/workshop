@@ -1,6 +1,6 @@
 import { Array, Function, MutableRef } from 'effect';
 
-import type { AnimatedNode, MovingNode, Playing } from '#src/primitives/motion/motion.ts';
+import type { AnimatedNode, MovingNode, Playing } from '#src/shared/ui/motion/motion.ts';
 
 /**
  * One motion an element was asked to play: its keyframes and whether its last frame holds.

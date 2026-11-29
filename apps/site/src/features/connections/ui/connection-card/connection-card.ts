@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { StatePill } from '@studio/ui/primitives/state-pill/state-pill.ts';
+import { StatePill } from '@studio/ui/shared/ui/state-pill/state-pill.ts';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyForm, type ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';

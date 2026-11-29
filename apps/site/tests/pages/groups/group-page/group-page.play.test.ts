@@ -3,7 +3,7 @@ import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Function, Stream } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
@@ -13,8 +13,8 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
 import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { decodeRef, generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';

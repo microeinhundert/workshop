@@ -1,14 +1,14 @@
 import { Component, Subscription } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
+import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';

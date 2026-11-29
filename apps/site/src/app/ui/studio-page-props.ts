@@ -1,4 +1,4 @@
-import type { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import type { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * A route the library page renders: the root and `/library`, both with the library query in their search.

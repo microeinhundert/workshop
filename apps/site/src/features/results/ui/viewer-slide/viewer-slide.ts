@@ -1,10 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { classNames } from '@studio/ui/lib/class-names.ts';
-import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import { PanZoom } from '@studio/ui/primitives/pan-zoom/pan-zoom.ts';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
-import { SlideIdSchema, SnapStripSlide } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
-import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
+import { classNames } from '@studio/ui/shared/model/class-names.ts';
+import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+import { SlideIdSchema, SnapStripSlide } from '@studio/ui/shared/ui/snap-strip/snap-strip.ts';
+import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
 import { Function, Match, Option } from 'effect';
 
 import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';

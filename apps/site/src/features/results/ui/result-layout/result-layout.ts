@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { Array, Option, Predicate, Struct } from 'effect';
 
 import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import { decodeRef, generationPath, generationRef, ORIGIN, OWNER } from '#tests/helpers/addresses.ts';

@@ -454,7 +454,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
-**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/rpc/client/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
+**Fit for Studio?** Not in use: the Studio's client data is Effect UI's `Query.Service` reads and `Command.Service` writes over the same `RpcClient` (`StudioRpcClient` in `apps/site/src/shared/client/rpc/studio-rpc-client.ts`). A query names its `Query.Tag`s and a command invalidates its own (`query-tags.ts`), which is the part of this loop the reactivity keys play here.
 
 ### 6.2 Derived atoms, equality and lifetime
 
@@ -499,7 +499,7 @@ it.effect('reuses the stored result', () => {
 **Rationale.** Barake RULES.md and beep `.patterns/testing-patterns.md`:
 
 - No `it.live` + `sleep` in a node or `TestHost` test, where the work under test runs on Effect's clock: drive it with `TestClock` under `it.effect`.
-- A browser suite on a real host (`BROWSER_SUITES` of `packages/ui/vite.config.ts`) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled` of `@studio/test-kit/component-views.ts`, then asserts the outcome, so a poll that gave up still fails the test.
+- A browser suite on a real host (`BROWSER_SUITES` of `packages/ui/vite.config.ts`) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled` of `@studio/test-kit/features/views/lib/component-views.ts`, then asserts the outcome, so a poll that gave up still fails the test.
 - Fork the timed work, call `TestClock.adjust` ✅, then `Fiber.join`.
 - Rendezvous on `Deferred`, `Latch` or `Queue`.
 

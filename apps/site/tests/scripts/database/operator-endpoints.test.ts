@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstRequest, respondWith } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { firstRequest, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { ConfigProvider, Effect } from 'effect';
 import { HttpClient } from 'effect/http';
 

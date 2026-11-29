@@ -1,8 +1,8 @@
 import { Command, Component, Head, Router } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
-import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
-import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
-import { StudioToasts } from '@studio/ui/primitives/studio-toasts/studio-toasts.ts';
+import { PageTransition } from '@studio/ui/shared/ui/page-transition/page-transition.ts';
+import { SkipLink } from '@studio/ui/shared/ui/skip-link/skip-link.ts';
+import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Function, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
@@ -14,7 +14,7 @@ import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
 import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page

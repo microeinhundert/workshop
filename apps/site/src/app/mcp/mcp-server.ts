@@ -21,7 +21,7 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
-import { PlatformRoute } from '#src/shared/routes/platform-route.ts';
+import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
 
 /**
  * The tools whose results are plain JSON: the structured content, and its JSON text as the summary.

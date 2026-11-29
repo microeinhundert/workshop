@@ -1,7 +1,7 @@
-import type { FetchStub } from '@studio/test-kit/fetch-stub.ts';
-import { freshMetricRegistry } from '@studio/test-kit/metric-registry.ts';
-import { png } from '@studio/test-kit/png-images.ts';
-import { recordedConsole } from '@studio/test-kit/recorded-console.ts';
+import type { FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { freshMetricRegistry } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
+import { recordedConsole } from '@studio/test-kit/features/logs/lib/recorded-console.ts';
 import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 

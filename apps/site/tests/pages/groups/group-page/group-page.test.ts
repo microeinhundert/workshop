@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
 import { DeleteGroup, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
-import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
+import { GENERATIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**

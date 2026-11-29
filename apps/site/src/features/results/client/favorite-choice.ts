@@ -6,9 +6,9 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
+import { FAVORITES_TAG } from '#src/shared/client/rpc/query-tags.ts';
+import type { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { FAVORITES_TAG } from '#src/shared/rpc/client/query-tags.ts';
-import type { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 /**
  * The favorite state the owner chose for a generation: the generation, with the time it was marked when it is chosen

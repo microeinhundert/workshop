@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Match, MutableHashSet, Option, Path, pipe, P
 import { Url } from 'effect/http';
 import { type CallExpression, type Expression, type ObjectExpression, parseSync, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
 
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The app shell module that renders the page of every route, relative to the Site.

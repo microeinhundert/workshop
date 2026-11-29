@@ -2,7 +2,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
 
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';

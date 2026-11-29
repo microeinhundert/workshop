@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 
 /**

@@ -3,9 +3,9 @@ import { Dialog, DialogEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/primitives/modal/inert-page.ts';
-import { TrackZoomGestures } from '@studio/ui/primitives/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@studio/ui/primitives/snap-strip/follow-slides.ts';
+import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
+import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
+import { Slides } from '@studio/ui/shared/ui/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
 import { ViewerHost } from '#tests/helpers/image-viewer-fixtures.ts';

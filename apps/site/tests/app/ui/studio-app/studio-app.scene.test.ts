@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { assertNoMount } from '@studio/test-kit/scene-mounts.ts';
-import { Motion } from '@studio/ui/primitives/motion/motion.ts';
+import { assertNoMount } from '@studio/test-kit/features/views/lib/scene-mounts.ts';
+import { Motion } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Effect } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The subscription the root hears every navigation through.

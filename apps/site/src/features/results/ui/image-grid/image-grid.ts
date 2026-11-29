@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
+import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Array, Function, Option } from 'effect';
 
 import { tilePriority } from '#src/features/results/model/image-priority.ts';

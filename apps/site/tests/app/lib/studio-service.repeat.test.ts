@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function, Option } from 'effect';
 
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';

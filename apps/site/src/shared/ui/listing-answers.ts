@@ -1,4 +1,4 @@
-import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
+import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Schema } from 'effect';
 
 /**

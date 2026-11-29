@@ -4,7 +4,7 @@
   "description": "The Studio's Effect UI primitives and design system: tokens, base styles, breakpoints and generic primitives such as buttons, dialogs, sheets, toasts and gestures, with the helpers they share. It depends on nothing but Effect, Effect UI and the Studio's icons.",
   "type": "module",
   "imports": {
-    "#breakpoints": "./src/styles/breakpoints.module.css",
+    "#breakpoints": "./src/shared/ui/styles/breakpoints.module.css",
     "#src/*.module.css": {
       "types": "./src/*.module.css.d.ts",
       "default": "./src/*.module.css"

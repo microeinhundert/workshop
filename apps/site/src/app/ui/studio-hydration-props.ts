@@ -3,7 +3,7 @@ import { HtmlHydrate } from '@effect/ui/html';
 import { Predicate } from 'effect';
 
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The props the Studio root hydrates with: those the server shipped (`~props`), which only a page answering a rejected

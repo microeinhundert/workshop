@@ -5,7 +5,7 @@ import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
 import { studioHydrationProps } from '#src/app/ui/studio-hydration-props.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 /**
  * Decodes the JSON of the state script the server rendered.

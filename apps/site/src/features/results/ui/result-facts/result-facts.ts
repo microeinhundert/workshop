@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import { PrivacyDot } from '@studio/ui/primitives/privacy-dot/privacy-dot.ts';
+import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { PrivacyDot } from '@studio/ui/shared/ui/privacy-dot/privacy-dot.ts';
 import { Array } from 'effect';
 
 import styles from '#src/features/results/ui/result-facts/result-facts.module.css';

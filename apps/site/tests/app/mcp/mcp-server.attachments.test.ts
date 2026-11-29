@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { png } from '@studio/test-kit/png-images.ts';
-import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
-import { encodeJson } from '@studio/test-kit/wire.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { encodeJson } from '@studio/test-kit/shared/lib/wire.ts';
 import { Effect, Function } from 'effect';
 
 import { storedBytes } from '#tests/helpers/bucket.ts';

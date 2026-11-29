@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 
 import { studioRpcHandlers } from '#src/app/rpc/rpc-handlers.ts';
-import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * Answers one HTTP request of Studio RPCs for the viewer of the request, which the data route admits only when signed

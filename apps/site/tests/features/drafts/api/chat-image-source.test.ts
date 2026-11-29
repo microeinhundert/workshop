@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { png } from '@studio/test-kit/png-images.ts';
+import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';

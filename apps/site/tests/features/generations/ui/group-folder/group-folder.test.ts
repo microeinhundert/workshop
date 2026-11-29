@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { renderedView } from '@studio/test-kit/rendered-view.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
@@ -11,7 +11,7 @@ import { COVERED } from '#tests/helpers/group-folder-fixtures.ts';
 import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 import styles from '#src/features/generations/ui/group-folder/group-folder.module.css';
-import aura from '@studio/ui/primitives/thinking-aura/thinking-aura.module.css';
+import aura from '@studio/ui/shared/ui/thinking-aura/thinking-aura.module.css';
 
 /**
  * Renders the folder of `card` in a grid; succeeds with the folder.

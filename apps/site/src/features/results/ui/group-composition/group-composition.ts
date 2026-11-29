@@ -1,6 +1,6 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/primitives/button/button.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

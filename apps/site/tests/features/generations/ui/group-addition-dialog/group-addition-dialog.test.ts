@@ -4,9 +4,9 @@ import { Html, HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { placedServerMarkup } from '@studio/test-kit/server-markup.ts';
-import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { placedServerMarkup } from '@studio/test-kit/features/views/lib/server-markup.ts';
+import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Effect, Schema } from 'effect';
 
 import { ADDITION_COPY, AdditionDraftSchema, NEW_ADDITION } from '#src/features/generations/model/group-addition.ts';

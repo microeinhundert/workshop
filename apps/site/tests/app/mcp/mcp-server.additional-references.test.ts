@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { firstOf } from '@studio/test-kit/first-of.ts';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import type { WireArguments } from '@studio/test-kit/wire.ts';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
 import { Array, Effect, Tuple } from 'effect';
 import { McpSchema } from 'effect/ai';
 

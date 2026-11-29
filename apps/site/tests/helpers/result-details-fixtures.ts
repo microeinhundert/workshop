@@ -1,4 +1,4 @@
-import { IDLE, type MutationProgress } from '@studio/ui/lib/mutation-progress.ts';
+import { IDLE, type MutationProgress } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Option } from 'effect';
 
 import { CITING_ADDRESS } from '#tests/helpers/citing-result.ts';

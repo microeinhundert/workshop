@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { ssr } from '@effect/ui/html/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { FavoriteToggleModel } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
 import { FavoriteToggle, FavoriteToggleNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-import { FAVORITES_TAG } from '#src/shared/rpc/client/query-tags.ts';
+import { FAVORITES_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { GENERATION, GONE, MARKED, withQueries } from '#tests/helpers/favorite-toggle-fixtures.ts';
 
 layer(withQueries(SetFavorite.layer), {

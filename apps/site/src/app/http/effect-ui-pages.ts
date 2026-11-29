@@ -12,7 +12,7 @@ import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
 import type { StudioAppModel } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/studio-ssr-document.ts';
-import { StudioRoute } from '#src/shared/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The user data of a request that already runs as its viewer: opening it answers the repositories the request opened,

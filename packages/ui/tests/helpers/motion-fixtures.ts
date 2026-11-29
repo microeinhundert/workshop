@@ -1,4 +1,4 @@
-import type { AnimateArgs } from '#src/primitives/motion/motion.ts';
+import type { AnimateArgs } from '#src/shared/ui/motion/motion.ts';
 
 /**
  * The args a card is first drawn with: rising into place at its first slot.

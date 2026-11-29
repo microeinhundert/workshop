@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { AddToGroup } from '#src/features/generations/ui/group-addition/group-addition.ts';
+import { GENERATIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { GENERATIONS_TAG } from '#src/shared/rpc/client/query-tags.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Group addition command', () => {

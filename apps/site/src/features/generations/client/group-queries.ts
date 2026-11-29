@@ -2,10 +2,10 @@ import { Query } from '@effect/ui';
 import { Duration } from 'effect';
 
 import { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import { SAVED_GENERATION_TAGS } from '#src/shared/client/rpc/query-tags.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { SAVED_GENERATION_TAGS } from '#src/shared/rpc/client/query-tags.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
 /**
  * The saved state of the group its arguments address, with its members' favorite marks.

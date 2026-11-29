@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { StarIcon } from '@studio/icons/views/star.ts';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';

@@ -58,7 +58,7 @@ Lint runs `SITE_LINT` (`tooling/lint/oxlint.ts`): the shared preset and house ru
 ## Effect UI frontend
 
 The frontend is Effect UI (`@effect/ui`, `@effect/ui-kit`), with no React, React Router or JSX.
-`#src/shared/routes/` holds the typed URL contract of the Worker as Effect UI `Route` unions (`studio-route.ts` for the
+`#src/shared/model/routes/` holds the typed URL contract of the Worker as Effect UI `Route` unions (`studio-route.ts` for the
 pages, `file-route.ts`, `asset-route.ts`, ... for the other paths); `src/app/http/studio-router.ts` maps requests to `effect/http` controllers backed directly by
 Effect use cases, and the page controllers render the pages with Effect UI's `HtmlServer.renderToHtml`. Library,
 groups, group, connection and result pages arrive with their saved data already rendered.
@@ -272,7 +272,7 @@ The Studio opens on the private library at `/` and `/library`; the groups are at
 `/groups` and connection setup at `/connect`. All views share the document shell
 (`#src/app/ui/studio-ssr-document.ts` and `#src/app/ui/studio-app/studio-app.ts`), its floating glass dock
 (`#src/app/ui/studio-dock/studio-dock.ts`: Library, Groups and Connection) and the
-dark glass design tokens in `@studio/ui/styles/tokens.module.css`; component styles
+dark glass design tokens in `@studio/ui/shared/ui/styles/tokens.module.css`; component styles
 live in CSS modules, not in a global stylesheet. The layout is mobile-first: the grid
 grows from three columns on a phone to eight on a wide screen, and the viewer's
 details open as a bottom sheet on a phone and a side panel on a desktop. Connection status is read from Studio

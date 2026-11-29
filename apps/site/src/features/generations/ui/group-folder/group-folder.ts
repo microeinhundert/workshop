@@ -1,10 +1,10 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
-import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
-import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
-import { Spinner } from '@studio/ui/primitives/spinner/spinner.ts';
-import { ThinkingAura } from '@studio/ui/primitives/thinking-aura/thinking-aura.ts';
+import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { type Enter, Motion } from '@studio/ui/shared/ui/motion/motion.ts';
+import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
+import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
 import { Option } from 'effect';
 
 import { groupTitle } from '#src/features/generations/model/group-display.ts';

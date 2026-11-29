@@ -1,9 +1,9 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { InfoIcon } from '@studio/icons/views/info.ts';
-import { TrashIcon } from '@studio/icons/views/trash.ts';
-import { AlertModal, type AlertModalProps } from '@studio/ui/primitives/alert-modal/alert-modal.ts';
-import { Sheet, SheetPanel } from '@studio/ui/primitives/sheet/sheet.ts';
+import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
+import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
+import { AlertModal, type AlertModalProps } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
+import { Sheet, SheetPanel } from '@studio/ui/shared/ui/sheet/sheet.ts';
 import { Function, Option } from 'effect';
 
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';

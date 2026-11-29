@@ -2,8 +2,8 @@ import { Layer } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { studioRpcHandlers } from '#src/app/rpc/rpc-handlers.ts';
-import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
-import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * The Studio RPC client a server render reads through: it calls the Studio RPC handlers in the same request, without

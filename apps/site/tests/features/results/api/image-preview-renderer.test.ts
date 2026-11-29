@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/png-images.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Bytes, Effect, Match, Option, Ref } from 'effect';
 import type { Image } from 'purejsimage/browser';
 

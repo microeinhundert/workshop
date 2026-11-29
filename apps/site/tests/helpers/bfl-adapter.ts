@@ -1,6 +1,6 @@
-import { type FetchStub, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { answerNext } from '@studio/test-kit/scripted-operation.ts';
+import { type FetchStub, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Redacted } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';

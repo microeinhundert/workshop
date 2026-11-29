@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/lib/mutation-progress.ts';
-import { Button } from '@studio/ui/primitives/button/button.ts';
-import { Modal, ModalIdSchema, ModalPanel, type ModalParts } from '@studio/ui/primitives/modal/modal.ts';
-import { Spinner } from '@studio/ui/primitives/spinner/spinner.ts';
+import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/shared/model/mutation-progress.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { Modal, ModalIdSchema, ModalPanel, type ModalParts } from '@studio/ui/shared/ui/modal/modal.ts';
+import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
 import { Option } from 'effect';
 
 import { additionChoices, additionCount, additionDescription, type AdditionDraft, additionTitle, countProblem } from '#src/features/generations/model/group-addition.ts';

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Predicate } from 'effect';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';

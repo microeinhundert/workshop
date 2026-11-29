@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/png-images.ts';
-import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function } from 'effect';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';

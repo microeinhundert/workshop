@@ -17,7 +17,7 @@ const UI_LINT: OxlintConfig = {
     ...(STUDIO_LINT.overrides ?? []),
     {
       // The kit's primitives and their event and gesture streams are where the DOM is read, so components need not.
-      files: ['src/primitives/**', 'src/lib/**'],
+      files: ['src/shared/ui/**', 'src/shared/lib/**'],
       rules: {
         'studio/no-dom-outside-primitives': 'off',
       },
@@ -36,12 +36,12 @@ const UI_LINT: OxlintConfig = {
  * for one aspect of it; list it here to move it.
  */
 const BROWSER_SUITES = [
-  'tests/primitives/alert-modal/alert-modal.nested.test.ts',
-  'tests/primitives/alert-modal/alert-modal.test.ts',
-  'tests/primitives/modal/modal.test.ts',
-  'tests/primitives/sheet/sheet.deferral.test.ts',
-  'tests/primitives/sheet/sheet.test.ts',
-  'tests/primitives/snap-strip/follow-slides.test.ts',
+  'tests/shared/ui/alert-modal/alert-modal.nested.test.ts',
+  'tests/shared/ui/alert-modal/alert-modal.test.ts',
+  'tests/shared/ui/modal/modal.test.ts',
+  'tests/shared/ui/sheet/sheet.deferral.test.ts',
+  'tests/shared/ui/sheet/sheet.test.ts',
+  'tests/shared/ui/snap-strip/follow-slides.test.ts',
 ];
 
 /**
