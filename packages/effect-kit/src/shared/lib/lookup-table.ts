@@ -44,8 +44,9 @@ type EntriesOf<Key extends string, Value> = {
  * entries, and carries a schema of its keys for boundaries. The schema is built from the keys at runtime, so its type
  * is the union of the keys and not a tuple: use it to decode and to narrow (`Schema.is`), not to derive other schemas
  * that need the keys in order. A failed decoding reports the keys (`Expected "error" | "weight"`), but it has no JSON
- * Schema: a `declare` exports as `{}`, since only a check carries `toJsonSchema` and a check does not apply to a
- * declaration, so do not use `keys` in a schema that is exported as JSON Schema.
+ * Schema: Effect exports an opaque declaration without a structural codec as an unconstrained schema (`{}`), and the
+ * `toCodecJson` annotation that would give it one needs `Schema.Literals` of the run-time keys, a widened array, which
+ * Effect documents as unsupported. Do not use `keys` in a schema that is exported as JSON Schema.
  */
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
@@ -84,7 +85,9 @@ function make<Key extends string, Value>(entries: ClosedKeys<EntriesOf<Key, Valu
  */
 function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<string, Value>> {
   // `Schema.Literals` documents widened arrays as unsupported, so the key set of a run-time object is a `declare` with a
-  // membership guard, typed as the `Codec` of the keys, which is all `keys` promises.
+  // membership guard, typed as the `Codec` of the keys, which is all `keys` promises. Effect documents `expected` for
+  // filter failures; that a declaration's type failure reads it too is Effect 4.1.6's implementation
+  // (`Declaration.getExpected`), which the test of the decoding message guards.
   return new Table(
     Object.freeze(entries),
     Schema.declare(
