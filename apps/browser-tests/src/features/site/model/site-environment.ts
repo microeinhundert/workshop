@@ -35,13 +35,14 @@ export interface SiteEnvironmentOptions {
 
 /**
  * The environment the Site's dev server runs with under browser testing, on top of the caller's without its secrets
- * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, the switch that hands process variables to the Worker, and
- * the Effect UI DevTools as `devTools` says: on for a person who uses the Site (`serve`), off for every run that
- * measures it, so their overlay stays out of the screenshots, the axe results and the bundle budgets. With
- * `fixedClock`, as every run that measures the Site has, `STUDIO_CLOCK_START` starts the Site's clock at
- * {@link FIXED_CLOCK_START}, from where it advances in real time; without it, as for `serve`, the Site keeps the real
- * clock, whatever the caller's environment says. It never carries `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this
- * package that starts the dev server would otherwise pass its own on.
+ * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, the switch that hands process
+ * variables to the Worker, and the Effect UI DevTools as `devTools` says: on for a person who uses the Site (`serve`),
+ * off for every run that measures it, so their overlay stays out of the screenshots, the axe results and the bundle
+ * budgets. With `fixedClock`, as every run that measures the Site has, `STUDIO_CLOCK_START` sets the Site's clock to
+ * {@link FIXED_CLOCK_START} when the dev server starts, from where it advances in real time across Worker reloads;
+ * without it, as for `serve`, the Site keeps the real clock, whatever the caller's environment says. It never carries
+ * `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this package that
+ * starts the dev server would otherwise pass its own on.
  */
 export const siteEnvironment = ({ devTools, fixedClock, standInOrigin }: SiteEnvironmentOptions) => {
   return {
