@@ -201,7 +201,7 @@ export const preferEffectMatch = defineRule({
   },
   meta: {
     docs: {
-      description: 'Use Match from Effect for branching that compares a value against string literals.',
+      description: 'Use Match from Effect for branching that compares a value against string literals, and an if for a boolean, which has two cases.',
     },
     messages: {
       booleanMatch: 'A boolean has two cases. Return the exceptional case early from an `if` and the other last, instead of `Match.value` of a boolean with `Match.orElse`; use `Match.when` on the values of a literal union.',

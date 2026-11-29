@@ -41,9 +41,11 @@ interface Climb {
  * that two reads that come through the same operand (`Stream.concat(a, b)` merged with a third stream) are not read
  * together by it. `governs` says that the group stops reading when this operand ends (the left operand of
  * `Stream.drainFork` or `Stream.mergeLeft`, the right one of `Stream.mergeRight`), so that a read that governs a group
- * must be the one whose end the child's output ends with.
+ * must be the one whose end the child's output ends with. `bounded` says that the operand is read only until the other
+ * one ends, so whatever is read through the group is cut short by it, as `other` ends `Stream.mergeLeft(other, group)`.
  */
 export interface Join {
+  readonly bounded: boolean;
   readonly governs: boolean;
   readonly group: ESTree.Node;
   readonly slot: ESTree.Node;
@@ -96,6 +98,33 @@ const sideAt = (index: number): Halt => {
 };
 
 /**
+ * Whether an operand on a side of a merge is read only until the other ends: the merge halts on a side, and it is not this one.
+ */
+const isBounded = (halt: Halt, side: Halt): boolean => {
+  return halt !== 'both' && halt !== side;
+};
+
+/**
+ * The join of a merger call that takes both streams, with the climbed node as the one of them it is.
+ */
+const operandJoin = (call: ESTree.CallExpression, halt: Halt, node: ESTree.Node): Option.Option<Join> => {
+  return pipe(
+    Array.take(call.arguments, 2),
+    Array.findFirstIndex((argument) => {
+      return argument === node;
+    }),
+    Option.map((index) => {
+      return {
+        bounded: isBounded(halt, sideAt(index)),
+        governs: halt === sideAt(index),
+        group: call,
+        slot: node,
+      };
+    }),
+  );
+};
+
+/**
  * The join of a merger call with the climbed node as one of its streams: the call itself when it takes both streams,
  * the call that applies it to the first stream or the pipeline it is a step of when it takes the second only.
  */
@@ -106,23 +135,12 @@ const mergerJoin = (call: ESTree.CallExpression, { node, references }: Climb): O
 
   return Option.flatMap(haltOf(references, call), (halt) => {
     if (takesBothStreams(call)) {
-      return pipe(
-        Array.take(call.arguments, 2),
-        Array.findFirstIndex((argument) => {
-          return argument === node;
-        }),
-        Option.map((index) => {
-          return {
-            governs: halt === sideAt(index),
-            group: call,
-            slot: node,
-          };
-        }),
-      );
+      return operandJoin(call, halt, node);
     }
 
     return Option.flatMap(appliedBy(references, call), (group) => {
       return joinWhen(isEffectsOf(call, node), {
+        bounded: isBounded(halt, 'right'),
         governs: halt === 'right',
         group,
         slot: call,
@@ -137,6 +155,7 @@ const mergerJoin = (call: ESTree.CallExpression, { node, references }: Climb): O
 const appliedJoin = (call: ESTree.CallExpression, { node, references }: Climb): Option.Option<Join> => {
   return Option.flatMap(lastMergeHalt(references, call.callee), (halt) => {
     return joinWhen(Array.contains(call.arguments, node), {
+      bounded: isBounded(halt, 'left'),
       governs: halt === 'left',
       group: call,
       slot: node,
@@ -169,6 +188,7 @@ const sourceJoin = (call: ESTree.CallExpression, { element, node, references }: 
 
     if (runsCollected(references, steps, node)) {
       return Option.some({
+        bounded: false,
         governs: false,
         group: call,
         slot: element,
@@ -181,6 +201,7 @@ const sourceJoin = (call: ESTree.CallExpression, { element, node, references }: 
       }),
       (halt) => {
         return {
+          bounded: isBounded(halt, 'left'),
           governs: halt === 'left',
           group: call,
           slot: node,
@@ -199,6 +220,7 @@ const runnerJoin = (call: ESTree.CallExpression, { element, node, references }: 
   }
 
   return joinWhen(callRunsAtOnce(references, call, node), {
+    bounded: false,
     governs: false,
     group: call,
     slot: element,

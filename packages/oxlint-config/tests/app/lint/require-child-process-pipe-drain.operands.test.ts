@@ -115,6 +115,36 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       errors: [ERROR],
       name: 'stderr in a collection of three with a concurrency of two',
     },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.takeUntilEffect(check), Stream.merge(handle.stderr)));'),
+      errors: [ERROR],
+      name: 'stdout cut short by takeUntilEffect',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.takeWhileEffect(check), Stream.merge(handle.stderr)));'),
+      errors: [ERROR],
+      name: 'stdout cut short by takeWhileEffect',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.takeWhileFilter(check), Stream.merge(handle.stderr)));'),
+      errors: [ERROR],
+      name: 'stdout cut short by takeWhileFilter',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Stream.runForEachWhile(Stream.merge(handle.stdout, handle.stderr), check);'),
+      errors: [ERROR],
+      name: 'a merge of both read by runForEachWhile',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(other, Stream.merge(handle.stdout, handle.stderr)));'),
+      errors: [ERROR],
+      name: 'both merged, inside a mergeLeft that ends with another stream',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(other.pipe(Stream.drainFork(Stream.merge(handle.stdout, handle.stderr))));'),
+      errors: [ERROR],
+      name: 'both merged, inside a drainFork step that ends with another stream',
+    },
   ],
   valid: [
     {
@@ -164,6 +194,10 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
     {
       code: spawnWith('{}', "return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 'unbounded' }));"),
       name: 'three streams in a mergeAll with an unbounded concurrency',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeLeft(Stream.merge(handle.stdout, handle.stderr), other));'),
+      name: 'both merged, as the governing side of a mergeLeft',
     },
   ],
 });

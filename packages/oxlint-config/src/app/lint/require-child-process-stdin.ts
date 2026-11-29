@@ -19,8 +19,9 @@ const STDIN_OPTION = 'stdin';
  * the arguments of the command, not its options, so the options are missing; a name the rule cannot resolve to an array
  * (an import, a parameter without a type, a call) is taken as options it cannot see into and accepted.
  *
- * A command written in place as the destination of `ChildProcess.pipeTo` is accepted: the spawner replaces its stdin
- * with the output of the source, so what it sets is never used. A command bound to a name and piped later is not seen, and
+ * A command written in place as the destination of `ChildProcess.pipeTo` is accepted when it is piped into its stdin (no
+ * `to` option, or `to: 'stdin'`, also when the options are held in a variable): the spawner replaces its stdin with the
+ * output of the source, so what it sets is never used. With `to: 'fd3'` its stdin is its own and is reported. A command bound to a name and piped later is not seen, and
  * is reported.
  */
 export const requireChildProcessStdin = defineRule({
@@ -34,7 +35,7 @@ export const requireChildProcessStdin = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!lacksMakeOption(scope, node, STDIN_OPTION) || isPipeDestination(references, node)) {
+        if (!lacksMakeOption(scope, node, STDIN_OPTION) || isPipeDestination(scope, node)) {
           return;
         }
 
@@ -44,7 +45,7 @@ export const requireChildProcessStdin = defineRule({
         });
       },
       TaggedTemplateExpression: (node) => {
-        if (!isReferenceTo(references, node.tag, MAKE) || isPipeDestination(references, node)) {
+        if (!isReferenceTo(references, node.tag, MAKE) || isPipeDestination(scope, node)) {
           return;
         }
 

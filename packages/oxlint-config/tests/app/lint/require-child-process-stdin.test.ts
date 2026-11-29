@@ -119,6 +119,24 @@ ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
       ],
       name: 'a destination bound to a name, which the rule does not see',
     },
+    {
+      code: "const command = ChildProcess.make('cat', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make('grep', ['x']), { to: 'fd3' }));",
+      errors: [
+        {
+          messageId: 'missingStdin',
+        },
+      ],
+      name: 'a destination piped to fd3, which keeps its own stdin',
+    },
+    {
+      code: "const command = ChildProcess.pipeTo(ChildProcess.make('cat', { stdin: 'ignore' }), ChildProcess.make('grep', ['x']), { to: 'fd3' });",
+      errors: [
+        {
+          messageId: 'missingStdin',
+        },
+      ],
+      name: 'a data-first destination piped to fd3',
+    },
   ],
   valid: [
     "const command = ChildProcess.make('vp', ['dev'], { cwd, stdin: 'ignore' });",
@@ -164,6 +182,10 @@ ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
     {
       code: "const command = ChildProcess.make('cat', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make({ cwd })`grep x`));",
       name: 'a template destination with options',
+    },
+    {
+      code: "const command = ChildProcess.make('cat', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make('grep', ['x']), { to: 'stdin' }));",
+      name: 'a destination piped to stdin by name',
     },
   ],
 });

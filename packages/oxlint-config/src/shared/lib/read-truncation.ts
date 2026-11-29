@@ -7,9 +7,9 @@ import { isReferenceTo, type References } from './references.ts';
 
 /**
  * The calls that stop reading a stream before its end, which leaves the pipe to fill: `Stream.take`, `Stream.takeUntil`,
- * `Stream.takeWhile` and `Stream.runHead`.
+ * `Stream.takeWhile` and their `Effect` and `Filter` variants, `Stream.runHead` and `Stream.runForEachWhile`.
  */
-const TRUNCATORS = ['Stream.runHead', 'Stream.take', 'Stream.takeUntil', 'Stream.takeWhile'];
+const TRUNCATORS = ['Stream.runForEachWhile', 'Stream.runHead', 'Stream.take', 'Stream.takeUntil', 'Stream.takeUntilEffect', 'Stream.takeWhile', 'Stream.takeWhileEffect', 'Stream.takeWhileFilter'];
 
 /**
  * Where a climb from a read has got to: the node it has reached, and how the file's references resolve.

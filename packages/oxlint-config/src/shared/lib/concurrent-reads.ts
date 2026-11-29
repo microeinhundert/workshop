@@ -54,6 +54,27 @@ const endsWithStderr = (joined: readonly JoinedRead[], group: ESTree.Node): bool
 };
 
 /**
+ * Whether a read of the call `group` is cut short by a merge above it that reads the group only until another stream ends:
+ * `Stream.mergeLeft(other, Stream.merge(stdout, stderr))` stops reading both when `other` ends.
+ */
+const isBoundedAbove = (joined: readonly JoinedRead[], group: ESTree.Node): boolean => {
+  return pipe(
+    joined,
+    Array.flatMap((read) => {
+      return Array.drop(
+        Array.dropWhile(read.joins, (join) => {
+          return join.group !== group;
+        }),
+        1,
+      );
+    }),
+    Array.some((join) => {
+      return join.bounded;
+    }),
+  );
+};
+
+/**
  * Whether every piped stream is read in the call `group`, each through an operand of its own, and the group does not stop
  * reading when `stderr` ends: streams read through one operand (`Stream.concat(stdout, stderr)` merged with a third
  * stream) are read one after the other, not together.
@@ -65,7 +86,7 @@ const readsAllIn = (joined: readonly JoinedRead[], piped: readonly string[], gro
 
   const operands = pipe(slots, Array.flatten, Array.dedupe);
 
-  if (endsWithStderr(joined, group)) {
+  if (endsWithStderr(joined, group) || isBoundedAbove(joined, group)) {
     return false;
   }
 
@@ -79,7 +100,7 @@ const readsAllIn = (joined: readonly JoinedRead[], piped: readonly string[], gro
  * its element count (a smaller one starts the later reads only when an earlier one ends), `Stream.merge` that halts on
  * both ends and `Stream.mergeResult` (which always reads both to their ends), or a merge that reads one operand only until
  * the other ends: `Stream.drainFork(stdout, stderr)`, `Stream.mergeLeft(stdout, stderr)`,
- * `Stream.mergeRight(stderr, stdout)` and `Stream.merge` with `haltStrategy` `'left'` or `'right'` naming `stdout`. The
+ * `Stream.mergeRight(stderr, stdout)` and `Stream.merge` with `haltStrategy` `'left'` or `'right'` naming `stdout`, as long as no one-sided merge above the group reads it only until another stream ends. The
  * operand that governs must be `stdout`, since the spawner reads piped `stderr` only until `stdout` ends; a merge that
  * `stderr` governs, or `'either'`, leaves a pipe to fill. Reads one after the other, through one sequential operand
  * (`Stream.concat(stdout, stderr)`), or cut short by `Stream.take`, `takeUntil`, `takeWhile` or `Stream.runHead` anywhere

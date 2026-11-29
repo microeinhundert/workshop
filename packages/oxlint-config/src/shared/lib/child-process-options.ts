@@ -4,7 +4,7 @@ import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 import { isCall } from './pipelines.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
-import { staticKeyName } from './static-name.ts';
+import { staticKeyName, staticString } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer } from './variable-bindings.ts';
 
@@ -162,13 +162,6 @@ export const lacksMakeOption = (scope: MakeScope, call: ESTree.CallExpression, o
 };
 
 /**
- * Whether an argument is an object literal, the options of `pipeTo` after its destination.
- */
-const isOptionsObject = (argument: ESTree.Node): boolean => {
-  return argument.type === 'ObjectExpression';
-};
-
-/**
  * The node a command is written as: the call, or the tagged template when the call is its tag.
  */
 const commandNode = (node: ESTree.Node): ESTree.Node => {
@@ -180,43 +173,79 @@ const commandNode = (node: ESTree.Node): ESTree.Node => {
 };
 
 /**
- * Whether the `command` is the destination among the arguments of a `ChildProcess.pipeTo` call: the first of the
- * data-last `pipeTo(destination, options?)`, the second of `pipeTo(source, destination, options?)`.
+ * The value an object of options gives the key `to`, when it gives one.
  */
-const isDestinationIn = (piping: ESTree.CallExpression, command: ESTree.Node): boolean => {
-  return Option.exists(
-    Array.findFirstIndex(piping.arguments, (argument) => {
-      return argument === command;
-    }),
-    (index) => {
-      if (index > 0) {
-        return true;
-      }
+const toOption = (options: ESTree.ObjectExpression): Option.Option<ESTree.Node> => {
+  return Array.findFirst(options.properties, (member) => {
+    return Match.value(member).pipe(
+      Match.discriminator('type')('Property', (property) => {
+        return Option.liftPredicate(property.value, () => {
+          return Option.contains(staticKeyName(property), 'to');
+        });
+      }),
+      Match.orElse(Option.none<ESTree.Node>),
+    );
+  });
+};
 
-      return Option.match(Array.get(piping.arguments, 1), {
+/**
+ * Whether the options of `pipeTo` send the source into the destination's stdin: no `to`, or `to: 'stdin'`. Any other
+ * `to` (`'fd3'`) leaves the destination's stdin to its own option. Options the rule cannot see into are taken as
+ * sending to stdin.
+ */
+const sendsToStdin = (options: ESTree.Node): boolean => {
+  return Match.value(options).pipe(
+    Match.discriminator('type')('ObjectExpression', (written) => {
+      return Option.match(toOption(written), {
         onNone: Function.constTrue,
-        onSome: isOptionsObject,
+        onSome: (value) => {
+          return Option.contains(staticString(value), 'stdin');
+        },
       });
-    },
+    }),
+    Match.orElse(Function.constTrue),
   );
 };
 
 /**
- * Whether a command is only the destination of `ChildProcess.pipeTo`, written in place. The spawner replaces the stdin
- * of the destination with the stream of the source, so its own stdin is never used. A command bound to a name and piped
- * later is not seen.
+ * Whether the `command` is the destination of a `ChildProcess.pipeTo` call that sends into its stdin. The runtime reads
+ * `pipeTo(source, destination, options?)` when both of the first two arguments are commands, else the data-last
+ * `pipeTo(destination, options?)`; so the second argument is the destination's only when it is visibly a command, and
+ * otherwise it is the options, also when held in a variable.
  */
-export const isPipeDestination = (references: References, node: ESTree.Node): boolean => {
+const isStdinDestinationIn = (piping: ESTree.CallExpression, command: ESTree.Node): boolean => {
+  const dataFirst = Option.exists(Array.get(piping.arguments, 1), (second) => {
+    return second.type !== 'ObjectExpression';
+  });
+
+  const destination = Array.get(piping.arguments, dataFirst ? 1 : 0);
+  const options = Array.get(piping.arguments, dataFirst ? 2 : 1);
+
+  return (
+    Option.contains(destination, command) &&
+    Option.match(options, {
+      onNone: Function.constTrue,
+      onSome: sendsToStdin,
+    })
+  );
+};
+
+/**
+ * Whether a command is only the destination of `ChildProcess.pipeTo`, written in place, and piped into its stdin. The
+ * spawner replaces the stdin of the destination with the stream of the source, so its own stdin is never used; with
+ * `to: 'fd3'` it is not replaced. A command bound to a name and piped later is not seen.
+ */
+export const isPipeDestination = (scope: MakeScope, node: ESTree.Node): boolean => {
   const command = commandNode(node);
 
   return pipe(
     Option.fromNullishOr(command.parent),
     Option.filter(isCall),
     Option.filter((piping) => {
-      return isReferenceTo(references, piping.callee, PIPE_TO);
+      return isReferenceTo(scope.references, piping.callee, PIPE_TO);
     }),
     Option.exists((piping) => {
-      return isDestinationIn(piping, command);
+      return isStdinDestinationIn(piping, command);
     }),
   );
 };
