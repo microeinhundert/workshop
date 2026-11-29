@@ -1,0 +1,61 @@
+import { Array, Function, Option, Struct } from 'effect';
+import { HttpClientRequest } from 'effect/http';
+
+import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
+
+/**
+ * The Commons API endpoint.
+ */
+const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
+
+/**
+ * How many files one search asks for: the most a page of the gallery needs before its filters.
+ */
+export const COMMONS_PAGE_SIZE = 50;
+
+/**
+ * The width in pixels Commons renders each file's preview at.
+ */
+const PREVIEW_WIDTH = 640;
+
+/**
+ * The extended metadata a search reads: the photograph's name, its creator, its licence and its capture date as its
+ * description states it. The upload time (`DateTime`) is left out, since it is no capture date.
+ */
+const METADATA_FIELDS = ['Artist', 'DateTimeOriginal', 'LicenseShortName', 'LicenseUrl', 'ObjectName'];
+
+/**
+ * The parameters of a file search that answers with each file's information in the same batch: bitmap files of the
+ * file namespace (6) that match the words, the most recently created first, with their size, media type, addresses,
+ * preview, extended metadata and the file's own metadata.
+ */
+const searchParameters = (query: string) => {
+  return {
+    action: 'query',
+    format: 'json',
+    formatversion: '2',
+    generator: 'search',
+    gsrlimit: `${COMMONS_PAGE_SIZE}`,
+    gsrnamespace: '6',
+    gsrsearch: `${query} filetype:bitmap`,
+    gsrsort: 'create_timestamp_desc',
+    iiextmetadatafilter: Array.join(METADATA_FIELDS, '|'),
+    iiprop: 'commonmetadata|extmetadata|mime|size|url',
+    iiurlwidth: `${PREVIEW_WIDTH}`,
+    prop: 'imageinfo',
+  };
+};
+
+/**
+ * The request of one page of a Commons file search, continuing where the last page left off, sent with the
+ * identifying user agent Wikimedia asks every client for, also as `Api-User-Agent`.
+ */
+export const commonsSearchRequest = (search: ProviderSearch, userAgent: string) => {
+  return HttpClientRequest.get(COMMONS_API, {
+    headers: {
+      'api-user-agent': userAgent,
+      'user-agent': userAgent,
+    },
+    urlParams: Struct.assign(searchParameters(search.query), Option.getOrElse(search.continuation, Function.constant({}))),
+  });
+};

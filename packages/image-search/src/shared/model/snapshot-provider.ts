@@ -1,0 +1,45 @@
+import { Context, type Effect, type Option, Schema } from 'effect';
+
+import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
+import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
+import type { Snapshot } from '#src/shared/model/snapshot.ts';
+
+/**
+ * Where a provider's results continue: the provider's own continuation parameters, passed back as it gave them.
+ */
+export const ProviderContinuationSchema = Schema.Record(Schema.String, Schema.String);
+
+/**
+ * Where a provider's results continue, as {@link ProviderContinuationSchema} decodes it.
+ */
+export type ProviderContinuation = typeof ProviderContinuationSchema.Type;
+
+/**
+ * One search a provider answers: the words to search for, and where its results continue, or none for the first page.
+ */
+export interface ProviderSearch {
+  readonly continuation: Option.Option<ProviderContinuation>;
+  readonly query: string;
+}
+
+/**
+ * One page of a provider's results: every photograph it returned, normalized to snapshots before any filter, and
+ * where its results continue, or none once they end.
+ */
+export interface ProviderPage {
+  readonly candidates: readonly Snapshot[];
+  readonly continuation: Option.Option<ProviderContinuation>;
+}
+
+/**
+ * A photograph provider the finder searches: its name and one bounded page of results per search.
+ */
+export interface SnapshotProviderPort {
+  readonly name: SnapshotProviderName;
+  readonly search: (search: ProviderSearch) => Effect.Effect<ProviderPage, SnapshotProviderError>;
+}
+
+/**
+ * The provider the finder searches, implemented by an adapter (`CommonsProvider`).
+ */
+export class SnapshotProvider extends Context.Service<SnapshotProvider, SnapshotProviderPort>()('@studio/image-search/shared/model/snapshot-provider/SnapshotProvider') {}
