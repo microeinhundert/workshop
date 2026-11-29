@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
+import type { IdentifierNode } from './node-types.ts';
 import { isCall } from './pipelines.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
@@ -173,6 +174,54 @@ const commandNode = (node: ESTree.Node): ESTree.Node => {
 };
 
 /**
+ * How many `const` aliases a command is followed through.
+ */
+const ALIAS_LIMIT = 3;
+
+/**
+ * Whether a tag makes a command: `ChildProcess.make` or `ChildProcess.make({ … })`.
+ */
+const isMakeTag = (scope: MakeScope, tag: ESTree.Node): boolean => {
+  if (isReferenceTo(scope.references, tag, MAKE)) {
+    return true;
+  }
+
+  return isCall(tag) && isReferenceTo(scope.references, tag.callee, MAKE);
+};
+
+/**
+ * The initializer of the `const` a name is bound by.
+ */
+const aliasedValue = (scope: MakeScope, identifier: IdentifierNode): Option.Option<ESTree.Node> => {
+  return Option.flatMap(resolveVariable(scope.sourceCode, identifier), constInitializer);
+};
+
+/**
+ * Whether an expression is visibly a command: a call of `ChildProcess.make`, a template tagged with it (also with
+ * options, `make({ … })`…``), or a name bound by a `const` to one.
+ */
+const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
+  return Match.value(unwrapSyntax(expression)).pipe(
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return isReferenceTo(scope.references, callee, MAKE);
+    }),
+    Match.discriminator('type')('TaggedTemplateExpression', ({ tag }) => {
+      return isMakeTag(scope, tag);
+    }),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      if (depth >= ALIAS_LIMIT) {
+        return false;
+      }
+
+      return Option.exists(aliasedValue(scope, identifier), (initializer) => {
+        return isCommand(scope, initializer, depth + 1);
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * The value an object of options gives the key `to`, when it gives one.
  */
 const toOption = (options: ESTree.ObjectExpression): Option.Option<ESTree.Node> => {
@@ -213,9 +262,9 @@ const sendsToStdin = (options: ESTree.Node): boolean => {
  * `pipeTo(destination, options?)`; so the second argument is the destination's only when it is visibly a command, and
  * otherwise it is the options, also when held in a variable.
  */
-const isStdinDestinationIn = (piping: ESTree.CallExpression, command: ESTree.Node): boolean => {
+const isStdinDestinationIn = (scope: MakeScope, piping: ESTree.CallExpression, command: ESTree.Node): boolean => {
   const dataFirst = Option.exists(Array.get(piping.arguments, 1), (second) => {
-    return second.type !== 'ObjectExpression';
+    return isCommand(scope, second);
   });
 
   const destination = Array.get(piping.arguments, dataFirst ? 1 : 0);
@@ -245,7 +294,7 @@ export const isPipeDestination = (scope: MakeScope, node: ESTree.Node): boolean 
       return isReferenceTo(scope.references, piping.callee, PIPE_TO);
     }),
     Option.exists((piping) => {
-      return isStdinDestinationIn(piping, command);
+      return isStdinDestinationIn(scope, piping, command);
     }),
   );
 };

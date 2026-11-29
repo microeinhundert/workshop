@@ -137,6 +137,15 @@ ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
       ],
       name: 'a data-first destination piped to fd3',
     },
+    {
+      code: "const dest = ChildProcess.make('grep', ['x'], { stdin: 'ignore' }); const command = ChildProcess.pipeTo(ChildProcess.make('cat'), dest);",
+      errors: [
+        {
+          messageId: 'missingStdin',
+        },
+      ],
+      name: 'a source without stdin before a destination bound to a name',
+    },
   ],
   valid: [
     "const command = ChildProcess.make('vp', ['dev'], { cwd, stdin: 'ignore' });",
@@ -186,6 +195,18 @@ ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
     {
       code: "const command = ChildProcess.make('cat', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make('grep', ['x']), { to: 'stdin' }));",
       name: 'a destination piped to stdin by name',
+    },
+    {
+      code: "const command = ChildProcess.make('cat', { stdin: 'ignore' }).pipe(ChildProcess.pipeTo(ChildProcess.make('grep', ['x']), pipeOptions));",
+      name: 'a data-last destination with options held in a variable',
+    },
+    {
+      code: "const src = ChildProcess.make('cat', { stdin: 'ignore' }); const command = ChildProcess.pipeTo(src, ChildProcess.make('grep', ['x']));",
+      name: 'a data-first call whose source is bound to a name',
+    },
+    {
+      code: "const command = ChildProcess.pipeTo(ChildProcess.make('cat', { stdin: 'ignore' }), ChildProcess.make`grep x`, pipeOptions);",
+      name: 'a data-first call with options held in a variable',
     },
   ],
 });
