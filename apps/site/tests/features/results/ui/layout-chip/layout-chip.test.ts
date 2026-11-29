@@ -17,8 +17,10 @@ const renderedChip = (scope: string | undefined) => {
     return h.p.children(
       ...Array.map(numberedRows([OUTFIT_ROW]), (numbered) => {
         return LayoutChip(h, {
-          numbered,
-          scope,
+          props: {
+            numbered,
+            scope,
+          },
         });
       }),
     );

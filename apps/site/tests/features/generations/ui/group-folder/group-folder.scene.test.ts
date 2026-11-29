@@ -26,10 +26,12 @@ const FolderHost = Html.component({
   view: (h) => {
     return h.main.children(
       GroupFolder(h, {
-        card: COVERED,
-        enter: h.props.enter,
-        index: 1,
-        isPlaceholder: false,
+        props: {
+          card: COVERED,
+          enter: h.props.enter,
+          index: 1,
+          isPlaceholder: false,
+        },
       }),
     );
   },

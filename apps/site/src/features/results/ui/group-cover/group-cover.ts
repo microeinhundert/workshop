@@ -16,10 +16,19 @@ export interface GroupCoverProps {
 }
 
 /**
+ * Options of {@link GroupCover}: its `props`.
+ */
+export interface GroupCoverOptions {
+  readonly props: GroupCoverProps;
+}
+
+/**
  * The group's images laid behind its hero, the first loading first, hidden from assistive technology since they only
  * set the scene.
  */
-export const GroupCover = <Msg>(h: Html.H<Msg>, props: GroupCoverProps) => {
+export const GroupCover = <Msg>(h: Html.H<Msg>, options: GroupCoverOptions) => {
+  const { props } = options;
+
   return h.div
     .attr('aria-hidden', 'true')
     .class(styles.cover)

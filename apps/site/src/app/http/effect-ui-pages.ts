@@ -9,7 +9,8 @@ import { failureStatus, notFoundResponse } from '#src/app/http/error-responses.t
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { pickUserPorts, UserData, type UserPorts } from '#src/app/lib/user-data.ts';
 import { inProcessRpcClient } from '#src/app/rpc/in-process-rpc-client.ts';
-import { StudioApp, type StudioAppModel } from '#src/app/ui/studio-app.ts';
+import type { StudioAppModel } from '#src/app/ui/studio-app-messages.ts';
+import { StudioApp } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { studioSsrDocument, type StudioSsrDocumentAssets } from '#src/app/ui/studio-ssr-document.ts';
 

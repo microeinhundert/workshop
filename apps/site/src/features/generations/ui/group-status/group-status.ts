@@ -8,9 +8,18 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import styles from '#src/features/generations/ui/group-status/group-status.module.css';
 
 /**
+ * Options of {@link GroupStatus} and its bar: the group, as their `props`.
+ */
+export interface GroupStatusOptions {
+  readonly props: typeof GroupStateSchema.Type;
+}
+
+/**
  * The bar of a generating group: how many of its images are ready, out of all of them; nothing once it settled.
  */
-const GroupStatusBar = <Msg>(h: Html.H<Msg>, group: typeof GroupStateSchema.Type) => {
+const GroupStatusBar = <Msg>(h: Html.H<Msg>, options: GroupStatusOptions) => {
+  const group = options.props;
+
   if (!isGenerating(group)) {
     return [];
   }
@@ -31,7 +40,8 @@ const GroupStatusBar = <Msg>(h: Html.H<Msg>, group: typeof GroupStateSchema.Type
  * live region that announces how many images are ready, what went wrong or that it has no images, and the bar of the
  * images ready under them while it generates. A presentational view of the group it is given.
  */
-export const GroupStatus = <Msg>(h: Html.H<Msg>, group: typeof GroupStateSchema.Type) => {
+export const GroupStatus = <Msg>(h: Html.H<Msg>, options: GroupStatusOptions) => {
+  const group = options.props;
   const spinner = isGenerating(group) ? [Spinner(h)] : [];
 
   return h.section
@@ -45,6 +55,6 @@ export const GroupStatus = <Msg>(h: Html.H<Msg>, group: typeof GroupStateSchema.
           .class(styles.notice)
           .children(Option.getOrElse(groupNotice(group), Function.constant(''))),
       ),
-      ...GroupStatusBar(h, group),
+      ...GroupStatusBar(h, options),
     );
 };

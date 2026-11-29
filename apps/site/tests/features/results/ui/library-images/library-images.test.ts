@@ -109,12 +109,19 @@ const ListingHost = Html.component({
     const props = LISTINGS[h.props.listing];
 
     return h.main.children(
-      h.p.children(...LibraryImagesCount(h, props)),
+      h.p.children(
+        ...LibraryImagesCount(h, {
+          props,
+        }),
+      ),
       h.output.children(`Opened image ${model.opened}`),
-      ...LibraryImages(h, props, (index) => {
-        return ListingHostMessage.OpenedImage({
-          index,
-        });
+      ...LibraryImages(h, {
+        onOpen: (index) => {
+          return ListingHostMessage.OpenedImage({
+            index,
+          });
+        },
+        props,
       }),
     );
   },

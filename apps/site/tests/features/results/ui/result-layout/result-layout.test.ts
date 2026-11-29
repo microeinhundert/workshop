@@ -15,9 +15,11 @@ const renderedLayout = (details: typeof CITING_RESULT) => {
   return renderedView((h) => {
     return h.div.children(
       ...ResultLayout(h, {
-        details,
-        image: details.previewUrl,
-        scope: undefined,
+        props: {
+          details,
+          image: details.previewUrl,
+          scope: undefined,
+        },
       }),
     );
   });

@@ -15,7 +15,7 @@ import { ResultReferences } from '#src/features/results/ui/result-references/res
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';
 
@@ -67,11 +67,48 @@ const AWAITING_NOTICE: PageNotice = {
 };
 
 /**
+ * Options of {@link GroupCompositionNotice} and its retry: the notice, as their `props`.
+ */
+interface GroupCompositionNoticeOptions {
+  readonly props: Option.Option<PageNotice>;
+}
+
+/**
+ * Props of {@link GroupCompositionSources}: the composition, and whether it is a stand-in.
+ */
+interface GroupCompositionSourcesProps extends SharedComposition {
+  readonly isPlaceholder: boolean;
+}
+
+/**
+ * Options of {@link GroupCompositionSources}: its `props`.
+ */
+interface GroupCompositionSourcesOptions {
+  readonly props: GroupCompositionSourcesProps;
+}
+
+/**
+ * Props of {@link GroupCompositionPrompt}: the details the prompt is read from, whether they are a stand-in, and the
+ * notice under it.
+ */
+interface GroupCompositionPromptProps extends Pick<SharedComposition, 'details'> {
+  readonly isPlaceholder: boolean;
+  readonly notice: Option.Option<PageNotice>;
+}
+
+/**
+ * Options of {@link GroupCompositionPrompt}: its `props`.
+ */
+interface GroupCompositionPromptOptions {
+  readonly props: GroupCompositionPromptProps;
+}
+
+/**
  * The retry of a notice that reports a failure (`#group-composition-retry`); nothing for any other notice.
  */
-const GroupCompositionRetry = (h: Html.H<typeof GroupCompositionMessage.Type>, notice: Option.Option<PageNotice>) => {
+const GroupCompositionRetry = (h: Html.H<typeof GroupCompositionMessage.Type>, options: GroupCompositionNoticeOptions) => {
   if (
-    !Option.exists(notice, ({ failed }) => {
+    !Option.exists(options.props, ({ failed }) => {
       return failed;
     })
   ) {
@@ -95,7 +132,9 @@ const GroupCompositionRetry = (h: Html.H<typeof GroupCompositionMessage.Type>, n
  * What the composition reports under its prompt (`#group-composition-notice`): that its references and layout are
  * awaited or loading, or why they could not load, with the retry.
  */
-const GroupCompositionNotice = (h: Html.H<typeof GroupCompositionMessage.Type>, notice: Option.Option<PageNotice>) => {
+const GroupCompositionNotice = (h: Html.H<typeof GroupCompositionMessage.Type>, options: GroupCompositionNoticeOptions) => {
+  const notice = options.props;
+
   return h.div.class(styles.notice).children(
     h.output.id('group-composition-notice').children(
       Option.getOrUndefined(
@@ -104,7 +143,29 @@ const GroupCompositionNotice = (h: Html.H<typeof GroupCompositionMessage.Type>, 
         }),
       ),
     ),
-    ...GroupCompositionRetry(h, notice),
+    ...GroupCompositionRetry(h, options),
+  );
+};
+
+/**
+ * The prompt the group's images share, with what the composition reports under it.
+ */
+const GroupCompositionPrompt = (h: Html.H<typeof GroupCompositionMessage.Type>, options: GroupCompositionPromptOptions) => {
+  const { details, isPlaceholder, notice } = options.props;
+
+  return h.div.class(styles.prompt).children(
+    ResultPrompt(h, {
+      props: {
+        details,
+        isPlaceholder,
+        label: COMPOSITION_COPY.promptLabel,
+        notes: GROUP_PROMPT_NOTES,
+        scope: SCOPE,
+      },
+    }),
+    GroupCompositionNotice(h, {
+      props: notice,
+    }),
   );
 };
 
@@ -112,7 +173,9 @@ const GroupCompositionNotice = (h: Html.H<typeof GroupCompositionMessage.Type>, 
  * The reference images and the layout the prompt cites, the layout drawn on the member's image once it is known;
  * nothing while the prompt cites neither.
  */
-const GroupCompositionSources = <Msg>(h: Html.H<Msg>, { details, image }: SharedComposition, isPlaceholder: boolean) => {
+const GroupCompositionSources = <Msg>(h: Html.H<Msg>, options: GroupCompositionSourcesOptions) => {
+  const { details, image, isPlaceholder } = options.props;
+
   if (Array.isReadonlyArrayEmpty(details.references) && Array.isReadonlyArrayEmpty(details.layout)) {
     return [];
   }
@@ -121,9 +184,11 @@ const GroupCompositionSources = <Msg>(h: Html.H<Msg>, { details, image }: Shared
     onNone: Function.constant([]),
     onSome: (url) => {
       return ResultLayout(h, {
-        details,
-        image: url,
-        scope: SCOPE,
+        props: {
+          details,
+          image: url,
+          scope: SCOPE,
+        },
       });
     },
   });
@@ -131,9 +196,11 @@ const GroupCompositionSources = <Msg>(h: Html.H<Msg>, { details, image }: Shared
   return [
     h.div.class(styles.sources).children(
       ...ResultReferences(h, {
-        isPlaceholder,
-        references: details.references,
-        scope: SCOPE,
+        props: {
+          isPlaceholder,
+          references: details.references,
+          scope: SCOPE,
+        },
       }),
       ...layout,
     ),
@@ -193,24 +260,26 @@ export const GroupCompositionNoDeps = Html.component({
     const { info } = h.queries;
     const composition = groupComposition(group, AsyncResult.value(info));
 
-    return PageInset(h, 'column').children(
+    return PageInset(h, PAGE_INSET.column).children(
       h.section
         .attr('aria-labelledby', 'group-composition-title')
         .class(styles.composition)
         .children(
           h.h2.id('group-composition-title').class(styles.heading).children(COMPOSITION_COPY.heading),
           h.div.class(styles.parts).children(
-            h.div.class(styles.prompt).children(
-              ResultPrompt(h, {
+            GroupCompositionPrompt(h, {
+              props: {
                 details: composition.details,
                 isPlaceholder,
-                label: COMPOSITION_COPY.promptLabel,
-                notes: GROUP_PROMPT_NOTES,
-                scope: SCOPE,
-              }),
-              GroupCompositionNotice(h, noticeOf(compositionMember(group), info)),
-            ),
-            ...GroupCompositionSources(h, composition, isPlaceholder),
+                notice: noticeOf(compositionMember(group), info),
+              },
+            }),
+            ...GroupCompositionSources(h, {
+              props: {
+                ...composition,
+                isPlaceholder,
+              },
+            }),
           ),
         ),
     );

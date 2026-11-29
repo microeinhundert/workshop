@@ -7,7 +7,8 @@ import { BUSY } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { RefetchResultInfo, ResultDetailsEvents, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
+import { ResultDetailsEvents } from '#src/features/results/ui/result-details/result-details-messages.ts';
+import { RefetchResultInfo, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { CITING_ADDRESS, CITING_RESULT } from '#tests/helpers/citing-result.ts';
 import { detailsProps, IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';

@@ -16,10 +16,19 @@ export interface LayoutChipProps {
 }
 
 /**
+ * Options of {@link LayoutChip}: its `props`.
+ */
+export interface LayoutChipOptions {
+  readonly props: LayoutChipProps;
+}
+
+/**
  * A layout row cited in running text, drawn inline as a small pill of its number on a pin in its box's hue and its
  * id, which links to the row in the layout section.
  */
-export const LayoutChip = <Msg>(h: Html.H<Msg>, { numbered, scope }: LayoutChipProps) => {
+export const LayoutChip = <Msg>(h: Html.H<Msg>, options: LayoutChipOptions) => {
+  const { numbered, scope } = options.props;
+
   const { number, row } = numbered;
 
   return h.a

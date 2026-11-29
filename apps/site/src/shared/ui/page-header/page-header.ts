@@ -17,12 +17,26 @@ export interface PageHeaderProps {
 }
 
 /**
+ * Props of {@link PageHeaderBack}: the page it leads back to.
+ */
+export interface PageHeaderBackProps {
+  readonly href: string;
+}
+
+/**
+ * Options of {@link PageHeaderBack}: its `props`.
+ */
+export interface PageHeaderBackOptions {
+  readonly props: PageHeaderBackProps;
+}
+
+/**
  * The round glass button that leads back to the page this one was opened from, `href`.
  */
-export const PageHeaderBack = <Msg>(h: Html.H<Msg>, href: string) => {
+export const PageHeaderBack = <Msg>(h: Html.H<Msg>, options: PageHeaderBackOptions) => {
   return IconButtonLink(h, {
     props: {
-      href,
+      href: options.props.href,
       label: 'Back',
     },
   })
@@ -38,7 +52,13 @@ const backOf = <Msg>(h: Html.H<Msg>, back: string | undefined) => {
     return [];
   }
 
-  return [PageHeaderBack(h, back)];
+  return [
+    PageHeaderBack(h, {
+      props: {
+        href: back,
+      },
+    }),
+  ];
 };
 
 /**

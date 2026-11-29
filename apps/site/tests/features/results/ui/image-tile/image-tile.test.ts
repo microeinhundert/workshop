@@ -30,15 +30,19 @@ const CoverAndTileHost = Html.component({
   view: (h) => {
     return h.main.children(
       GroupCover(h, {
-        images: [Option.getOrThrow(READY.imageUrl)],
+        props: {
+          images: [Option.getOrThrow(READY.imageUrl)],
+        },
       }),
       ImageTile(h, {
-        enter: 'none',
-        image: READY,
-        index: 0,
         onOpen: TileHostMessage.OpenedImage(),
-        priority: 'visible',
-        sizes: '25vw',
+        props: {
+          enter: 'none',
+          image: READY,
+          index: 0,
+          priority: 'visible',
+          sizes: '25vw',
+        },
       }),
     );
   },

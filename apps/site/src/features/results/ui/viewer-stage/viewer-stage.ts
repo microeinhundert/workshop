@@ -22,11 +22,21 @@ export interface ViewerStageProps {
 }
 
 /**
+ * Options of {@link ViewerStageStrip}: the message a shown image sends and the stage's props.
+ */
+interface ViewerStageStripOptions<Msg> {
+  readonly onShow: (index: number) => Msg;
+  readonly props: ViewerStageProps;
+}
+
+/**
  * The strip of the stage: one slide per image, opened at the image shown and reporting every image it is moved to.
  */
-const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, { images, isPlaceholder, shown }: ViewerStageProps) => {
+const ViewerStageStrip = <Msg>(h: Html.H<Msg>, options: ViewerStageStripOptions<Msg>) => {
+  const { images, isPlaceholder, shown } = options.props;
+
   return SnapStrip(h, {
-    onShow,
+    onShow: options.onShow,
     props: {
       label: 'Images',
       nextLabel: 'Next image',
@@ -39,11 +49,13 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, onShow: (index: number) => Msg, {
     },
     view: Array.map(images, (image, index) => {
       return ViewerSlide(h, {
-        image,
-        isPlaceholder,
-        isShown: index === shown,
-        position: slidePosition(index, images.length),
-        priority: slidePriority(index, shown),
+        props: {
+          image,
+          isPlaceholder,
+          isShown: index === shown,
+          position: slidePosition(index, images.length),
+          priority: slidePriority(index, shown),
+        },
       }).key(imageKey(image));
     }),
   });
@@ -79,7 +91,7 @@ export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(h: Html.H<M
         isWaiting: props.isWaiting,
         label: 'Loading images',
       },
-      view: [ViewerStageStrip(h, options.onShow, props)],
+      view: [ViewerStageStrip(h, options)],
     }),
     h.div.class(styles.close).children(options.close),
     Option.match(Array.get(props.images, props.shown), {

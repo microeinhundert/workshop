@@ -9,7 +9,7 @@ import { invalidatesGenerations } from '#src/features/generations/client/generat
 import { ADDITION_COPY, additionCount, AdditionDraftSchema, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
-import { callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
@@ -101,10 +101,10 @@ export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/feat
     StudioRpcClient.useSync((client) => {
       return (addition) => {
         return client.AddToGroup(addition).pipe(
-          Effect.match({
-            onFailure: (failure) => {
+          settleCall({
+            onFailure: (message) => {
               return GroupAdditionMessage.FailedAddToGroup({
-                message: callFailureMessage(failure),
+                message,
               });
             },
             onSuccess: ({ submissionRemaining }) => {

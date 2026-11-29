@@ -15,10 +15,12 @@ const renderedText = (scope: string | undefined) => {
   return renderedView((h) => {
     return h.p.children(
       CitedText(h, {
-        details: CITING_RESULT,
-        place: 'prompt',
-        scope,
-        text: CITING_RESULT.prompt.text,
+        props: {
+          details: CITING_RESULT,
+          place: 'prompt',
+          scope,
+          text: CITING_RESULT.prompt.text,
+        },
       }),
     );
   });

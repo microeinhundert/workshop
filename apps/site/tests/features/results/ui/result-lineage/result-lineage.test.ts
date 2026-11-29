@@ -13,7 +13,11 @@ import { ResultLineage } from '#src/features/results/ui/result-lineage/result-li
  */
 const renderedLineage = (lineage: readonly (typeof LineageLinkSchema.Type)[]) => {
   return renderedView((h) => {
-    return h.div.children(...ResultLineage(h, lineage));
+    return h.div.children(
+      ...ResultLineage(h, {
+        props: lineage,
+      }),
+    );
   });
 };
 

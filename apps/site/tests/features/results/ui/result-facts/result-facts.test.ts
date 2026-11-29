@@ -13,10 +13,12 @@ import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.
 const renderedFacts = (isPlaceholder: boolean) => {
   return renderedView((h) => {
     return ResultFacts(h, {
-      dimensions: '1024 × 1024',
-      format: 'PNG',
-      isPlaceholder,
-      size: '2 MB',
+      props: {
+        dimensions: '1024 × 1024',
+        format: 'PNG',
+        isPlaceholder,
+        size: '2 MB',
+      },
     });
   });
 };

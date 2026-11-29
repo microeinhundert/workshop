@@ -16,11 +16,13 @@ const renderedPrompt = (details: typeof CITING_RESULT, isPlaceholder: boolean) =
   return renderedView((h) => {
     return h.div.children(
       ResultPrompt(h, {
-        details,
-        isPlaceholder,
-        label: 'Prompt',
-        notes: PROMPT_NOTES,
-        scope: undefined,
+        props: {
+          details,
+          isPlaceholder,
+          label: 'Prompt',
+          notes: PROMPT_NOTES,
+          scope: undefined,
+        },
       }),
     );
   });

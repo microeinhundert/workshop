@@ -6,15 +6,14 @@ import { Effect, Option, Predicate } from 'effect';
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
-import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/features/results/pages/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/features/results/pages/group-page/group-page-deletion.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps } from '#src/features/results/pages/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/features/results/pages/group-page/group-page-queries.ts';
-import { GroupPageViewer, placeOf } from '#src/features/results/pages/group-page/group-page-viewer.ts';
+import { GroupPageViewer, openedAt, replacedWith, requestedImage } from '#src/features/results/pages/group-page/group-page-viewer.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
-import { callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -36,10 +35,10 @@ export class DeleteGroup extends Command.Service<DeleteGroup>()('@studio/site/fe
     StudioRpcClient.useSync((client) => {
       return (address) => {
         return client.DeleteGroup(address).pipe(
-          Effect.match({
-            onFailure: (failure) => {
+          settleCall({
+            onFailure: (message) => {
               return GroupPageMessage.FailedDeleteGroup({
-                message: callFailureMessage(failure),
+                message,
               });
             },
             onSuccess: () => {
@@ -70,33 +69,6 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@studio/site/
     return Effect.void;
   });
 }
-
-/**
- * The request that the page's address name the given image, or none.
- */
-const requestedImage = (image: ImageKey | undefined) => {
-  return GroupPageEvents.RequestedImage({
-    image,
-  });
-};
-
-/**
- * The request that the address name the image that took the place of the one it names.
- */
-const replacedWith = (image: ImageKey | undefined) => {
-  return GroupPageMessage.ReplacedImage({
-    image,
-  });
-};
-
-/**
- * The page's message for the image of the grid at the given position.
- */
-const openedAt = (index: number) => {
-  return GroupPageMessage.OpenedImage({
-    index,
-  });
-};
 
 /**
  * The group's page without its layers: the hero with the group's status and controls, its images in a column and the
@@ -158,7 +130,7 @@ export const GroupPageNoDeps = Html.component({
   },
   subscriptions: ($) => {
     const replaced = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
-      return replacedImage(placeOf($.props, $.model), images, replacedWith);
+      return replacedImage(viewerPlace($.props, $.model), images, replacedWith);
     });
 
     return [...Option.toArray(replaced), ...generatingGroup($.model, $.queries.saved, GroupPageMessage.FoundGroupGenerating())];
@@ -177,7 +149,7 @@ export const GroupPageNoDeps = Html.component({
       }
 
       const position = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
-        return viewerPosition(placeOf($.props, $.model), images);
+        return viewerPosition(viewerPlace($.props, $.model), images);
       });
 
       return $.evolve({
@@ -282,16 +254,27 @@ export const GroupPageNoDeps = Html.component({
 
     return PageShell(h, {
       content: [
-        GroupPageContent(h, content, {
+        GroupPageContent(h, {
           onAdded: GroupPageMessage.AddedImages(),
           onDelete: GroupPageMessage.ClickedDeleteGroup(),
+          onOpen: openedAt,
           onRefresh: GroupPageMessage.ClickedRefresh(),
-          openAt: openedAt,
+          props: content,
         }),
-        GroupPageViewer(h, content, placeOf(h.props, model)),
-        ...GroupPageDeletion(h, content, {
-          isDeleting: model.isDeleting,
-          progress: model.deletionProgress,
+        GroupPageViewer(h, {
+          props: {
+            content,
+            place: viewerPlace(h.props, model),
+          },
+        }),
+        ...GroupPageDeletion(h, {
+          props: {
+            content,
+            deletion: {
+              isDeleting: model.isDeleting,
+              progress: model.deletionProgress,
+            },
+          },
         }),
       ],
     });

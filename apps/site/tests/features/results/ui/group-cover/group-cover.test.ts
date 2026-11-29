@@ -15,7 +15,9 @@ import styles from '#src/features/results/ui/group-cover/group-cover.module.css'
 const renderedCover = () => {
   return renderedView((h) => {
     return GroupCover(h, {
-      images: ['/image/draft/first', '/image/draft/second'],
+      props: {
+        images: ['/image/draft/first', '/image/draft/second'],
+      },
     });
   });
 };

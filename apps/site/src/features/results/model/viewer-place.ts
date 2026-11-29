@@ -1,4 +1,4 @@
-import { Array, Number, Option } from 'effect';
+import { Array, Function, Number, Option } from 'effect';
 
 import { type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
@@ -42,4 +42,57 @@ export const viewerPosition = (place: ViewerPlace, images: readonly ViewerImage[
       });
     });
   });
+};
+
+/**
+ * What a page with a viewer knows of where it is: the image its address opens in the viewer, if any (`?image=`).
+ */
+export interface ViewerAddress {
+  readonly image?: ImageKey;
+}
+
+/**
+ * What a page with a viewer remembers of where it is: the position the viewer last showed an image at.
+ */
+export interface ViewerMemory {
+  readonly shownAt: Option.Option<number>;
+}
+
+/**
+ * Where the viewer of a page is: at the image its address names, and the position it last showed.
+ */
+export const viewerPlace = (address: ViewerAddress, memory: ViewerMemory): ViewerPlace => {
+  return {
+    index: memory.shownAt,
+    key: Option.fromUndefinedOr(address.image),
+  };
+};
+
+/**
+ * The images a viewer shows.
+ */
+export interface ViewerImages {
+  readonly images: readonly ViewerImage[];
+}
+
+/**
+ * Whether a viewer is open and the position it shows: open while its address names an image and it has a position
+ * among its images ({@link viewerPosition}), at that position, which is the first while it has none.
+ */
+export interface ViewerOpening {
+  readonly open: boolean;
+  readonly shown: number;
+}
+
+/**
+ * A viewer's images with whether it is open and the position it shows, at its place.
+ */
+export const openedViewer = <Images extends ViewerImages>(place: ViewerPlace, images: Images): Images & ViewerOpening => {
+  const position = viewerPosition(place, images.images);
+
+  return {
+    ...images,
+    open: Option.isSome(place.key) && Option.isSome(position),
+    shown: Option.getOrElse(position, Function.constant(0)),
+  };
 };

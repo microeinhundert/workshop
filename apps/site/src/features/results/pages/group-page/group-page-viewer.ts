@@ -1,20 +1,52 @@
 import type { Html } from '@effect/ui/html';
-import { Function, Option } from 'effect';
 
-import { type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
+import { openedViewer, type ViewerPlace } from '#src/features/results/model/viewer-place.ts';
 import { type GroupPageContentProps, groupViewerImages } from '#src/features/results/pages/group-page/group-page-content.ts';
-import { GroupPageMessage, type GroupPageModel, type GroupPageProps } from '#src/features/results/pages/group-page/group-page-messages.ts';
+import { GroupPageEvents, GroupPageMessage } from '#src/features/results/pages/group-page/group-page-messages.ts';
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 
 /**
- * Where the viewer of the group's page is: at the image its address names, and the position it last showed.
+ * The request that the page's address name the given image, or none.
  */
-export const placeOf = (props: typeof GroupPageProps.Type, model: typeof GroupPageModel.Type): ViewerPlace => {
-  return {
-    index: model.shownAt,
-    key: Option.fromUndefinedOr(props.image),
-  };
+export const requestedImage = (image: ImageKey | undefined) => {
+  return GroupPageEvents.RequestedImage({
+    image,
+  });
 };
+
+/**
+ * The request that the address name the image that took the place of the one it names.
+ */
+export const replacedWith = (image: ImageKey | undefined) => {
+  return GroupPageMessage.ReplacedImage({
+    image,
+  });
+};
+
+/**
+ * The page's message for the image of the grid at the given position.
+ */
+export const openedAt = (index: number) => {
+  return GroupPageMessage.OpenedImage({
+    index,
+  });
+};
+
+/**
+ * Props of {@link GroupPageViewer}: the page's content, and where the viewer is.
+ */
+interface GroupPageViewerProps {
+  readonly content: GroupPageContentProps;
+  readonly place: ViewerPlace;
+}
+
+/**
+ * Options of {@link GroupPageViewer}: its `props`.
+ */
+export interface GroupPageViewerOptions {
+  readonly props: GroupPageViewerProps;
+}
 
 /**
  * The viewer of the group's images, mounted for as long as the page so the saves, repeats and deletions of its
@@ -22,9 +54,8 @@ export const placeOf = (props: typeof GroupPageProps.Type, model: typeof GroupPa
  * neighbour that took its place, at the image it shows. Every deletion reaches the page, which leaves for the
  * groups when it emptied the group.
  */
-export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content: GroupPageContentProps, place: ViewerPlace) => {
-  const viewerImages = groupViewerImages(content);
-  const position = viewerPosition(place, viewerImages.images);
+export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, options: GroupPageViewerOptions) => {
+  const { content, place } = options.props;
 
   return LibraryViewer(h, {
     onEmit: {
@@ -42,10 +73,6 @@ export const GroupPageViewer = (h: Html.H<typeof GroupPageMessage.Type>, content
         });
       },
     },
-    props: {
-      ...viewerImages,
-      open: Option.isSome(place.key) && Option.isSome(position),
-      shown: Option.getOrElse(position, Function.constant(0)),
-    },
+    props: openedViewer(place, groupViewerImages(content)),
   });
 };

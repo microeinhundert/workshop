@@ -1,4 +1,4 @@
-import { Cause, Function, Option, Predicate, Schema } from 'effect';
+import { Cause, Effect, Function, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
@@ -30,6 +30,28 @@ export const callFailureMessage = (failure: StreamFailure) => {
   }
 
   return failure.message;
+};
+
+/**
+ * Options of {@link settleCall}: the message a failed call ends with, given the message a page shows for its failure,
+ * and the message a successful call ends with, given its value.
+ */
+export interface SettleCallOptions<Value, Failed, Succeeded> {
+  readonly onFailure: (message: string) => Failed;
+  readonly onSuccess: (value: Value) => Succeeded;
+}
+
+/**
+ * Settles a Studio call into the message its command answers with, as `Effect.match` does: a failure becomes the
+ * failure message with the message a page shows for it ({@link callFailureMessage}), and a success the success message.
+ */
+export const settleCall = <Value, Failed, Succeeded>(options: SettleCallOptions<Value, Failed, Succeeded>) => {
+  return Effect.match({
+    onFailure: (failure: StreamFailure) => {
+      return options.onFailure(callFailureMessage(failure));
+    },
+    onSuccess: options.onSuccess,
+  });
 };
 
 /**

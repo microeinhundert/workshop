@@ -7,8 +7,10 @@ import { submissionHost } from '#tests/helpers/submission-host.ts';
 export const rowFor = (isBusy: boolean) => {
   return submissionHost((h, sent) => {
     return DisconnectRow(h, {
-      isBusy,
       onSubmit: sent('disconnect'),
+      props: {
+        isBusy,
+      },
     });
   });
 };

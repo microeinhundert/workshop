@@ -30,8 +30,10 @@ const cardFor = Effect.fnUntraced(function* (view: ConnectionView) {
           return sent('connect');
         },
         onDisconnect: sent('disconnect'),
-        props: view,
-        submittedKeys: 0,
+        props: {
+          submittedKeys: 0,
+          view,
+        },
       });
     }),
     {},

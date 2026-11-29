@@ -53,11 +53,13 @@ export const SlideHost = Html.component({
   view: (h, model) => {
     return h.main.children(
       ViewerSlide(h, {
-        image: IMAGES[model.image],
-        isPlaceholder: model.isPlaceholder,
-        isShown: model.isShown,
-        position: '2 of 3',
-        priority: 'visible',
+        props: {
+          image: IMAGES[model.image],
+          isPlaceholder: model.isPlaceholder,
+          isShown: model.isShown,
+          position: '2 of 3',
+          priority: 'visible',
+        },
       }),
     );
   },

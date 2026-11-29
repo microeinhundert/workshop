@@ -58,7 +58,11 @@ export const ResultPageNoDeps = Html.component({
   },
   view: (h) => {
     return PageShell(h, {
-      content: [ResultPageContent(h, resultPageContentProps(h.queries.info))],
+      content: [
+        ResultPageContent(h, {
+          props: resultPageContentProps(h.queries.info),
+        }),
+      ],
     });
   },
 });

@@ -14,16 +14,45 @@ import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
- * Props of {@link ImageTile}: how it enters, the image, the message opening it, its place in the grid, how eagerly its
- * preview loads and the widths the grid draws it at.
+ * Props of {@link ImageTile}: how it enters, the image, its place in the grid, how eagerly its preview loads and the
+ * widths the grid draws it at.
  */
-export interface ImageTileProps<Msg> {
+export interface ImageTileProps {
   readonly enter: Enter;
   readonly image: ViewerImage;
   readonly index: number;
-  readonly onOpen: Msg;
   readonly priority: PreviewPriority;
   readonly sizes: string;
+}
+
+/**
+ * Options of {@link ImageTile}: the message opening the image and its props.
+ */
+export interface ImageTileOptions<Msg> {
+  readonly onOpen: Msg;
+  readonly props: ImageTileProps;
+}
+
+/**
+ * Options of {@link ImageTileContent}: its `props`.
+ */
+interface ImageTileContentOptions {
+  readonly props: ImageTileProps;
+}
+
+/**
+ * Options of {@link ImageTileState}: the image, as its `props`.
+ */
+interface ImageTileStateOptions {
+  readonly props: ViewerImage;
+}
+
+/**
+ * Options of {@link ImageTileTarget}: the message opening the image, and the image, as its `props`.
+ */
+interface ImageTileTargetOptions<Msg> {
+  readonly onOpen: Msg;
+  readonly props: ViewerImage;
 }
 
 /**
@@ -70,8 +99,8 @@ const isPlainClick: Predicate.Predicate<Html.PointerPayload> = pipe(isPrimaryBut
 /**
  * The overlay of an image still generating or one that did not finish; a ready image has none.
  */
-const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
-  return Match.value(imageState(image)).pipe(
+const ImageTileState = <Msg>(h: Html.H<Msg>, options: ImageTileStateOptions) => {
+  return Match.value(imageState(options.props)).pipe(
     Match.when('ready', Function.constant([])),
     Match.when('generating', () => {
       return [h.span.class(styles.state).children(ThinkingAura(h), h.span.class(styles.stateText).children(GENERATING_TEXT))];
@@ -86,7 +115,8 @@ const ImageTileState = <Msg>(h: Html.H<Msg>, image: ViewerImage) => {
 /**
  * What the tile shows: the image's preview, its state overlay and, on a favorite, the star.
  */
-const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
+const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
+  const { props } = options;
   const { image } = props;
 
   const picture = Option.match(image.imageUrl, {
@@ -109,15 +139,23 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
     },
   });
 
-  return [...picture, ...ImageTileState(h, image), ...(isFavorite(image.favorite) ? [h.span.class(styles.star).children(StarIcon(h))] : [])];
+  return [
+    ...picture,
+    ...ImageTileState(h, {
+      props: image,
+    }),
+    ...(isFavorite(image.favorite) ? [h.span.class(styles.star).children(StarIcon(h))] : []),
+  ];
 };
 
 /**
  * The element the tile is: a link to the image's page when it has one, which a plain click opens in place, and
  * otherwise a button opening it.
  */
-const ImageTileTarget = <Msg>(h: Html.H<Msg>, image: ViewerImage, onOpen: Msg) => {
-  return Option.match(image.viewUrl, {
+const ImageTileTarget = <Msg>(h: Html.H<Msg>, options: ImageTileTargetOptions<Msg>) => {
+  const { onOpen } = options;
+
+  return Option.match(options.props.viewUrl, {
     onNone: () => {
       return h.button.attr('type', 'button').on('click', onOpen);
     },
@@ -146,10 +184,14 @@ const ImageTileTarget = <Msg>(h: Html.H<Msg>, image: ViewerImage, onOpen: Msg) =
  * when the grid reflows and carries a view transition name of its own (`image-<imageKey>`), so a page that swaps its
  * listing under a view transition fades out only the images that left.
  */
-export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
+export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) => {
+  const { props } = options;
   const { image } = props;
 
-  return ImageTileTarget(h, image, props.onOpen)
+  return ImageTileTarget(h, {
+    onOpen: options.onOpen,
+    props: image,
+  })
     .key(imageKey(image))
     .attrs({
       'aria-label': imageTileName(image),
@@ -170,5 +212,5 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, props: ImageTileProps<Msg>) => {
         }),
       ),
     )
-    .children(ImageTileContent(h, props));
+    .children(ImageTileContent(h, options));
 };

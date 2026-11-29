@@ -5,55 +5,23 @@ import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Data, DateTime, Function, Match, Option } from 'effect';
+import { Data, Function, Match } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
 import { type LibraryFilter, type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
-import { type ListingPage, ListingPageSchema, type SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
+import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
+import { ListingContent } from '#src/features/generations/ui/listing-content/listing-content.ts';
 import { ListingEmptyState } from '#src/features/generations/ui/listing-empty-state/listing-empty-state.ts';
+import { ListingFailure } from '#src/features/generations/ui/listing-failure/listing-failure.ts';
 import { libraryPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { ListingPagination } from '#src/features/generations/ui/listing-pagination/listing-pagination.ts';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
+import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-
-import styles from '#src/features/results/ui/library-images/library-images.module.css';
-
-/**
- * How many stand-in images the library draws while its page loads, enough to fill a phone screen.
- */
-const STAND_IN_IMAGES = 24;
-
-/**
- * A finished image without a preview, the stand-in for each image while the listing loads: a blank tile.
- */
-const standInImage = (index: number): typeof SingleCardSchema.Type => {
-  return {
-    created: DateTime.makeUnsafe(0),
-    draftId: DraftIdSchema.make('stand-in'),
-    input: {
-      prompt: '',
-    },
-    kind: 'single',
-    requestId: RequestIdSchema.make(`stand-in-${index}`),
-    resolution: '1k',
-    status: 'Ready',
-  };
-};
-
-/**
- * The listing the library draws while its query has no result: a page of blank images, held by the type checker to
- * the schema of the page the query answers with.
- */
-const STAND_IN_PAGE = Placeholder.make(ListingPageSchema, {
-  generations: Array.makeBy(STAND_IN_IMAGES, standInImage),
-  nextCursor: Option.none(),
-});
 
 /**
  * What the library listing shows: the failure's copy when the query failed before it held a page, the empty state of
@@ -123,11 +91,25 @@ export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, 
 };
 
 /**
+ * Options of {@link LibraryImagesCount}: its `props`.
+ */
+export interface LibraryImagesCountOptions {
+  readonly props: LibraryImagesProps;
+}
+
+/**
+ * Options of {@link LibraryImages}: the press that opens an image at its position, and its `props`.
+ */
+export interface LibraryImagesOptions<Msg> extends LibraryImagesCountOptions {
+  readonly onOpen: (index: number) => Msg;
+}
+
+/**
  * The image count for the page header: the loaded page's count, a shimmering bar while it loads and nothing once the
  * listing failed.
  */
-export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProps) => {
-  return LIBRARY_IMAGES.$match(props, {
+export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, options: LibraryImagesCountOptions) => {
+  return LIBRARY_IMAGES.$match(options.props, {
     Empty: ({ page }) => {
       return [pageCount(page)];
     },
@@ -174,35 +156,66 @@ interface LibraryImagesGridProps {
 }
 
 /**
- * The page's images in a grid sectioned by day, with the links to older and newest images below: the stand-in images
- * while the page loads, inert and announced as loading, and the page held before while the query fetches it again or
- * another, such as after "Older", only busy, so focus survives every refetch; the page decides which presses open an
- * image. Pressing an image reports its position with `openAt`.
+ * Options of {@link LibraryImagesGrid}: the press that opens an image at its position, and its `props`.
  */
-const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, query, shown }: LibraryImagesGridProps, openAt: (index: number) => Msg) => {
-  return [
-    LoadingRegion(h, {
-      props: {
-        isLoading: Placeholder.isPlaceholder(shown),
-        isWaiting,
-        label: 'Loading images',
-      },
-      view: [
-        ImageGrid(h, {
+interface LibraryImagesGridOptions<Msg> {
+  readonly onOpen: (index: number) => Msg;
+  readonly props: LibraryImagesGridProps;
+}
+
+/**
+ * Options of {@link LibraryImagesEmptyState}: the filter whose empty state it draws as `props`.
+ */
+interface LibraryImagesEmptyStateOptions {
+  readonly props: LibraryFilter;
+}
+
+/**
+ * The loading region around the page's images, sectioned by day: busy while the query refetches, inert and announced
+ * while it loads.
+ */
+const LibraryImagesRegion = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOptions<Msg>) => {
+  const { enter, isWaiting, shown } = options.props;
+
+  return LoadingRegion(h, {
+    props: {
+      isLoading: Placeholder.isPlaceholder(shown),
+      isWaiting,
+      label: 'Loading images',
+    },
+    view: [
+      ImageGrid(h, {
+        onOpen: options.onOpen,
+        props: {
           byDay: true,
           enter,
           images: pageImages(shown.value),
           layout: 'images',
-          openAt,
-        }),
-      ],
-    }),
+        },
+      }),
+    ],
+  });
+};
+
+/**
+ * The page's images in a grid sectioned by day, with the links to older and newest images below: the stand-in images
+ * while the page loads, inert and announced as loading, and the page held before while the query fetches it again or
+ * another, such as after "Older", only busy, so focus survives every refetch; the page decides which presses open an
+ * image. Pressing an image reports its position with `onOpen`.
+ */
+const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOptions<Msg>) => {
+  const { query, shown } = options.props;
+
+  return [
+    LibraryImagesRegion(h, options),
     ListingPagination(h, {
-      hrefAfter: (cursor) => {
-        return libraryPageHref(query.filter, cursor);
+      props: {
+        hrefAfter: (cursor) => {
+          return libraryPageHref(query.filter, cursor);
+        },
+        next: shown.value.nextCursor,
+        start: libraryStart(query),
       },
-      next: shown.value.nextCursor,
-      start: libraryStart(query),
     }),
   ];
 };
@@ -211,7 +224,8 @@ const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, query, shown
  * The empty state of the library: the favorites point back to every image, the whole library to the chat that
  * composes them.
  */
-const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, filter: LibraryFilter) => {
+const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyStateOptions) => {
+  const filter = options.props;
   const copy = emptyLibraryCopy(filter);
 
   return Match.value(filter).pipe(
@@ -225,50 +239,91 @@ const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, filter: LibraryFilter) => 
             },
           }).children('Show all images'),
         ],
-        copy,
         icon: [StarIcon(h)],
+        props: copy,
       });
     }),
     Match.orElse(() => {
       return ListingEmptyState(h, {
-        copy,
         icon: [LibraryIcon(h)],
+        props: copy,
       });
     }),
   );
 };
 
 /**
+ * What an empty library listing draws: the page it loaded, its library query and how an image that joins it enters.
+ */
+interface LibraryImagesEmptyProps {
+  readonly enter: Enter;
+  readonly page: ListingPage;
+  readonly query: LibraryQuery;
+}
+
+/**
+ * Options of {@link LibraryImagesEmpty}: the press that opens an image at its position, and its `props`.
+ */
+interface LibraryImagesEmptyOptions<Msg> {
+  readonly onOpen: (index: number) => Msg;
+  readonly props: LibraryImagesEmptyProps;
+}
+
+/**
+ * An empty library listing: the loaded page's grid, with its pagination, followed by the empty state of its filter.
+ */
+const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOptions<Msg>) => {
+  const { enter, page, query } = options.props;
+
+  return [
+    ListingContent(h).children(
+      LibraryImagesGrid(h, {
+        onOpen: options.onOpen,
+        props: {
+          enter,
+          isWaiting: false,
+          query,
+          shown: Placeholder.loaded(page),
+        },
+      }),
+    ),
+    LibraryImagesEmptyState(h, {
+      props: query.filter,
+    }),
+  ];
+};
+
+/**
  * The library listing: a presentational view of {@link LibraryImagesProps}, which holds no query of its own and only
- * reports which image to open with `openAt`. The content starts under the page header; a failure shows its copy there
+ * reports which image to open with `onOpen`. The content starts under the page header; a failure shows its copy there
  * as an alert, and an empty listing follows it with the empty state of its filter.
  */
-export const LibraryImages = <Msg>(h: Html.H<Msg>, props: LibraryImagesProps, openAt: (index: number) => Msg) => {
-  const content = h.div.class(styles.content);
+export const LibraryImages = <Msg>(h: Html.H<Msg>, options: LibraryImagesOptions<Msg>) => {
+  const { onOpen } = options;
 
-  return LIBRARY_IMAGES.$match(props, {
-    Empty: ({ enter, page, query }) => {
+  return LIBRARY_IMAGES.$match(options.props, {
+    Empty: (empty) => {
+      return LibraryImagesEmpty(h, {
+        onOpen,
+        props: empty,
+      });
+    },
+    Failed: (failed) => {
       return [
-        content.children(
-          LibraryImagesGrid(
-            h,
-            {
-              enter,
-              isWaiting: false,
-              query,
-              shown: Placeholder.loaded(page),
-            },
-            openAt,
-          ),
-        ),
-        LibraryImagesEmptyState(h, query.filter),
+        ListingFailure(h, {
+          props: failed,
+        }),
       ];
     },
-    Failed: ({ message }) => {
-      return [content.children(PageInset(h, 'full').children(h.p.attr('role', 'alert').children(message)))];
-    },
     Listed: (listed) => {
-      return [content.children(LibraryImagesGrid(h, listed, openAt))];
+      return [
+        ListingContent(h).children(
+          LibraryImagesGrid(h, {
+            onOpen,
+            props: listed,
+          }),
+        ),
+      ];
     },
   });
 };

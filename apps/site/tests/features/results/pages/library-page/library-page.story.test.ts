@@ -4,7 +4,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { LibraryPageEvents, LibraryPageMessage, LibraryPageNoDeps } from '#src/features/results/pages/library-page/library-page.ts';
+import { LibraryPageEvents, LibraryPageMessage } from '#src/features/results/pages/library-page/library-page-messages.ts';
+import { LibraryPageNoDeps } from '#src/features/results/pages/library-page/library-page.ts';
 import { replacing } from '#tests/helpers/library-page-fixtures.ts';
 import { newest, NO_IMAGES, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 

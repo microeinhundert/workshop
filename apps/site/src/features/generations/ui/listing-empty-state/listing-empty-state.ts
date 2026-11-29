@@ -4,7 +4,7 @@ import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
 import { Array } from 'effect';
 
 import type { EmptyListingCopy } from '#src/features/generations/model/listing-display.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 import styles from '#src/features/generations/ui/listing-empty-state/listing-empty-state.module.css';
 
@@ -28,12 +28,12 @@ const ListingEmptyStateGhosts = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * Options of {@link ListingEmptyState}: its action, copy and icon.
+ * Options of {@link ListingEmptyState}: its action and icon, and the copy it shows, as its `props`.
  */
 export interface ListingEmptyStateOptions<Msg, Icon extends View.Children<Msg>, Action extends View.Children<Msg> = readonly []> {
   readonly action?: Action;
-  readonly copy: EmptyListingCopy;
   readonly icon: Icon;
+  readonly props: EmptyListingCopy;
 }
 
 /**
@@ -42,9 +42,9 @@ export interface ListingEmptyStateOptions<Msg, Icon extends View.Children<Msg>, 
  * `copy`, and the `action` onward, if the listing has one.
  */
 export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, const Action extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: ListingEmptyStateOptions<Msg, Icon, Action>) => {
-  const { copy } = options;
+  const copy = options.props;
 
-  return PageInset(h, 'full').children(
+  return PageInset(h, PAGE_INSET.full).children(
     h.section
       .attr('id', 'empty-state')
       .class(styles.empty)

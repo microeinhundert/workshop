@@ -6,7 +6,7 @@ import { Function, Option } from 'effect';
 
 import { type ListingStart, startsAtNewest } from '#src/features/generations/model/listing-start.ts';
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 import styles from '#src/features/generations/ui/listing-pagination/listing-pagination.module.css';
 
@@ -21,12 +21,21 @@ export interface ListingPaginationProps {
 }
 
 /**
+ * Options of {@link ListingPaginationLink}: where it leads, as its `props`.
+ */
+interface ListingPaginationLinkOptions {
+  readonly props: {
+    readonly href: string;
+  };
+}
+
+/**
  * The secondary pill link of the pagination to `href`; the caller chains its label and chevron.
  */
-const ListingPaginationLink = <Msg>(h: Html.H<Msg>, href: string) => {
+const ListingPaginationLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationLinkOptions) => {
   return ButtonLink(h, {
     props: {
-      href,
+      href: options.props.href,
       variant: 'secondary',
     },
   }).class(styles.link);
@@ -40,7 +49,13 @@ const newestLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
     return [];
   }
 
-  return [ListingPaginationLink(h, props.hrefAfter()).children(ChevronLeftIcon(h), 'Newest')];
+  return [
+    ListingPaginationLink(h, {
+      props: {
+        href: props.hrefAfter(),
+      },
+    }).children(ChevronLeftIcon(h), 'Newest'),
+  ];
 };
 
 /**
@@ -50,15 +65,32 @@ const olderLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
   return Option.match(props.next, {
     onNone: Function.constant([]),
     onSome: (cursor) => {
-      return [ListingPaginationLink(h, props.hrefAfter(cursor)).attr('id', 'more').children('Older', ChevronRightIcon(h))];
+      return [
+        ListingPaginationLink(h, {
+          props: {
+            href: props.hrefAfter(cursor),
+          },
+        })
+          .attr('id', 'more')
+          .children('Older', ChevronRightIcon(h)),
+      ];
     },
   });
 };
 
 /**
+ * Options of {@link ListingPagination}: its `props`.
+ */
+export interface ListingPaginationOptions {
+  readonly props: ListingPaginationProps;
+}
+
+/**
  * The paging links under a listing, as glass pills pointing the way they page: back to the newest entries when the page
  * starts later, and on to older entries when more follow.
  */
-export const ListingPagination = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
-  return PageInset(h, 'full').children(h.div.class(styles.pagination).children(...newestLink(h, props), ...olderLink(h, props)));
+export const ListingPagination = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
+  const { props } = options;
+
+  return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.pagination).children(...newestLink(h, props), ...olderLink(h, props)));
 };

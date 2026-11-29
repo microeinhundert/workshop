@@ -14,9 +14,26 @@ export interface LibraryFilterSwitchProps {
 }
 
 /**
+ * Props of {@link LibraryFilterSwitchChoice}: the filter it leads to, and whether the library shows it.
+ */
+interface LibraryFilterSwitchChoiceProps {
+  readonly filter: LibraryFilter;
+  readonly isCurrent: boolean;
+}
+
+/**
+ * Options of {@link LibraryFilterSwitchChoice}: its `props`.
+ */
+interface LibraryFilterSwitchChoiceOptions {
+  readonly props: LibraryFilterSwitchChoiceProps;
+}
+
+/**
  * One choice of the switch, marked as the current page while the library shows it.
  */
-const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, filter: LibraryFilter, isCurrent: boolean) => {
+const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, options: LibraryFilterSwitchChoiceOptions) => {
+  const { filter, isCurrent } = options.props;
+
   return h.a
     .attrs({
       'aria-current': isCurrent ? 'page' : undefined,
@@ -26,13 +43,35 @@ const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, filter: LibraryFilter, i
 };
 
 /**
+ * Options of {@link LibraryFilterSwitch}: its `props`.
+ */
+export interface LibraryFilterSwitchOptions {
+  readonly props: LibraryFilterSwitchProps;
+}
+
+/**
  * The switch between the whole library and its favorites, as a navigation of two links.
  */
-export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, props: LibraryFilterSwitchProps) => {
+export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, options: LibraryFilterSwitchOptions) => {
+  const { props } = options;
+
   const isFavorites = props.filter === 'favorites';
 
   return h.nav
     .attr('aria-label', 'Show')
     .class(styles.filter)
-    .children(LibraryFilterSwitchChoice(h, undefined, !isFavorites).children('All'), LibraryFilterSwitchChoice(h, 'favorites', isFavorites).children(StarIcon(h), 'Favorites'));
+    .children(
+      LibraryFilterSwitchChoice(h, {
+        props: {
+          filter: undefined,
+          isCurrent: !isFavorites,
+        },
+      }).children('All'),
+      LibraryFilterSwitchChoice(h, {
+        props: {
+          filter: 'favorites',
+          isCurrent: isFavorites,
+        },
+      }).children(StarIcon(h), 'Favorites'),
+    );
 };

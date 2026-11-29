@@ -12,7 +12,7 @@ import { actionsOf, FRESH_ACTIONS, isSubject, LibraryViewerImagesModel, restored
 import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
 import { LibraryViewerModel, repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
-import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 
@@ -21,11 +21,11 @@ import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
  * message.
  */
 const settledFavorite = (image: ImageKey) => {
-  return Effect.match({
-    onFailure: (failure: CallFailure) => {
+  return settleCall({
+    onFailure: (message) => {
       return LibraryViewerImagesMessage.FailedSetFavorite({
         image,
-        message: callFailureMessage(failure),
+        message,
       });
     },
     onSuccess: () => {
@@ -103,12 +103,15 @@ const showedAt = (index: number) => {
  */
 const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, model: typeof LibraryViewerImagesModel.Type, props: typeof LibraryViewerImagesProps.Type) => {
   return (image: ViewerImage) => {
-    return LibraryViewerActions(h, image, {
-      ...actionsOf(model, imageKey(image)),
-      ...repeatOf(props.repeats, imageKey(image)),
-      deletion: props.deletion,
-      deletionProgress: props.deletionProgress,
-      isDeleting: props.isDeleting,
+    return LibraryViewerActions(h, {
+      props: {
+        ...actionsOf(model, imageKey(image)),
+        ...repeatOf(props.repeats, imageKey(image)),
+        deletion: props.deletion,
+        deletionProgress: props.deletionProgress,
+        image,
+        isDeleting: props.isDeleting,
+      },
     });
   };
 };
@@ -282,7 +285,11 @@ export const LibraryViewerImagesNoDeps = Html.component({
       onSome: (href) => {
         return ViewerStage(h, {
           actions: loadedActions(stage.isPlaceholder, actions),
-          close: PageHeaderBack(h, href),
+          close: PageHeaderBack(h, {
+            props: {
+              href,
+            },
+          }),
           onShow: showedAt,
           props: stage,
         });

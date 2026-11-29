@@ -17,10 +17,19 @@ export interface ReferenceChipProps {
 }
 
 /**
+ * Options of {@link ReferenceChip}: its `props`.
+ */
+export interface ReferenceChipOptions {
+  readonly props: ReferenceChipProps;
+}
+
+/**
  * A reference cited in running text, drawn inline as a small pill of its thumbnail and short label, which keeps the
  * tag it stands for as its title.
  */
-export const ReferenceChip = <Msg>(h: Html.H<Msg>, { key, reference }: ReferenceChipProps) => {
+export const ReferenceChip = <Msg>(h: Html.H<Msg>, options: ReferenceChipOptions) => {
+  const { key, reference } = options.props;
+
   return h.span
     .attrs({
       'data-tag': reference.tag,

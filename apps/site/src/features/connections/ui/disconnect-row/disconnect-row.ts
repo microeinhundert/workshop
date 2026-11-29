@@ -6,11 +6,18 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import styles from '#src/features/connections/ui/disconnect-row/disconnect-row.module.css';
 
 /**
- * Options of {@link DisconnectRow}: whether a change is in flight, and the message its submit sends.
+ * Props of {@link DisconnectRow}: whether a change is in flight.
  */
-interface DisconnectRowOptions<Msg> {
+export interface DisconnectRowProps {
   readonly isBusy: boolean;
+}
+
+/**
+ * Options of {@link DisconnectRow}: the message its submit sends and its props.
+ */
+export interface DisconnectRowOptions<Msg> {
   readonly onSubmit: Msg;
+  readonly props: DisconnectRowProps;
 }
 
 /**
@@ -27,7 +34,7 @@ const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Ms
     .children(
       Button(h, {
         props: {
-          disabled: options.isBusy,
+          disabled: options.props.isBusy,
           type: 'submit',
           variant: 'text',
         },

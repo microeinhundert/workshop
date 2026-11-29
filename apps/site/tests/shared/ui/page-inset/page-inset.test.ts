@@ -13,7 +13,23 @@ layer(TestHost.layer())('Page inset', (it) => {
   it.effect('insets the content it holds to the width it is given', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return h.div(PageInset(h, 'page').children(h.p.children('Your library')), PageInset(h, 'column'), PageInset(h, 'full'));
+        return h.div(
+          PageInset(h, {
+            props: {
+              width: 'page',
+            },
+          }).children(h.p.children('Your library')),
+          PageInset(h, {
+            props: {
+              width: 'column',
+            },
+          }),
+          PageInset(h, {
+            props: {
+              width: 'full',
+            },
+          }),
+        );
       });
 
       const insets = Array.from(view.querySelectorAll(':scope > div > div'), (inset) => {
@@ -28,7 +44,11 @@ layer(TestHost.layer())('Page inset', (it) => {
   it.effect('passes every accessibility check', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return PageInset(h, 'page').children(h.p.children('Your library'));
+        return PageInset(h, {
+          props: {
+            width: 'page',
+          },
+        }).children(h.p.children('Your library'));
       });
 
       const violations = yield* accessibilityViolations(view);

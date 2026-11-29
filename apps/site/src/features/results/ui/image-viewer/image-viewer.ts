@@ -29,10 +29,24 @@ interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
 }
 
 /**
+ * Options of {@link ImageViewerDialog}: the viewer's, and the parts of the kit's `Dialog` it draws with.
+ */
+interface ImageViewerDialogOptions<Msg, Actions extends View.Children<Msg>> extends ImageViewerOptions<Msg, Actions> {
+  readonly parts: ModalParts;
+}
+
+/**
+ * Options of {@link ImageViewerClose}: the parts of the kit's `Dialog` it draws with.
+ */
+interface ImageViewerCloseOptions {
+  readonly parts: ModalParts;
+}
+
+/**
  * The back button that leaves the viewer (`#viewer-close`), as the dialog's close part.
  */
-const ImageViewerClose = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts) => {
-  return imageViewer
+const ImageViewerClose = <Msg>(h: Html.H<Msg>, options: ImageViewerCloseOptions) => {
+  return options.parts
     .close(
       IconButton(h, {
         props: {
@@ -49,7 +63,8 @@ const ImageViewerClose = <Msg>(h: Html.H<Msg>, imageViewer: ModalParts) => {
  * The viewer's dialog while it is shown: the backdrop and the popup with the stage, whose close control is the
  * dialog's close part.
  */
-const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, imageViewer: ModalParts, { actions, onShow, props }: ImageViewerOptions<Msg, Actions>) => {
+const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerDialogOptions<Msg, Actions>) => {
+  const { actions, onShow, parts: imageViewer, props } = options;
   const { isOpen: _isOpen, ...stage } = props;
 
   return Option.match(Option.fromUndefinedOr(imageViewer.portal(h.dialog.attr('aria-label', 'Image viewer'))), {
@@ -68,7 +83,7 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
           .children(
             ViewerStage(h, {
               actions,
-              close: ImageViewerClose(h, imageViewer),
+              close: ImageViewerClose(h, options),
               onShow,
               props: stage,
             }),
@@ -94,7 +109,10 @@ export const ImageViewer = <Msg, Actions extends View.Children<Msg>>(h: Html.H<M
       open: options.props.isOpen,
     },
     view: (imageViewer) => {
-      return ImageViewerDialog(h, imageViewer, options);
+      return ImageViewerDialog(h, {
+        ...options,
+        parts: imageViewer,
+      });
     },
   });
 };

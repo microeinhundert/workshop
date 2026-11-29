@@ -39,13 +39,59 @@ export interface StudioDockProps {
 }
 
 /**
+ * Props of {@link StudioDockTab}: where it leads and whether it is the current page's.
+ */
+interface StudioDockTabProps {
+  readonly current: boolean;
+  readonly href: string;
+}
+
+/**
+ * Options of {@link StudioDockTab}: its `props`.
+ */
+interface StudioDockTabOptions {
+  readonly props: StudioDockTabProps;
+}
+
+/**
  * One tab of the dock, leading to `href`; the current one sits on the lit lens.
  */
-const StudioDockTab = <Msg>(h: Html.H<Msg>, href: string, current: boolean) => {
+const StudioDockTab = <Msg>(h: Html.H<Msg>, options: StudioDockTabOptions) => {
+  const { current, href } = options.props;
+
   return h.a
     .attr('aria-current', current ? 'page' : undefined)
     .class(styles.tab)
     .attr('href', href);
+};
+
+/**
+ * Options of {@link StudioDock}: its `props`.
+ */
+export interface StudioDockOptions {
+  readonly props: StudioDockProps;
+}
+
+/**
+ * The Library and Groups tabs on their glass bar, the current page's on the lit lens.
+ */
+const StudioDockTabs = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
+  const { active } = options.props;
+
+  return h.div.class(styles.tabs).children(
+    StudioDockTab(h, {
+      props: {
+        current: active === 'library',
+        href: StudioRoute.print(StudioRoute.Library()),
+      },
+    }).children(LibraryIcon(h), 'Library'),
+    StudioDockTab(h, {
+      props: {
+        current: active === 'groups',
+        href: StudioRoute.print(StudioRoute.Groups()),
+      },
+    }).children(GroupsIcon(h), 'Groups'),
+  );
 };
 
 /**
@@ -54,14 +100,8 @@ const StudioDockTab = <Msg>(h: Html.H<Msg>, href: string, current: boolean) => {
  * scrim that keeps them legible. The links print from the route table, so the browser Router follows those of the
  * Effect UI pages.
  */
-export const StudioDock = <Msg>(
-  h: Html.H<Msg>,
-  options: {
-    readonly props: StudioDockProps;
-  },
-) => {
-  const { active } = options.props;
-  const isConnection = active === 'connection';
+export const StudioDock = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
+  const isConnection = options.props.active === 'connection';
 
   return [
     ProgressiveBlur(h, {
@@ -73,9 +113,7 @@ export const StudioDock = <Msg>(
       .attr('aria-label', 'Studio')
       .class(styles.dock)
       .children(
-        h.div
-          .class(styles.tabs)
-          .children(StudioDockTab(h, StudioRoute.print(StudioRoute.Library()), active === 'library').children(LibraryIcon(h), 'Library'), StudioDockTab(h, StudioRoute.print(StudioRoute.Groups()), active === 'groups').children(GroupsIcon(h), 'Groups')),
+        StudioDockTabs(h, options),
         h.a
           .attr('aria-current', isConnection ? 'page' : undefined)
           .attr('aria-label', 'Connection')

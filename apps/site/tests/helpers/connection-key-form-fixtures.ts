@@ -21,8 +21,10 @@ export const formFor = (view: ConnectionView) => {
       onSubmit: () => {
         return sent('connect');
       },
-      props: view,
-      submittedKeys: 0,
+      props: {
+        submittedKeys: 0,
+        view,
+      },
     });
   });
 };

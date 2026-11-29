@@ -30,9 +30,11 @@ const LATER: ListingStart = {
 const renderedLinks = Effect.fn('renderedLinks')(function* (start: ListingStart, next: Option.Option<typeof OLDER>) {
   const view = yield* renderedView((h) => {
     return ListingPagination(h, {
-      hrefAfter: groupsPageHref,
-      next,
-      start,
+      props: {
+        hrefAfter: groupsPageHref,
+        next,
+        start,
+      },
     });
   });
 
@@ -73,9 +75,11 @@ layer(TestHost.layer())('Listing pagination', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return ListingPagination(h, {
-          hrefAfter: groupsPageHref,
-          next: Option.some(OLDER),
-          start: LATER,
+          props: {
+            hrefAfter: groupsPageHref,
+            next: Option.some(OLDER),
+            start: LATER,
+          },
         });
       });
 

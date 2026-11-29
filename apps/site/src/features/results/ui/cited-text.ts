@@ -25,22 +25,35 @@ export interface CitedTextProps {
 }
 
 /**
+ * Options of {@link CitedText}: its `props`.
+ */
+export interface CitedTextOptions {
+  readonly props: CitedTextProps;
+}
+
+/**
  * Text with every tag it cites drawn inline where the tag stands: a reference image as its chip, a layout row as its
  * numbered chip that links to the row.
  */
-export const CitedText = <Msg>(h: Html.H<Msg>, { details, place, scope, text }: CitedTextProps) => {
+export const CitedText = <Msg>(h: Html.H<Msg>, options: CitedTextOptions) => {
+  const { details, place, scope, text } = options.props;
+
   return Array.map(promptSegments(text, details), (segment, index) => {
     return PROMPT_SEGMENT.$match(segment, {
       Box: ({ numbered }) => {
         return LayoutChip(h, {
-          numbered,
-          scope,
+          props: {
+            numbered,
+            scope,
+          },
         });
       },
       Reference: ({ reference }) => {
         return ReferenceChip(h, {
-          key: `${place}-${index}`,
-          reference,
+          props: {
+            key: `${place}-${index}`,
+            reference,
+          },
         });
       },
       Text: (piece) => {

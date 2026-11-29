@@ -15,8 +15,10 @@ const renderedChip = () => {
   return renderedView((h) => {
     return h.p.children(
       ReferenceChip(h, {
-        key: 'prompt-0',
-        reference: OUTFIT_REFERENCE,
+        props: {
+          key: 'prompt-0',
+          reference: OUTFIT_REFERENCE,
+        },
       }),
     );
   });

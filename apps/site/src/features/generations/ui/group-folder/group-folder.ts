@@ -32,15 +32,46 @@ export interface GroupFolderProps {
 }
 
 /**
+ * Options of {@link GroupFolder}: its `props`.
+ */
+export interface GroupFolderOptions {
+  readonly props: GroupFolderProps;
+}
+
+/**
  * A card of the pile, from the back to the front.
  */
 type GroupFolderLayer = 'back' | 'front' | 'middle';
 
 /**
+ * Options of {@link GroupFolderCard}: the group and the card of its pile, as its `props`.
+ */
+interface GroupFolderCardOptions {
+  readonly props: {
+    readonly card: GroupCard;
+    readonly layer: GroupFolderLayer;
+  };
+}
+
+/**
+ * Options of {@link GroupFolderStack}: the group, as its `props`.
+ */
+interface GroupFolderStackOptions {
+  readonly props: GroupCard;
+}
+
+/**
+ * Options of {@link GroupFolderLabel}: the group and whether it is a stand-in, as its `props`.
+ */
+type GroupFolderLabelOptions = GroupFolderOptions;
+
+/**
  * One card of the pile: the group's cover, or, on the front card of a group still generating without one, the thinking
  * aura.
  */
-const GroupFolderCard = <Msg>(h: Html.H<Msg>, card: GroupCard, layer: GroupFolderLayer) => {
+const GroupFolderCard = <Msg>(h: Html.H<Msg>, options: GroupFolderCardOptions) => {
+  const { card, layer } = options.props;
+
   const content = Option.match(Option.fromUndefinedOr(card.imageUrl), {
     onNone: () => {
       if (layer !== 'front' || !isFolderGenerating(card)) {
@@ -70,16 +101,29 @@ const GroupFolderCard = <Msg>(h: Html.H<Msg>, card: GroupCard, layer: GroupFolde
 };
 
 /**
+ * The options of the card of `card`'s pile at `layer`.
+ */
+const cardOf = (card: GroupCard, layer: GroupFolderLayer): GroupFolderCardOptions => {
+  return {
+    props: {
+      card,
+      layer,
+    },
+  };
+};
+
+/**
  * The pile of the group's images, one card deep for a single image and up to three for more, hidden from assistive
  * technology since the folder's name says what it holds.
  */
-const GroupFolderStack = <Msg>(h: Html.H<Msg>, card: GroupCard) => {
+const GroupFolderStack = <Msg>(h: Html.H<Msg>, options: GroupFolderStackOptions) => {
+  const card = options.props;
   const depth = stackDepth(card);
 
   return h.span
     .attr('aria-hidden', 'true')
     .class(styles.stack)
-    .children(depth > 2 ? [GroupFolderCard(h, card, 'back')] : [], depth > 1 ? [GroupFolderCard(h, card, 'middle')] : [], GroupFolderCard(h, card, 'front'));
+    .children(depth > 2 ? [GroupFolderCard(h, cardOf(card, 'back'))] : [], depth > 1 ? [GroupFolderCard(h, cardOf(card, 'middle'))] : [], GroupFolderCard(h, cardOf(card, 'front')));
 };
 
 /**
@@ -87,7 +131,9 @@ const GroupFolderStack = <Msg>(h: Html.H<Msg>, card: GroupCard) => {
  * drawn as shimmering bars on a stand-in. A space parts the two, which the caption's grid does not draw, so they read
  * as the separate words the folder's name holds (WCAG 2.5.3, Label in Name).
  */
-const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: boolean) => {
+const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderLabelOptions) => {
+  const { card, isPlaceholder } = options.props;
+
   const leaf = {
     props: {
       isPlaceholder,
@@ -102,8 +148,8 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: b
  * enters as `enter` says and glides to its new place when the listing reflows; a stand-in links nowhere and carries no
  * name.
  */
-export const GroupFolder = <Msg>(h: Html.H<Msg>, props: GroupFolderProps) => {
-  const { card, enter, index, isPlaceholder } = props;
+export const GroupFolder = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
+  const { card, enter, index, isPlaceholder } = options.props;
 
   return h.a
     .key(folderKey(card))
@@ -126,5 +172,10 @@ export const GroupFolder = <Msg>(h: Html.H<Msg>, props: GroupFolderProps) => {
         }),
       ),
     )
-    .children(GroupFolderStack(h, card), GroupFolderLabel(h, card, isPlaceholder));
+    .children(
+      GroupFolderStack(h, {
+        props: card,
+      }),
+      GroupFolderLabel(h, options),
+    );
 };

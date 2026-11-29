@@ -1,84 +1,21 @@
-import { Component, Head, UiSchema } from '@effect/ui';
+import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
-import { Function, Match, Option, Predicate, Schema } from 'effect';
+import { Function, Match, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
-import { isSameLibraryQuery, LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
+import { isSameLibraryQuery } from '#src/features/generations/model/library-query.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { keyAt, type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
-import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
-import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
-import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
+import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { LibraryPageHeader } from '#src/features/results/pages/library-page/library-page-header.ts';
+import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel, LibraryPageProps } from '#src/features/results/pages/library-page/library-page-messages.ts';
+import { LibraryPageViewer, openedAt, replacedWith, requestedImage } from '#src/features/results/pages/library-page/library-page-viewer.ts';
+import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
-import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-
-/**
- * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
- * the viewer at its position, the image its address names left the settled listing for the image that took its place,
- * or none, the viewer was moved to the image at another position, and the viewer asked to close. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
- * out while the others glide to their new places; the browser host skips it under reduced motion.
- */
-export const LibraryPageMessage = UiSchema.TaggedEnum({
-  ChangedImages: {},
-  OpenedImage: {
-    index: Schema.Int,
-  },
-  ReplacedImage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
-  RequestedCloseViewer: {},
-  ShowedViewer: {
-    index: Schema.Int,
-  },
-});
-
-/**
- * What the library page asks of the page that holds its address: to name the image the viewer shows (`?image=`), or
- * none once the viewer closes, so the address is the only copy of which image is open.
- */
-export const LibraryPageEvents = UiSchema.TaggedEnum({
-  RequestedImage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
-});
-
-/**
- * The request that the page's address name the given image, or none.
- */
-const requestedImage = (image: ImageKey | undefined) => {
-  return LibraryPageEvents.RequestedImage({
-    image,
-  });
-};
-
-/**
- * Props of the library page: the library query its URL names, where its page starts and the filter of the images it
- * shows, if any, and the image its address opens in the viewer, if any.
- */
-export const LibraryPageProps = Schema.Struct({
-  image: Schema.optionalKey(ImageKeySchema),
-  query: LibraryQuerySchema,
-});
-
-/**
- * The library page's UI state: how often its listing query has answered with a page, `never`, `once` or `again`, the
- * library query of the page its listing holds or first fetches (`heldQuery`), so a press on a page held while another
- * query's page loads is told apart from one on the page the query names, and the position the viewer last showed an
- * image at (`shownAt`), never a copy of it: the address names the image. The images of the first page shown are simply
- * there; an image that joins a later one rises into place. A closed viewer keeps its position, so it shows its images
- * while its close plays out, and the neighbour of an image that left the listing takes its place.
- */
-export const LibraryPageModel = Schema.Struct({
-  heldQuery: LibraryQuerySchema,
-  listed: Schema.Literals(['again', 'never', 'once']),
-  shownAt: Schema.Option(Schema.Int),
-});
 
 /**
  * How often the library listing has answered with a page, as {@link LibraryPageModel} counts it.
@@ -104,59 +41,11 @@ const JOINED_IMAGE_ENTER: Readonly<Record<LibraryListed, Enter>> = {
 };
 
 /**
- * Where the viewer of the library page is: at the image its address names, and the position it last showed.
- */
-const placeOf = (props: typeof LibraryPageProps.Type, model: typeof LibraryPageModel.Type): ViewerPlace => {
-  return {
-    index: model.shownAt,
-    key: Option.fromUndefinedOr(props.image),
-  };
-};
-
-/**
  * Whether the listing shown is the page held from another library query while that query's page loads, as after
  * "Older": its images are not the page the address names, so a press on one is not taken as opening it.
  */
 const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPageProps.Type, model: typeof LibraryPageModel.Type) => {
   return listing.waiting && !isSameLibraryQuery(model.heldQuery, props.query);
-};
-
-/**
- * The request that the address name the image that took the place of the one it names.
- */
-const replacedWith = (image: ImageKey | undefined) => {
-  return LibraryPageMessage.ReplacedImage({
-    image,
-  });
-};
-
-/**
- * The viewer of the library's images, mounted for as long as the page so the saves, repeats and deletions of its
- * actions outlive the slide that asked for them: open while the address names one of them that the listing holds, or
- * the neighbour that took its place, at the image it shows.
- */
-const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, libraryImages: LibraryImagesProps, place: ViewerPlace) => {
-  const viewerImages = libraryViewerImages(libraryImages);
-  const position = viewerPosition(place, viewerImages.images);
-
-  return LibraryViewer(h, {
-    onEmit: {
-      DeletedImage: Function.constUndefined,
-      RequestedClose: () => {
-        return LibraryPageMessage.RequestedCloseViewer();
-      },
-      Showed: ({ index }) => {
-        return LibraryPageMessage.ShowedViewer({
-          index,
-        });
-      },
-    },
-    props: {
-      ...viewerImages,
-      open: Option.isSome(place.key) && Option.isSome(position),
-      shown: Option.getOrElse(position, Function.constant(0)),
-    },
-  });
 };
 
 /**
@@ -216,7 +105,7 @@ export const LibraryPageNoDeps = Html.component({
     return shownListing($.props.query, $.queries).pipe(
       settledPage,
       Option.flatMap((page) => {
-        return replacedImage(placeOf($.props, $.model), pageImages(page), replacedWith);
+        return replacedImage(viewerPlace($.props, $.model), pageImages(page), replacedWith);
       }),
       Option.toArray,
     );
@@ -229,7 +118,7 @@ export const LibraryPageNoDeps = Html.component({
         return $.model;
       }
 
-      const place = placeOf($.props, $.model);
+      const place = viewerPlace($.props, $.model);
       const images = pageImages(listing.value);
 
       const shown = $.evolve({
@@ -290,23 +179,22 @@ export const LibraryPageNoDeps = Html.component({
 
     return PageShell(h, {
       content: [
-        ...LibraryImages(h, libraryImages, (index) => {
-          return LibraryPageMessage.OpenedImage({
-            index,
-          });
+        ...LibraryImages(h, {
+          onOpen: openedAt,
+          props: libraryImages,
         }),
-        LibraryPageViewer(h, libraryImages, placeOf(h.props, model)),
+        LibraryPageViewer(h, {
+          props: {
+            libraryImages,
+            place: viewerPlace(h.props, model),
+          },
+        }),
       ],
       heading: [
-        PageHeader(h, {
-          controls: [
-            LibraryFilterSwitch(h, {
-              filter: query.filter,
-            }),
-          ],
-          facts: LibraryImagesCount(h, libraryImages),
+        LibraryPageHeader(h, {
           props: {
-            title: libraryLabel(query.filter),
+            filter: query.filter,
+            libraryImages,
           },
         }),
       ],

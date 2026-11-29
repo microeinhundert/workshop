@@ -110,10 +110,14 @@ export const GroupsPageNoDeps = Html.component({
     const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_GROUP_ENTER[model.listed]);
 
     return PageShell(h, {
-      content: GroupFolders(h, groupFolders),
+      content: GroupFolders(h, {
+        props: groupFolders,
+      }),
       heading: [
         PageHeader(h, {
-          facts: GroupFoldersCount(h, groupFolders),
+          facts: GroupFoldersCount(h, {
+            props: groupFolders,
+          }),
           props: {
             title: 'Groups',
           },

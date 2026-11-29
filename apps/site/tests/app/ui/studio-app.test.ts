@@ -7,7 +7,8 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { StudioApp, StudioAppModel } from '#src/app/ui/studio-app.ts';
+import { StudioAppModel } from '#src/app/ui/studio-app-messages.ts';
+import { StudioApp } from '#src/app/ui/studio-app.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { studioAppAt } from '#tests/helpers/studio-app-at.ts';

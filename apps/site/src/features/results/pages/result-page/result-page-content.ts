@@ -10,7 +10,7 @@ import { STAND_IN_IMAGE } from '#src/features/results/pages/result-page/result-p
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 /**
  * What the result's page shows: the failure's copy when its query failed before it held the result, and otherwise
@@ -51,15 +51,22 @@ export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof Resu
 };
 
 /**
+ * Options of {@link ResultPageContent}: its `props`.
+ */
+export interface ResultPageContentOptions {
+  readonly props: ResultPageContentProps;
+}
+
+/**
  * The content of a result's page: a presentational view of {@link ResultPageContentProps}, which holds no query of
  * its own. The image fills the page in the viewer's stage, led by the way back to the library, with its favorite
  * star, details and deletion, whose saves the viewer owns; the stand-in draws the stage loading, and a failure shows
  * its copy as an alert.
  */
-export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, props: ResultPageContentProps) => {
-  return RESULT_PAGE_CONTENT.$match(props, {
+export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, options: ResultPageContentOptions) => {
+  return RESULT_PAGE_CONTENT.$match(options.props, {
     Failed: ({ message }) => {
-      return PageInset(h, 'column').children(h.p.attr('role', 'alert').children(message));
+      return PageInset(h, PAGE_INSET.column).children(h.p.attr('role', 'alert').children(message));
     },
     Shown: ({ isWaiting, shown }) => {
       return LibraryViewer(h, {

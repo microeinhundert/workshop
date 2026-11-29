@@ -20,10 +20,12 @@ const renderedFolder = Effect.fn('renderedFolder')(function* (card: typeof Group
   const view = yield* renderedView((h) => {
     return h.main.children(
       GroupFolder(h, {
-        card,
-        enter: 'none',
-        index: 0,
-        isPlaceholder,
+        props: {
+          card,
+          enter: 'none',
+          index: 0,
+          isPlaceholder,
+        },
       }),
     );
   });

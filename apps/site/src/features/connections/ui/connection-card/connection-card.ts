@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { StatePill } from '@studio/ui/primitives/state-pill/state-pill.ts';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { ConnectionKeyForm, type ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
 
 import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
@@ -17,16 +17,27 @@ const disconnectRowOf = <Msg>(h: Html.H<Msg>, view: ConnectionView, onDisconnect
 
   return [
     DisconnectRow(h, {
-      isBusy: view.busy,
       onSubmit: onDisconnect,
+      props: {
+        isBusy: view.busy,
+      },
     }),
   ];
 };
 
 /**
+ * Options of {@link ConnectionCardTop}: the page whose state it shows, as its `props`.
+ */
+interface ConnectionCardTopOptions {
+  readonly props: ConnectionView;
+}
+
+/**
  * The top of the card: the BFL monogram and the connection state pill.
  */
-const ConnectionCardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
+const ConnectionCardTop = <Msg>(h: Html.H<Msg>, options: ConnectionCardTopOptions) => {
+  const view = options.props;
+
   return h.div.class(styles.top).children(
     h.span.attr('aria-hidden', 'true').class(styles.monogram).children('BFL'),
     StatePill(h, {
@@ -40,13 +51,17 @@ const ConnectionCardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
 };
 
 /**
- * Options of {@link ConnectionCard}: the messages it sends, its props and the keys submitted so far.
+ * Props of {@link ConnectionCard}: the keys submitted so far and the page it shows.
+ */
+export type ConnectionCardProps = ConnectionKeyFormProps;
+
+/**
+ * Options of {@link ConnectionCard}: the messages it sends and its props.
  */
 export interface ConnectionCardOptions<Msg> {
   readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
   readonly onDisconnect: Msg;
-  readonly props: ConnectionView;
-  readonly submittedKeys: number;
+  readonly props: ConnectionCardProps;
 }
 
 /**
@@ -55,19 +70,20 @@ export interface ConnectionCardOptions<Msg> {
  * `onConnect` with the submitted fields and `onDisconnect`; the key form is cleared whenever `submittedKeys` grows.
  */
 export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptions<Msg>) => {
-  const view = options.props;
+  const { view } = options.props;
 
   return h.section
     .attr('aria-labelledby', 'connection-title')
     .class(styles.card)
     .children(
-      ConnectionCardTop(h, view),
+      ConnectionCardTop(h, {
+        props: view,
+      }),
       h.h2.id('connection-title').children('Black Forest Labs'),
       h.p.class(styles.description).children('Your API key connects Studio to FLUX 3 Image.'),
       ConnectionKeyForm(h, {
         onSubmit: options.onConnect,
-        props: view,
-        submittedKeys: options.submittedKeys,
+        props: options.props,
       }),
       h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),
       ...disconnectRowOf(h, view, options.onDisconnect),

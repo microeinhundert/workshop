@@ -22,11 +22,29 @@ export interface ResultReferencesProps {
 }
 
 /**
+ * Props of a reference tile: the reference, whether it is a stand-in while the details load, and the scope the section
+ * stands in, if any.
+ */
+interface ResultReferencesTileProps {
+  readonly isPlaceholder: boolean;
+  readonly reference: ResultReference;
+  readonly scope: string | undefined;
+}
+
+/**
+ * Options of {@link ResultReferencesTile} and of its parts: their `props`.
+ */
+interface ResultReferencesTileOptions {
+  readonly props: ResultReferencesTileProps;
+}
+
+/**
  * The preview of a loaded reference with the icon-only button over its corner that downloads the original as it was
  * uploaded. The figure's caption names the picture, so its own alt text is empty: repeating the caption there would
  * have a screen reader read it twice.
  */
-const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, reference: ResultReference, scope: string | undefined) => {
+const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, options: ResultReferencesTileOptions) => {
+  const { reference, scope } = options.props;
   const label = referenceLabel(reference);
 
   return [
@@ -57,9 +75,11 @@ const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, reference: ResultReference
  * The picture of a reference tile: its preview with its download, or a shimmering block of the tile's size while the
  * details load.
  */
-const ResultReferencesPicture = <Msg>(h: Html.H<Msg>, reference: ResultReference, { isPlaceholder, scope }: ResultReferencesProps) => {
+const ResultReferencesPicture = <Msg>(h: Html.H<Msg>, options: ResultReferencesTileOptions) => {
+  const { isPlaceholder } = options.props;
+
   if (!isPlaceholder) {
-    return ResultReferencesPreview(h, reference, scope);
+    return ResultReferencesPreview(h, options);
   }
 
   return [
@@ -77,13 +97,16 @@ const ResultReferencesPicture = <Msg>(h: Html.H<Msg>, reference: ResultReference
  * One reference image as a square tile with its label below, and an icon-only button over its corner that downloads
  * the original as it was uploaded.
  */
-const ResultReferencesTile = <Msg>(h: Html.H<Msg>, reference: ResultReference, props: ResultReferencesProps) => {
+const ResultReferencesTile = <Msg>(h: Html.H<Msg>, options: ResultReferencesTileOptions) => {
+  const { props } = options;
+  const { reference } = props;
+
   return h.li
     .key(reference.tag)
     .class(styles.item)
     .children(
       h.figure.class(styles.figure).children(
-        h.span.class(styles.tile).children(ResultReferencesPicture(h, reference, props)),
+        h.span.class(styles.tile).children(ResultReferencesPicture(h, options)),
         h.figcaption.class(styles.caption).children(
           LoadingText(h, {
             props: {
@@ -96,10 +119,19 @@ const ResultReferencesTile = <Msg>(h: Html.H<Msg>, reference: ResultReference, p
 };
 
 /**
+ * Options of {@link ResultReferences}: its `props`.
+ */
+export interface ResultReferencesOptions {
+  readonly props: ResultReferencesProps;
+}
+
+/**
  * The reference images a generation was submitted with, scene and person first, as a grid under their heading;
  * nothing when it has none.
  */
-export const ResultReferences = <Msg>(h: Html.H<Msg>, props: ResultReferencesProps) => {
+export const ResultReferences = <Msg>(h: Html.H<Msg>, options: ResultReferencesOptions) => {
+  const { props } = options;
+
   const titleId = scopedId(props.scope, 'references-title');
 
   if (!Array.isReadonlyArrayNonEmpty(props.references)) {
@@ -114,7 +146,13 @@ export const ResultReferences = <Msg>(h: Html.H<Msg>, props: ResultReferencesPro
         h.h3.attr('id', titleId).class(styles.heading).children('References'),
         h.ul.class(styles.grid).children(
           Array.map(props.references, (reference) => {
-            return ResultReferencesTile(h, reference, props);
+            return ResultReferencesTile(h, {
+              props: {
+                isPlaceholder: props.isPlaceholder,
+                reference,
+                scope: props.scope,
+              },
+            });
           }),
         ),
       ),

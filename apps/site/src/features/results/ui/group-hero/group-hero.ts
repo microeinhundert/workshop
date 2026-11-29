@@ -14,7 +14,7 @@ import { groupsPageHref } from '#src/features/generations/ui/listing-pages.ts';
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
@@ -40,43 +40,62 @@ export interface GroupHeroOptions<Msg, Addition extends View.Children<Msg>> {
 }
 
 /**
- * The bar over the hero: back to the groups, then the addition, "Delete group" (`#delete-group`) and "Refresh status"
- * (`#refresh`).
+ * The controls of the hero: the addition, "Delete group" (`#delete-group`) and "Refresh status" (`#refresh`).
+ */
+const GroupHeroControls = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
+  return h.div.class(styles.controls).children(
+    ...options.addition,
+    IconButton(h, {
+      onPress: options.onDelete,
+      props: {
+        label: 'Delete group',
+        tone: 'danger',
+        type: 'button',
+      },
+    })
+      .id('delete-group')
+      .children(TrashIcon(h)),
+    IconButton(h, {
+      onPress: options.onRefresh,
+      props: {
+        disabled: options.props.isRefreshing,
+        label: 'Refresh status',
+        type: 'button',
+      },
+    })
+      .id('refresh')
+      .children(RepeatIcon(h)),
+  );
+};
+
+/**
+ * The bar over the hero: back to the groups, then its controls.
  */
 const GroupHeroBar = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
   return h.div.class(styles.bar).children(
-    PageHeaderBack(h, groupsPageHref()),
-    h.div.class(styles.controls).children(
-      ...options.addition,
-      IconButton(h, {
-        onPress: options.onDelete,
-        props: {
-          label: 'Delete group',
-          tone: 'danger',
-          type: 'button',
-        },
-      })
-        .id('delete-group')
-        .children(TrashIcon(h)),
-      IconButton(h, {
-        onPress: options.onRefresh,
-        props: {
-          disabled: options.props.isRefreshing,
-          label: 'Refresh status',
-          type: 'button',
-        },
-      })
-        .id('refresh')
-        .children(RepeatIcon(h)),
-    ),
+    PageHeaderBack(h, {
+      props: {
+        href: groupsPageHref(),
+      },
+    }),
+    GroupHeroControls(h, options),
   );
 };
+
+/**
+ * Options of {@link GroupHeroHeading}: its `props`.
+ */
+interface GroupHeroHeadingOptions {
+  readonly props: GroupHeroProps;
+}
 
 /**
  * The group's title, its summary (`#group-summary`) and its status under the eyebrow, shimmering while the group is
  * the page's stand-in.
  */
-const GroupHeroHeading = <Msg>(h: Html.H<Msg>, { group, isPlaceholder }: GroupHeroProps) => {
+const GroupHeroHeading = <Msg>(h: Html.H<Msg>, options: GroupHeroHeadingOptions) => {
+  const { group, isPlaceholder } = options.props;
+
   const leaf = {
     props: {
       isPlaceholder,
@@ -90,7 +109,9 @@ const GroupHeroHeading = <Msg>(h: Html.H<Msg>, { group, isPlaceholder }: GroupHe
       .id('group-summary')
       .class(styles.summary)
       .children(LoadingText(h, leaf).children(groupSummary(group))),
-    GroupStatus(h, group),
+    GroupStatus(h, {
+      props: group,
+    }),
   );
 };
 
@@ -111,10 +132,19 @@ export const GroupHero = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Ms
       .children(
         h.div.class(styles.backdrop).children(
           GroupCover(h, {
-            images,
+            props: {
+              images,
+            },
           }),
         ),
-        PageInset(h, 'column').children(h.div.class(styles.frame).children(GroupHeroBar(h, options), GroupHeroHeading(h, options.props))),
+        PageInset(h, PAGE_INSET.column).children(
+          h.div.class(styles.frame).children(
+            GroupHeroBar(h, options),
+            GroupHeroHeading(h, {
+              props: options.props,
+            }),
+          ),
+        ),
       ),
   );
 };

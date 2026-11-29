@@ -58,7 +58,11 @@ const ContentHost = Html.component({
     return $.model;
   },
   view: (h) => {
-    return h.main.children(ResultPageContent(h, resultPageContentProps(CONTENT_RESULTS[h.props.state])));
+    return h.main.children(
+      ResultPageContent(h, {
+        props: resultPageContentProps(CONTENT_RESULTS[h.props.state]),
+      }),
+    );
   },
 });
 

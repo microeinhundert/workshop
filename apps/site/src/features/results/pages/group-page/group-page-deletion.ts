@@ -20,11 +20,41 @@ export interface GroupPageDeletionProps {
 }
 
 /**
+ * Props of {@link GroupPageDeletionDialog}: the group it deletes, and what the dialog shows.
+ */
+interface GroupPageDeletionDialogProps extends GroupPageDeletionProps {
+  readonly group: typeof GroupStateSchema.Type;
+}
+
+/**
+ * Options of {@link GroupPageDeletionDialog}: its `props`.
+ */
+interface GroupPageDeletionDialogOptions {
+  readonly props: GroupPageDeletionDialogProps;
+}
+
+/**
+ * Props of {@link GroupPageDeletion}: the page's content, and what the dialog shows.
+ */
+interface GroupPageDeletionPartProps {
+  readonly content: GroupPageContentProps;
+  readonly deletion: GroupPageDeletionProps;
+}
+
+/**
+ * Options of {@link GroupPageDeletion}: its `props`.
+ */
+export interface GroupPageDeletionOptions {
+  readonly props: GroupPageDeletionPartProps;
+}
+
+/**
  * The alert dialog of the group (`#delete-group-dialog`), which asks before it deletes the group with every image in
  * it, under a trash icon: Keep closes it, the confirm deletes the group, and why a deletion failed shows in it as an
  * alert; both are off while the deletion runs.
  */
-const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, group: typeof GroupStateSchema.Type, { isDeleting, progress }: GroupPageDeletionProps) => {
+const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, options: GroupPageDeletionDialogOptions) => {
+  const { group, isDeleting, progress } = options.props;
   const target = groupDeletion(group);
   const choices = deletionChoices(target);
 
@@ -54,10 +84,17 @@ const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, group:
  * The delete dialog of the group the page shows; none while the group loads or failed, which "Delete group" is not
  * offered for.
  */
-export const GroupPageDeletion = (h: Html.H<typeof GroupPageMessage.Type>, content: GroupPageContentProps, props: GroupPageDeletionProps) => {
+export const GroupPageDeletion = (h: Html.H<typeof GroupPageMessage.Type>, options: GroupPageDeletionOptions) => {
+  const { content, deletion } = options.props;
+
   return Option.toArray(
     Option.map(shownGroup(content), (group) => {
-      return GroupPageDeletionDialog(h, group, props);
+      return GroupPageDeletionDialog(h, {
+        props: {
+          ...deletion,
+          group,
+        },
+      });
     }),
   );
 };

@@ -1,17 +1,17 @@
 import { Command, Component, Head, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Number, Option, pipe, Predicate, Redacted, Schema, String } from 'effect';
+import { Function, Number, Option, pipe, Predicate, Redacted, Schema, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, connectionNotice, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionStatusCard } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
-import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 import styles from '#src/features/connections/pages/connection-page/connection-page.module.css';
@@ -57,10 +57,10 @@ export const ConnectionPageModel = Schema.Struct({
  * The page's message once a connection change ended: saved, with its confirmation, or failed with its message.
  */
 const settledChange = (confirmation: string) => {
-  return Effect.match({
-    onFailure: (failure: CallFailure) => {
+  return settleCall({
+    onFailure: (message) => {
       return ConnectionPageMessage.FailedSetConnection({
-        message: callFailureMessage(failure),
+        message,
       });
     },
     onSuccess: (state: typeof ConnectionStateSchema.Type) => {
@@ -242,7 +242,7 @@ export const ConnectionPageNoDeps = Html.component({
   view: (h, model) => {
     return PageShell(h, {
       content: [
-        PageInset(h, 'page').children(
+        PageInset(h, PAGE_INSET.page).children(
           h.div.class(styles.layout).children(
             ConnectionStatusCard(h, {
               onConnect: submittedKey,

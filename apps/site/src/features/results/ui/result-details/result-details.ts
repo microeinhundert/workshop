@@ -1,8 +1,8 @@
-import { Command, Component, UiSchema } from '@effect/ui';
+import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { AlertIcon } from '@studio/icons/views/alert.ts';
 import { DownloadIcon } from '@studio/icons/views/download.ts';
-import { isBusy, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
+import { isBusy } from '@studio/ui/lib/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/primitives/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
@@ -13,8 +13,9 @@ import { GenerationProgress } from '#src/features/generations/client/progress-qu
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
-import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';
-import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { ResultDetailsEvents, ResultDetailsMessage, ResultDetailsProps } from '#src/features/results/ui/result-details/result-details-messages.ts';
+import { STAND_IN_DETAILS } from '#src/features/results/ui/result-details/result-details-stand-in.ts';
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.ts';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.ts';
 import { ResultLineage } from '#src/features/results/ui/result-lineage/result-lineage.ts';
@@ -22,42 +23,9 @@ import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
 import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/result-repeat/result-repeat.ts';
 import { causeFailureMessage, LOADING_MESSAGE, type StreamFailure } from '#src/shared/model/call-failure.ts';
-import { DraftIdSchema, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
-
-/**
- * What the details' owner knows of the image's repeat: whether its submission runs or why it failed, and the
- * submitted repeat, if any, whose progress the details follow.
- */
-export const ResultDetailsRepeatSchema = Schema.Struct({
-  repeated: Schema.Option(GenerationRefSchema),
-  submission: MutationProgressSchema,
-});
-
-/**
- * Props of {@link ResultDetails}: the generation they describe and what their owner knows of its repeat, which the
- * owner submits, since a repeat must outlive the panel the details stand in.
- */
-export const ResultDetailsProps = Schema.Struct({
-  address: GenerationRefSchema,
-  repeat: ResultDetailsRepeatSchema,
-});
-
-/**
- * What happens in the details: the repeat button or the button that loads the details again was pressed.
- */
-export const ResultDetailsMessage = UiSchema.TaggedEnum({
-  ClickedRepeat: {},
-  ClickedRetry: {},
-});
-
-/**
- * What the details tell their owner: the user asked to repeat the image.
- */
-export const ResultDetailsEvents = UiSchema.TaggedEnum({
-  RequestedRepeat: {},
-});
 
 /**
  * Loads the details again: it does nothing itself, and its run marks the details' entry stale, which refetches it.
@@ -78,43 +46,6 @@ export class RefetchResultInfo extends Command.Service<RefetchResultInfo>()('@st
 }
 
 /**
- * The stand-in for each reference while the details load: one row of the grid of tiles, the scene, the person and
- * one further reference.
- */
-const STAND_IN_REFERENCES = Array.map(ResultReferenceSchema.fields.role.literals, (role, index) => {
-  return {
-    downloadUrl: '',
-    imageNumber: index + 1,
-    key: role,
-    previewUrl: '',
-    role,
-    tag: `stand-in-${role}`,
-  };
-});
-
-/**
- * The details the panel draws while they load: a square PNG with a prompt of typical length and a row of references,
- * held by the type checker to the schema the query answers with.
- */
-const STAND_IN_DETAILS = Placeholder.make(ResultInfoSchema, {
-  downloadUrl: '',
-  draftId: DraftIdSchema.make('stand-in'),
-  height: 1024,
-  layout: [],
-  lineage: [],
-  mime: 'image/png',
-  previewUrl: '',
-  prompt: {
-    source: 'submitted',
-    text: 'A stand-in prompt of the length a prompt usually has, which keeps the place of the text while it loads.',
-  },
-  references: STAND_IN_REFERENCES,
-  requestId: RequestIdSchema.make('stand-in'),
-  size: 2_097_152,
-  width: 1024,
-});
-
-/**
  * The details of an image as they are drawn: its details, whether they are the stand-in while they load, and its
  * repeat.
  */
@@ -125,23 +56,63 @@ interface ResultDetailsContentProps {
 }
 
 /**
+ * Options of {@link ResultDetailsHead} and {@link ResultDetailsSections}: their `props`.
+ */
+interface ResultDetailsContentOptions {
+  readonly props: ResultDetailsContentProps;
+}
+
+/**
+ * Options of {@link ResultDetailsActions} and {@link ResultDetailsContent}: the press that asks for a repeat, and
+ * their `props`.
+ */
+interface ResultDetailsActionsOptions<Msg> extends ResultDetailsContentOptions {
+  readonly onRepeat: Msg;
+}
+
+/**
+ * Options of {@link ResultDetailsFailure}: the press that loads the details again, and the failed result as `props`.
+ */
+interface ResultDetailsFailureOptions<Msg> {
+  readonly onRetry: Msg;
+  readonly props: AsyncResult.Failure<unknown, StreamFailure>;
+}
+
+/**
+ * Options of {@link ResultDetailsPendingActions}: the image's format name, as `props`.
+ */
+interface ResultDetailsPendingActionsOptions {
+  readonly props: string;
+}
+
+/**
+ * The actions while the details load: a shimmering pill of each action's size.
+ */
+const ResultDetailsPendingActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsPendingActionsOptions) => {
+  return h.div.class(styles.actions).children(
+    Array.map([`Download ${options.props}`, 'Repeat'], (label) => {
+      return LoadingText(h, {
+        props: {
+          isPlaceholder: true,
+        },
+      })
+        .class(styles.pendingAction)
+        .children(label);
+    }),
+  );
+};
+
+/**
  * Download and repeat side by side; while the details load, a shimmering pill of each action's size.
  */
-const ResultDetailsActions = <Msg>(h: Html.H<Msg>, { info, isPlaceholder, repeat }: ResultDetailsContentProps, onRepeat: Msg) => {
+const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActionsOptions<Msg>) => {
+  const { info, isPlaceholder, repeat } = options.props;
   const format = formatName(info.mime);
 
   if (isPlaceholder) {
-    return h.div.class(styles.actions).children(
-      Array.map([`Download ${format}`, 'Repeat'], (label) => {
-        return LoadingText(h, {
-          props: {
-            isPlaceholder,
-          },
-        })
-          .class(styles.pendingAction)
-          .children(label);
-      }),
-    );
+    return ResultDetailsPendingActions(h, {
+      props: format,
+    });
   }
 
   return h.div.class(styles.actions).children(
@@ -156,14 +127,19 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, { info, isPlaceholder, repeat
         id: 'download',
       })
       .children(DownloadIcon(h), `Download ${format}`),
-    ResultRepeat(h, repeat, onRepeat),
+    ResultRepeat(h, {
+      onRepeat: options.onRepeat,
+      props: repeat,
+    }),
   );
 };
 
 /**
  * The head of the details: their title over the image's format and dimensions at a glance.
  */
-const ResultDetailsHead = <Msg>(h: Html.H<Msg>, { info, isPlaceholder }: ResultDetailsContentProps) => {
+const ResultDetailsHead = <Msg>(h: Html.H<Msg>, options: ResultDetailsContentOptions) => {
+  const { info, isPlaceholder } = options.props;
+
   return h.header.class(styles.head).children(
     h.h2.class(styles.title).children('Details'),
     h.p.class(styles.subtitle).children(
@@ -177,35 +153,57 @@ const ResultDetailsHead = <Msg>(h: Html.H<Msg>, { info, isPlaceholder }: ResultD
 };
 
 /**
- * The sections below the actions: the image's facts as tiles, the related images, its prompt with its citations as
- * reference chips, the reference images and the layout boxes.
+ * The image's prompt with its citations as reference chips, the reference images and the layout boxes.
  */
-const ResultDetailsSections = <Msg>(h: Html.H<Msg>, { info, isPlaceholder }: ResultDetailsContentProps) => {
+const ResultDetailsCitations = <Msg>(h: Html.H<Msg>, options: ResultDetailsContentOptions) => {
+  const { info, isPlaceholder } = options.props;
+
   return [
-    ResultFacts(h, {
-      dimensions: formatDimensions(info),
-      format: formatName(info.mime),
-      isPlaceholder,
-      size: formatSize(info.size),
-    }),
-    ...ResultLineage(h, info.lineage),
     ResultPrompt(h, {
-      details: info,
-      isPlaceholder,
-      label: 'Prompt',
-      notes: PROMPT_NOTES,
-      scope: undefined,
+      props: {
+        details: info,
+        isPlaceholder,
+        label: 'Prompt',
+        notes: PROMPT_NOTES,
+        scope: undefined,
+      },
     }),
     ...ResultReferences(h, {
-      isPlaceholder,
-      references: info.references,
-      scope: undefined,
+      props: {
+        isPlaceholder,
+        references: info.references,
+        scope: undefined,
+      },
     }),
     ...ResultLayout(h, {
-      details: info,
-      image: info.previewUrl,
-      scope: undefined,
+      props: {
+        details: info,
+        image: info.previewUrl,
+        scope: undefined,
+      },
     }),
+  ];
+};
+
+/**
+ * The sections below the actions: the image's facts as tiles, the related images, then its prompt and what it cites.
+ */
+const ResultDetailsSections = <Msg>(h: Html.H<Msg>, options: ResultDetailsContentOptions) => {
+  const { info, isPlaceholder } = options.props;
+
+  return [
+    ResultFacts(h, {
+      props: {
+        dimensions: formatDimensions(info),
+        format: formatName(info.mime),
+        isPlaceholder,
+        size: formatSize(info.size),
+      },
+    }),
+    ...ResultLineage(h, {
+      props: info.lineage,
+    }),
+    ...ResultDetailsCitations(h, options),
   ];
 };
 
@@ -213,8 +211,8 @@ const ResultDetailsSections = <Msg>(h: Html.H<Msg>, { info, isPlaceholder }: Res
  * The details of an image: its format and size at a glance under their title, download and repeat side by side, then
  * the sections about the image.
  */
-const ResultDetailsContent = <Msg>(h: Html.H<Msg>, props: ResultDetailsContentProps, onRepeat: Msg) => {
-  return [ResultDetailsHead(h, props), ResultDetailsActions(h, props, onRepeat), ...ResultDetailsSections(h, props)];
+const ResultDetailsContent = <Msg>(h: Html.H<Msg>, options: ResultDetailsActionsOptions<Msg>) => {
+  return [ResultDetailsHead(h, options), ResultDetailsActions(h, options), ...ResultDetailsSections(h, options)];
 };
 
 /**
@@ -222,7 +220,9 @@ const ResultDetailsContent = <Msg>(h: Html.H<Msg>, props: ResultDetailsContentPr
  * While they load again the failure stays, busy, and a press of the button asks nothing more: every press would restart
  * the fetch in flight.
  */
-const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, info: AsyncResult.Failure<unknown, StreamFailure>, onRetry: Msg) => {
+const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, options: ResultDetailsFailureOptions<Msg>) => {
+  const { onRetry, props: info } = options;
+
   return LoadingRegion(h, {
     props: {
       isLoading: false,
@@ -297,7 +297,10 @@ export const ResultDetailsNoDeps = Html.component({
     const isPlaceholder = Placeholder.isPlaceholder(shown);
 
     if (AsyncResult.isFailure(info) && isPlaceholder) {
-      return ResultDetailsFailure(h, info, ResultDetailsMessage.ClickedRetry());
+      return ResultDetailsFailure(h, {
+        onRetry: ResultDetailsMessage.ClickedRetry(),
+        props: info,
+      });
     }
 
     return LoadingRegion(h, {
@@ -306,9 +309,9 @@ export const ResultDetailsNoDeps = Html.component({
         isWaiting: info.waiting,
         label: LOADING_MESSAGE,
       },
-      view: ResultDetailsContent(
-        h,
-        {
+      view: ResultDetailsContent(h, {
+        onRepeat: ResultDetailsMessage.ClickedRepeat(),
+        props: {
           info: shown.value,
           isPlaceholder,
           repeat: {
@@ -316,8 +319,7 @@ export const ResultDetailsNoDeps = Html.component({
             submission: h.props.repeat.submission,
           },
         },
-        ResultDetailsMessage.ClickedRepeat(),
-      ),
+      }),
     }).class(styles.content);
   },
 });

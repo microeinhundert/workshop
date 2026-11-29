@@ -76,14 +76,13 @@ export const RepeatHost = Html.component({
   view: (h, model) => {
     return h.main.children(
       h.p.children(`Pressed ${model.presses} times`),
-      ResultRepeat(
-        h,
-        {
+      ResultRepeat(h, {
+        onRepeat: RepeatHostMessage.ClickedRepeat(),
+        props: {
           progress: h.props.isReady ? Option.some(READY) : Option.none(),
           submission: h.props.isSubmitting ? BUSY : IDLE,
         },
-        RepeatHostMessage.ClickedRepeat(),
-      ),
+      }),
     );
   },
 });

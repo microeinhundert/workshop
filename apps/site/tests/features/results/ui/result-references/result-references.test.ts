@@ -15,9 +15,11 @@ const renderedReferences = (isPlaceholder: boolean) => {
   return renderedView((h) => {
     return h.div.children(
       ...ResultReferences(h, {
-        isPlaceholder,
-        references: RESULT_REFERENCES,
-        scope: undefined,
+        props: {
+          isPlaceholder,
+          references: RESULT_REFERENCES,
+          scope: undefined,
+        },
       }),
     );
   });

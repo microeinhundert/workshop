@@ -11,7 +11,7 @@ import { LibraryViewerImages } from '#src/features/results/ui/library-viewer/lib
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-props.ts';
 import { acceptedRepeat, failedRepeat, LibraryViewerModel, type LibraryViewerRepeat, mintedRepeat, repeatOf, restoredViewer, submittedRepeat } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
-import { callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
@@ -52,10 +52,10 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
     StudioRpcClient.useSync((client) => {
       return (address) => {
         return client.DeleteGeneration(address).pipe(
-          Effect.match({
-            onFailure: (failure) => {
+          settleCall({
+            onFailure: (message) => {
               return LibraryViewerMessage.FailedDeleteGeneration({
-                message: callFailureMessage(failure),
+                message,
               });
             },
             onSuccess: ({ emptiedGroup }) => {
@@ -90,11 +90,11 @@ export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@stud
         const image = generationKey(request);
 
         return client.Repeat(request).pipe(
-          Effect.match({
-            onFailure: (failure) => {
+          settleCall({
+            onFailure: (message) => {
               return LibraryViewerMessage.FailedRepeatGeneration({
                 image,
-                message: callFailureMessage(failure),
+                message,
               });
             },
             onSuccess: (repeat) => {

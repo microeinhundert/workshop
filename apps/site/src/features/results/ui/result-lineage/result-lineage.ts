@@ -7,10 +7,19 @@ import type { LineageLinkSchema } from '#src/features/results/model/result-views
 import styles from '#src/features/results/ui/result-lineage/result-lineage.module.css';
 
 /**
+ * Options of {@link ResultLineage}: its `props`.
+ */
+export interface ResultLineageOptions {
+  readonly props: readonly (typeof LineageLinkSchema.Type)[];
+}
+
+/**
  * The links from a result to the image it was edited from, the image it repeats and its group, one row each with an
  * arrow; nothing when it has none.
  */
-export const ResultLineage = <Msg>(h: Html.H<Msg>, lineage: readonly (typeof LineageLinkSchema.Type)[]) => {
+export const ResultLineage = <Msg>(h: Html.H<Msg>, options: ResultLineageOptions) => {
+  const lineage = options.props;
+
   if (!Array.isReadonlyArrayNonEmpty(lineage)) {
     return [];
   }

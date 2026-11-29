@@ -19,8 +19,8 @@ const renderedEmptyState = () => {
     return h.main.children(
       ListingEmptyState(h, {
         action: [h.a.attr('href', '/library').children('Open library')],
-        copy: EMPTY_GROUPS_COPY,
         icon: [GroupsIcon(h)],
+        props: EMPTY_GROUPS_COPY,
       }),
     );
   });

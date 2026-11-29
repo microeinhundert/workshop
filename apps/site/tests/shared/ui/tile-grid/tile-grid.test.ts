@@ -13,7 +13,23 @@ layer(TestHost.layer())('Tile grid', (it) => {
   it.effect('lays its tiles out in the layout it is given', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return h.div(TileGrid(h, 'images').children(h.p.children('A tile')), TileGrid(h, 'column'), TileGrid(h, 'folders'));
+        return h.div(
+          TileGrid(h, {
+            props: {
+              layout: 'images',
+            },
+          }).children(h.p.children('A tile')),
+          TileGrid(h, {
+            props: {
+              layout: 'column',
+            },
+          }),
+          TileGrid(h, {
+            props: {
+              layout: 'folders',
+            },
+          }),
+        );
       });
 
       const grids = Array.from(view.querySelectorAll(':scope > div > div'), (grid) => {
@@ -28,7 +44,11 @@ layer(TestHost.layer())('Tile grid', (it) => {
   it.effect('passes every accessibility check', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return TileGrid(h, 'folders').children(h.p.children('A tile'));
+        return TileGrid(h, {
+          props: {
+            layout: 'folders',
+          },
+        }).children(h.p.children('A tile'));
       });
 
       const violations = yield* accessibilityViolations(view);

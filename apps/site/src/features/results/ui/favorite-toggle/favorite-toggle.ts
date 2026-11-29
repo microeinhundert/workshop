@@ -6,7 +6,7 @@ import { Effect, Function, Option, Schema, Struct } from 'effect';
 import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
-import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 
@@ -47,10 +47,10 @@ export const FavoriteToggleModel = Schema.Struct({
 /**
  * The star's message once a save ended: saved, or failed with its message.
  */
-const settledFavorite = Effect.match({
-  onFailure: (failure: CallFailure) => {
+const settledFavorite = settleCall({
+  onFailure: (message) => {
     return FavoriteToggleMessage.FailedSetFavorite({
-      message: callFailureMessage(failure),
+      message,
     });
   },
   onSuccess: () => {
@@ -101,13 +101,20 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
 }
 
 /**
- * What {@link FavoriteToggleStar} draws: whether it shows a favorite, the failure of the last save, which its title
- * names, and the message a press sends.
+ * What {@link FavoriteToggleStar} shows: whether it shows a favorite, and the failure of the last save, which its title
+ * names.
  */
-interface FavoriteToggleStarOptions<Msg> {
+export interface FavoriteToggleStarProps {
   readonly failure: Option.Option<string>;
   readonly isFavorite: boolean;
+}
+
+/**
+ * Options of {@link FavoriteToggleStar}: the message a press sends and its props.
+ */
+export interface FavoriteToggleStarOptions<Msg> {
   readonly onPress: Msg;
+  readonly props: FavoriteToggleStarProps;
 }
 
 /**
@@ -115,7 +122,8 @@ interface FavoriteToggleStarOptions<Msg> {
  * with the failure of the last save, if any. Its owner keeps the choice and saves it, so the library viewer, whose
  * saves must outlive the slide, draws it too.
  */
-export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, { failure, isFavorite: isShownFavorite, onPress }: FavoriteToggleStarOptions<Msg>) => {
+export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, options: FavoriteToggleStarOptions<Msg>) => {
+  const { failure, isFavorite: isShownFavorite } = options.props;
   const label = favoriteLabel(isShownFavorite);
 
   return h.button
@@ -126,7 +134,7 @@ export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, { failure, isFavorite: i
       type: 'button',
     })
     .class(styles.toggle)
-    .on('click', onPress)
+    .on('click', options.onPress)
     .children(StarIcon(h));
 };
 
@@ -196,9 +204,11 @@ export const FavoriteToggleNoDeps = Html.component({
   },
   view: (h, model) => {
     return FavoriteToggleStar(h, {
-      failure: model.failure,
-      isFavorite: shownFavorite(h.props, model),
       onPress: FavoriteToggleMessage.ClickedToggle(),
+      props: {
+        failure: model.failure,
+        isFavorite: shownFavorite(h.props, model),
+      },
     });
   },
 });

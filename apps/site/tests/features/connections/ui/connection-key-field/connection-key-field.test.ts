@@ -12,7 +12,13 @@ import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-
  */
 const field = (isDisabled: boolean) => {
   return renderedView((h) => {
-    return h.form(...ConnectionKeyField(h, isDisabled));
+    return h.form(
+      ...ConnectionKeyField(h, {
+        props: {
+          isDisabled,
+        },
+      }),
+    );
   });
 };
 

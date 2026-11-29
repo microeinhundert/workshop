@@ -47,7 +47,9 @@ const FAILED = group({
  */
 const renderedStatus = (shown: typeof GroupStateSchema.Type) => {
   return renderedView((h) => {
-    return GroupStatus(h, shown);
+    return GroupStatus(h, {
+      props: shown,
+    });
   });
 };
 

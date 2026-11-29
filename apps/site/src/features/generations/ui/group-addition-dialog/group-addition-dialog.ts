@@ -33,6 +33,13 @@ export interface GroupAdditionDialogOptions<Msg> {
 }
 
 /**
+ * Options of the dialog's parts: the dialog's, and the parts of the kit's `Dialog` they draw with.
+ */
+interface GroupAdditionDialogPartOptions<Msg> extends GroupAdditionDialogOptions<Msg> {
+  readonly parts: ModalParts;
+}
+
+/**
  * The spinner of the confirm button while the addition is submitted; nothing otherwise.
  */
 const submittingSpinner = <Msg>(h: Html.H<Msg>, progress: MutationProgress) => {
@@ -47,13 +54,13 @@ const submittingSpinner = <Msg>(h: Html.H<Msg>, progress: MutationProgress) => {
  * Cancel (`#addition-cancel`), which takes the focus as the dialog opens, and the confirm (`#addition-confirm`), off
  * while the count is not a valid one; both are off while the addition is submitted.
  */
-const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, dialog: ModalParts, options: GroupAdditionDialogOptions<Msg>) => {
+const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, options: GroupAdditionDialogPartOptions<Msg>) => {
   const { draft, progress } = options.props;
   const count = additionCount(draft.entry);
   const choices = additionChoices(count, isBusy(progress));
 
   return h.div.class(styles.actions).children(
-    dialog
+    options.parts
       .initialFocus(
         Button(h, {
           onPress: options.onClose,
@@ -83,7 +90,8 @@ const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, dialog: ModalParts, opt
  * The dialog's content: the title that names the count, the count, what the addition submits, the failure or the
  * problem with the count as an alert (`#addition-error`), and the actions.
  */
-const GroupAdditionDialogContent = <Msg>(h: Html.H<Msg>, dialog: ModalParts, options: GroupAdditionDialogOptions<Msg>) => {
+const GroupAdditionDialogContent = <Msg>(h: Html.H<Msg>, options: GroupAdditionDialogPartOptions<Msg>) => {
+  const { parts: dialog } = options;
   const { draft, progress } = options.props;
   const count = additionCount(draft.entry);
 
@@ -109,7 +117,7 @@ const GroupAdditionDialogContent = <Msg>(h: Html.H<Msg>, dialog: ModalParts, opt
           }),
         ),
       ),
-    GroupAdditionDialogActions(h, dialog, options),
+    GroupAdditionDialogActions(h, options),
   ];
 };
 
@@ -128,7 +136,10 @@ export const GroupAdditionDialog = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
     view: (dialog) => {
       return ModalPanel(h, {
         parts: dialog,
-        view: GroupAdditionDialogContent(h, dialog, options),
+        view: GroupAdditionDialogContent(h, {
+          ...options,
+          parts: dialog,
+        }),
       });
     },
   });

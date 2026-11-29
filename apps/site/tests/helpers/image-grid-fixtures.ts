@@ -67,14 +67,16 @@ export const GridHost = Html.component({
     return h.main.children(
       h.output.children(`Opened image ${model.opened}`),
       ImageGrid(h, {
-        byDay: h.props.byDay,
-        enter: 'none',
-        images: IMAGES,
-        layout: 'images',
-        openAt: (index) => {
+        onOpen: (index) => {
           return GridHostMessage.OpenedImage({
             index,
           });
+        },
+        props: {
+          byDay: h.props.byDay,
+          enter: 'none',
+          images: IMAGES,
+          layout: 'images',
         },
       }),
     );

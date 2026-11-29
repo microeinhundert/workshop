@@ -22,11 +22,20 @@ export interface ResultPromptProps {
 }
 
 /**
+ * Options of {@link ResultPrompt}: its `props`.
+ */
+export interface ResultPromptOptions {
+  readonly props: ResultPromptProps;
+}
+
+/**
  * The prompt an image, or every image of a group, was generated from as a section of its details, with every
  * reference image and layout row it cites drawn as a chip; the placeholder of the prompt card when no prompt was
  * saved.
  */
-export const ResultPrompt = <Msg>(h: Html.H<Msg>, { details, isPlaceholder, label, notes, scope }: ResultPromptProps) => {
+export const ResultPrompt = <Msg>(h: Html.H<Msg>, options: ResultPromptOptions) => {
+  const { details, isPlaceholder, label, notes, scope } = options.props;
+
   const { prompt } = details;
 
   const section = {
@@ -45,10 +54,12 @@ export const ResultPrompt = <Msg>(h: Html.H<Msg>, { details, isPlaceholder, labe
 
   return PromptCardSection(h, {
     content: CitedText(h, {
-      details,
-      place: 'prompt',
-      scope,
-      text: prompt.text,
+      props: {
+        details,
+        place: 'prompt',
+        scope,
+        text: prompt.text,
+      },
     }),
     props: section,
   });

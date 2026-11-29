@@ -1,69 +1,20 @@
-import { Command, Component, Head, Router, UiSchema } from '@effect/ui';
+import { Command, Component, Head, Router } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/studio-toasts/studio-toasts.ts';
-import { Function, Match, Option, Schema } from 'effect';
+import { Function, Match, Option } from 'effect';
 
+import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app-messages.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
 import { ConnectionPage } from '#src/features/connections/pages/connection-page/connection-page.ts';
 import { GroupsPage } from '#src/features/generations/pages/groups-page/groups-page.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';
 import { LibraryPage } from '#src/features/results/pages/library-page/library-page.ts';
 import { ResultPage } from '#src/features/results/pages/result-page/result-page.ts';
-import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
-
-/**
- * What the Studio root is told: the route the Router moved to, the request of the library page and of the group page
- * that its address name the image its viewer shows, or none, the group page's request to leave for the groups, the
- * result page's request to leave for the library, and the report of the group page and of the result page that its
- * record could not be loaded.
- */
-export const StudioAppMessage = UiSchema.TaggedEnum({
-  ChangedRoute: {
-    route: StudioRoute,
-  },
-  FailedLookupGroupPage: {
-    failure: LookupFailureSchema,
-  },
-  FailedLookupResultPage: {
-    failure: LookupFailureSchema,
-  },
-  RequestedGroupsGroupPage: {},
-  RequestedImageGroupPage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
-  RequestedImageLibraryPage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
-  RequestedLibraryResultPage: {},
-});
-
-/**
- * Props of the Studio root: the route, and the failure the server answered a key form posted without JavaScript with,
- * which the connection page it answers with shows.
- */
-export const StudioAppProps = Schema.Struct({
-  rejection: Schema.optionalKey(Schema.String),
-  route: StudioRoute,
-});
-
-/**
- * What the Studio root holds: the route, first from its props and then from every navigation, the server's rejection
- * of a posted key until the first navigation, the failure of a group or result page whose record could not be loaded, until
- * the next navigation, which the server answers with the failure's status, and whether the page shown enters: false for
- * the page the document was loaded with, so neither the server render nor the hydrated page plays it, and true from
- * the first navigation to another page.
- */
-export const StudioAppModel = Schema.Struct({
-  ...StudioAppProps.fields,
-  failedLookup: Schema.Option(LookupFailureSchema),
-  isEntering: Schema.Boolean,
-});
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
@@ -230,11 +181,19 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
+ * Options of {@link StudioAppRouteContent}: the route and the server's rejection, as its `props`.
+ */
+interface StudioAppRouteContentOptions {
+  readonly props: typeof StudioAppProps.Type;
+}
+
+/**
  * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path mounts a fresh
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
-const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppProps.Type) => {
+const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options: StudioAppRouteContentOptions) => {
+  const { rejection, route } = options.props;
   const unported = Function.constant(StudioAppUnported(h));
 
   return StudioRoute.match(route, {
@@ -331,7 +290,11 @@ export const StudioAppNoDeps = Html.component({
               isEntering: model.isEntering,
               path: StudioRoute.printPath(model.route),
             },
-          }).children(StudioAppRouteContent(h, model)),
+          }).children(
+            StudioAppRouteContent(h, {
+              props: model,
+            }),
+          ),
           stack,
           ...StudioDock(h, {
             props: {

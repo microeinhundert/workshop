@@ -41,9 +41,18 @@ export const ClearKeyForm = Mount.make(
 );
 
 /**
+ * Options of {@link ConnectionKeyFormSubmit}: the page it labels itself for, as its `props`.
+ */
+interface ConnectionKeyFormSubmitOptions {
+  readonly props: ConnectionView;
+}
+
+/**
  * The form's submit button, whose label reflects a running verification and whether a key is already saved.
  */
-const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
+const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormSubmitOptions) => {
+  const view = options.props;
+
   return Button(h, {
     props: {
       disabled: view.busy,
@@ -58,12 +67,19 @@ const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
 };
 
 /**
- * Options of {@link ConnectionKeyForm}: the message its submit sends, its props and the keys submitted so far.
+ * Props of {@link ConnectionKeyForm}: the keys submitted so far and the page it shows.
+ */
+export interface ConnectionKeyFormProps {
+  readonly submittedKeys: number;
+  readonly view: ConnectionView;
+}
+
+/**
+ * Options of {@link ConnectionKeyForm}: the message its submit sends and its props.
  */
 export interface ConnectionKeyFormOptions<Msg> {
   readonly onSubmit: (submitted: Html.SubmitPayload) => Msg;
-  readonly props: ConnectionView;
-  readonly submittedKeys: number;
+  readonly props: ConnectionKeyFormProps;
 }
 
 /**
@@ -82,8 +98,17 @@ export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFor
     .on('submit', options.onSubmit)
     .onMount(
       ClearKeyForm({
-        submittedKeys: options.submittedKeys,
+        submittedKeys: options.props.submittedKeys,
       }),
     )
-    .children(...ConnectionKeyField(h, options.props.busy), ConnectionKeyFormSubmit(h, options.props));
+    .children(
+      ...ConnectionKeyField(h, {
+        props: {
+          isDisabled: options.props.view.busy,
+        },
+      }),
+      ConnectionKeyFormSubmit(h, {
+        props: options.props.view,
+      }),
+    );
 };

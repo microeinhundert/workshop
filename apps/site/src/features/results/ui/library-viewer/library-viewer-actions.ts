@@ -29,6 +29,20 @@ export interface LibraryViewerActionState {
 }
 
 /**
+ * Props of {@link LibraryViewerActions}: the image on screen and its action state.
+ */
+export interface LibraryViewerActionsProps extends LibraryViewerActionState {
+  readonly image: ViewerImage;
+}
+
+/**
+ * Options of {@link LibraryViewerActions} and of its details: their `props`.
+ */
+export interface LibraryViewerActionsOptions {
+  readonly props: LibraryViewerActionsProps;
+}
+
+/**
  * Whether the star of an image shows a favorite: the state last chosen while its save is not yet issued, else the
  * state the image carries, which the save's optimistic patch holds at the choice until the save settles.
  */
@@ -72,7 +86,9 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerActionState): Ale
  * The details of the image on screen in its Details sheet, which ask the viewer to repeat the image, since the repeat
  * must outlive the sheet.
  */
-const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerActionsOptions) => {
+  const { image, ...model } = options.props;
+
   return ResultDetails(h, {
     onEmit: {
       RequestedRepeat: () => {
@@ -93,25 +109,23 @@ const LibraryViewerDetails = (h: Html.H<typeof LibraryViewerImagesMessage.Type>,
  * The actions of the image on screen, from the action state of `model`, which is about that image: its star, its
  * Details sheet and its delete dialog.
  */
-export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, image: ViewerImage, model: LibraryViewerActionState) => {
+export const LibraryViewerActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerActionsOptions) => {
+  const { image, ...model } = options.props;
+
   return ViewerActions(h, {
-    deletion: {
-      onConfirm: LibraryViewerImagesMessage.ClickedConfirmDelete(),
-      onDelete: LibraryViewerImagesMessage.ClickedDelete(),
-      onKeep: LibraryViewerImagesMessage.KeptImage(),
-      props: deletionProps(image, model),
-    },
-    details: {
-      content: [LibraryViewerDetails(h, image, model)],
-      isOpen: model.isDetailsOpen,
-      onClose: LibraryViewerImagesMessage.RequestedCloseDetails(),
-      onOpen: LibraryViewerImagesMessage.RequestedOpenDetails(),
-    },
-    favorite: {
-      failure: model.favoriteFailure,
+    details: [LibraryViewerDetails(h, options)],
+    onCloseDetails: LibraryViewerImagesMessage.RequestedCloseDetails(),
+    onConfirmDelete: LibraryViewerImagesMessage.ClickedConfirmDelete(),
+    onDelete: LibraryViewerImagesMessage.ClickedDelete(),
+    onKeepDelete: LibraryViewerImagesMessage.KeptImage(),
+    onOpenDetails: LibraryViewerImagesMessage.RequestedOpenDetails(),
+    onToggleFavorite: LibraryViewerImagesMessage.ClickedFavorite(),
+    props: {
+      deletion: deletionProps(image, model),
+      favoriteFailure: model.favoriteFailure,
+      image,
+      isDetailsOpen: model.isDetailsOpen,
       isFavorite: shownFavorite(image, model),
-      onPress: LibraryViewerImagesMessage.ClickedFavorite(),
     },
-    image,
   });
 };

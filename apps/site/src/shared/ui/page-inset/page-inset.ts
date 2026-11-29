@@ -9,10 +9,46 @@ import styles from '#src/shared/ui/page-inset/page-inset.module.css';
 export type PageInsetWidth = 'column' | 'full' | 'page';
 
 /**
+ * Props of {@link PageInset}: how wide the content runs.
+ */
+export interface PageInsetProps {
+  readonly width: PageInsetWidth;
+}
+
+/**
+ * Options of {@link PageInset}: its `props`.
+ */
+export interface PageInsetOptions {
+  readonly props: PageInsetProps;
+}
+
+/**
+ * The options of {@link PageInset} for each width, so a page names the width it runs in:
+ * `PageInset(h, PAGE_INSET.column)`.
+ */
+export const PAGE_INSET: Readonly<Record<PageInsetWidth, PageInsetOptions>> = {
+  column: {
+    props: {
+      width: 'column',
+    },
+  },
+  full: {
+    props: {
+      width: 'full',
+    },
+  },
+  page: {
+    props: {
+      width: 'page',
+    },
+  },
+};
+
+/**
  * The side insets of a page's content, the one place a page keeps its content off the screen's edges: the content
  * the caller chains fills the width it is given, and the component inside keeps only its own vertical rhythm.
  * Backgrounds that run edge to edge, like a group's cover, stay outside it.
  */
-export const PageInset = <Msg>(h: Html.H<Msg>, width: PageInsetWidth) => {
-  return h.div.class(styles[width]);
+export const PageInset = <Msg>(h: Html.H<Msg>, options: PageInsetOptions) => {
+  return h.div.class(styles[options.props.width]);
 };

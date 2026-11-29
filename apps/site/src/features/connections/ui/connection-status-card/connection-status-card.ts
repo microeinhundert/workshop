@@ -108,8 +108,10 @@ export const ConnectionStatusCard = <Msg>(h: Html.H<Msg>, options: ConnectionSta
       ConnectionCard(h, {
         onConnect: options.onConnect,
         onDisconnect: options.onDisconnect,
-        props: cardView(options.props),
-        submittedKeys: options.props.submittedKeys,
+        props: {
+          submittedKeys: options.props.submittedKeys,
+          view: cardView(options.props),
+        },
       }),
     ],
   });

@@ -16,7 +16,9 @@ import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-swi
 const renderedChoices = Effect.fn('renderedChoices')(function* (filter: LibraryFilter) {
   const view = yield* renderedView((h) => {
     return LibraryFilterSwitch(h, {
-      filter,
+      props: {
+        filter,
+      },
     });
   });
 
@@ -52,7 +54,9 @@ layer(TestHost.layer())('Library filter switch', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return LibraryFilterSwitch(h, {
-          filter: 'favorites',
+          props: {
+            filter: 'favorites',
+          },
         });
       });
 

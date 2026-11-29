@@ -18,10 +18,25 @@ export interface ResultRepeatProps {
 }
 
 /**
+ * Options of {@link ResultRepeatLink}: the live progress of the submitted repeat as `props`.
+ */
+interface ResultRepeatLinkOptions {
+  readonly props: Option.Option<RepeatProgress>;
+}
+
+/**
+ * Options of {@link ResultRepeat}: the press that asks for the repeat, and its `props`.
+ */
+export interface ResultRepeatOptions<Msg> {
+  readonly onRepeat: Msg;
+  readonly props: ResultRepeatProps;
+}
+
+/**
  * The link to the finished repeat's page, once its image is stored.
  */
-const ResultRepeatLink = <Msg>(h: Html.H<Msg>, progress: Option.Option<RepeatProgress>) => {
-  return Option.match(Option.flatMap(progress, repeatResultUrl), {
+const ResultRepeatLink = <Msg>(h: Html.H<Msg>, options: ResultRepeatLinkOptions) => {
+  return Option.match(Option.flatMap(options.props, repeatResultUrl), {
     onNone: Function.constant([]),
     onSome: (url) => {
       return [
@@ -43,13 +58,15 @@ const ResultRepeatLink = <Msg>(h: Html.H<Msg>, progress: Option.Option<RepeatPro
  * again as a new paid image; it reports the repeat's progress inline and links to its page once it is ready. The
  * button is disabled while the submission runs.
  */
-export const ResultRepeat = <Msg>(h: Html.H<Msg>, { progress, submission }: ResultRepeatProps, onRepeat: Msg) => {
+export const ResultRepeat = <Msg>(h: Html.H<Msg>, options: ResultRepeatOptions<Msg>) => {
+  const { progress, submission } = options.props;
+
   return h.section
     .attr('aria-label', 'Repeat this image')
     .class(styles.repeat)
     .children(
       Button(h, {
-        onPress: onRepeat,
+        onPress: options.onRepeat,
         props: {
           disabled: isBusy(submission),
           type: 'button',
@@ -59,6 +76,8 @@ export const ResultRepeat = <Msg>(h: Html.H<Msg>, { progress, submission }: Resu
         .attr('id', 'repeat')
         .children(RepeatIcon(h), REPEAT_COPY.action),
       h.output.attr('id', 'repeat-notice').class(styles.notice).children(repeatNotice(submission, progress)),
-      ResultRepeatLink(h, progress),
+      ResultRepeatLink(h, {
+        props: progress,
+      }),
     );
 };

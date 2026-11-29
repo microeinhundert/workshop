@@ -52,7 +52,16 @@ const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
  */
 const renderedListing = (props: GroupFoldersProps) => {
   return renderedView((h) => {
-    return h.main.children(h.p.children(...GroupFoldersCount(h, props)), ...GroupFolders(h, props));
+    return h.main.children(
+      h.p.children(
+        ...GroupFoldersCount(h, {
+          props,
+        }),
+      ),
+      ...GroupFolders(h, {
+        props,
+      }),
+    );
   });
 };
 

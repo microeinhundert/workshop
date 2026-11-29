@@ -2,7 +2,7 @@ import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, DateTime, Option } from 'effect';
 
 import { type GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { STAND_IN_IDS, standInIdsAt } from '#src/shared/model/stand-in-ids.ts';
 
 /**
  * How many images the stand-in group holds: as many as a group's cover lays out.
@@ -14,10 +14,9 @@ const STAND_IN_IMAGES = 4;
  */
 const standInImage = (index: number): typeof GroupItemSchema.Type => {
   return {
-    draftId: DraftIdSchema.make('stand-in'),
+    ...standInIdsAt(index),
     error: Option.none(),
     index: index + 1,
-    requestId: RequestIdSchema.make(`stand-in-${index}`),
     status: 'Ready',
   };
 };
@@ -38,7 +37,7 @@ export const STAND_IN_GROUP = Placeholder.make(GroupStateSchema, {
   },
   coverRequestId: Option.none(),
   created: DateTime.makeUnsafe(0),
-  draftId: DraftIdSchema.make('stand-in'),
+  ...STAND_IN_IDS,
   input: {
     prompt: 'A person composed from a portrait and an outfit',
   },
@@ -51,7 +50,6 @@ export const STAND_IN_GROUP = Placeholder.make(GroupStateSchema, {
     source: 'submitted',
     text: 'A person composed from a portrait and an outfit, standing in the scene of the reference photo',
   },
-  requestId: RequestIdSchema.make('stand-in'),
   resolution: '1k',
   status: 'Ready',
   viewUrl: '',

@@ -14,7 +14,7 @@ import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
-import { PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 /**
  * A generation group's state.
@@ -140,20 +140,47 @@ export const shownGroup = GROUP_PAGE_CONTENT.$match({
 });
 
 /**
- * What the content reports: an image of the grid was pressed, and the hero's "Delete group" and "Refresh status",
- * and the addition submitted every image it asked for.
+ * Options of {@link GroupPageContent}: what the content reports (the addition submitted every image it asked for, the
+ * hero's "Delete group" and "Refresh status", and an image of the grid was pressed), and its `props`.
  */
 export interface GroupPageContentOptions<Msg> {
   readonly onAdded: Msg;
   readonly onDelete: Msg;
+  readonly onOpen: (index: number) => Msg;
   readonly onRefresh: Msg;
-  readonly openAt: (index: number) => Msg;
+  readonly props: GroupPageContentProps;
+}
+
+/**
+ * Options of {@link GroupPageShown}: what the content reports, and the props of the group shown.
+ */
+interface GroupPageShownOptions<Msg> extends Omit<GroupPageContentOptions<Msg>, 'props'> {
+  readonly props: GroupPageShownProps;
+}
+
+/**
+ * Options of {@link GroupPageAddition}: what it reports once the addition submitted every image, and the group shown
+ * as `props`.
+ */
+interface GroupPageAdditionOptions<Msg> {
+  readonly onAdded: Msg;
+  readonly props: Shown<Group>;
+}
+
+/**
+ * Options of {@link GroupPageImages}: the press that opens an image at its position, and the group as `props`.
+ */
+interface GroupPageImagesOptions<Msg> {
+  readonly onOpen: (index: number) => Msg;
+  readonly props: Group;
 }
 
 /**
  * "Add images" while the group takes images and is not the stand-in; nothing otherwise.
  */
-const GroupPageAddition = <Msg>(h: Html.H<Msg>, shown: Shown<Group>, onAdded: Msg) => {
+const GroupPageAddition = <Msg>(h: Html.H<Msg>, options: GroupPageAdditionOptions<Msg>) => {
+  const { onAdded, props: shown } = options;
+
   if (Placeholder.isPlaceholder(shown) || !acceptsAdditions(shown.value)) {
     return [];
   }
@@ -176,23 +203,47 @@ const GroupPageAddition = <Msg>(h: Html.H<Msg>, shown: Shown<Group>, onAdded: Ms
 /**
  * The group's images in a column, newest first, each opening the viewer at its position.
  */
-const GroupPageImages = <Msg>(h: Html.H<Msg>, group: Group, openAt: (index: number) => Msg) => {
-  return PageInset(h, 'column').children(
+const GroupPageImages = <Msg>(h: Html.H<Msg>, options: GroupPageImagesOptions<Msg>) => {
+  return PageInset(h, PAGE_INSET.column).children(
     ImageGrid(h, {
-      byDay: false,
-      enter: 'none',
-      images: groupImages(group),
-      layout: 'column',
-      openAt,
+      onOpen: options.onOpen,
+      props: {
+        byDay: false,
+        enter: 'none',
+        images: groupImages(options.props),
+        layout: 'column',
+      },
     }),
   );
+};
+
+/**
+ * The hero of the group shown, with its status and controls, and "Add images" while the group takes images.
+ */
+const GroupPageHero = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>) => {
+  const { isRefreshing, shown } = options.props;
+
+  return GroupHero(h, {
+    addition: GroupPageAddition(h, {
+      onAdded: options.onAdded,
+      props: shown,
+    }),
+    onDelete: options.onDelete,
+    onRefresh: options.onRefresh,
+    props: {
+      group: shown.value,
+      isPlaceholder: Placeholder.isPlaceholder(shown),
+      isRefreshing,
+    },
+  });
 };
 
 /**
  * The group drawn from its props: the hero, its images in a column, newest first, and the composition they share;
  * the stand-in inert and announced as loading, and the group held while it is fetched again only busy.
  */
-const GroupPageShown = <Msg>(h: Html.H<Msg>, { isRefreshing, isWaiting, shown }: GroupPageShownProps, options: GroupPageContentOptions<Msg>) => {
+const GroupPageShown = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>) => {
+  const { isWaiting, shown } = options.props;
   const isPlaceholder = Placeholder.isPlaceholder(shown);
 
   return LoadingRegion(h, {
@@ -202,17 +253,11 @@ const GroupPageShown = <Msg>(h: Html.H<Msg>, { isRefreshing, isWaiting, shown }:
       label: 'Loading the group',
     },
     view: [
-      GroupHero(h, {
-        addition: GroupPageAddition(h, shown, options.onAdded),
-        onDelete: options.onDelete,
-        onRefresh: options.onRefresh,
-        props: {
-          group: shown.value,
-          isPlaceholder,
-          isRefreshing,
-        },
+      GroupPageHero(h, options),
+      GroupPageImages(h, {
+        onOpen: options.onOpen,
+        props: shown.value,
       }),
-      GroupPageImages(h, shown.value, options.openAt),
       GroupComposition(h, {
         props: {
           group: shown.value,
@@ -227,13 +272,16 @@ const GroupPageShown = <Msg>(h: Html.H<Msg>, { isRefreshing, isWaiting, shown }:
  * The content of a group's page: a presentational view of {@link GroupPageContentProps}, which holds no query of its
  * own and reports what its controls ask for; a failure shows its copy as an alert.
  */
-export const GroupPageContent = <Msg>(h: Html.H<Msg>, props: GroupPageContentProps, options: GroupPageContentOptions<Msg>) => {
-  return GROUP_PAGE_CONTENT.$match(props, {
+export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentOptions<Msg>) => {
+  return GROUP_PAGE_CONTENT.$match(options.props, {
     Failed: ({ message }) => {
-      return PageInset(h, 'column').children(h.p.attr('role', 'alert').children(message));
+      return PageInset(h, PAGE_INSET.column).children(h.p.attr('role', 'alert').children(message));
     },
     Shown: (shown) => {
-      return GroupPageShown(h, shown, options);
+      return GroupPageShown(h, {
+        ...options,
+        props: shown,
+      });
     },
   });
 };

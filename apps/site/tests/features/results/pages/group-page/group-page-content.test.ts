@@ -68,15 +68,16 @@ const ContentHost = Html.component({
   },
   view: (h, model) => {
     return h.main.children(
-      GroupPageContent(h, groupPageContentProps(CONTENT_RESULTS[h.props.state], false), {
+      GroupPageContent(h, {
         onAdded: ContentHostMessage.ClickedAddImages(),
         onDelete: ContentHostMessage.ClickedDeleteGroup(),
-        onRefresh: ContentHostMessage.ClickedRefresh(),
-        openAt: (index) => {
+        onOpen: (index) => {
           return ContentHostMessage.OpenedImage({
             index,
           });
         },
+        onRefresh: ContentHostMessage.ClickedRefresh(),
+        props: groupPageContentProps(CONTENT_RESULTS[h.props.state], false),
       }),
       h.output.children(model.reported),
     );

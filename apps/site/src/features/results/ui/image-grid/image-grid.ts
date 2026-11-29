@@ -17,22 +17,46 @@ import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 export type ImageGridLayout = Exclude<TileGridLayout, 'folders'>;
 
 /**
- * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters, the
- * layout to draw them in and the message opening the image at a position of the grid.
+ * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters and
+ * the layout to draw them in.
  */
-export interface ImageGridProps<Msg> {
+export interface ImageGridProps {
   readonly byDay: boolean;
   readonly enter: Enter;
   readonly images: readonly ViewerImage[];
   readonly layout: ImageGridLayout;
-  readonly openAt: (index: number) => Msg;
+}
+
+/**
+ * Options of {@link ImageGrid}: the message opening the image at a position of the grid, and its props.
+ */
+export interface ImageGridOptions<Msg> {
+  readonly onOpen: (index: number) => Msg;
+  readonly props: ImageGridProps;
+}
+
+/**
+ * Options of {@link ImageGridLabel}: the section, as its `props`.
+ */
+interface ImageGridLabelOptions {
+  readonly props: ImageSection;
+}
+
+/**
+ * Options of {@link ImageGridSection}: the grid's, with the section it draws among its `props`.
+ */
+interface ImageGridSectionOptions<Msg> {
+  readonly onOpen: (index: number) => Msg;
+  readonly props: ImageGridProps & {
+    readonly section: ImageSection;
+  };
 }
 
 /**
  * The section's day as its heading, when the grid sections its images by day.
  */
-const ImageGridLabel = <Msg>(h: Html.H<Msg>, section: ImageSection) => {
-  return Option.match(section.label, {
+const ImageGridLabel = <Msg>(h: Html.H<Msg>, options: ImageGridLabelOptions) => {
+  return Option.match(options.props.label, {
     onNone: Function.constant([]),
     onSome: (label) => {
       return [h.h2.class(styles.label).children(h.span.children(label))];
@@ -43,21 +67,32 @@ const ImageGridLabel = <Msg>(h: Html.H<Msg>, section: ImageSection) => {
 /**
  * One section of the grid: its heading, if any, and its images as tiles, the first screen of them loading eagerly.
  */
-const ImageGridSection = <Msg>(h: Html.H<Msg>, section: ImageSection, props: ImageGridProps<Msg>) => {
+const ImageGridSection = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
+  const { props } = options;
+  const { section } = props;
+
   return h.section
     .key(Option.getOrElse(section.label, Function.constant('all')))
     .class(styles.section)
     .children(
-      ...ImageGridLabel(h, section),
-      TileGrid(h, props.layout).children(
+      ...ImageGridLabel(h, {
+        props: section,
+      }),
+      TileGrid(h, {
+        props: {
+          layout: props.layout,
+        },
+      }).children(
         Array.map(section.entries, (entry) => {
           return ImageTile(h, {
-            enter: props.enter,
-            image: entry.image,
-            index: entry.index,
-            onOpen: props.openAt(entry.index),
-            priority: tilePriority(entry.index),
-            sizes: TILE_GRID_SIZES[props.layout],
+            onOpen: options.onOpen(entry.index),
+            props: {
+              enter: props.enter,
+              image: entry.image,
+              index: entry.index,
+              priority: tilePriority(entry.index),
+              sizes: TILE_GRID_SIZES[props.layout],
+            },
           });
         }),
       ),
@@ -68,10 +103,16 @@ const ImageGridSection = <Msg>(h: Html.H<Msg>, section: ImageSection, props: Ima
  * A grid of images as tiles, in one section or one per day: a presentational view that only reports which image to
  * open; the viewer it opens belongs to the page.
  */
-export const ImageGrid = <Msg>(h: Html.H<Msg>, props: ImageGridProps<Msg>) => {
+export const ImageGrid = <Msg>(h: Html.H<Msg>, options: ImageGridOptions<Msg>) => {
   return h.div.class(styles.sections).children(
-    Array.map(gridSections(props.images, props.byDay), (section) => {
-      return ImageGridSection(h, section, props);
+    Array.map(gridSections(options.props.images, options.props.byDay), (section) => {
+      return ImageGridSection(h, {
+        onOpen: options.onOpen,
+        props: {
+          ...options.props,
+          section,
+        },
+      });
     }),
   );
 };

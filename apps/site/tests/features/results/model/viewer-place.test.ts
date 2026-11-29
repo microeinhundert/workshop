@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { cardImage, imageKey, ImageKeySchema, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { keyAt, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, openedViewer, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
@@ -75,6 +75,86 @@ describe('Viewer place', () => {
         images('a'),
       ),
       Option.none(),
+    );
+  });
+
+  it('places the viewer at the image its address names and the position it last showed', () => {
+    const image = ImageKeySchema.make('a');
+
+    assert.deepStrictEqual(
+      viewerPlace(
+        {
+          image,
+        },
+        {
+          shownAt: Option.some(3),
+        },
+      ),
+      {
+        index: Option.some(3),
+        key: Option.some(image),
+      },
+    );
+  });
+
+  it('opens the viewer at the position of the image its address names', () => {
+    const shown = images('a', 'b');
+
+    assert.deepStrictEqual(
+      openedViewer(
+        {
+          index: Option.none(),
+          key: keyAt(shown, 1),
+        },
+        {
+          images: shown,
+        },
+      ),
+      {
+        images: shown,
+        open: true,
+        shown: 1,
+      },
+    );
+  });
+
+  it('keeps the viewer closed, at the position it last showed, while its address names no image', () => {
+    const shown = images('a', 'b');
+
+    assert.deepStrictEqual(
+      openedViewer(
+        {
+          index: Option.some(1),
+          key: Option.none(),
+        },
+        {
+          images: shown,
+        },
+      ),
+      {
+        images: shown,
+        open: false,
+        shown: 1,
+      },
+    );
+  });
+
+  it('closes the viewer once none of its images is left', () => {
+    assert.deepStrictEqual(
+      openedViewer(
+        {
+          index: Option.some(0),
+          key: keyAt(images('a'), 0),
+        },
+        {
+          images: [],
+        },
+      ),
+      {
+        images: [],
+        open: false,
+        shown: 0,
+      },
     );
   });
 });

@@ -97,12 +97,14 @@ export const TileHost = Html.component({
     return h.main.children(
       h.output.children(`Opened ${model.opened} times`),
       ImageTile(h, {
-        enter: h.props.enter,
-        image: IMAGES[h.props.image],
-        index: 0,
         onOpen: TileHostMessage.OpenedImage(),
-        priority: 'visible',
-        sizes: '25vw',
+        props: {
+          enter: h.props.enter,
+          image: IMAGES[h.props.image],
+          index: 0,
+          priority: 'visible',
+          sizes: '25vw',
+        },
       }),
     );
   },
