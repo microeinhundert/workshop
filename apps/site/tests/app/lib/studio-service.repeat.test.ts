@@ -15,15 +15,18 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 const REPEAT = RequestIdSchema.make('repeat-1');
 
 /**
+ * What a lineup reads of a group member: its request, its origin and the generation it repeats.
+ */
+interface LineupMember {
+  readonly origin?: string;
+  readonly repeatOf?: string;
+  readonly requestId: string;
+}
+
+/**
  * Each member of a group as `requestId: origin`, with the generation a repeat repeats.
  */
-const lineup = (group: {
-  readonly items: readonly {
-    readonly origin?: string;
-    readonly repeatOf?: string;
-    readonly requestId: string;
-  }[];
-}) => {
+const lineup = (group: { readonly items: readonly LineupMember[] }) => {
   return Array.map(group.items, (item) => {
     const repeated = Option.match(Option.fromUndefinedOr(item.repeatOf), {
       onNone: Function.constant(''),

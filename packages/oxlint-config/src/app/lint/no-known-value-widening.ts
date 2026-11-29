@@ -147,18 +147,35 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
 };
 
 /**
- * Checks a binding initialized with a value.
+ * Checks a binding initialized with a value, a plain name or an object or array pattern.
  */
 const checkDeclarator = (widening: WideningContext) => {
   return (declarator: ESTree.VariableDeclarator) => {
-    if (Predicate.isNull(declarator.init) || declarator.id.type !== 'Identifier') {
+    if (Predicate.isNull(declarator.init) || declarator.id.type === 'AssignmentPattern') {
       return;
     }
 
     reportFlow(widening, {
       expression: declarator.init,
-      subject: `binding \`${declarator.id.name}\``,
+      subject: `binding \`${parameterBindingName(declarator.id, widening.context.sourceCode)}\``,
       target: annotationTarget(widening, declarator.id.typeAnnotation),
+    });
+  };
+};
+
+/**
+ * Checks a parameter's default value against the parameter's annotation.
+ */
+const checkDefault = (widening: WideningContext) => {
+  return (pattern: ESTree.AssignmentPattern) => {
+    if (!isRuntimeFunction(pattern.parent)) {
+      return;
+    }
+
+    reportFlow(widening, {
+      expression: pattern.right,
+      subject: `default of parameter \`${parameterBindingName(pattern, widening.context.sourceCode)}\``,
+      target: annotationTarget(widening, pattern.left.typeAnnotation),
     });
   };
 };
@@ -321,6 +338,7 @@ export const noKnownValueWidening = defineRule({
       AccessorProperty: checkProperty(widening),
       ArrowFunctionExpression: checkArrowBody(widening),
       AssignmentExpression: checkAssignment(widening),
+      AssignmentPattern: checkDefault(widening),
       CallExpression: checkPredicateArgument(widening),
       PropertyDefinition: checkProperty(widening),
       ReturnStatement: checkReturn(widening),

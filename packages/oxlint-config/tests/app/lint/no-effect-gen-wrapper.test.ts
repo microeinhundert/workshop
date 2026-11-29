@@ -114,6 +114,7 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
     },
   ],
   valid: [
+    'const worker = new Worker(() => Effect.gen(function* () { return yield* job; }));',
     'const run = Effect.fnUntraced(function* (x) { const steps = yield* STEPS; return yield* steps.run(x); });',
     'const respond = Effect.fnUntraced(function* (input) { const caller = yield* currentCaller; return yield* caller.provide(input); });',
     'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(memberships.of(group)); });',

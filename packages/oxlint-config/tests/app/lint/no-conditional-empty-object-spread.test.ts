@@ -42,6 +42,59 @@ ruleTester.run('studio/no-conditional-empty-object-spread', noConditionalEmptyOb
         },
       ],
     },
+    {
+      code: 'const result = { ...(value !== undefined ? { value } : undefined) };',
+      errors: [ERROR],
+      name: 'an undefined branch',
+    },
+    {
+      code: 'const result = { ...(condition ? null : { value }) };',
+      errors: [ERROR],
+      name: 'a null branch',
+    },
+    {
+      code: 'const result = { ...(first ? { first } : second ? { second } : {}) };',
+      errors: [ERROR],
+      name: 'a nested conditional',
+    },
+    {
+      code: 'const result = { ...(condition ? { value } : ({} as Partial<Result>)) };',
+      errors: [ERROR],
+      name: 'a branch wrapped in an assertion',
+    },
+    {
+      code: 'const result = { ...(missing || { value }) };',
+      errors: [
+        {
+          messageId: 'logical',
+        },
+      ],
+      name: 'an || spread',
+    },
+    {
+      code: 'const result = Object.assign({}, base, condition ? { value } : {});',
+      errors: [ERROR],
+      name: 'a conditional Object.assign source',
+    },
+    {
+      code: 'const result = Object.assign({}, condition && { value });',
+      errors: [
+        {
+          messageId: 'logical',
+        },
+      ],
+      name: 'a logical Object.assign source',
+    },
   ],
-  valid: ['const result = { value };', 'const result = { ...values };', 'const result = condition ? { value } : {};', 'const result = { ...(overrides ?? {}) };', 'const result = { ...(enabled && overrides) };'],
+  valid: [
+    'const result = { ...(overrides || {}) };',
+    'const result = Object.assign({}, base, overrides);',
+    'const result = merge({}, condition ? { value } : {});',
+    'const result = { ...(condition ? { first } : second ? { second } : { third }) };',
+    'const result = { value };',
+    'const result = { ...values };',
+    'const result = condition ? { value } : {};',
+    'const result = { ...(overrides ?? {}) };',
+    'const result = { ...(enabled && overrides) };',
+  ],
 });

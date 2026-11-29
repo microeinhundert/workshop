@@ -25,6 +25,19 @@ ruleTester.run('studio/no-instanceof', noInstanceof, {
       errors: [ERROR],
       name: 'member expression',
     },
+    {
+      code: 'const isError = value instanceof errors[name];',
+      errors: [ERROR],
+      name: 'computed member expression',
+    },
   ],
-  valid: ['const isError = value instanceof Error;', 'const isTypeError = value instanceof TypeError;', 'const isAbort = value instanceof DOMException;', 'const isDate = Predicate.isDate(value);', "const inOwner = 'key' in owner;"],
+  valid: [
+    'const isError = value instanceof errors.HttpError;',
+    "const isError = value instanceof errors['NotFoundError'];",
+    'const isError = value instanceof Error;',
+    'const isTypeError = value instanceof TypeError;',
+    'const isAbort = value instanceof DOMException;',
+    'const isDate = Predicate.isDate(value);',
+    "const inOwner = 'key' in owner;",
+  ],
 });

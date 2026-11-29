@@ -48,17 +48,23 @@ const isWrappedEffectGen = (references: References, node: ESTree.Node | null): b
 };
 
 /**
- * Whether a function is handed straight to a call, as `it.effect('…', () => Effect.gen(…))` is: the callee decides
- * the callback's shape, so it is not a wrapper of its own.
+ * Whether a node calls a function or a constructor.
+ */
+const isInvocation = pipe(isNodeOfType('CallExpression'), Predicate.or(isNodeOfType('NewExpression')));
+
+/**
+ * Whether a function is handed straight to a call or a constructor, as `it.effect('…', () => Effect.gen(…))` is: the
+ * callee decides the callback's shape, so it is not a wrapper of its own.
  */
 const isCallArgument = (node: InspectedFunction): boolean => {
-  const { parent } = node;
-
-  return (
-    parent?.type === 'CallExpression' &&
-    Array.some(parent.arguments, (argument) => {
-      return argument === node;
-    })
+  return pipe(
+    Option.fromNullishOr(node.parent),
+    Option.filter(isInvocation),
+    Option.exists((invocation) => {
+      return Array.some(invocation.arguments, (argument) => {
+        return argument === node;
+      });
+    }),
   );
 };
 

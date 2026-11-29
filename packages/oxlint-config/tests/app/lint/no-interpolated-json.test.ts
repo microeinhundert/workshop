@@ -44,6 +44,24 @@ ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {
       errors: [ERROR],
       name: 'interpolated key',
     },
+    {
+      code: `const body = '{"name":"' + name + '"}';`,
+      errors: [ERROR],
+      name: 'value concatenated into a JSON object',
+    },
+    {
+      code: interpolating('const body = \'{"id":1,\' + `"params":#{params}` + \'}\';'),
+      errors: [ERROR],
+      name: 'concatenation chain with a template literal',
+    },
   ],
-  valid: ['const body = `{"name":"studio"}`;', interpolating('const path = `/drafts/#{draftId}`;'), interpolating('const message = `Unknown field "#{field}"`;'), interpolating('const rule = `.#{name} { color: red }`;')],
+  valid: [
+    `const body = '{"name":' + '"studio"}';`,
+    "const path = '/drafts/' + draftId;",
+    'const total = count + 1;',
+    'const body = `{"name":"studio"}`;',
+    interpolating('const path = `/drafts/#{draftId}`;'),
+    interpolating('const message = `Unknown field "#{field}"`;'),
+    interpolating('const rule = `.#{name} { color: red }`;'),
+  ],
 });

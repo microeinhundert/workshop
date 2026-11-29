@@ -37,14 +37,16 @@ const faceBlur = Effect.map(CodecPermit.make, (permit) => {
 });
 
 /**
+ * The ICC profile a noisy test scene is tagged with, if any.
+ */
+interface SceneProfile {
+  readonly icc?: Uint8Array;
+}
+
+/**
  * Blurs a normalized scene of RGB noise, optionally tagged with an ICC profile, and decodes both versions.
  */
-const blurNoisyScene = Effect.fnUntraced(function* (
-  faceBox: BoundingBox,
-  profile: {
-    readonly icc?: Uint8Array;
-  } = {},
-) {
+const blurNoisyScene = Effect.fnUntraced(function* (faceBox: BoundingBox, profile: SceneProfile = {}) {
   const scene = yield* storedFormOf(
     png({
       ...SCENE_SIZE,

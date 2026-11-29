@@ -1,52 +1,82 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, Predicate } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
+import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * Whether an expression is an object literal without properties.
+ * The diagnostic of a spread that omits properties through a condition.
  */
-const isEmptyObjectExpression = (node: ESTree.Expression): boolean => {
-  return node.type === 'ObjectExpression' && Array.isReadonlyArrayEmpty(node.properties);
+type ConditionalSpreadMessage = 'avoid' | 'logical';
+
+/**
+ * Whether an expression spreads no properties: an empty object literal, `undefined` or `null`, through parentheses and
+ * the TypeScript wrappers, or a conditional expression either of whose branches does.
+ */
+const isNothingBranch = (node: ESTree.Expression): boolean => {
+  const branch = unwrapTypedExpression(node);
+
+  return Match.value(branch).pipe(
+    Match.discriminator('type')('ObjectExpression', ({ properties }) => {
+      return Array.isReadonlyArrayEmpty(properties);
+    }),
+    Match.discriminator('type')('Literal', ({ value }) => {
+      return Predicate.isNull(value);
+    }),
+    Match.discriminator('type')('ConditionalExpression', (conditional) => {
+      return isNothingBranch(conditional.consequent) || isNothingBranch(conditional.alternate);
+    }),
+    Match.orElse((other) => {
+      return isIdentifierNamed(other, 'undefined');
+    }),
+  );
 };
 
 /**
- * Whether the branch a conditional expression takes when its test holds is an empty object literal.
- */
-const hasEmptyConsequent: Predicate.Predicate<ESTree.ConditionalExpression> = ({ consequent }) => {
-  return isEmptyObjectExpression(consequent);
-};
-
-/**
- * Whether the branch a conditional expression takes otherwise is an empty object literal.
- */
-const hasEmptyAlternate: Predicate.Predicate<ESTree.ConditionalExpression> = ({ alternate }) => {
-  return isEmptyObjectExpression(alternate);
-};
-
-/**
- * Whether either branch of a conditional expression is an empty object literal.
- */
-const hasEmptyObjectBranch: Predicate.Predicate<ESTree.ConditionalExpression> = pipe(hasEmptyConsequent, Predicate.or(hasEmptyAlternate));
-
-/**
- * Whether a spread argument is a conditional expression with an empty object literal in either branch.
+ * Whether a spread argument is a conditional expression with a branch that spreads nothing, nested conditionals
+ * included.
  */
 const isConditionalEmptyObjectSpread = (node: ESTree.Expression): boolean => {
-  const conditional = unwrapParentheses(node);
+  const conditional = unwrapTypedExpression(node);
 
-  return conditional.type === 'ConditionalExpression' && hasEmptyObjectBranch(conditional);
+  return conditional.type === 'ConditionalExpression' && isNothingBranch(conditional);
 };
 
 /**
- * Whether a spread argument is `condition && { … }`, which spreads nothing when the condition is falsy.
+ * Whether an expression is an object literal with properties.
+ */
+const isFilledObject = (node: ESTree.Expression): boolean => {
+  const object = unwrapTypedExpression(node);
+
+  return object.type === 'ObjectExpression' && Array.isReadonlyArrayNonEmpty(object.properties);
+};
+
+/**
+ * Whether an expression is an object literal, through parentheses and the TypeScript wrappers.
+ */
+const isObjectLiteral = (node: ESTree.Expression): boolean => {
+  return unwrapTypedExpression(node).type === 'ObjectExpression';
+};
+
+/**
+ * Whether a spread argument is `condition && { … }` or `condition || { … }`, which spreads nothing when the condition
+ * decides against the object; `overrides || {}` is a fallback, not an omission.
  */
 const isLogicalObjectSpread = (node: ESTree.Expression): boolean => {
-  const logical = unwrapParentheses(node);
+  const logical = unwrapTypedExpression(node);
 
   return Match.value(logical).pipe(
     Match.discriminator('type')('LogicalExpression', ({ operator, right }) => {
-      return operator === '&&' && unwrapParentheses(right).type === 'ObjectExpression';
+      return Match.value(operator).pipe(
+        Match.when('&&', () => {
+          return isObjectLiteral(right);
+        }),
+        Match.when('||', () => {
+          return isFilledObject(right);
+        }),
+        Match.orElse(Function.constFalse),
+      );
     }),
     Match.orElse(Function.constFalse),
   );
@@ -55,7 +85,7 @@ const isLogicalObjectSpread = (node: ESTree.Expression): boolean => {
 /**
  * The diagnostic for a spread that omits properties through a condition, or none for an ordinary spread.
  */
-const conditionalSpreadMessage = (node: ESTree.Expression): Option.Option<'avoid' | 'logical'> => {
+const conditionalSpreadMessage = (node: ESTree.Expression): Option.Option<ConditionalSpreadMessage> => {
   if (isConditionalEmptyObjectSpread(node)) {
     return Option.some('avoid');
   }
@@ -68,32 +98,60 @@ const conditionalSpreadMessage = (node: ESTree.Expression): Option.Option<'avoid
 };
 
 /**
- * Bans conditional empty-object spreads and `&&` object spreads without changing their omission semantics.
+ * Reports an operand that omits properties through a condition.
+ */
+const reportConditionalSpread = (context: Context, node: ESTree.Node, operand: ESTree.Expression) => {
+  const messageId = conditionalSpreadMessage(operand);
+
+  if (Option.isNone(messageId)) {
+    return;
+  }
+
+  context.report({
+    messageId: messageId.value,
+    node,
+  });
+};
+
+/**
+ * The sources an `Object.assign` call copies onto its target, which it spreads like an object literal does.
+ */
+const assignedSources = (references: References, call: ESTree.CallExpression): readonly ESTree.Expression[] => {
+  if (!isReferenceTo(references, call.callee, ['Object.assign'])) {
+    return [];
+  }
+
+  return Array.filter(Array.drop(call.arguments, 1), (argument): argument is ESTree.Expression => {
+    return argument.type !== 'SpreadElement';
+  });
+};
+
+/**
+ * Bans conditional empty-object spreads and `&&` or `||` object spreads, in object literals and as `Object.assign`
+ * sources, without changing their omission semantics.
  */
 export const noConditionalEmptyObjectSpread = defineRule({
   create: (context) => {
+    const references = globalReferences(context.sourceCode);
+
     return {
-      SpreadElement: (node) => {
-        const messageId = conditionalSpreadMessage(node.argument);
-
-        if (node.parent.type !== 'ObjectExpression' || Option.isNone(messageId)) {
-          return;
-        }
-
-        context.report({
-          messageId: messageId.value,
-          node,
+      CallExpression: (node) => {
+        Array.forEach(assignedSources(references, node), (source) => {
+          reportConditionalSpread(context, source, source);
         });
+      },
+      'ObjectExpression > SpreadElement': (node: ESTree.SpreadElement) => {
+        reportConditionalSpread(context, node, node.argument);
       },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow object spreads that omit fields by conditionally spreading an empty object or a falsy `&&` operand.',
+      description: 'Disallow object spreads and Object.assign sources that omit fields by conditionally spreading an empty object, undefined, null or a falsy `&&` or `||` operand.',
     },
     messages: {
-      avoid: 'This conditional spread hides property omission behind an empty object. Build the object in separate statements and add the property only when present.',
-      logical: 'This `&&` spread hides property omission behind a falsy value. Build the object in separate statements and add the property only when present.',
+      avoid: 'This conditional spread hides property omission behind an empty object, `undefined` or `null`. Build the object in separate statements and add the property only when present.',
+      logical: 'This `&&` or `||` spread hides property omission behind a falsy value. Build the object in separate statements and add the property only when present.',
     },
     type: 'suggestion',
   },

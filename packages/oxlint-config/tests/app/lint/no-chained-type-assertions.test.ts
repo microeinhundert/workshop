@@ -30,6 +30,16 @@ ruleTester.run('studio/no-chained-type-assertions', noChainedTypeAssertions, {
       errors: [ERROR],
       name: 'mixed const chain',
     },
+    {
+      code: 'const value = (input as unknown)! as User;',
+      errors: [ERROR],
+      name: 'a chain through a non-null assertion',
+    },
+    {
+      code: 'const value = (input as unknown satisfies unknown) as User;',
+      errors: [ERROR],
+      name: 'a chain through satisfies',
+    },
   ],
-  valid: ['const value = input as User;', 'const value = (input as User);', 'const value = ({ id: 1 } as const) as const;'],
+  valid: ['const value = (input as User)!;', 'const value = input satisfies User;', 'const value = input as User;', 'const value = (input as User);', 'const value = ({ id: 1 } as const) as const;'],
 });
