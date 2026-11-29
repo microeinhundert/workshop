@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
-import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -71,12 +71,29 @@ const LISTINGS = LookupTable.make<typeof GridListingSchema.Type, readonly Viewer
 });
 
 /**
- * Whether the grid sections its images by day, and the listing it draws.
+ * Whether the grid sections its images by day, the listing it draws and, if a viewer covers it, whether that viewer is
+ * `kept` open or `closing`: the tile of the last image of {@link IMAGES} opened it.
  */
 export const GridHostProps = Schema.Struct({
   byDay: Schema.Boolean,
   listing: GridListingSchema,
+  viewer: Schema.optionalKey(Schema.Literals(['closing', 'kept'])),
 });
+
+/**
+ * The tile that opened the viewer a {@link GridHost} is told of: the last image of {@link IMAGES}.
+ */
+const openerFor = (viewer: typeof GridHostProps.Type.viewer) => {
+  return Option.flatMap(Option.fromUndefinedOr(viewer), (state) => {
+    return Option.map(Array.last(IMAGES), (image) => {
+      return {
+        image: imageKey(image),
+        isClosing: state === 'closing',
+        opening: 1,
+      };
+    });
+  });
+};
 
 /**
  * The message the grid sends to open the image at a position.
@@ -125,7 +142,7 @@ export const GridHost = Html.component({
           layout: 'images',
           state: {
             enter: 'none',
-            opener: Option.none(),
+            opener: openerFor(h.props.viewer),
           },
         },
       }),

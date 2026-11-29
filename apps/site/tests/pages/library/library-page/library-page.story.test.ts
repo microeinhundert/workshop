@@ -55,11 +55,11 @@ describe('Library page viewer story', () => {
 
       story.resolve(patchedImage(props.route, ImageKeySchema.make('draft-first')), 'navigated').send(LibraryPageMessage.RequestedCloseViewer());
 
-      const closing = [story.model.opening, story.model.openedFrom];
+      const closing = [story.model.opening, story.model.isClosing, story.model.openedFrom];
 
       story.resolve(patchedImage(props.route, undefined), 'navigated').send(LibraryPageMessage.ClosedViewer());
 
-      assert.deepStrictEqual([opened, replaced, closing, story.model.openedFrom], [[1, Option.some(ImageKeySchema.make('draft-newer'))], 2, [3, Option.some(ImageKeySchema.make('draft-newer'))], Option.none()]);
+      assert.deepStrictEqual([opened, replaced, closing, story.model.isClosing, story.model.openedFrom], [[1, Option.some(ImageKeySchema.make('draft-newer'))], 2, [3, true, Option.some(ImageKeySchema.make('draft-newer'))], false, Option.none()]);
     });
   });
 

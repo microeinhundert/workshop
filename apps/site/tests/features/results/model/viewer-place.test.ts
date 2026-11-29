@@ -79,16 +79,18 @@ describe('Viewer place', () => {
     );
   });
 
-  it('names the image that opened the viewer with the opening it was kept for', () => {
+  it('names the image that opened the viewer with the opening it was kept for and whether the viewer is closing', () => {
     const image = ImageKeySchema.make('a');
 
     assert.deepStrictEqual(
       openerOf({
+        isClosing: true,
         openedFrom: Option.some(image),
         opening: 3,
       }),
       Option.some({
         image,
+        isClosing: true,
         opening: 3,
       }),
     );
@@ -97,6 +99,7 @@ describe('Viewer place', () => {
   it('names no opener once the page forgot the tile that opened the viewer', () => {
     assert.deepStrictEqual(
       openerOf({
+        isClosing: false,
         openedFrom: Option.none(),
         opening: 3,
       }),

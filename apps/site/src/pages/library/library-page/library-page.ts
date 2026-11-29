@@ -72,6 +72,7 @@ export const LibraryPageNoDeps = Html.component({
   restore: (model) => {
     return LibraryPageModel.make({
       ...model,
+      isClosing: false,
       listed: 'never',
       openedFrom: Option.none(),
     });
@@ -83,6 +84,7 @@ export const LibraryPageNoDeps = Html.component({
   init: ($) => {
     return {
       heldQuery: libraryQuery($.props),
+      isClosing: false,
       listed: 'never',
       openedFrom: Option.none(),
       opening: 0,
@@ -129,6 +131,7 @@ export const LibraryPageNoDeps = Html.component({
     },
     ClosedViewer: ($) => {
       return $.evolve({
+        isClosing: false,
         openedFrom: Option.none(),
       });
     },
@@ -145,6 +148,7 @@ export const LibraryPageNoDeps = Html.component({
         },
         onSome: (image) => {
           return $.evolve({
+            isClosing: false,
             openedFrom: Option.some(image),
             opening: nextOpening,
             shownAt: Option.some(index),
@@ -159,6 +163,7 @@ export const LibraryPageNoDeps = Html.component({
     },
     RequestedCloseViewer: ($) => {
       return $.evolve({
+        isClosing: true,
         opening: nextOpening,
       }).run(namedImage($.props.route, undefined));
     },

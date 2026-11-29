@@ -71,20 +71,22 @@ export const viewerPlace = (address: ViewerAddress, memory: ViewerMemory): Viewe
 
 /**
  * What a page remembers of the tile that opened its viewer: the image it showed, until the viewer's close has played
- * out, and how many times the viewer opened, moved to another image or was asked to close, which tells one request to
- * keep that tile drawn from the next.
+ * out, how many times the viewer opened, moved to another image or was asked to close, which tells one request to keep
+ * that tile drawn from the next, and whether the viewer is closing.
  */
 export interface OpenerMemory {
+  readonly isClosing: boolean;
   readonly openedFrom: Option.Option<ImageKey>;
   readonly opening: number;
 }
 
 /**
- * The tile that opened the viewer now over a grid, which the grid keeps drawn: its image, and the opening it was kept
- * for.
+ * The tile that opened the viewer now over a grid, which the grid keeps drawn: its image, the opening it was kept for
+ * and whether the viewer is closing, as the tile takes focus once it is drawn.
  */
 export interface Opener {
   readonly image: ImageKey;
+  readonly isClosing: boolean;
   readonly opening: number;
 }
 
@@ -96,6 +98,7 @@ export const openerOf = (memory: OpenerMemory): Option.Option<Opener> => {
   return Option.map(memory.openedFrom, (image) => {
     return {
       image,
+      isClosing: memory.isClosing,
       opening: memory.opening,
     };
   });

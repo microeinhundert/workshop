@@ -76,6 +76,7 @@ export const GroupPageProps = Schema.Struct({
  */
 export const GroupPageModel = Schema.Struct({
   deletionProgress: MutationProgressSchema,
+  isClosing: Schema.Boolean,
   isDeleting: Schema.Boolean,
   isFollowing: Schema.Boolean,
   openedFrom: Schema.Option(ImageKeySchema),

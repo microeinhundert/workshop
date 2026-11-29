@@ -113,6 +113,7 @@ export const GroupPageNoDeps = Html.component({
     return GroupPageModel.make({
       ...model,
       deletionProgress: IDLE,
+      isClosing: false,
       isDeleting: false,
       openedFrom: Option.none(),
     });
@@ -124,6 +125,7 @@ export const GroupPageNoDeps = Html.component({
   init: () => {
     return {
       deletionProgress: IDLE,
+      isClosing: false,
       isDeleting: false,
       isFollowing: false,
       openedFrom: Option.none(),
@@ -187,6 +189,7 @@ export const GroupPageNoDeps = Html.component({
     },
     ClosedViewer: ($) => {
       return $.evolve({
+        isClosing: false,
         openedFrom: Option.none(),
       });
     },
@@ -227,6 +230,7 @@ export const GroupPageNoDeps = Html.component({
           },
           onSome: (image) => {
             return $.evolve({
+              isClosing: false,
               openedFrom: Option.some(image),
               opening: nextOpening,
               shownAt: Option.some(index),
@@ -242,6 +246,7 @@ export const GroupPageNoDeps = Html.component({
     },
     RequestedCloseViewer: ($) => {
       return $.evolve({
+        isClosing: true,
         opening: nextOpening,
       }).run(namedImage($.props.route, undefined));
     },

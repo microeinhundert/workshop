@@ -185,11 +185,11 @@ describe('Group page', () => {
 
       story.resolve(patchedImage(route, ImageKeySchema.make('draft-newer')), 'navigated').send(GroupPageMessage.RequestedCloseViewer());
 
-      const closing = story.model.opening;
+      const closing = [story.model.opening, story.model.isClosing];
 
       story.resolve(patchedImage(route, undefined), 'navigated');
 
-      assert.deepStrictEqual([replaced, closing], [1, 2]);
+      assert.deepStrictEqual([replaced, closing], [1, [2, true]]);
     });
   });
 
@@ -222,7 +222,7 @@ describe('Group page', () => {
 
       story.resolve(patchedImage(PAGE.route, ImageKeySchema.make('draft-group')), 'navigated').send(GroupPageMessage.ClosedViewer());
 
-      assert.deepStrictEqual([opened, story.model.openedFrom], [[1, true], Option.none()]);
+      assert.deepStrictEqual([opened, story.model.isClosing, story.model.openedFrom], [[1, true], false, Option.none()]);
     });
   });
 
@@ -235,6 +235,7 @@ describe('Group page', () => {
         save(
           {
             deletionProgress: BUSY,
+            isClosing: true,
             isDeleting: true,
             isFollowing: true,
             openedFrom: Option.some(ImageKeySchema.make('a')),
@@ -247,6 +248,7 @@ describe('Group page', () => {
 
       assert.deepStrictEqual(saved, {
         deletionProgress: IDLE,
+        isClosing: false,
         isDeleting: false,
         isFollowing: true,
         openedFrom: Option.none(),

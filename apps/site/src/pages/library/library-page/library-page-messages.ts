@@ -54,6 +54,7 @@ export const LibraryPageProps = Schema.Struct({
  */
 export const LibraryPageModel = Schema.Struct({
   heldQuery: LibraryQuerySchema,
+  isClosing: Schema.Boolean,
   listed: ListingAnswersSchema,
   openedFrom: Schema.Option(ImageKeySchema),
   opening: Schema.Int,

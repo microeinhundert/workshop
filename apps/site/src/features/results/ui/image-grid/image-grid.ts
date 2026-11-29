@@ -80,10 +80,11 @@ const entryKey = (entry: GridEntry) => {
  * The cell the section keeps drawn: the opener's tile, when the section holds it, under the opening it was kept for.
  */
 const keptTile = (section: ImageSection, opener: Option.Option<Opener>): Option.Option<VirtualGridKeep> => {
-  return Option.map(opener, ({ image, opening }) => {
+  return Option.map(opener, ({ image, isClosing, opening }) => {
     return {
       id: opening,
       key: image,
+      refocus: isClosing,
     };
   }).pipe(
     Option.filter(({ key }) => {
