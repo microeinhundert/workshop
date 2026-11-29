@@ -15,9 +15,17 @@ Issues and specs live as GitHub issues in `microeinhundert/flux-person-compose-s
 Every change to the repository runs through issues and ends in a pull request; the issues are the live status of the work, readable by anyone at any time.
 
 1. **Before the first edit**, find the issue that covers the work or file one (one issue per independently shippable piece, with acceptance criteria as task-list boxes, labelled with its triage role). Done when every piece of the planned work has an open issue.
-2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way, every papercut included (a flaky check, a misleading message, a rough edge in the tooling or the UI), and link it as a sub-issue or blocker, then take the papercuts up once the planned work is done; add a blocker the moment one appears.
+2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way and link it as a sub-issue or blocker, papercuts included (below); add a blocker the moment one appears.
 3. **When the work is done** (committed on its own branch off `main`, the gates of the changed files passing, as `apps/site/AGENTS.md` scopes them, with `npm run check` left to CI, `effect-auditor` findings fixed), push the branch and open the pull request without waiting to be asked. Its body ends with `Closes #<n>` for every issue it completes (the PR body follows the `pr` skill where the session has it). Comment on each touched issue with what was built, the tests that cover it and a link to the pull request. Done when the pull request is open and every issue links to it.
 4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Done when no open issue describes work that is finished, abandoned or out of date.
+
+### Papercuts
+
+A papercut is any small flaw met along the way that is not the task itself but costs the next person time: a flaky or slow check, a misleading message, name or doc, a rough edge in the tooling, the UI, the agent harness or these instructions.
+
+- **File it the moment you notice it**, before going on: one issue each, after checking for a duplicate, labelled with its triage role and linked as a sub-issue of the issue being worked on (or as its blocker when it blocks). Do not fix one silently inside unrelated work, and do not leave one only in a report, a comment or a commit message.
+- **A subagent that cannot file issues** lists its papercuts in its report, each with where it is and why it hurts; the session that spawned it files them.
+- **Once the planned work is done**, take the papercuts up in the same session, on the same branch and pull request unless one is large enough to ship on its own. One that will not be fixed closes as `wontfix` with the reason in the final sweep (step 4). Done when every papercut found is fixed or closed with a reason.
 
 ### Triage labels
 
