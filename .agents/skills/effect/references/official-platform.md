@@ -10,9 +10,9 @@ Source: `node_modules/effect/dist/http/HttpRouter.d.ts` (`toWebHandler` Gotchas)
 - Layer construction must not need request-time I/O; bindings come from `env` (or `cloudflare:workers` `env`).
 - No indefinite background work: prefer request-local effects and request-scoped transports. Shared fibers need a sync scheduler: `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'))` provided to the app layer (JSDoc example).
 - Bound waits on shared work with request-local timeouts (`Effect.timeout`).
-- Pass `request.signal` when running per request: `runtime.runPromise(effect, { signal: request.signal })` on the application's `ManagedRuntime` (Studio pattern in `src/app/request-boundary.ts`).
+- A client abort interrupts the request's fiber: `HttpEffect.toWebHandlerWith` (under `HttpRouter.toWebHandler`) interrupts it when `request.signal` aborts. The effect runs uninterruptibly until it produces a response, unless it is wrapped in `Effect.interruptible`. Studio serves every route from one `HttpRouter.toWebHandler` in `src/app/worker.ts` and keeps its route program wrapper in `src/app/http/effect-boundary.ts` (`runStudioProgram`).
 - Never import `@effect/platform-node` under `src/`; use `FetchHttpClient.layer`, `*.layerWebCrypto`.
-- `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream parts with `Multipart.makeChannel` _(Workers suitability of `makeChannel` unverified)_.
+- `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream the parts with `request.multipartStream` (`Multipart.makeChannel`). Studio does the latter in `src/app/http/request-form.ts` and tests it in `tests/app/http/studio-router.form-bodies.test.ts`: `Multipart.limitsServices` sets the limits, and the parser counts a part's headers against its size, so a limit of zero bytes rejects text parts too.
 
 ## effect/http: client
 
@@ -53,7 +53,7 @@ Sources: `dist/http/HttpServerResponse.d.ts`, `HttpServerRequest.d.ts`, `HttpRou
   - Single effect: `HttpEffect.toWebHandler(effect, middleware?)`, `HttpEffect.toWebHandlerLayer(effect, layer)`, `HttpEffect.fromWebHandler`.
 - Middleware: `HttpMiddleware.logger`, `HttpMiddleware.tracer`, `HttpMiddleware.cors`, `HttpMiddleware.compression`, `HttpMiddleware.xForwardedHeaders`.
 - Errors: `HttpServerError.RouteNotFound`, `RequestParseError`, `ResponseError`, `HttpServerError.causeResponse`.
-- Studio's `effect/http` serves the MCP (`src/app/mcp/mcp-server.ts`) and RPC (`src/app/rpc/rpc-server.ts`) endpoints; the Effect UI pages are rendered on the server by `@effect/ui/html` (see the [`effect-ui`](../../effect-ui/SKILL.md) playbook). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
+- Studio's `effect/http` serves every route, the MCP (`src/app/mcp/mcp-server.ts`) and RPC (`src/app/rpc/rpc-server.ts`) endpoints among them; the Effect UI pages are rendered on the server by `@effect/ui/html` (see the [`effect-ui`](../../effect-ui/SKILL.md) playbook). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
 
 ## effect/rpc
 
@@ -73,7 +73,7 @@ export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: {
 - Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
 - Introspection: `OpenRpc` module.
 - Verified in Studio (4.1.4):
-  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; `HttpRouter.add('POST', '/rpc', …)` matches `/rpc/` too. A relative `url` resolves against `location` in the browser.
+  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; under `FindMyWay.strictConfig`, which Studio's router uses, `HttpRouter.add('POST', '/rpc', …)` does not match `/rpc/`, which is why `route-pattern.ts` registers both paths of `/rpc(/)`. A relative `url` resolves against `location` in the browser.
   - Per-request server on Workers: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response. Handler fibers see the request fiber's context (`Context.merge(entry.context, request.context)`), which is how request services such as the caller reach handlers.
   - NDJSON streams chunk by chunk through `HttpRouter.toWebHandler`; a stream handler can be a `Stream.paginate` whose step sleeps before the next poll.
   - Failures cross the wire as their schema; a defect's cause encodes through `Schema.Defect` as name and message without a stack.
