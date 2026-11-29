@@ -1,19 +1,32 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
- * A `playwright` that answers `install --dry-run ffmpeg` the way the pinned Playwright does, with `location` as the
- * folder it installs the ffmpeg build into.
+ * How the fake `playwright` answers `install --dry-run ffmpeg`: `installed` and `missing` print the install location as
+ * the pinned Playwright does (and `installed` leaves a build there), `unlocated` prints no location and `failing` exits
+ * with code 1.
  */
-const fakeScript = (location: string) => {
-  return `#!/bin/sh
+export type PlaywrightBehaviour = 'failing' | 'installed' | 'missing' | 'unlocated';
+
+/**
+ * A `playwright` that answers `install --dry-run ffmpeg` as the behaviour says, with `location` as the folder it
+ * installs the ffmpeg build into.
+ */
+const fakeScript = (location: string, behaviour: PlaywrightBehaviour) => {
+  return Match.value(behaviour).pipe(
+    Match.when('failing', Function.constant("#!/bin/sh\necho 'browsers are not installable here' >&2\nexit 1\n")),
+    Match.when('unlocated', Function.constant("#!/bin/sh\necho 'nothing to install'\n")),
+    Match.orElse(() => {
+      return `#!/bin/sh
 echo 'FFmpeg (playwright ffmpeg v1013)'
 echo '  Install location:    ${location}'
 echo '  Download url:        https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip'
 `;
+    }),
+  );
 };
 
 /**
@@ -37,10 +50,10 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
 
 /**
  * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
- * holds a build when `installed` is set: `provide` runs an effect, and the services it builds, with the fake in place of
+ * holds a build when the behaviour is `installed`: `provide` runs an effect, and the services it builds, with the fake in place of
  * Playwright, and `location` is where the build is, or would be.
  */
-export const fakePlaywright = Effect.fnUntraced(function* (installed: boolean) {
+export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -48,11 +61,11 @@ export const fakePlaywright = Effect.fnUntraced(function* (installed: boolean) {
   const location = path.join(folder, 'ffmpeg-1013');
   const playwright = path.join(folder, 'playwright');
 
-  yield* fileSystem.writeFileString(playwright, fakeScript(location), {
+  yield* fileSystem.writeFileString(playwright, fakeScript(location, behaviour), {
     mode: 0o755,
   });
 
-  if (installed) {
+  if (behaviour === 'installed') {
     yield* fileSystem.makeDirectory(location);
   }
 

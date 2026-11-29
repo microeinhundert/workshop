@@ -1,6 +1,6 @@
 import { Console, Effect, Match } from 'effect';
 
-import { syncCodeGraph } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { syncCodeGraph, type SyncOutcome } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 
 /**
@@ -12,7 +12,7 @@ import { skippedContext, syncedContext, unsyncedContext } from '#src/features/co
 export const startCodeGraphSession = Effect.fn('startCodeGraphSession')(function* (root: string) {
   const context = yield* syncCodeGraph(root).pipe(
     Effect.map(
-      Match.type<'skipped' | 'synced'>().pipe(
+      Match.type<SyncOutcome>().pipe(
         Match.when('skipped', () => {
           return skippedContext(root);
         }),

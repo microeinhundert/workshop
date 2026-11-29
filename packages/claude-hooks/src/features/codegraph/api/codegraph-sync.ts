@@ -97,7 +97,9 @@ export const syncCodeGraph = Effect.fn('syncCodeGraph')(
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
 
-    if (!(yield* fileSystem.exists(codeGraphBin(path, root)))) {
+    const installed = yield* fileSystem.exists(codeGraphBin(path, root));
+
+    if (!installed) {
       return 'skipped' satisfies SyncOutcome;
     }
 

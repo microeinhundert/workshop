@@ -9,8 +9,9 @@ export const checkoutRoot: (directory: string) => Effect.Effect<Option.Option<st
   const path = yield* Path.Path;
   const current = path.resolve(directory);
   const parent = path.dirname(current);
+  const exists = yield* fileSystem.exists(path.join(current, '.git'));
 
-  if (yield* fileSystem.exists(path.join(current, '.git'))) {
+  if (exists) {
     return Option.some(current);
   }
 
