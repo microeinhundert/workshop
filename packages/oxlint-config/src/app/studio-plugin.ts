@@ -73,6 +73,7 @@ import { noUnknownReturns } from './lint/no-unknown-returns.ts';
 import { noUnknownTypeAliases } from './lint/no-unknown-type-aliases.ts';
 import { noUnsafeDictionaryType } from './lint/no-unsafe-dictionary-type.ts';
 import { noUnsafeEffectApis } from './lint/no-unsafe-effect-apis.ts';
+import { noUntypedOptionNoneFallback } from './lint/no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from './lint/no-url-constructor.ts';
 import { noVitestSpies } from './lint/no-vitest-spies.ts';
 import { noWidenThenAssert } from './lint/no-widen-then-assert.ts';
@@ -194,6 +195,7 @@ export default definePlugin({
     'no-unknown-type-aliases': noUnknownTypeAliases,
     'no-unsafe-dictionary-type': noUnsafeDictionaryType,
     'no-unsafe-effect-apis': noUnsafeEffectApis,
+    'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
     'no-url-constructor': noUrlConstructor,
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,

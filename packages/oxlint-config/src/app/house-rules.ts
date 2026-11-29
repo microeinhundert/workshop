@@ -89,6 +89,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
       allow: [],
     },
   ],
+  'studio/no-untyped-option-none-fallback': 'error',
   'studio/no-url-constructor': 'error',
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',

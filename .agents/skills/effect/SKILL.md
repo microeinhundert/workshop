@@ -305,7 +305,7 @@ Also: nested `Effect.provide` now reuses layers built by an enclosing provide; u
 Three points about `Option` and `Result`, checked against Effect 4.1.6 with a scratch type check under the repository's `exactOptionalPropertyTypes`:
 
 - There is no `Option.forEach` (TS2339). To run a side effect for a present value, write `Option.match(option, { onNone: Function.constVoid, onSome })` (`onNone: Function.constVoid` in `packages/oxlint-config/src/app/lint/child-named-messages.ts`, `component-name-prefix.ts` and 32 more places); in an effect, `Option.match` to `Effect.void` as in `startWorkspaceSession`.
-- `Match.orElse(Option.none)` infers `Option<unknown>`, which fails TS2375 where an `Option<T>` property is optional under `exactOptionalPropertyTypes`. State the type: `Match.orElse(Option.none<T>)` (an instantiation expression, the form of `component-file-kind.ts` and `each-object-rows.ts`) or `Match.orElse(() => Option.none<T>())` both type-check; the bare `Option.none` does not.
+- `Match.orElse(Option.none)` infers `Option<unknown>` and fails TS2375 under `exactOptionalPropertyTypes`; `studio/no-untyped-option-none-fallback` reports it. Write `Match.orElse(Option.none<T>)`.
 - `Array.filterMap` takes a function that returns a `Result`, not an `Option` (`node_modules/effect/src/Array.ts`): keep a value with `Result.succeed(value)` and drop an element with `Result.failVoid`, as `Array.filterMap(entries, (entry) => { return isReady(entry) ? Result.succeed(entry.name) : Result.failVoid; })`. To drop an element whose lookup is an `Option`, convert it with `Result.fromOption(option, Function.constVoid)`.
 
 ## SQL boolean columns
