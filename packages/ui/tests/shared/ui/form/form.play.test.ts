@@ -63,7 +63,44 @@ const SignUp = Html.component({
   },
 });
 
+/**
+ * A page whose filter form applies its fields as they change, so its form takes no submit message, and whose output
+ * shows `none` until a message reaches it.
+ */
+const Filters = Html.component({
+  message: SignUpMessage,
+  model: Schema.String,
+  name: 'Filters',
+}).make({
+  init: Function.constant('none'),
+  update: {
+    SubmittedSignUp: ($, { name }) => {
+      return $.set(name);
+    },
+  },
+  view: (h, name) => {
+    return h.main.children(
+      Form(h, {
+        view: (form) => {
+          return form.root(h.form).children(h.button.attr('type', 'submit').children('Apply'));
+        },
+      }),
+      h.output.children(name),
+    );
+  },
+});
+
 layer(TestHost.layer())('Form play', (it) => {
+  it.effect('sends nothing on submit when it takes no submit message', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Filters, {});
+
+      yield* play.submit(Locator.tag('form'));
+
+      yield* play.expect(Locator.tag('output')).toHaveText('none');
+    });
+  });
+
   it.effect('keeps its action and leaves validation to the page', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(SignUp, {});

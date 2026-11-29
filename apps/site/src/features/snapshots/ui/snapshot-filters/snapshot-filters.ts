@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Array, Function } from 'effect';
+import { Array } from 'effect';
 
 import { choiceValue, SNAPSHOT_FILTER_CHOICES, type SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -93,13 +93,12 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 
 /**
  * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: each one a labelled choice that applies as
- * soon as it changes, and a camera model that applies as it is typed, so a submit sends nothing; without JavaScript,
+ * soon as it changes, and a camera model that applies as it is typed, so its submit sends nothing; without JavaScript,
  * Enter in the camera model submits every filter to the Snapshot Finder's address. Every filter is judged from the
  * snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return Form(h, {
-    onSubmit: Function.constUndefined,
     view: (form) => {
       return form
         .root(h.form)

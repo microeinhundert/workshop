@@ -5,7 +5,7 @@ import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Array, Effect, Function } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
 
@@ -15,7 +15,6 @@ import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-
 const field = (isDisabled: boolean) => {
   return renderedView((h) => {
     return Form(h, {
-      onSubmit: Function.constUndefined,
       view: (form) => {
         return form.root(h.form).children(
           ...ConnectionKeyField(h, {

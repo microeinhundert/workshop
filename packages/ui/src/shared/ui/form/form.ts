@@ -1,6 +1,7 @@
 import type { Component, View } from '@effect/ui';
 import { Form as KitForm } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
+import { Function } from 'effect';
 
 /**
  * What the view of a {@link Form} gets: Effect UI kit's `Form` parts, its `root` for the `<form>` element.
@@ -9,12 +10,13 @@ export type FormParts = Component.Headless.Parts<typeof KitForm>;
 
 /**
  * Options of {@link Form}: the key that tells it apart from the other forms of its parent, if it has any; the message a
- * submit sends with the form's named fields, or none for a form whose fields act as they change; and its view, which
+ * submit sends with the form's named fields, left out for a form whose fields act as they change, whose submit sends
+ * nothing; and its view, which
  * draws the `<form>` with `form.root(h.form)`.
  */
 export interface FormOptions<Msg, Requirements> {
   readonly key?: string;
-  readonly onSubmit: (submitted: Html.SubmitPayload) => Msg | undefined;
+  readonly onSubmit?: (submitted: Html.SubmitPayload) => Msg;
   readonly view: (form: FormParts) => View.Content<Msg, Requirements>;
 }
 
@@ -28,7 +30,7 @@ export const Form = <Msg, Requirements>(h: Html.H<Msg>, options: FormOptions<Msg
   return KitForm(h, {
     key: options.key,
     onEmit: {
-      Submitted: options.onSubmit,
+      Submitted: options.onSubmit ?? Function.constUndefined,
     },
     view: options.view,
   });
