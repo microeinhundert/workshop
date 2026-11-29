@@ -19,6 +19,7 @@
     "fmt:check": "vp fmt --check",
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
     "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint:rule": "node scripts/lint-rule.ts",
     "test": "vp test",
     "test:coverage": "vp test --coverage",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
