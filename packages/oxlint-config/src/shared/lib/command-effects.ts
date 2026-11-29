@@ -9,9 +9,9 @@ import { unwrapSyntax } from './typed-wrappers.ts';
 /**
  * The `Effect` functions that take a value and not an effect to run (`Effect.succeed(command)` holds the command, it does
  * not evaluate it). A command given to any other `Effect` function is an effect it runs, or passes to one that does:
- * `map`, `as`, `asVoid`, `timeout`, `zip`, `all`, `exit`, `result`.
+ * `map`, `timeout`, `zip`, `all`, `exit`, `result`.
  */
-const EFFECT_VALUE_FUNCTIONS = ['Effect.die', 'Effect.fail', 'Effect.failSync', 'Effect.succeed', 'Effect.sync'];
+const EFFECT_VALUE_FUNCTIONS = ['Effect.annotateCurrentSpan', 'Effect.die', 'Effect.fail', 'Effect.failSync', 'Effect.fromNullishOr', 'Effect.isEffect', 'Effect.succeed', 'Effect.succeedSome', 'Effect.sync'];
 
 /**
  * The prefix of the `Effect` loggers, which print what they are given and do not run it.
@@ -19,18 +19,46 @@ const EFFECT_VALUE_FUNCTIONS = ['Effect.die', 'Effect.fail', 'Effect.failSync', 
 const LOGGER_PREFIX = 'Effect.log';
 
 /**
+ * The `Effect` functions that take the elements to go through and a callback, so a command in the elements is a value
+ * and only what the callback returns is run.
+ */
+const EFFECT_ITERABLE_FUNCTIONS = ['Effect.filter', 'Effect.findFirst', 'Effect.partition', 'Effect.reduce', 'Effect.validate'];
+
+/**
+ * The `Effect` functions that read the effects of an object given to them (`Effect.all({ a: command })`).
+ */
+const EFFECT_STRUCT_FUNCTIONS = ['Effect.all'];
+
+/**
+ * The `Effect` functions that take a callback that is no effect runner before the one that is, so only the last argument
+ * is read (`Effect.reduce(elements, () => zero, step)`).
+ */
+const EFFECT_LAST_CALLBACK_RUNNERS = ['Effect.reduce'];
+
+/**
  * The `Effect` functions that run the effect their callback returns, so a command a callback returns is spawned:
- * `Effect.flatMap(effect, () => command)`. The callback of `map` returns a value, so it is not here.
+ * `Effect.flatMap(effect, () => command)`. The callback of `map` returns a value, so it is not here. A function of an
+ * object given to one of them is a callback too: the cases of `catchTags` and `catchReasons`, the `onFailure` and
+ * `onSuccess` of `matchEffect`, the `orElse` of `timeoutOrElse`.
  */
 const EFFECT_CALLBACK_RUNNERS = [
+  'Effect.acquireRelease',
+  'Effect.acquireUseRelease',
   'Effect.andThen',
   'Effect.catch',
   'Effect.catchCause',
+  'Effect.catchCauseFilter',
   'Effect.catchDefect',
+  'Effect.catchFilter',
   'Effect.catchIf',
+  'Effect.catchReason',
+  'Effect.catchReasons',
   'Effect.catchTag',
+  'Effect.catchTags',
   'Effect.ensuring',
+  'Effect.filter',
   'Effect.filterOrElse',
+  'Effect.findFirst',
   'Effect.flatMap',
   'Effect.flatMapEager',
   'Effect.forEach',
@@ -38,14 +66,20 @@ const EFFECT_CALLBACK_RUNNERS = [
   'Effect.matchEffect',
   'Effect.onError',
   'Effect.onExit',
+  'Effect.onInterrupt',
   'Effect.orElse',
+  'Effect.partition',
+  'Effect.reduce',
   'Effect.retryOrElse',
   'Effect.suspend',
   'Effect.tap',
   'Effect.tapCause',
   'Effect.tapDefect',
   'Effect.tapError',
+  'Effect.tapErrorTag',
   'Effect.timeoutOrElse',
+  'Effect.uninterruptibleMask',
+  'Effect.validate',
 ];
 
 /**
@@ -68,14 +102,47 @@ const effectFunctionName = (scope: MakeScope, node: ESTree.Node): Option.Option<
 };
 
 /**
- * The expressions a block statement returns: the argument of a `return` statement.
+ * The statements nested in a statement, which a function body can return from: the branches of `if`, the blocks of `try`,
+ * the cases of `switch`, the bodies of loops and labels.
+ */
+const nestedStatements = (statement: ESTree.Node): readonly ESTree.Node[] => {
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('BlockStatement', ({ body }) => {
+      return body;
+    }),
+    Match.discriminator('type')('IfStatement', ({ alternate, consequent }) => {
+      return [consequent, ...Option.toArray(Option.fromNullishOr(alternate))];
+    }),
+    Match.discriminator('type')('TryStatement', ({ block, finalizer, handler }) => {
+      return [block, ...Option.toArray(Option.fromNullishOr(handler)), ...Option.toArray(Option.fromNullishOr(finalizer))];
+    }),
+    Match.discriminator('type')('CatchClause', ({ body }) => {
+      return [body];
+    }),
+    Match.discriminator('type')('SwitchStatement', ({ cases }) => {
+      return Array.flatMap(cases, ({ consequent }) => {
+        return consequent;
+      });
+    }),
+    Match.discriminator('type')('DoWhileStatement', 'ForInStatement', 'ForOfStatement', 'ForStatement', 'LabeledStatement', 'WhileStatement', ({ body }) => {
+      return [body];
+    }),
+    Match.orElse(Function.constant<readonly ESTree.Node[]>([])),
+  );
+};
+
+/**
+ * The expressions a statement returns: the argument of a `return` statement, and those of the statements nested in it,
+ * though not of a function declared inside.
  */
 const returnedByStatement = (statement: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(statement).pipe(
     Match.discriminator('type')('ReturnStatement', ({ argument }) => {
       return Option.toArray(Option.fromNullishOr(argument));
     }),
-    Match.orElse(Function.constant<readonly ESTree.Node[]>([])),
+    Match.orElse((other) => {
+      return Array.flatMap(nestedStatements(other), returnedByStatement);
+    }),
   );
 };
 
@@ -84,9 +151,7 @@ const returnedByStatement = (statement: ESTree.Node): readonly ESTree.Node[] => 
  */
 const returnedByBody = (body: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(body).pipe(
-    Match.discriminator('type')('BlockStatement', (block) => {
-      return Array.flatMap(block.body, returnedByStatement);
-    }),
+    Match.discriminator('type')('BlockStatement', returnedByStatement),
     Match.orElse((expression) => {
       return [expression];
     }),
@@ -106,41 +171,132 @@ const returnedBy = (runner: ESTree.Node): readonly ESTree.Node[] => {
 };
 
 /**
- * Whether an argument of an `Effect` function holds a command that the function runs: the command itself, one in an
- * array (`Effect.all([command])`), or, for a function that runs what its callback returns, a command the callback returns.
+ * How an argument is read: whether a command in it is run, whether a command its callbacks return is, and whether an
+ * object holds effects in its properties.
  */
-const holdsRunCommand = (scope: MakeScope, argument: ESTree.Node, runsCallback: boolean): boolean => {
+interface ArgumentReading {
+  readonly callbacks: boolean;
+  readonly effects: boolean;
+  readonly struct: boolean;
+}
+
+/**
+ * Whether a node is a function.
+ */
+const isFunction = (node: ESTree.Node): boolean => {
+  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression';
+};
+
+/**
+ * Whether a command is among the values a function returns.
+ */
+const returnsCommand = (scope: MakeScope, runner: ESTree.Node): boolean => {
+  return Array.some(returnedBy(runner), (returned) => {
+    return isCommand(scope, returned);
+  });
+};
+
+/**
+ * Whether an object given to an `Effect` function holds a command that is run: an effect of the struct of `Effect.all`,
+ * or a command returned by a function of the cases and options of a function that runs its callbacks.
+ */
+const objectHoldsRunCommand = (scope: MakeScope, properties: ESTree.ObjectExpression['properties'], reading: ArgumentReading): boolean => {
+  return Array.some(properties, (property) => {
+    return Match.value(property).pipe(
+      Match.discriminator('type')('Property', ({ value }) => {
+        const written = unwrapSyntax(value);
+
+        if (isFunction(written)) {
+          return reading.callbacks && returnsCommand(scope, written);
+        }
+
+        return reading.struct && isCommand(scope, written);
+      }),
+      Match.orElse(Function.constFalse),
+    );
+  });
+};
+
+/**
+ * Whether an argument of an `Effect` function holds a command that the function runs: the command itself, one in an
+ * array (`Effect.all([command])`) or an object (`Effect.all({ a: command })`), or, for a function that runs what its
+ * callbacks return, a command a callback, or a function of an object, returns.
+ */
+const holdsRunCommand = (scope: MakeScope, argument: ESTree.Node, reading: ArgumentReading): boolean => {
   const written = unwrapSyntax(argument);
 
-  return (
-    isCommand(scope, written) ||
-    Match.value(written).pipe(
-      Match.discriminator('type')('ArrayExpression', ({ elements }) => {
-        return Array.some(elements, (element) => {
+  return Match.value(written).pipe(
+    Match.discriminator('type')('ArrayExpression', ({ elements }) => {
+      return (
+        reading.effects &&
+        Array.some(elements, (element) => {
           return Predicate.isNotNull(element) && isCommand(scope, element);
-        });
-      }),
-      Match.orElse((other) => {
-        return (
-          runsCallback &&
-          Array.some(returnedBy(other), (returned) => {
-            return isCommand(scope, returned);
-          })
-        );
-      }),
-    )
+        })
+      );
+    }),
+    Match.discriminator('type')('ObjectExpression', ({ properties }) => {
+      return objectHoldsRunCommand(scope, properties, reading);
+    }),
+    Match.orElse((other) => {
+      if (reading.effects && isCommand(scope, other)) {
+        return true;
+      }
+
+      return reading.callbacks && returnsCommand(scope, other);
+    }),
   );
 };
 
 /**
- * Whether a call is an `Effect` function given a command in any argument: `Effect.map(command, f)`,
+ * Whether the argument at an index is the effect of a function that takes an effect in some arguments and a value in the
+ * others, by the length of the call (data-first, or data-last without the effect): the value of `Effect.as(effect, value)`
+ * and `Effect.as(value)`, the implementation of `provideService`, and the values of `annotateLogs` are held, not run.
+ */
+const isEffectPosition = (name: string, length: number, index: number): boolean => {
+  return Match.value(name).pipe(
+    Match.when(Match.is('Effect.annotateLogs', 'Effect.as'), () => {
+      return index === 0 && length >= 2;
+    }),
+    Match.when('Effect.provideService', () => {
+      return index === 0 && length >= 3;
+    }),
+    Match.orElse(Function.constTrue),
+  );
+};
+
+/**
+ * Whether the argument at an index is a callback whose returned effect the function runs: any argument of a callback
+ * runner, but for the last one of those that take a callback that is no runner before it.
+ */
+const isCallbackPosition = (name: string, length: number, index: number): boolean => {
+  if (!Array.contains(EFFECT_CALLBACK_RUNNERS, name)) {
+    return false;
+  }
+
+  return !Array.contains(EFFECT_LAST_CALLBACK_RUNNERS, name) || index === length - 1;
+};
+
+/**
+ * How the argument at an index of an `Effect` function call is read, by the position it holds in the signatures of the
+ * function.
+ */
+const readingOfArgument = (name: string, length: number, index: number): ArgumentReading => {
+  return {
+    callbacks: isCallbackPosition(name, length, index),
+    effects: !Array.contains(EFFECT_ITERABLE_FUNCTIONS, name) && isEffectPosition(name, length, index),
+    struct: Array.contains(EFFECT_STRUCT_FUNCTIONS, name),
+  };
+};
+
+/**
+ * Whether a call is an `Effect` function given a command in an argument it runs: `Effect.map(command, f)`,
  * `Effect.andThen(effect, command)`, `Effect.flatMap(effect, () => command)`, or the step `Effect.andThen(command)` of
- * a pipeline.
+ * a pipeline. The value arguments (`Effect.as(effect, value)`, `Effect.provideService(effect, tag, value)`) are not run.
  */
 const isCommandGivenToEffect = (scope: MakeScope, call: ESTree.CallExpression): boolean => {
   return Option.exists(effectFunctionName(scope, call), (name) => {
-    return Array.some(call.arguments, (argument) => {
-      return holdsRunCommand(scope, argument, Array.contains(EFFECT_CALLBACK_RUNNERS, name));
+    return Array.some(call.arguments, (argument, index) => {
+      return holdsRunCommand(scope, argument, readingOfArgument(name, call.arguments.length, index));
     });
   });
 };
@@ -190,8 +346,8 @@ const isYieldedCommand = (scope: MakeScope, node: ESTree.Node): boolean => {
 
 /**
  * Whether a node runs a command as an effect, which spawns it and leaves its handle undrained: `yield*` of a command, a
- * command given to an `Effect` function (as an argument, in an array, or returned by the callback of one that runs it),
- * or a command piped into one before any step that takes it over.
+ * command given to an `Effect` function (as an argument, in an array or object, or returned by the callback of one that
+ * runs it), or a command piped into one before any step that takes it over.
  */
 export const isCommandRunAsEffect = (scope: MakeScope, node: ESTree.Node): boolean => {
   if (isYieldedCommand(scope, node)) {
