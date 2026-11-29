@@ -132,10 +132,3 @@ export const openedViewer = <Images extends ViewerImages>(place: ViewerPlace, im
     shown: Option.getOrElse(position, Function.constant(0)),
   };
 };
-
-/**
- * The count of openings after one more: the viewer opened, moved to another image or was asked to close.
- */
-export const nextOpening = (opening: number) => {
-  return opening + 1;
-};

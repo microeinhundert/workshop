@@ -1,12 +1,12 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Effect, Option, Predicate } from 'effect';
+import { Effect, Number, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { keyAt, nextOpening, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
 import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
@@ -232,7 +232,7 @@ export const GroupPageNoDeps = Html.component({
             return $.evolve({
               isClosing: false,
               openedFrom: Option.some(image),
-              opening: nextOpening,
+              opening: Number.increment,
               shownAt: Option.some(index),
             }).run(namedImage($.props.route, image));
           },
@@ -241,13 +241,13 @@ export const GroupPageNoDeps = Html.component({
     },
     ReplacedImage: ($, { image }) => {
       return $.evolve({
-        opening: nextOpening,
+        opening: Number.increment,
       }).run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
       return $.evolve({
         isClosing: true,
-        opening: nextOpening,
+        opening: Number.increment,
       }).run(namedImage($.props.route, undefined));
     },
     ShowedViewer: ($, { index }) => {
@@ -258,7 +258,7 @@ export const GroupPageNoDeps = Html.component({
       }
 
       return $.evolve({
-        opening: nextOpening,
+        opening: Number.increment,
         shownAt: Option.some(index),
       }).run(namedImage($.props.route, key.value));
     },

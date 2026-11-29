@@ -1,7 +1,7 @@
 import { Command, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
-import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
+import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/shared/ui/preview-image/preview-image-messages.ts';
@@ -138,9 +138,7 @@ export const PreviewImage = Html.component({
     CompletedWaitBeforeRetry: ($) => {
       return $.evolve({
         phase: 'loading',
-        retries: (retries) => {
-          return retries + 1;
-        },
+        retries: Number.increment,
       });
     },
     ErroredImage: ($) => {
