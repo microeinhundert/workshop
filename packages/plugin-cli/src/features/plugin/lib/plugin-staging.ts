@@ -171,9 +171,10 @@ const stageFiles = Effect.fnUntraced(function* (root: string, target: string, re
           recursive: true,
         })
         .pipe(
-          Effect.ignore({
-            log: true,
+          Effect.tapError(() => {
+            return Effect.logWarning('plugin_staging_cleanup_failed');
           }),
+          Effect.ignore,
         );
     }),
   );

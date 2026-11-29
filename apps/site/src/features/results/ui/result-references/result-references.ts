@@ -22,8 +22,8 @@ export interface ResultReferencesProps {
 }
 
 /**
- * Props of a reference tile: the reference, whether it is a stand-in while the details load, and the scope the section
- * stands in, if any.
+ * Props of {@link ResultReferencesTile}: the reference, whether it is a stand-in while the details load, and the scope
+ * the section stands in, if any.
  */
 interface ResultReferencesTileProps {
   readonly isPlaceholder: boolean;

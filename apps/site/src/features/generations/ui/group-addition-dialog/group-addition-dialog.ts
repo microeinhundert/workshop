@@ -11,8 +11,8 @@ import { GroupAdditionCount } from '#src/features/generations/ui/group-addition-
 import styles from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.module.css';
 
 /**
- * What the addition dialog shows: whether it is open, the addition it prepares, which it keeps while its close plays
- * out, and the progress of its submission.
+ * Props of {@link GroupAdditionDialog}: whether it is open, the addition it prepares, which it keeps while its close
+ * plays out, and the progress of its submission.
  */
 export interface GroupAdditionDialogProps {
   readonly draft: AdditionDraft;
@@ -21,8 +21,8 @@ export interface GroupAdditionDialogProps {
 }
 
 /**
- * What the addition dialog reports: a close (Cancel, Escape or a press outside), a confirm, the count as typed and a
- * step of the count.
+ * Options of {@link GroupAdditionDialog}: the messages it sends for a close (Cancel, Escape or a press outside), a
+ * confirm, the count as typed and a step of the count.
  */
 export interface GroupAdditionDialogOptions<Msg> {
   readonly onClose: Msg;

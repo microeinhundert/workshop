@@ -123,13 +123,30 @@ describe('Dependency violations', () => {
     assertSome(role, 'domain');
   });
 
-  it.each(['@studio/kernel/api/bucket.ts', 'effect'])('gives %s no workspace role', (specifier) => {
+  it.each([
+    {
+      specifier: '@studio/kernel/api/bucket.ts',
+    },
+    {
+      specifier: 'effect',
+    },
+  ])('gives $specifier no workspace role', ({ specifier }) => {
     const role = workspaceRole(LAYERED_ARCHITECTURE, specifier);
 
     assertNone(role);
   });
 
-  it.each(['src/features/drafts/styles.css', 'src/unknown/model/draft.ts', 'tests/features/drafts/model/draft.test.ts'])('leaves %s outside the architecture', (path) => {
+  it.each([
+    {
+      path: 'src/features/drafts/styles.css',
+    },
+    {
+      path: 'src/unknown/model/draft.ts',
+    },
+    {
+      path: 'tests/features/drafts/model/draft.test.ts',
+    },
+  ])('leaves $path outside the architecture', ({ path }) => {
     const source = classifySource(LAYERED_ARCHITECTURE, path);
 
     assertNone(source);

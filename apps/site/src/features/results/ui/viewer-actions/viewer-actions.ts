@@ -12,7 +12,7 @@ import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/fav
 import styles from '#src/features/results/ui/viewer-actions/viewer-actions.module.css';
 
 /**
- * What {@link ViewerActions} shows: the image on screen, whether its Details sheet is open, whether its star shows a
+ * Props of {@link ViewerActions}: the image on screen, whether its Details sheet is open, whether its star shows a
  * favorite and the failure of the star's last save, and the props of its delete dialog, with the copy of the image it
  * would delete.
  */

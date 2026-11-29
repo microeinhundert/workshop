@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Function, MutableRef, Option } from 'effect';
+import { Effect, MutableRef, Option } from 'effect';
 
 import { SIGN_IN_COOKIE, siteHandler } from '#src/features/seeding/api/site-handler.ts';
 
@@ -83,11 +83,16 @@ describe('Site handler', () => {
     return Effect.gen(function* () {
       const { send } = recordingFetch();
 
-      const rejected = yield* Effect.promise(() => {
-        return siteHandler('not an origin', send)(new Request('http://example.com/library')).then(Function.constFalse).catch(Function.constTrue);
-      });
+      const rejection = yield* Effect.flip(
+        Effect.tryPromise({
+          catch: String,
+          try: () => {
+            return siteHandler('not an origin', send)(new Request('http://example.com/library'));
+          },
+        }),
+      );
 
-      assert.isTrue(rejected);
+      assert.include(rejection, 'Invalid URL: "/library" with base "not an origin"');
     });
   });
 });

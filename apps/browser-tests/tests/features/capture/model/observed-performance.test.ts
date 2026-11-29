@@ -169,9 +169,9 @@ const OBSERVED_JSON = {
 };
 
 /**
- * What the page observed, decoded.
+ * Decodes what the page observed.
  */
-const observed = Effect.runSync(decodeObservedPerformance(OBSERVED_JSON));
+const decodedObserved = decodeObservedPerformance(OBSERVED_JSON);
 
 /**
  * A page that observed nothing yet.
@@ -183,15 +183,19 @@ const NOTHING: ObservedPerformance = {
 };
 
 describe('Observed performance', () => {
-  it('computes the Web Vitals of a load from its entries', () => {
-    assert.deepStrictEqual(loadVitals(observed), {
-      // The first two shifts share a window (0.08); the input's shift does not count.
-      cls: 0.08,
-      fcp: 100,
-      lcp: 250,
-      // Only the long task after the first contentful paint blocks: 120 - 50.
-      tbt: 70,
-      ttfb: 35.4,
+  it.effect('computes the Web Vitals of a load from its entries', () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
+
+      assert.deepStrictEqual(loadVitals(observed), {
+        // The first two shifts share a window (0.08); the input's shift does not count.
+        cls: 0.08,
+        fcp: 100,
+        lcp: 250,
+        // Only the long task after the first contentful paint blocks: 120 - 50.
+        tbt: 70,
+        ttfb: 35.4,
+      });
     });
   });
 
@@ -205,39 +209,51 @@ describe('Observed performance', () => {
     });
   });
 
-  it('measures the interactions after a moment by their longest event', () => {
-    assert.strictEqual(interactionToNextPaint(observed, 0), 48);
-    assert.strictEqual(interactionToNextPaint(observed, 1500), 48);
-    assert.strictEqual(interactionToNextPaint(observed, 2500), 0);
+  it.effect('measures the interactions after a moment by their longest event', () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
+
+      assert.strictEqual(interactionToNextPaint(observed, 0), 48);
+      assert.strictEqual(interactionToNextPaint(observed, 1500), 48);
+      assert.strictEqual(interactionToNextPaint(observed, 2500), 0);
+    });
   });
 
-  it("lists the Site's scripts and stylesheets once each, without their query, in order", () => {
-    assert.deepStrictEqual(assetPaths(observed, ORIGIN), ['/assets/boot.js', '/assets/studio.css', '/assets/studio.js']);
+  it.effect("lists the Site's scripts and stylesheets once each, without their query, in order", () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
+
+      assert.deepStrictEqual(assetPaths(observed, ORIGIN), ['/assets/boot.js', '/assets/studio.css', '/assets/studio.js']);
+    });
   });
 
-  it('takes the median of each vital, rounded', () => {
-    const vitals = loadVitals(observed);
+  it.effect('takes the median of each vital, rounded', () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
 
-    assert.deepStrictEqual(
-      medianVitals([
-        vitals,
+      const vitals = loadVitals(observed);
+
+      assert.deepStrictEqual(
+        medianVitals([
+          vitals,
+          {
+            ...vitals,
+            cls: 0.1234,
+            lcp: 300.6,
+          },
+          {
+            ...vitals,
+            lcp: 200,
+          },
+        ]),
         {
-          ...vitals,
-          cls: 0.1234,
-          lcp: 300.6,
+          cls: 0.08,
+          fcp: 100,
+          lcp: 250,
+          tbt: 70,
+          ttfb: 35,
         },
-        {
-          ...vitals,
-          lcp: 200,
-        },
-      ]),
-      {
-        cls: 0.08,
-        fcp: 100,
-        lcp: 250,
-        tbt: 70,
-        ttfb: 35,
-      },
-    );
+      );
+    });
   });
 });

@@ -35,6 +35,14 @@ const UI_LINT: OxlintConfig = {
         'studio/no-dom-outside-primitives': 'off',
       },
     },
+    {
+      // The Web Animation double marks its finished promise as handled, as a real animation does when it cancels; a
+      // Promise has no other way to say so.
+      files: ['tests/helpers/recording-element.ts'],
+      rules: {
+        'studio/no-try-catch-in-tests': 'off',
+      },
+    },
   ],
   rules: {
     ...STUDIO_LINT.rules,

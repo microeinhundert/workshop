@@ -114,8 +114,8 @@ export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, options: GroupFoldersOpti
 };
 
 /**
- * What the folder grid draws: the page shown, whether it is the page the listing held while the query fetches another,
- * where it starts and how a group that joins it enters.
+ * Props of {@link GroupFoldersGrid}: the page shown, whether it is the page the listing held while the query fetches
+ * another, where it starts and how a group that joins it enters.
  */
 interface GroupFoldersGridProps {
   readonly enter: Enter;
@@ -125,7 +125,8 @@ interface GroupFoldersGridProps {
 }
 
 /**
- * What the folder grid draws: the groups of the page, how a folder that joins it enters, and whether they are stand-ins.
+ * Props of {@link GroupFoldersTiles}: the groups of the page, how a folder that joins it enters, and whether they are
+ * stand-ins.
  */
 interface GroupFoldersTilesProps {
   readonly cards: readonly (typeof GroupCardSchema.Type)[];
@@ -242,7 +243,7 @@ const GroupFoldersEmptyState = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyS
 };
 
 /**
- * What an empty groups listing draws: the page it loaded, where that page starts, how a group that joins it enters and
+ * Props of {@link GroupFoldersEmpty}: the page it loaded, where that page starts, how a group that joins it enters and
  * the copy of its empty state.
  */
 interface GroupFoldersEmptyProps {

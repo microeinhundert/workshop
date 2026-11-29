@@ -9,12 +9,42 @@ import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 /**
  * The stages that wait for the user whatever the mode: the two images and the mode itself.
  */
-const USER_STAGES: readonly StageId[] = ['scene', 'person', 'generationMode'];
+const USER_STAGES: readonly {
+  readonly stage: StageId;
+}[] = [
+  {
+    stage: 'scene',
+  },
+  {
+    stage: 'person',
+  },
+  {
+    stage: 'generationMode',
+  },
+];
 
 /**
  * Creative choice stages, unconditional and conditional.
  */
-const CREATIVE_STAGES: readonly StageId[] = ['operation', 'target', 'pose', 'hairDrape', 'framing'];
+const CREATIVE_STAGES: readonly {
+  readonly stage: StageId;
+}[] = [
+  {
+    stage: 'operation',
+  },
+  {
+    stage: 'target',
+  },
+  {
+    stage: 'pose',
+  },
+  {
+    stage: 'hairDrape',
+  },
+  {
+    stage: 'framing',
+  },
+];
 
 /**
  * Every saved generation mode as the answers of a draft.
@@ -46,7 +76,7 @@ const WALK_THROUGH_ANSWERS = Array.filter(MODE_ANSWERS, ({ mode }) => {
 });
 
 describe('Stage turn', () => {
-  it.each(USER_STAGES)('waits for the user at the %s stage under Surprise me', (stage) => {
+  it.each(USER_STAGES)('waits for the user at the $stage stage under Surprise me', ({ stage }) => {
     assert.strictEqual(
       awaitingOf({
         answers: SURPRISE_ME,
@@ -56,7 +86,7 @@ describe('Stage turn', () => {
     );
   });
 
-  it.each(CREATIVE_STAGES)('leaves the %s choice to the assistant under Surprise me', (stage) => {
+  it.each(CREATIVE_STAGES)('leaves the $stage choice to the assistant under Surprise me', ({ stage }) => {
     assert.strictEqual(
       awaitingOf({
         answers: SURPRISE_ME,

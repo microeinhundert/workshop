@@ -33,42 +33,44 @@ const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupIt
   };
 };
 
-describe('Group member display', () => {
-  it.prop(
-    'offers the star and deletion for every member except deleted ones',
-    {
-      status: GenerationStatusSchema,
-    },
-    ({ status }) => {
-      return (
-        isLiveMember(
-          member({
-            status,
-          }),
-        ) ===
-        (status !== 'Deleted')
-      );
-    },
-  );
-
-  it.prop(
-    'previews a member image only once the member is ready',
-    {
-      fields: Member,
-    },
-    ({ fields }) => {
-      return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.imageUrl));
-    },
-  );
-});
-
-describe('Group day', () => {
-  it('reads the day a group was made in UTC, late in the evening too', () => {
-    assert.strictEqual(
-      groupDay({
-        created: DateTime.makeUnsafe('2026-11-18T23:05:00Z'),
-      }),
-      'Nov 18, 2026',
+describe('Group display', () => {
+  describe('Group member display', () => {
+    it.prop(
+      'offers the star and deletion for every member except deleted ones',
+      {
+        status: GenerationStatusSchema,
+      },
+      ({ status }) => {
+        return (
+          isLiveMember(
+            member({
+              status,
+            }),
+          ) ===
+          (status !== 'Deleted')
+        );
+      },
     );
+
+    it.prop(
+      'previews a member image only once the member is ready',
+      {
+        fields: Member,
+      },
+      ({ fields }) => {
+        return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.imageUrl));
+      },
+    );
+  });
+
+  describe('Group day', () => {
+    it('reads the day a group was made in UTC, late in the evening too', () => {
+      assert.strictEqual(
+        groupDay({
+          created: DateTime.makeUnsafe('2026-11-18T23:05:00Z'),
+        }),
+        'Nov 18, 2026',
+      );
+    });
   });
 });

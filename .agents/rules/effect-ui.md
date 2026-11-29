@@ -7,7 +7,7 @@ alwaysApply: false
 
 `@effect/ui-kit` is Effect UI's kit of headless, accessible components, installed (pinned) in `@studio/ui` and the Site and allowed in both by their architecture (`packages/ui/tooling/architecture.ts`, `apps/site/tooling/architecture.ts`). Treat it as the **first source** for any interactive widget: before writing a component, mount or helper for one of the jobs below, build on the component named for it. Its source is the reference (`node_modules/@effect/ui-kit/src/<Component>.ts`), with `node_modules/@effect/ui-kit/AGENTS.md` and `node_modules/@effect/ui-kit/ai-docs/` for how a headless component composes, mounts and server-renders.
 
-Wrap a kit component once in `packages/ui/src/primitives/` (as `modal/modal.ts` wraps `Dialog`), in the Studio's terms and styles, and have the Site use the primitive. When you adopt a kit component, move its row below to **In use** and name the primitive.
+Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` wraps `Dialog`), in the Studio's terms and styles, and have the Site use the primitive. When you adopt a kit component, move its row below to **In use** and name the primitive.
 
 ## Components
 

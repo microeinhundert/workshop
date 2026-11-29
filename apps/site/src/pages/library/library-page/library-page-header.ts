@@ -7,7 +7,7 @@ import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 
 /**
- * What the header of the library shows: the filter it lists and its listing, whose count it states.
+ * Props of {@link LibraryPageHeader}: the filter it lists and its listing, whose count it states.
  */
 export interface LibraryPageHeaderProps {
   readonly filter: LibraryFilter;

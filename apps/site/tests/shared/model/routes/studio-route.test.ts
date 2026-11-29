@@ -28,20 +28,59 @@ const resolved = (url: string) => {
 type StudioRouteTag = (typeof StudioRoute.Type)['_tag'];
 
 describe('Studio route table', () => {
-  it.each<readonly [string, StudioRouteTag]>([
-    ['/', 'Home'],
-    ['/?filter=favorites', 'Home'],
-    ['/library', 'Library'],
-    ['/library?cursor=next&filter=favorites', 'Library'],
-    ['/library?filter=favorites&image=draft-first', 'Library'],
-    ['/?image=draft-first', 'Home'],
-    ['/groups', 'Groups'],
-    ['/groups?cursor=next', 'Groups'],
-    ['/groups/draft/request', 'Group'],
-    ['/results/draft/request', 'Result'],
-    ['/connect', 'Connection'],
-    ['/connect?notice=connected', 'Connection'],
-  ])('resolves %s as the %s page and prints it back', (url, tag) => {
+  it.each<{
+    readonly tag: StudioRouteTag;
+    readonly url: string;
+  }>([
+    {
+      tag: 'Home',
+      url: '/',
+    },
+    {
+      tag: 'Home',
+      url: '/?filter=favorites',
+    },
+    {
+      tag: 'Library',
+      url: '/library',
+    },
+    {
+      tag: 'Library',
+      url: '/library?cursor=next&filter=favorites',
+    },
+    {
+      tag: 'Library',
+      url: '/library?filter=favorites&image=draft-first',
+    },
+    {
+      tag: 'Home',
+      url: '/?image=draft-first',
+    },
+    {
+      tag: 'Groups',
+      url: '/groups',
+    },
+    {
+      tag: 'Groups',
+      url: '/groups?cursor=next',
+    },
+    {
+      tag: 'Group',
+      url: '/groups/draft/request',
+    },
+    {
+      tag: 'Result',
+      url: '/results/draft/request',
+    },
+    {
+      tag: 'Connection',
+      url: '/connect',
+    },
+    {
+      tag: 'Connection',
+      url: '/connect?notice=connected',
+    },
+  ])('resolves $url as the $tag page and prints it back', ({ tag, url }) => {
     const route = resolved(url);
 
     assert.deepStrictEqual(route, {
@@ -58,7 +97,14 @@ describe('Studio route table', () => {
     assert.deepStrictEqual([route.tag, route.notFound], ['NotFound', true]);
   });
 
-  it.each(['/groups?cursor=', '/library?image='])('names the search value of %s that does not decode instead of missing the page', (url) => {
+  it.each([
+    {
+      url: '/groups?cursor=',
+    },
+    {
+      url: '/library?image=',
+    },
+  ])('names the search value of $url that does not decode instead of missing the page', ({ url }) => {
     const route = resolved(url);
 
     assert.isTrue(Array.isReadonlyArrayNonEmpty(route.invalid));
