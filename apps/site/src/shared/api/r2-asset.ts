@@ -1,8 +1,8 @@
-import { Effect, Option, Schema } from 'effect';
+import { Bytes, Effect, Function, Option, Schema, Stream } from 'effect';
 
 import type { ObjectBody, ObjectMetadata } from '#src/shared/api/object-bucket.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
-import { io } from '#src/shared/lib/studio-io.ts';
+import { failure } from '#src/shared/lib/studio-io.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { AssetMetadata, StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -29,15 +29,15 @@ export const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
 const isReadableStream = Schema.is(Schema.instanceOf(ReadableStream<Uint8Array>));
 
 /**
- * Buffers an object's whole body into bytes, for callers that need random access instead of a stream.
+ * Buffers an object's whole body into bytes, for callers that need random access instead of a stream. The body is read
+ * through a reader that an interruption cancels, so a read that is abandoned stops pulling from storage.
  */
-const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: ObjectBody) {
-  const buffer = yield* io(() => {
-    return object.arrayBuffer();
-  });
-
-  return new Uint8Array(buffer);
-});
+const readBytes = (body: ReadableStream<Uint8Array>) => {
+  return Stream.fromReadableStream({
+    evaluate: Function.constant(body),
+    onError: failure,
+  }).pipe(Stream.runCollect, Effect.map(Bytes.concat), Effect.withSpan('R2Asset.readBytes'));
+};
 
 /**
  * Converts an existing R2 object into a stored asset with its {@link assetMetadata} and version tag.
@@ -56,7 +56,7 @@ const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
     ...assetMetadata(object),
     body,
     etag: object.etag,
-    readBytes: readBytes(object),
+    readBytes: readBytes(body),
   };
 });
 
