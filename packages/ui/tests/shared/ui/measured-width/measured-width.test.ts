@@ -1,8 +1,8 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 
-import { MeasuredWidth } from '#src/shared/ui/measured-width/measured-width.ts';
 import { MeasuredWidthModel } from '#src/shared/ui/measured-width/measured-width-messages.ts';
+import { MeasuredWidth } from '#src/shared/ui/measured-width/measured-width.ts';
 
 /**
  * The width the frame under test is taken to have until it is measured.

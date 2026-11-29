@@ -8,7 +8,7 @@ import { ProviderNotConfigured } from '@studio/image-search/shared/model/snapsho
 import { Effect } from 'effect';
 
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { SnapshotSearchError } from '#src/shared/model/snapshot-search-errors.ts';
+import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**

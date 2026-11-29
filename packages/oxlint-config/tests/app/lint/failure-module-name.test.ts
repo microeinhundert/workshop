@@ -2,101 +2,58 @@ import { failureModuleName } from '#src/app/lint/failure-module-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * A module that declares one failure.
+ * A tagged error class, as a failures module defines one.
  */
-const ONE = "import { Schema } from 'effect';\nexport class BflKeyRejected extends Schema.TaggedError<BflKeyRejected>()('BflKeyRejected', {}) {}\n";
-
-/**
- * A module that declares two failures.
- */
-const TWO = "import { Schema } from 'effect';\nexport class BflKeyRejected extends Schema.TaggedError<BflKeyRejected>()('BflKeyRejected', {}) {}\nexport class BflTimedOut extends Schema.TaggedError<BflTimedOut>()('BflTimedOut', {}) {}\n";
+const TAGGED_ERROR = "import { Schema } from 'effect'; export class NoteMissing extends Schema.TaggedError<NoteMissing>()('NoteMissing', { message: Schema.String }) {}";
 
 ruleTester.run('studio/failure-module-name', failureModuleName, {
   invalid: [
     {
-      code: TWO,
+      code: TAGGED_ERROR,
       errors: [
         {
-          messageId: 'failureModuleName',
+          messageId: 'errorClassOutsideFailureModule',
         },
       ],
-      filename: 'src/shared/model/bfl-errors.ts',
+      filename: 'src/features/notes/model/note-errors.ts',
+      name: 'a tagged error class in a module of another suffix',
     },
     {
-      code: ONE,
+      code: "import { Data } from 'effect'; class Unreachable extends Data.TaggedError('Unreachable')<{}> {}",
       errors: [
         {
-          messageId: 'failureModuleName',
+          messageId: 'errorClassOutsideFailureModule',
         },
       ],
-      filename: 'src/shared/model/bfl-errors.ts',
-      name: 'one failure in an errors module',
+      filename: 'src/features/notes/lib/note-sync.ts',
+      name: 'a data error class beside the code that fails with it',
     },
     {
-      code: TWO,
+      code: "import * as S from 'effect/Schema'; export class NoteInvalid extends S.Error<NoteInvalid>()({ message: S.String }) {}",
       errors: [
         {
-          messageId: 'failureModuleName',
+          messageId: 'errorClassOutsideFailureModule',
         },
       ],
-      filename: 'src/shared/model/bfl.ts',
-      name: 'several failures in a module of another name',
-    },
-    {
-      code: `import { Schema as S } from 'effect';\nclass A extends S.TaggedError<A>()('A', {}) {}\nclass B extends S.TaggedError<B>()('B', {}) {}`,
-      errors: [
-        {
-          messageId: 'failureModuleName',
-        },
-      ],
-      filename: 'src/shared/model/pair.ts',
-      name: 'an aliased import',
-    },
-    {
-      code: "import { Data } from 'effect';\nclass A extends Data.TaggedError('A')<{}> {}\nclass B extends Data.TaggedError('B')<{}> {}",
-      errors: [
-        {
-          messageId: 'failureModuleName',
-        },
-      ],
-      filename: 'src/shared/model/pair.ts',
-      name: 'Data.TaggedError classes',
-    },
-    {
-      code: "import { Data } from 'effect';\nclass A extends Data.Error<{}> {}\nclass B extends Data.Error<{}> {}",
-      errors: [
-        {
-          messageId: 'failureModuleName',
-        },
-      ],
-      filename: 'src/shared/model/pair.ts',
-      name: 'Data.Error classes',
-    },
-    {
-      code: "import { Schema } from 'effect';\nclass A extends Schema.Error<A>()('A', {}) {}\nclass B extends Schema.Error<B>()('B', {}) {}",
-      errors: [
-        {
-          messageId: 'failureModuleName',
-        },
-      ],
-      filename: 'src/shared/model/pair.ts',
-      name: 'Schema.Error classes',
+      filename: 'tests/helpers/note-fixtures.ts',
+      name: 'an error class through a namespace import of a subpath, in a test helper',
     },
   ],
   valid: [
     {
-      code: TWO,
-      filename: 'src/shared/model/bfl-failures.ts',
+      code: TAGGED_ERROR,
+      filename: 'src/features/notes/model/note-failures.ts',
+      name: 'a tagged error class in its failures module',
     },
     {
-      code: ONE,
-      filename: 'src/shared/model/tool-failed.ts',
-      name: 'one failure named for its module',
+      code: "import { Schema } from 'effect'; export class Note extends Schema.TaggedClass<Note>()('Note', { title: Schema.String }) {}",
+      filename: 'src/features/notes/model/note.ts',
+      name: 'a tagged class that is not an error',
     },
     {
-      code: 'export class Kind {}\nexport class Other {}',
-      filename: 'src/shared/model/kinds.ts',
-      name: 'classes that are no failures',
+      code: 'const Schema = { TaggedError: () => Object }; class Local extends Schema.TaggedError() {}',
+      filename: 'src/features/notes/model/note.ts',
+      name: 'a local object of the same name',
     },
   ],
 });

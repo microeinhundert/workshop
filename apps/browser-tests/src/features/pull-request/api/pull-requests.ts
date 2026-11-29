@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What GitHub reports about a pull request.

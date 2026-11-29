@@ -3,7 +3,8 @@ import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, 
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
-import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
+import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
+import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**

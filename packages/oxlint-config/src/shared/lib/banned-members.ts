@@ -1,12 +1,15 @@
+import type { Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
 
 /**
  * What a rule that bans members of imported modules reports: the qualified members (`Effect.runPromise`), the
- * diagnostic and its id, and the rule's description.
+ * diagnostic and its id, the rule's description and, when some modules may read the members, which (`allowsFile`, by
+ * file name).
  */
 interface BannedMembers {
+  readonly allowsFile?: Predicate.Predicate<string>;
   readonly description: string;
   readonly members: readonly string[];
   readonly message: string;
@@ -62,6 +65,10 @@ const bannedReads = (context: Context, { members, messageId }: BannedMembers) =>
 export const bannedMembersRule = (banned: BannedMembers) => {
   return defineRule({
     create: (context) => {
+      if (banned.allowsFile?.(context.filename) === true) {
+        return {};
+      }
+
       return bannedReads(context, banned);
     },
     meta: {

@@ -28,10 +28,10 @@ const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
- * The error of `package-unresolved.ts` wraps the error of a failed package resolution, and the failure of `lint-run-failed.ts` the error of a failed lint run: only the script's own run reports them, and they cross no wire.
+ * The error of `package-resolution-failures.ts` wraps the error of a failed package resolution, which only the generator's own run reports and which crosses no wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/shared/lib/lint-run-failed.ts', 'src/shared/lib/package-unresolved.ts'],
+  files: ['src/shared/lib/package-resolution-failures.ts'],
   rules: {
     'studio/no-encoded-failure-cause': 'off',
   },

@@ -130,7 +130,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // A build step's failure never crosses a wire, so its cause may encode.
-    files: ['tooling/esbuild.ts'],
+    files: ['tooling/esbuild-failures.ts'],
     rules: {
       'studio/no-encoded-failure-cause': 'off',
     },

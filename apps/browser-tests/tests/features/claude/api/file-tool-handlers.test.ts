@@ -5,8 +5,9 @@ import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
-import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
+import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The first bytes of every PNG file.

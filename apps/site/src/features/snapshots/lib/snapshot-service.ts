@@ -3,7 +3,7 @@ import type { SnapshotSearchStart } from '@studio/image-search/shared/model/snap
 import { SnapshotProvider } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { Context, Effect, Layer } from 'effect';
 
-import { SnapshotSearchError } from '#src/shared/model/snapshot-search-errors.ts';
+import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**

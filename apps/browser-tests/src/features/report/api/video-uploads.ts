@@ -3,7 +3,7 @@ import { UrlParams } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Where GitHub takes the files that issue and pull request bodies and comments show, as GitHub's CLI uploads them

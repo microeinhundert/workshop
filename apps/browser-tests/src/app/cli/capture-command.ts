@@ -11,7 +11,7 @@ import { BUDGET_FILE, performanceBudget, PerformanceBudgetFileSchema } from '#sr
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The Site's visual reference, relative to the Site's root, unless the caller picks another folder.

@@ -5,7 +5,7 @@ import { maxCasesFlag, modelFlag, pullRequestFlag } from '#src/app/cli/planning-
 import { type PlanningOptions, planPullRequest } from '#src/features/plan/lib/planner.ts';
 import { PlanJsonSchema } from '#src/features/plan/model/plan.ts';
 import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
-import { commandFailed } from '#src/shared/model/tool-failed.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Writes a plan as the JSON the command prints.

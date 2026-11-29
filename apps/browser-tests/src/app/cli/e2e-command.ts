@@ -6,7 +6,7 @@ import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { E2E_FLOWS, type E2eFlow, e2eSpec } from '#src/features/e2e/model/e2e-flows.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What `e2e` is started with: the dev server's port.

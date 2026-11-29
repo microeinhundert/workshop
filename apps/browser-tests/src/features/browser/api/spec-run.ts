@@ -7,7 +7,7 @@ import { specOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/shared/api/tool-run.ts';
 import { packagePath } from '#src/shared/lib/package-paths.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Playwright's configuration, in this package.

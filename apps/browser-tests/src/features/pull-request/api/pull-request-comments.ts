@@ -2,7 +2,7 @@ import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe, Schema, 
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A comment of a pull request, as far as the CLI reads it.

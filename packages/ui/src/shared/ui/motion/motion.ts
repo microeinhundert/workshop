@@ -2,6 +2,7 @@ import { Component, Mount } from '@effect/ui';
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
+import { MotionCutShort } from '#src/shared/model/motion-failures.ts';
 import { Springs, type SpringTiming } from '#src/shared/ui/motion/springs.ts';
 
 /**
@@ -132,16 +133,6 @@ const LEAVING: Movement = {
   },
   timing: Springs.LEAVE,
 };
-
-/**
- * A motion that stopped before it played out: another replaced it, or its element left.
- */
-class MotionCutShort extends Schema.TaggedError<
-  MotionCutShort,
-  {
-    readonly brand: unique symbol;
-  }
->()('MotionCutShort', {}) {}
 
 /**
  * Where an element sits in its offset parent, scroll aside.

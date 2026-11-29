@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Inspectable, Path, pipe, Schema, String } from 'effect';
 
 import { type CapturedPage, CapturedPageFileSchema, MEASUREMENTS_FOLDER } from '#src/features/capture/model/captured-page.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Writes a measurement file.

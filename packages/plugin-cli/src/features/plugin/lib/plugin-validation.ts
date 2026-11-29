@@ -2,7 +2,7 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { validateManifests } from '#src/features/plugin/lib/plugin-manifests.ts';
 import { validateSkill } from '#src/features/skill/lib/skill-validation.ts';
-import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
+import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
  * Requires a nonempty collection of skill directories and validates every one, holding the named skill to the stage

@@ -2,7 +2,7 @@ import { runProcess } from '@studio/effect-kit';
 import { Duration, Effect, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * How long a tool gets to stop when its run is interrupted before it is killed.

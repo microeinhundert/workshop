@@ -3,7 +3,7 @@ import { Effect, Match, Option, Result } from 'effect';
 import type { CaseAuthor, Judgement } from '#src/features/authoring/model/case-author.ts';
 import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import type { Verdict } from '#src/features/results/model/manifest.ts';
-import type { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import type { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * How often a spec that was at fault is repaired before its case counts as inconclusive.
