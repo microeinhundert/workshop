@@ -198,6 +198,7 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
     `${PRELUDE} declare function make(): Record<string, Command>; const commands: Record<string, Command> = make();`,
     `${PRELUDE} import { Commands } from './types'; const commands: Commands = { start: startCommand };`,
     `${PRELUDE} type Diet = 'vegan' | 'omnivore'; const labels: Record<Diet, string> = { vegan: 'V', omnivore: 'O' };`,
+    `${PRELUDE} type Diet = 'vegan' | 'omnivore'; const labels: { readonly [Name in Diet]: string } = { vegan: 'V', omnivore: 'O' };`,
     `${PRELUDE} type Diet = 'vegan' | 'omnivore'; type Labels = Record<Diet, string>; const labels: Labels = { vegan: 'V', omnivore: 'O' };`,
     `${PRELUDE} type Diet = 'vegan' | 'omnivore'; const labels: Readonly<Record<Diet, string>> = { vegan: 'V', omnivore: 'O' };`,
     `${PRELUDE} const labels: Record<'a' | 'b', number> = { a: 1, b: 2 };`,

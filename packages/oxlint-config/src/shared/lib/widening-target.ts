@@ -266,7 +266,7 @@ const literalWideningTarget = (literal: ESTree.TSTypeLiteral): Option.Option<Wid
 /**
  * Target a non-reference type is: `unknown`, `object`, a type literal's target, or an open mapped type.
  */
-const structuralWideningTarget = (type: ESTree.TSType): Option.Option<WideningTargetKind> => {
+const structuralWideningTarget = (type: ESTree.TSType, environment: TypeEnvironment): Option.Option<WideningTargetKind> => {
   return Match.value(type).pipe(
     Match.withReturnType<Option.Option<WideningTargetKind>>(),
     Match.discriminator('type')('TSUnknownKeyword', () => {
@@ -276,8 +276,8 @@ const structuralWideningTarget = (type: ESTree.TSType): Option.Option<WideningTa
       return Option.some('object');
     }),
     Match.discriminator('type')('TSTypeLiteral', literalWideningTarget),
-    Match.discriminator('type')('TSMappedType', () => {
-      return Option.some('open dictionary');
+    Match.discriminator('type')('TSMappedType', (mapped) => {
+      return openDictionaryWhen(isBroadKey(mapped.constraint, initialResolution(environment)));
     }),
     Match.orElse(() => {
       return Option.none();
@@ -305,6 +305,8 @@ export const classifyWideningTarget = (type: ESTree.TSType, environment: TypeEnv
         },
       });
     }),
-    Match.orElse(structuralWideningTarget),
+    Match.orElse((structural) => {
+      return structuralWideningTarget(structural, environment);
+    }),
   );
 };
