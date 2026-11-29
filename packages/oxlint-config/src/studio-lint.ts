@@ -96,8 +96,10 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'eslint/no-plusplus': 'off',
-    // TypeScript reports every redeclaration itself (TS2451); the rule also flags a Schema const and its type alias, which
-    // share a name on purpose (`ui-schema-type-name`) because a type and a value live in separate namespaces.
+    // TypeScript itself rejects a duplicate block-scoped, function or class declaration, so the rule finds nothing the
+    // compiler misses. What it adds is a report on a Schema const paired with a type alias of the same name, which is
+    // Effect's documented idiom (`const Person = Schema.Struct(…)` with `type Person = typeof Person.Type`,
+    // `effect/src/Schema.ts:3591-3599`) and the Studio's (`ui-schema-type-name`).
     'eslint/no-redeclare': 'off',
     'eslint/no-restricted-imports': [
       'error',
