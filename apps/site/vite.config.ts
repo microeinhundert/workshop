@@ -68,6 +68,19 @@ export default defineConfig({
     license: true,
   },
   css: STUDIO_CSS,
+  environments: {
+    // The Worker deploys as the one self-contained module `dist/server/index.js`. A dependency's dynamic import (such as
+    // purejsimage's executor) is inlined instead of becoming a chunk beside it.
+    server: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: false,
+          },
+        },
+      },
+    },
+  },
   lint: SITE_LINT,
   plugins: [
     studioCssModules(),
