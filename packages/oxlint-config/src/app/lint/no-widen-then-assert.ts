@@ -1,41 +1,14 @@
-import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
+import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../../shared/lib/broad-types.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
+import { type KnownValueEvidence, knownValueEvidence, referencedVariable, variableDeclarator } from '../../shared/lib/known-value-evidence.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
 import { isTypeAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
 import { typesHaveSameSyntax } from '../../shared/lib/type-syntax.ts';
-
-/**
- * Expressions whose value is established by their own syntax.
- */
-const SELF_EVIDENT_EXPRESSION_TYPES = HashSet.make('ArrayExpression', 'ArrowFunctionExpression', 'ClassExpression', 'FunctionExpression', 'Literal', 'NewExpression', 'ObjectExpression', 'TemplateLiteral');
-
-/**
- * Proof that a value was known before it was widened, with its precise type when the code states one.
- */
-interface KnownValueEvidence {
-  readonly type: Option.Option<ESTree.TSType>;
-}
-
-/**
- * Where evidence is searched: the file's scopes, the function flow it must stay in, and the variables already followed.
- */
-interface EvidenceSearch {
-  readonly boundary: ESTree.Node;
-  readonly scopes: readonly Scope[];
-  readonly visited: readonly Variable[];
-}
-
-/**
- * A binding identifier together with the type its annotation states.
- */
-interface AnnotatedIdentifier {
-  readonly annotation: ESTree.TSType;
-  readonly identifier: ESTree.Node;
-}
+import { unwrapCheckedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The broad kind a declaration widens to, and the expression whose value it widens.
@@ -54,145 +27,6 @@ interface WidenedBinding {
   readonly declaredAt: number;
   readonly evidence: KnownValueEvidence;
 }
-
-/**
- * Variable an identifier resolves to, read from the reference the scope analysis recorded for its exact span.
- */
-const resolvedVariable = (scopes: readonly Scope[], identifier: ESTree.IdentifierReference): Option.Option<Variable> => {
-  const reference = Array.findFirst(scopes, (scope) => {
-    return Array.findFirst(scope.references, (candidate) => {
-      return candidate.identifier.start === identifier.start && candidate.identifier.end === identifier.end;
-    });
-  });
-
-  return Option.flatMap(reference, (found) => {
-    return Option.fromNullOr(found.resolved);
-  });
-};
-
-/**
- * Whether the search already followed a variable, compared by identity.
- */
-const isVisited = (search: EvidenceSearch, variable: Variable): boolean => {
-  return Array.some(search.visited, (visited) => {
-    return visited === variable;
-  });
-};
-
-/**
- * Declarator that defines a variable, when it is declared with `const`, `let` or `var`.
- */
-const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDeclarator> => {
-  return Array.findFirst(variable.defs, (definition) => {
-    if (definition.type !== 'Variable' || definition.node.type !== 'VariableDeclarator') {
-      return Option.none();
-    }
-
-    return Option.some(definition.node);
-  });
-};
-
-/**
- * Evidence from a stated type, unless that type is itself broad.
- */
-const statedTypeEvidence = (type: ESTree.TSType): Option.Option<KnownValueEvidence> => {
-  if (Option.isSome(broadTypeKind(type))) {
-    return Option.none();
-  }
-
-  return Option.some({
-    type: Option.some(type),
-  });
-};
-
-/**
- * First identifier of a variable that carries a type annotation, with that annotation.
- */
-const annotatedIdentifier = (variable: Variable): Option.Option<AnnotatedIdentifier> => {
-  return Array.findFirst(variable.identifiers, (identifier) => {
-    if (Predicate.isNullish(identifier.typeAnnotation)) {
-      return Option.none();
-    }
-
-    return Option.some({
-      annotation: identifier.typeAnnotation.typeAnnotation,
-      identifier,
-    });
-  });
-};
-
-/**
- * Evidence from an annotated binding, which counts only inside the function flow being searched.
- */
-const annotationEvidence = (annotated: AnnotatedIdentifier, boundary: ESTree.Node): Option.Option<KnownValueEvidence> => {
-  if (enclosingBoundary(annotated.identifier) !== boundary) {
-    return Option.none();
-  }
-
-  return statedTypeEvidence(annotated.annotation);
-};
-
-/**
- * Initializer of a variable bound by a stable `const` in the function flow being searched.
- */
-const stableInitializer = (variable: Variable, boundary: ESTree.Node): Option.Option<ESTree.Expression> => {
-  return Option.flatMap(variableDeclarator(variable), (declarator) => {
-    if (!isStableConst(declarator, variable) || enclosingBoundary(declarator) !== boundary) {
-      return Option.none();
-    }
-
-    return Option.some(declarator.init);
-  });
-};
-
-/**
- * Variable an expression refers to when it is an identifier, or none for any other expression.
- */
-const referencedVariable = (scopes: readonly Scope[], expression: ESTree.Expression): Option.Option<Variable> => {
-  return Match.value(expression).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return resolvedVariable(scopes, identifier);
-    }),
-    Match.orElse(Option.none<Variable>),
-  );
-};
-
-/**
- * Evidence that an expression holds a known value: a non-broad assertion, self-evident syntax, or a binding traced to one.
- * A binding counts through its own non-broad annotation, or else through the stable `const` initializer it was bound to.
- */
-const knownValueEvidence = (expression: ESTree.Expression, search: EvidenceSearch): Option.Option<KnownValueEvidence> => {
-  const unwrapped = unwrapParentheses(expression);
-
-  if (isTypeAssertion(unwrapped)) {
-    return statedTypeEvidence(unwrapped.typeAnnotation);
-  }
-
-  if (HashSet.has(SELF_EVIDENT_EXPRESSION_TYPES, unwrapped.type)) {
-    return Option.some({
-      type: Option.none(),
-    });
-  }
-
-  return Option.flatMap(referencedVariable(search.scopes, unwrapped), (variable) => {
-    if (isVisited(search, variable)) {
-      return Option.none();
-    }
-
-    const annotated = annotatedIdentifier(variable);
-
-    if (Option.isSome(annotated)) {
-      return annotationEvidence(annotated.value, search.boundary);
-    }
-
-    return Option.flatMap(stableInitializer(variable, search.boundary), (initializer) => {
-      return knownValueEvidence(initializer, {
-        ...search,
-        visited: [...search.visited, variable],
-      });
-    });
-  });
-};
 
 /**
  * Assertion in a `const` initializer that widens the value to a broad type (`value as unknown`).
@@ -226,7 +60,7 @@ const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: EST
   const widened = Option.match(assertion, {
     onNone: Function.constant(initializer),
     onSome: (widening) => {
-      return unwrapParentheses(widening.expression);
+      return unwrapCheckedExpression(widening.expression);
     },
   });
 
@@ -318,10 +152,10 @@ const recreatesEvidence = (sourceText: string, assertion: TypeAssertion, binding
 export const noWidenThenAssert = defineRule({
   create: (context) => {
     /**
-     * Reports an assertion on a widened binding that narrows it back.
+     * Reports an assertion on a widened binding that narrows it back, also through `!` and `satisfies` on the binding.
      */
     const checkAssertion = (assertion: TypeAssertion) => {
-      const variable = referencedVariable(context.sourceCode.scopeManager.scopes, unwrapParentheses(assertion.expression));
+      const variable = referencedVariable(context.sourceCode.scopeManager.scopes, unwrapCheckedExpression(assertion.expression));
 
       const widened = Option.flatMap(variable, (resolved) => {
         return widenedBinding(resolved, context.sourceCode.scopeManager.scopes);

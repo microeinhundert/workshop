@@ -1,9 +1,15 @@
 import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
+import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
+
+/**
+ * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
+ */
+const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
 
 /**
  * Whether a signature's return type is a type predicate about the named parameter.
@@ -19,13 +25,15 @@ const isTypePredicateSubject = (signature: FunctionSignature, parameterName: str
  */
 export const noUnknownParameters = defineRule({
   create: (context) => {
+    const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+
     /**
      * Reports a parameter annotated with `unknown` unless it is a `cause` or the subject of the signature's type predicate.
      */
     const checkParameter = (signature: FunctionSignature, parameter: ESTree.ParamPattern) => {
       const annotation = parameterTypeAnnotation(parameter);
 
-      if (Option.isNone(annotation) || !containsUnknownType(annotation.value.typeAnnotation)) {
+      if (Option.isNone(annotation) || !resolvedTypeMatches(annotation.value.typeAnnotation, environment, UNKNOWN_TYPE)) {
         return;
       }
 

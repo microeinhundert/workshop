@@ -1,7 +1,13 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
+
+/**
+ * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
+ */
+const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
 
 /**
  * The modules that export Vitest's `assert`.
@@ -17,18 +23,20 @@ const isAssertMethod = (references: References, callee: ESTree.Node): boolean =>
 };
 
 /**
- * Bans an `unknown` type argument on an `assert.*` call (`assert.deepStrictEqual<unknown>(actual, expected)`), which
+ * Bans an `unknown` type argument on an `assert.*` call (`assert.deepStrictEqual<unknown>(actual, expected)`, also a
+ * union with `unknown` or a local alias of it), which
  * widens both sides so the assertion type-checks against any expected value; the arguments' own types keep the
  * comparison honest, and a value of a wider type is decoded or narrowed before it is compared.
  */
 export const noUnknownAssertionType = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, ...VITEST_SOURCES);
+    const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
 
     return {
       CallExpression: (node) => {
         const widened = Array.filter(node.typeArguments?.params ?? [], (parameter) => {
-          return parameter.type === 'TSUnknownKeyword';
+          return resolvedTypeMatches(parameter, environment, UNKNOWN_TYPE);
         });
 
         if (!isAssertMethod(references, node.callee) || !Array.isReadonlyArrayNonEmpty(widened)) {

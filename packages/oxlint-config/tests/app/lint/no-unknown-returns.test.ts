@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('studio/no-unknown-returns', noUnknownReturns, {
   invalid: [
     {
+      code: 'function load(): Readonly<unknown> { return input; }',
+      errors: [ERROR],
+      name: 'unknown inside Readonly',
+    },
+    {
+      code: 'function load(): Promise<Required<unknown>> { return promise; }',
+      errors: [ERROR],
+      name: 'a promise of a wrapped unknown',
+    },
+    {
       code: 'function load(): unknown { return input; }',
       errors: [ERROR],
     },
@@ -60,6 +70,7 @@ ruleTester.run('studio/no-unknown-returns', noUnknownReturns, {
     },
   ],
   valid: [
+    'type Readonly<T> = { readonly value: T }; function load(): Readonly<unknown> { return input; }',
     'type ImportedValue = unknown;',
     'function parse(): ImportedValue { return input; }',
     'function parse(): User { return user; }',

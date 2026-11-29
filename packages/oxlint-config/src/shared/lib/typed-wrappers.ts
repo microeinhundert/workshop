@@ -1,4 +1,4 @@
-import { HashSet } from 'effect';
+import { HashSet, Match } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -27,4 +27,19 @@ export const unwrapTypedExpression = (expression: ESTree.Expression): ESTree.Exp
   }
 
   return unwrapTypedExpression(expression.expression);
+};
+
+/**
+ * Expression inside any parentheses, non-null assertions and `satisfies` clauses, which check a value without claiming
+ * a new type for it the way an `as` or `<T>` assertion does.
+ */
+export const unwrapCheckedExpression = (expression: ESTree.Expression): ESTree.Expression => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('ParenthesizedExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', (wrapper) => {
+      return unwrapCheckedExpression(wrapper.expression);
+    }),
+    Match.orElse((unwrapped) => {
+      return unwrapped;
+    }),
+  );
 };

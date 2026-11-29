@@ -313,7 +313,7 @@ export const noKnownValueWidening = defineRule({
   create: (context) => {
     const widening = {
       context,
-      environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
+      environment: createTypeEnvironment(context.sourceCode),
     };
 
     return {

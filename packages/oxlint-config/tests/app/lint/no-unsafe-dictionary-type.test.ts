@@ -174,8 +174,31 @@ ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
       code: 'function local() { type Record<K, V> = { key: K; value: V }; type A = Record<string, unknown>; } function global() { type A = Record<string, unknown>; }',
       errors: 1,
     },
+    {
+      code: "import { Record } from 'effect'; type A = Record.ReadonlyRecord<string, unknown>;",
+      errors: [ERROR],
+    },
+    {
+      code: "import type { Record as Rec } from 'effect'; type A = Rec.ReadonlyRecord<string, object>;",
+      errors: [ERROR],
+    },
+    {
+      code: "import * as Record from 'effect/Record'; type A = Record.ReadonlyRecord<string, any>;",
+      errors: [ERROR],
+    },
+    {
+      code: 'type A = globalThis.Record<string, unknown>;',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Record<K, V> = { key: K; value: V }; type A = globalThis.Record<string, unknown>;',
+      errors: 1,
+    },
   ],
   valid: [
+    "import { Record } from 'effect'; type A = Record.ReadonlyRecord<string, Command>;",
+    "import { Record } from './local'; type A = Record.ReadonlyRecord<string, unknown>;",
+    'type A = Schema.Record<string, unknown>;',
     'type Commands = Record<string, Command>;',
     'type Metadata = Record<PropertyKey, JsonValue>;',
     'type PermissionLevels = Record<Permission, number>;',

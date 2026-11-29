@@ -11,6 +11,21 @@ const ERROR = {
 ruleTester.run('studio/no-object-parameters', noObjectParameters, {
   invalid: [
     {
+      code: 'function f(value: NonNullable<object>) {}',
+      errors: [ERROR],
+      name: 'object inside NonNullable',
+    },
+    {
+      code: 'function f(value: Readonly<object>) {}',
+      errors: [ERROR],
+      name: 'object inside Readonly',
+    },
+    {
+      code: 'type Alias = Partial<Required<object>>; function f(value: Alias) {}',
+      errors: [ERROR],
+      name: 'an alias of nested wrappers',
+    },
+    {
       code: 'function f(value: object) {}',
       errors: [ERROR],
     },
@@ -77,6 +92,7 @@ ruleTester.run('studio/no-object-parameters', noObjectParameters, {
     },
   ],
   valid: [
+    'type Readonly<T> = { readonly value: T }; function f(value: Readonly<object>) {}',
     'type Alias = object;',
     'function f(value: Alias) {}',
     'interface Owner { readonly id: string } function f(value: Owner) {}',

@@ -11,6 +11,21 @@ const ERROR = {
 ruleTester.run('studio/no-unknown-parameters', noUnknownParameters, {
   invalid: [
     {
+      code: 'function parse(value: Readonly<unknown>): void {}',
+      errors: [ERROR],
+      name: 'unknown inside Readonly',
+    },
+    {
+      code: 'function parse(value: NonNullable<unknown>): void {}',
+      errors: [ERROR],
+      name: 'unknown inside NonNullable',
+    },
+    {
+      code: 'type Input = string | unknown; function parse(value: Input): void {}',
+      errors: [ERROR],
+      name: 'a local alias containing unknown',
+    },
+    {
       code: 'function parse(value: unknown): void {}',
       errors: [ERROR],
     },
@@ -46,6 +61,7 @@ ruleTester.run('studio/no-unknown-parameters', noUnknownParameters, {
     },
   ],
   valid: [
+    'type Readonly<T> = { readonly value: T }; function parse(value: Readonly<unknown>): void {}',
     'function enrich(cause: unknown): void {}',
     'function enrich(cause: Error | unknown): void {}',
     'function isString(value: unknown): value is string { return true; }',

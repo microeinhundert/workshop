@@ -1,18 +1,13 @@
 import { Array, HashSet, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { hasVisibleTypeBinding } from './type-alias-resolution.ts';
+import { hasVisibleTypeBinding, TRANSPARENT_WRAPPERS } from './type-alias-resolution.ts';
 import type { TypeEnvironment } from './type-environment.ts';
 
 /**
  * Global utility types the dictionary rules understand, unless a local declaration shadows them.
  */
 const BUILT_INS = HashSet.make('NonNullable', 'Omit', 'Partial', 'Pick', 'PropertyKey', 'Readonly', 'Record', 'Required');
-
-/**
- * Built-in wrappers that keep the dictionary and value structure of their first type argument.
- */
-const TRANSPARENT_WRAPPERS = HashSet.make('NonNullable', 'Partial', 'Readonly', 'Required');
 
 /**
  * Name of a type reference, when it is a plain identifier rather than a qualified name.

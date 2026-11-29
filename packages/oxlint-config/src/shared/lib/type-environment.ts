@@ -1,5 +1,5 @@
 import { Array, Match, Option } from 'effect';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, type TypeAliasEnvironment } from './type-alias-resolution.ts';
 
@@ -8,6 +8,7 @@ import { createTypeAliasEnvironment, type TypeAliasEnvironment } from './type-al
  */
 export interface TypeEnvironment {
   readonly interfaces: Readonly<Record<string, Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>>>;
+  readonly sourceCode: SourceCode;
   readonly typeAliases: TypeAliasEnvironment;
 }
 
@@ -41,13 +42,14 @@ const declaredInterface = (statement: ESTree.Statement): Option.Option<ESTree.TS
 /**
  * Type environment of a program: its module-level interfaces and its lexical type aliases.
  */
-export const createTypeEnvironment = (program: ESTree.Program, visitorKeys: Readonly<Record<string, readonly string[]>>): TypeEnvironment => {
-  const interfaces = Array.getSomes(Array.map(program.body, declaredInterface));
+export const createTypeEnvironment = (sourceCode: SourceCode): TypeEnvironment => {
+  const interfaces = Array.getSomes(Array.map(sourceCode.ast.body, declaredInterface));
 
   return {
     interfaces: Array.groupBy(interfaces, (declaration) => {
       return declaration.id.name;
     }),
-    typeAliases: createTypeAliasEnvironment(program, visitorKeys),
+    sourceCode,
+    typeAliases: createTypeAliasEnvironment(sourceCode.ast, sourceCode.visitorKeys),
   };
 };

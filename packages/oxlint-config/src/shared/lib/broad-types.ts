@@ -2,6 +2,7 @@ import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapTypeParentheses } from './parentheses.ts';
+import { TRANSPARENT_WRAPPERS } from './type-alias-resolution.ts';
 
 /**
  * How a broad type erases evidence: as a top type (`unknown`, `any`), as `object`, or as an open record of top values.
@@ -128,7 +129,31 @@ const isBroadRecordType = (type: ESTree.TSType): boolean => {
 };
 
 /**
- * How a type erases evidence, or none when it keeps some.
+ * Whether a type is an empty object type, `{}` or `Object`, which admits every value but `null` and `undefined`.
+ */
+const isEmptyObjectType = (type: ESTree.TSType): boolean => {
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSTypeLiteral', (literal) => {
+      return Array.isReadonlyArrayEmpty(literal.members);
+    }),
+    Match.orElse((other) => {
+      return Option.exists(referenceArguments(other, 'Object'), Array.isReadonlyArrayEmpty);
+    }),
+  );
+};
+
+/**
+ * The first type argument of a built-in transparent wrapper (`Readonly<object>` → `object`), or none.
+ */
+const wrappedType = (type: ESTree.TSType): Option.Option<ESTree.TSType> => {
+  return Array.findFirst(TRANSPARENT_WRAPPERS, (wrapper) => {
+    return Option.flatMap(referenceArguments(type, wrapper), Array.head);
+  });
+};
+
+/**
+ * How a type erases evidence, or none when it keeps some: a top type, `object` or an empty object type, or an open
+ * record, also inside a transparent wrapper.
  */
 export const broadTypeKind = (type: ESTree.TSType): Option.Option<BroadTypeKind> => {
   const unwrapped = unwrapTypeParentheses(type);
@@ -142,11 +167,14 @@ export const broadTypeKind = (type: ESTree.TSType): Option.Option<BroadTypeKind>
     Match.discriminator('type')('TSObjectKeyword', () => {
       return Option.some('object');
     }),
+    Match.when(isEmptyObjectType, () => {
+      return Option.some('object');
+    }),
     Match.when(isBroadRecordType, () => {
       return Option.some('record');
     }),
-    Match.orElse(() => {
-      return Option.none();
+    Match.orElse((other) => {
+      return Option.flatMap(wrappedType(other), broadTypeKind);
     }),
   );
 };

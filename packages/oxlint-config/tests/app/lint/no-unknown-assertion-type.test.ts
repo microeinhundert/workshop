@@ -27,6 +27,33 @@ ruleTester.run('studio/no-unknown-assertion-type', noUnknownAssertionType, {
       code: 'assert.include<unknown, string>(list, "a");',
       errors: [UNKNOWN_ERROR],
     },
+    {
+      code: 'assert.deepStrictEqual<Generation | unknown>(actual, expected);',
+      errors: [UNKNOWN_ERROR],
+      name: 'a union containing unknown',
+    },
+    {
+      code: 'type Anything = unknown; assert.deepStrictEqual<Anything>(actual, expected);',
+      errors: [UNKNOWN_ERROR],
+      name: 'a local alias of unknown',
+    },
+    {
+      code: 'type Anything = (Generation | unknown); type Wide = Anything; assert.strictEqual<Wide>(decoded, 1);',
+      errors: [UNKNOWN_ERROR],
+      name: 'an alias chain ending in a union with unknown',
+    },
+    {
+      code: 'assert.deepStrictEqual<Readonly<unknown>>(actual, expected);',
+      errors: [UNKNOWN_ERROR],
+      name: 'unknown inside a transparent wrapper',
+    },
   ],
-  valid: ['assert.deepStrictEqual(actual, expected);', 'assert.deepStrictEqual<Generation>(actual, expected);', 'expect.equal<unknown>(actual, expected);', 'const decode = Schema.decodeUnknownSync<unknown>(schema);'],
+  valid: [
+    'type Known = Generation; assert.deepStrictEqual<Known>(actual, expected);',
+    'function check<Anything>() { type Value = unknown; } assert.deepStrictEqual<Value>(actual, expected);',
+    'assert.deepStrictEqual(actual, expected);',
+    'assert.deepStrictEqual<Generation>(actual, expected);',
+    'expect.equal<unknown>(actual, expected);',
+    'const decode = Schema.decodeUnknownSync<unknown>(schema);',
+  ],
 });
