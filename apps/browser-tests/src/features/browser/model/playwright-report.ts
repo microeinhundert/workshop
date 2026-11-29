@@ -9,7 +9,8 @@ const AttachmentSchema = Schema.Struct({
 });
 
 /**
- * One run of a test: how it ended, the files Playwright kept and, when it failed, why.
+ * One run of a test: how it ended, the files Playwright kept and, when it failed, why. The report names the test
+ * it belongs to by its title, which {@link reportedRun} puts on each run.
  */
 const TestResultSchema = Schema.Struct({
   attachments: Schema.Array(AttachmentSchema),
@@ -19,6 +20,7 @@ const TestResultSchema = Schema.Struct({
     }),
   ),
   status: Schema.Literals(['passed', 'failed', 'timedOut', 'skipped', 'interrupted']),
+  title: Schema.optionalKey(Schema.String),
 });
 
 /**
@@ -34,6 +36,7 @@ interface Suite {
     readonly tests: readonly {
       readonly results: readonly TestResult[];
     }[];
+    readonly title: string;
   }[];
   readonly suites?: readonly Suite[];
 }
@@ -49,6 +52,7 @@ const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
           results: Schema.Array(TestResultSchema),
         }),
       ),
+      title: Schema.String,
     }),
   ),
   suites: Schema.suspend(() => {
@@ -87,7 +91,12 @@ export interface ReportedRun {
 const suiteResults = (suite: Suite): readonly TestResult[] => {
   const own = Array.flatMap(suite.specs, (spec) => {
     return Array.flatMap(spec.tests, (test) => {
-      return test.results;
+      return Array.map(test.results, (result) => {
+        return {
+          ...result,
+          title: spec.title,
+        };
+      });
     });
   });
 

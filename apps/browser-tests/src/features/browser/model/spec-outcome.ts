@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 
-import { Array, Option } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import type { ReportedRun, TestResult } from '#src/features/browser/model/playwright-report.ts';
 
@@ -40,34 +40,55 @@ const attachedFile = (results: readonly TestResult[], name: string) => {
  * Why a failed test run failed, in Playwright's words without its terminal colors.
  */
 const failureMessage = (result: TestResult) => {
-  return withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE);
+  const message = withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE);
+
+  return Option.match(Option.fromUndefinedOr(result.title), {
+    onNone: Function.constant(message),
+    onSome: (title) => {
+      return `${title}: ${message}`;
+    },
+  });
 };
 
 /**
  * Why a spec that ran no test did not: the errors Playwright reported, such as a file that does not load, or that it
  * holds no test.
  */
-const noTestsRun = (errors: readonly string[]) => {
+const noTestsRun = (errors: readonly string[], skipped: number) => {
   if (Array.isReadonlyArrayNonEmpty(errors)) {
     return `The spec could not load: ${withoutTerminalColors(Array.join(errors, '\n'))}`;
+  }
+
+  if (skipped > 0) {
+    return `${NO_TESTS} Every run was skipped.`;
   }
 
   return NO_TESTS;
 };
 
 /**
- * Why the spec did not pass, or none when it ran at least one test and no run failed; a skipped run does not fail it.
+ * Why the spec did not pass, or none when it ran at least one test and no run failed: every failed run, each with the
+ * title of its test, one after the other. A skipped run is neither a pass nor a failure, so a spec whose runs were all
+ * skipped ran no test.
  */
 const failureOf = ({ errors, results }: ReportedRun) => {
-  if (Array.isReadonlyArrayEmpty(results)) {
-    return Option.some(noTestsRun(errors));
-  }
-
-  const failed = Array.findFirst(results, (result) => {
-    return result.status !== 'passed' && result.status !== 'skipped';
+  const ran = Array.filter(results, (result) => {
+    return result.status !== 'skipped';
   });
 
-  return Option.map(failed, failureMessage);
+  if (Array.isReadonlyArrayEmpty(ran)) {
+    return Option.some(noTestsRun(errors, results.length));
+  }
+
+  const failed = Array.filter(ran, (result) => {
+    return result.status !== 'passed';
+  });
+
+  if (Array.isReadonlyArrayEmpty(failed)) {
+    return Option.none();
+  }
+
+  return Option.some(pipe(failed, Array.map(failureMessage), Array.join('\n\n')));
 };
 
 /**

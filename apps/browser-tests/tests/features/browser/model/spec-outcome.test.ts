@@ -49,7 +49,7 @@ describe('Spec outcome', () => {
     assertNone(outcome.screenshot);
   });
 
-  it('passes a spec whose runs passed or were skipped', () => {
+  it('passes a spec whose runs passed or were skipped, as long as one passed', () => {
     const outcome = specOutcome({
       errors: [],
       results: [
@@ -64,13 +64,50 @@ describe('Spec outcome', () => {
     assertNone(outcome.failure);
   });
 
-  it('fails a spec with the message of its first failed run, without terminal colors', () => {
+  it('fails a spec with the message of its failed run, without terminal colors', () => {
     const outcome = specOutcome({
       errors: [],
       results: [PASSED, FAILED],
     });
 
     assertSome(outcome.failure, 'Error: locator not found');
+  });
+
+  it('lists every failed run of a spec, each under the title of its test, and none that passed', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          ...FAILED,
+          title: 'first test',
+        },
+        {
+          ...PASSED,
+          title: 'second test',
+        },
+        {
+          attachments: [],
+          status: 'timedOut',
+          title: 'third test',
+        },
+      ],
+    });
+
+    assertSome(outcome.failure, 'first test: Error: locator not found\n\nthird test: The spec failed without a message.');
+  });
+
+  it('fails a spec whose runs were all skipped, as one that ran no test', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          attachments: [],
+          status: 'skipped',
+        },
+      ],
+    });
+
+    assertSome(outcome.failure, 'The spec ran no test. Every run was skipped.');
   });
 
   it('keeps the screenshot of a failed spec', () => {

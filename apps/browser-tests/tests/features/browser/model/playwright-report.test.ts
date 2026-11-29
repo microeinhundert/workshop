@@ -60,6 +60,18 @@ describe('Playwright report', () => {
     });
   });
 
+  it.effect('names each test run by the title of its test', () => {
+    return Effect.gen(function* () {
+      const text = yield* encodeJson({
+        suites: [group('passed')],
+      });
+
+      const report = yield* decodeReport(text);
+
+      assert.deepStrictEqual(Array.map(reportedRun(report).results, Struct.get('title')), ['case']);
+    });
+  });
+
   it.effect('lists the test runs of nested describe blocks after those of their file', () => {
     return Effect.gen(function* () {
       const text = yield* encodeJson({
