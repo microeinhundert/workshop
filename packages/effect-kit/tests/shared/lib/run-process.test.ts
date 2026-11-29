@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Ref } from 'effect';
+import { Duration, Effect, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled, runProcess } from '#src/shared/lib/run-process.ts';
@@ -44,6 +44,59 @@ const recordingSpawner = Effect.fnUntraced(function* (pids: Ref.Ref<readonly num
     });
   });
 });
+
+/**
+ * A spawner whose process ends with no output and whose exit cannot be observed: its `exitCode` fails with the given error.
+ */
+const failingExitSpawner = (failure: PlatformError.PlatformError) => {
+  return ChildProcessSpawner.make(() => {
+    return Effect.succeed(
+      ChildProcessSpawner.makeHandle({
+        all: Stream.empty,
+        exitCode: Effect.fail(failure),
+        getInputFd: () => {
+          return Sink.drain;
+        },
+        getOutputFd: () => {
+          return Stream.empty;
+        },
+        isRunning: Effect.succeed(false),
+        kill: () => {
+          return Effect.void;
+        },
+        pid: ChildProcessSpawner.ProcessId(1),
+        stderr: Stream.empty,
+        stdin: Sink.drain,
+        stdout: Stream.empty,
+        unref: Effect.succeed(Effect.void),
+      }),
+    );
+  });
+};
+
+/**
+ * A failure of the exit of a process, of the given kind and operation, with the given cause.
+ */
+const exitFailure = (tag: PlatformError.SystemErrorTag, method: string, cause: unknown) => {
+  return PlatformError.systemError({
+    _tag: tag,
+    cause,
+    method,
+    module: 'ChildProcess',
+  });
+};
+
+/**
+ * What the spawner says of a process that a signal ended.
+ */
+const SIGNAL_TEXT = "Process interrupted due to receipt of signal: 'SIGKILL'";
+
+/**
+ * The failure of `runProcess` when the exit of the process fails with the given error.
+ */
+const failureOfExit = (failure: PlatformError.PlatformError) => {
+  return runProcess(node('')).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, failingExitSpawner(failure)), Effect.flip);
+};
 
 // A live clock, since the timeout of the interrupt case never fires on the test clock.
 layer(NodeServices.layer, {
@@ -125,7 +178,72 @@ layer(NodeServices.layer, {
         assert.instanceOf(failure, ProcessSignalled);
         assert.strictEqual(failure.signal, 'SIGTERM');
         assert.include(failure.message, 'SIGTERM');
-        assert.isDefined(failure.cause);
+
+        const { cause } = failure;
+        const reason = PlatformError.isPlatformError(cause) ? cause.reason : undefined;
+
+        assert.strictEqual(reason?._tag, 'Unknown');
+        assert.strictEqual(reason?.method, 'exitCode');
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'keeps the platform error of an exit that failed for another reason than a signal',
+    () => {
+      return Effect.gen(function* () {
+        const lost = exitFailure('Unknown', 'exitCode', new Error('Process was lost'));
+        const failure = yield* failureOfExit(lost);
+
+        assert.strictEqual(failure, lost);
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'keeps the platform error of an exit whose cause is no Error, though it says a signal ended it',
+    () => {
+      return Effect.gen(function* () {
+        const bare = exitFailure('Unknown', 'exitCode', SIGNAL_TEXT);
+        const failure = yield* failureOfExit(bare);
+
+        assert.strictEqual(failure, bare);
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'keeps the platform error of a classified exit error, whatever it says',
+    () => {
+      return Effect.gen(function* () {
+        const classified = exitFailure('NotFound', 'exitCode', new Error(SIGNAL_TEXT));
+        const failure = yield* failureOfExit(classified);
+
+        assert.strictEqual(failure, classified);
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'keeps the platform error of a failure of another operation than the exit, whatever it says',
+    () => {
+      return Effect.gen(function* () {
+        const otherMethod = exitFailure('Unknown', 'kill', new Error(SIGNAL_TEXT));
+        const failure = yield* failureOfExit(otherMethod);
+
+        assert.strictEqual(failure, otherMethod);
       });
     },
     {
