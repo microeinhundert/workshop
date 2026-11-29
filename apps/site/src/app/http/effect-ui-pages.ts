@@ -2,7 +2,6 @@ import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { Array, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
-import { CacheControl } from 'remix/headers';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
@@ -53,7 +52,7 @@ export interface EffectUiPageRequest {
  * per-request nonce, with the referrer withheld and the content type not sniffed.
  */
 const PAGE_HEADERS = {
-  'cache-control': new CacheControl(PRIVATE_UNCACHED).toString(),
+  'cache-control': PRIVATE_UNCACHED,
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
 };
@@ -115,7 +114,7 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));
 
   if (Option.isNone(resolution)) {
-    return Option.some(notFoundResponse());
+    return Option.some(notFoundResponse().pipe(HttpServerResponse.toWeb));
   }
 
   if (Array.isReadonlyArrayNonEmpty(resolution.value.invalid)) {
@@ -127,7 +126,7 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
   }
 
   if (resolution.value.notFound) {
-    return Option.some(notFoundResponse());
+    return Option.some(notFoundResponse().pipe(HttpServerResponse.toWeb));
   }
 
   return Option.none();

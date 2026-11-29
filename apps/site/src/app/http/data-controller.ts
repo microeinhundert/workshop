@@ -1,28 +1,23 @@
-import { createController } from 'remix/router';
+import { Effect } from 'effect';
 
-import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
-import type { Viewer } from '#src/app/views/viewer.ts';
+import { requestViewer } from '#src/app/http/chatgpt-identity.ts';
+import { runStudioProgram } from '#src/app/http/effect-boundary.ts';
+import { studioRoute } from '#src/app/http/studio-route.ts';
+import { serveStudioRpcs } from '#src/app/rpc/rpc-server.ts';
+import { Viewer } from '#src/app/views/viewer.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
- * The Effect HTTP handler of the pages' RPCs, run as the given viewer.
+ * The pages' RPCs, answered for signed-in users only as the viewer of the request: the handlers run as the user the
+ * request names and build links on the request's origin.
  */
-export type RpcHandler = (request: Request, viewer: Viewer['Service']) => Promise<Response>;
+const signedInRpcs = Effect.gen(function* () {
+  const viewer = yield* requestViewer;
+
+  return yield* Effect.provideService(serveStudioRpcs, Viewer, viewer);
+});
 
 /**
- * The controller delegating the pages' RPCs to their Effect HTTP handler, for signed-in users only; the handlers
- * run as the user the router authenticated and build links on the request's origin.
+ * The route of the pages' RPCs.
  */
-export const dataController = (rpc: RpcHandler) => {
-  return createController(studioRoutes.data, {
-    actions: {
-      rpc: ({ auth, request, url }) => {
-        return rpc(request, {
-          origin: url.origin,
-          userId: auth.identity,
-        });
-      },
-    },
-    middleware: [requireChatGptUser],
-  });
-};
+export const dataRoutes = studioRoute(studioRoutes.data.rpc, runStudioProgram(studioRoutes.data.rpc.source, signedInRpcs));

@@ -1,11 +1,11 @@
-import { get, post, route } from 'remix/routes';
+import { get, post } from '#src/shared/routes/route-pattern.ts';
 
 /**
  * The shared URL contract of every path the Worker serves, grouped by the controller that owns it: browser scripts
  * and the stylesheet, the operator's schema migrations, the pages' data calls, result files and the reference images they were generated from, native form actions, pages and the platform endpoints. Links, forms,
  * redirects, the RPC client and the router all build on it.
  */
-export const studioRoutes = route({
+export const studioRoutes = {
   admin: {
     migrate: post('/admin/migrate'),
     migrations: get('/admin/migrations'),
@@ -40,6 +40,7 @@ export const studioRoutes = route({
     result: get('/results/:draftId/:requestId'),
   },
   platform: {
-    mcp: '/mcp',
+    // The MCP server registers its own methods at this path.
+    mcp: post('/mcp'),
   },
-});
+};

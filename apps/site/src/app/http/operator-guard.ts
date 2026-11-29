@@ -1,5 +1,6 @@
 import { Config, Effect, Function, Option, Redacted, Schema } from 'effect';
 import { Digest, Mac } from 'effect/crypto';
+import { HttpServerRequest } from 'effect/http';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { MigrationConfigurationError, NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -52,8 +53,8 @@ const isSameToken = Effect.fnUntraced(function* (expected: Redacted.Redacted, re
 /**
  * Admits only a request whose migration token header matches the configured token.
  */
-const requireToken = (configured: Redacted.Redacted, request: Request) => {
-  const received = request.headers.get(MIGRATION_TOKEN_HEADER) ?? '';
+const requireToken = (configured: Redacted.Redacted, request: HttpServerRequest.HttpServerRequest) => {
+  const received = request.headers[MIGRATION_TOKEN_HEADER] ?? '';
 
   return isSameToken(configured, received).pipe(
     Effect.filterOrFail(Function.identity, () => {
@@ -69,7 +70,8 @@ const requireToken = (configured: Redacted.Redacted, request: Request) => {
  * Admits only a request carrying the configured migration token. Without a configured token the endpoints do not
  * exist, and with an unusable one they fail as misconfigured; the hosting platform admits the request only with the Sites bypass token or a signed-in user before that.
  */
-export const requireOperator = Effect.fnUntraced(function* (request: Request) {
+export const requireOperator = Effect.fnUntraced(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
   const configured = yield* CONFIGURED_TOKEN;
 
   if (Option.isNone(configured)) {

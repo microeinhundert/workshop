@@ -1,73 +1,41 @@
-import { Function, Match, Predicate, Result } from 'effect';
-import { Headers } from 'effect/http';
-import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } from 'remix/middleware/auth';
+import { Effect } from 'effect';
+import { HttpServerRequest, Url } from 'effect/http';
 
 import { requireAuthenticatedUser } from '#src/app/http/authenticated-user.ts';
-import { failureResponse } from '#src/app/http/error-responses.ts';
-import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
-import type { UserId } from '#src/shared/model/identifiers.ts';
+import { Viewer } from '#src/app/views/viewer.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Message of the 401 answered to a request without a signed-in ChatGPT user.
+ * The failure for a request whose URL cannot be parsed; the Workers runtime only hands over absolute URLs.
  */
-const SIGN_IN_MESSAGE = 'Sign in to your private Studio to continue';
-
-/**
- * The auth outcome of a rejected identity header: an absent user stays anonymous, a malformed id fails.
- */
-const schemeFailure = (failure: AuthenticationError | ValidationError): AuthSchemeFailure | null => {
-  return Match.valueTags(failure, {
-    AuthenticationError: Function.constNull,
-    ValidationError: (invalid): AuthSchemeFailure => {
-      return {
-        code: 'invalid_credentials',
-        message: invalid.message,
-        status: 'failure',
-      };
-    },
-  });
-};
-
-/**
- * Authenticates the ChatGPT user the Sites platform forwards in `oai-authenticated-user-id`, decoded as an
- * {@link UserId} because it becomes the user's storage namespace. The platform owns sign-in and sign-out.
- */
-export const chatGptUserScheme: AuthScheme<UserId> = {
-  authenticate: (context) => {
-    return Result.match(requireAuthenticatedUser(Headers.fromInput(context.headers)), {
-      onFailure: schemeFailure,
-      onSuccess: (identity) => {
-        return {
-          identity,
-          status: 'success',
-        };
-      },
-    });
-  },
-  name: 'chatgpt',
-};
-
-/**
- * The typed failure of a request that is not signed in: a malformed id is invalid input, a missing one needs sign-in.
- */
-const authFailure = (auth: BadAuth) => {
-  if (Predicate.isUndefined(auth.error)) {
-    return AuthenticationError.make({
-      message: SIGN_IN_MESSAGE,
-    });
-  }
-
+const invalidRequestUrl = () => {
   return ValidationError.make({
-    message: auth.error.message,
+    message: 'Invalid request URL',
   });
 };
 
 /**
- * Admits only signed-in ChatGPT users and answers everyone else with the typed failure's response.
+ * The absolute URL of the current request, from which its public origin is read.
  */
-export const requireChatGptUser = requireAuth<UserId>({
-  onFailure: (_context, auth) => {
-    return failureResponse(authFailure(auth));
-  },
+export const requestUrl = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+
+  return yield* Effect.fromResult(Url.fromString(request.originalUrl)).pipe(Effect.mapError(invalidRequestUrl));
+});
+
+/**
+ * Admits only signed-in ChatGPT users: the user the Sites platform forwards in `oai-authenticated-user-id`, decoded
+ * as a `UserId` because it becomes the user's storage namespace, as the viewer of the request's origin. A request
+ * without the header fails with the sign-in failure and a malformed id with a validation failure. The platform owns
+ * sign-in and sign-out.
+ */
+export const requestViewer = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const userId = yield* Effect.fromResult(requireAuthenticatedUser(request.headers));
+  const url = yield* requestUrl;
+
+  return Viewer.of({
+    origin: url.origin,
+    userId,
+  });
 });

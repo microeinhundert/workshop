@@ -34,7 +34,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel'],
   },
   inbound: {
-    packages: ['@effect/ui', 'effect', 'remix'],
+    packages: ['@effect/ui', 'effect'],
     roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
   },
   kernel: {
@@ -46,7 +46,7 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['@effect/ui', '@effect/ui-kit', 'effect', 'remix'],
+    packages: ['@effect/ui', '@effect/ui-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 };

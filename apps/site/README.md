@@ -21,9 +21,9 @@ The Site builds on workspace packages in [`../../packages/`](../../packages/): [
 
 Layers depend only downward: `@studio/ui` and `@studio/icons` → `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `#src/` subpath imports. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
-`dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix's HTTP packages, Effect, Effect UI, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
+`dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Effect (`effect/http` included), Effect UI, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
-The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns HTTP routing, middleware and native actions until `effect/http` replaces it; Effect UI owns server rendering, hydration and page routing in the browser.
+The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. `effect/http` owns routing, middleware and native actions; Effect UI owns server rendering, hydration and page routing in the browser.
 
 ## Development
 
@@ -59,7 +59,7 @@ Lint runs `SITE_LINT` (`tooling/lint/oxlint.ts`): the shared preset and house ru
 
 The frontend is Effect UI (`@effect/ui`, `@effect/ui-kit`), with no React, React Router or JSX.
 `#src/shared/routes/studio-routes.ts` is the typed URL contract of the Worker, and `#src/app/ui/studio-route.ts` the
-`Route` union of the pages; `src/app/http/studio-router.ts` maps requests to Remix controllers backed directly by
+`Route` union of the pages; `src/app/http/studio-router.ts` maps requests to `effect/http` controllers backed directly by
 Effect use cases, and the page controllers render the pages with Effect UI's `HtmlServer.renderToHtml`. Library,
 groups, group, connection and result pages arrive with their saved data already rendered.
 
@@ -320,7 +320,7 @@ URL names the preview version (`version`), which the route requires to be curren
 saved preview is served after the ownership/deletion check without reading the
 original, as `private, max-age=31536000, immutable`; ETags still answer a
 revalidation with a 304. Every `Cache-Control` header is built from the named
-policies in `src/app/http/cache-policies.ts` through `remix/headers`.
+policies in `src/app/http/cache-policies.ts`.
 Deleting a generation purges all preview variants and metadata; late writes are
 removed if deletion races a transform. Preview failures do not fall back to sending
 the full original, and never block the separate original download route.

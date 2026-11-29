@@ -41,8 +41,7 @@
     "@studio/icons": "*",
     "@studio/ui": "*",
     "effect": "4.1.6",
-    "purejsimage": "0.18.0",
-    "remix": "3.3.0"
+    "purejsimage": "0.18.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.70.1",

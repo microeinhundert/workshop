@@ -1,19 +1,20 @@
-import { type Context, Effect, Function, Option, Predicate, Stream } from 'effect';
-import { HttpServerResponse, Mime } from 'effect/http';
-import { CacheControl, type CacheControlInit, ContentDisposition } from 'remix/headers';
-import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
+import { Effect, Function, Option, Predicate } from 'effect';
+import { type HttpServerRequest, HttpServerResponse, Mime } from 'effect/http';
 
+import { contentTypeOf, isCompressible, PLAIN_TEXT } from '#src/app/http/content-types.ts';
+import { answerFileRequest, FILE_ANSWER } from '#src/app/http/file-conditions.ts';
+import { optionalHeader } from '#src/app/http/optional-header.ts';
 import { presentText } from '#src/shared/lib/present-text.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache
- * policy.
+ * policy (a `Cache-Control` value).
  */
 export interface FileDelivery {
   readonly baseName: string;
-  readonly cacheControl: CacheControlInit;
+  readonly cacheControl: string;
   readonly disposition: 'attachment' | 'inline';
 }
 
@@ -25,107 +26,29 @@ const fileExtension = (mime: string) => {
 };
 
 /**
- * The services of the fiber answering a request. Remix reads a file through Promise and stream callbacks, which run
- * on these services (scheduler, loggers, error reporters) rather than outside the application runtime.
+ * The bytes of the stored body between two offsets (the end excluded), read on the calling fiber.
  */
-type RequestFiberServices = Context.Context<never>;
-
-/**
- * The whole stored body as a stream: the open storage stream itself, or the in-memory bytes.
- */
-const bodyStream = (asset: StoredAsset, services: RequestFiberServices) => {
-  if (Predicate.isUint8Array(asset.body)) {
-    return Stream.toReadableStreamWith(Stream.succeed(asset.body), services);
-  }
-
-  return asset.body;
-};
-
-/**
- * The buffered bytes of the stored body between two offsets, or all of them when neither is given.
- */
-const storedBytes = (asset: StoredAsset, start?: number, end?: number) => {
+const storedBytes = (asset: StoredAsset, start: number, end: number) => {
   return Effect.map(asset.readBytes, (data) => {
     return data.subarray(start, end);
   });
 };
 
 /**
- * The file a stored image is served as, in the members Remix reads to answer a file request.
+ * The headers of every answer: the content type is never sniffed, and the file is named for saving.
  */
-interface StoredImageFile {
-  readonly arrayBuffer: () => Promise<ArrayBuffer>;
-  readonly lastModified: number;
-  readonly name: string;
-  readonly size: number;
-  readonly slice: (
-    start?: number,
-    end?: number,
-  ) => {
-    readonly stream: () => ReadableStream<Uint8Array>;
-  };
-  readonly stream: () => ReadableStream<Uint8Array>;
-  readonly type: string;
-}
-
-/**
- * A stored image as the file Remix serves: its size and type from storage, its body streamed once, and byte ranges
- * read on demand. Storage keeps no modification time, so none is reported.
- */
-const storedFile = (asset: StoredAsset, name: string, services: RequestFiberServices): StoredImageFile => {
-  const runPromise = Effect.runPromiseWith(services);
-
+const fileHeaders = (name: string, delivery: FileDelivery) => {
   return {
-    arrayBuffer: () => {
-      return runPromise(
-        Effect.map(storedBytes(asset), (data) => {
-          return new Uint8Array(data).buffer;
-        }),
-      );
-    },
-    lastModified: 0,
-    name,
-    size: asset.size,
-    slice: (start?: number, end?: number) => {
-      return {
-        stream: () => {
-          return Stream.toReadableStreamWith(Stream.fromEffect(storedBytes(asset, start, end)), services);
-        },
-      };
-    },
-    stream: () => {
-      return bodyStream(asset, services);
-    },
-    type: asset.mime,
+    'content-disposition': `${delivery.disposition}; filename=${name}`,
+    'x-content-type-options': 'nosniff',
   };
 };
 
 /**
- * The validator of a stored image: its storage ETag as a strong ETag, or none when storage reported none.
+ * Cancels a storage stream the response does not send, such as for a 304 or a range, so its read is released.
  */
-const storedValidator = (asset: StoredAsset): FileResponseOptions<StoredImageFile> => {
-  return Option.match(presentText(asset.etag), {
-    onNone: () => {
-      return {
-        etag: false,
-      };
-    },
-    onSome: (etag) => {
-      return {
-        digest: () => {
-          return Promise.resolve(etag);
-        },
-        etag: 'strong',
-      };
-    },
-  });
-};
-
-/**
- * Cancels a storage stream the response did not send, such as for a 304, so its read is released.
- */
-const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
-  if (Predicate.isNotNull(response.body) || Predicate.isUint8Array(asset.body)) {
+const releaseUnsentBody = (asset: StoredAsset) => {
+  if (Predicate.isUint8Array(asset.body)) {
     return Effect.void;
   }
 
@@ -145,35 +68,228 @@ const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
 };
 
 /**
- * Serves a stored image with full HTTP file semantics from Remix, reading it on the calling fiber's services: the stored ETag as a strong validator, `304` for a
- * current copy, single byte ranges, `HEAD`, `nosniff` and the content disposition of its delivery.
+ * The whole stored body as a response body: the open storage stream itself, or the in-memory bytes.
  */
-export const storedFileResponse = Effect.fnUntraced(function* (asset: StoredAsset, request: Request, delivery: FileDelivery) {
-  const services = yield* Effect.context();
-  const file = storedFile(asset, `${delivery.baseName}.${fileExtension(asset.mime)}`, services);
+const wholeBody = (asset: StoredAsset, headers: Record<string, string>) => {
+  if (Predicate.isUint8Array(asset.body)) {
+    return HttpServerResponse.uint8Array(asset.body, {
+      headers,
+    });
+  }
 
-  const response = yield* Effect.tryPromise({
-    catch: (cause) => {
-      return OperationError.make({
-        cause,
-        message: 'Studio could not serve a stored image',
-      });
+  return HttpServerResponse.raw(asset.body, {
+    headers,
+  });
+};
+
+/**
+ * What a stored image's answers are made of: its asset, the headers its answers share and whether the request only asks
+ * for the headers.
+ */
+interface FileFacts {
+  readonly asset: StoredAsset;
+  readonly baseHeaders: Record<string, string>;
+  readonly isHead: boolean;
+  readonly representationHeaders: Record<string, string>;
+  readonly validatorHeaders: Record<string, string>;
+}
+
+/**
+ * The whole file: its representation headers and its length, with the stored body unless only the headers are asked
+ * for.
+ */
+const fullResponse = ({ asset, isHead, representationHeaders }: FileFacts) => {
+  const headers = {
+    ...representationHeaders,
+    'content-length': `${asset.size}`,
+  };
+
+  if (isHead) {
+    return Effect.as(
+      releaseUnsentBody(asset),
+      HttpServerResponse.empty({
+        headers,
+        status: 200,
+      }),
+    );
+  }
+
+  return Effect.succeed(wholeBody(asset, headers));
+};
+
+/**
+ * One byte range of the file, both ends included, read from storage.
+ */
+const partialResponse = ({ asset, representationHeaders }: FileFacts, start: number, end: number) => {
+  const headers = {
+    ...representationHeaders,
+    'content-length': `${end - start + 1}`,
+    'content-range': `bytes ${start}-${end}/${asset.size}`,
+  };
+
+  return Effect.map(storedBytes(asset, start, end + 1), (bytes) => {
+    return HttpServerResponse.uint8Array(bytes, {
+      headers,
+      status: 206,
+    });
+  });
+};
+
+/**
+ * A refusal with a plain-text reason, the stored body released.
+ */
+const refusal = ({ asset }: FileFacts, response: HttpServerResponse.Options.WithContentType, reason: string) => {
+  return Effect.as(
+    releaseUnsentBody(asset),
+    HttpServerResponse.text(reason, {
+      ...response,
+      contentType: PLAIN_TEXT,
+    }),
+  );
+};
+
+/**
+ * A `304`: the copy the client holds is current, so the answer has the validators and no body.
+ */
+const notModified = ({ asset, validatorHeaders }: FileFacts) => {
+  return Effect.as(
+    releaseUnsentBody(asset),
+    HttpServerResponse.empty({
+      headers: validatorHeaders,
+      status: 304,
+    }),
+  );
+};
+
+/**
+ * A `400` for a `Range` header that is malformed.
+ */
+const badRange = (facts: FileFacts) => {
+  return refusal(
+    facts,
+    {
+      headers: facts.baseHeaders,
+      status: 400,
     },
-    try: () => {
-      return createFileResponse(file, request, {
-        ...storedValidator(asset),
-        cacheControl: new CacheControl(delivery.cacheControl).toString(),
-        lastModified: false,
-      });
+    'Bad Request',
+  );
+};
+
+/**
+ * A `412` for an `If-Match` that does not name the file.
+ */
+const preconditionFailed = (facts: FileFacts) => {
+  return refusal(
+    facts,
+    {
+      headers: facts.validatorHeaders,
+      status: 412,
+    },
+    'Precondition Failed',
+  );
+};
+
+/**
+ * A `416` for a range, or a set of ranges, the file cannot serve; it names the size of the file.
+ */
+const rangeNotSatisfiable = (facts: FileFacts) => {
+  return refusal(
+    facts,
+    {
+      headers: {
+        ...facts.baseHeaders,
+        'content-range': `bytes */${facts.asset.size}`,
+      },
+      status: 416,
+    },
+    'Range Not Satisfiable',
+  );
+};
+
+/**
+ * The response to each way a stored file's request is answered.
+ */
+const respondTo = (facts: FileFacts) => {
+  return FILE_ANSWER.$match({
+    BadRange: () => {
+      return badRange(facts);
+    },
+    Full: () => {
+      return fullResponse(facts);
+    },
+    NotModified: () => {
+      return notModified(facts);
+    },
+    Partial: ({ end, start }) => {
+      return partialResponse(facts, start, end);
+    },
+    PreconditionFailed: () => {
+      return preconditionFailed(facts);
+    },
+    RangeNotSatisfiable: () => {
+      return rangeNotSatisfiable(facts);
     },
   });
+};
 
-  yield* releaseUnsentBody(asset, response);
+/**
+ * The strong ETag of a stored image: its storage ETag quoted, none when storage reported none.
+ */
+const strongEtag = (asset: StoredAsset) => {
+  return Option.map(presentText(asset.etag), (tag) => {
+    return `"${tag}"`;
+  });
+};
 
-  const disposition = new ContentDisposition({
-    filename: file.name,
-    type: delivery.disposition,
+/**
+ * Whether an image is served in byte ranges: the images that caches do not compress are.
+ */
+const isRangeable = (asset: StoredAsset) => {
+  return !isCompressible(asset.mime);
+};
+
+/**
+ * What the answers to a request for a stored image are made of: the headers they share, those of its validators and
+ * those of its representation.
+ */
+const fileFacts = (asset: StoredAsset, request: HttpServerRequest.HttpServerRequest, delivery: FileDelivery): FileFacts => {
+  const etag = strongEtag(asset);
+  const baseHeaders = fileHeaders(`${delivery.baseName}.${fileExtension(asset.mime)}`, delivery);
+
+  const validatorHeaders = {
+    ...baseHeaders,
+    ...optionalHeader('etag', etag),
+    ...optionalHeader('accept-ranges', Option.liftPredicate('bytes', Function.constant(isRangeable(asset)))),
+  };
+
+  return {
+    asset,
+    baseHeaders,
+    isHead: request.method === 'HEAD',
+    representationHeaders: {
+      ...validatorHeaders,
+      'cache-control': delivery.cacheControl,
+      'content-type': contentTypeOf(asset.mime),
+    },
+    validatorHeaders,
+  };
+};
+
+/**
+ * Serves a stored image with full HTTP file semantics, reading it on the calling fiber's services: the stored ETag as a
+ * strong validator, `412` and `304` for the preconditions of a request, single byte ranges (`206`, or `416` for a range
+ * the file cannot serve), `HEAD`, `nosniff` and the content disposition of its delivery.
+ */
+export const storedFileResponse = (asset: StoredAsset, request: HttpServerRequest.HttpServerRequest, delivery: FileDelivery) => {
+  const facts = fileFacts(asset, request, delivery);
+
+  const answer = answerFileRequest({
+    acceptsRanges: isRangeable(asset),
+    etag: strongEtag(asset),
+    headers: request.headers,
+    method: request.method,
+    size: asset.size,
   });
 
-  return HttpServerResponse.toWeb(HttpServerResponse.setHeader(HttpServerResponse.raw(response), 'content-disposition', disposition.toString()));
-});
+  return respondTo(facts)(answer);
+};
