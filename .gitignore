@@ -1,5 +1,6 @@
 .DS_Store
-node_modules/
+# Both forms: the directory, and the symlink an agent worktree borrows from the main checkout.
+node_modules
 .turbo/
 
 # Coverage reports of `npm run test:coverage`.
