@@ -80,78 +80,63 @@ const createAttachReference = (tool: Tool): Scenarios['attachReference'] => {
 /**
  * Creates a draft with its scene and person attached.
  */
-const createDraftWithImages = (tool: Tool): Scenarios['draftWithImages'] => {
+const createDraftWithImages = Effect.fnUntraced(function* (tool: Tool) {
   const attach = createAttach(tool);
+  const draft = yield* tool('compose_create');
+  yield* attach(draft.id, 'scene');
 
-  return Effect.gen(function* () {
-    const draft = yield* tool('compose_create');
-    yield* attach(draft.id, 'scene');
-
-    return yield* attach(draft.id, 'person');
-  });
-};
+  return yield* attach(draft.id, 'person');
+});
 
 /**
  * Connects and creates a draft that is ready to generate.
  */
-const createPrepared = ({ connect, tool }: ScenarioContext): Scenarios['prepared'] => {
-  const draftWithImages = createDraftWithImages(tool);
-
-  return Effect.gen(function* () {
-    yield* connect;
-    const draft = yield* draftWithImages;
-    yield* tool('compose_update', {
-      answers: {
-        generationMode: {
-          id: 'walk_through',
-          label: 'Walk through',
-        },
+const createPrepared = Effect.fnUntraced(function* ({ connect, tool }: ScenarioContext) {
+  yield* connect;
+  const draft = yield* createDraftWithImages(tool);
+  yield* tool('compose_update', {
+    answers: {
+      generationMode: {
+        id: 'walk_through',
+        label: 'Walk through',
       },
-      boxes: layout(),
-      draftId: draft.id,
-      prompt: CAPTION,
-    });
-
-    const ref: WireRef = {
-      draftId: draft.id,
-      requestId: 'request-1',
-    };
-
-    return {
-      draft,
-      ref,
-    };
+    },
+    boxes: layout(),
+    draftId: draft.id,
+    prompt: CAPTION,
   });
-};
+
+  const ref: WireRef = {
+    draftId: draft.id,
+    requestId: 'request-1',
+  };
+
+  return {
+    draft,
+    ref,
+  };
+});
 
 /**
  * Prepares a draft and submits its first generation.
  */
-const createSubmitted = (context: ScenarioContext): Scenarios['submitted'] => {
-  const prepared = createPrepared(context);
+const createSubmitted = Effect.fnUntraced(function* (context: ScenarioContext) {
+  const setup = yield* createPrepared(context);
+  yield* context.tool('compose_generate', setup.ref);
 
-  return Effect.gen(function* () {
-    const setup = yield* prepared;
-    yield* context.tool('compose_generate', setup.ref);
-
-    return setup;
-  });
-};
+  return setup;
+});
 
 /**
  * Submits a generation, lets the provider finish it and polls it to a stored result.
  */
-const createCompleted = (context: ScenarioContext): Scenarios['completed'] => {
-  const submitted = createSubmitted(context);
+const createCompleted = Effect.fnUntraced(function* (context: ScenarioContext) {
+  const setup = yield* createSubmitted(context);
+  MutableRef.set(context.state.ready, true);
+  yield* context.tool('compose_poll', setup.ref);
 
-  return Effect.gen(function* () {
-    const setup = yield* submitted;
-    MutableRef.set(context.state.ready, true);
-    yield* context.tool('compose_poll', setup.ref);
-
-    return setup;
-  });
-};
+  return setup;
+});
 
 /**
  * Builders that bring a test from an empty Studio to a draft, a submission or a stored result.

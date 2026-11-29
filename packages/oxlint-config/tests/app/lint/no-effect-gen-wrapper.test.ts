@@ -76,6 +76,42 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
         },
       ],
     },
+    {
+      code: 'const open = (index) => { return Effect.gen(function* () { yield* show(index); }).pipe(Effect.ignore); };',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+      name: 'a piped Effect.gen',
+    },
+    {
+      code: 'const open = (index) => Effect.gen(function* () { yield* show(index); }).pipe(Effect.ignore);',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+      name: 'an expression body that pipes Effect.gen',
+    },
+    {
+      code: 'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+      name: 'a const binding before Effect.gen',
+    },
+    {
+      code: 'function get(ref) { const found = findRow(ref); const now = clock(); return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+      name: 'const bindings before a piped Effect.gen',
+    },
   ],
   valid: [
     'const run = Effect.fnUntraced(function* (x) { const steps = yield* STEPS; return yield* steps.run(x); });',
@@ -93,9 +129,12 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
     'export const migrate = Effect.fnUntraced(function* () { yield* run(); });',
     'const migrate = Effect.gen(function* () { yield* run(); }); const program = run(migrate);',
     'const open = Effect.fnUntraced(function* (index) { yield* show(index); });',
-    'const open = (index) => { return Effect.gen(function* () { yield* show(index); }).pipe(Effect.ignore); };',
-    'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
     'const program = Effect.gen(function* () { yield* show(0); });',
+    'const open = (index) => { let shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
+    'const close = (reason) => { return Effect.gen(function* () { yield* stop(reason); }).pipe(Effect.runPromise); };',
+    'const open = (index) => { log(index); return Effect.gen(function* () { yield* show(index); }); };',
+    'const open = (index) => { return Effect.gen(function* () { yield* show(index); }).map(Effect.ignore); };',
+    'const open = (index) => { return run(Effect.gen(function* () { yield* show(index); })).pipe(Effect.ignore); };',
     "it.effect('shows the first image', () => { return Effect.gen(function* () { yield* show(0); }); });",
   ],
 });

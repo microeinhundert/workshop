@@ -1,10 +1,10 @@
-import { Array, Match, Option, pipe, Predicate, RegExp } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { memberName } from '../../shared/lib/member-name.ts';
+import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isServiceCall } from '../../shared/lib/service-call-generator.ts';
 
 /**
  * A function the rule inspects: an arrow, a function expression or a function declaration.
@@ -16,6 +16,35 @@ type InspectedFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
  */
 const isEffectGen = (references: References, node: ESTree.Node | null): boolean => {
   return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, ['Effect.gen']);
+};
+
+/**
+ * Whether a pipe ends in running the effect (`Effect.runPromise`), which makes the function a boundary that returns the
+ * run's result, not an effect.
+ */
+const endsInRun = (references: References, piped: ESTree.CallExpression): boolean => {
+  return Option.exists(Array.last(piped.arguments), (last) => {
+    return isReferenceStartingWith(references, last, 'Effect.run');
+  });
+};
+
+/**
+ * Whether an expression is `Effect.gen(…).pipe(…)`, whose pipe arguments `Effect.fnUntraced` takes after the generator,
+ * and the pipe does not end in running the effect.
+ */
+const isPipedEffectGen = (references: References, node: ESTree.Node | null): boolean => {
+  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || !isMemberNamed(node.callee, 'pipe')) {
+    return false;
+  }
+
+  return isEffectGen(references, node.callee.object) && !endsInRun(references, node);
+};
+
+/**
+ * Whether an expression is `Effect.gen(…)`, alone or piped.
+ */
+const isWrappedEffectGen = (references: References, node: ESTree.Node | null): boolean => {
+  return isEffectGen(references, node) || isPipedEffectGen(references, node);
 };
 
 /**
@@ -34,11 +63,19 @@ const isCallArgument = (node: InspectedFunction): boolean => {
 };
 
 /**
- * The argument of a block body's only statement, when that statement returns it.
+ * Whether a statement only binds `const`s, which the generator can bind itself.
  */
-const onlyReturned = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
-  return Option.flatMap(Array.get(block.body, 0), (statement) => {
-    if (!Predicate.isTupleOf(block.body, 1) || statement.type !== 'ReturnStatement') {
+const isConstBinding = (statement: ESTree.Node): boolean => {
+  return statement.type === 'VariableDeclaration' && statement.kind === 'const';
+};
+
+/**
+ * The argument of a block body's last statement, when that statement returns it and every statement before it only
+ * binds `const`s.
+ */
+const returnedAfterConsts = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
+  return Option.flatMap(Array.last(block.body), (statement) => {
+    if (statement.type !== 'ReturnStatement' || !Array.every(Array.dropRight(block.body, 1), isConstBinding)) {
       return Option.none();
     }
 
@@ -47,8 +84,8 @@ const onlyReturned = (block: ESTree.BlockStatement): Option.Option<ESTree.Node |
 };
 
 /**
- * The expression a function body is alone: an arrow's expression body, or the argument of a block body's only
- * statement when that statement returns it.
+ * The expression a function body comes down to: an arrow's expression body, or the argument of a block body's last
+ * statement when that statement returns it after nothing but `const` bindings.
  */
 const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | null> => {
   if (Predicate.isNullish(body)) {
@@ -60,7 +97,7 @@ const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | nu
       {
         type: 'BlockStatement',
       },
-      onlyReturned,
+      returnedAfterConsts,
     ),
     Match.orElse((expression) => {
       return Option.some<ESTree.Node | null>(expression);
@@ -69,11 +106,12 @@ const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | nu
 };
 
 /**
- * Reports a function whose body is nothing but `Effect.gen(…)`, which `Effect.fnUntraced` writes directly.
+ * Reports a function whose body is nothing but `const` bindings and `Effect.gen(…)`, alone or piped, which
+ * `Effect.fnUntraced` writes directly: the bindings move into the generator and the pipe arguments follow it.
  */
 const reportWrapper = (context: Context, references: References, node: InspectedFunction) => {
   const wrapsEffectGen = Option.exists(soleResult(node), (result) => {
-    return isEffectGen(references, result);
+    return isWrappedEffectGen(references, result);
   });
 
   if (isCallArgument(node) || !wrapsEffectGen) {
@@ -164,121 +202,6 @@ const reportOneShot = (context: Context, references: References, declarator: EST
 };
 
 /**
- * Whether an expression names a service class: an identifier or the last member of a path (`Digest.Digest`) that starts
- * with a capital followed by a lowercase letter (PascalCase), as a service class does, where an effect constant
- * (`currentCaller`, `STEPS`) does not.
- */
-const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
-  const name = Match.value(node).pipe(
-    Match.when(
-      {
-        type: 'Identifier',
-      },
-      ({ name: identifier }) => {
-        return Option.some(identifier);
-      },
-    ),
-    Match.when(
-      {
-        type: 'MemberExpression',
-      },
-      (member) => {
-        return memberName(member);
-      },
-    ),
-    Match.orElse(Option.none<string>),
-  );
-
-  return Option.exists(name, (value) => {
-    return /^\p{Lu}\p{Ll}/u.test(value);
-  });
-};
-
-/**
- * Whether a node is a delegating yield, `yield* …`.
- */
-const isDelegatingYield = (node: ESTree.Node | null | undefined): node is ESTree.YieldExpression => {
-  return node?.type === 'YieldExpression' && node.delegate;
-};
-
-/**
- * Whether a declarator is initialized with `yield*` of a service reference.
- */
-const yieldsService: Predicate.Predicate<ESTree.VariableDeclarator> = ({ init }) => {
-  return isDelegatingYield(init) && isServiceReference(init.argument);
-};
-
-/**
- * Whether a call is made on a member of the named binding, `name.method(…)`.
- */
-const isCallOnBinding = (name: string): Predicate.Predicate<ESTree.CallExpression> => {
-  return ({ callee }) => {
-    return callee.type === 'MemberExpression' && isIdentifierNamed(callee.object, name);
-  };
-};
-
-/**
- * The service a statement binds with `const name = yield* Service;`, as the binding's name; none for any other
- * statement, and for a yield of a call, which does more than read a service.
- */
-const boundService = (statement: ESTree.Node): Option.Option<string> => {
-  if (statement.type !== 'VariableDeclaration' || !Predicate.isTupleOf(statement.declarations, 1)) {
-    return Option.none();
-  }
-
-  return Array.get(statement.declarations, 0).pipe(
-    Option.filter(yieldsService),
-    Option.flatMap(({ id }) => {
-      return Option.liftPredicate(id, isNodeOfType('Identifier'));
-    }),
-    Option.map(({ name }) => {
-      return name;
-    }),
-  );
-};
-
-/**
- * The call a statement returns with `return yield* name.method(…)` on the given binding, none for any other
- * statement.
- */
-const returnedServiceCall = (statement: ESTree.Node, name: string): Option.Option<ESTree.CallExpression> => {
-  return Option.liftPredicate(statement, isNodeOfType('ReturnStatement')).pipe(
-    Option.flatMap(({ argument }) => {
-      return Option.liftPredicate(argument, isDelegatingYield);
-    }),
-    Option.flatMapNullishOr(({ argument }) => {
-      return argument;
-    }),
-    Option.filter((call): call is ESTree.CallExpression => {
-      return isNodeOfType('CallExpression')(call) && isCallOnBinding(name)(call);
-    }),
-  );
-};
-
-/**
- * Whether the text of any argument mentions the name, which then needs the binding the generator makes.
- */
-const mentionsName = (context: Context, call: ESTree.CallExpression, name: string): boolean => {
-  const mention = new RegExp.RegExp(globalThis.String.raw`(?<![\p{L}\p{N}_$])${RegExp.escape(name)}(?![\p{L}\p{N}_$])`, 'u');
-
-  return Array.some(call.arguments, (argument) => {
-    return mention.test(context.sourceCode.getText(argument));
-  });
-};
-
-/**
- * Whether the two statements of a generator bind a service and return one call of it, whose arguments do not use the
- * binding.
- */
-const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.Node): boolean => {
-  return Option.exists(boundService(binding), (name) => {
-    return Option.exists(returnedServiceCall(returned, name), (call) => {
-      return !mentionsName(context, call, name);
-    });
-  });
-};
-
-/**
  * Whether a callee is `Effect.fn` itself or the `Effect.fn('name')` call that returns the builder.
  */
 const isNamedFunctionBuilder = (references: References, callee: ESTree.Node): boolean => {
@@ -340,10 +263,11 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
 };
 
 /**
- * Rejects a function that only wraps and returns `Effect.gen(…)`; Effect's guidance writes it with
- * `Effect.fnUntraced(function* (…) { … })` (or `Effect.fn` with a span name), which also takes its parameters. A
- * function that adds to the effect, such as `.pipe(…)`, or does anything before returning it, is not a wrapper, and
- * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`. It also rejects a
+ * Rejects a function that only binds `const`s and returns `Effect.gen(…)` or `Effect.gen(…).pipe(…)`; Effect's guidance
+ * writes it with `Effect.fnUntraced(function* (…) { … }, …pipeArguments)` (or `Effect.fn` with a span name), which also
+ * takes its parameters, binds the `const`s inside the generator and applies the pipe arguments. A function that does
+ * anything else before returning the effect, or pipes it into a run (`Effect.runPromise`), is not a wrapper, and neither is a callback handed straight to a call,
+ * such as a test's `() => Effect.gen(…)`. It also rejects a
  * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant;
  * a function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span
  * `Effect.gen` would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one
@@ -375,7 +299,7 @@ export const noEffectGenWrapper = defineRule({
         'Disallow a function that only wraps and returns Effect.gen, a one-shot parameterless Effect.fnUntraced, and a generator that only yields a service and calls it; write them with Effect.fnUntraced or Effect.fn, as an Effect.gen constant, or with Service.use.',
     },
     messages: {
-      effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
+      effectGenWrapper: 'This function only binds constants and wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … }, …pipeArguments)`, or `Effect.fn` with a span name, and bind the constants inside the generator.',
       oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
       serviceUse: 'This generator only yields a service and calls it. Drop the wrapper: write a plain function that returns `Service.use((service) => service.method(…))`.',
       serviceUseFn: 'This generator only yields a service and calls it. Keep `Effect.fn` (its span stays) and pass an arrow that returns `Service.use((service) => service.method(…))`.',
