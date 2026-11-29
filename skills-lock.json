@@ -55,20 +55,6 @@
       "skillPath": "skills/formal-verification/SKILL.md",
       "computedHash": "4ac7cf74f82aa01ff106a0ddbaf4e26d63a64e47dc98f455be1fb80e8b2d045b"
     },
-    "grill-me": {
-      "source": "mattpocock/skills",
-      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
-      "sourceType": "github",
-      "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
-    },
-    "grill-with-docs": {
-      "source": "mattpocock/skills",
-      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
-      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8"
-    },
     "grilling": {
       "source": "mattpocock/skills",
       "sourceType": "github",

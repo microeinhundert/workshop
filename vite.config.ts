@@ -5,14 +5,21 @@ import { defineConfig } from 'vite-plus';
 /**
  * The skills installed from skills.sh, as `skills-lock.json` pins them.
  */
-const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSync(new URL('./skills-lock.json', import.meta.url), 'utf8')).skills;
-
-/**
- * Skills and rules installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as
- * installed (`.agents/VENDORED.md`). The skills come from the lock file, so installing one needs no edit here; a rule
- * is copied by hand and listed by hand.
- */
-const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`)];
+const VENDORED_AGENT_FILES = [
+  '.agents/rules/cloudflare-workers.md',
+  '.agents/skills/cloudflare/**',
+  '.agents/skills/codebase-design/**',
+  '.agents/skills/dont-repeat-yourself/**',
+  '.agents/skills/effect-ts/**',
+  '.agents/skills/formal-verification/**',
+  '.agents/skills/grilling/**',
+  '.agents/skills/implement/**',
+  '.agents/skills/refactor-tests/**',
+  '.agents/skills/tdd/**',
+  '.agents/skills/workers-best-practices/**',
+  '.agents/skills/workers-development/**',
+  '.agents/skills/wrangler/**',
+];
 
 /**
  * Build output, generated typings, local state and license notices kept as their authors wrote them.
