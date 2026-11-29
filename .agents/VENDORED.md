@@ -22,8 +22,9 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `tdd`                    | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/tdd`              | latest    | MIT        |
 | `dont-repeat-yourself`   | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/dont-repeat-yourself` | latest    | MIT        |
 | `refactor-tests`         | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/refactor-tests`       | latest    | MIT        |
+| `formal-verification`    | [mattzcarey/everystate](https://github.com/mattzcarey/everystate) `skills/formal-verification`  | `v0.4.2`  | MIT        |
 
-The license of each skill is its source repository's license, linked above. `effect` and `effect-ui` are the Studio's own playbooks, not third-party skills.
+The license of each skill is its source repository's license, linked above. `effect` and `effect-ui` are the Studio's own playbooks, not third-party skills. `formal-verification` is pinned to the tag of the `everystate` version in the root `package.json`; bump both together.
 
 ## Rules
 

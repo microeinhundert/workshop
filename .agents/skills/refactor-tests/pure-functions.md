@@ -32,15 +32,15 @@ A trivial function (a one-line rename, getter or pass-through) needs no test of 
 ## Shape
 
 ```ts
-describe('slugOf', () => {
-  it('a plain title', () => {
-    const title = 'Show mileage as a chart';
-    expect(slugOf(title)).toEqual('show-mileage-as-a-chart');
+describe("slugOf", () => {
+  it("a plain title", () => {
+    const title = "Show mileage as a chart";
+    expect(slugOf(title)).toEqual("show-mileage-as-a-chart");
   });
 
-  it('a title that ends in punctuation', () => {
-    const title = 'Fix: plates!';
-    expect(slugOf(title)).toEqual('fix-plates');
+  it("a title that ends in punctuation", () => {
+    const title = "Fix: plates!";
+    expect(slugOf(title)).toEqual("fix-plates");
   });
 });
 ```

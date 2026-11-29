@@ -5,7 +5,7 @@ export default class SpeedReporter {
   onTestModuleEnd(testModule) {
     const { setupDuration, collectDuration, duration } = testModule.diagnostic();
     const tests = [...testModule.children.allTests()]
-      .filter((test) => test.result().state !== 'skipped')
+      .filter((test) => test.result().state !== "skipped")
       .map((test) => ({
         name: test.fullName,
         ms: test.diagnostic()?.duration ?? 0,

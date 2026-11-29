@@ -67,17 +67,19 @@ Read only the `describe` and `test` lines: they should list every critical flow,
 ## Shape
 
 ```ts
-test.describe('Checkout', () => {
-  test('a customer buys a mug', async ({ page, payments }) => {
+test.describe("Checkout", () => {
+  test("a customer buys a mug", async ({ page, payments }) => {
     const customer = await signUp(page.request);
 
-    await page.goto('/basket');
-    await page.getByRole('button', { name: 'Pay £12.00' }).click();
+    await page.goto("/basket");
+    await page.getByRole("button", { name: "Pay £12.00" }).click();
 
-    await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();
-    await expect.poll(() => payments.chargesFor(customer.id)).toEqual([{ amount: 1200, currency: 'gbp' }]);
+    await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
+    await expect
+      .poll(() => payments.chargesFor(customer.id))
+      .toEqual([{ amount: 1200, currency: "gbp" }]);
     await page.reload();
-    await expect(page.getByText('Paid')).toBeVisible();
+    await expect(page.getByText("Paid")).toBeVisible();
   });
 });
 ```
