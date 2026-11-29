@@ -19,6 +19,16 @@ describe('studio/prefer-string-concat metadata', () => {
 ruleTester.run('studio/prefer-string-concat', preferStringConcat, {
   invalid: [
     {
+      code: `const fixture = \`\${IMPORT_EFFECT}\${STATEMENT}\`;`,
+      errors: [
+        {
+          message:
+            'This template only joins strings. Use `String.concat(first, second)` from `effect`, and append further parts with `pipe(first, String.concat(second), String.concat(third))`. A RuleTester fixture composed of shared constants is joined the same way: `code: String.concat(IMPORT_EFFECT, STATEMENT)`.',
+        },
+      ],
+      name: 'a fixture of shared constants, and the message says how to join it',
+    },
+    {
       code: `const url = \`\${origin}\${path}\`;`,
       errors: [ERROR],
     },
@@ -32,6 +42,11 @@ ruleTester.run('studio/prefer-string-concat', preferStringConcat, {
     },
   ],
   valid: [
+    {
+      code: `const fixture = \`\${IMPORT_EFFECT}\\nconst found = 1;\`;`,
+      name: 'a fixture with text of its own around a constant',
+    },
+    'const fixture = String.concat(IMPORT_EFFECT, STATEMENT);',
     'const url = String.concat(origin, path);',
     `const text = \`\${count}\`;`,
     `const key = \`\${draftId}/\${requestId}\`;`,
