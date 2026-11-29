@@ -64,7 +64,7 @@ interface EndpointOptions {
  * a final `*` is the wildcard, which the router names `*` as well.
  */
 const routerPaths = (route: Route.Any, options: EndpointOptions | undefined): readonly RoutePath[] => {
-  if (options?.trailingSlash === true) {
+  if (options?.trailingSlash === true && route.path !== '/') {
     return Array.filter([route.path, String.concat(route.path, '/')], isRoutePath);
   }
 
@@ -80,6 +80,14 @@ const endpoint = (method: RouteMethod, route: Route.Any, options?: EndpointOptio
     paths: routerPaths(route, options),
     route,
   };
+};
+
+/**
+ * The options of a page: its trailing-slash twin is registered too, so the page answers it with the permanent redirect
+ * to its URL without the slash (`routeAnswer`), as Effect UI's routes normalise it. The root has no twin.
+ */
+const PAGE_OPTIONS = {
+  trailingSlash: true,
 };
 
 /**
@@ -116,12 +124,12 @@ export const studioEndpoints = {
     disconnect: endpoint('POST', FormRoute.routes.Disconnect),
   },
   pages: {
-    connection: endpoint('GET', StudioRoute.routes.Connection),
-    group: endpoint('GET', StudioRoute.routes.Group),
-    groups: endpoint('GET', StudioRoute.routes.Groups),
-    home: endpoint('GET', StudioRoute.routes.Home),
-    library: endpoint('GET', StudioRoute.routes.Library),
-    result: endpoint('GET', StudioRoute.routes.Result),
+    connection: endpoint('GET', StudioRoute.routes.Connection, PAGE_OPTIONS),
+    group: endpoint('GET', StudioRoute.routes.Group, PAGE_OPTIONS),
+    groups: endpoint('GET', StudioRoute.routes.Groups, PAGE_OPTIONS),
+    home: endpoint('GET', StudioRoute.routes.Home, PAGE_OPTIONS),
+    library: endpoint('GET', StudioRoute.routes.Library, PAGE_OPTIONS),
+    result: endpoint('GET', StudioRoute.routes.Result, PAGE_OPTIONS),
   },
   platform: {
     mcp: endpoint('POST', PlatformRoute.routes.Mcp),

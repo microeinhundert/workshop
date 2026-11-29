@@ -1,21 +1,7 @@
-import { Effect, flow, Result, Schema, SchemaTransformation, Struct } from 'effect';
+import { Effect, flow, Result, Schema } from 'effect';
 
-import { ReferenceAddressSchema } from '#src/features/results/model/result-references.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * An image number as a route names it: decimal digits without a leading zero, decoded into the number of a reference.
- */
-const ImageNumberFromDigits = Schema.String.check(Schema.isPattern(/^[1-9][0-9]*$/u)).pipe(Schema.decodeTo(ReferenceAddressSchema.fields.imageNumber, SchemaTransformation.numberFromString));
-
-/**
- * The draft id, request id and image number of a reference image route, as the route names them.
- */
-const ReferenceParamsSchema = ReferenceAddressSchema.mapFields(
-  Struct.assign({
-    imageNumber: ImageNumberFromDigits,
-  }),
-);
+import { FileRoute } from '#src/shared/routes/file-route.ts';
 
 /**
  * The failure for route parameters that address no reference image.
@@ -27,6 +13,7 @@ const invalidReference = () => {
 };
 
 /**
- * Decodes the parameters of a reference image route into the reference they address.
+ * Decodes the parameters of a reference image route into the reference they address, with the schema of the route's own
+ * parameters.
  */
-export const referenceFrom = flow(Schema.decodeUnknownResult(ReferenceParamsSchema), Result.mapError(invalidReference), Effect.fromResult);
+export const referenceFrom = flow(Schema.decodeUnknownResult(Schema.Struct(FileRoute.routes.ReferenceImage.params)), Result.mapError(invalidReference), Effect.fromResult);

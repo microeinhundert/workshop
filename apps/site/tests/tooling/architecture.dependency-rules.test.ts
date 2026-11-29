@@ -33,11 +33,11 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/shared/rpc/client/studio-rpc-client.ts',
-      specifier: '#src/shared/routes/studio-routes.ts',
+      specifier: '#src/shared/routes/data-route.ts',
     },
     {
       source: 'src/app/views/view-links.ts',
-      specifier: '#src/shared/routes/studio-routes.ts',
+      specifier: '#src/shared/routes/file-route.ts',
     },
     {
       source: 'src/pages/groups/group-page/group-page.ts',
@@ -80,7 +80,7 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/shared/rpc/contract/studio-rpcs.ts',
-      specifier: '#src/shared/routes/studio-routes.ts',
+      specifier: '#src/shared/routes/data-route.ts',
     },
     {
       source: 'src/shared/rpc/contract/studio-rpcs.ts',

@@ -10,11 +10,14 @@ import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 type GenerationParams = GenerationRef;
 
 /**
- * The draft and request ids of a generation and the number of one of its reference images.
+ * The draft and request ids of a generation and the number of one of its reference images, as the file route names them.
  */
-type ReferenceParams = GenerationRef & {
-  readonly imageNumber: number;
-};
+type ReferenceParams = Extract<
+  typeof FileRoute.Type,
+  {
+    readonly _tag: 'ReferenceImage';
+  }
+>['params'];
 
 /**
  * The absolute URLs of the Studio pages and files on one public origin, which every view's links are built from.

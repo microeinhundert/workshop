@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, Result, Schema, Struct } from 'effect';
 
 import type { ReferenceImages, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { addressedInput, type ImageId } from '#src/shared/model/identifiers.ts';
+import { ImageNumberSchema } from '#src/shared/model/image-number.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -41,7 +42,7 @@ export type UnlinkedResultReference = Omit<ResultReference, 'downloadUrl' | 'pre
  * Addresses one reference image of a generation: the generation, and the one-based number the image has in it.
  */
 export const ReferenceAddressSchema = addressedInput({
-  imageNumber: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  imageNumber: ImageNumberSchema,
 });
 
 /**

@@ -1,14 +1,14 @@
 import { Route } from '@effect/ui';
-import { Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ImageNumberFromDigitsSchema } from '#src/shared/model/image-number.ts';
 
 /**
- * The parameters of a reference image: its generation and the one-based number it has in it.
+ * The parameters of a reference image: its generation and the one-based number it has in it, which the route prints as digits and the controller decodes with this same schema.
  */
 const REFERENCE_PARAMS = {
   ...GenerationRefSchema.fields,
-  imageNumber: Schema.Int,
+  imageNumber: ImageNumberFromDigitsSchema,
 };
 
 /**
