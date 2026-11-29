@@ -46,6 +46,11 @@ ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
       output: 'const f = (handle: Handle<{\n readonly item: Item }>) => handle;',
     },
     {
+      code: 'class A {\n  readonly options: { readonly ref: Ref } = make();\n}',
+      errors: [ERROR],
+      output: 'class A {\n  readonly options: {\n readonly ref: Ref } = make();\n}',
+    },
+    {
       code: 'interface A { readonly b: string }',
       errors: [ERROR],
       output: 'interface A {\n readonly b: string }',
@@ -59,6 +64,7 @@ ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
     'type A = {\n  readonly b: string;\n};',
     'const f = (group: { readonly viewUrl: string }) => group;',
     'function f({ ref }: { readonly ref: Ref }) { return ref; }',
+    'class A {\n  constructor(private readonly options: { readonly ref: Ref }) {}\n}',
     'const { a, b } = c;',
     'const f = ({ a }) => a;',
     'interface A {}',

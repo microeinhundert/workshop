@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, Record } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
@@ -33,10 +33,36 @@ const membersOf = (node: BracedNode): readonly ESTree.Node[] => {
 };
 
 /**
- * Whether a node is the type annotation of a function parameter.
+ * The node a parameter belongs to: its function, or for a constructor's parameter property
+ * (`constructor(private readonly options: { … })`) the constructor the property sits in.
+ */
+const parameterOwner = (parameter: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Option.flatMap(Option.fromNullishOr(parameter.parent), (owner) => {
+    return Match.value(owner).pipe(
+      Match.discriminator('type')('TSParameterProperty', (property) => {
+        return Option.fromNullishOr<ESTree.Node | null>(property.parent);
+      }),
+      Match.orElse((other) => {
+        return Option.some<ESTree.Node>(other);
+      }),
+    );
+  });
+};
+
+/**
+ * Whether a node is the type annotation of a function parameter, a constructor's parameter property among them.
  */
 const isFunctionParameterAnnotation = (annotation: ESTree.Node): boolean => {
-  return annotation.type === 'TSTypeAnnotation' && HashSet.has(FUNCTION_TYPES, annotation.parent.parent?.type ?? '');
+  return (
+    annotation.type === 'TSTypeAnnotation' &&
+    pipe(
+      Option.fromNullishOr(annotation.parent),
+      Option.flatMap(parameterOwner),
+      Option.exists((owner) => {
+        return HashSet.has(FUNCTION_TYPES, owner.type);
+      }),
+    )
+  );
 };
 
 /**

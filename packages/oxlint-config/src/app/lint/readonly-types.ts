@@ -1,6 +1,7 @@
-import { Function, HashMap, HashSet, Match, Option } from 'effect';
+import { Function, HashMap, HashSet, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
+import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { createTypeAliasEnvironment, hasVisibleTypeBinding } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
@@ -29,6 +30,11 @@ const OBJECT_TYPE_BODIES = HashSet.make('TSInterfaceBody', 'TSTypeLiteral');
  * Global collection types with in-place writes, by the read-only type that replaces them.
  */
 const READONLY_COLLECTIONS = HashMap.make(['Array', 'ReadonlyArray'], ['Map', 'ReadonlyMap'], ['Set', 'ReadonlySet']);
+
+/**
+ * The global object, through which a type can name a global collection (`globalThis.Array<T>`).
+ */
+const GLOBAL_THIS = 'globalThis';
 
 /**
  * Whether a node lies inside an ambient module (`declare module '…'`, `declare global`, `declare namespace`).
@@ -85,32 +91,54 @@ const checkSequence = (context: Context, node: SequenceType) => {
 };
 
 /**
- * Read-only replacement for a reference to a global mutable collection type, unless a local declaration shadows it.
+ * The global type a type name refers to: a plain name no local declaration shadows (`Array`), or a member of
+ * `globalThis` (`globalThis.Array`).
  */
-const readonlyReplacement = (context: Context, node: ESTree.TSTypeReference): Option.Option<string> => {
-  if (node.typeName.type !== 'Identifier' || isAmbient(node)) {
-    return Option.none();
-  }
+const globalTypeName = (context: Context, typeName: ESTree.Node): Option.Option<string> => {
+  return Match.value(typeName).pipe(
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
 
-  const { name } = node.typeName;
-  const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
-
-  return Option.filter(HashMap.get(READONLY_COLLECTIONS, name), () => {
-    return !hasVisibleTypeBinding(name, node, environment);
-  });
+      return Option.liftPredicate(name, (global) => {
+        return !hasVisibleTypeBinding(global, typeName, environment);
+      });
+    }),
+    Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
+      return Option.liftPredicate(right.name, () => {
+        return isIdentifierNamed(left, GLOBAL_THIS);
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
- * Reports a generic `Array<T>`, `Map<K, V>` or `Set<T>` reference; the fix names its read-only counterpart instead.
+ * Read-only replacement for a type name that refers to a global mutable collection type, outside ambient modules.
  */
-const checkCollectionReference = (context: Context, node: ESTree.TSTypeReference) => {
-  const replacement = readonlyReplacement(context, node);
+const readonlyReplacement = (context: Context, typeName: ESTree.Node): Option.Option<string> => {
+  return pipe(
+    globalTypeName(context, typeName),
+    Option.filter(() => {
+      return !isAmbient(typeName);
+    }),
+    Option.flatMap((name) => {
+      return HashMap.get(READONLY_COLLECTIONS, name);
+    }),
+  );
+};
+
+/**
+ * Reports a generic `Array<T>`, `Map<K, V>` or `Set<T>`, referenced as a type or extended by an interface; the fix
+ * names its read-only counterpart instead.
+ */
+const checkCollectionReference = (context: Context, node: ESTree.Node, typeName: ESTree.Node) => {
+  const replacement = readonlyReplacement(context, typeName);
 
   if (Option.isNone(replacement)) {
     return;
   }
-
-  const { typeName } = node;
 
   context.report({
     data: {
@@ -142,9 +170,51 @@ const checkMember = (context: Context, node: ObjectTypeMember) => {
 };
 
 /**
+ * The `readonly` modifier a mapped type is missing (`{ [K in Keys]: T }`) or removes (`{ -readonly [K in Keys]: T }`):
+ * the token the fix changes, the `[` that opens the key or the `-` before `readonly`.
+ */
+const mutableMappedToken = (context: Context, node: ESTree.TSMappedType): Option.Option<ESTree.Token> => {
+  return pipe(
+    Option.fromNullishOr(context.sourceCode.getFirstToken(node)),
+    Option.flatMap((brace) => {
+      return Option.fromNullishOr(context.sourceCode.getTokenAfter(brace));
+    }),
+    Option.filter(() => {
+      return node.readonly !== true && node.readonly !== '+';
+    }),
+  );
+};
+
+/**
+ * Reports a mapped type whose members are not `readonly`; the fix adds the modifier or drops the `-` that removes it.
+ */
+const checkMappedType = (context: Context, node: ESTree.TSMappedType) => {
+  const token = mutableMappedToken(context, node);
+
+  if (Option.isNone(token) || isAmbient(node)) {
+    return;
+  }
+
+  context.report({
+    fix: (fixer) => {
+      return Match.value(token.value.value).pipe(
+        Match.when('-', () => {
+          return fixer.remove(token.value);
+        }),
+        Match.orElse(() => {
+          return fixer.insertTextBefore(token.value, 'readonly ');
+        }),
+      );
+    },
+    messageId: 'readonlyMember',
+    node,
+  });
+};
+
+/**
  * Requires immutable type declarations: interface and object type literal members are `readonly`, and array and
  * tuple types are `readonly T[]`, `ReadonlyArray<T>` or `readonly [A, B]`, and maps and sets are `ReadonlyMap<K, V>`
- * and `ReadonlySet<T>`. The fix inserts the missing modifier;
+ * and `ReadonlySet<T>`, also through `globalThis` and as an interface's base. Mapped types are `readonly` too. The fix inserts the missing modifier;
  * `typescript/array-type` then normalizes `ReadonlyArray<T>` to `readonly T[]`.
  * Ambient module declarations are exempt because they mirror types that another package owns.
  */
@@ -157,6 +227,12 @@ export const readonlyTypes = defineRule({
       TSIndexSignature: (node) => {
         checkMember(context, node);
       },
+      TSInterfaceHeritage: (node) => {
+        checkCollectionReference(context, node, node.expression);
+      },
+      TSMappedType: (node) => {
+        checkMappedType(context, node);
+      },
       TSPropertySignature: (node) => {
         checkMember(context, node);
       },
@@ -164,16 +240,20 @@ export const readonlyTypes = defineRule({
         checkSequence(context, node);
       },
       TSTypeReference: (node) => {
-        checkCollectionReference(context, node);
+        checkCollectionReference(context, node, node.typeName);
       },
     };
   },
   meta: {
+    docs: {
+      description: 'Require readonly members, mapped types, arrays, tuples, maps and sets in type declarations.',
+    },
     fixable: 'code',
     messages: {
       readonlyCollection: 'Declare this collection type as `{{replacement}}`.',
       readonlyMember: 'Declare interface and object type members as `readonly`.',
       readonlySequence: 'Declare array and tuple types as readonly (`readonly T[]`, `readonly [A, B]`).',
     },
+    type: 'suggestion',
   },
 });

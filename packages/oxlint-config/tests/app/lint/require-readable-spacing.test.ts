@@ -11,6 +11,24 @@ const ERROR = {
 ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
   invalid: [
     {
+      code: 'class A {\nreadonly a = 1;\nrun() {\ngo();\n}\nstop() {}\n}',
+      errors: [ERROR, ERROR],
+      name: 'methods beside a field and each other',
+      output: 'class A {\nreadonly a = 1;\n\nrun() {\ngo();\n}\n\nstop() {}\n}',
+    },
+    {
+      code: 'class A {\nreadonly a = 1;\n/** B docs. */\nreadonly b = 2;\nreadonly c = {\n};\n}',
+      errors: [ERROR, ERROR],
+      name: 'a documented field and a multiline field',
+      output: 'class A {\nreadonly a = 1;\n\n/** B docs. */\nreadonly b = 2;\n\nreadonly c = {\n};\n}',
+    },
+    {
+      code: 'class A {\nstatic {\ngo();\n}\nreadonly a = 1;\n}',
+      errors: [ERROR],
+      name: 'a static block',
+      output: 'class A {\nstatic {\ngo();\n}\n\nreadonly a = 1;\n}',
+    },
+    {
       code: 'const a = 1;\n/** B docs. */\nconst b = 2;',
       errors: [ERROR],
       output: 'const a = 1;\n\n/** B docs. */\nconst b = 2;',
@@ -105,6 +123,9 @@ ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
     },
   ],
   valid: [
+    'class A {\nreadonly a = 1;\nreadonly b = 2;\n\n/** C docs. */\nreadonly c = 3;\nreadonly d = 4;\n}',
+    'class A {\nparse(text: string): string;\nparse(text: unknown) {\nreturn text;\n}\n}',
+    'abstract class A {\nabstract run(): void;\nabstract stop(): void;\n}',
     'interface A {\nb: {\nc: string;\n};\nd: number;\n}',
     'switch (x) { case 1: foo(); }\n',
     'if (a) b();\nelse c();',
