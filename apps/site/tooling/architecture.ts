@@ -82,6 +82,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/shared\/rpc\/contract\//u, 'contract'],
   [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
   [/^src\/features\/[^/]+\/client\//u, 'presentation'],
+  [/^src\/features\/[^/]+\/pages\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],

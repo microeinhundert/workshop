@@ -16,7 +16,7 @@ describe('Architecture dependency rules', () => {
       specifier: '#src/shared/model/studio-failures.ts',
     },
     {
-      source: 'src/features/connections/ui/connection/connection.ts',
+      source: 'src/features/connections/pages/connection-page/connection-page.ts',
       specifier: '#src/shared/rpc/contract/studio-rpcs.ts',
     },
     {

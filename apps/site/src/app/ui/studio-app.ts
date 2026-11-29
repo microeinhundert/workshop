@@ -9,12 +9,12 @@ import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { StudioRoute } from '#src/app/ui/studio-route.ts';
-import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
-import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { ConnectionPage } from '#src/features/connections/pages/connection-page/connection-page.ts';
+import { GroupsPage } from '#src/features/generations/pages/groups-page/groups-page.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
-import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
-import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
+import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';
+import { LibraryPage } from '#src/features/results/pages/library-page/library-page.ts';
+import { ResultPage } from '#src/features/results/pages/result-page/result-page.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**

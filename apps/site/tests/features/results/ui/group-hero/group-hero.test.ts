@@ -5,7 +5,7 @@ import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
 
-import { STAND_IN_GROUP } from '#src/features/results/ui/group-page/group-page-stand-in.ts';
+import { STAND_IN_GROUP } from '#src/features/results/pages/group-page/group-page-stand-in.ts';
 import { EMPTY_GROUP, HeroHost, type HeroHostProps, heroOf, LOADED_GROUP } from '#tests/helpers/group-hero-host.ts';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';

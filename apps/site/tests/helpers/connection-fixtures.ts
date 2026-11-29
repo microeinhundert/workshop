@@ -2,7 +2,7 @@ import { Component } from '@effect/ui';
 import { Effect, Function } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { ConnectionPageNoDeps, SetConnection } from '#src/features/connections/ui/connection/connection.ts';
+import { ConnectionPageNoDeps, SetConnection } from '#src/features/connections/pages/connection-page/connection-page.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**

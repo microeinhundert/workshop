@@ -4,15 +4,15 @@ import { Function } from 'effect';
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
 import { groupPageProps, groupsPageProps, libraryPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { ConnectionPage } from '#src/features/connections/ui/connection/connection.ts';
+import { ConnectionPage } from '#src/features/connections/pages/connection-page/connection-page.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { GroupsPage } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { GroupsPage } from '#src/features/generations/pages/groups-page/groups-page.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { GroupPage } from '#src/features/results/ui/group-page/group-page.ts';
-import { LibraryPage } from '#src/features/results/ui/library-page/library-page.ts';
-import { ResultPage } from '#src/features/results/ui/result-page/result-page.ts';
+import { GroupPage } from '#src/features/results/pages/group-page/group-page.ts';
+import { LibraryPage } from '#src/features/results/pages/library-page/library-page.ts';
+import { ResultPage } from '#src/features/results/pages/result-page/result-page.ts';
 
 /**
  * The query layers of every page `studioPrefetch` names, which `Router.prefetch` runs in the declaring root's context:

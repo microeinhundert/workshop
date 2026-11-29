@@ -11,7 +11,7 @@ Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: c
 
 ## Components, messages and commands
 
-- A component is declared with `Html.component({ message, model, name, … }).make({ init, update, view })` (`@effect/ui/html`): Schemas for props, Model, messages and events, pure `init`, `update` and `view`. The Model holds the component's own state only, never fetched data (`ai-docs/src/10_ui/10_basics.ts`, `27_state-ownership.ts`). Example: `src/features/connections/ui/connection/connection.ts`.
+- A component is declared with `Html.component({ message, model, name, … }).make({ init, update, view })` (`@effect/ui/html`): Schemas for props, Model, messages and events, pure `init`, `update` and `view`. The Model holds the component's own state only, never fetched data (`ai-docs/src/10_ui/10_basics.ts`, `27_state-ownership.ts`). Example: `src/features/connections/pages/connection-page/connection-page.ts`.
 - One component per module (`studio/one-component-per-file`); the rest of a module's UI is view functions in CapitalCase taking `h: Html.H<Msg>` (`src/features/generations/ui/group-folders/group-folders.ts`, `21_view-functions.ts`). A child is declared with the parent's `h`: `Child(h, { key, props, onEmit })`; a parent passes state down as props and hears the child's `events`, and restarts a child by changing its key. Two children of one component need their own keys (`index.md`, "Composing components").
 - Message tags are past-tense facts (`past-tense-messages`); a parent's message for a child's event is named for the event and then the child (`child-named-messages`). See the house rules listed in the `effect` playbook.
 - Side effects are Commands (and Subscriptions) the runtime runs. A command that reaches a service or declares `invalidates`, `optimistic` or `writes` is a `Command.Service` in its issuer's module or the slice's `client/` directory; `Command.make` is for a body that needs nothing else (`packages/ui/src/primitives/preview-image/preview-image.ts`). A shared write is a service method with one command per issuer (`src/features/results/client/favorite-choice.ts`).
@@ -39,7 +39,7 @@ No `…Skeleton` components (`studio/no-skeleton-components`). A component draws
 3. While loaded content is fetched again, pass `isWaiting`: the region is busy but live, so focus and presses keep working.
 4. A typed failure maps to its copy and shows only while no page was ever loaded; an empty listing shows explicit empty copy.
 
-Worked in `src/features/generations/ui/groups-page/groups-page.ts` and `group-folders/group-folders.ts`; the full pattern is in ARCHITECTURE.md, "Loading, failure and empty states".
+Worked in `src/features/generations/pages/groups-page/groups-page.ts` and `group-folders/group-folders.ts`; the full pattern is in ARCHITECTURE.md, "Loading, failure and empty states".
 
 ## Testing with TestHost
 

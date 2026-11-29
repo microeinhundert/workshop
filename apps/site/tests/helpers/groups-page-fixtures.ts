@@ -5,7 +5,7 @@ import { DateTime, Effect, Function, Option } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { GroupsPageNoDeps } from '#src/features/generations/ui/groups-page/groups-page.ts';
+import { GroupsPageNoDeps } from '#src/features/generations/pages/groups-page/groups-page.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 
