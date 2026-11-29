@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage } from '#src/features/browser/model/ffmpeg-install.ts';
@@ -60,11 +60,11 @@ export const requireFfmpegBuild = Effect.gen(function* () {
   const path = yield* Path.Path;
   const { executables, location } = yield* installOf;
 
-  const present = yield* Effect.filter(executables, (executable) => {
+  const present = yield* Effect.findFirst(executables, (executable) => {
     return fileSystem.exists(path.join(location, executable));
   });
 
-  if (Array.isReadonlyArrayNonEmpty(present)) {
+  if (Option.isSome(present)) {
     return location;
   }
 

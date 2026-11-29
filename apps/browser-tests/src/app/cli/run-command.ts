@@ -143,8 +143,6 @@ const planWithin = Effect.fnUntraced(function* (options: RunCommandOptions, dead
  * Executes the cases of a plan into its manifest before the deadline.
  */
 const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, options: RunCommandOptions, { deadline, results }: RunTarget) {
-  yield* requireFfmpegBuild;
-
   const workspace = yield* specWorkspace;
 
   const ran = yield* runCases(plan.cases, {
@@ -186,6 +184,8 @@ const executePlan = (plan: Plan, options: RunCommandOptions, target: RunTarget) 
  */
 const run = Effect.fn('run')(
   function* (options: RunCommandOptions) {
+    yield* requireFfmpegBuild;
+
     const path = yield* Path.Path;
     const folder = path.resolve(options.results);
 
