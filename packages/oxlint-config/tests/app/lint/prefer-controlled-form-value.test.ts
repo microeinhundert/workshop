@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/prefer-controlled-form-value', preferControlledFormValue, {
   invalid: [
     {
+      code: "const view = (h, field) => field.control(h.input).attr('value', draft);",
+      errors: [ERROR],
+      name: 'a value attribute on a control drawn through a part',
+    },
+    {
       code: "const view = (h) => h.input.attr('value', query).class(styles.control);",
       errors: [ERROR],
       name: 'a value attribute on an input',

@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { Array, Effect, Option, pipe, String } from 'effect';
+
+import { FORM_FIELD_CONTROL, FormField, FormFieldIdSchema } from '#src/shared/ui/form-field/form-field.ts';
+
+/**
+ * A name field, described, and invalid while `invalid` is set.
+ */
+const nameField = (invalid: boolean) => {
+  return renderedView((h) => {
+    return h.div.children(
+      FormField(h, {
+        control: (field) => {
+          return field.control(h.input).class(FORM_FIELD_CONTROL).attr('name', 'name');
+        },
+        props: {
+          description: 'Shown on your profile.',
+          error: 'Enter your name.',
+          id: FormFieldIdSchema.make('name'),
+          invalid,
+          label: 'Name',
+        },
+      }),
+    );
+  });
+};
+
+/**
+ * The texts of the elements the control points at with `aria-describedby`, in order.
+ */
+const descriptionsOf = (view: ParentNode) => {
+  const ids = pipe(Option.fromNullishOr(view.querySelector('#name')?.getAttribute('aria-describedby')), Option.map(String.split(' ')), Option.getOrElse(Array.empty<string>));
+
+  return Array.map(ids, (id) => {
+    return view.querySelector(`[id="${id}"]`)?.textContent;
+  });
+};
+
+layer(TestHost.layer())('Form field', (it) => {
+  it.effect('names its control by its label and points it at its description', () => {
+    return Effect.gen(function* () {
+      const view = yield* nameField(false);
+
+      assert.strictEqual(view.querySelector('label')?.getAttribute('for'), 'name');
+      assert.deepStrictEqual(descriptionsOf(view), ['Shown on your profile.']);
+      assert.isNull(view.querySelector('[role="alert"]'));
+      const violations = yield* accessibilityViolations(view);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('marks an invalid control and points it at its error, shown as an alert', () => {
+    return Effect.gen(function* () {
+      const view = yield* nameField(true);
+
+      assert.strictEqual(view.querySelector('#name')?.getAttribute('aria-invalid'), 'true');
+      assert.strictEqual(view.querySelector('[role="alert"]')?.textContent, 'Enter your name.');
+      assert.deepStrictEqual(descriptionsOf(view), ['Shown on your profile.', 'Enter your name.']);
+      const violations = yield* accessibilityViolations(view);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+});

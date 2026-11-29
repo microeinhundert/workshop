@@ -21,6 +21,11 @@ ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput,
       name: 'a change handler only',
     },
     {
+      code: "const view = (h, field) => field.control(h.input).value(query).on('change', send);",
+      errors: [ERROR],
+      name: 'a control drawn through a part, with a change handler only',
+    },
+    {
       code: "const view = (h) => h.input.attrs({ type: 'range' }).value(level).on('change', released);",
       errors: [ERROR],
       name: 'a range input with a change handler only',
@@ -61,6 +66,14 @@ ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput,
     {
       code: "const view = (h) => h.input.attrs({ type: 'range' }).value(level).on('input', moved);",
       name: 'a range type with an input handler',
+    },
+    {
+      code: "const view = (h, field) => field.control(h.input).value(query).on('input', typed);",
+      name: 'a control drawn through a part, with an input handler',
+    },
+    {
+      code: "const view = (h, field) => field.control(h.select).value(choice).on('change', picked);",
+      name: 'a select drawn through a part',
     },
     {
       code: "const view = (h) => h.input.attr('type', 'hidden').value(token);",

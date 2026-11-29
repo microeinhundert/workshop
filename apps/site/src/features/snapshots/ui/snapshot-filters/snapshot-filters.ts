@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
 import { Array } from 'effect';
 
@@ -40,30 +41,36 @@ interface SnapshotFiltersChoiceOptions<Msg> {
 }
 
 /**
- * One filter as a labelled list of its choices, its current one selected.
+ * One filter as a {@link FormField} with the list of its choices, its current one selected.
  */
 const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoiceOptions<Msg>) => {
   const { choice, query } = options.props;
   const current = choiceValue(query, choice.name);
 
-  return h.label.class(styles.field).children(
-    h.span.class(styles.label).children(choice.label),
-    h.select
-      .attr('name', choice.name)
-      .value(current)
-      .class(styles.control)
-      .on('change', ({ value }) => {
-        return options.onChange({
-          name: choice.name,
-          value,
-        });
-      })
-      .children(
-        ...Array.map(choice.options, (option) => {
-          return h.option.key(option.value).attr('value', option.value).children(option.label);
-        }),
-      ),
-  );
+  return FormField(h, {
+    control: (field) => {
+      return field
+        .control(h.select)
+        .attr('name', choice.name)
+        .value(current)
+        .class(FORM_FIELD_CONTROL)
+        .on('change', ({ value }) => {
+          return options.onChange({
+            name: choice.name,
+            value,
+          });
+        })
+        .children(
+          ...Array.map(choice.options, (option) => {
+            return h.option.key(option.value).attr('value', option.value).children(option.label);
+          }),
+        );
+    },
+    key: choice.name,
+    props: {
+      label: choice.label,
+    },
+  });
 };
 
 /**
@@ -71,24 +78,30 @@ const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoi
  * page's query waits for the typing to pause before it searches.
  */
 const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.label.class(styles.field).children(
-    h.span.class(styles.label).children('Camera model'),
-    h.input
-      .attrs({
-        autocomplete: 'off',
-        name: 'cameraModel',
-        placeholder: 'Any model, such as X100V',
-        type: 'search',
-      })
-      .value(choiceValue(options.props.query, 'cameraModel'))
-      .class(styles.control)
-      .on('input', ({ value }) => {
-        return options.onChange({
+  return FormField(h, {
+    control: (field) => {
+      return field
+        .control(h.input)
+        .attrs({
+          autocomplete: 'off',
           name: 'cameraModel',
-          value,
+          placeholder: 'Any model, such as X100V',
+          type: 'search',
+        })
+        .value(choiceValue(options.props.query, 'cameraModel'))
+        .class(FORM_FIELD_CONTROL)
+        .on('input', ({ value }) => {
+          return options.onChange({
+            name: 'cameraModel',
+            value,
+          });
         });
-      }),
-  );
+    },
+    key: 'cameraModel',
+    props: {
+      label: 'Camera model',
+    },
+  });
 };
 
 /**
