@@ -55,8 +55,10 @@ export const AlertIcon = <Msg>(h: Html.H<Msg>) => {
     h.circle.attr('cx', '12').attr('cy', '12').attr('r', '8.5'),
     h.path.attr('d', 'M12 7.75v5'),
     OutlineIconDot(h, {
-      x: 12,
-      y: 16.25,
+      props: {
+        x: 12,
+        y: 16.25,
+      },
     }),
   );
 };

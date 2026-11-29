@@ -11,8 +11,10 @@ export const ImageOffIcon = <Msg>(h: Html.H<Msg>) => {
     h.path.attr('d', 'M16 20.5H6.5a3 3 0 0 1-3-3V8'),
     h.path.attr('d', 'M3.5 16.5 7.5 12.5l3 2.5'),
     OutlineIconDot(h, {
-      x: 15.5,
-      y: 8.5,
+      props: {
+        x: 15.5,
+        y: 8.5,
+      },
     }),
     h.path.attr('d', 'M3.5 3.5 20.5 20.5'),
   );
