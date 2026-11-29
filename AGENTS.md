@@ -57,6 +57,8 @@ The agent harness lives here, at the repository root, for agents started anywher
 
   Run long tasks with `claude -p '/goal <criteria>, or stop after 20 turns'`.
 
+- **Worktree agents** run git as `git -C <worktree> <command>` and one plain command per Bash call. The harness guard that confines a worktree-isolated agent refuses a `cd` combined with git and any compound command (`&&`, `;`, pipes around git), and the repository holds no hook for it, so it cannot be relaxed here.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know
