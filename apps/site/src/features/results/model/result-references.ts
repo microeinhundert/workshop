@@ -21,7 +21,7 @@ export type ResultReferenceRole = typeof ResultReferenceRoleSchema.Type;
  */
 export const ResultReferenceSchema = Schema.Struct({
   downloadUrl: Schema.String,
-  imageNumber: Schema.Int,
+  imageNumber: ImageNumberSchema,
   key: Schema.String,
   previewUrl: Schema.String,
   role: ResultReferenceRoleSchema,
