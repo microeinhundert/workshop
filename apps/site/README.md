@@ -5,31 +5,9 @@ runs in chat; the private website manages the connection, generation library, gr
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the general architecture rules: layer boundaries, ports, runtime and boundary invariants.
 
-## Source layout
-
-| Path                    | Purpose                                                                                                                                                                                                                                               |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points                                                                                                                                                                   |
-| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` (`drafts` has no `ui`)                                                                                                                                              |
-| `src/shared/`           | The lowest layer: identity, image schemas and failures (`model`), kernel (`lib`), storage and HTTP adapters (`api`), route map (`routes`), the Studio shell (`ui`) and the pages' RPC contract with its seeded queries and browser client (`rpc`)     |
-| `scripts/`              | The `studio-db` operator command and its helpers                                                                                                                                                                                                      |
-| `tooling/`              | What `vite.config.ts` and the tests import: the Oxlint configuration with the Site's exemptions, the Site's Oxlint rule (the `site` plugin), the architecture it enforces, the test-layout rule and the esbuild runner of the dependency-graph checks |
-| `tests/`                | Vite+ suites mirroring `src/` and `tooling/` paths; typed fixtures in `tests/helpers/`; `tests/visual/` holds the screenshots and performance budget `browser-tests capture` takes                                                                    |
-| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                                                                                                                                                               |
-
-The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/ui`](../../packages/ui/README.md) (the design system and the Effect UI primitives) and [`@studio/icons`](../../packages/icons/README.md) (the icons) are bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
-
-Layers depend only downward: `@studio/ui` and `@studio/icons` → `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `#src/` subpath imports. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
-
-`dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Effect (`effect/http` included), Effect UI, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
-
-The runtime uses Effect 4.1.6, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. `effect/http` owns routing, middleware and native actions; Effect UI owns server rendering, hydration and page routing in the browser.
-
 ## Development
 
-The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. The workspace requires Node.js `>=26` (the root `package.json`'s `devEngines`; the package itself declares `^22.18 || ^24.11 || >=26`); the repository root's `.node-version` pins the version CI and Turborepo use.
-
-The Site is a package of the repository's npm workspace: `npm install` runs in the repository root, which holds the one `package-lock.json` and `node_modules/`. [Turborepo](../../turbo.json) runs the tasks with their dependencies and caches their results; this package's own tasks are in [`turbo.json`](turbo.json). Run them from this directory, where `turbo` scopes itself to the Site:
+Install from the repository root (`npm install`), which holds the one `package-lock.json` and `node_modules/`. Run the tasks from this directory, where `turbo` scopes itself to the Site:
 
 ```sh
 npm run check                     # turbo: format check, lint, type check, build, then the full test suite
@@ -44,11 +22,7 @@ npm run db -- migrate             # studio-db: apply pending schema migrations (
 npm run db -- status              # studio-db: list applied and pending schema migrations
 ```
 
-A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
-
-`tsconfig.app.json` checks the Worker and browser sources without Node types (it extends `@studio/typescript-config/worker.json`); `tsconfig.node.json` covers tests, scripts, tooling, configuration and the `studio:assets` declaration `src/app/assets.d.ts` (`@studio/typescript-config/node.json`). Both presets extend the shared `base.json` in [`packages/typescript-config/`](../../packages/typescript-config/); `tsconfig.json` only references the two.
-
-Lint runs `SITE_LINT` (`tooling/lint/oxlint.ts`): the shared preset and house rules of the workspace package [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), the Site's own rule `site/hexagonal-architecture` (`tooling/lint/site-plugin.ts`) and the Site's exemptions.
+The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
 
 ### Signing in locally
 
@@ -75,40 +49,13 @@ The builders are `connected-key`, `empty-library`, `completed-generations` (`cou
 
 ## Tests
 
-`npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
+Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module, and the artifact suite checks the built `dist/` output. No test contacts BFL or production storage.
 
 `npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user ([Signing in locally](#signing-in-locally)); `npm run browser-tests -- serve` in `apps/browser-tests/` starts it with seeded state instead ([Running with seed data](#running-with-seed-data)). Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/app/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 `npm run dev` also runs the [Effect UI DevTools](https://github.com/Effect-TS/ui) (`studioDevTools` of `@studio/vite-plugins`, wired in `vite.config.ts`). A pill at the bottom right of every hydrated page opens the overlay, which records the app's messages, state and instances. The DevTools server at `http://127.0.0.1:4774` serves the same data to agents over MCP (`/mcp`, the `effect-ui-devtools` server of the repository's `.mcp.json` and `.codex/config.toml`), including dispatching messages. When it cannot bind its port, because another checkout's dev server holds it, `npm run dev` fails instead of starting with pages that would report to the other server. In that run the page policy (`src/app/http/page-csp-policy.ts`) adds the server to `connect-src`, `data:` to `img-src`, and replaces the style nonce with `'self' 'unsafe-inline'`, because the overlay writes inline styles into its frame. `STUDIO_DEVTOOLS=false npm run dev` turns them off, as browser testing does (`0`, `no`, `n` and `off` also do). `vp build` folds every DevTools branch away (`import.meta.env.STUDIO_DEVTOOLS` is `'false'`), so the deployed Worker and browser bundle carry neither the package nor the relaxed policy.
 
 `STUDIO_CLOCK_START=<ISO 8601 instant> npm run dev` starts the Worker's clock at that instant, from where it advances in real time (`studioClock` of `@studio/vite-plugins`, read by `devClockLayer` of `src/app/dev-clock.ts`); browser testing's runs set it so the dates they seed read the same on every day. `vp build` ignores it, so the deployed Worker always runs on the real clock.
-
-## Effect UI frontend
-
-The frontend is Effect UI (`@effect/ui`, `@effect/ui-kit`), with no React, React Router or JSX.
-`#src/shared/model/routes/` holds the typed URL contract of the Worker as Effect UI `Route` unions (`studio-route.ts` for the
-pages, `file-route.ts`, `asset-route.ts`, ... for the other paths); `src/app/http/studio-router.ts` maps requests to `effect/http` controllers backed directly by
-Effect use cases, and the page controllers render the pages with Effect UI's `HtmlServer.renderToHtml`. Library,
-groups, group, connection and result pages arrive with their saved data already rendered.
-
-The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
-`Disconnect` RPCs with it. Deletions, stars (`Favorite`, `Unfavorite`) and group refreshes call the RPCs. Every POST checks
-same-origin CSRF and authenticated ownership before its use case runs. Successful
-mutations redirect to a safe GET; form errors render actionable private HTML.
-The page hydrates from the state the server rendered, and Effect UI's browser `Router` then navigates between pages in
-place while the dock stays put, moving focus and announcing the new page once the navigation settles. Elements enter
-and move with `Motion` of `@studio/ui`, on Web Animations springs, and stylesheet transitions run on the spring timings
-of the design tokens; readers who prefer reduced motion get no animation. Pagination uses
-ordinary cursor URLs, so Older works without JavaScript. Dates use UTC consistently across server and browser.
-
-The group page follows its group over RPC: a status query the server settles and a
-progress query that polls already-submitted members. It never submits queued
-work. The page's commands and queries run on the app's fibers. `pagehide` stops the app,
-which interrupts the polling; back/forward cache restoration reloads the page for
-fresh saved state. Script and style nonces share one CSP value.
-Prompts are rendered as escaped text; credentials are never serialized
-into the shipped state. Versioned assets use immutable caching; unversioned assets
-are not cached and unknown versions return 404.
 
 ## Runtime configuration
 
