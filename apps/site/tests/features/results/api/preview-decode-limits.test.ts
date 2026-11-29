@@ -91,6 +91,33 @@ describe('Preview decode limits', () => {
     assert.isAtLeast(previewDecodeLimits(8 * MIB).maxPixels, 4032 * 3024);
   });
 
+  it('count an original over the largest result size as the largest size and refuse it as input', () => {
+    const limits = previewDecodeLimits(100 * MIB);
+
+    assert.deepStrictEqual([limits.maxPixels, limits.maxInputBytes], [previewDecodeLimits(48 * MIB).maxPixels, 48 * MIB]);
+  });
+
+  it.effect('refuse a preview of an original over the largest result size', () => {
+    return Effect.gen(function* () {
+      const permit = yield* CodecPermit.make;
+
+      const failure = yield* new ImagePreviewRenderer(permit)
+        .render(
+          Effect.succeed(new Uint8Array(48 * MIB + 1)),
+          {
+            key: PreviewKeySchema.make('test-detail'),
+            quality: 80,
+            view: 'detail',
+            width: 640,
+          },
+          Effect.succeed(true),
+        )
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'PreviewUnavailableError');
+    });
+  });
+
   it('bound the decoded frame by the pixels of the original', () => {
     const limits = previewDecodeLimits(5 * MIB);
 
