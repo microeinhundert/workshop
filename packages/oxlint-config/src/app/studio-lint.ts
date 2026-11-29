@@ -192,6 +192,9 @@ export const STUDIO_LINT: OxlintConfig = {
         readonly: 'array',
       },
     ],
+    // Prefers `Record<K, V>` to an index signature, which `studio/readonly-types` bans: the record type is mutable, so
+    // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
+    'typescript/consistent-indexed-object-style': 'off',
     'typescript/consistent-type-imports': [
       'error',
       {

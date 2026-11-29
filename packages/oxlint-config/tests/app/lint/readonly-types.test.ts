@@ -42,13 +42,10 @@ describe('studio/readonly-types', () => {
           code: 'type Names = globalThis.Array<string>;',
           errors: [
             {
-              data: {
-                replacement: 'ReadonlyArray',
-              },
-              messageId: 'readonlyCollection',
+              messageId: 'arrayWrapper',
             },
           ],
-          output: 'type Names = ReadonlyArray<string>;',
+          output: 'type Names = readonly string[];',
         },
         {
           code: 'interface Names extends Array<string> { readonly first: string }',
@@ -74,7 +71,6 @@ describe('studio/readonly-types', () => {
         'interface Point { readonly x: number; readonly [key: string]: number; method(): void }',
         'type Pair = { readonly first: string };',
         'type Names = readonly string[];',
-        'type Names = ReadonlyArray<string>;',
         'type Entry = readonly [string, number];',
         'type Matrix = readonly (readonly number[])[];',
         'class Counter { [key: string]: number; count = 0 }',
@@ -127,13 +123,10 @@ describe('studio/readonly-types', () => {
           code: 'type Names = Array<string>;',
           errors: [
             {
-              data: {
-                replacement: 'ReadonlyArray',
-              },
-              messageId: 'readonlyCollection',
+              messageId: 'arrayWrapper',
             },
           ],
-          output: 'type Names = ReadonlyArray<string>;',
+          output: 'type Names = readonly string[];',
         },
         {
           code: 'type Entry = [string, number];',
