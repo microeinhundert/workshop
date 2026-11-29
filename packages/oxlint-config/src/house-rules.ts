@@ -6,6 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/child-named-messages': 'error',
   'studio/command-in-issuer-file': 'error',
+  'studio/component-file-kind': 'error',
   'studio/component-name-prefix': 'error',
   'studio/consistent-service-definition': 'error',
   'studio/effect-fn-span-name': 'error',
@@ -127,7 +128,9 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Tests.
     files: ['tests/**'],
     rules: {
-      // A suite names its stand-in components for the part they play, not for the suite's module.
+      // A suite defines its stand-in components beside the cases that mount them, named for the part they play, not for
+      // the suite's module.
+      'studio/component-file-kind': 'off',
       'studio/component-name-prefix': 'off',
       // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
       'studio/no-detached-effect-run': 'off',

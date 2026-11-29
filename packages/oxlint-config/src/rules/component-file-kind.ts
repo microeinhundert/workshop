@@ -1,0 +1,135 @@
+import { Array, Function, Option, pipe, String } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../shared/component-files.ts';
+import { componentDefinitions } from '../shared/effect-ui-components.ts';
+
+/**
+ * The kinds of module a stateful component's directory holds besides the component and its parts, by the suffix after
+ * the directory's name: its schemas and message constructors, its pure Model transitions, the props it maps for its
+ * children, its query entries, and the stand-ins of its placeholder.
+ */
+const KINDS: readonly string[] = ['messages', 'props', 'queries', 'stand-in', 'state'];
+
+/**
+ * The directories whose subdirectories are components: a feature's or the app's view components, a feature's pages
+ * and the UI kit's primitives.
+ */
+const COMPONENT_HOMES: readonly string[] = ['pages', 'primitives', 'ui'];
+
+/**
+ * Whether a module sits in a component's directory: a directory below `ui/`, `pages/` or `primitives/`.
+ */
+const isInComponentDirectory = (filename: string): boolean => {
+  return pipe(
+    moduleDirectories(filename),
+    Array.dropRight(1),
+    Array.some((directory) => {
+      return Array.contains(COMPONENT_HOMES, directory);
+    }),
+  );
+};
+
+/**
+ * The suffix after its directory's name of a module beside a component (`messages` of `group-page-messages.ts` in
+ * `group-page/`), or none for the component itself and for a module of no component directory.
+ */
+const componentSuffix = (filename: string): Option.Option<string> => {
+  const place = modulePlace(filename);
+
+  return pipe(
+    Option.some(place.stem),
+    Option.filter(() => {
+      return isInComponentDirectory(filename) && isPartOfDirectory(place);
+    }),
+    Option.map(String.slice(place.directory.length + 1)),
+  );
+};
+
+/**
+ * Reports each `Html.component` a module defines outside the module named for its directory.
+ */
+const checkDefinitions = (context: Context, program: ESTree.Program) => {
+  Array.forEach(componentDefinitions(program), (declarator) => {
+    context.report({
+      messageId: 'misplacedComponent',
+      node: declarator,
+    });
+  });
+};
+
+/**
+ * Reports each component or view function a kind module defines.
+ */
+const checkKind = (context: Context, program: ESTree.Program, kind: string) => {
+  Array.forEach(componentBindings(program), (binding) => {
+    context.report({
+      data: {
+        kind,
+        name: binding.name,
+      },
+      messageId: 'viewInKind',
+      node: binding,
+    });
+  });
+};
+
+/**
+ * Reports a part module that draws no view.
+ */
+const checkPart = (context: Context, program: ESTree.Program) => {
+  if (Array.isReadonlyArrayNonEmpty(componentBindings(program))) {
+    return;
+  }
+
+  context.report({
+    messageId: 'partWithoutView',
+    node: program,
+  });
+};
+
+/**
+ * Keeps a stateful component's directory (a directory below `ui/`, `pages/` or `primitives/`) to its file kinds. An `Html.component` is defined only in the module named for
+ * its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and Mounts. The modules beside it are named
+ * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
+ * (pure Model transitions), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
+ * and `-stand-in` (the stand-ins of its placeholder) hold no view; any other `<c>-<part>.ts` draws one part of its view.
+ */
+export const componentFileKind = defineRule({
+  create: (context) => {
+    const place = modulePlace(context.filename);
+    const suffix = componentSuffix(context.filename);
+
+    return {
+      Program: (node) => {
+        if (place.stem !== place.directory) {
+          checkDefinitions(context, node);
+        }
+
+        Option.match(suffix, {
+          onNone: Function.constVoid,
+          onSome: (kind) => {
+            if (Array.contains(KINDS, kind)) {
+              checkKind(context, node, kind);
+
+              return;
+            }
+
+            checkPart(context, node);
+          },
+        });
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: "Keep a stateful component's directory to its file kinds.",
+    },
+    messages: {
+      misplacedComponent: 'An `Html.component` is defined in the module named for its directory: `<c>/<c>.ts`. Move it into a directory of its own.',
+      partWithoutView: 'A `<c>-<part>.ts` module draws a part of its component. Move what it holds into the kind it is (`-messages`, `-state`, `-props`, `-queries`, `-stand-in`), or out of the directory.',
+      viewInKind: '`{{name}}` is a view in a `-{{kind}}` module, which holds no view. Move it into the component or a `<c>-<part>.ts` module.',
+    },
+    type: 'suggestion',
+  },
+});

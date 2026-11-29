@@ -2,6 +2,7 @@ import { definePlugin } from 'vite-plus/lint/plugins';
 
 import { childNamedMessages } from './rules/child-named-messages.ts';
 import { commandInIssuerFile } from './rules/command-in-issuer-file.ts';
+import { componentFileKind } from './rules/component-file-kind.ts';
 import { componentNamePrefix } from './rules/component-name-prefix.ts';
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
@@ -96,6 +97,7 @@ export default definePlugin({
   rules: {
     'child-named-messages': childNamedMessages,
     'command-in-issuer-file': commandInIssuerFile,
+    'component-file-kind': componentFileKind,
     'component-name-prefix': componentNamePrefix,
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
