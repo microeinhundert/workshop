@@ -46,8 +46,8 @@ export class RefetchResultInfo extends Command.Service<RefetchResultInfo>()('@st
 }
 
 /**
- * The details of an image as they are drawn: its details, whether they are the stand-in while they load, and its
- * repeat.
+ * Props of {@link ResultDetailsContent}: the details of the image, whether they are the stand-in while they load, and
+ * its repeat.
  */
 interface ResultDetailsContentProps {
   readonly info: typeof ResultInfoSchema.Type;
@@ -56,7 +56,8 @@ interface ResultDetailsContentProps {
 }
 
 /**
- * Options of {@link ResultDetailsHead} and {@link ResultDetailsSections}: their `props`.
+ * Options of {@link ResultDetailsContent} that {@link ResultDetailsHead} and {@link ResultDetailsSections} take on their
+ * own: their `props`.
  */
 interface ResultDetailsContentOptions {
   readonly props: ResultDetailsContentProps;

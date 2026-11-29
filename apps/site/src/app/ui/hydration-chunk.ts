@@ -16,16 +16,21 @@ const RELOAD_MARK = 'studio:chunk-reload';
 type StorageAccess = () => Storage;
 
 /**
- * What a failed access to the reload mark logs, so the console says why a failed chunk did not reload the page.
+ * The message of the failure of an access to the reload mark.
  */
 const MARK_UNAVAILABLE_MESSAGE = 'Studio could not read or write its reload mark';
+
+/**
+ * The event a failed access to the reload mark logs, so the console says why a failed chunk did not reload the page.
+ */
+const MARK_UNAVAILABLE_EVENT = 'reload_mark_unavailable';
 
 /**
  * Drops the failure of an access to the reload mark once it is logged as a warning.
  */
 const ignoreLogged = Effect.ignore({
   log: 'Warn',
-  message: MARK_UNAVAILABLE_MESSAGE,
+  message: MARK_UNAVAILABLE_EVENT,
 });
 
 /**
@@ -58,7 +63,11 @@ const isReloadMarked = (storage: StorageAccess) => {
       return Option.isSome(Option.fromNullishOr(mark));
     }),
     Effect.tapError((unavailable) => {
-      return Effect.logWarning(MARK_UNAVAILABLE_MESSAGE, unavailable);
+      return Effect.logWarning(MARK_UNAVAILABLE_EVENT).pipe(
+        Effect.annotateLogs({
+          failure: unavailable._tag,
+        }),
+      );
     }),
     Effect.orElseSucceed(Function.constTrue),
   );

@@ -148,8 +148,8 @@ export const libraryViewerImages = (props: LibraryImagesProps): Omit<ViewerStage
 };
 
 /**
- * What the image grid draws: the page shown, whether it is the page the listing held while the query fetches another,
- * its library query and how an image that joins it enters.
+ * Props of {@link LibraryImagesGrid}: the page shown, whether it is the page the listing held while the query fetches
+ * another, its library query and how an image that joins it enters.
  */
 interface LibraryImagesGridProps {
   readonly enter: Enter;
@@ -256,7 +256,7 @@ const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmpt
 };
 
 /**
- * What an empty library listing draws: the page it loaded, its library query and how an image that joins it enters.
+ * Props of {@link LibraryImagesEmpty}: the page it loaded, its library query and how an image that joins it enters.
  */
 interface LibraryImagesEmptyProps {
   readonly enter: Enter;

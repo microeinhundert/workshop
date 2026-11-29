@@ -8,11 +8,13 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/command-in-issuer-file': 'error',
   'studio/component-file-kind': 'error',
   'studio/component-name-prefix': 'error',
+  'studio/component-props-doc': 'error',
   'studio/consistent-service-definition': 'error',
   // Enabled for tests below, where the case tables are.
   'studio/each-object-rows': 'off',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
+  'studio/log-event-name': 'error',
   'studio/no-array-filter-map': 'error',
   'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',
@@ -23,6 +25,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-discarded-option-map': 'error',
   'studio/no-dom-outside-primitives': 'error',
   'studio/no-duration-string': 'error',
+  'studio/no-effect-fn-pipe': 'error',
   'studio/no-effect-gen-wrapper': 'error',
   'studio/no-effect-promise': 'error',
   'studio/no-effect-run-in-components': 'error',
@@ -53,10 +56,15 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-return-ternary': 'error',
   'studio/no-return-type': 'error',
   'studio/no-runtime-typeof': 'error',
+  'studio/no-sensitive-log-annotations': 'error',
   'studio/no-service-constructor-imports': 'error',
   'studio/no-shape-in-symbol-names': 'error',
   'studio/no-shared-memory-history': 'error',
   'studio/no-skeleton-components': 'error',
+  // Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.
+  'studio/no-sql-transaction': 'off',
+  // Enabled for source below; a test or a tool may throw where a foreign API asks for it.
+  'studio/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
   'studio/no-try-catch-in-tests': 'off',
   'studio/no-unknown-assertion-type': 'error',
@@ -104,6 +112,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-string-concat': 'error',
   'studio/prefer-struct-assign': 'error',
   'studio/readonly-types': 'error',
+  'studio/redacted-secret-config': 'error',
   'studio/require-block-comments': 'error',
   'studio/require-branded-ids': 'error',
   'studio/require-child-process-force-kill': 'error',
@@ -133,6 +142,14 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-effect-promise': 'off',
       // Tooling failures never cross a wire, so their causes may encode.
       'studio/no-encoded-failure-cause': 'off',
+    },
+  },
+  {
+    // Source.
+    files: ['src/**'],
+    rules: {
+      'studio/no-sql-transaction': 'error',
+      'studio/no-throw': 'error',
     },
   },
   {

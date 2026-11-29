@@ -1,0 +1,56 @@
+import { logEventName } from '#src/app/lint/log-event-name.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The diagnostic each log message that names no event reports.
+ */
+const EVENT_NAME_ERROR = {
+  messageId: 'eventName',
+};
+
+/**
+ * The diagnostic each payload argument reports.
+ */
+const PAYLOAD_ERROR = {
+  messageId: 'payload',
+};
+
+ruleTester.run('studio/log-event-name', logEventName, {
+  invalid: [
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logWarning('reload_mark_unavailable', unavailable);",
+      errors: [PAYLOAD_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logWarning('Studio could not read its reload mark');",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logInfo('Saved draft', draftId);",
+      errors: [EVENT_NAME_ERROR, PAYLOAD_ERROR],
+    },
+    {
+      code: `import { Effect } from 'effect'; const logged = Effect.log(\`saved_\${kind}\`);`,
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logError();",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { logInfo } from 'effect/Effect'; const logged = logInfo('studioRequest');",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import * as Fx from 'effect/Effect'; const logged = Fx.logDebug('draft_saved', { draftId });",
+      errors: [PAYLOAD_ERROR],
+    },
+  ],
+  valid: [
+    "import { Effect } from 'effect'; const logged = Effect.logInfo('studio_request').pipe(Effect.annotateLogs({ requestId }));",
+    "import { Effect } from 'effect'; const logged = Effect.logWarning(`preview_preparation_failed`);",
+    "import { Effect } from 'effect'; const logged = Effect.logInfo(event._tag).pipe(Effect.annotateLogs(fields));",
+    "import { Console } from 'effect'; const printed = Console.log('Wrote the report to', file);",
+    'const logged = logger.log("Saved draft", draftId);',
+  ],
+});

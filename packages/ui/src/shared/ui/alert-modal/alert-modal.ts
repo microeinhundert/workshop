@@ -36,7 +36,7 @@ export interface AlertModalProps {
 }
 
 /**
- * What {@link AlertModal} takes: the caller's mark, its props and the messages of its two choices.
+ * Options of {@link AlertModal}: the caller's mark, its props and the messages of its two choices.
  */
 export interface AlertModalOptions<Msg> {
   readonly icon: View.Content<Msg>;

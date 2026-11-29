@@ -12,7 +12,7 @@ import { type GroupPageContentProps, shownGroup } from '#src/pages/groups/group-
 import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';
 
 /**
- * What the delete dialog shows: whether it is open, and the progress of the deletion.
+ * Props of {@link GroupPageDeletion}: whether the delete dialog is open, and the progress of the deletion.
  */
 export interface GroupPageDeletionProps {
   readonly isDeleting: boolean;

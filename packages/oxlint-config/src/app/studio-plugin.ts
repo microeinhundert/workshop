@@ -4,10 +4,12 @@ import { childNamedMessages } from './lint/child-named-messages.ts';
 import { commandInIssuerFile } from './lint/command-in-issuer-file.ts';
 import { componentFileKind } from './lint/component-file-kind.ts';
 import { componentNamePrefix } from './lint/component-name-prefix.ts';
+import { componentPropsDoc } from './lint/component-props-doc.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
 import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
+import { logEventName } from './lint/log-event-name.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
 import { noAsConst } from './lint/no-as-const.ts';
 import { noCatchCause } from './lint/no-catch-cause.ts';
@@ -18,6 +20,7 @@ import { noDetachedEffectRun } from './lint/no-detached-effect-run.ts';
 import { noDiscardedOptionMap } from './lint/no-discarded-option-map.ts';
 import { noDomOutsidePrimitives } from './lint/no-dom-outside-primitives.ts';
 import { noDurationString } from './lint/no-duration-string.ts';
+import { noEffectFnPipe } from './lint/no-effect-fn-pipe.ts';
 import { noEffectGenWrapper } from './lint/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './lint/no-effect-promise.ts';
 import { noEffectRunInComponents } from './lint/no-effect-run-in-components.ts';
@@ -47,10 +50,13 @@ import { noReflectGet } from './lint/no-reflect-get.ts';
 import { noReturnTernary } from './lint/no-return-ternary.ts';
 import { noReturnType } from './lint/no-return-type.ts';
 import { noRuntimeTypeof } from './lint/no-runtime-typeof.ts';
+import { noSensitiveLogAnnotations } from './lint/no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from './lint/no-service-constructor-imports.ts';
 import { noForbiddenTermInSymbolNames } from './lint/no-shape-in-symbol-names.ts';
 import { noSharedMemoryHistory } from './lint/no-shared-memory-history.ts';
 import { noSkeletonComponents } from './lint/no-skeleton-components.ts';
+import { noSqlTransaction } from './lint/no-sql-transaction.ts';
+import { noThrow } from './lint/no-throw.ts';
 import { noTryCatchInTests } from './lint/no-try-catch-in-tests.ts';
 import { noUnknownAssertionType } from './lint/no-unknown-assertion-type.ts';
 import { noUnknownParameters } from './lint/no-unknown-parameters.ts';
@@ -78,6 +84,7 @@ import { preferPredicateType } from './lint/prefer-predicate-type.ts';
 import { preferStringConcat } from './lint/prefer-string-concat.ts';
 import { preferStructAssign } from './lint/prefer-struct-assign.ts';
 import { readonlyTypes } from './lint/readonly-types.ts';
+import { redactedSecretConfig } from './lint/redacted-secret-config.ts';
 import { requireBlockComments } from './lint/require-block-comments.ts';
 import { requireBrandedIds } from './lint/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './lint/require-child-process-force-kill.ts';
@@ -107,10 +114,12 @@ export default definePlugin({
     'command-in-issuer-file': commandInIssuerFile,
     'component-file-kind': componentFileKind,
     'component-name-prefix': componentNamePrefix,
+    'component-props-doc': componentPropsDoc,
     'consistent-service-definition': consistentServiceDefinition,
     'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
+    'log-event-name': logEventName,
     'no-array-filter-map': noArrayFilterMap,
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
@@ -121,6 +130,7 @@ export default definePlugin({
     'no-discarded-option-map': noDiscardedOptionMap,
     'no-dom-outside-primitives': noDomOutsidePrimitives,
     'no-duration-string': noDurationString,
+    'no-effect-fn-pipe': noEffectFnPipe,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
     'no-effect-run-in-components': noEffectRunInComponents,
@@ -150,10 +160,13 @@ export default definePlugin({
     'no-return-ternary': noReturnTernary,
     'no-return-type': noReturnType,
     'no-runtime-typeof': noRuntimeTypeof,
+    'no-sensitive-log-annotations': noSensitiveLogAnnotations,
     'no-service-constructor-imports': noServiceConstructorImports,
     'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
     'no-shared-memory-history': noSharedMemoryHistory,
     'no-skeleton-components': noSkeletonComponents,
+    'no-sql-transaction': noSqlTransaction,
+    'no-throw': noThrow,
     'no-try-catch-in-tests': noTryCatchInTests,
     'no-unknown-assertion-type': noUnknownAssertionType,
     'no-unknown-parameters': noUnknownParameters,
@@ -181,6 +194,7 @@ export default definePlugin({
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
+    'redacted-secret-config': redactedSecretConfig,
     'require-block-comments': requireBlockComments,
     'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,

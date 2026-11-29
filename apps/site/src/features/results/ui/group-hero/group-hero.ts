@@ -19,8 +19,8 @@ import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
 /**
- * What the hero of a group shows: the group, whether it is the page's stand-in, and whether its status is followed,
- * during which "Refresh status" is off.
+ * Props of {@link GroupHero}: the group, whether it is the page's stand-in, and whether its status is followed, during
+ * which "Refresh status" is off.
  */
 export interface GroupHeroProps {
   readonly group: typeof GroupStateSchema.Type;
@@ -29,8 +29,8 @@ export interface GroupHeroProps {
 }
 
 /**
- * What the hero holds and reports: the addition its page mounts among its controls, if the group takes one, and the
- * presses of "Delete group" and "Refresh status".
+ * Options of {@link GroupHero}: the addition its page mounts among its controls, if the group takes one, and the
+ * messages of "Delete group" and "Refresh status".
  */
 export interface GroupHeroOptions<Msg, Addition extends View.Children<Msg>> {
   readonly addition: Addition;
