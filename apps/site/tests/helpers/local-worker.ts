@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, type Schema } from 'effect';
+import { Cause, Effect, Path, type Schema } from 'effect';
 import { createTestHarness } from 'wrangler';
 
 /**
@@ -40,10 +40,10 @@ const workerConfigIn = Effect.fnUntraced(function* (source: string) {
 });
 
 /**
- * Starts workerd with the Worker at `configPath` and the given `vars` through Wrangler's test harness, which stops it
- * when the calling scope closes.
+ * The test harness for the Worker at `configPath` with the given `vars`, closed with the calling scope; it is not
+ * listening yet, so closing it is registered before anything can fail.
  */
-const startedHarness = (configPath: string, vars: Readonly<Record<string, Schema.Json>>) => {
+const harnessOf = (configPath: string, vars: Readonly<Record<string, Schema.Json>>) => {
   return Effect.acquireRelease(
     Effect.sync(() => {
       return createTestHarness({
@@ -54,13 +54,7 @@ const startedHarness = (configPath: string, vars: Readonly<Record<string, Schema
           },
         ],
       });
-    }).pipe(
-      Effect.tap((harness) => {
-        return Effect.promise(() => {
-          return harness.listen();
-        });
-      }),
-    ),
+    }),
     (harness) => {
       return Effect.promise(() => {
         return harness.close();
@@ -70,19 +64,38 @@ const startedHarness = (configPath: string, vars: Readonly<Record<string, Schema
 };
 
 /**
+ * Runs a call on the harness, which gets the fiber's abort signal. A rejection means the test Worker or its harness is
+ * broken rather than the code under test, so it fails the test as a defect.
+ */
+const harnessCall = <Value>(call: (signal: AbortSignal) => PromiseLike<Value>) => {
+  return Effect.tryPromise({
+    catch: Cause.die,
+    try: call,
+  }).pipe(Effect.catch(Effect.failCause));
+};
+
+/**
  * Starts workerd with the Worker the options describe, closed with the calling scope: `fetchText` sends it a request and
  * reads the body of its answer.
  */
 export const localWorker = Effect.fnUntraced(function* ({ bindings = {}, source }: LocalWorkerOptions) {
   const configPath = yield* workerConfigIn(source);
-  const harness = yield* startedHarness(configPath, bindings);
+  const harness = yield* harnessOf(configPath, bindings);
+
+  yield* harnessCall(() => {
+    return harness.listen();
+  });
 
   return {
     fetchText: (url: string) => {
-      return Effect.promise(() => {
-        return harness.fetch(url).then((response) => {
-          return response.text();
-        });
+      return harnessCall((signal) => {
+        return harness
+          .fetch(url, {
+            signal,
+          })
+          .then((response) => {
+            return response.text();
+          });
       });
     },
   };

@@ -19,21 +19,23 @@ const GREETING_WORKER = `export default {
 };
 `;
 
-layer(NodeServices.layer, {
-  timeout: WORKERD_TIMEOUT,
-})('Local Worker', (it) => {
-  it.effect('serves a request with the bindings it was started with', () => {
-    return Effect.gen(function* () {
-      const worker = yield* localWorker({
-        bindings: {
-          GREETING: 'hello from workerd',
-        },
-        source: GREETING_WORKER,
+layer(NodeServices.layer)('Local Worker', (it) => {
+  it.effect(
+    'serves a request with the bindings it was started with',
+    () => {
+      return Effect.gen(function* () {
+        const worker = yield* localWorker({
+          bindings: {
+            GREETING: 'hello from workerd',
+          },
+          source: GREETING_WORKER,
+        });
+
+        const text = yield* worker.fetchText('http://studio.test/');
+
+        assert.strictEqual(text, 'hello from workerd');
       });
-
-      const text = yield* worker.fetchText('http://studio.test/');
-
-      assert.strictEqual(text, 'hello from workerd');
-    });
-  });
+    },
+    WORKERD_TIMEOUT,
+  );
 });
