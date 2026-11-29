@@ -58,7 +58,7 @@ ruleTester.run('studio/no-long-boolean-expression', noLongBooleanExpression, {
   valid: [
     'const check = () => { const { ready } = a || b; return ready && c; };',
     'export const both = a && b; export const check = () => both && c;',
-    'export const check = () => { const { ready } = a || b; return ready; };',
+    'if (x) { const both = a && b; const f = () => both && c; }',
     'const check = () => { const both = a && b; return both; };',
     'const check = () => { const named = compute(); return named && a; };',
     'const both = a && b; const check = () => both && c;',

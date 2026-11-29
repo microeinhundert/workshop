@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
@@ -54,28 +55,16 @@ const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
 };
 
 /**
- * Whether a node sits directly in the module.
+ * Whether a node is inside a function.
  */
-const isInProgram: Predicate.Predicate<ESTree.Node> = ({ parent }) => {
-  return parent?.type === 'Program';
+const isInFunction: Predicate.Predicate<ESTree.Node> = (node) => {
+  return enclosingBoundary(node).type !== 'Program';
 };
 
 /**
- * Whether a node is the declaration of an `export` that sits directly in the module.
+ * Whether a declaration is a `const` inside a function.
  */
-const isExportedFromProgram: Predicate.Predicate<ESTree.Node> = ({ parent }) => {
-  return parent?.type === 'ExportNamedDeclaration' && isInProgram(parent);
-};
-
-/**
- * Whether a node is at the top level of the module, also behind `export`.
- */
-const isTopLevel: Predicate.Predicate<ESTree.Node> = pipe(isInProgram, Predicate.or(isExportedFromProgram));
-
-/**
- * Whether a declaration is a `const` below the top level of the module.
- */
-const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(Predicate.not(isTopLevel)));
+const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(isInFunction));
 
 /**
  * The expression a local `const` of a function is bound to: the sole definition of the identifier, a plain name rather than a destructuring pattern.

@@ -1,7 +1,7 @@
-import { assert, describe, it } from '@effect/vitest';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isNodeOfType } from '#src/shared/lib/node-types.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * Whether a node is a generator function expression. It compiles only when `isNodeOfType` narrows to a node that has
@@ -18,9 +18,48 @@ const hasExpressionBody = (node: ESTree.Node): boolean => {
   return isNodeOfType('ArrowFunctionExpression')(node) && node.expression;
 };
 
-describe('node-types', () => {
-  it('narrows to the node of a type, also where the type of the node is a union', () => {
-    assert.isFunction(isGeneratorExpression);
-    assert.isFunction(hasExpressionBody);
-  });
+/**
+ * A rule that reports the generator function expressions and the arrow functions with an expression body that
+ * `isNodeOfType` finds, on the nodes the linter gives it.
+ */
+const reportsNarrowedNodes = defineRule({
+  create: (context) => {
+    return {
+      '*': (node) => {
+        if (isGeneratorExpression(node) || hasExpressionBody(node)) {
+          context.report({
+            messageId: 'found',
+            node,
+          });
+        }
+      },
+    };
+  },
+  meta: {
+    messages: {
+      found: 'Found.',
+    },
+    type: 'suggestion',
+  },
+});
+
+/**
+ * The diagnostic each rejected case reports.
+ */
+const ERROR = {
+  messageId: 'found',
+};
+
+ruleTester.run('node-types isNodeOfType', reportsNarrowedNodes, {
+  invalid: [
+    {
+      code: 'const run = function* () { return 1; };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const run = () => 1;',
+      errors: [ERROR],
+    },
+  ],
+  valid: ['const run = function () { return 1; };', 'const run = () => { return 1; };', 'const run = async function () { return 1; };'],
 });
