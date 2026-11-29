@@ -1,5 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
-import { Option } from 'effect';
+import { Option, Record } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { importedName } from '../../shared/lib/module-imports.ts';
@@ -19,7 +18,7 @@ const UTILS = '@effect/vitest/utils';
  * (which compares with `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have
  * none either.
  */
-const CHAI_EQUIVALENTS = LookupTable.make({
+const CHAI_EQUIVALENTS = {
   assertDefined: 'assert.isDefined',
   assertFalse: 'assert.isFalse',
   assertInclude: 'assert.include',
@@ -27,7 +26,9 @@ const CHAI_EQUIVALENTS = LookupTable.make({
   assertMatch: 'assert.match',
   assertUndefined: 'assert.isUndefined',
   fail: 'assert.fail',
-});
+} satisfies {
+  readonly [key: string]: string;
+};
 
 /**
  * Keeps one spelling for each assertion: a helper of `@effect/vitest/utils` that Chai's `assert` (re-exported by
@@ -39,7 +40,7 @@ export const preferChaiAssert = defineRule({
     return {
       ImportSpecifier: (node) => {
         const replacement = Option.flatMap(importedName(node), (name) => {
-          return LookupTable.lookup(CHAI_EQUIVALENTS, name);
+          return Record.get<string, string>(CHAI_EQUIVALENTS, name);
         });
 
         if (node.parent.type !== 'ImportDeclaration' || node.parent.source.value !== UTILS || Option.isNone(replacement)) {

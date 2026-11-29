@@ -1,5 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isKnownArrayExpression } from '../../shared/lib/array-method.ts';
@@ -29,7 +28,7 @@ interface Requirement {
 /**
  * The operator that reads the same comparison with its operands swapped.
  */
-const MIRRORED = LookupTable.make({
+const MIRRORED = {
   '!=': '!=',
   '!==': '!==',
   '<': '>',
@@ -38,7 +37,9 @@ const MIRRORED = LookupTable.make({
   '===': '===',
   '>': '<',
   '>=': '<=',
-});
+} satisfies {
+  readonly [key: string]: string;
+};
 
 /**
  * The array whose length an expression reads: the receiver of `.length`, or the argument of `Array.length(…)`, when
@@ -172,7 +173,7 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
 
   const swapped = Option.all({
     limit: numberLiteral(node.left),
-    operator: LookupTable.lookup(MIRRORED, node.operator),
+    operator: Record.get<string, string>(MIRRORED, node.operator),
     owner: lengthOwner(sourceCode, node.right),
   });
 

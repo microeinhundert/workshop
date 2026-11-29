@@ -1,4 +1,3 @@
-import { LookupTable } from '@studio/effect-kit';
 import { Array, Match, Option, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
@@ -17,7 +16,7 @@ const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [Ar
     return Option.none();
   }
 
-  const expectedInnerName = LookupTable.get(PRECEDING_PASS, outer.value.name);
+  const expectedInnerName = PRECEDING_PASS[outer.value.name];
   const outerPass = outer.value;
 
   return Match.value(unwrapSyntax(outerPass.object)).pipe(

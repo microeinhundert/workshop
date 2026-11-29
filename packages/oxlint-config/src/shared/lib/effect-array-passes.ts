@@ -1,5 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isNodeOfType } from './node-types.ts';
@@ -9,18 +8,20 @@ import { referencePath, type References } from './references.ts';
 /**
  * The Effect `Array` passes that must not directly follow each other, by the path that reaches them.
  */
-const EFFECT_PASSES = LookupTable.make({
+const EFFECT_PASSES = {
   'Array.filter': 'filter',
   'Array.map': 'map',
-});
+} satisfies {
+  readonly [key: string]: 'filter' | 'map';
+};
 
 /**
  * Array pass that must not directly precede each of the passes `filter` and `map`.
  */
-export const PRECEDING_PASS = LookupTable.make({
+export const PRECEDING_PASS = {
   filter: 'map',
   map: 'filter',
-});
+};
 
 /**
  * Two adjacent passes, the first one run first, and the node a report points at.
@@ -45,7 +46,7 @@ const effectPass = (references: References, node: ESTree.Node, arity: number): O
       return referencePath(references, call.callee);
     }),
     Option.flatMap((path) => {
-      return LookupTable.lookup(EFFECT_PASSES, path);
+      return Record.get<string, 'filter' | 'map'>(EFFECT_PASSES, path);
     }),
   );
 };
@@ -57,7 +58,7 @@ const followingPasses = (first: Option.Option<'filter' | 'map'>, second: Option.
   return Option.flatMap(Option.all([first, second]), ([firstName, secondName]) => {
     return Option.as(
       Option.liftPredicate(firstName, (name) => {
-        return LookupTable.get(PRECEDING_PASS, secondName) === name;
+        return PRECEDING_PASS[secondName] === name;
       }),
       {
         first: firstName,

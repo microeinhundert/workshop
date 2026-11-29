@@ -1,5 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
-import { Array, HashSet, Option, pipe, Predicate } from 'effect';
+import { Array, HashSet, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, isKnownArrayExpression, resolveArrayBinding } from '../../shared/lib/array-method.ts';
@@ -33,13 +32,15 @@ const ARRAY_COPY_METHODS = HashSet.make('concat', 'slice', 'toReversed', 'toSort
  * The Effect functions that return a copy of their first argument, by the number of arguments their data-first form
  * takes.
  */
-const EFFECT_COPIERS = LookupTable.make({
+const EFFECT_COPIERS = {
   'Array.append': 2,
   'Array.appendAll': 2,
   'Array.prepend': 2,
   'Array.prependAll': 2,
   'Record.set': 3,
-});
+} satisfies {
+  readonly [key: string]: number;
+};
 
 /**
  * Binding the reducer's accumulator parameter declares.
@@ -196,7 +197,7 @@ const isEffectCopy = (references: References, accumulator: Variable): Predicate.
     const isDataFirstCopier = pipe(
       referencePath(references, callee),
       Option.flatMap((path) => {
-        return LookupTable.lookup(EFFECT_COPIERS, path);
+        return Record.get<string, number>(EFFECT_COPIERS, path);
       }),
       Option.contains(passed.length),
     );

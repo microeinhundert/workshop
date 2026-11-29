@@ -26,7 +26,6 @@
   },
   "dependencies": {
     "@effect/tsgo": "0.73.4",
-    "@studio/effect-kit": "*",
     "effect": "4.1.6",
     "eslint-plugin-perfectionist": "5.14.0",
     "oxc-parser": "0.160.0",

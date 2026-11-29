@@ -1,4 +1,3 @@
-import { LookupTable } from '@studio/effect-kit';
 import { Array, Number, Option, pipe, Record, Tuple } from 'effect';
 
 import { proofOfName } from './effect-dual-call.ts';
@@ -67,7 +66,7 @@ interface Review {
 /**
  * The helpers reviewed by hand, by `Module.helper`.
  */
-const REVIEWED_HELPERS = LookupTable.make({
+const REVIEWED_HELPERS = {
   'Effect.catchTag': {
     reason: 'its data-last form takes the tag first, a string a pipe can build, and then a function; the data-first form has the tag (a string or an array) second',
     stringAt: 1,
@@ -104,7 +103,9 @@ const REVIEWED_HELPERS = LookupTable.make({
     reason: 'its dual is told by `typeof arguments[0] !== "string"`, so the data-last form takes the span name, a string a pipe can build, and then options; the data-first form has the name second',
     stringAt: 1,
   },
-});
+} satisfies {
+  readonly [key: string]: Review;
+};
 
 /**
  * Whether a helper whose first argument is its data takes one argument at most besides it, so that the data alone is a
@@ -150,7 +151,7 @@ const isUnaryStep = (firstArgument: boolean, overloads: readonly Overload[], rev
  * What the overloads and the proof of one helper make it.
  */
 const classify = (overloads: readonly Overload[], proof: DualProof, name: string): Classification => {
-  const review: Option.Option<Review> = LookupTable.lookup(REVIEWED_HELPERS, name);
+  const review = Record.get<string, Review>(REVIEWED_HELPERS, name);
 
   const reviewedFirst = Option.exists(review, ({ first }) => {
     return first === true;

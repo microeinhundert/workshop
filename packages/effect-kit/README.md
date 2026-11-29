@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`, runs in the Worker and in Node.js, and is tagged `config` in Turborepo's boundaries so that every package, `@studio/oxlint-config` included, can depend on it.
+The package has no runtime dependency but `effect`, runs in the Worker and in Node.js, and is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
 
 ## LookupTable
 

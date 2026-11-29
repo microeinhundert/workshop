@@ -1,5 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
-import { Array, Option, pipe, Predicate, String } from 'effect';
+import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
@@ -12,11 +11,13 @@ const EFFECT_UI = '@effect/ui';
 /**
  * The suffix of the file each driver of `@effect/ui` belongs in, by the driver's path below the package.
  */
-const DRIVER_SUFFIXES = LookupTable.make({
+const DRIVER_SUFFIXES = {
   'html.testing.HtmlPlay.make': '.play.test.ts',
   'html.testing.HtmlScene.make': '.scene.test.ts',
   'testing.Story.make': '.story.test.ts',
-});
+} satisfies {
+  readonly [key: string]: string;
+};
 
 /**
  * The suffix of the files the rule lints.
@@ -49,7 +50,7 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
   }
 
   return Option.flatMap(referencePath(references, callee), (path) => {
-    return LookupTable.lookup(DRIVER_SUFFIXES, path);
+    return Record.get<string, string>(DRIVER_SUFFIXES, path);
   });
 };
 
