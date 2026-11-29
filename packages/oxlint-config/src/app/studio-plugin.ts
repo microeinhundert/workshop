@@ -8,6 +8,7 @@ import { consistentServiceDefinition } from './lint/consistent-service-definitio
 import { declaredDependencies } from './lint/declared-dependencies.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
+import { noArrayDestructuring } from './lint/no-array-destructuring.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
 import { noAsConst } from './lint/no-as-const.ts';
 import { noCatchCause } from './lint/no-catch-cause.ts';
@@ -31,6 +32,7 @@ import { noInlineParameterTypes } from './lint/no-inline-parameter-types.ts';
 import { noInstanceof } from './lint/no-instanceof.ts';
 import { noInterpolatedJson } from './lint/no-interpolated-json.ts';
 import { noKnownValueWidening } from './lint/no-known-value-widening.ts';
+import { noLongBooleanExpression } from './lint/no-long-boolean-expression.ts';
 import { noLoops } from './lint/no-loops.ts';
 import { noManualEffectErrorTag } from './lint/no-manual-effect-error-tag.ts';
 import { noManualTagComparison } from './lint/no-manual-tag-comparison.ts';
@@ -113,6 +115,7 @@ export default definePlugin({
     'declared-dependencies': declaredDependencies,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
+    'no-array-destructuring': noArrayDestructuring,
     'no-array-filter-map': noArrayFilterMap,
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
@@ -136,6 +139,7 @@ export default definePlugin({
     'no-instanceof': noInstanceof,
     'no-interpolated-json': noInterpolatedJson,
     'no-known-value-widening': noKnownValueWidening,
+    'no-long-boolean-expression': noLongBooleanExpression,
     'no-loops': noLoops,
     'no-manual-effect-error-tag': noManualEffectErrorTag,
     'no-manual-tag-comparison': noManualTagComparison,

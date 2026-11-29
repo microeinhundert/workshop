@@ -72,11 +72,19 @@ const areViews = (views: readonly (ESTree.Node | null | undefined)[]): boolean =
 };
 
 /**
+ * Whether a function takes the builders `h` as its first parameter.
+ */
+export const takesBuildersFirst = (fn: FunctionLike): boolean => {
+  return Option.exists(Array.head(fn.params), (first) => {
+    return isIdentifierNamed(first, BUILDERS);
+  });
+};
+
+/**
  * Whether a function takes the builders first and returns one view from every `return`.
  */
 export const isViewFunction = (fn: FunctionLike): boolean => {
-  const [first] = fn.params;
   const views = returned(fn);
 
-  return isIdentifierNamed(first, BUILDERS) && areViews(views);
+  return takesBuildersFirst(fn) && areViews(views);
 };

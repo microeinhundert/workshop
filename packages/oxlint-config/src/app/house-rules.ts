@@ -12,6 +12,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/declared-dependencies': 'error',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
+  'studio/no-array-destructuring': 'error',
   'studio/no-array-filter-map': 'error',
   'studio/no-as-const': 'error',
   'studio/no-catch-cause': 'error',
@@ -34,6 +35,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-instanceof': 'error',
   'studio/no-interpolated-json': 'error',
   'studio/no-known-value-widening': 'error',
+  'studio/no-long-boolean-expression': 'error',
   'studio/no-loops': 'error',
   'studio/no-manual-effect-error-tag': 'error',
   'studio/no-manual-tag-comparison': 'error',
@@ -66,7 +68,9 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
     'error',
     {
       allow: [
-        // A reading the polling schedule already took from the clock, turned into a DateTime without reading the clock again.
+        // A reading the polling schedule already took from the clock, turned into a DateTime without reading the clock again,
+        // and the literal timestamps of the stand-ins and test fixtures (`*-stand-in.ts`, `apps/site/tests/helpers`), which are
+        // valid by construction.
         'DateTime.makeUnsafe',
         // Error bodies are acyclic data without BigInts, which JSON always serializes.
         'HttpServerResponse.jsonUnsafe',

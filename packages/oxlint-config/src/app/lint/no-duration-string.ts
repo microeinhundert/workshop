@@ -1,4 +1,4 @@
-import { Predicate } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 /**
@@ -25,9 +25,11 @@ export const noDurationString = defineRule({
         });
       },
       TemplateLiteral: (node) => {
-        const [quasi] = node.quasis;
+        const isDuration = Option.exists(Array.head(node.quasis), (quasi) => {
+          return DURATION_STRING.test(quasi.value.raw);
+        });
 
-        if (node.expressions.length > 0 || Predicate.isUndefined(quasi) || !DURATION_STRING.test(quasi.value.raw)) {
+        if (node.expressions.length > 0 || !isDuration) {
           return;
         }
 

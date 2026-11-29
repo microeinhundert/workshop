@@ -17,23 +17,16 @@ const PAGE_METHODS = HashSet.make('$$eval', '$eval', 'addInitScript', 'evaluate'
 type PageFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 
 /**
- * Whether a node is a function expression.
- */
-const isFunctionValue = (node: ESTree.Node): node is PageFunction => {
-  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression' || node.type === 'FunctionDeclaration';
-};
-
-/**
  * The function a variable is declared as: a function declaration, or a `const` initialized with a function expression.
  */
 const boundFunction = ({ defs }: Variable): Option.Option<PageFunction> => {
   return Option.flatMap(Array.head(defs), ({ node }) => {
     return Match.value(node).pipe(
       Match.discriminator('type')('VariableDeclarator', ({ init }) => {
-        return Option.filter(Option.fromNullishOr(init), isFunctionValue);
+        return Option.filter(Option.fromNullishOr(init), isRuntimeFunction);
       }),
       Match.orElse((declaration) => {
-        return Option.liftPredicate(declaration, isFunctionValue);
+        return Option.liftPredicate(declaration, isRuntimeFunction);
       }),
     );
   });
@@ -49,7 +42,7 @@ const functionOf = (context: Context, argument: ESTree.Argument): Option.Option<
       return Option.flatMap(resolveVariable(context.sourceCode, identifier), boundFunction);
     }),
     Match.orElse((expression) => {
-      return Option.liftPredicate(expression, isFunctionValue);
+      return Option.liftPredicate(expression, isRuntimeFunction);
     }),
   );
 };

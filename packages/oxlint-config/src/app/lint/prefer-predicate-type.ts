@@ -24,6 +24,32 @@ const soleTypedParameter = (node: ESTree.TSFunctionType): Option.Option<ESTree.T
 };
 
 /**
+ * Whether a type predicate is a plain `a is B`, not an assertion.
+ */
+const isNotAssertion: Predicate.Predicate<ESTree.TSTypePredicate> = ({ asserts }) => {
+  return !asserts;
+};
+
+/**
+ * Whether a type predicate names the type it narrows to.
+ */
+const hasNarrowedType: Predicate.Predicate<ESTree.TSTypePredicate> = ({ typeAnnotation }) => {
+  return Predicate.isNotNull(typeAnnotation);
+};
+
+/**
+ * Whether a type predicate is about a parameter by name rather than `this`.
+ */
+const isAboutParameter: Predicate.Predicate<ESTree.TSTypePredicate> = ({ parameterName }) => {
+  return parameterName.type === 'Identifier';
+};
+
+/**
+ * Whether a type predicate is `parameter is Type`.
+ */
+const isPlainRefinement: Predicate.Predicate<ESTree.TSTypePredicate> = pipe(isNotAssertion, Predicate.and(hasNarrowedType), Predicate.and(isAboutParameter));
+
+/**
  * What a function type with one typed parameter is replaced by, from its return type: `Predicate.Predicate<A>` for a
  * boolean, `Predicate.Refinement<A, B>` for the type predicate `a is B` about that parameter.
  */
@@ -34,9 +60,9 @@ const replacement = (context: Context, node: ESTree.TSFunctionType, parameter: E
     Match.discriminator('type')('TSBooleanKeyword', () => {
       return Option.some(`Predicate.Predicate<${input}>`);
     }),
-    Match.discriminator('type')('TSTypePredicate', ({ asserts, parameterName, typeAnnotation }) => {
-      return Option.liftPredicate(`Predicate.Refinement<${input}, ${context.sourceCode.getText(typeAnnotation?.typeAnnotation ?? node)}>`, () => {
-        return !asserts && Predicate.isNotNull(typeAnnotation) && parameterName.type === 'Identifier';
+    Match.discriminator('type')('TSTypePredicate', (predicate) => {
+      return Option.liftPredicate(`Predicate.Refinement<${input}, ${context.sourceCode.getText(predicate.typeAnnotation?.typeAnnotation ?? node)}>`, () => {
+        return isPlainRefinement(predicate);
       });
     }),
     Match.orElse(Function.constant(Option.none())),

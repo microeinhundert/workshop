@@ -163,11 +163,18 @@ const appViolation = (below: readonly string[], parts: readonly string[]): Optio
 };
 
 /**
+ * Whether a path is below `src/pages/`.
+ */
+const isPagesFolder = (folder: string, rest: readonly string[]): boolean => {
+  return folder === 'src' && Option.contains(Array.head(rest), 'pages');
+};
+
+/**
  * Whether a path's names are left to another check: the layout of `tests/` is its mirroring of the source (checked by
  * `mirrorViolation`) and `src/pages/` is placed by `studio/page-placement`.
  */
 const isUnchecked = (folder: string, rest: readonly string[]): boolean => {
-  return folder === 'tests' || (folder === 'src' && Option.contains(Array.head(rest), 'pages'));
+  return folder === 'tests' || isPagesFolder(folder, rest);
 };
 
 /**

@@ -1,4 +1,4 @@
-import { HashSet, Match, Option, Predicate } from 'effect';
+import { HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
@@ -74,18 +74,25 @@ const importedName = (specifier: ESTree.ImportSpecifier): Option.Option<string> 
 };
 
 /**
- * Whether a specifier imports one of Vitest's mocking exports from a Vitest module.
+ * Whether a specifier is imported from a Vitest module.
  */
-const isMockingImport = (node: ESTree.ImportSpecifier): boolean => {
-  const { parent } = node;
-  const isVitest = parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
+const isFromVitest: Predicate.Predicate<ESTree.ImportSpecifier> = ({ parent }) => {
+  return parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
+};
 
-  const isMocking = Option.exists(importedName(node), (name) => {
+/**
+ * Whether a specifier imports one of Vitest's mocking exports.
+ */
+const isMockingExport: Predicate.Predicate<ESTree.ImportSpecifier> = (node) => {
+  return Option.exists(importedName(node), (name) => {
     return HashSet.has(MOCKING_EXPORTS, name);
   });
-
-  return isVitest && isMocking;
 };
+
+/**
+ * Whether a specifier imports one of Vitest's mocking exports from a Vitest module.
+ */
+const isMockingImport: Predicate.Predicate<ESTree.ImportSpecifier> = pipe(isFromVitest, Predicate.and(isMockingExport));
 
 /**
  * The message a member read earns: a spy member of `vi`, a method or record only a mock has, or none for any other

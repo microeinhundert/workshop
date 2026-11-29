@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Match, MutableHashSet, Option, Path, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, MutableHashSet, Option, Path, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
-import { type CallExpression, type Expression, type ObjectExpression, parseSync, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
+import { type CallExpression, type Expression, type IdentifierName, type ObjectExpression, parseSync, type PrivateIdentifier, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
@@ -63,16 +63,15 @@ const SHARED_ROUTES = Array.map(Record.toEntries(SHARED_PAGES), ([route, owner])
 });
 
 /**
+ * Whether a path segment is static: it is neither empty nor a param (`:id`) nor the wildcard (`*`).
+ */
+const isStaticSegment: Predicate.Predicate<string> = pipe(String.isNonEmpty, Predicate.and(Predicate.not(String.startsWith(':'))), Predicate.and(Predicate.not(String.startsWith('*'))));
+
+/**
  * The folder below `src/pages` that a route's path names: its static segments, without its params and wildcard.
  */
 const urlFolder = (path: string) => {
-  const segments = pipe(
-    path,
-    String.split('/'),
-    Array.filter((segment) => {
-      return String.isNonEmpty(segment) && !pipe(segment, String.startsWith(':')) && !pipe(segment, String.startsWith('*'));
-    }),
-  );
+  const segments = pipe(path, String.split('/'), Array.filter(isStaticSegment));
 
   return Array.join([PAGES_FOLDER, ...segments], '/');
 };
@@ -105,12 +104,22 @@ const calleeName = (call: CallExpression): Option.Option<string> => {
 };
 
 /**
+ * Whether an expression is the identifier of a name.
+ */
+const isNamed = (node: Expression | IdentifierName | PrivateIdentifier, name: string) => {
+  return node.type === 'Identifier' && node.name === name;
+};
+
+/**
  * Whether a call is `StudioRoute.match(route, cases)`.
  */
 const isRouteMatch = (call: CallExpression) => {
-  const { callee } = call;
-
-  return callee.type === 'MemberExpression' && callee.object.type === 'Identifier' && callee.object.name === 'StudioRoute' && callee.property.type === 'Identifier' && callee.property.name === 'match';
+  return Match.value(call.callee).pipe(
+    Match.discriminator('type')('MemberExpression', ({ object, property }) => {
+      return isNamed(object, 'StudioRoute') && isNamed(property, 'match');
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
