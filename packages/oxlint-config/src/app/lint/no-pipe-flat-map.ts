@@ -1,22 +1,8 @@
-import { Array, type Predicate } from 'effect';
+import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-
-/**
- * Whether a callee is the member `value.pipe`.
- */
-const isPipeMethod: Predicate.Predicate<ESTree.CallExpression['callee']> = (callee) => {
-  return callee.type === 'MemberExpression' && isMemberNamed(callee, 'pipe');
-};
-
-/**
- * Whether a call is `pipe(…)` (or `Function.pipe(…)`) or `value.pipe(…)`.
- */
-const isPipe = (references: References, { callee }: ESTree.CallExpression): boolean => {
-  return isReferenceTo(references, callee, ['pipe', 'Function.pipe']) || isPipeMethod(callee);
-};
 
 /**
  * Whether an argument is a call of `Effect.flatMap`.
@@ -35,7 +21,7 @@ export const noPipeFlatMap = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!isPipe(references, node)) {
+        if (!isPipeCall(references, node)) {
           return;
         }
 

@@ -27,8 +27,35 @@ ruleTester.run('studio/no-fork-in-layer', noForkInLayer, {
       code: 'const started = Layer.effectDiscard(Effect.forkChild(Effect.forever(tick)));',
       errors: [ERROR],
     },
+    {
+      code: 'const started = Effect.forkScoped(Effect.forever(tick)).pipe(Layer.effectDiscard);',
+      errors: [ERROR],
+      name: 'a fork piped into a layer',
+    },
+    {
+      code: "import { Effect, Layer, pipe } from 'effect'; const started = pipe(Effect.forkScoped(Effect.forever(tick)), Layer.effectDiscard);",
+      errors: [ERROR],
+      name: 'a fork handed to a layer through pipe',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const fibers = yield* FiberSet.make(); yield* FiberSet.run(fibers, watch); }));',
+      errors: [ERROR],
+      name: 'a fiber set run',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const fibers = yield* FiberMap.make(); yield* FiberMap.run(fibers, key, watch); }));',
+      errors: [ERROR],
+      name: 'a fiber map run',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const fiber = yield* FiberHandle.make(); yield* FiberHandle.run(fiber, watch); }));',
+      errors: [ERROR],
+      name: 'a fiber handle run',
+    },
   ],
   valid: [
+    'const watched = Effect.gen(function* () { const fibers = yield* FiberSet.make(); return yield* FiberSet.run(fibers, watch); });',
+    'const started = Effect.forkScoped(Effect.forever(tick)).pipe(Effect.asVoid);',
     'const log = Layer.effectDiscard(Effect.gen(function* () { yield* register(tool); }));',
     'const waiting = Effect.gen(function* () { const fiber = yield* Effect.forkScoped(wait); return yield* Fiber.join(fiber); });',
     'const bus = Layer.effect(Events, makeEventBus());',

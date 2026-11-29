@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
+import { parentOfType } from '../../shared/lib/node-types.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * Whether a node is the object property `cause`.
@@ -31,10 +31,55 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.Unknown'];
 
 /**
- * The `cause` property a schema node is declared in, if it is.
+ * The call that applies a schema constructor, as `Schema.Defect()` applies `Schema.Defect`, or none when the schema
+ * is not called.
  */
-const causeOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
-  return Array.findFirst(ancestorsBelowProgram(node), isCauseProperty);
+const constructorCall = (node: ESTree.Node): Option.Option<ESTree.CallExpression> => {
+  return Option.filter(parentOfType(node, 'CallExpression'), ({ callee }) => {
+    return callee === node;
+  });
+};
+
+/**
+ * The `Schema.optional*` call that wraps a field schema, as `Schema.optionalKey(schema)` does, or none.
+ */
+const optionalWrapper = (references: References, node: ESTree.Node): Option.Option<ESTree.CallExpression> => {
+  return Option.filter(parentOfType(node, 'CallExpression'), (call) => {
+    return Array.contains(call.arguments, node) && isReferenceStartingWith(references, call.callee, 'Schema.optional');
+  });
+};
+
+/**
+ * The outermost `Schema.optional*` wrapper of a field schema, or the schema itself when none wraps it.
+ */
+const unwrapOptional = (references: References, node: ESTree.Node): ESTree.Node => {
+  return Option.match(optionalWrapper(references, node), {
+    onNone: Function.constant(node),
+    onSome: (wrapper) => {
+      return unwrapOptional(references, wrapper);
+    },
+  });
+};
+
+/**
+ * The field schema a schema node declares: the node, or its constructor call, inside any `Schema.optional*` wrappers.
+ */
+const fieldSchema = (references: References, node: ESTree.Node): ESTree.Node => {
+  const declared = Option.getOrElse(constructorCall(node), Function.constant(node));
+
+  return unwrapOptional(references, declared);
+};
+
+/**
+ * The `cause` property a schema node is the field schema of, if it is; a schema used inside a cause's value, such as
+ * one a `Schema.decode*` call there decodes with, declares no field.
+ */
+const causeOf = (references: References, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  const field = fieldSchema(references, node);
+
+  return Option.filter(parentOfType(field, 'Property'), (property) => {
+    return property.value === field && isCauseProperty(property);
+  });
 };
 
 /**
@@ -53,7 +98,7 @@ export const noEncodedFailureCause = defineRule({
         return;
       }
 
-      Option.match(causeOf(callee), {
+      Option.match(causeOf(references, callee), {
         onNone: Function.constVoid,
         onSome: (cause) => {
           context.report({

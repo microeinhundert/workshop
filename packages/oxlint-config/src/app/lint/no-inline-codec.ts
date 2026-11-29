@@ -1,8 +1,9 @@
-import { Match, Option, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The `Schema` functions that build a decoder or an encoder from a schema, such as `Schema.decodeUnknownEffect`.
@@ -76,6 +77,39 @@ const codecConstructor = (references: References, call: ESTree.CallExpression): 
 };
 
 /**
+ * Whether a call runs the steps it receives on every run: `pipe(…)`, `.pipe(…)` or `Effect.flatMap(…)`.
+ */
+const isStepRunner = (references: References, call: ESTree.CallExpression): boolean => {
+  return isPipeCall(references, call) || isReferenceTo(references, call.callee, ['Effect.flatMap']);
+};
+
+/**
+ * Whether a call is an argument of a call that runs it as a step, as in `json.pipe(Schema.decodeEffect(schema))`.
+ */
+const isStepArgument = (references: References, call: ESTree.CallExpression): boolean => {
+  return pipe(
+    Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
+    Option.exists((runner) => {
+      return Array.contains(runner.arguments, call) && isStepRunner(references, runner);
+    }),
+  );
+};
+
+/**
+ * Name of the codec constructor a call makes as a step of a pipe or of `Effect.flatMap` inside a function, as in
+ * `json.pipe(Schema.decodeEffect(schema))`, which rebuilds the codec on every call of the function.
+ */
+const codecStep = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
+  if (!isStepArgument(references, call) || !insideFunction(call)) {
+    return Option.none();
+  }
+
+  return Option.filter(referencePath(references, call.callee), (name) => {
+    return CODEC_CONSTRUCTOR.test(name);
+  });
+};
+
+/**
  * Reports a node for the codec constructor it names, when it names one.
  */
 const reportConstructor = (context: Context, messageId: 'inlineCodec' | 'inlineHttpCodec') => {
@@ -95,8 +129,8 @@ const reportConstructor = (context: Context, messageId: 'inlineCodec' | 'inlineH
 };
 
 /**
- * Bans building a codec and applying it in one expression (`Schema.decodeEffect(schema)(value)`), which rebuilds
- * the codec on every call, and calling a curried HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a
+ * Bans building a codec and applying it in one expression (`Schema.decodeEffect(schema)(value)`) or as a step of
+ * `pipe`, `.pipe` or `Effect.flatMap` inside a function, which rebuilds the codec on every call, and calling a curried HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a
  * function or handing it to `pipe`, which rebuilds it on every call too. A Schema codec is built once, at module scope
  * or in a factory that runs once per schema; an HTTP schema codec is built at module scope.
  */
@@ -109,6 +143,7 @@ export const noInlineCodec = defineRule({
     return {
       CallExpression: (node) => {
         reportCodec(node.callee, codecConstructor(references, node));
+        reportCodec(node, codecStep(references, node));
         reportHttpCodec(node, httpCodecConstructor(references, node));
       },
       MemberExpression: (node) => {

@@ -27,8 +27,26 @@ ruleTester.run('studio/no-catch-cause', noCatchCause, {
       code: 'const rendered = Effect.catchCauseFilter(render(source), filter, previewUnavailable);',
       errors: [ERROR],
     },
+    {
+      code: 'const saved = save(summary).pipe(Effect.ignoreCause);',
+      errors: [ERROR],
+      name: 'ignoring the cause',
+    },
+    {
+      code: 'const saved = save(summary).pipe(Effect.tapCause(report));',
+      errors: [ERROR],
+      name: 'tapping the cause',
+    },
+    {
+      code: 'const saved = Effect.tapCauseIf(save(summary), isDie, report);',
+      errors: [ERROR],
+      name: 'tapping a filtered cause',
+    },
   ],
   valid: [
+    'const saved = save(summary).pipe(Effect.tapError(report));',
+    'const rendered = Effect.matchCause(render(source), { onFailure: previewUnavailable, onSuccess: shown });',
+    'const rendered = render(source).pipe(Effect.matchCauseEffect({ onFailure: report, onSuccess: show }));',
     'const rendered = render(source).pipe(Effect.mapError(previewUnavailable));',
     'const rendered = render(source).pipe(Effect.catchDefect(reportedPreviewUnavailable));',
     'const rendered = render(source).pipe(Effect.catch(previewUnavailable));',

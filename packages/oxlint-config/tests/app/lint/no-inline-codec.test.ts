@@ -82,8 +82,25 @@ ruleTester.run('studio/no-inline-codec', noInlineCodec, {
       code: 'const read = () => { return Effect.all([HttpRouter.schemaPathParams(Params), HttpServerRequest.schemaCookies(Jar)]); };',
       errors: [HTTP_ERROR, HTTP_ERROR],
     },
+    {
+      code: 'const read = (json) => { return json.pipe(Schema.decodeUnknownEffect(Settings)); };',
+      errors: [ERROR],
+      name: 'a step of .pipe',
+    },
+    {
+      code: "import { pipe, Schema } from 'effect'; const read = (json) => { return pipe(json, Schema.decodeUnknownEffect(Settings)); };",
+      errors: [ERROR],
+      name: 'a step of pipe',
+    },
+    {
+      code: 'const read = (request) => { return request.text.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Settings)))); };',
+      errors: [ERROR],
+      name: 'the function of Effect.flatMap',
+    },
   ],
   valid: [
+    'const read = request.text.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Settings)));',
+    'const decodeSettings = Schema.decodeUnknownEffect(Settings); const read = (json) => { return json.pipe(decodeSettings); };',
     'const respond = HttpServerResponse.schemaJson(Status); const answer = (body) => { return respond(body, options); };',
     'const readBody = HttpClientResponse.schemaBodyJson(Status);',
     'const keyHeaders = KeyHeaders.pipe(HttpServerRequest.schemaHeaders); const read = () => { return keyHeaders.pipe(Effect.option); };',

@@ -40,6 +40,11 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       errors: [ERROR],
     },
     {
+      code: 'const FIELDS = { cause: Schema.optional(Schema.optionalKey(Schema.Unknown)) };',
+      errors: [ERROR],
+      name: 'nested optional wrappers',
+    },
+    {
       code: "const FIELDS = { 'cause': Schema.Defect() };",
       errors: [ERROR],
     },
@@ -47,6 +52,8 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
   valid: [
     "class Failed extends Schema.TaggedError<Failed>()('Failed', { ...FAILURE_FIELDS }) {}",
     'const FIELDS = { cause: ServerOnlyCause, message: Schema.String };',
+    'const failure = new Failed({ cause: Schema.decodeUnknownSync(Schema.Unknown)(input) });',
+    'const failure = Failed.make({ cause: Schema.decodeUnknownOption(Schema.Struct({ detail: Schema.Any }))(input) });',
     'const failure = OperationError.make({ cause, message });',
     'const Reported = Schema.Struct({ defect: Schema.Defect() });',
     'const Loose = Schema.Struct({ payload: Schema.Unknown });',

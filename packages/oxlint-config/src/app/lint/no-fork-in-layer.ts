@@ -1,21 +1,61 @@
-import { Array } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isReferenceStartingWith, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * Whether a node reads a fiber-forking function of `Effect`, such as `Effect.forkScoped`.
+ * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does.
  */
-const isEffectFork = (references: References, node: ESTree.Node): boolean => {
-  return isReferenceStartingWith(references, node, 'Effect.fork');
+const FIBER_COLLECTION_RUNS = ['FiberHandle.run', 'FiberMap.run', 'FiberSet.run'];
+
+/**
+ * Whether a node reads a fiber-forking function: one of `Effect`, such as `Effect.forkScoped`, or the `run` of a
+ * `FiberSet`, `FiberMap` or `FiberHandle`.
+ */
+const isFork = (references: References, node: ESTree.Node): boolean => {
+  return isReferenceStartingWith(references, node, 'Effect.fork') || isReferenceTo(references, node, FIBER_COLLECTION_RUNS);
 };
 
 /**
- * Whether a node is a call that constructs a layer, such as `Layer.effectDiscard(…)`.
+ * Whether a node is a call of a function of `Layer`, such as `Layer.effectDiscard(…)`.
+ */
+const isLayerCall = (references: References, node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && isReferenceStartingWith(references, node.callee, 'Layer.');
+};
+
+/**
+ * Whether a node reads a function of `Layer` or calls one, as a step of a pipe does: `Layer.effectDiscard` or
+ * `Layer.effect(Tag)`.
+ */
+const isLayerStep = (references: References, node: ESTree.Node): boolean => {
+  return isReferenceStartingWith(references, node, 'Layer.') || isLayerCall(references, node);
+};
+
+/**
+ * Whether a node is a pipe with a `Layer` step, as `Effect.forkScoped(work).pipe(Layer.effectDiscard)` is.
+ */
+const isPipeIntoLayer = (references: References, node: ESTree.Node): boolean => {
+  return pipe(
+    Option.liftPredicate(node, isNodeOfType('CallExpression')),
+    Option.exists((call) => {
+      return (
+        isPipeCall(references, call) &&
+        Array.some(call.arguments, (argument) => {
+          return isLayerStep(references, argument);
+        })
+      );
+    }),
+  );
+};
+
+/**
+ * Whether a node is a call that constructs a layer: `Layer.effectDiscard(…)`, or a pipe with a `Layer` step.
  */
 const isLayerConstruction = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceStartingWith(references, node.callee, 'Layer.');
+  return isLayerCall(references, node) || isPipeIntoLayer(references, node);
 };
 
 /**
@@ -35,7 +75,7 @@ export const noForkInLayer = defineRule({
 
     return {
       MemberExpression: (node) => {
-        if (!isEffectFork(references, node) || !Array.some(ancestorsBelowProgram(node), constructsLayer)) {
+        if (!isFork(references, node) || !Array.some(ancestorsBelowProgram(node), constructsLayer)) {
           return;
         }
 
