@@ -12,6 +12,23 @@ import { Array, Option } from 'effect';
 const UNMEASURED_CELL_SHARE = 40;
 
 /**
+ * What a cell is told of its grid as it is drawn: whether the page is scrolling, so a cell that comes into range
+ * because of the scroll can tell itself from one that joined the items.
+ */
+export interface VirtualGridCellState {
+  readonly isScrolling: boolean;
+}
+
+/**
+ * What a cell is told of the list the kit draws it in.
+ */
+const cellState = (virtualList: { readonly scrolling: boolean }): VirtualGridCellState => {
+  return {
+    isScrolling: virtualList.scrolling,
+  };
+};
+
+/**
  * Props of {@link VirtualGrid}: the class of the CSS grid it lays its cells out in, its items, the key of each, and how
  * many of the first it draws before it is measured, as on the server.
  */
@@ -23,11 +40,11 @@ export interface VirtualGridProps<Item> {
 }
 
 /**
- * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`)
- * and its `props`.
+ * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`),
+ * which is also told what the grid is doing, and its `props`.
  */
 export interface VirtualGridOptions<Msg, Item, Requirements> {
-  readonly cell: (item: Item) => View.Content<Msg, Requirements>;
+  readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
   readonly key: string;
   readonly props: VirtualGridProps<Item>;
 }
@@ -40,7 +57,8 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. The server, and
  * a host that runs no mounts, draws the first `initialCount` cells. The kit keeps the focused cell drawn wherever the
  * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
- * the cell drawn some other way. Cells put before the visible ones leave those in place. It scrolls with the page.
+ * the cell drawn some other way. Cells put before the visible ones leave those in
+ * place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
   const { initialCount, items, keyOf } = options.props;
@@ -62,7 +80,7 @@ export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: Vi
                   element: h.div.key(keyOf(item)),
                   index,
                 })
-                .children(options.cell(item));
+                .children(options.cell(item, cellState(virtualList)));
             });
           }),
         ),

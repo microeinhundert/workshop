@@ -7,6 +7,7 @@ import { FIRST_SCREEN_TILES, tilePriority } from '#src/features/results/model/im
 import { type GridEntry, gridSections, type ImageSection, sectionKeys } from '#src/features/results/model/image-sections.ts';
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
+import { tileEnter } from '#src/features/results/ui/image-tile/tile-enter.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { tileGridClass, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
@@ -76,17 +77,17 @@ const entryKey = (entry: GridEntry) => {
 
 /**
  * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
- * the visible part of the page and, on the server, the first screen of them, which load eagerly.
+ * the visible part of the page and, on the server, the first screen of them, which load eagerly. A tile that the scroll brings into range does not enter.
  */
 const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
   const { props } = options;
 
   return VirtualGrid(h, {
-    cell: (entry: GridEntry) => {
+    cell: (entry: GridEntry, { isScrolling }) => {
       return ImageTile(h, {
         onOpen: options.onOpen(entry.index),
         props: {
-          enter: props.enter,
+          enter: tileEnter(props.enter, isScrolling),
           image: entry.image,
           index: entry.index,
           priority: tilePriority(entry.index),

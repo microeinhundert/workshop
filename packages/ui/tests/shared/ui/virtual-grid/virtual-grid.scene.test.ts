@@ -14,36 +14,44 @@ import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 
 /**
- * A component that draws {@link LETTERS} on a virtual grid of the class `letters`, four of them before it is measured.
+ * A component that draws {@link LETTERS} on a virtual grid of the class `letters`, four of them before it is measured,
+ * keeping the cell of the key `keepKey` in range, and each cell saying whether the grid was scrolling as it was drawn, as `data-scrolling`.
  */
-const LettersHost = Html.component({
-  message: Schema.Never,
-  model: Schema.Struct({}),
-  name: 'LettersHost',
-}).make({
-  init: Function.constant({}),
-  update: ($) => {
-    return $.model;
-  },
-  view: (h) => {
-    return h.main.children(
-      VirtualGrid(h, {
-        cell: (letter: string) => {
-          return h.span.children(letter);
-        },
-        key: 'letters',
-        props: {
-          class: 'letters',
-          initialCount: 4,
-          items: LETTERS,
-          keyOf: (letter) => {
-            return `letter-${letter}`;
+const hostOf = (name: string) => {
+  return Html.component({
+    message: Schema.Never,
+    model: Schema.Struct({}),
+    name,
+  }).make({
+    init: Function.constant({}),
+    update: ($) => {
+      return $.model;
+    },
+    view: (h) => {
+      return h.main.children(
+        VirtualGrid(h, {
+          cell: (letter: string, { isScrolling }) => {
+            return h.span.attr('data-scrolling', String(isScrolling)).children(letter);
           },
-        },
-      }),
-    );
-  },
-});
+          key: 'letters',
+          props: {
+            class: 'letters',
+            initialCount: 4,
+            items: LETTERS,
+            keyOf: (letter) => {
+              return `letter-${letter}`;
+            },
+          },
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * The host that keeps no cell in range.
+ */
+const LettersHost = hostOf('LettersHost');
 
 /**
  * The grid of the host as a scene draws it.
