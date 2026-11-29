@@ -4,7 +4,9 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The functions that give an effect, a stream, a channel, a sink or a layer a context, a partial list of the ones the
@@ -130,21 +132,23 @@ const isProvidedThunk = (references: References, arrow: ESTree.ArrowFunctionExpr
 
 /**
  * Whether a node is an argument of a call to a provider, or the returned expression of the thunk a provider takes
- * (`Layer.syncContext(() => context)`).
+ * (`Layer.syncContext(() => context)`), also through a type assertion or `satisfies` (`Effect.provide(context as
+ * never)`).
  */
 const isProvidedNode = (references: References, node: ESTree.Node): boolean => {
-  const { parent } = node;
+  const provided = outermostTypedWrapper(node);
+  const { parent } = provided;
 
   if (Predicate.isNull(parent)) {
     return false;
   }
 
-  if (parent.type === 'ArrowFunctionExpression' && parent.body === node) {
+  if (parent.type === 'ArrowFunctionExpression' && parent.body === provided) {
     return isProvidedThunk(references, parent);
   }
 
   return Option.exists(Option.liftPredicate(parent, isNodeOfType('CallExpression')), (call) => {
-    return isReferenceTo(references, call.callee, PROVIDERS) && isArgumentOf(call, node);
+    return isReferenceTo(references, call.callee, PROVIDERS) && isArgumentOf(call, provided);
   });
 };
 
@@ -188,8 +192,32 @@ const handlerOf = (references: References, call: ESTree.Node | undefined, positi
 };
 
 /**
- * The handlers a capture is given to: the second argument of `Effect.map(capture, handler)` and the first step
- * `Effect.map(handler)` of `capture.pipe(…)`; later steps receive what the earlier ones made of it.
+ * The handler of the first step of a pipe that starts from a capture, `Effect.map(handler)` of both
+ * `capture.pipe(…)` and `pipe(capture, …)`; later steps receive what the earlier ones made of it.
+ */
+const pipedHandler = (references: References, capture: ESTree.CallExpression, call: ESTree.Node | null): ESTree.Node | undefined => {
+  return pipe(
+    Option.fromNullishOr(call),
+    Option.filter(isNodeOfType('CallExpression')),
+    Option.flatMap((piping) => {
+      return pipeCall(references, piping);
+    }),
+    Option.filter(({ value }) => {
+      return value === capture;
+    }),
+    Option.flatMap(({ steps }) => {
+      return Array.head(steps);
+    }),
+    Option.flatMap((step) => {
+      return Option.fromNullishOr(handlerOf(references, step, 0));
+    }),
+    Option.getOrUndefined,
+  );
+};
+
+/**
+ * The handlers a capture is given to: the second argument of `Effect.map(capture, handler)` and the handler of the
+ * first step of `capture.pipe(…)` or `pipe(capture, …)`.
  */
 const handlersOver = (references: References, capture: ESTree.CallExpression): readonly (ESTree.Node | undefined)[] => {
   const { parent } = capture;
@@ -199,11 +227,11 @@ const handlersOver = (references: References, capture: ESTree.CallExpression): r
   }
 
   if (parent.type === 'CallExpression' && parent.arguments[0] === capture) {
-    return [handlerOf(references, parent, 1)];
+    return [handlerOf(references, parent, 1), pipedHandler(references, capture, parent)];
   }
 
-  if (parent.type === 'MemberExpression' && parent.object === capture && parent.parent?.type === 'CallExpression') {
-    return [handlerOf(references, parent.parent.arguments[0], 0)];
+  if (parent.type === 'MemberExpression' && parent.object === capture) {
+    return [pipedHandler(references, capture, parent.parent)];
   }
 
   return [];
@@ -245,14 +273,15 @@ const isContextWithProvided = (references: References, node: ESTree.CallExpressi
 /**
  * Reports an `Effect.context<…>()` capture that is provided over an effect, a stream, a channel or a layer as it
  * is, whether through a variable, through the handler parameter of `Effect.map`, `Effect.flatMap`,
- * `Effect.andThen`, `Effect.tap` or `Effect.contextWith`, given or yielded straight into the provider, or returned as
- * the expression body of the arrow a thunk provider takes (`Layer.syncContext(() => context)`). The capture holds the whole context of the running
+ * `Effect.andThen`, `Effect.tap` or `Effect.contextWith` (applied directly, as the first step of `capture.pipe(…)` or
+ * of `pipe(capture, …)`), given or yielded straight into the provider, or returned as the expression body of the
+ * arrow a thunk provider takes (`Layer.syncContext(() => context)`), also through a type assertion or `satisfies`. The capture holds the whole context of the running
  * fiber, whatever its type argument says: its scope, parent span, log annotations, loggers and every service of the
  * platform; providing it re-provides all of that. `Context.pick` narrows it to the services the effect needs.
  * A capture typed by a type parameter is exempt, because it names no services to pick (`isGenericCapture`); a
  * `contextWith` handler typed by a type parameter is still reported. The rule does not follow a thunk with a block
- * body (`() => { return context; }`), other handlers, later steps of a pipe, the function form `pipe(Effect.context<X>(), Effect.map(…))` or a context that leaves the function
- * to be provided elsewhere.
+ * body (`() => { return context; }`), other handlers, later steps of a pipe or a context that leaves the function to be
+ * provided elsewhere.
  */
 export const pickCapturedContext = defineRule({
   create: (context) => {

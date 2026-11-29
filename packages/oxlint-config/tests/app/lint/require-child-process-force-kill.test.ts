@@ -29,13 +29,41 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
       ],
     },
     {
-      code: "const command = ChildProcess.make('vp', ['dev'], { ['forceKillAfter']: grace });",
+      code: 'const command = ChildProcess.make`gh pr view`;',
       errors: [
         {
           messageId: 'missingForceKill',
         },
       ],
+      name: 'a tagged template',
+    },
+    {
+      code: 'const command = ChildProcess.make({ cwd })`vp dev`;',
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'a tagged template with options',
+    },
+    {
+      code: "const command = ChildProcess.make('vp', ['dev'], { [key]: grace });",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'a computed key that reads a variable',
     },
   ],
-  valid: ["const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });", "const command = ChildProcess.make('gh', { forceKillAfter: grace });", "const command = Command.make('serve');"],
+  valid: [
+    "const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });",
+    "const command = ChildProcess.make('gh', { forceKillAfter: grace });",
+    "const command = Command.make('serve');",
+    "const command = ChildProcess.make('vp', ['dev'], options);",
+    "const command = ChildProcess.make('vp', ['dev'], { ...defaults, cwd });",
+    "const command = ChildProcess.make('vp', ['dev'], { 'forceKillAfter': grace });",
+    "const command = ChildProcess.make('vp', ['dev'], { ['forceKillAfter']: grace });",
+    'const command = ChildProcess.make({ forceKillAfter: grace })`vp dev`;',
+  ],
 });

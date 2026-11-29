@@ -11,6 +11,26 @@ const ERROR = {
 ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
   invalid: [
     {
+      code: "import { Effect, pipe } from 'effect'; const provided = pipe(Effect.context<Ports>(), Effect.map((context) => Effect.provideContext(run, context)));",
+      errors: [ERROR],
+      name: 'a handler of the pipe function',
+    },
+    {
+      code: "import { Effect, pipe } from 'effect'; const provided = pipe(Effect.context<Ports>(), Effect.flatMap((context) => Effect.provide(run, context as never)));",
+      errors: [ERROR],
+      name: 'a context provided through a type assertion',
+    },
+    {
+      code: 'const make = Effect.gen(function* () { const services = yield* Effect.context<Ports>(); return Effect.provide(run, services satisfies Context.Context<Ports>); });',
+      errors: [ERROR],
+      name: 'a context provided through satisfies',
+    },
+    {
+      code: 'const layer = Effect.map(Effect.context<Ports>(), (context) => Layer.syncContext(() => context as Context.Context<Ports>));',
+      errors: [ERROR],
+      name: 'a thunk returning a context through a type assertion',
+    },
+    {
       code: "import { Effect as Fx, Layer as L } from 'effect'; const layer = Fx.map(Fx.context<Ports>(), (context) => L.syncContext(() => context));",
       errors: [ERROR],
       name: 'aliased imports',
@@ -98,7 +118,6 @@ ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
     'const layer = Effect.map(Effect.context<Ports>(), (context) => Effect.sync(() => context));',
     'const provided = Effect.context<Ports>().pipe(Effect.matchEffect({ onSuccess: (context) => Effect.provideContext(run, context) }));',
     'const provided = Effect.context<Ports>().pipe(Effect.onExit(cleanup), Effect.map((context) => Effect.provideContext(run, context)));',
-    'const provided = pipe(Effect.context<Ports>(), Effect.map((context) => Effect.provideContext(run, context)));',
     'const openedUserData = Layer.effect(UserData, Effect.map(Effect.context<UserPorts>(), (ports) => UserData.of({ open: () => Effect.succeed(ports) })));',
     'const once = Effect.fnUntraced(function* <Requirements>(other: Effect.Effect<unknown, never, Requirements>) { const context = yield* Effect.context<Requirements>(); return yield* other.pipe(Effect.provideContext(context)); });',
     'const make = Effect.gen(function* () { const platform = yield* Effect.map(Effect.context<Platform>(), Context.pick(Spawner, Path)); return { run: (spec) => run(spec).pipe(Effect.provide(platform)) }; });',

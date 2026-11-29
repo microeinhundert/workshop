@@ -5,6 +5,8 @@ import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
+import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The constructor of a union of messages or events below the package.
@@ -25,33 +27,79 @@ const FIRST_WORD = /^[A-Z][a-z]*/u;
  * Past-tense verbs that do not end in `-ed`, which a fact may start with.
  */
 const IRREGULAR_PAST_TENSES: readonly string[] = [
+  'Ate',
+  'Became',
   'Began',
+  'Bent',
+  'Bit',
+  'Blew',
   'Bought',
+  'Broke',
   'Brought',
   'Built',
+  'Came',
   'Caught',
   'Chose',
+  'Dealt',
+  'Did',
   'Drew',
+  'Drove',
+  'Dug',
+  'Fell',
+  'Felt',
+  'Fled',
+  'Flew',
+  'Forgot',
+  'Fought',
   'Found',
+  'Froze',
   'Gave',
   'Got',
+  'Grew',
+  'Heard',
   'Held',
   'Hid',
+  'Hung',
   'Kept',
+  'Knew',
+  'Laid',
   'Left',
+  'Lent',
   'Lost',
   'Made',
+  'Meant',
   'Met',
+  'Paid',
   'Ran',
-  'Sent',
+  'Rode',
+  'Rose',
+  'Said',
+  'Sang',
+  'Sat',
   'Saw',
+  'Sent',
+  'Shook',
   'Shown',
+  'Slept',
+  'Sold',
+  'Spent',
+  'Spoke',
   'Spun',
+  'Stood',
+  'Stole',
+  'Struck',
   'Swept',
-  'Took',
+  'Taught',
+  'Thought',
   'Threw',
+  'Told',
+  'Took',
   'Tore',
+  'Understood',
+  'Went',
+  'Woke',
   'Won',
+  'Wore',
   'Wrote',
 ];
 
@@ -78,20 +126,11 @@ const isPastTense = (word: string): boolean => {
 };
 
 /**
- * The tag a property of the union names, written as an identifier or a string.
+ * The tag a property of the union names, written as an identifier, a string or a template without substitutions.
  */
 const tagName = (property: ESTree.ObjectExpression['properties'][number]): Option.Option<string> => {
-  if (property.type !== 'Property' || property.computed) {
-    return Option.none();
-  }
-
-  return Match.value(property.key).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some(identifier.name);
-    }),
-    Match.discriminator('type')('Literal', (literal) => {
-      return Option.liftPredicate(literal.value, Predicate.isString);
-    }),
+  return Match.value(property).pipe(
+    Match.discriminator('type')('Property', staticKeyName),
     Match.orElse(() => {
       return Option.none();
     }),
@@ -126,10 +165,10 @@ const isMessagesBinding = (node: ESTree.Node): boolean => {
 
 /**
  * Whether a call builds a component's messages or events: `UiSchema.TaggedEnum` bound to a name ending in `Message`,
- * `Messages` or `Events`.
+ * `Messages` or `Events`, also through a type assertion or `satisfies`.
  */
 const isMessageUnion = (references: References, node: ESTree.CallExpression): boolean => {
-  return isReferenceTo(references, node.callee, [TAGGED_ENUM]) && isMessagesBinding(node.parent);
+  return isReferenceTo(references, node.callee, [TAGGED_ENUM]) && Option.exists(Option.fromNullishOr(outermostTypedWrapper(node).parent), isMessagesBinding);
 };
 
 /**
