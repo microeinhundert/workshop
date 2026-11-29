@@ -6,9 +6,9 @@ import { importedPath, packageImports, type PackageImports } from '../shared/mod
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 
 /**
- * The combinator a command would settle its call with by hand.
+ * The combinators a command would settle its call with by hand.
  */
-const HAND_WRITTEN_SETTLE = 'Effect.match';
+const HAND_WRITTEN_SETTLES = ['Effect.match', 'Effect.matchEffect', 'Effect.matchCause'];
 
 /**
  * The constructor of a Command class below the package: `class SaveNote extends Command.Service<SaveNote>()(…)`.
@@ -21,12 +21,19 @@ const COMMAND_SERVICE = 'Command.Service';
 const COMMAND_MAKE = 'Command.make';
 
 /**
+ * Whether a node reads one of the given paths below the package, under any local name of its import.
+ */
+const readsOneOf = (imports: PackageImports, paths: readonly string[], node: ESTree.Node): boolean => {
+  return Option.exists(importedPath(imports, node), (read) => {
+    return Array.contains(paths, read);
+  });
+};
+
+/**
  * Whether a node reads one path below the package, under any local name of its import.
  */
 const readsPath = (imports: PackageImports, path: string, node: ESTree.Node): boolean => {
-  return Option.exists(importedPath(imports, node), (read) => {
-    return read === path;
-  });
+  return readsOneOf(imports, [path], node);
 };
 
 /**
@@ -50,10 +57,11 @@ const isCommandMake = (imports: PackageImports, node: ESTree.Node): boolean => {
 };
 
 /**
- * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): an `Effect.match` in
- * a `Command.Service` class or a `Command.make` call is reported, since `settleCall` maps the failure to the
- * component's failure message with the text a page shows for it (`callFailureMessage`) and a hand-written match skips
- * that text.
+ * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): an `Effect.match`,
+ * `Effect.matchEffect` or `Effect.matchCause` in a `Command.Service` class or a `Command.make` call is reported, since
+ * `settleCall` maps the failure to the component's failure message with the text a page shows for it
+ * (`callFailureMessage`) and a hand-written match skips that text. `settleCall` lives in the Site, so only the Site
+ * enables the rule (`apps/site/tooling/lint/oxlint.ts`).
  */
 export const requireSettleCall = defineRule({
   create: (context) => {
@@ -67,7 +75,7 @@ export const requireSettleCall = defineRule({
           return isCommandServiceClass(uiImports, ancestor) || isCommandMake(uiImports, ancestor);
         });
 
-        if (!isInCommand || !readsPath(effectImports, HAND_WRITTEN_SETTLE, node)) {
+        if (!isInCommand || !readsOneOf(effectImports, HAND_WRITTEN_SETTLES, node)) {
           return;
         }
 
@@ -80,10 +88,11 @@ export const requireSettleCall = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match`.',
+      description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match`, `Effect.matchEffect` or `Effect.matchCause`.',
     },
     messages: {
-      handWrittenSettle: 'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match`.',
+      handWrittenSettle:
+        'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match`, `Effect.matchEffect` or `Effect.matchCause`.',
     },
     type: 'suggestion',
   },

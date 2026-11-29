@@ -40,6 +40,14 @@ ruleTester.run('studio/require-settle-call', requireSettleCall, {
       code: "import * as Ui from '@effect/ui';\nimport * as Fx from 'effect/Effect';\nexport const MintId = Ui.Command.make('notes/MintId', mint.pipe(Fx.match(cases)));",
       errors: [SETTLE_ERROR],
     },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCause(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(Effect.matchEffect({ onFailure: () => Effect.succeed(Failed()), onSuccess: () => Effect.succeed(Saved()) })));\n}`,
+      errors: [SETTLE_ERROR],
+    },
   ],
   valid: [
     {
@@ -56,9 +64,6 @@ ruleTester.run('studio/require-settle-call', requireSettleCall, {
     },
     {
       code: `import { Command } from '@effect/ui';\nconst Effect = { match: (cases) => cases };\nexport const MintId = Command.make('notes/MintId', Effect.match(cases));`,
-    },
-    {
-      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCause(cases)));`,
     },
   ],
 });

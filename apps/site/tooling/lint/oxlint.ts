@@ -94,5 +94,7 @@ export const SITE_LINT: OxlintConfig = {
         sceneHelpers: ['libraryScene'],
       },
     ],
+    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
+    'studio/require-settle-call': 'error',
   },
 };
