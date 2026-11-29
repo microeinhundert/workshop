@@ -20,13 +20,13 @@
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
+    "@effect/vitest": "4.1.6",
     "axe-core": "4.14.1",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",

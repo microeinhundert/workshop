@@ -24,21 +24,22 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
- * `studio/package-layout` finds a file's package by looking for a `package.json`
- * above it, and checks the files a test names, which a rule does synchronously on every
+ * `studio/package-layout` and `studio/declared-dependencies` find a file's package by looking for a `package.json`
+ * above it, read that manifest and check the files a test or an import names, which a rule does synchronously on every
  * linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
  * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the paths Oxlint
  * hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer` for each pure path call
- * would wrap plain string work in an Effect run. The tests build their fixture paths the same way.
+ * would wrap plain string work in an Effect run. `node:module` lists the Node.js builtins that `declared-dependencies`
+ * does not count as packages. The tests build their fixture paths the same way.
  */
 const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/app/lint/package-layout.ts', 'src/shared/lib/package-root.ts', 'tests/app/lint/package-layout.test.ts'],
+  files: ['src/app/lint/declared-dependencies.ts', 'src/app/lint/package-layout.ts', 'src/shared/lib/package-manifest.ts', 'src/shared/lib/package-root.ts', 'tests/app/lint/declared-dependencies.test.ts', 'tests/app/lint/package-layout.test.ts'],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [
       'error',
       {
-        allow: ['node:fs', 'node:path'],
+        allow: ['node:fs', 'node:module', 'node:path'],
       },
     ],
   },

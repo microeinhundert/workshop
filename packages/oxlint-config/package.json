@@ -26,6 +26,7 @@
     "@effect/tsgo": "0.73.4",
     "effect": "4.1.6",
     "eslint-plugin-perfectionist": "5.14.0",
+    "oxc-parser": "0.160.0",
     "vite-plus": "1.7.0"
   },
   "devDependencies": {
@@ -37,7 +38,6 @@
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
-    "oxc-parser": "0.160.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
   }
