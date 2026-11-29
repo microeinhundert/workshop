@@ -70,6 +70,25 @@ export const viewerPlace = (address: ViewerAddress, memory: ViewerMemory): Viewe
 };
 
 /**
+ * What a page remembers of the tile that opened its viewer: the image it showed.
+ */
+export interface OpenerMemory {
+  readonly openedFrom: Option.Option<ImageKey>;
+}
+
+/**
+ * The image whose tile opened the viewer while the viewer is open at its place, which the grid under it keeps drawn so
+ * the viewer's close can give focus back to that tile; none while the address names no image.
+ */
+export const openerOf = (memory: OpenerMemory, place: ViewerPlace): Option.Option<ImageKey> => {
+  if (Option.isNone(place.key)) {
+    return Option.none();
+  }
+
+  return memory.openedFrom;
+};
+
+/**
  * The images a viewer shows.
  */
 export interface ViewerImages {

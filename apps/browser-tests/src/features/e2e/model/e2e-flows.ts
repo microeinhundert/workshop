@@ -1,4 +1,7 @@
+import { Array } from 'effect';
+
 import type { SeededState } from '#src/features/run/lib/fresh-site.ts';
+import type { ScenarioStep } from '#src/features/scenarios/model/scenario.ts';
 
 /**
  * A critical flow of the Site, checked end to end: what it is seeded with, named after its spec `<name>.spec.ts` in
@@ -10,7 +13,7 @@ export interface E2eFlow extends SeededState {
 
 /**
  * The flows the Site must keep working, each on a Site of its own: connecting, keeping and removing a key; favoriting
- * and deleting images of the library; and repeating a result into a group whose images complete.
+ * and deleting images of the library; resizing the window under the viewer of its virtualized grid; and repeating a result into a group whose images complete.
  */
 export const E2E_FLOWS: readonly E2eFlow[] = [
   {
@@ -30,6 +33,16 @@ export const E2E_FLOWS: readonly E2eFlow[] = [
         builder: 'failed-generation',
       },
     ],
+  },
+  {
+    bflBehaviour: 'success',
+    name: 'grid',
+    scenario: Array.makeBy(6, (): ScenarioStep => {
+      return {
+        builder: 'completed-generations',
+        count: 6,
+      };
+    }),
   },
   {
     bflBehaviour: 'success',

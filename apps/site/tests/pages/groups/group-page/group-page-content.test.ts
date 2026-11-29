@@ -78,7 +78,7 @@ const ContentHost = Html.component({
           });
         },
         onRefresh: ContentHostMessage.ClickedRefresh(),
-        props: groupPageContentProps(CONTENT_RESULTS[h.props.state], false),
+        props: groupPageContentProps(CONTENT_RESULTS[h.props.state], false, Option.none()),
       }),
       h.output.children(model.reported),
     );
@@ -203,7 +203,7 @@ layer(contentLayer, {
 
   it('offers the delete dialog and the followed images only for a loaded group', () => {
     const states = Array.map(ContentState.literals, (state) => {
-      const props = groupPageContentProps(CONTENT_RESULTS[state], false);
+      const props = groupPageContentProps(CONTENT_RESULTS[state], false, Option.none());
 
       return [state, Option.isSome(shownGroup(props)), Option.isSome(settledImages(props)), isStatusRefreshing(props)];
     });

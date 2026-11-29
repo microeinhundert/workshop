@@ -6,12 +6,12 @@ import { Effect, Option, Predicate } from 'effect';
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/pages/groups/group-page/group-page-deletion.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
-import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
+import { contentOf, failedLookup, generatingGroup, openedContentOf } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { GroupPageViewer } from '#src/pages/groups/group-page/group-page-viewer.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
@@ -127,6 +127,7 @@ export const GroupPageNoDeps = Html.component({
       deletionProgress: IDLE,
       isDeleting: false,
       isFollowing: false,
+      openedFrom: Option.none(),
       shownAt: Option.none(),
     };
   },
@@ -221,6 +222,7 @@ export const GroupPageNoDeps = Html.component({
           },
           onSome: (image) => {
             return $.evolve({
+              openedFrom: Option.some(image),
               shownAt: Option.some(index),
             }).run(namedImage($.props.route, image));
           },
@@ -252,7 +254,8 @@ export const GroupPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const content = contentOf(h.queries);
+    const place = viewerPlace(h.props.route.search, model);
+    const content = openedContentOf(h.queries, openerOf(model, place));
 
     return PageShell(h, {
       content: [
@@ -266,7 +269,7 @@ export const GroupPageNoDeps = Html.component({
         GroupPageViewer(h, {
           props: {
             content,
-            place: viewerPlace(h.props.route.search, model),
+            place,
           },
         }),
         ...GroupPageDeletion(h, {

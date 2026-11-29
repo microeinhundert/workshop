@@ -55,6 +55,7 @@ describe('Library page scene', () => {
                 filter: 'favorites',
               },
               listed: 'once',
+              openedFrom: Option.none(),
               shownAt: Option.none(),
             }),
             newest('favorites'),
@@ -155,6 +156,7 @@ describe('Library page scene', () => {
             {
               heldQuery: {},
               listed: 'again',
+              openedFrom: Option.none(),
               shownAt: Option.some(0),
             },
             newest(),

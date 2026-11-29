@@ -173,6 +173,7 @@ describe('Group page', () => {
             deletionProgress: BUSY,
             isDeleting: true,
             isFollowing: true,
+            openedFrom: Option.none(),
             shownAt: Option.some(1),
           },
           PAGE,
@@ -183,6 +184,7 @@ describe('Group page', () => {
         deletionProgress: IDLE,
         isDeleting: false,
         isFollowing: true,
+        openedFrom: Option.none(),
         shownAt: Option.some(1),
       });
     });

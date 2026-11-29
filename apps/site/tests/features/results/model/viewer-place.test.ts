@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { keyAt, openedViewer, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -74,6 +74,38 @@ describe('Viewer place', () => {
           key: Option.some(ImageKeySchema.make('gone')),
         },
         images('a'),
+      ),
+      Option.none(),
+    );
+  });
+
+  it('names the image that opened the viewer while the address names an image', () => {
+    const image = ImageKeySchema.make('a');
+
+    assert.deepStrictEqual(
+      openerOf(
+        {
+          openedFrom: Option.some(image),
+        },
+        {
+          index: Option.some(0),
+          key: Option.some(ImageKeySchema.make('b')),
+        },
+      ),
+      Option.some(image),
+    );
+  });
+
+  it('names no opener while the address names no image', () => {
+    assert.deepStrictEqual(
+      openerOf(
+        {
+          openedFrom: Option.some(ImageKeySchema.make('a')),
+        },
+        {
+          index: Option.some(0),
+          key: Option.none(),
+        },
       ),
       Option.none(),
     );

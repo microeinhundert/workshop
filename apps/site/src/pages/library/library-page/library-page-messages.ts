@@ -45,13 +45,15 @@ export const LibraryPageProps = Schema.Struct({
  * The library page's UI state: how often its listing query has answered with a page, `never`, `once` or `again`, the
  * library query of the page its listing holds or first fetches (`heldQuery`), so a press on a page held while another
  * query's page loads is told apart from one on the page the query names, and the position the viewer last showed an
- * image at (`shownAt`), never a copy of it: the address names the image. The images of the first page shown are simply
+ * image at (`shownAt`), never a copy of it: the address names the image, and the image whose tile opened the viewer
+ * (`openedFrom`), which the grid keeps drawn while the viewer is open so its close gives focus back to that tile. The images of the first page shown are simply
  * there; an image that joins a later one rises into place. A closed viewer keeps its position, so it shows its images
  * while its close plays out, and the neighbour of an image that left the listing takes its place.
  */
 export const LibraryPageModel = Schema.Struct({
   heldQuery: LibraryQuerySchema,
   listed: ListingAnswersSchema,
+  openedFrom: Schema.Option(ImageKeySchema),
   shownAt: Schema.Option(Schema.Int),
 });
 

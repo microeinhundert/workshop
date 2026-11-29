@@ -69,12 +69,14 @@ export const GroupPageProps = Schema.Struct({
 /**
  * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition
  * and once the browser found the saved group generating; the position the viewer last showed an image at, never a
- * copy of it, since the address names the image; and whether the delete dialog is open, with the progress of the deletion.
+ * copy of it, since the address names the image; the image whose tile opened the viewer, which the grid keeps drawn
+ * while the viewer is open so its close gives focus back to that tile; and whether the delete dialog is open, with the progress of the deletion.
  */
 export const GroupPageModel = Schema.Struct({
   deletionProgress: MutationProgressSchema,
   isDeleting: Schema.Boolean,
   isFollowing: Schema.Boolean,
+  openedFrom: Schema.Option(ImageKeySchema),
   shownAt: Schema.Option(Schema.Int),
 });
 

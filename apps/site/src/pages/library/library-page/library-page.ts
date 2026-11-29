@@ -7,7 +7,7 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { keyAt, openedViewer, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
@@ -82,6 +82,7 @@ export const LibraryPageNoDeps = Html.component({
     return {
       heldQuery: libraryQuery($.props),
       listed: 'never',
+      openedFrom: Option.none(),
       shownAt: Option.none(),
     };
   },
@@ -136,6 +137,7 @@ export const LibraryPageNoDeps = Html.component({
         },
         onSome: (image) => {
           return $.evolve({
+            openedFrom: Option.some(image),
             shownAt: Option.some(index),
           }).run(namedImage($.props.route, image));
         },
@@ -162,7 +164,12 @@ export const LibraryPageNoDeps = Html.component({
   view: (h, model) => {
     const query = libraryQuery(h.props);
 
-    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, JOINED_ENTER[model.listed]);
+    const place = viewerPlace(h.props.route.search, model);
+
+    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, {
+      enter: JOINED_ENTER[model.listed],
+      opener: openerOf(model, place),
+    });
 
     return PageShell(h, {
       content: [
@@ -173,7 +180,7 @@ export const LibraryPageNoDeps = Html.component({
         LibraryPageViewer(h, {
           props: {
             libraryImages,
-            place: viewerPlace(h.props.route.search, model),
+            place,
           },
         }),
       ],

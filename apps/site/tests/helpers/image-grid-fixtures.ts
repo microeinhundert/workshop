@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Schema } from 'effect';
+import { Array, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
@@ -123,6 +123,7 @@ export const GridHost = Html.component({
           enter: 'none',
           images: LISTINGS[h.props.listing],
           layout: 'images',
+          opener: Option.none(),
         },
       }),
     );

@@ -7,6 +7,7 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import { groupPageContentProps } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageEvents, type GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 
 /**
@@ -45,10 +46,18 @@ export const generatingGroup = <Msg>(model: typeof GroupPageModel.Type, saved: G
 };
 
 /**
- * The props of the page's content for its queries: the latest group they hold, fetched again while either waits.
+ * The props of the page's content for its queries: the latest group they hold, fetched again while either waits, with
+ * the image whose tile opened the viewer, which its grid keeps drawn.
  */
-export const contentOf = ({ progress, saved }: GroupPageQueries) => {
-  return groupPageContentProps(latestGroupResult(saved, progress), saved.waiting || progress.waiting);
+export const openedContentOf = ({ progress, saved }: GroupPageQueries, opener: Option.Option<ImageKey>) => {
+  return groupPageContentProps(latestGroupResult(saved, progress), saved.waiting || progress.waiting, opener);
+};
+
+/**
+ * The props of the page's content for its queries, for what reads only the group and not the viewer's opener.
+ */
+export const contentOf = (queries: GroupPageQueries) => {
+  return openedContentOf(queries, Option.none());
 };
 
 /**

@@ -14,6 +14,7 @@ import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { shownResult } from '#src/shared/ui/shown-result.ts';
 
@@ -24,7 +25,8 @@ type Group = typeof GroupStateSchema.Type;
 
 /**
  * What the group's page shows: the failure's copy when its queries failed before they held the group, and otherwise
- * the group, or its stand-in while it loads, with whether it is fetched again and whether its status is followed.
+ * the group, or its stand-in while it loads, with whether it is fetched again, whether its status is followed and the
+ * image whose tile opened the viewer now over it, if any, which its grid keeps drawn.
  */
 export type GroupPageContentProps = Data.TaggedEnum<{
   readonly Failed: {
@@ -33,6 +35,7 @@ export type GroupPageContentProps = Data.TaggedEnum<{
   readonly Shown: {
     readonly isRefreshing: boolean;
     readonly isWaiting: boolean;
+    readonly opener: Option.Option<ImageKey>;
     readonly shown: Shown<Group>;
   };
 }>;
@@ -57,7 +60,7 @@ const GROUP_PAGE_CONTENT = Data.taggedEnum<GroupPageContentProps>();
  * whether either is fetched again. A refetch that fails keeps the group held, so only queries that never held one
  * show their failure. "Refresh status" is off while the group generates or its progress opens.
  */
-export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, StreamFailure>, isWaiting: boolean): GroupPageContentProps => {
+export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, StreamFailure>, isWaiting: boolean, opener: Option.Option<ImageKey>): GroupPageContentProps => {
   return Result.match(shownResult(group, STAND_IN_GROUP), {
     onFailure: (message) => {
       return GROUP_PAGE_CONTENT.Failed({
@@ -68,6 +71,7 @@ export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, Stre
       return GROUP_PAGE_CONTENT.Shown({
         isRefreshing: isWaiting || isGenerating(shown.value),
         isWaiting,
+        opener,
         shown,
       });
     },
@@ -170,11 +174,19 @@ interface GroupPageAdditionOptions<Msg> {
 }
 
 /**
- * Options of {@link GroupPageImages}: the press that opens an image at its position, and the group as `props`.
+ * Props of {@link GroupPageImages}: the group and the image whose tile opened the viewer, if any.
+ */
+interface GroupPageImagesProps {
+  readonly group: Group;
+  readonly opener: Option.Option<ImageKey>;
+}
+
+/**
+ * Options of {@link GroupPageImages}: the press that opens an image at its position, and its `props`.
  */
 interface GroupPageImagesOptions<Msg> {
   readonly onOpen: (index: number) => Msg;
-  readonly props: Group;
+  readonly props: GroupPageImagesProps;
 }
 
 /**
@@ -212,8 +224,9 @@ const GroupPageImages = <Msg>(h: Html.H<Msg>, options: GroupPageImagesOptions<Ms
       props: {
         byDay: false,
         enter: 'none',
-        images: groupImages(options.props),
+        images: groupImages(options.props.group),
         layout: 'column',
+        opener: options.props.opener,
       },
     }),
   );
@@ -245,7 +258,7 @@ const GroupPageHero = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>)
  * the stand-in inert and announced as loading, and the group held while it is fetched again only busy.
  */
 const GroupPageShown = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>) => {
-  const { isWaiting, shown } = options.props;
+  const { isWaiting, opener, shown } = options.props;
   const isPlaceholder = Placeholder.isPlaceholder(shown);
 
   return LoadingRegion(h, {
@@ -258,7 +271,10 @@ const GroupPageShown = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>
       GroupPageHero(h, options),
       GroupPageImages(h, {
         onOpen: options.onOpen,
-        props: shown.value,
+        props: {
+          group: shown.value,
+          opener,
+        },
       }),
       GroupComposition(h, {
         props: {

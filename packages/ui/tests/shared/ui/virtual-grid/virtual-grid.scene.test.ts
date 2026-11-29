@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, Schema } from 'effect';
+import { Array, Effect, Function, Option, Schema } from 'effect';
 
 import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
@@ -17,7 +17,7 @@ const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
  * A component that draws {@link LETTERS} on a virtual grid of the class `letters`, four of them before it is measured,
  * keeping the cell of the key `keepKey` in range, and each cell saying whether the grid was scrolling as it was drawn, as `data-scrolling`.
  */
-const hostOf = (name: string) => {
+const hostOf = (name: string, keepKey: Option.Option<string>) => {
   return Html.component({
     message: Schema.Never,
     model: Schema.Struct({}),
@@ -38,6 +38,7 @@ const hostOf = (name: string) => {
             class: 'letters',
             initialCount: 4,
             items: LETTERS,
+            keepKey,
             keyOf: (letter) => {
               return `letter-${letter}`;
             },
@@ -51,12 +52,24 @@ const hostOf = (name: string) => {
 /**
  * The host that keeps no cell in range.
  */
-const LettersHost = hostOf('LettersHost');
+const LettersHost = hostOf('LettersHost', Option.none());
+
+/**
+ * The host that keeps the last letter's cell in range.
+ */
+const KeepingHost = hostOf('KeepingHost', Option.some('letter-j'));
 
 /**
  * The grid of the host as a scene draws it.
  */
 const drawnGrid = Effect.map(HtmlScene.make(LettersHost, {}), (scene) => {
+  return scene.get(Locator.attr('role', 'list'));
+});
+
+/**
+ * The grid of the host that keeps a cell in range, as a scene draws it.
+ */
+const keepingGrid = Effect.map(HtmlScene.make(KeepingHost, {}), (scene) => {
   return scene.get(Locator.attr('role', 'list'));
 });
 
@@ -104,6 +117,14 @@ describe('Virtual grid scene', () => {
           ['10', '10', '10', '10'],
         ],
       );
+    });
+  });
+
+  it.effect('draws the cell it is asked to keep in range, though it is past the first cells', () => {
+    return Effect.gen(function* () {
+      const grid = yield* keepingGrid;
+
+      assert.include(cellAttrs(cellsOf(grid), 'data-key'), 'letter-j');
     });
   });
 

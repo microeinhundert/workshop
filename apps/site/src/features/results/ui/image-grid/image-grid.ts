@@ -8,6 +8,7 @@ import { type GridEntry, gridSections, type ImageSection, sectionKeys } from '#s
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
 import { tileEnter } from '#src/features/results/ui/image-tile/tile-enter.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { tileGridClass, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
@@ -19,14 +20,16 @@ import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 export type ImageGridLayout = Exclude<TileGridLayout, 'folders'>;
 
 /**
- * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters and
- * the layout to draw them in.
+ * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters, the
+ * layout to draw them in and the image whose tile opened the viewer now covering the grid, which the grid keeps drawn
+ * so the viewer's close can give focus back to it.
  */
 export interface ImageGridProps {
   readonly byDay: boolean;
   readonly enter: Enter;
   readonly images: readonly ViewerImage[];
   readonly layout: ImageGridLayout;
+  readonly opener: Option.Option<ImageKey>;
 }
 
 /**
@@ -77,7 +80,8 @@ const entryKey = (entry: GridEntry) => {
 
 /**
  * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
- * the visible part of the page and, on the server, the first screen of them, which load eagerly. A tile that the scroll brings into range does not enter.
+ * the visible part of the page and, on the server, the first screen of them, which load eagerly. The section holding the opener's tile keeps it drawn, and a tile that
+ * the scroll brings into range does not enter.
  */
 const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
   const { props } = options;
@@ -100,6 +104,11 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
       class: tileGridClass(props.layout),
       initialCount: FIRST_SCREEN_TILES,
       items: props.section.entries,
+      keepKey: Option.filter(props.opener, (opener) => {
+        return Array.some(props.section.entries, (entry) => {
+          return entryKey(entry) === opener;
+        });
+      }),
       keyOf: entryKey,
     },
   });
