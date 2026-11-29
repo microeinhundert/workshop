@@ -56,7 +56,7 @@ const runSync = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-  const handle = yield* spawner.spawn(
+  const handle = yield* childProcessSpawner.spawn(
     ChildProcess.make(codeGraphBin(path, root), ['sync', root], {
       cwd: root,
       forceKillAfter: SHUTDOWN_GRACE,
@@ -78,7 +78,7 @@ const runSync = Effect.fnUntraced(function* (root: string) {
 /**
  * Fails with what the sync printed when it exited with an error.
  */
-const requireSynced = ({ exitCode, output }: SyncRun) => {
+const checkSynced = ({ exitCode, output }: SyncRun) => {
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return Effect.fail(syncFailed(`codegraph sync exited with code ${exitCode}: ${output}`));
   }
@@ -103,7 +103,7 @@ export const syncCodeGraph = Effect.fn('syncCodeGraph')(
       return 'skipped' satisfies SyncOutcome;
     }
 
-    yield* Effect.flatMap(runSync(root), requireSynced);
+    yield* Effect.flatMap(runSync(root), checkSynced);
 
     return 'synced' satisfies SyncOutcome;
   },

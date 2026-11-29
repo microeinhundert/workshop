@@ -108,6 +108,7 @@ import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './lint/require-service-of.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
+import { resultFunctionName } from './lint/result-function-name.ts';
 import { serviceBindingName } from './lint/service-binding-name.ts';
 import { singleServiceModule } from './lint/single-service-module.ts';
 import { singleTopLevelSuite } from './lint/single-top-level-suite.ts';
@@ -235,6 +236,7 @@ export default definePlugin({
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
     'require-settle-call': requireSettleCall,
+    'result-function-name': resultFunctionName,
     'service-binding-name': serviceBindingName,
     'single-service-module': singleServiceModule,
     'single-top-level-suite': singleTopLevelSuite,

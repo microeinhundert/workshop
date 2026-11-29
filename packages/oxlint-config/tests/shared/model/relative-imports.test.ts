@@ -50,7 +50,7 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const root = yield* fileSystem.makeTempDirectoryScoped({
     prefix: 'relative-imports-',
@@ -78,7 +78,7 @@ const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
     },
   );
 
-  const handle = yield* spawner.spawn(
+  const handle = yield* childProcessSpawner.spawn(
     ChildProcess.make('oxlint', ['--config', config, ...files], {
       forceKillAfter: OXLINT_SHUTDOWN_GRACE,
     }),

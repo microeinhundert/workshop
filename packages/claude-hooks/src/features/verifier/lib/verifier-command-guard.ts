@@ -1,7 +1,7 @@
 import { Effect, Function } from 'effect';
 
 import { decodeBashToolCall } from '#src/features/verifier/model/bash-tool-call.ts';
-import { admitVerifierCommand } from '#src/features/verifier/model/verifier-commands.ts';
+import { requireAdmittedVerifierCommand } from '#src/features/verifier/model/verifier-commands.ts';
 import { hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
@@ -19,5 +19,5 @@ const UNREADABLE_INPUT = HookInputInvalid.make({
 export const guardVerifierCommand = Effect.gen(function* () {
   const call = yield* Effect.flatMap(hookInput, decodeBashToolCall).pipe(Effect.mapError(Function.constant(UNREADABLE_INPUT)));
 
-  yield* Effect.fromResult(admitVerifierCommand(call.tool_input.command));
+  yield* Effect.fromResult(requireAdmittedVerifierCommand(call.tool_input.command));
 });

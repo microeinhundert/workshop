@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from 'effect';
 
 import { Claude } from '#src/features/claude/api/claude.ts';
-import { selectCases } from '#src/features/plan/model/case-selection.ts';
+import { requireSelectedCases } from '#src/features/plan/model/case-selection.ts';
 import { CandidatePlanSchema } from '#src/features/plan/model/plan.ts';
 import { PLANNING_INSTRUCTIONS } from '#src/features/plan/model/planning-instructions.ts';
 import { testPlanItems } from '#src/features/plan/model/test-plan-section.ts';
@@ -60,7 +60,7 @@ export const planPullRequest = Effect.fn('planPullRequest')(function* (pullReque
   });
 
   return yield* Effect.fromResult(
-    selectCases(candidate, {
+    requireSelectedCases(candidate, {
       maxCases,
       testPlanItems: testPlanItems(pullRequest.body),
     }),

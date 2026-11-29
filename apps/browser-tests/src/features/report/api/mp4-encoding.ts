@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
 
 /**
@@ -53,7 +53,7 @@ const encodeAt = Effect.fnUntraced(function* ({ source, target }: Encoding, qual
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });
 
-  yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
+  yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);
 });
 
 /**

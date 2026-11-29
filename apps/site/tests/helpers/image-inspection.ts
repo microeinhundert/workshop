@@ -4,7 +4,7 @@ import { allCodecs } from 'purejsimage/codecs/all';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
-import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
+import { requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 
 /**
@@ -55,7 +55,7 @@ export interface DecodedPixels {
  * Width and height of an encoded JPEG or PNG.
  */
 export const dimensionsOf = (bytes: Uint8Array) => {
-  return Result.getOrThrow(imageDimensions(bytes, 'image/jpeg'));
+  return Result.getOrThrow(requireHeaderDimensions(bytes, 'image/jpeg'));
 };
 
 /**

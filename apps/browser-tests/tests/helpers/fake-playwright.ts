@@ -71,7 +71,7 @@ const stockInstallFolder = Effect.fnUntraced(function* (location: string, behavi
 export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const folder = yield* temporaryDirectory();
   const location = path.join(folder, 'ffmpeg-1013');
   const playwright = path.join(folder, 'playwright');
@@ -84,7 +84,7 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
 
   return {
     location,
-    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(spawner, playwright)),
+    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)),
   };
 });
 

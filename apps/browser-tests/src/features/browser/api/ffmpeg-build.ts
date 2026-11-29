@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage } from '#src/features/browser/model/ffmpeg-install.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
 
@@ -38,7 +38,7 @@ const installOf = Effect.gen(function* () {
     }),
   );
 
-  const { stdout } = yield* requireSuccess(run);
+  const { stdout } = yield* checkSuccess(run);
   const location = yield* Effect.fromOption(ffmpegInstallLocation(stdout), nothingNamed('install location', stdout));
   const executables = yield* Effect.fromOption(ffmpegExecutableNames(stdout), nothingNamed('download', stdout));
 

@@ -105,7 +105,7 @@ const claudeFailed = (error: AiError.AiError) => {
 /**
  * Fails before a task starts when the API key is missing, with what to do about it.
  */
-const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
+const readApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
   return ToolFailed.make({
     message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`,
     output: '',
@@ -195,7 +195,7 @@ const make = Effect.gen(function* () {
    * Runs one task with the task's model and decodes its answer.
    */
   const runTask = Effect.fn('Claude.runTask')(function* <Answer>(task: ClaudeTask<Answer>): Effect.fn.Return<Answer, ToolFailed> {
-    const apiKey = yield* requireApiKey;
+    const apiKey = yield* readApiKey;
     const model = yield* Effect.provideContext(anthropicModel(task.model, apiKey), services);
 
     return yield* answerTask(task).pipe(Effect.provideService(LanguageModel.LanguageModel, model), Effect.catchTag('AiError', claudeFailed), Effect.provideContext(services));

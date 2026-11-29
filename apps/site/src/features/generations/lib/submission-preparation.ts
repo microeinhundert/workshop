@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 
-import { requireSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
+import { loadSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -22,7 +22,7 @@ export const prepareSubmission = Effect.fn('Generations.prepareSubmission')(func
 
   const images = yield* drafts.loadSubmissionReferences(composition.referenceImages);
 
-  const key = yield* requireSavedBflKey(CONNECT_BFL);
+  const key = yield* loadSavedBflKey(CONNECT_BFL);
 
   return {
     images,

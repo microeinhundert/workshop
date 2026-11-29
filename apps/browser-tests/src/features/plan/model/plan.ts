@@ -104,7 +104,7 @@ const CasesAnswerSchema = Schema.Struct({
 
 /**
  * What the planner proposes for a pull request: every case worth running, the most important first, or the finding
- * that nothing is to test. The cap is applied afterwards (`selectCases`). Claude answers each branch under a key of
+ * that nothing is to test. The cap is applied afterwards (`requireSelectedCases`). Claude answers each branch under a key of
  * its own (`cases` or `nothingToTest`) rather than a shared `kind`: structured output fixes the keys of each branch
  * in their order, so a key two branches hold at different places would let Claude's first key commit it to the wrong
  * branch.

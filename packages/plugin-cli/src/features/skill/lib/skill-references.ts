@@ -196,7 +196,7 @@ const reachableDocuments = (file: string, edges: Record.ReadonlyRecord<string, D
 /**
  * Requires valid local targets/sections and every packaged guide reachable from SKILL.md.
  */
-const requireConnectedDocuments = Effect.fnUntraced(function* ({ documents, root }: ReferenceContext, links: readonly DocumentLinks[]) {
+const checkConnectedDocuments = Effect.fnUntraced(function* ({ documents, root }: ReferenceContext, links: readonly DocumentLinks[]) {
   const path = yield* Path.Path;
   const entrypoint = path.join(root, 'SKILL.md');
 
@@ -244,7 +244,7 @@ export const validateReferences = Effect.fn('validateReferences')(function* (dir
     },
   );
 
-  return yield* requireConnectedDocuments(
+  return yield* checkConnectedDocuments(
     {
       documents,
       root,

@@ -48,7 +48,7 @@ const invalid = (message: string) => {
 /**
  * Fails with the given message unless the condition holds.
  */
-const check = (isValid: boolean, message: string): Result.Result<void, ValidationError> => {
+const requireThat = (isValid: boolean, message: string): Result.Result<void, ValidationError> => {
   if (!isValid) {
     return invalid(message);
   }
@@ -106,7 +106,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
     return Result.void;
   }
 
-  return check(isValidBox(box), 'Boxes must be [top,left,bottom,right] integers on a 0–1000 grid with positive area');
+  return requireThat(isValidBox(box), 'Boxes must be [top,left,bottom,right] integers on a 0–1000 grid with positive area');
 };
 
 /**
@@ -116,7 +116,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
 const requireChangedRegion = (row: LayoutRow, images: ReferenceImages) => {
   const isPreservation = images.isSceneTag(row.from) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.srcBbox), Option.fromNullOr(row.tgtBbox));
 
-  return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
+  return requireThat(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };
 
 /**
@@ -124,9 +124,9 @@ const requireChangedRegion = (row: LayoutRow, images: ReferenceImages) => {
  */
 const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.HashSet<LayoutElementId>) => {
   return Result.gen(function* () {
-    yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
-    yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
-    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft referenceMap');
+    yield* requireThat(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
+    yield* requireThat(isConcreteDescription(row.desc), 'Each box needs a concrete description');
+    yield* requireThat(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft referenceMap');
     yield* images.requireCitations(row.desc);
     yield* requireBoxPresence(row);
     yield* requireOptionalBox(row.srcBbox);

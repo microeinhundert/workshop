@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { Option } from 'effect';
 
-import { isSignedIn, requestCookies, signInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
+import { isSignedIn, requestCookies, requireSignInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
 
 describe('Sign-in cookie', () => {
   it('separates the sign-in cookie from the application cookies, which keep their pairs verbatim', () => {
@@ -43,14 +43,14 @@ describe('Sign-in cookie', () => {
   });
 
   it('signs in with a site-wide, script-hidden, same-site cookie and out by expiring it', () => {
-    assertSuccess(signInCookies(false), {
+    assertSuccess(requireSignInCookies(false), {
       signIn: '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax',
       signOut: '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax',
     });
   });
 
   it('sends the cookie over HTTPS only when the server uses HTTPS', () => {
-    assertSuccess(signInCookies(true), {
+    assertSuccess(requireSignInCookies(true), {
       signIn: '__sites_local_auth=1; Path=/; HttpOnly; Secure; SameSite=Lax',
       signOut: '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax',
     });

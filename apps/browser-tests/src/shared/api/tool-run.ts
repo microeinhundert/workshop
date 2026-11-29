@@ -62,7 +62,7 @@ export const runTool = Effect.fn('runTool')(
 /**
  * Fails with the tool's output when it exited with an error.
  */
-export const requireSuccess = (run: ToolRun) => {
+export const checkSuccess = (run: ToolRun) => {
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return Effect.fail(
       ToolFailed.make({

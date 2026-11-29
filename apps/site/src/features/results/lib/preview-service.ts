@@ -10,7 +10,7 @@ import { PreviewPreparation } from '#src/features/generations/model/preview-prep
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { cachedPreview, type PreviewSlot, renderedPreview, renderIfMissing } from '#src/features/results/lib/preview-cache.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
-import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
+import { type PreviewRequest, type PreviewSpec, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { resultPrompt } from '#src/features/results/model/result-prompt.ts';
 import { resultReferences } from '#src/features/results/model/result-references.ts';
 import { STANDARD_PREVIEW_REQUESTS } from '#src/features/results/model/standard-previews.ts';
@@ -96,7 +96,7 @@ const resultSlot = ({ renderer, results, storedResult }: PreviewDependencies, re
  */
 const workingCopy = Effect.fnUntraced(function* (dependencies: PreviewDependencies, ready: ReadyResult) {
   const spec = yield* domain(() => {
-    return previewSpec(WORKING_COPY_REQUEST);
+    return requirePreviewSpec(WORKING_COPY_REQUEST);
   });
 
   const copy = yield* cachedPreview(
@@ -162,7 +162,7 @@ const previewRendering = Effect.fnUntraced(function* (dependencies: PreviewDepen
  */
 const isPrepared = Effect.fnUntraced(function* (dependencies: PreviewDependencies, ref: GenerationRef) {
   const spec = yield* domain(() => {
-    return previewSpec(Array.lastNonEmpty(STANDARD_PREVIEW_REQUESTS));
+    return requirePreviewSpec(Array.lastNonEmpty(STANDARD_PREVIEW_REQUESTS));
   });
 
   const cached = yield* dependencies.results.getPreview(ref, spec.key);
@@ -176,7 +176,7 @@ const isPrepared = Effect.fnUntraced(function* (dependencies: PreviewDependencie
 const prepareOne = <Failure, Requirements>(dependencies: PreviewDependencies, ready: ReadyResult, sources: RenderSources<Failure, Requirements>) => {
   return Effect.fnUntraced(function* (request: PreviewRequest) {
     const spec = yield* domain(() => {
-      return previewSpec(request);
+      return requirePreviewSpec(request);
     });
 
     const rendering = yield* renderingFrom(sources, spec);
@@ -261,7 +261,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
 const imageOperation = (dependencies: PreviewDependencies) => {
   return Effect.fn('Previews.image')(function* (ref: GenerationRef, request: PreviewRequest) {
     const spec = yield* domain(() => {
-      return previewSpec(request);
+      return requirePreviewSpec(request);
     });
 
     yield* dependencies.generationAccess.generation(ref);

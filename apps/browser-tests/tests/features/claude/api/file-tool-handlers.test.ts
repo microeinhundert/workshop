@@ -6,7 +6,7 @@ import { ChildProcess } from 'effect/process';
 
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
 import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The first bytes of every PNG file.
@@ -48,7 +48,7 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
       }),
     ),
-    requireSuccess,
+    checkSuccess,
   );
 
   yield* writeFiles(checkout, {

@@ -11,7 +11,7 @@ import { STAND_IN_IMAGE } from '#src/pages/results/result-page/result-page-stand
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { shownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * What the result's page shows: the failure's copy when its query failed before it held the result, and otherwise
@@ -37,7 +37,7 @@ const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
  * never held one shows its failure.
  */
 export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>): ResultPageContentProps => {
-  return Result.match(shownResult(AsyncResult.map(info, infoImage), STAND_IN_IMAGE), {
+  return Result.match(requireShownResult(AsyncResult.map(info, infoImage), STAND_IN_IMAGE), {
     onFailure: (message) => {
       return RESULT_PAGE_CONTENT.Failed({
         message,

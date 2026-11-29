@@ -42,8 +42,8 @@ export const defectReporter = ErrorReporter.make(({ error, fiber }) => {
  * credentials.
  */
 export const reportDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
-  const random = yield* SecureRandom.SecureRandom;
-  const requestId = yield* newId(FailureReportIdSchema, random);
+  const secureRandom = yield* SecureRandom.SecureRandom;
+  const requestId = yield* newId(FailureReportIdSchema, secureRandom);
   yield* ErrorReporter.report(cause).pipe(
     Effect.annotateLogs({
       requestId,

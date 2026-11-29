@@ -2,7 +2,7 @@ import { Array, Effect, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
 
 /**
@@ -47,7 +47,7 @@ const git = Effect.fnUntraced(function* (args: readonly string[]) {
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
       }),
     ),
-    requireSuccess,
+    checkSuccess,
   );
 
   return String.trim(run.stdout);
@@ -57,7 +57,7 @@ const git = Effect.fnUntraced(function* (args: readonly string[]) {
  * Fails unless the checkout is the pull request's code: a run plans from the pull request's diff but starts the Site
  * from the checkout, so a checkout of another commit would test code the pull request does not hold.
  */
-export const requireCheckoutOf = Effect.fn('requireCheckoutOf')(function* (pullRequest: PullRequest) {
+export const checkPullRequestCheckout = Effect.fn('checkPullRequestCheckout')(function* (pullRequest: PullRequest) {
   const head = yield* git(['rev-parse', 'HEAD']);
   const rawHead = yield* git(['cat-file', '-p', head]);
   const mergedHead = mergedCommit(rawHead);

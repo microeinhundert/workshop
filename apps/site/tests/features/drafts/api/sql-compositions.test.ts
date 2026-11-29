@@ -5,7 +5,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
-import { claimSubmission, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { requireSubmissionClaim, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
@@ -51,7 +51,7 @@ const ANOTHER_CLAIM = {
  */
 const claiming = (compositions: SqlCompositions, claim: SubmissionClaim) => {
   return compositions.change(DRAFT, (stored) => {
-    return Effect.fromResult(claimSubmission(stored, claim, SUBMITTED));
+    return Effect.fromResult(requireSubmissionClaim(stored, claim, SUBMITTED));
   });
 };
 

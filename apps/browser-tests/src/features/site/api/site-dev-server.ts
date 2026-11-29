@@ -90,7 +90,7 @@ const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string
  * Fails when something already answers at the origin, or holds the connection without answering: the dev server
  * could not take its port, and the readiness probe would mistake the other server for the Site.
  */
-const requireFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
+const checkFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
   const inUse = startFailed(output, `${origin} is already in use`);
 
   return Effect.matchEffect(HttpClient.get(origin), {
@@ -156,7 +156,7 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = `http://localhost:${options.port}`;
 
-  yield* requireFreePort(origin, output);
+  yield* checkFreePort(origin, output);
 
   const handle = yield* Effect.catch(childProcessSpawner.spawn(command), (cause) => {
     return startFailed(output, cause.message);

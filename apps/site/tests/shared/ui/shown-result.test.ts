@@ -4,7 +4,7 @@ import { Cause, Option, Result, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { shownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * The stand-in the cases show while their query holds nothing.
@@ -20,15 +20,15 @@ const MISSING = NotFoundError.make({
 
 describe('Shown result', () => {
   it('shows the stand-in while the query has no result', () => {
-    assert.deepStrictEqual(shownResult(AsyncResult.initial(), STAND_IN), Result.succeed(STAND_IN));
+    assert.deepStrictEqual(requireShownResult(AsyncResult.initial(), STAND_IN), Result.succeed(STAND_IN));
   });
 
   it('shows the value the query holds', () => {
-    assert.deepStrictEqual(shownResult(AsyncResult.success('saved'), STAND_IN), Result.succeed(Placeholder.loaded('saved')));
+    assert.deepStrictEqual(requireShownResult(AsyncResult.success('saved'), STAND_IN), Result.succeed(Placeholder.loaded('saved')));
   });
 
   it('shows the failure of a query that never held a value', () => {
-    assert.deepStrictEqual(shownResult(MISSING.pipe(Cause.fail, AsyncResult.failure), STAND_IN), Result.fail('Group not found'));
+    assert.deepStrictEqual(requireShownResult(MISSING.pipe(Cause.fail, AsyncResult.failure), STAND_IN), Result.fail('Group not found'));
   });
 
   it('keeps the value held when a refetch fails', () => {
@@ -36,6 +36,6 @@ describe('Shown result', () => {
       previousSuccess: Option.some(AsyncResult.success('saved')),
     });
 
-    assert.deepStrictEqual(shownResult(refetched, STAND_IN), Result.succeed(Placeholder.loaded('saved')));
+    assert.deepStrictEqual(requireShownResult(refetched, STAND_IN), Result.succeed(Placeholder.loaded('saved')));
   });
 });

@@ -74,7 +74,7 @@ const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
  * Validates a preview request against the widths its view supports, using the view's default width when it names
  * none.
  */
-export const previewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
+export const requirePreviewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
   const policy = VIEW_POLICIES[view];
 
   if (!Array.contains(policy.widths, width)) {

@@ -91,7 +91,7 @@ const realPathOf: (target: string) => Effect.Effect<string, PlatformError.Platfo
  * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
  * left behind from an earlier staging would ship.
  */
-const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
+const checkFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
   const path = yield* Path.Path;
   const realRoot = yield* realPathOf(root);
   const realTarget = yield* realPathOf(target);
@@ -203,7 +203,7 @@ export const stagePlugin = Effect.fn('stagePlugin')(
     const path = yield* Path.Path;
     const root = path.resolve(directory);
     const target = path.resolve(out);
-    yield* requireFreshTarget(root, target);
+    yield* checkFreshTarget(root, target);
     const skillFiles = yield* directoryFiles(path.join(root, SKILLS));
 
     const skills = Array.map(skillFiles, (file) => {

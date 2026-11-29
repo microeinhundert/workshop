@@ -53,7 +53,7 @@ const isSameToken = Effect.fnUntraced(function* (expected: Redacted.Redacted, re
 /**
  * Admits only a request whose migration token header matches the configured token.
  */
-const requireToken = (configured: Redacted.Redacted, request: HttpServerRequest.HttpServerRequest) => {
+const checkToken = (configured: Redacted.Redacted, request: HttpServerRequest.HttpServerRequest) => {
   const received = request.headers[MIGRATION_TOKEN_HEADER] ?? '';
 
   return isSameToken(configured, received).pipe(
@@ -70,7 +70,7 @@ const requireToken = (configured: Redacted.Redacted, request: HttpServerRequest.
  * Admits only a request carrying the configured migration token. Without a configured token the endpoints do not
  * exist, and with an unusable one they fail as misconfigured; the hosting platform admits the request only with the Sites bypass token or a signed-in user before that.
  */
-export const requireOperator = Effect.fnUntraced(function* () {
+export const authorizeOperator = Effect.fnUntraced(function* () {
   const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
   const configured = yield* CONFIGURED_TOKEN;
 
@@ -80,5 +80,5 @@ export const requireOperator = Effect.fnUntraced(function* () {
     });
   }
 
-  return yield* requireToken(configured.value, httpServerRequest);
+  return yield* checkToken(configured.value, httpServerRequest);
 });

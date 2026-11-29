@@ -24,7 +24,7 @@ import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-em
 import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
-import { shownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * What the library listing shows: the failure's copy when the query failed before it held a page, the empty state of
@@ -80,7 +80,7 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
  * one shows its failure.
  */
 export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, arrival: LibraryImagesArrival): LibraryImagesProps => {
-  return Result.match(shownResult(result, STAND_IN_PAGE), {
+  return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return LIBRARY_IMAGES.Failed({
         message,

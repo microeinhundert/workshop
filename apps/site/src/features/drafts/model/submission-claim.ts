@@ -79,7 +79,7 @@ export const requireUnclaimed = (draft: Composition, claim: SubmissionClaim): Re
  * Claims the draft for the generation or group about to be submitted from it, recording the request as its
  * submitted one; a draft another standing request already claimed is refused.
  */
-export const claimSubmission = (draft: Composition, claim: SubmissionClaim, now: DateTime.Utc): Result.Result<Composition, ValidationError> => {
+export const requireSubmissionClaim = (draft: Composition, claim: SubmissionClaim, now: DateTime.Utc): Result.Result<Composition, ValidationError> => {
   return Result.map(requireUnclaimed(draft, claim), () => {
     return draft.markSubmitted(
       claim.requestId,

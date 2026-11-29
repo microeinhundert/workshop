@@ -96,7 +96,7 @@ const applyCap = (cases: readonly PlannedCase[], { maxCases, testPlanItems }: Se
  * Accepts the planner's finding that nothing is to test, unless the pull request's `## Test plan` section asks for a
  * case.
  */
-const selectNothing = (nothing: typeof NothingToTestSchema.Type, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
+const requireNothingToTest = (nothing: typeof NothingToTestSchema.Type, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
   return Option.match(Array.head(rules.testPlanItems), {
     onNone: () => {
       return Result.succeed(nothing);
@@ -110,7 +110,7 @@ const selectNothing = (nothing: typeof NothingToTestSchema.Type, rules: Selectio
 /**
  * Turns the planner's proposed cases into the plan of a run: every test plan item covered, ids unique, the cap applied.
  */
-const selectProposed = (cases: readonly PlannedCase[], rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
+const requireProposedCases = (cases: readonly PlannedCase[], rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
   const problem = Option.orElse(
     Option.map(uncoveredItem(cases, rules.testPlanItems), (item) => {
       return `no case covers the test plan item "${item}".`;
@@ -137,14 +137,14 @@ const selectProposed = (cases: readonly PlannedCase[], rules: SelectionRules): R
  * be covered by a case, so a pull request with a test plan is never "nothing to test"; ids must be unique. The cap
  * limits the cases the planner added, never those of the test plan.
  */
-export const selectCases = (candidate: CandidatePlan, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
+export const requireSelectedCases = (candidate: CandidatePlan, rules: SelectionRules): Result.Result<Plan, ToolFailed> => {
   return Match.value(candidate).pipe(
     Match.discriminatorsExhaustive('kind')({
       cases: ({ cases }) => {
-        return selectProposed(cases, rules);
+        return requireProposedCases(cases, rules);
       },
       'nothing-to-test': (nothing) => {
-        return selectNothing(nothing, rules);
+        return requireNothingToTest(nothing, rules);
       },
     }),
   );

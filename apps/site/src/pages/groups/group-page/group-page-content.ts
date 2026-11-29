@@ -16,7 +16,7 @@ import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { shownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
  * A generation group's state.
@@ -61,7 +61,7 @@ const GROUP_PAGE_CONTENT = Data.taggedEnum<GroupPageContentProps>();
  * show their failure. "Refresh status" is off while the group generates or its progress opens.
  */
 export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, StreamFailure>, isWaiting: boolean, opener: Option.Option<ImageKey>): GroupPageContentProps => {
-  return Result.match(shownResult(group, STAND_IN_GROUP), {
+  return Result.match(requireShownResult(group, STAND_IN_GROUP), {
     onFailure: (message) => {
       return GROUP_PAGE_CONTENT.Failed({
         message,

@@ -41,7 +41,7 @@ const requestedOutput = (generation: Generation) => {
  * The budget of an automatic correction: the requested output the version corrects, kept across chained corrections
  * so they and their siblings share one budget. Only Walk through and verify authorizes corrections.
  */
-const correctionOf = (generation: Generation, source: GenerationInput): Result.Result<Option.Option<Correction>, ValidationError> => {
+const requireCorrection = (generation: Generation, source: GenerationInput): Result.Result<Option.Option<Correction>, ValidationError> => {
   if (!isVerified(source)) {
     return Result.fail(
       ValidationError.make({
@@ -67,7 +67,7 @@ const correctionOf = (generation: Generation, source: GenerationInput): Result.R
 /**
  * An edit that does not say who asked for it, which only a version outside Walk through and verify allows.
  */
-const unstatedPurpose = (source: GenerationInput): Result.Result<Option.Option<Correction>, ValidationError> => {
+const requireUnstatedPurpose = (source: GenerationInput): Result.Result<Option.Option<Correction>, ValidationError> => {
   if (isVerified(source)) {
     return Result.fail(
       ValidationError.make({
@@ -87,13 +87,13 @@ const unstatedPurpose = (source: GenerationInput): Result.Result<Option.Option<C
 export const branchCorrection = (generation: Generation, source: GenerationInput, purpose: EditPurpose | undefined) => {
   return Match.value(purpose).pipe(
     Match.when('correction', () => {
-      return correctionOf(generation, source);
+      return requireCorrection(generation, source);
     }),
     Match.when('user_edit', () => {
       return Result.succeed(Option.none<Correction>());
     }),
     Match.when(Match.undefined, () => {
-      return unstatedPurpose(source);
+      return requireUnstatedPurpose(source);
     }),
     Match.exhaustive,
   );

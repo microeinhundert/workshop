@@ -3,7 +3,7 @@ import { HttpServerResponse } from 'effect/http';
 
 import { runOperatorProgram } from '#src/app/http/effect-boundary.ts';
 import { UNCACHED_RESPONSE_OPTIONS } from '#src/app/http/error-responses.ts';
-import { requireOperator } from '#src/app/http/operator-guard.ts';
+import { authorizeOperator } from '#src/app/http/operator-guard.ts';
 import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type MigrationStatus, MigrationStatusSchema, SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
 
@@ -23,7 +23,7 @@ const statusResponse = Effect.fnUntraced(function* (status: MigrationStatus) {
  * Applies the pending migrations within this one request and answers the resulting status.
  */
 const migrate = Effect.gen(function* () {
-  yield* requireOperator();
+  yield* authorizeOperator();
   const schemaMigrations = yield* SchemaMigrations;
 
   const status = yield* schemaMigrations.migrate;
@@ -35,7 +35,7 @@ const migrate = Effect.gen(function* () {
  * Answers the applied and pending migrations.
  */
 const migrationStatus = Effect.gen(function* () {
-  yield* requireOperator();
+  yield* authorizeOperator();
   const schemaMigrations = yield* SchemaMigrations;
 
   const status = yield* schemaMigrations.status;

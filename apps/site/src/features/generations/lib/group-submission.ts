@@ -2,7 +2,7 @@ import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
+import { claimDraft, loadClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { keepingGroup, loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { claimIn } from '#src/features/generations/lib/member-claim.ts';
@@ -72,7 +72,7 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
   yield* domain(() => {
     return requireUncorrectedGroupDraft(composition);
   });
-  yield* requireClaimableDraft(composition, ref);
+  yield* loadClaimableDraft(composition, ref);
   yield* prepareSubmission(services.drafts, composition);
   const now = yield* DateTime.now;
 

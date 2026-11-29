@@ -1,6 +1,6 @@
 import { Result } from 'effect';
 
-import { imageDimensions, type ImageSize } from '#src/features/drafts/model/image-header.ts';
+import { type ImageSize, requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -38,5 +38,5 @@ export const requireImageDimensions = ([width, height]: ImageSize): Result.Resul
  * bytes are not a valid image of the declared format or the image is too small or too large.
  */
 export const requireImageSize = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
-  return Result.flatMap(imageDimensions(data, mime), requireImageDimensions);
+  return Result.flatMap(requireHeaderDimensions(data, mime), requireImageDimensions);
 };

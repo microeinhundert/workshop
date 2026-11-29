@@ -64,7 +64,7 @@ const bindingDeclarator = (host: ESTree.Node): Option.Option<ESTree.VariableDecl
  * The node a read of a binding sits in, outside the type assertions and `satisfies` clauses around it; a failure for a
  * reference that is no read.
  */
-const readOutermostWrapper = (reference: Reference): Result.Result<ESTree.Node, void> => {
+const requireOutermostWrapper = (reference: Reference): Result.Result<ESTree.Node, void> => {
   return pipe(
     Option.liftPredicate(reference, (read) => {
       return read.isRead();
@@ -96,7 +96,7 @@ const hostUses = (sourceCode: SourceCode, host: ESTree.Node): readonly ESTree.No
         Array.flatMap((variable) => {
           return variable.references;
         }),
-        Array.filterMap(readOutermostWrapper),
+        Array.filterMap(requireOutermostWrapper),
       );
     },
   });

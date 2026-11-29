@@ -76,7 +76,7 @@ export interface SignInCookies {
  * The `Set-Cookie` values that sign the browser in, and out by expiring the cookie: site-wide, unreadable by scripts,
  * sent on top-level navigations from other sites, and over HTTPS only when the server uses it.
  */
-export const signInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
+export const requireSignInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
   const options: NonNullable<Cookies.Cookie['options']> = {
     httpOnly: true,
     path: '/',

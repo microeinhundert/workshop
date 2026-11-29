@@ -3,7 +3,7 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
 import { CaseIdSchema } from '#src/features/plan/model/case-id.ts';
-import { selectCases } from '#src/features/plan/model/case-selection.ts';
+import { requireSelectedCases } from '#src/features/plan/model/case-selection.ts';
 import type { CandidatePlan, PlannedCase } from '#src/features/plan/model/plan.ts';
 
 /**
@@ -44,7 +44,7 @@ const proposal = (first: PlannedCase, ...rest: readonly PlannedCase[]): Candidat
 
 describe('Case selection', () => {
   it('runs every proposed case when they fit the cap', () => {
-    const plan = selectCases(proposal(planned('one'), planned('two')), {
+    const plan = requireSelectedCases(proposal(planned('one'), planned('two')), {
       maxCases: 5,
       testPlanItems: [],
     });
@@ -57,7 +57,7 @@ describe('Case selection', () => {
   });
 
   it('lists the cases over the cap as not tested, keeping the first proposed', () => {
-    const plan = selectCases(proposal(planned('one'), planned('two'), planned('three')), {
+    const plan = requireSelectedCases(proposal(planned('one'), planned('two'), planned('three')), {
       maxCases: 2,
       testPlanItems: [],
     });
@@ -77,7 +77,7 @@ describe('Case selection', () => {
   it("always runs the cases of the test plan, ahead of the planner's own", () => {
     const fromPlan = planned('from-plan', Option.some('Rejects a bad key'));
 
-    const plan = selectCases(proposal(planned('one'), planned('two'), fromPlan), {
+    const plan = requireSelectedCases(proposal(planned('one'), planned('two'), fromPlan), {
       maxCases: 2,
       testPlanItems: ['Rejects a bad key'],
     });
@@ -98,7 +98,7 @@ describe('Case selection', () => {
     const first = planned('first', Option.some('First item'));
     const second = planned('second', Option.some('Second item'));
 
-    const plan = selectCases(proposal(first, second, planned('extra')), {
+    const plan = requireSelectedCases(proposal(first, second, planned('extra')), {
       maxCases: 1,
       testPlanItems: ['First item', 'Second item'],
     });
@@ -116,7 +116,7 @@ describe('Case selection', () => {
   });
 
   it('rejects a plan that leaves a test plan item uncovered', () => {
-    const plan = selectCases(proposal(planned('one')), {
+    const plan = requireSelectedCases(proposal(planned('one')), {
       maxCases: 5,
       testPlanItems: ['Rejects a bad key'],
     });
@@ -125,7 +125,7 @@ describe('Case selection', () => {
   });
 
   it('rejects a plan whose cases share an id', () => {
-    const plan = selectCases(proposal(planned('same'), planned('same')), {
+    const plan = requireSelectedCases(proposal(planned('same'), planned('same')), {
       maxCases: 5,
       testPlanItems: [],
     });
@@ -140,7 +140,7 @@ describe('Case selection', () => {
     };
 
     assertSuccess(
-      selectCases(nothing, {
+      requireSelectedCases(nothing, {
         maxCases: 5,
         testPlanItems: [],
       }),
@@ -149,7 +149,7 @@ describe('Case selection', () => {
   });
 
   it('rejects "nothing to test" when the pull request has a test plan, naming the reason Claude gave', () => {
-    const plan = selectCases(
+    const plan = requireSelectedCases(
       {
         kind: 'nothing-to-test',
         reason: 'A pure refactor.',

@@ -15,7 +15,7 @@ const HOSTING_MANIFEST = '.openai/hosting.json';
 /**
  * Fails unless the directory is a checkout of the `apps/site/` subtree.
  */
-const requireSiteCheckout = Effect.fnUntraced(function* (checkout: string) {
+const checkSiteCheckout = Effect.fnUntraced(function* (checkout: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -68,7 +68,7 @@ const writeLockfile = (checkout: string) => {
 export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   function* (repository: string, checkout: string) {
     const path = yield* Path.Path;
-    yield* requireSiteCheckout(checkout);
+    yield* checkSiteCheckout(checkout);
     const siteManifest = path.join(checkout, 'package.json');
     const site = yield* readManifest(siteManifest);
     const workspace = yield* readWorkspacePackages(repository);

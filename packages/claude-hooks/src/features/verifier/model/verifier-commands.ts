@@ -75,7 +75,7 @@ const isVerifierCommand = (command: string) => {
 /**
  * Admits a shell command the verifier may run, trimmed, or refuses it with the commands it may run instead.
  */
-export const admitVerifierCommand = (command: string): Result.Result<string, CommandRefused> => {
+export const requireAdmittedVerifierCommand = (command: string): Result.Result<string, CommandRefused> => {
   const trimmed = String.trim(command);
 
   if (!isVerifierCommand(trimmed)) {

@@ -11,7 +11,7 @@ import { FIXED_CASE, FIXED_SPEC } from '#src/features/authoring/model/fixed-case
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { planPullRequest } from '#src/features/plan/lib/planner.ts';
 import type { CasesPlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
-import { requireCheckoutOf } from '#src/features/pull-request/api/pull-request-checkout.ts';
+import { checkPullRequestCheckout } from '#src/features/pull-request/api/pull-request-checkout.ts';
 import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { prepareResultsFolder, writeManifest } from '#src/features/results/api/results-folder.ts';
 import type { CasesManifest, Manifest } from '#src/features/results/model/manifest.ts';
@@ -53,7 +53,7 @@ const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
     onNone: Function.constant(Effect.succeed(FIXED_PLAN)),
     onSome: Effect.fnUntraced(function* (number) {
       const pullRequests = yield* PullRequests;
-      const pullRequest = yield* Effect.flatMap(pullRequests.read(number), requireCheckoutOf);
+      const pullRequest = yield* Effect.flatMap(pullRequests.read(number), checkPullRequestCheckout);
 
       return yield* planPullRequest(pullRequest, {
         maxCases,

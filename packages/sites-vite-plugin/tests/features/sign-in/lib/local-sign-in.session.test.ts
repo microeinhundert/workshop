@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Result } from 'effect';
 
 import { localSignIn } from '#src/features/sign-in/lib/local-sign-in.ts';
-import { signInServer } from '#src/features/sign-in/lib/sign-in-server.ts';
+import { requireSignInServer } from '#src/features/sign-in/lib/sign-in-server.ts';
 import { SIGN_IN_OUTCOME } from '#src/features/sign-in/model/sign-in-outcome.ts';
 import { HTTP, NO_STORE } from '#tests/helpers/sign-in-servers.ts';
 import { siteRequest } from '#tests/helpers/site-requests.ts';
@@ -10,7 +10,7 @@ import { siteRequest } from '#tests/helpers/site-requests.ts';
 /**
  * A development server on HTTPS.
  */
-const HTTPS = Result.getOrThrow(signInServer(true));
+const HTTPS = Result.getOrThrow(requireSignInServer(true));
 
 describe('Local sign-in', () => {
   it('signs the browser in and returns it to the requested path', () => {

@@ -173,7 +173,7 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
       filename: 'src/ui/listing-content/listing-content.ts',
     },
     {
-      code: 'export const shownResult = (result, standIn) => { return result; };',
+      code: 'export const requireShownResult = (result, standIn) => { return result; };',
       filename: 'src/shared/ui/shown-result.ts',
     },
     {
