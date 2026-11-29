@@ -450,7 +450,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 ```
 
 - Call the mutation with `{ payload, reactivityKeys: [DRAFTS_KEY] }`. The keys are invalidated only on success ✅ (`Reactivity.mutation` docs).
-- **Composite actions:** `StudioClient.runtime.fn<Arg>()(Effect.fn(function* (arg) { const client = yield* StudioClient; return yield* Reactivity.mutation(client('SaveDraft', arg), [DRAFTS_KEY]); }))` (beep).
+- **Composite actions:** `StudioClient.runtime.fn<Arg>()(Effect.fn(function* (arg) { const studioClient = yield* StudioClient; return yield* Reactivity.mutation(studioClient('SaveDraft', arg), [DRAFTS_KEY]); }))` (beep).
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
