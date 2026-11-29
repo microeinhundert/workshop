@@ -6,6 +6,7 @@ import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { concurrently } from '#tests/helpers/concurrent-requests.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -225,9 +226,7 @@ layer(applicationLayer, {
         count: 3,
       });
 
-      yield* Effect.all([submit, submit], {
-        concurrency: 'unbounded',
-      });
+      yield* concurrently([submit, submit]);
 
       yield* expectSubmissions(3);
     });

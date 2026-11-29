@@ -31,13 +31,15 @@ describe('Image codec permit', () => {
     });
   });
 
-  it.effect('gives the permit to a waiting request when the work holding it ends', () => {
+  it.effect('lets a waiting request take the permit at its next check after the work holding it ends', () => {
     return Effect.gen(function* () {
       const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
       const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.seconds(1));
       yield* Fiber.interrupt(holder);
+      yield* TestClock.adjust(Duration.millis(50));
       const result = yield* Fiber.join(waiting);
 
       assert.strictEqual(result, 'decoded');
