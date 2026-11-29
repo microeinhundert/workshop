@@ -65,7 +65,7 @@ ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
           messageId: 'foreignPrefix',
         },
       ],
-      filename: 'src/primitives/toasts/toasts.ts',
+      filename: 'src/shared/ui/toasts/toasts.ts',
     },
     {
       code: 'export const OtherPart = (h) => { return h.div; };',

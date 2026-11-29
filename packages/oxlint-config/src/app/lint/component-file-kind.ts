@@ -25,13 +25,13 @@ const MESSAGES = 'messages';
 const SCHEMA_NAMESPACES: readonly string[] = ['Schema', 'UiSchema'];
 
 /**
- * The directories whose subdirectories are components: a feature's or the app's view components, the pages
- * and the UI kit's primitives.
+ * The directories whose subdirectories are components: the `ui/` segment or adapter (a slice's, the shared layer's,
+ * the app shell's and the UI kit's components) and the pages.
  */
-const COMPONENT_HOMES: readonly string[] = ['pages', 'primitives', 'ui'];
+const COMPONENT_HOMES: readonly string[] = ['pages', 'ui'];
 
 /**
- * Whether a module sits in a component's directory: a directory below `ui/`, `pages/` or `primitives/`.
+ * Whether a module sits in a component's directory: a directory below `ui/` or `pages/`.
  */
 const isInComponentDirectory = (filename: string): boolean => {
   return pipe(
@@ -178,7 +178,7 @@ const maySchema = (program: ESTree.Program, suffix: Option.Option<string>): bool
 };
 
 /**
- * Keeps a stateful component's directory (a directory below `ui/`, `pages/` or `primitives/`) to its file kinds. An `Html.component` is defined only in the module named for
+ * Keeps a stateful component's directory (a directory below `ui/` or `pages/`) to its file kinds. An `Html.component` is defined only in the module named for
  * its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and Mounts. The modules beside it are named
  * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
  * (pure Model transitions), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
