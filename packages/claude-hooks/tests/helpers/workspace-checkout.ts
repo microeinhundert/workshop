@@ -63,7 +63,7 @@ export const uninstalledCheckout = Effect.gen(function* () {
 });
 
 /**
- * A git worktree with no `node_modules`, inside an installed main checkout as `.claude/worktrees` puts it; both are
+ * A git worktree with no `node_modules`, inside an installed main checkout as `.claude/worktrees` puts it, with the `.git` file of a worktree; both are
  * removed with the scope.
  */
 export const worktreeOfInstalledCheckout = Effect.gen(function* () {
@@ -71,7 +71,9 @@ export const worktreeOfInstalledCheckout = Effect.gen(function* () {
   const main = yield* installedCheckout;
   const worktree = path.join(main, '.claude', 'worktrees', 'agent');
 
-  yield* writeCheckout(worktree);
+  yield* writeCheckout(worktree, {
+    '.git': 'gitdir: /main/.git/worktrees/agent',
+  });
 
   return {
     main,

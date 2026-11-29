@@ -23,8 +23,8 @@ export class CommandRefused extends Schema.TaggedError<
 }
 
 /**
- * Claude Code sent the hook something other than the PreToolUse input of a Bash call: unreadable standard input,
- * text that is not JSON, or another tool's call. The command line prints it to standard error, where Claude Code
+ * Claude Code sent the hook something other than the input it reads: unreadable standard input, text that is not
+ * JSON, another tool's call, or a SessionStart input without a working directory. The command line prints it to standard error, where Claude Code
  * shows it to the agent.
  */
 export class HookInputInvalid extends Schema.TaggedError<

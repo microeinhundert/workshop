@@ -1,11 +1,17 @@
 import { Effect, Schema, Sink, Stdio, Stream } from 'effect';
 
+import { SessionStartInputSchema } from '#src/features/checkout/model/session-start-input.ts';
 import { BashToolCallSchema } from '#src/features/verifier/model/bash-tool-call.ts';
 
 /**
  * Writes a Bash call as the JSON document Claude Code sends a PreToolUse hook.
  */
 const encodeBashCall = Schema.encodeEffect(Schema.fromJsonString(BashToolCallSchema));
+
+/**
+ * Writes a SessionStart input as the JSON document Claude Code sends.
+ */
+const encodeSessionStartInput = Schema.encodeEffect(Schema.fromJsonString(SessionStartInputSchema));
 
 /**
  * The PreToolUse input of a Bash call of the given command, as Claude Code writes it to a hook's standard input.
@@ -33,4 +39,14 @@ export const hookStdio = (input: Stream.Stream<string>) => {
       return Sink.drain;
     },
   });
+};
+
+/**
+ * The SessionStart input of a session working in the given directory, as Claude Code writes it to a hook's standard
+ * input.
+ */
+export const sessionStartInput = (cwd: string) => {
+  return encodeSessionStartInput({
+    cwd,
+  }).pipe(Effect.orDie, Stream.fromEffect);
 };
