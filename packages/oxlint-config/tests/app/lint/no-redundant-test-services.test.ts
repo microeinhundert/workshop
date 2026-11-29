@@ -106,6 +106,26 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
+      code: "import { effect } from '@effect/vitest'; effect('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+      name: 'the top-level effect tester imported by name',
+    },
+    {
+      code: "import { live as scoped } from '@effect/vitest'; scoped.skip('opens', () => Effect.scoped(open));",
+      errors: [SCOPE_ERROR],
+      name: 'a modifier of the top-level live tester imported under another name',
+    },
+    {
+      code: "import * as Vitest from '@effect/vitest'; Vitest.effect('opens', () => open.pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+      name: 'the top-level effect tester read from a namespace import',
+    },
+    {
+      code: "import * as Vitest from '@effect/vitest'; Vitest.live.prop('opens', [Schema.String], ([name]) => open(name).pipe(Effect.scoped));",
+      errors: [SCOPE_ERROR],
+      name: 'the prop of the top-level live tester read from a namespace import',
+    },
+    {
       code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }, Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
@@ -157,9 +177,17 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       code: "import { it } from '@effect/vitest'; it.effect('ticks', () => Effect.provide(tick, TestClock.layer()));",
       errors: [SERVICE_ERROR],
     },
+    {
+      code: "import { effect } from '@effect/vitest'; effect('ticks', () => Effect.provide(tick, TestClock.layer()));",
+      errors: [SERVICE_ERROR],
+      name: 'a test clock provided in a test of the top-level effect tester',
+    },
   ],
   valid: [
     "import { it } from '@effect/vitest'; it.live('ticks', () => Effect.provide(tick, TestClock.layer()));",
+    "import { live } from '@effect/vitest'; live('ticks', () => Effect.provide(tick, TestClock.layer()));",
+    "import * as Vitest from '@effect/vitest'; Vitest.live.skip('logs', () => Effect.provide(log, TestConsole.layer));",
+    "import * as Vitest from '@effect/vitest'; Vitest.it.live('ticks', () => Effect.provide(tick, TestClock.layer()));",
     "import { it } from '@effect/vitest'; it.live.skip('logs', () => Effect.provide(log, TestConsole.layer));",
     "import { it } from '@effect/vitest'; it.live.each(cases)('ticks', () => Effect.provide(tick, TestClock.layer()));",
     "import { it } from '@effect/vitest'; it.live.prop('ticks', [Schema.String], () => Effect.provide(tick, TestClock.layer()));",
@@ -196,6 +224,8 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
     "import { it, layer } from '@effect/vitest'; it.skip('opens', () => open.pipe(Effect.scoped, Effect.runPromise));",
     "foo.live('opens', () => open.pipe(Effect.scoped));",
     "import { it } from 'vitest'; it.effect('opens', () => open.pipe(Effect.scoped));",
+    "import { effect } from './testers.ts'; effect('opens', () => open.pipe(Effect.scoped));",
+    "import { effect } from '@effect/vitest'; effect.prop('opens', [Schema.String]);",
     "import { it } from '@effect/vitest'; it.effect('opens', () => { const run = () => { return open.pipe(Effect.scoped); }; return run(); });",
     "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }));",
     {

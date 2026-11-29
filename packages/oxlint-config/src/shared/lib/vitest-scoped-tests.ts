@@ -3,6 +3,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
+import { isReferenceTo } from './references.ts';
 import { isVitestIt, type VitestReferences } from './vitest-testers.ts';
 
 /**
@@ -40,14 +41,19 @@ const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predic
 };
 
 /**
- * Whether a node reads a scoped tester: `<it>.effect` or `<it>.live` of the `it` of `@effect/vitest` (imported under any
- * name, or read from a namespace import as `Vitest.it`), or `<it>.effect` of the `it` a `layer(…)` block passes its body,
- * as `nodeIt.effect` (that `it` is `MethodsNonLive` and has no `live`).
+ * Whether a node reads a scoped tester: the top-level `effect` or `live` of `@effect/vitest` (imported under any name,
+ * as `import { effect } from '@effect/vitest'`, or read from a namespace import as `Vitest.effect`), `<it>.effect` or
+ * `<it>.live` of the `it` of `@effect/vitest` (imported under any name, or read from a namespace import as `Vitest.it`),
+ * or `<it>.effect` of the `it` a `layer(…)` block passes its body, as `nodeIt.effect` (that `it` is `MethodsNonLive` and
+ * has no `live`).
  */
 const isScopedTester = (references: VitestReferences, node: ESTree.Node): boolean => {
-  return isMemberOf(node, SCOPED_TESTERS, (owner) => {
-    return isVitestIt(references, owner);
-  });
+  return (
+    isReferenceTo(references, node, SCOPED_TESTERS) ||
+    isMemberOf(node, SCOPED_TESTERS, (owner) => {
+      return isVitestIt(references, owner);
+    })
+  );
 };
 
 /**

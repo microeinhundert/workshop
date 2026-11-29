@@ -6,7 +6,7 @@ import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
@@ -258,11 +258,9 @@ const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): bo
 };
 
 /**
- * Whether a member read is `it.live` of `@effect/vitest`.
+ * The top-level live testers of `@effect/vitest`: its `live` export and `it.live`, under any local name of their import.
  */
-const isItLive = (references: VitestReferences, member: ESTree.MemberExpression): boolean => {
-  return Option.contains(memberName(member), 'live') && Option.contains(referencePath(references, member.object), 'it');
-};
+const TOP_LEVEL_LIVE_TESTERS = ['it.live', 'live'];
 
 /**
  * Whether a member read is a modifier, a factory or `prop` of a top-level `it.live` registration.
@@ -276,28 +274,29 @@ const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: Predic
 };
 
 /**
- * Whether a callee registers a test of the top-level `it.live` of `@effect/vitest`, which provides no `TestEnv`: `it.live`
- * itself, one of its modifiers or factories, or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
+ * Whether a callee registers a test of a top-level live tester of `@effect/vitest`, which provides no `TestEnv`: `it.live`
+ * or the `live` export itself (also read from a namespace import as `Vitest.live`), one of its modifiers or factories,
+ * or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
  */
 const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
-  return Match.value(callee).pipe(
-    Match.discriminator('type')('CallExpression', (call) => {
-      return isTopLevelLiveRegistration(references, call.callee);
-    }),
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return (
-        isItLive(references, member) ||
-        isLiveTesterMember(member, (owner) => {
+  return (
+    isReferenceTo(references, callee, TOP_LEVEL_LIVE_TESTERS) ||
+    Match.value(callee).pipe(
+      Match.discriminator('type')('CallExpression', (call) => {
+        return isTopLevelLiveRegistration(references, call.callee);
+      }),
+      Match.discriminator('type')('MemberExpression', (member) => {
+        return isLiveTesterMember(member, (owner) => {
           return isTopLevelLiveRegistration(references, owner);
-        })
-      );
-    }),
-    Match.orElse(Function.constFalse),
+        });
+      }),
+      Match.orElse(Function.constFalse),
+    )
   );
 };
 
 /**
- * Whether a node sits in the arguments of a top-level `it.live` test, whose body runs without the test clock and the
+ * Whether a node sits in the arguments of a top-level `it.live` or `live` test, whose body runs without the test clock and the
  * test console, so providing them is the way to get them.
  */
 const isInTopLevelLiveTest = (references: VitestReferences, node: ESTree.Node): boolean => {
@@ -323,7 +322,7 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
  * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
  * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
  * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither runs a host.
- * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` test (which provides no `TestEnv`; the `it`
+ * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which provides no `TestEnv`; the `it`
  * of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and console are not provided, so providing them is allowed.
  */
 export const noRedundantTestServices = defineRule({
