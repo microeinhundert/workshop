@@ -207,7 +207,7 @@ const aliasedValue = (scope: MakeScope, identifier: IdentifierNode): Option.Opti
  * Whether an expression is visibly a command: a call of `ChildProcess.make`, a template tagged with it (also with
  * options, `make({ … })`…``), or a name bound by a `const` to one.
  */
-const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
+export const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
   return Match.value(unwrapSyntax(expression)).pipe(
     Match.discriminator('type')('CallExpression', ({ callee }) => {
       return isReferenceTo(scope.references, callee, MAKE);

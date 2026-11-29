@@ -15,6 +15,13 @@ const withService = (body: string): string => {
   return `import { ChildProcessSpawner } from 'effect/process';\nconst run = function* () { ${body} };`;
 };
 
+/**
+ * Source that imports the process modules and `Effect`, then holds the body.
+ */
+const withProcess = (body: string): string => {
+  return `import { Effect, pipe } from 'effect';\nimport { ChildProcess, ChildProcessSpawner } from 'effect/process';\n${body}`;
+};
+
 ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
   invalid: [
     {
@@ -67,6 +74,36 @@ ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       errors: [ERROR],
       name: 'an aliased import',
     },
+    {
+      code: withProcess("const run = function* () { const handle = yield* ChildProcess.make('x', { stdin: 'ignore' }); };"),
+      errors: [ERROR],
+      name: 'a command yielded, which spawns it',
+    },
+    {
+      code: withProcess("const command = ChildProcess.make('x', { stdin: 'ignore' }); const run = function* () { yield* command; };"),
+      errors: [ERROR],
+      name: 'a command bound to a const, yielded',
+    },
+    {
+      code: withProcess("const run = Effect.flatMap(ChildProcess.make('x', { stdin: 'ignore' }), (handle) => handle.exitCode);"),
+      errors: [ERROR],
+      name: 'a command given to Effect.flatMap',
+    },
+    {
+      code: withProcess("const run = ChildProcess.make('x', { stdin: 'ignore' }).pipe(Effect.tap(log), Effect.scoped);"),
+      errors: [ERROR],
+      name: 'a command piped into Effect.tap and Effect.scoped',
+    },
+    {
+      code: withProcess("const run = pipe(ChildProcess.make('x', { stdin: 'ignore' }), Effect.scoped);"),
+      errors: [ERROR],
+      name: 'a command in a pipe call into Effect.scoped',
+    },
+    {
+      code: withProcess('const run = Effect.scoped(ChildProcess.make`x`);'),
+      errors: [ERROR],
+      name: 'a template command given to Effect.scoped',
+    },
   ],
   valid: [
     {
@@ -96,6 +133,22 @@ ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
     {
       code: 'const worker = new Worker(url); worker.spawn(command);',
       name: 'a method of another object',
+    },
+    {
+      code: withProcess("const run = runProcess(ChildProcess.make('x', { stdin: 'ignore' }));"),
+      name: 'a command given to the primitive',
+    },
+    {
+      code: withProcess("const run = function* () { const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; return yield* spawner.exitCode(ChildProcess.make('x', { stdin: 'ignore' })); };"),
+      name: 'a command given to a helper of the service',
+    },
+    {
+      code: withProcess("const command = ChildProcess.make('x', { stdin: 'ignore' }); const run = Effect.map(runProcess(command), (done) => done.stdout);"),
+      name: 'a command bound to a const, given to the primitive',
+    },
+    {
+      code: withProcess('const run = Effect.flatMap(loadCommand, (command) => runProcess(command));'),
+      name: 'Effect.flatMap of an effect that is no visible command',
     },
   ],
 });

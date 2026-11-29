@@ -1,6 +1,8 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import type { MakeScope } from '../../shared/lib/child-process-options.ts';
+import { isCommandRunAsEffect } from '../../shared/lib/command-effects.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
@@ -181,25 +183,54 @@ const reportSpawnPattern = (context: Context, references: References, declarator
 };
 
 /**
+ * Reports a node that runs a command as an effect: a command is an effect whose evaluation calls `spawn`.
+ */
+const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node) => {
+  if (!isCommandRunAsEffect(scope, node) || isInsideSpawnerMake(scope.references, node)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'rawSpawn',
+    node,
+  });
+};
+
+/**
  * Bans `spawn` of the `ChildProcessSpawner` service outside the module of the shared process primitive: its handle
  * leaves every piped output nobody reads to fill its pipe, which blocks the child, and whether a handle is drained is a
  * property of how data flows through the code, which no lint rule can prove. Spawn through the primitive, which owns the
  * handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
  * `streamString`, `streamLines`), which drain what they do not return. The rule sees the method read from the yielded
  * service, a `const` bound to it, a name declared with the service's type, the parameter of `use`, and a destructured
- * `spawn`; a spawner that comes from anywhere else is not seen. The implementation of a spawner
- * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed.
+ * `spawn`; a spawner that comes from anywhere else is not seen. A command is itself an effect whose evaluation calls
+ * `spawn`, so `yield*` of a command (written in place or bound to a `const`), and a command given to or piped into
+ * `Effect.flatMap`, `andThen`, `tap` or `scoped`, are reported too. The implementation of a spawner
+ * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
+ * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@studio/oxlint-config`),
+ * which cannot depend on it.
  */
 export const noRawChildProcessSpawn = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/process');
 
+    const scope = {
+      references,
+      sourceCode: context.sourceCode,
+    };
+
     return {
+      CallExpression: (node) => {
+        reportCommandRun(context, scope, node);
+      },
       MemberExpression: (node) => {
         reportSpawnMember(context, references, node);
       },
       VariableDeclarator: (node) => {
         reportSpawnPattern(context, references, node);
+      },
+      YieldExpression: (node) => {
+        reportCommandRun(context, scope, node);
       },
     };
   },
@@ -209,7 +240,7 @@ export const noRawChildProcessSpawn = defineRule({
     },
     messages: {
       rawSpawn:
-        "A raw `spawn` returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through the shared process primitive of `@studio/effect-kit`, which reads every output to its end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return.",
+        "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@studio/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
     },
     type: 'problem',
   },
