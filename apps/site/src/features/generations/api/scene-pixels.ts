@@ -1,9 +1,10 @@
-import { Array, Bytes, Effect, Function, Option, Record, Stream } from 'effect';
+import { Array, Bytes, Effect, Function, Option, Stream } from 'effect';
 import { type ImageDecoder, type ImageEncoder, MemorySource, type PixelBlock, type PreservedMetadata, Uint8ArraySink } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
 import { UPRIGHT_JPEG_QUALITY } from '#src/shared/api/upright-jpeg.ts';
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * Decoder limits for a normalized scene: never more pixels or bytes than an upload may have.
@@ -139,7 +140,14 @@ const openScene = Effect.fnUntraced(function* <Failure>(source: MemorySource, fa
  * Decodes every block of an opened scene into one buffer of unpadded rows.
  */
 const readPixels = Effect.fnUntraced(function* <Failure>(decoder: ImageDecoder, failure: (cause?: unknown) => Failure) {
-  const channels = yield* Record.get<string, number>(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
+  const channels = yield* Option.liftPredicate(decoder.pixelFormat, isKeyOf(CHANNELS)).pipe(
+    Option.map((known) => {
+      return CHANNELS[known];
+    }),
+    Effect.fromOption,
+    Effect.mapError(failure),
+  );
+
   const rowBytes = decoder.width * channels;
 
   const rows = yield* Stream.fromAsyncIterable(decoder.decode(), failure).pipe(

@@ -1,6 +1,7 @@
-import { Array, Option, pipe, Record } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isKeyOf } from './key-of.ts';
 import { isNodeOfType } from './node-types.ts';
 import { isPipeCall } from './pipe-calls.ts';
 import { referencePath, type References } from './references.ts';
@@ -46,7 +47,9 @@ const effectPass = (references: References, node: ESTree.Node, arity: number): O
       return referencePath(references, call.callee);
     }),
     Option.flatMap((path) => {
-      return Record.get<string, 'filter' | 'map'>(EFFECT_PASSES, path);
+      return Option.map(Option.liftPredicate(path, isKeyOf(EFFECT_PASSES)), (known) => {
+        return EFFECT_PASSES[known];
+      });
     }),
   );
 };

@@ -1,6 +1,7 @@
-import { Option, Record } from 'effect';
+import { Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
 
 /**
@@ -40,7 +41,9 @@ export const preferChaiAssert = defineRule({
     return {
       ImportSpecifier: (node) => {
         const replacement = Option.flatMap(importedName(node), (name) => {
-          return Record.get<string, string>(CHAI_EQUIVALENTS, name);
+          return Option.map(Option.liftPredicate(name, isKeyOf(CHAI_EQUIVALENTS)), (known) => {
+            return CHAI_EQUIVALENTS[known];
+          });
         });
 
         if (node.parent.type !== 'ImportDeclaration' || node.parent.source.value !== UTILS || Option.isNone(replacement)) {

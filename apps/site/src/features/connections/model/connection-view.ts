@@ -1,6 +1,7 @@
 import { type MutationProgress, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Record, Schema, Struct } from 'effect';
+import { Option, Schema, Struct } from 'effect';
 
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
@@ -61,7 +62,9 @@ const CONNECTION_NOTICES = {
  * The confirmation a `notice` query parameter names, if it is a known one.
  */
 export const connectionNotice = (name: string) => {
-  return Record.get<string, string>(CONNECTION_NOTICES, name);
+  return Option.map(Option.liftPredicate(name, isKeyOf(CONNECTION_NOTICES)), (known) => {
+    return CONNECTION_NOTICES[known];
+  });
 };
 
 /**

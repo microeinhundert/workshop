@@ -1,6 +1,7 @@
-import { Array, Option, pipe, Record } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -29,7 +30,9 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
       return referencePath(references, step);
     }),
     Option.flatMap((path) => {
-      return Record.get<string, string>(STEP_FUNCTIONS, path);
+      return Option.map(Option.liftPredicate(path, isKeyOf(STEP_FUNCTIONS)), (known) => {
+        return STEP_FUNCTIONS[known];
+      });
     }),
   );
 };

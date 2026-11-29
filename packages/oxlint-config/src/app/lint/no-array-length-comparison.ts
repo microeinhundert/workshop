@@ -1,7 +1,8 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isKnownArrayExpression } from '../../shared/lib/array-method.ts';
+import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -173,7 +174,9 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
 
   const swapped = Option.all({
     limit: numberLiteral(node.left),
-    operator: Record.get<string, string>(MIRRORED, node.operator),
+    operator: Option.map(Option.liftPredicate(node.operator, isKeyOf(MIRRORED)), (known) => {
+      return MIRRORED[known];
+    }),
     owner: lengthOwner(sourceCode, node.right),
   });
 

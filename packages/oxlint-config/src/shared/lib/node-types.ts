@@ -1,4 +1,4 @@
-import { Option, pipe, Predicate } from 'effect';
+import { Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -51,3 +51,10 @@ export const parentOfType = <const Type extends ESTree.Node['type']>(node: ESTre
  * Whether a node is a function that runs code: an arrow function, a function declaration or a function expression.
  */
 export const isRuntimeFunction = pipe(isNodeOfType('ArrowFunctionExpression'), Predicate.or(isNodeOfType('FunctionDeclaration')), Predicate.or(isNodeOfType('FunctionExpression')));
+
+/**
+ * Expression an arrow function returns directly, or none for a block body.
+ */
+export const expressionBody = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
+  return Match.value(arrow.body).pipe(Match.discriminator('type')('BlockStatement', Option.none<ESTree.Expression>), Match.orElse(Option.some<ESTree.Expression>));
+};

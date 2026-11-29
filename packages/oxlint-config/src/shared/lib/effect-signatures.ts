@@ -5,6 +5,7 @@ import type { DualProof } from './effect-dual-predicate.ts';
 import { isUnary, type Overload, overloadsOfName, requiredCount, signatureThreshold } from './effect-overloads.ts';
 import { hasPlainDataLast } from './effect-plain-types.ts';
 import { type ModuleFile, type Resolve, scopeOf } from './effect-source-scope.ts';
+import { isKeyOf } from './key-of.ts';
 
 /**
  * What a helper's overloads and `dual` predicate make it.
@@ -151,7 +152,9 @@ const isUnaryStep = (firstArgument: boolean, overloads: readonly Overload[], rev
  * What the overloads and the proof of one helper make it.
  */
 const classify = (overloads: readonly Overload[], proof: DualProof, name: string): Classification => {
-  const review = Record.get<string, Review>(REVIEWED_HELPERS, name);
+  const review: Option.Option<Review> = Option.map(Option.liftPredicate(name, isKeyOf(REVIEWED_HELPERS)), (known) => {
+    return REVIEWED_HELPERS[known];
+  });
 
   const reviewedFirst = Option.exists(review, ({ first }) => {
     return first === true;

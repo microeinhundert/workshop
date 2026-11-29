@@ -1,4 +1,6 @@
-import { Function, Number, Option, Record } from 'effect';
+import { Function, Number, Option, pipe } from 'effect';
+
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * Bytes in a kilobyte, used to label small downloads.
@@ -25,7 +27,13 @@ const FORMAT_NAMES = {
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return Option.getOrElse(Record.get<string, string>(FORMAT_NAMES, mime), Function.constant('image'));
+  return pipe(
+    Option.liftPredicate(mime, isKeyOf(FORMAT_NAMES)),
+    Option.map((known) => {
+      return FORMAT_NAMES[known];
+    }),
+    Option.getOrElse(Function.constant('image')),
+  );
 };
 
 /**

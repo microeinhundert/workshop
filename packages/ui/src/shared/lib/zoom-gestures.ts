@@ -1,5 +1,6 @@
-import { Array, Match, Number, Option, Predicate, Record } from 'effect';
+import { Array, Match, Number, Option, pipe, Predicate } from 'effect';
 
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import type { Pointer, PointerMove, PressedPointers } from '#src/shared/model/pressed-pointers.ts';
 import { isZoomed, panBy, type ScreenPoint, UNZOOMED, zoomAround, type ZoomFrame, type ZoomView } from '#src/shared/model/zoom-view.ts';
 
@@ -246,9 +247,12 @@ export const keyed = (gesture: Gesture, key: string): Option.Option<ZoomView> =>
       return Option.as(Option.liftPredicate(gesture.view, isZoomed), UNZOOMED);
     }),
     Match.orElse(() => {
-      return Option.flatMap(Record.get<string, ScreenPoint>(PAN_KEYS, key), (movement) => {
-        return pannedBy(gesture, movement);
-      });
+      return pipe(
+        Option.liftPredicate(key, isKeyOf(PAN_KEYS)),
+        Option.flatMap((known) => {
+          return pannedBy(gesture, PAN_KEYS[known]);
+        }),
+      );
     }),
   );
 };

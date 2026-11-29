@@ -1,7 +1,8 @@
 import { createRequests, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Effect, MutableRef, Option, Record, Tuple } from 'effect';
+import { Array, Effect, MutableRef, Option, Tuple } from 'effect';
 
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
@@ -93,7 +94,13 @@ const providerResponders = (state: ProviderState) => {
  * Answers BFL traffic from the provider state; any other request is a test defect.
  */
 const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
-  return Option.match(Record.get<string, () => Response>(providerResponders(state), url), {
+  const responders = providerResponders(state);
+
+  const responder = Option.map(Option.liftPredicate(url, isKeyOf(responders)), (known) => {
+    return responders[known];
+  });
+
+  return Option.match(responder, {
     onNone: () => {
       return Effect.die(`Unexpected test network request: ${url}`);
     },

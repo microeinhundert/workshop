@@ -1,7 +1,8 @@
-import { Array, HashSet, Option, pipe, Predicate, Record } from 'effect';
+import { Array, HashSet, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, isKnownArrayExpression, resolveArrayBinding } from '../../shared/lib/array-method.ts';
+import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { enclosingReducer, type Reducer } from '../../shared/lib/reducer-calls.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -197,7 +198,9 @@ const isEffectCopy = (references: References, accumulator: Variable): Predicate.
     const isDataFirstCopier = pipe(
       referencePath(references, callee),
       Option.flatMap((path) => {
-        return Record.get<string, number>(EFFECT_COPIERS, path);
+        return Option.map(Option.liftPredicate(path, isKeyOf(EFFECT_COPIERS)), (known) => {
+          return EFFECT_COPIERS[known];
+        });
       }),
       Option.contains(passed.length),
     );

@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Function, Match, MutableHashSet, Option, Pat
 import { Url } from 'effect/http';
 import { type CallExpression, type Expression, type IdentifierName, type ObjectExpression, parseSync, type PrivateIdentifier, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
 
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -51,7 +52,7 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !Record.has<string, string>(SHARED_PAGES, route);
+  return !isKeyOf(SHARED_PAGES)(route);
 });
 
 /**

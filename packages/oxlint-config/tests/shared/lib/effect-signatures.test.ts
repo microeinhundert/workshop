@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, Predicate, Record } from 'effect';
+import { Option, Predicate } from 'effect';
 
 import { type Classification, helpersOf } from '#src/shared/lib/effect-signatures.ts';
 import type { ModuleFile } from '#src/shared/lib/effect-source-scope.ts';
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * The internal module the sample module aliases, with the dual predicates the helpers of Effect decide by.
@@ -189,7 +190,9 @@ const helpersOfModule = (
       text: SOURCE,
     },
     (specifier) => {
-      return Record.get<string, ModuleFile>(FILES, specifier);
+      return Option.map(Option.liftPredicate(specifier, isKeyOf(FILES)), (known) => {
+        return FILES[known];
+      });
     },
   );
 };

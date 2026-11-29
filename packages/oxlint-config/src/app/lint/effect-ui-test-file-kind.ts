@@ -1,6 +1,7 @@
-import { Array, Option, pipe, Predicate, Record, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
+import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -50,7 +51,9 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
   }
 
   return Option.flatMap(referencePath(references, callee), (path) => {
-    return Record.get<string, string>(DRIVER_SUFFIXES, path);
+    return Option.map(Option.liftPredicate(path, isKeyOf(DRIVER_SUFFIXES)), (known) => {
+      return DRIVER_SUFFIXES[known];
+    });
   });
 };
 

@@ -1,9 +1,10 @@
-import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, Record, String } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
 import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * Largest file Claude reads in one piece; a larger one is searched instead.
@@ -114,6 +115,15 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
 });
 
 /**
+ * The image type of a file extension, if it is one Claude is shown as an image.
+ */
+const imageTypeOf = (extension: string) => {
+  return Option.map(Option.liftPredicate(extension, isKeyOf(IMAGE_TYPES)), (known) => {
+    return IMAGE_TYPES[known];
+  });
+};
+
+/**
  * Reads a file as text, or as an image when it is a PNG or JPEG.
  */
 const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
@@ -126,7 +136,7 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
     return yield* refused(`${requested} is a folder or larger than ${ByteSize.format(READ_LIMIT)}; list or search it instead.`);
   }
 
-  const imageType = Record.get<string, 'image/jpeg' | 'image/png'>(IMAGE_TYPES, String.toLowerCase(path.extname(absolute)));
+  const imageType = imageTypeOf(String.toLowerCase(path.extname(absolute)));
 
   if (Option.isSome(imageType)) {
     return FileContentSchema.cases.Image.make({
