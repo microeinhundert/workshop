@@ -33,134 +33,136 @@ const sentCount = (format: string) => {
   });
 };
 
-describe('First of', () => {
-  it.effect('succeeds with the first item and fails without one', () => {
-    return Effect.gen(function* () {
-      const first = yield* firstOf(['a', 'b']);
-      const none = yield* Effect.exit(firstOf([]));
+describe('Effect helpers', () => {
+  describe('First of', () => {
+    it.effect('succeeds with the first item and fails without one', () => {
+      return Effect.gen(function* () {
+        const first = yield* firstOf(['a', 'b']);
+        const none = yield* Effect.exit(firstOf([]));
 
-      assert.strictEqual(first, 'a');
-      assert.isTrue(Exit.isFailure(none));
-    });
-  });
-});
-
-describe('Wire JSON', () => {
-  it.effect('encodes a value to JSON text and decodes it back', () => {
-    return Effect.gen(function* () {
-      const text = yield* encodeJson({
-        list: [1, true, null],
-      });
-
-      const decoded = yield* decodeJson(text);
-
-      assert.strictEqual(text, '{"list":[1,true,null]}');
-      assert.deepStrictEqual(decoded, {
-        list: [1, true, null],
+        assert.strictEqual(first, 'a');
+        assert.isTrue(Exit.isFailure(none));
       });
     });
   });
-});
 
-describe('Metrics', () => {
-  it.effect('reads the count of a counter with exactly the given attributes', () => {
-    return withFreshMetrics(
-      Effect.gen(function* () {
-        yield* Metric.update(sentAs('png'), 2);
-        yield* Metric.update(sentAs('jpeg'), 1);
-        yield* Metric.update(sent, 3);
-
-        const counts = yield* Effect.all([sentCount('png'), sentCount('gif'), countOf('sent_images', {})], {
-          concurrency: 1,
+  describe('Wire JSON', () => {
+    it.effect('encodes a value to JSON text and decodes it back', () => {
+      return Effect.gen(function* () {
+        const text = yield* encodeJson({
+          list: [1, true, null],
         });
 
-        const missing = yield* counted('missing', {});
+        const decoded = yield* decodeJson(text);
 
-        assert.deepStrictEqual(counts, [2, 0, 3]);
-        assert.isTrue(Option.isNone(missing));
-      }),
-    );
-  });
-
-  it.effect('gives every test case a registry of its own', () => {
-    return Effect.gen(function* () {
-      yield* withFreshMetrics(Metric.update(sentAs('webp'), 1));
-
-      const count = yield* withFreshMetrics(sentCount('webp'));
-
-      assert.strictEqual(count, 0);
-      assert.strictEqual(freshMetricRegistry().size, 0);
+        assert.strictEqual(text, '{"list":[1,true,null]}');
+        assert.deepStrictEqual(decoded, {
+          list: [1, true, null],
+        });
+      });
     });
   });
-});
 
-describe('Recorded consoles', () => {
-  it.effect('records the error, info and warning lines by their level', () => {
-    return Effect.gen(function* () {
-      const recorded = yield* recordedConsole;
+  describe('Metrics', () => {
+    it.effect('reads the count of a counter with exactly the given attributes', () => {
+      return withFreshMetrics(
+        Effect.gen(function* () {
+          yield* Metric.update(sentAs('png'), 2);
+          yield* Metric.update(sentAs('jpeg'), 1);
+          yield* Metric.update(sent, 3);
 
-      yield* Effect.gen(function* () {
-        yield* Console.error('broken', 'twice');
-        yield* Console.info('started');
-        yield* Console.warn('slow');
-      }).pipe(Effect.provideService(Console.Console, recorded.console));
+          const counts = yield* Effect.all([sentCount('png'), sentCount('gif'), countOf('sent_images', {})], {
+            concurrency: 1,
+          });
 
-      const errors = yield* recorded.loggedLines('error');
-      const every = yield* recorded.everyLoggedLine;
+          const missing = yield* counted('missing', {});
 
-      assert.deepStrictEqual(errors, ['broken twice']);
-      assert.deepStrictEqual(every, ['broken twice', 'started', 'slow']);
-    });
-  });
-});
-
-describe('Unused crypto', () => {
-  it.effect('builds working Web Crypto services', () => {
-    return Effect.gen(function* () {
-      const { aead, random } = yield* unusedCrypto;
-
-      const bytes = yield* random.randomBytes(4);
-
-      assert.lengthOf(bytes, 4);
-      assert.isDefined(aead);
-    });
-  });
-});
-
-describe('Component views', () => {
-  it.effect('waits until a view shows what a test expects', () => {
-    return Effect.gen(function* () {
-      const polls = MutableRef.make(0);
-
-      const waiting = yield* Effect.forkChild(
-        settled(() => {
-          return MutableRef.incrementAndGet(polls) === 3;
+          assert.deepStrictEqual(counts, [2, 0, 3]);
+          assert.isTrue(Option.isNone(missing));
         }),
       );
+    });
 
-      yield* TestClock.adjust(Duration.millis(20));
-      yield* Fiber.join(waiting);
+    it.effect('gives every test case a registry of its own', () => {
+      return Effect.gen(function* () {
+        yield* withFreshMetrics(Metric.update(sentAs('webp'), 1));
 
-      assert.strictEqual(MutableRef.get(polls), 3);
+        const count = yield* withFreshMetrics(sentCount('webp'));
+
+        assert.strictEqual(count, 0);
+        assert.strictEqual(freshMetricRegistry().size, 0);
+      });
     });
   });
 
-  it.effect('stops looking for something that does not happen after a short while', () => {
-    return Effect.gen(function* () {
-      const polls = MutableRef.make(0);
+  describe('Recorded consoles', () => {
+    it.effect('records the error, info and warning lines by their level', () => {
+      return Effect.gen(function* () {
+        const recorded = yield* recordedConsole;
 
-      const waiting = yield* Effect.forkChild(
-        quiet(() => {
-          MutableRef.increment(polls);
+        yield* Effect.gen(function* () {
+          yield* Console.error('broken', 'twice');
+          yield* Console.info('started');
+          yield* Console.warn('slow');
+        }).pipe(Effect.provideService(Console.Console, recorded.console));
 
-          return false;
-        }),
-      );
+        const errors = yield* recorded.loggedLines('error');
+        const every = yield* recorded.everyLoggedLine;
 
-      yield* TestClock.adjust(Duration.seconds(1));
-      yield* Fiber.join(waiting);
+        assert.deepStrictEqual(errors, ['broken twice']);
+        assert.deepStrictEqual(every, ['broken twice', 'started', 'slow']);
+      });
+    });
+  });
 
-      assert.strictEqual(MutableRef.get(polls), 21);
+  describe('Unused crypto', () => {
+    it.effect('builds working Web Crypto services', () => {
+      return Effect.gen(function* () {
+        const { aead, random } = yield* unusedCrypto;
+
+        const bytes = yield* random.randomBytes(4);
+
+        assert.lengthOf(bytes, 4);
+        assert.isDefined(aead);
+      });
+    });
+  });
+
+  describe('Component views', () => {
+    it.effect('waits until a view shows what a test expects', () => {
+      return Effect.gen(function* () {
+        const polls = MutableRef.make(0);
+
+        const waiting = yield* Effect.forkChild(
+          settled(() => {
+            return MutableRef.incrementAndGet(polls) === 3;
+          }),
+        );
+
+        yield* TestClock.adjust(Duration.millis(20));
+        yield* Fiber.join(waiting);
+
+        assert.strictEqual(MutableRef.get(polls), 3);
+      });
+    });
+
+    it.effect('stops looking for something that does not happen after a short while', () => {
+      return Effect.gen(function* () {
+        const polls = MutableRef.make(0);
+
+        const waiting = yield* Effect.forkChild(
+          quiet(() => {
+            MutableRef.increment(polls);
+
+            return false;
+          }),
+        );
+
+        yield* TestClock.adjust(Duration.seconds(1));
+        yield* Fiber.join(waiting);
+
+        assert.strictEqual(MutableRef.get(polls), 21);
+      });
     });
   });
 });

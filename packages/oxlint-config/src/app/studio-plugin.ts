@@ -5,6 +5,7 @@ import { commandInIssuerFile } from './lint/command-in-issuer-file.ts';
 import { componentFileKind } from './lint/component-file-kind.ts';
 import { componentNamePrefix } from './lint/component-name-prefix.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
+import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
@@ -34,6 +35,7 @@ import { noManualEffectErrorTag } from './lint/no-manual-effect-error-tag.ts';
 import { noManualTagComparison } from './lint/no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from './lint/no-manual-tagged-construction.ts';
 import { noModuleMocking } from './lint/no-module-mocking.ts';
+import { noModuleScopeRun } from './lint/no-module-scope-run.ts';
 import { noMutation } from './lint/no-mutation.ts';
 import { noObjectParameters } from './lint/no-object-parameters.ts';
 import { noOptionalUndefined } from './lint/no-optional-undefined.ts';
@@ -49,6 +51,7 @@ import { noServiceConstructorImports } from './lint/no-service-constructor-impor
 import { noForbiddenTermInSymbolNames } from './lint/no-shape-in-symbol-names.ts';
 import { noSharedMemoryHistory } from './lint/no-shared-memory-history.ts';
 import { noSkeletonComponents } from './lint/no-skeleton-components.ts';
+import { noTryCatchInTests } from './lint/no-try-catch-in-tests.ts';
 import { noUnknownAssertionType } from './lint/no-unknown-assertion-type.ts';
 import { noUnknownParameters } from './lint/no-unknown-parameters.ts';
 import { noUnknownReturns } from './lint/no-unknown-returns.ts';
@@ -83,6 +86,7 @@ import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './lint/require-service-of.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
+import { singleTopLevelSuite } from './lint/single-top-level-suite.ts';
 import { testHostBeneathAppLayers } from './lint/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './lint/ui-definition-name.ts';
 import { uiSchemaTypeName } from './lint/ui-schema-type-name.ts';
@@ -104,6 +108,7 @@ export default definePlugin({
     'component-file-kind': componentFileKind,
     'component-name-prefix': componentNamePrefix,
     'consistent-service-definition': consistentServiceDefinition,
+    'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
     'no-array-filter-map': noArrayFilterMap,
@@ -133,6 +138,7 @@ export default definePlugin({
     'no-manual-tag-comparison': noManualTagComparison,
     'no-manual-tagged-construction': noManualTaggedConstruction,
     'no-module-mocking': noModuleMocking,
+    'no-module-scope-run': noModuleScopeRun,
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
@@ -148,6 +154,7 @@ export default definePlugin({
     'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
     'no-shared-memory-history': noSharedMemoryHistory,
     'no-skeleton-components': noSkeletonComponents,
+    'no-try-catch-in-tests': noTryCatchInTests,
     'no-unknown-assertion-type': noUnknownAssertionType,
     'no-unknown-parameters': noUnknownParameters,
     'no-unknown-returns': noUnknownReturns,
@@ -182,6 +189,7 @@ export default definePlugin({
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
     'require-settle-call': requireSettleCall,
+    'single-top-level-suite': singleTopLevelSuite,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
     'ui-schema-type-name': uiSchemaTypeName,

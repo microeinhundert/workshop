@@ -9,6 +9,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/component-file-kind': 'error',
   'studio/component-name-prefix': 'error',
   'studio/consistent-service-definition': 'error',
+  // Enabled for tests below, where the case tables are.
+  'studio/each-object-rows': 'off',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
   'studio/no-array-filter-map': 'error',
@@ -38,6 +40,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-manual-tag-comparison': 'error',
   'studio/no-manual-tagged-construction': 'error',
   'studio/no-module-mocking': 'error',
+  // Enabled for tests below; an entry point or a configuration module runs its effect as it loads.
+  'studio/no-module-scope-run': 'off',
   'studio/no-mutation': 'error',
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
@@ -53,6 +57,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-shape-in-symbol-names': 'error',
   'studio/no-shared-memory-history': 'error',
   'studio/no-skeleton-components': 'error',
+  // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
+  'studio/no-try-catch-in-tests': 'off',
   'studio/no-unknown-assertion-type': 'error',
   'studio/no-unknown-parameters': 'error',
   'studio/no-unknown-returns': 'error',
@@ -105,6 +111,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-readable-spacing': 'error',
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
+  // Enabled for tests below.
+  'studio/single-top-level-suite': 'off',
   'studio/test-host-beneath-app-layers': 'error',
   'studio/ui-definition-name': 'error',
   'studio/ui-schema-type-name': 'error',
@@ -135,6 +143,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // the suite's module.
       'studio/component-file-kind': 'off',
       'studio/component-name-prefix': 'off',
+      'studio/each-object-rows': 'error',
       // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
       'studio/no-detached-effect-run': 'off',
       // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.
@@ -143,6 +152,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-effect-promise': 'off',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
+      'studio/no-module-scope-run': 'error',
+      'studio/no-try-catch-in-tests': 'error',
       // Fixtures build fixed instants and read test-owned state synchronously.
       'studio/no-unsafe-effect-apis': 'off',
       'studio/no-vitest-spies': 'error',
@@ -150,6 +161,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/one-component-per-file': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
+      'studio/single-top-level-suite': 'error',
     },
   },
 ];

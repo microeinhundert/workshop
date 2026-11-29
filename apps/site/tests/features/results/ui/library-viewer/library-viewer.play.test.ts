@@ -2,7 +2,7 @@ import { Command, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { Array, Effect, Function, Layer, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -122,71 +122,73 @@ const GROUPS = Locator.testId('groups');
  */
 const ANSWER = HtmlLocator.role('status');
 
-layer(Layer.mergeAll(ListGroups.layer, ListImages.layer, DeleteGeneration.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer())), {
-  buildPerTest: true,
-})('Library viewer commands', (it) => {
-  it.effect('deletes a generation, answering with the viewer message, and refetches the images it invalidates', () => {
-    return Effect.gen(function* () {
-      const { ref } = yield* completed;
-      const play = yield* HtmlPlay.make(ViewerCommandHarness, ref);
-      yield* play.expect(IMAGES).toHaveText('1 images');
+describe('Library viewer play', () => {
+  layer(Layer.mergeAll(ListGroups.layer, ListImages.layer, DeleteGeneration.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(studioClientLayer), Layer.provideMerge(TestHost.layer())), {
+    buildPerTest: true,
+  })('commands', (it) => {
+    it.effect('deletes a generation, answering with the viewer message, and refetches the images it invalidates', () => {
+      return Effect.gen(function* () {
+        const { ref } = yield* completed;
+        const play = yield* HtmlPlay.make(ViewerCommandHarness, ref);
+        yield* play.expect(IMAGES).toHaveText('1 images');
 
-      yield* play.click('Delete image');
+        yield* play.click('Delete image');
 
-      yield* play.expect(ANSWER).toHaveText('SucceededDeleteGeneration');
-      yield* play.expect(IMAGES).toHaveText('0 images');
+        yield* play.expect(ANSWER).toHaveText('SucceededDeleteGeneration');
+        yield* play.expect(IMAGES).toHaveText('0 images');
+      });
+    });
+
+    it('invalidates the generations and queues its runs, patching nothing', () => {
+      const ref = {
+        draftId: GenerationRefSchema.fields.draftId.make('draft'),
+        requestId: RequestIdSchema.make('request'),
+      };
+
+      const issued = [
+        DeleteGeneration.make(ref),
+        RepeatGeneration.make({
+          ...ref,
+          repeatRequestId: RequestIdSchema.make('repeat'),
+        }),
+      ];
+
+      assert.deepStrictEqual(
+        Array.map(issued, (command) => {
+          return command.invalidates;
+        }),
+        [[GENERATIONS_TAG], [GENERATIONS_TAG]],
+      );
+      assert.isTrue(
+        Array.every(issued, (command) => {
+          return command.mode === 'queue' && Array.isReadonlyArrayEmpty(command.optimistic);
+        }),
+      );
     });
   });
 
-  it('invalidates the generations and queues its runs, patching nothing', () => {
-    const ref = {
-      draftId: GenerationRefSchema.fields.draftId.make('draft'),
-      requestId: RequestIdSchema.make('request'),
-    };
+  /*
+   * The repeat runs over the Worker's HTTP endpoint here, as it does in the browser, whose handler's image codecs can
+   * outlast the few macrotasks `TestHost.settle` grants work outside the scheduler, so the test settles until the
+   * command has answered (`settledRuns`) before it checks the answer.
+   */
+  layer(Layer.mergeAll(ListGroups.layer, ListImages.layer, DeleteGeneration.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer())), {
+    buildPerTest: true,
+  })('repeat', (it) => {
+    it.effect('repeats a generation into a group, answering with the viewer message, and refetches the groups it invalidates', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* StudioFixture;
+        const generation = yield* fixture.completed;
+        const address = yield* decodeRef(generation.ref);
+        const play = yield* HtmlPlay.make(ViewerCommandHarness, address);
+        yield* play.expect(GROUPS).toHaveText('0 groups');
 
-    const issued = [
-      DeleteGeneration.make(ref),
-      RepeatGeneration.make({
-        ...ref,
-        repeatRequestId: RequestIdSchema.make('repeat'),
-      }),
-    ];
+        yield* play.click('Repeat');
+        yield* settledRuns(play.root.pending);
 
-    assert.deepStrictEqual(
-      Array.map(issued, (command) => {
-        return command.invalidates;
-      }),
-      [[GENERATIONS_TAG], [GENERATIONS_TAG]],
-    );
-    assert.isTrue(
-      Array.every(issued, (command) => {
-        return command.mode === 'queue' && Array.isReadonlyArrayEmpty(command.optimistic);
-      }),
-    );
-  });
-});
-
-/*
- * The repeat runs over the Worker's HTTP endpoint here, as it does in the browser, whose handler's image codecs can
- * outlast the few macrotasks `TestHost.settle` grants work outside the scheduler, so the test settles until the
- * command has answered (`settledRuns`) before it checks the answer.
- */
-layer(Layer.mergeAll(ListGroups.layer, ListImages.layer, DeleteGeneration.layer, RepeatGeneration.layer).pipe(Layer.provideMerge(fixtureClientLayer), Layer.provideMerge(TestHost.layer())), {
-  buildPerTest: true,
-})('Library viewer repeat', (it) => {
-  it.effect('repeats a generation into a group, answering with the viewer message, and refetches the groups it invalidates', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* StudioFixture;
-      const generation = yield* fixture.completed;
-      const address = yield* decodeRef(generation.ref);
-      const play = yield* HtmlPlay.make(ViewerCommandHarness, address);
-      yield* play.expect(GROUPS).toHaveText('0 groups');
-
-      yield* play.click('Repeat');
-      yield* settledRuns(play.root.pending);
-
-      yield* play.expect(ANSWER).toHaveText('SucceededRepeatGeneration');
-      yield* play.expect(GROUPS).toHaveText('1 groups');
+        yield* play.expect(ANSWER).toHaveText('SucceededRepeatGeneration');
+        yield* play.expect(GROUPS).toHaveText('1 groups');
+      });
     });
   });
 });
