@@ -3,6 +3,7 @@ import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struc
 import type { ImageRole } from '#src/features/drafts/model/image-role.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
+import { ImageNumberSchema } from '#src/shared/model/image-number.ts';
 import { type ImageReference, ImageReferenceSchema } from '#src/shared/model/images.ts';
 import { MissingReferenceError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -118,7 +119,7 @@ export type ReferenceSet = typeof ReferenceSetSchema.Type;
  */
 export const ReferenceMapEntrySchema = Schema.Struct({
   id: ImageIdSchema,
-  imageNumber: Schema.Int,
+  imageNumber: ImageNumberSchema,
   key: Schema.String,
   purpose: Schema.String,
   role: Schema.String,

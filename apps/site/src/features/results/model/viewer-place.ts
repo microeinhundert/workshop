@@ -1,6 +1,7 @@
 import { Array, Function, Number, Option } from 'effect';
 
-import { type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
  * Where a viewer is: the key of the image it shows, which the address names (`?image=`), and the position it last

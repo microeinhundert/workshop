@@ -7,7 +7,7 @@ import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
 import type worker from '#src/app/worker.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { AdminRoute } from '#src/shared/routes/admin-route.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
@@ -120,7 +120,7 @@ const builtWorkerLayer = Layer.effect(
 
     const migration = yield* Effect.promise(() => {
       return bundle.default.fetch(
-        new Request(ORIGIN + studioRoutes.admin.migrate.href(), {
+        new Request(ORIGIN + AdminRoute.print(AdminRoute.Migrate()), {
           headers: {
             'studio-migration-token': MIGRATION_TOKEN,
           },

@@ -4,11 +4,11 @@ import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';

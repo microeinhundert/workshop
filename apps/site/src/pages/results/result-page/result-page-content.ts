@@ -8,8 +8,8 @@ import { infoImage, type ViewerImage } from '#src/features/results/model/viewer-
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
 import { STAND_IN_IMAGE } from '#src/pages/results/result-page/result-page-stand-in.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { shownResult } from '#src/shared/ui/shown-result.ts';
 

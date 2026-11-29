@@ -3,7 +3,7 @@ import { capturesOf } from '@studio/test-kit/html-captures.ts';
 import { Array, Effect, pipe, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { html } from '#tests/helpers/response-bodies.ts';
 import { redirectOf } from '#tests/helpers/response-redirects.ts';
@@ -92,11 +92,13 @@ describe('Server-owned library state', () => {
 
       const page = yield* html(
         fixture,
-        studioRoutes.pages.library.href(null, {
-          searchParams: {
-            cursor: nextCursor,
-          },
-        }),
+        StudioRoute.print(
+          StudioRoute.Library({
+            search: {
+              cursor: nextCursor,
+            },
+          }),
+        ),
       );
 
       assert.match(page, /5 images/u);

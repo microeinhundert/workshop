@@ -2,9 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Schema } from 'effect';
 
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
+import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its

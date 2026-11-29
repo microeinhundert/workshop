@@ -9,9 +9,9 @@ import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, Data, Effect, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import type { LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
+import type { LibraryQuery } from '#src/shared/model/library-query.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
 

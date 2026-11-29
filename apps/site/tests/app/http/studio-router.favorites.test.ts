@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
 import { Effect } from 'effect';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { decodeRef, generationPath, viewUrl } from '#tests/helpers/addresses.ts';
 import { html } from '#tests/helpers/response-bodies.ts';
 import { redirectOf } from '#tests/helpers/response-redirects.ts';
@@ -14,11 +14,13 @@ import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
 /**
  * The favorites page of the library.
  */
-const FAVORITES_PATH = studioRoutes.pages.library.href(null, {
-  searchParams: {
-    filter: 'favorites',
-  },
-});
+const FAVORITES_PATH = StudioRoute.print(
+  StudioRoute.Library({
+    search: {
+      filter: 'favorites',
+    },
+  }),
+);
 
 /**
  * The result links of the image tiles a page renders, in order.

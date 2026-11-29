@@ -3,12 +3,12 @@ import { HashMap, type Record, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
- * A module may depend only on its own layer and the layers listed before it. The page route table sits above every
- * feature, whose query schemas it decodes, and below the pages, so a page builds its links from it without importing the
- * app shell; the pages sit below the app, so a page imports features, shared components and queries, and none of them
- * imports a page.
+ * A module may depend only on its own layer and the layers listed before it. The page route table sits in `shared`, since
+ * features and views print page links from it: the query schemas it decodes live in `shared/model` for the same reason;
+ * the pages sit below the app, so a page imports features, shared components and queries, and none of them imports a
+ * page.
  */
-const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/routes', 'src/pages', 'src/app');
+const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/pages', 'src/app');
 
 /**
  * Hexagonal role of a source module, derived from its path.
@@ -85,7 +85,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/shared\/rpc\/contract\//u, 'contract'],
   [/^src\/shared\/(?:routes|rpc\/client)\//u, 'presentation'],
   [/^src\/features\/[^/]+\/client\//u, 'presentation'],
-  [/^src\/(?:pages|routes)\//u, 'presentation'],
+  [/^src\/pages\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],

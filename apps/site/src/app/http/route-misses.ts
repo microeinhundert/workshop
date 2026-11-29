@@ -3,8 +3,7 @@ import { FindMyWay, type HttpServerRequest, HttpServerResponse } from 'effect/ht
 
 import { PLAIN_TEXT } from '#src/app/http/content-types.ts';
 import { notFoundResponse } from '#src/app/http/error-responses.ts';
-import { ROUTER_CONFIG, STUDIO_ROUTES } from '#src/app/http/studio-route.ts';
-import type { RouteDescription, RoutePath } from '#src/shared/routes/route-pattern.ts';
+import { type RoutePath, ROUTER_CONFIG, STUDIO_ROUTES, type StudioEndpoint } from '#src/app/http/studio-route.ts';
 
 /**
  * The methods a route may answer, in the order a 405 lists them.
@@ -14,7 +13,7 @@ const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 /**
  * The methods a route answers: `GET` routes answer `HEAD` too.
  */
-const methodsOf = (route: RouteDescription) => {
+const methodsOf = (route: StudioEndpoint) => {
   return Match.value(route.method).pipe(
     Match.when('GET', () => {
       return ['GET', 'HEAD'];
@@ -56,7 +55,7 @@ const barePrefixOf = (path: RoutePath) => {
  * Registers a wildcard route's bare prefix for the route's methods, unless the prefix has a route of its own for the
  * method, as the router serves it.
  */
-const registerBarePrefix = (router: FindMyWay.Router<true>, route: RouteDescription, path: RoutePath) => {
+const registerBarePrefix = (router: FindMyWay.Router<true>, route: StudioEndpoint, path: RoutePath) => {
   Array.forEach(Option.toArray(barePrefixOf(path)), (prefix) => {
     Array.forEach(methodsOf(route), (method) => {
       if (Predicate.isUndefined(router.find(method, prefix))) {

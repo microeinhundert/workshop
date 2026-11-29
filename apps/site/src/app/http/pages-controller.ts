@@ -1,10 +1,8 @@
 import { Layer, Option } from 'effect';
 
 import { renderEffectUiPage } from '#src/app/http/effect-ui-pages.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
+import { type StudioEndpoint, studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type PageRequest, userAction } from '#src/app/http/user-action.ts';
-import type { RouteDescription } from '#src/shared/routes/route-pattern.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * The Effect UI page of the requested URL, whose route decodes the page's address and query; the route parameters the
@@ -29,7 +27,7 @@ export const rejectedConnectionPage = (page: PageRequest, message: string, statu
 /**
  * One Studio page, which only signed-in users may open.
  */
-const pageRoute = (route: RouteDescription) => {
+const pageRoute = (route: StudioEndpoint) => {
   return studioRoute(route, userAction(route, studioPage));
 };
 
@@ -37,10 +35,10 @@ const pageRoute = (route: RouteDescription) => {
  * The routes of the Studio pages, which only signed-in users may open.
  */
 export const pageRoutes = Layer.mergeAll(
-  pageRoute(studioRoutes.pages.connection),
-  pageRoute(studioRoutes.pages.group),
-  pageRoute(studioRoutes.pages.groups),
-  pageRoute(studioRoutes.pages.home),
-  pageRoute(studioRoutes.pages.library),
-  pageRoute(studioRoutes.pages.result),
+  pageRoute(studioEndpoints.pages.connection),
+  pageRoute(studioEndpoints.pages.group),
+  pageRoute(studioEndpoints.pages.groups),
+  pageRoute(studioEndpoints.pages.home),
+  pageRoute(studioEndpoints.pages.library),
+  pageRoute(studioEndpoints.pages.result),
 );

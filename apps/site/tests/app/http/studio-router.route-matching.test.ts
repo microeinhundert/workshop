@@ -8,28 +8,12 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 describe('Route matching', () => {
   it.effect.each([
     {
-      path: '/library/',
-      reason: 'a trailing slash',
-    },
-    {
       path: '/Library',
       reason: 'another letter case',
     },
     {
       path: '//library',
       reason: 'a repeated slash',
-    },
-    {
-      path: '/download/a.b/c',
-      reason: 'a dot in a variable',
-    },
-    {
-      path: '/download/a%2Fb/c',
-      reason: 'an encoded slash in a variable',
-    },
-    {
-      path: '/download/a/b/references/1.5',
-      reason: 'a dot in the last variable',
     },
     {
       path: '/rpc//',
@@ -47,6 +31,88 @@ describe('Route matching', () => {
 
       const text = yield* responseText(response);
       assert.deepStrictEqual([response.status, text, response.headers.get('cache-control')], [404, 'Not found', 'no-store']);
+    });
+  });
+
+  it.effect.each([
+    {
+      location: '/library',
+      path: '/library/',
+    },
+    {
+      location: '/library?filter=favorites',
+      path: '/library/?filter=favorites',
+    },
+    {
+      location: '/groups/a/b',
+      path: '/groups/a/b/',
+    },
+    {
+      location: '/connect',
+      path: '/connect/',
+    },
+  ])('redirects the page $path permanently to $location', ({ location, path }) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get(path);
+
+      assert.deepStrictEqual([response.status, response.headers.get('location')], [308, location]);
+    });
+  });
+
+  it.effect('answers the root once, without a trailing-slash twin of its own', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const root = yield* fixture.get('/');
+      const doubled = yield* fixture.get('//');
+
+      assert.deepStrictEqual([root.status, doubled.status], [200, 404]);
+    });
+  });
+
+  it.effect('answers a page whose id holds a dot with the plain-text 404 of its catch-all route', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get('/results/a.b/c');
+
+      const text = yield* responseText(response);
+      assert.deepStrictEqual([response.status, text], [404, 'Not found']);
+    });
+  });
+
+  it.effect('answers a reference image number of zero as an invalid address', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get('/image/a/b/references/0');
+
+      assert.strictEqual(response.status, 400);
+    });
+  });
+
+  it.effect.each([
+    {
+      path: '/download/a.b/c',
+      reason: 'a dot in a variable',
+    },
+    {
+      path: '/download/a%2Fb/c',
+      reason: 'an encoded slash in a variable',
+    },
+    {
+      path: '/download/a/b/references/1.5',
+      reason: 'a dot in the last variable',
+    },
+  ])('answers a path with $reason as an invalid address, since a variable holds any segment and the ids are validated by their schemas', ({ path }) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get(path);
+
+      assert.strictEqual(response.status, 400);
     });
   });
 

@@ -2,9 +2,10 @@ import type { Subscription } from '@effect/ui';
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, pipe, Stream, String } from 'effect';
 
-import { cardImage, type ImageKey, imageKey } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageKey } from '#src/features/results/model/viewer-image.ts';
 import { keyAt } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**

@@ -1,5 +1,5 @@
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { AssetRoute } from '#src/shared/routes/asset-route.ts';
 
 /**
  * The URL of a script pinned to the deployed version.
@@ -12,14 +12,18 @@ const versionedHref = (href: string, assets: FrontendAssets) => {
  * The versioned URL of the script that hydrates a page Effect UI rendered.
  */
 export const hydrateHref = (assets: FrontendAssets) => {
-  return versionedHref(studioRoutes.assets.hydrate.href(), assets);
+  return versionedHref(AssetRoute.print(AssetRoute.Hydrate()), assets);
 };
 
 /**
  * The content-hashed URL of the stylesheet every page links.
  */
 export const stylesheetHref = (assets: FrontendAssets) => {
-  return studioRoutes.assets.file.href({
-    file: assets.stylesheet,
-  });
+  return AssetRoute.print(
+    AssetRoute.File({
+      params: {
+        '*': assets.stylesheet,
+      },
+    }),
+  );
 };

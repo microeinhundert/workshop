@@ -1,9 +1,9 @@
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
 import { Function, Option, Record, Struct } from 'effect';
 
-import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
 import type { LibraryViewerModel, LibraryViewerRepeatModel, LibraryViewerRepeats } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
  * The repeat of an image the viewer never repeated.

@@ -6,8 +6,8 @@ import { runStudioProgram, type StudioProgram } from '#src/app/http/effect-bound
 import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { newNonce, withPagePolicy } from '#src/app/http/page-csp-policy.ts';
 import { requestForm } from '#src/app/http/request-form.ts';
+import type { StudioEndpoint } from '#src/app/http/studio-route.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
-import type { RouteDescription } from '#src/shared/routes/route-pattern.ts';
 
 /**
  * The request a page or form program answers: its URL, the CSP nonce of its document, the assets that document links
@@ -37,9 +37,9 @@ type ProgramBuilder = (page: PageRequest, params: RouteParams) => StudioProgram;
  * and an HTML document is protected by the page policy of its nonce. A request that is not signed in is answered with its
  * failure before anything else is read.
  */
-export const userAction = (route: RouteDescription, build: ProgramBuilder) => {
+export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
   return runStudioProgram(
-    route.source,
+    route.route.path,
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
       const viewer = yield* requestViewer;

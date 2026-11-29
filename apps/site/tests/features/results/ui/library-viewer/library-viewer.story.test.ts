@@ -3,11 +3,12 @@ import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Option } from 'effect';
 
-import { cardImage, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 

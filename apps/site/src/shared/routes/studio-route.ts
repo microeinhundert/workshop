@@ -1,9 +1,9 @@
 import { Command, Route, Router } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
-import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
 /**
@@ -16,7 +16,7 @@ const LIBRARY_SEARCH = {
 };
 
 /**
- * The Studio pages as one route table, over the URLs and query parameters of `studioRoutes.pages`: the library at the
+ * The Studio pages as one route table, over the URLs and query parameters of `StudioRoute`: the library at the
  * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group by its generation address with the image its viewer shows, if one is
  * open (`?image=`), a result by its generation address, the connection page with the notice it confirms, the connection page the server answers a key form posted without
  * JavaScript with at the form's action (`ConnectionAnswer`), and every other path. Query parameters are

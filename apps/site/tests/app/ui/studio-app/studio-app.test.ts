@@ -9,7 +9,7 @@ import { Effect, Option, Schema } from 'effect';
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioAppModel } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
 

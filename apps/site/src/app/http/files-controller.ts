@@ -5,11 +5,10 @@ import { type FileDelivery, storedFileResponse } from '#src/app/http/file-respon
 import { refFrom } from '#src/app/http/generation-route-params.ts';
 import { referenceFrom } from '#src/app/http/reference-route-params.ts';
 import { decodeQuery } from '#src/app/http/search-params.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type PageRequest, type RouteParams, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PreviewRequestSchema } from '#src/features/results/model/preview-spec.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Previews are private and never change under their URL, which names the preview version, so browsers keep them for
@@ -95,8 +94,8 @@ const referenceDownload = Effect.fnUntraced(function* (page: PageRequest, params
  * served only to their signed-in owner.
  */
 export const fileRoutes = Layer.mergeAll(
-  studioRoute(studioRoutes.files.download, userAction(studioRoutes.files.download, originalDownload)),
-  studioRoute(studioRoutes.files.image, userAction(studioRoutes.files.image, previewImage)),
-  studioRoute(studioRoutes.files.referenceDownload, userAction(studioRoutes.files.referenceDownload, referenceDownload)),
-  studioRoute(studioRoutes.files.referenceImage, userAction(studioRoutes.files.referenceImage, referencePreview)),
+  studioRoute(studioEndpoints.files.download, userAction(studioEndpoints.files.download, originalDownload)),
+  studioRoute(studioEndpoints.files.image, userAction(studioEndpoints.files.image, previewImage)),
+  studioRoute(studioEndpoints.files.referenceDownload, userAction(studioEndpoints.files.referenceDownload, referenceDownload)),
+  studioRoute(studioEndpoints.files.referenceImage, userAction(studioEndpoints.files.referenceImage, referencePreview)),
 );

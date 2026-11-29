@@ -2,9 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerModel, LibraryViewerProps } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
  * What the viewer's images are told: their strip moved to an image or asked to close; the star of the image on screen

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
  * The key of the image the viewer's actions are about.
