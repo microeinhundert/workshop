@@ -125,6 +125,18 @@ describe('studio/no-unsafe-effect-apis', () => {
           name: 'a method called on a value',
         },
         {
+          code: 'const clock = { currentTimeMillisUnsafe: time.nowUnsafe };',
+          errors: [
+            {
+              data: {
+                api: '.nowUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a method read from a value without a call',
+        },
+        {
           code: "const now = clock['currentTimeMillisUnsafe']();",
           errors: [
             {
@@ -180,6 +192,15 @@ describe('studio/no-unsafe-effect-apis', () => {
           options: [
             {
               allow: ['Layer.makeMemoMapUnsafe'],
+            },
+          ],
+        },
+        {
+          code: 'const clock = { currentTimeMillisUnsafe: time.nowUnsafe };',
+          name: 'a method read from a value, allowed by its name',
+          options: [
+            {
+              allow: ['.nowUnsafe'],
             },
           ],
         },
