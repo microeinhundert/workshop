@@ -11,7 +11,7 @@ import { unwrapSyntax } from './typed-wrappers.ts';
  * not evaluate it). A command given to any other `Effect` function is an effect it runs, or passes to one that does:
  * `map`, `timeout`, `zip`, `all`, `exit`, `result`.
  */
-const EFFECT_VALUE_FUNCTIONS = ['Effect.annotateCurrentSpan', 'Effect.die', 'Effect.fail', 'Effect.failSync', 'Effect.fromNullishOr', 'Effect.isEffect', 'Effect.succeed', 'Effect.succeedSome', 'Effect.sync'];
+const EFFECT_VALUE_FUNCTIONS = ['Effect.annotateCurrentSpan', 'Effect.annotateLogsScoped', 'Effect.die', 'Effect.fail', 'Effect.failSync', 'Effect.fromNullishOr', 'Effect.isEffect', 'Effect.succeed', 'Effect.succeedSome', 'Effect.sync'];
 
 /**
  * The prefix of the `Effect` loggers, which print what they are given and do not run it.
@@ -36,51 +36,34 @@ const EFFECT_STRUCT_FUNCTIONS = ['Effect.all'];
 const EFFECT_LAST_CALLBACK_RUNNERS = ['Effect.reduce'];
 
 /**
- * The `Effect` functions that run the effect their callback returns, so a command a callback returns is spawned:
- * `Effect.flatMap(effect, () => command)`. The callback of `map` returns a value, so it is not here. A function of an
- * object given to one of them is a callback too: the cases of `catchTags` and `catchReasons`, the `onFailure` and
- * `onSuccess` of `matchEffect`, the `orElse` of `timeoutOrElse`.
+ * The `Effect` functions whose callbacks return a value and not an effect to run: the callback of `map` returns the new
+ * value, the one of `sync` the value it computes, the generator of `gen` the result. Every other `Effect` function runs
+ * the effect its callback returns, so a command a callback returns is spawned: `Effect.flatMap(effect, () => command)`,
+ * the cases of `catchTags`, the `onFailure` and `onSuccess` of `matchEffect`, the `orElse` of `timeoutOrElse`, the body
+ * of `whileLoop`. Listing the few value callbacks, instead of the many runners, keeps a runner Effect adds reported.
  */
-const EFFECT_CALLBACK_RUNNERS = [
-  'Effect.acquireRelease',
-  'Effect.acquireUseRelease',
-  'Effect.andThen',
-  'Effect.catch',
-  'Effect.catchCause',
-  'Effect.catchCauseFilter',
-  'Effect.catchDefect',
-  'Effect.catchFilter',
-  'Effect.catchIf',
-  'Effect.catchReason',
-  'Effect.catchReasons',
-  'Effect.catchTag',
-  'Effect.catchTags',
-  'Effect.ensuring',
-  'Effect.filter',
-  'Effect.filterOrElse',
-  'Effect.findFirst',
-  'Effect.flatMap',
-  'Effect.flatMapEager',
-  'Effect.forEach',
-  'Effect.matchCauseEffect',
-  'Effect.matchEffect',
-  'Effect.onError',
-  'Effect.onExit',
-  'Effect.onInterrupt',
-  'Effect.orElse',
-  'Effect.partition',
-  'Effect.reduce',
-  'Effect.retryOrElse',
-  'Effect.suspend',
-  'Effect.tap',
-  'Effect.tapCause',
-  'Effect.tapDefect',
-  'Effect.tapError',
-  'Effect.tapErrorTag',
-  'Effect.timeoutOrElse',
-  'Effect.uninterruptibleMask',
-  'Effect.validate',
+const EFFECT_VALUE_CALLBACK_FUNCTIONS = [
+  'Effect.all',
+  'Effect.dieSync',
+  'Effect.failSync',
+  'Effect.fn',
+  'Effect.fnUntraced',
+  'Effect.gen',
+  'Effect.map',
+  'Effect.mapBoth',
+  'Effect.mapError',
+  'Effect.mapErrorCause',
+  'Effect.promise',
+  'Effect.sync',
+  'Effect.try',
+  'Effect.tryPromise',
 ];
+
+/**
+ * The name `effectFunctionName` gives the call of a curried `Effect.provideService(tag)`, whose own arguments are
+ * `(effect, implementation)` or `(implementation)`.
+ */
+const CURRIED_PROVIDE_SERVICE = 'Effect.provideService(tag)';
 
 /**
  * Whether a path is an `Effect` function that takes a value and not an effect to run: the value functions and the loggers.
@@ -95,6 +78,10 @@ const isValueFunction = (path: string): boolean => {
  */
 const effectFunctionName = (scope: MakeScope, node: ESTree.Node): Option.Option<string> => {
   const function_ = isCall(node) ? node.callee : node;
+
+  if (isCall(function_) && Option.contains(referencePath(scope.references, function_.callee), 'Effect.provideService')) {
+    return Option.some(CURRIED_PROVIDE_SERVICE);
+  }
 
   return Option.filter(referencePath(scope.references, function_), (path) => {
     return pipe(path, String.startsWith('Effect.')) && !isValueFunction(path);
@@ -254,8 +241,11 @@ const holdsRunCommand = (scope: MakeScope, argument: ESTree.Node, reading: Argum
  */
 const isEffectPosition = (name: string, length: number, index: number): boolean => {
   return Match.value(name).pipe(
-    Match.when(Match.is('Effect.annotateLogs', 'Effect.as'), () => {
+    Match.when(Match.is('Effect.annotateLogs', 'Effect.annotateSpans', 'Effect.as'), () => {
       return index === 0 && length >= 2;
+    }),
+    Match.when(CURRIED_PROVIDE_SERVICE, () => {
+      return index === 0 && length === 2;
     }),
     Match.when('Effect.provideService', () => {
       return index === 0 && length >= 3;
@@ -265,11 +255,12 @@ const isEffectPosition = (name: string, length: number, index: number): boolean 
 };
 
 /**
- * Whether the argument at an index is a callback whose returned effect the function runs: any argument of a callback
- * runner, but for the last one of those that take a callback that is no runner before it.
+ * Whether the argument at an index is a callback whose returned effect the function runs: any argument of an `Effect`
+ * function whose callbacks are not value callbacks, but for the last one of those that take a callback that is no runner
+ * before it.
  */
 const isCallbackPosition = (name: string, length: number, index: number): boolean => {
-  if (!Array.contains(EFFECT_CALLBACK_RUNNERS, name)) {
+  if (Array.contains(EFFECT_VALUE_CALLBACK_FUNCTIONS, name)) {
     return false;
   }
 
@@ -282,7 +273,7 @@ const isCallbackPosition = (name: string, length: number, index: number): boolea
  */
 const readingOfArgument = (name: string, length: number, index: number): ArgumentReading => {
   return {
-    callbacks: isCallbackPosition(name, length, index),
+    callbacks: isEffectPosition(name, length, index) && isCallbackPosition(name, length, index),
     effects: !Array.contains(EFFECT_ITERABLE_FUNCTIONS, name) && isEffectPosition(name, length, index),
     struct: Array.contains(EFFECT_STRUCT_FUNCTIONS, name),
   };

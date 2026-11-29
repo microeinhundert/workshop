@@ -207,12 +207,14 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * `spawn`, so `yield*` of a command (written in place, bound to a `const`, or built by `ChildProcess.pipeTo`, `prefix`,
  * `setCwd` or `setEnv`), and a command given to an `Effect` function in an argument it runs, are reported too: the
  * effect itself, an element of an array, a property of the struct of `Effect.all`, or a command returned by a callback of
- * a function that runs its callbacks (`flatMap`, `andThen`, `tap`, `acquireUseRelease`, `catchFilter`, `onInterrupt`,
- * the effectful `filter`, `reduce` and `validate`, …), by a `return` nested in its `if`, `try`, `switch` or loop blocks
- * (not by a function declared inside), or by a function of the cases or options object given to `catchTags`,
- * `catchReasons`, `matchEffect`, `matchCauseEffect` or `timeoutOrElse`; and a command piped into one. An argument that
- * only holds a value is not run: the value of `Effect.as`, the service of `provideService`, the values of `annotateLogs`
- * and `annotateCurrentSpan`, and what `succeed`, `succeedSome`, `fromNullishOr`, `isEffect` and the loggers are given.
+ * any other `Effect` function, which runs the effect its callback returns (`flatMap`, `tap`, `catchEager`, `scopedWith`,
+ * `whileLoop`, …; only the value callbacks of `map`, `mapError`, `sync`, `try`, `promise`, `gen` and `fn`, their variants
+ * and the struct of `Effect.all` are not run), by a `return` nested in its `if`, `try`, `switch` or loop blocks (not by a
+ * function declared inside), or by a function of the cases or options object it is given (`catchTags`, `matchEffect`,
+ * `timeoutOrElse`, …); and a command piped into one. An argument that only holds a value is not run: the value of
+ * `Effect.as`, the service of `provideService` (also curried), the values of `annotateLogs`, `annotateLogsScoped`,
+ * `annotateSpans` and `annotateCurrentSpan`, and what `succeed`, `succeedSome`, `sync`, `fail`, `failSync`, `die`,
+ * `fromNullishOr`, `isEffect` and the loggers are given.
  * `Stream.fromEffect(command)` and `Layer.effect(Tag, command)` are outside the model and are not reported. A pipeline is read
  * up to its first step that is no `ChildProcess` combinator, so `command.pipe(runProcess, Effect.tap(f))` is not. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
