@@ -1,6 +1,6 @@
 # Effect community patterns (production-proven, adapted to Effect 4.1.6)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Remix 3 and `effect@4.1.6`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Studio, a Cloudflare Worker built on Effect UI and `effect@4.1.6`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
@@ -105,7 +105,7 @@ The per-user part of Studio's graph is not a layer: `UserData.open(userId)` retu
 
 ### 1.4 `ManagedRuntime` / `run*` only at boundaries
 
-**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, Remix glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
+**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, HTTP boundary glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
 **Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser entry: `apps/site/src/app/ui/hydrate-entry.ts`, which forks the hydrated app, and `apps/site/src/app/ui/page-lifecycle.ts`, which interrupts it as the page goes. A foreign callback that must run an effect (an `ErrorReporter`, a `ReadableStream` source, a body reader) runs it on the calling fiber's services with `Effect.runPromiseWith(services)` or `Effect.runSyncWith(services)`, the services captured with `Effect.context()` or read from the reporting fiber: `defectReporter` in `apps/site/src/app/http/defect-reporting.ts`, `apps/site/src/app/http/file-responses.ts` and `apps/site/src/features/results/api/buffered-range-source.ts` (`studio/no-detached-effect-run` rejects every `Effect.run*` and `Stream.toReadableStream` call that takes no services; it matches the `Effect.`/`Stream.` member form by name, and no house rule or lint setting forbids `import { runPromise } from 'effect/Effect'` or an aliased namespace, so write the member form).
 
@@ -153,7 +153,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 
 - Wrap foreign errors in a `cause: Schema.Defect()` field. They stay serialisable and keep the cause. Niser's warning is "don't swallow the cause".
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
-  - Add `override get message()` on errors that can reach a Worker or Remix boundary (huly-mcp, t3code).
+  - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
 - **Fit for Studio?** Yes. Studio's errors are `Schema.TaggedError` classes in `errors` modules, as CONVENTIONS.md requires.
 

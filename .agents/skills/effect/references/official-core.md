@@ -95,7 +95,7 @@ Sources: `ai-docs/src/04_integration/10_managed-runtime.ts`, https://effect.webs
 
 - `const runtime = ManagedRuntime.make(AppLayer, { memoMap })`; `runtime.runPromise(effect)`, `runtime.runFork`, `runtime.dispose()`.
 - Share layers across runtimes with `Layer.makeMemoMapUnsafe()`.
-- Use when foreign code (Remix handlers, callbacks) must run many effects against one built layer. `Runtime<R>` from v3 is removed.
+- Use when foreign code (HTTP handlers, callbacks) must run many effects against one built layer. `Runtime<R>` from v3 is removed.
 
 ## Resources and Scope
 
