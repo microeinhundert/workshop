@@ -145,6 +145,17 @@ Keep the map in the working log, outside the repository. It covers:
 
 `codegraph_explore` answers most of these in one call each. Ask it before you grep.
 
+In parallel, run `effect-auditor` in hardening mode on the same scope. For `codebase`, give it the Site first. Its hardening section audits the Effect side of items 2 to 6:
+
+- state and ownership;
+- shared mutable state;
+- forks and scopes;
+- single flight;
+- hand-copied types;
+- real sleeps in tests.
+
+Each finding arrives tagged with a property and a lens. Put them in the map. Rank them with your own hotspots, and file the ones its "Hardening candidates" section raises as questions to settle.
+
 ### Phase 1: primitives, ownership, concurrency
 
 - Lift the high-return primitives, fixing systemic bugs once at the root.
@@ -201,7 +212,15 @@ The host can be overloaded. Rerun a single timeout before you call it a failure,
 
 ### Review
 
-Every change to Effect code goes to `effect-auditor`, scoped to the diff. Fix each finding that does not hold or holds only partly. Check the auditor's claims against the installed source, because it can be wrong.
+Every change to Effect code goes to `effect-auditor` in hardening mode, scoped to the wave's diff. Tell it the wave's target property, for example "hardening, property 6, diff `origin/main...HEAD`".
+
+- Fix each finding that does not hold or holds only partly.
+- Check every claim against the installed source, because the auditor can be wrong.
+- File each fix in the decision log under the finding's property tag.
+- A finding the auditor marks as visible in the syntax tree becomes the wave's house rule.
+- A hardening candidate either becomes a test or spec in this wave, or becomes an issue.
+
+The cold reviewer comes after the auditor's findings are fixed, so the two reviews do not overlap.
 
 Then start a fresh read-only reviewer (the Agent tool, `general-purpose`). Give it only the diff range and these five lenses. Do not give it your reasoning.
 
