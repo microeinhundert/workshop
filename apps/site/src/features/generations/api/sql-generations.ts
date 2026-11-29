@@ -8,7 +8,7 @@ import { recordBody, recordRow, RecordRowSchema } from '#src/features/generation
 import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type DraftId, DraftIdSchema, type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
@@ -86,6 +86,24 @@ export class SqlGenerations implements GenerationRepository {
     Request: GenerationRefSchema,
     Result: RecordRowSchema,
   });
+
+  /**
+   * Reads one record as it stands now (`standingRecord`), or none when it does not exist.
+   */
+  readonly get = Effect.fn('SqlGenerations.get')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef) {
+      const row = yield* this.findRow(ref);
+      const now = yield* DateTime.now;
+
+      return Option.map(row, ({ body }) => {
+        return standingRecord(body, now);
+      });
+    },
+    Effect.mapError(failure),
+  );
 
   /**
    * Reads up to a page and one more of the cards of the listed groups, newest first, after the position.
@@ -180,6 +198,24 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
+   * The outcome of a save the stored tombstone refused, carrying that tombstone.
+   */
+  readonly refusal = Effect.fn('SqlGenerations.refusal')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef) {
+      const stored = yield* this.get(ref);
+      const tombstone = yield* Effect.fromOption(stored);
+
+      return SAVE_OUTCOME.Deleted({
+        tombstone,
+      });
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
    * Writes a record, replacing the stored one unless that is a deletion tombstone the record is not: such a save is
    * refused and reports the tombstone, so a late poll can never resurrect a deleted generation. A save keeps the
    * stored favorite, except that a tombstone clears it in the same statement, and keeps the stored group, whose member
@@ -217,22 +253,6 @@ export class SqlGenerations implements GenerationRepository {
   }
 
   /**
-   * Reads one record as it stands now (`standingRecord`), or none when it does not exist.
-   */
-  get(ref: GenerationRef) {
-    const found = this.findRow(ref);
-
-    return Effect.gen(function* () {
-      const row = yield* found;
-      const now = yield* DateTime.now;
-
-      return Option.map(row, ({ body }) => {
-        return standingRecord(body, now);
-      });
-    }).pipe(Effect.mapError(failure));
-  }
-
-  /**
    * The statement that reads up to a page and one more of the cards of the user's rows the selection names, across
    * all drafts, newest first and ties by key, after the position.
    */
@@ -240,27 +260,5 @@ export class SqlGenerations implements GenerationRepository {
     return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
       WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, ...selection, ...rowsAfter(this.sql, 'created', after)])}
       ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
-  }
-
-  /**
-   * The outcome of a save the stored tombstone refused, carrying that tombstone.
-   */
-  refusal(ref: GenerationRef) {
-    const stored = this.get(ref);
-
-    return Effect.gen(function* () {
-      const found = yield* stored;
-
-      return yield* Effect.fromOption(found);
-    }).pipe(
-      Effect.mapBoth({
-        onFailure: failure,
-        onSuccess: (tombstone): SaveOutcome => {
-          return SAVE_OUTCOME.Deleted({
-            tombstone,
-          });
-        },
-      }),
-    );
   }
 }
