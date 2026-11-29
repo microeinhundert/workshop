@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Deferred, Effect, Fiber, MutableRef, Number } from 'effect';
+import { Deferred, Effect, Fiber, MutableRef } from 'effect';
 
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -38,7 +38,7 @@ const pausedStart = (memberships: GroupMembershipRepository, reached: Deferred.D
 const countingSubmission = (paid: MutableRef.MutableRef<number>, usual: Ports['generator']['submit']['run']) => {
   return (...parameters: Parameters<typeof usual>) => {
     return Effect.suspend(() => {
-      MutableRef.update(paid, Number.increment);
+      MutableRef.increment(paid);
 
       return usual(...parameters);
     });

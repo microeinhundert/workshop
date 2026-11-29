@@ -6,7 +6,8 @@ import { ProviderObservationSchema } from '#src/features/generations/model/provi
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 
 /**
- * Asserts how many paid submissions the provider received.
+ * Asserts how many submissions the provider was asked for: every submit call counts, including one interrupted
+ * before it was sent.
  */
 export const expectSubmissions = (count: number) => {
   return ApplicationFixture.useSync((fixture) => {

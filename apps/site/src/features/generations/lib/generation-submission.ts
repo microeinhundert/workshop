@@ -271,8 +271,9 @@ const claimedFirst = Effect.fn('Generations.claimedFirst')(function* (generation
 
 /**
  * Claims a prepared submission, pays for it and records the outcome. A request ID that another submission claimed
- * first returns that generation. An interruption takes effect before the record is claimed or during the provider call,
- * so a claimed record always gets its outcome.
+ * first returns that generation. An interruption takes effect before the record is claimed or at the provider call:
+ * one that arrives while the record is claimed stops the call before it is sent and still records the outcome as
+ * unknown, so a claimed record always gets its outcome and a repeat never pays twice.
  */
 const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (services: SubmissionServices, request: SubmissionRequest, prepared: PreparedSubmission) {
   return yield* Effect.uninterruptibleMask(
