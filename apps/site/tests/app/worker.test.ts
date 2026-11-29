@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, MutableRef, Option } from 'effect';
+import { Array, Duration, Effect, Function, MutableRef, Option } from 'effect';
 
 import { generationPath } from '#tests/helpers/addresses.ts';
 import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
@@ -42,17 +42,17 @@ describe('Worker credential configuration', () => {
 });
 
 /**
- * Waits for the promise the Worker last handed to `waitUntil`, which settles once the request has ended.
+ * Whether the promise the Worker last handed to `waitUntil` settles within the window.
  */
-const requestEnded = Effect.fn('requestEnded')(function* (fixture: Studio) {
+const settlesWithin = Effect.fn('settlesWithin')(function* (fixture: Studio, window: Duration.Duration) {
   const waitedFor = MutableRef.get(fixture.executionContext.kept);
   const kept = Option.getOrThrow(Array.last(waitedFor));
 
-  yield* Effect.promise(Function.constant(kept));
+  return yield* Effect.promise(Function.constant(kept)).pipe(Effect.as(true), Effect.timeoutOption(window), Effect.map(Option.getOrElse(Function.constFalse)));
 });
 
 describe('The end of a request', () => {
-  it.effect('settles the promise kept with waitUntil for a page', () => {
+  it.live('settles the promise kept with waitUntil for a page', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const response = yield* fixture.get('/');
@@ -60,32 +60,33 @@ describe('The end of a request', () => {
         return response.text();
       });
 
-      yield* requestEnded(fixture);
-      assert.strictEqual(response.status, 200);
+      const isSettled = yield* settlesWithin(fixture, Duration.seconds(2));
+      assert.deepStrictEqual([response.status, isSettled], [200, true]);
     });
   });
 
-  it.effect('settles the promise kept with waitUntil for a route miss', () => {
+  it.live('settles the promise kept with waitUntil for a route miss', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const response = yield* fixture.get('/no-such-route');
 
-      yield* requestEnded(fixture);
-      assert.strictEqual(response.status, 404);
+      const isSettled = yield* settlesWithin(fixture, Duration.seconds(2));
+      assert.deepStrictEqual([response.status, isSettled], [404, true]);
     });
   });
 
-  it.effect('settles the promise kept with waitUntil once a streamed body has been read', () => {
+  it.live('settles the promise kept with waitUntil for a streamed body once it has been read', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       const response = yield* fixture.get(generationPath('download', ref));
+
       yield* Effect.promise(() => {
         return response.arrayBuffer();
       });
 
-      yield* requestEnded(fixture);
-      assert.strictEqual(response.status, 200);
+      const isSettled = yield* settlesWithin(fixture, Duration.seconds(2));
+      assert.deepStrictEqual([response.status, isSettled], [200, true]);
     });
   });
 });

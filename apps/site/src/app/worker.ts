@@ -57,11 +57,11 @@ const BROWSER_ASSETS = {
 type RequestContext = Context.Context<SchemaMigrations | UserData>;
 
 /**
- * How a request reports its end to the host: `end` runs once the request's scope has closed, which settles `ended`.
+ * How a request reports its end to the host: `end` runs once the request's scope has closed, which settles what `whenEnded` answers. Nothing waits on the request's deferred until the response exists.
  */
 interface RequestEnding {
   readonly end: Effect.Effect<void>;
-  readonly ended: Promise<void>;
+  readonly whenEnded: () => Promise<void>;
 }
 
 /**
@@ -116,14 +116,14 @@ const requestContextOf = (application: SharedApplication, environment: Environme
  */
 const serveRequests = (application: SharedApplication) => {
   return (request: Request, environment: Environment, executionContext: Pick<ExecutionContext, 'waitUntil'>) => {
-    const { end, ended } = application.requestEnds();
+    const { end, whenEnded } = application.requestEnds();
 
     const response = application.handle(request, requestContextOf(application, environment).pipe(Context.add(RequestEnd, end)));
 
     // A client disconnect answers the request at once, but its fibers finish the writes that must not be cut short
     // afterwards; the host keeps the Worker alive until the request's scope has closed. A response that failed to
     // build started no request scope, so there is nothing to wait for.
-    executionContext.waitUntil(response.then(Function.constant(ended)).catch(Function.constVoid));
+    executionContext.waitUntil(response.then(whenEnded).catch(Function.constVoid));
 
     return response;
   };
@@ -138,7 +138,9 @@ const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) =>
 
     return {
       end: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
-      ended: runtime.runPromise(Deferred.await(ended)),
+      whenEnded: () => {
+        return runtime.runPromise(Deferred.await(ended));
+      },
     };
   };
 };
