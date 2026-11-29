@@ -2,7 +2,7 @@ import { Array, Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -33,7 +33,7 @@ const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.
 const pipedThrough = (node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
-      return member.object === host && isMemberNamed(member, 'pipe');
+      return member.object === host && isPipeMethod(member);
     }),
     Match.orElse(Function.constFalse),
   );

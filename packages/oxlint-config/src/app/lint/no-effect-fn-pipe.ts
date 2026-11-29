@@ -1,7 +1,7 @@
 import { Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -51,7 +51,7 @@ export const noEffectFnPipe = defineRule({
 
     return {
       MemberExpression: (node) => {
-        if (!isMemberNamed(node, 'pipe') || !isEffectFn(references, node.object)) {
+        if (!isPipeMethod(node) || !isEffectFn(references, node.object)) {
           return;
         }
 

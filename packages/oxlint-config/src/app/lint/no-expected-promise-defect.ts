@@ -1,7 +1,7 @@
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -29,22 +29,23 @@ const isFailureReader = (references: References, node: ESTree.Node): boolean => 
 };
 
 /**
- * Whether a call reads the failure of an `Effect.promise`: `Effect.exit(Effect.promise(…))`, or
- * `Effect.promise(…).pipe(Effect.exit)`.
+ * Whether a call reads the failure of an `Effect.promise`: `Effect.exit(Effect.promise(…))`,
+ * `Effect.promise(…).pipe(Effect.exit)` or `pipe(Effect.promise(…), Effect.exit)`.
  */
 const readsPromiseFailure = (references: References, node: ESTree.CallExpression): boolean => {
-  const { callee } = node;
-
-  if (callee.type === 'MemberExpression' && isMemberNamed(callee, 'pipe')) {
-    return (
-      isCallOf(references, callee.object, 'Effect.promise') &&
-      Array.some(node.arguments, (argument) => {
-        return isFailureReader(references, argument);
-      })
-    );
-  }
-
-  return isFailureReader(references, callee) && isCallOf(references, node.arguments[0], 'Effect.promise');
+  return Option.match(pipeCall(references, node), {
+    onNone: () => {
+      return isFailureReader(references, node.callee) && isCallOf(references, node.arguments[0], 'Effect.promise');
+    },
+    onSome: ({ steps, value }) => {
+      return (
+        isCallOf(references, value, 'Effect.promise') &&
+        Array.some(steps, (step) => {
+          return isFailureReader(references, step);
+        })
+      );
+    },
+  });
 };
 
 /**

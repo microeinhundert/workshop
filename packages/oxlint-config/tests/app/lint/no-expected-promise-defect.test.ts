@@ -27,6 +27,10 @@ ruleTester.run('studio/no-expected-promise-defect', noExpectedPromiseDefect, {
       errors: [ERROR],
     },
     {
+      code: "import { Effect, pipe } from 'effect'; const answer = pipe(Effect.promise(() => { return handler(request); }), Effect.exit);",
+      errors: [ERROR],
+    },
+    {
       code: "import { exit, promise } from 'effect/Effect'; const answer = exit(promise(() => { return handler(request); }));",
       errors: [ERROR],
     },

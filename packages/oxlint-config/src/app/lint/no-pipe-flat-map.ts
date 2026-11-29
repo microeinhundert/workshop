@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { pipedSteps } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -21,11 +21,7 @@ export const noPipeFlatMap = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!isPipeCall(references, node)) {
-          return;
-        }
-
-        const flatMaps = Array.filter(node.arguments, (argument) => {
+        const flatMaps = Array.filter(pipedSteps(references, node), (argument) => {
           return isFlatMapCall(references, argument);
         });
 
