@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Path, pipe, Schema, Stream, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { STUDIO_LINT } from '#src/app/studio-lint.ts';
@@ -38,13 +38,6 @@ const PROBE_IMPORTS = [
 const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
- * Everything a stream of Oxlint output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
-
-/**
  * The printed report of one Oxlint run, with only the preset's `no-restricted-imports` entry, on one module per probe import.
  */
 const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
@@ -78,18 +71,15 @@ const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
     },
   );
 
-  const handle = yield* childProcessSpawner.spawn(
+  return yield* childProcessSpawner.string(
     ChildProcess.make('oxlint', ['--config', config, ...files], {
       forceKillAfter: OXLINT_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
+    {
+      includeStderr: true,
+    },
   );
-
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 2,
-  });
-
-  return String.concat(stdout, stderr);
 }, Effect.scoped);
 
 layer(NodeServices.layer)('the relative import globs of the preset, run through the Oxlint CLI', (it) => {

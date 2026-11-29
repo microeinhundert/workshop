@@ -87,13 +87,20 @@ const isArgumentList = (scope: MakeScope, argument: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an object property sets the option, under a plain or a string key, or may set it: a spread, whose properties
- * the rule cannot see.
+ * Whether a node is the identifier `undefined`: an option given it is not set, and falls back to its default.
+ */
+const isUndefinedValue = (node: ESTree.Node): boolean => {
+  return node.type === 'Identifier' && node.name === 'undefined';
+};
+
+/**
+ * Whether an object property sets the option, under a plain or a string key, to something other than `undefined`, or
+ * may set it: a spread, whose properties the rule cannot see.
  */
 const mayHoldOption = (property: ESTree.ObjectExpression['properties'][number], option: string): boolean => {
   return Match.value(property).pipe(
     Match.discriminator('type')('Property', (keyed) => {
-      return Option.contains(staticKeyName(keyed), option);
+      return Option.contains(staticKeyName(keyed), option) && !isUndefinedValue(keyed.value);
     }),
     Match.orElse(Function.constTrue),
   );

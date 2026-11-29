@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { LintRunFailed, RuleNotNamed } from './lint-rule-failures.ts';
@@ -109,13 +109,6 @@ const positionOf = (labels: readonly (typeof LabelSchema.Type)[]): string => {
 };
 
 /**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
-
-/**
  * The failure of a lint run of a package, with what the tool printed in its message: its standard error, or both of its
  * outputs labelled when the report did not decode. `runMain` prints the message, and a field of the failure would stay
  * out of the report.
@@ -130,35 +123,31 @@ const runFailed = (directory: string, printed: string, cause: unknown) => {
 /**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
- * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. Both outputs
- * are read at once: the report comes on standard output, and a tool that cannot start or run says why on standard error,
- * which every failure after the read carries (a report that does not decode, with what the tool printed on standard
- * output after it, an exit code that cannot be read after a signal killed the tool). A non-zero exit code alone is no
- * failure, since Oxlint exits with one when it reports errors.
+ * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report comes on standard output, which the
+ * service's `string` reads to its end; standard error goes to this script's own, where a tool that cannot run says why.
+ * A non-zero exit code is no failure, since Oxlint exits with one when it reports errors.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
   const name = path.basename(directory);
 
-  const handle = yield* childProcessSpawner.spawn(
-    ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
-      cwd: directory,
-      forceKillAfter: SHUTDOWN_GRACE,
-      stdin: 'ignore',
-    }),
+  const output = yield* Effect.mapError(
+    childProcessSpawner.string(
+      ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
+        cwd: directory,
+        forceKillAfter: SHUTDOWN_GRACE,
+        stderr: 'inherit',
+        stdin: 'ignore',
+      }),
+    ),
+    (cause) => {
+      return runFailed(name, 'the tool could not be run', cause);
+    },
   );
 
-  const [output, errors] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 2,
-  });
-
-  yield* Effect.mapError(handle.exitCode, (cause) => {
-    return runFailed(name, errors, cause);
-  });
-
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
-    return runFailed(name, `standard error:\n${errors}\nstandard output:\n${output}`, cause);
+    return runFailed(name, `standard output:\n${output}`, cause);
   });
 
   return Array.filterMap(report.diagnostics, (diagnostic) => {

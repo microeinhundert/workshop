@@ -59,6 +59,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
   'studio/no-pipe-flat-map': 'error',
+  'studio/no-raw-child-process-spawn': 'error',
   'studio/no-re-export': 'error',
   'studio/no-reduce-accumulator-copy': 'error',
   'studio/no-redundant-test-services': 'error',
@@ -120,7 +121,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-block-comments': 'error',
   'studio/require-branded-ids': 'error',
   'studio/require-child-process-force-kill': 'error',
-  'studio/require-child-process-pipe-drain': 'error',
   'studio/require-child-process-stdin': 'error',
   'studio/require-multiline-objects': 'error',
   'studio/require-readable-spacing': 'error',
@@ -178,6 +178,14 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
       'studio/single-top-level-suite': 'error',
+    },
+  },
+  {
+    // This test needs the exit code and the output of one Oxlint run, and the process primitive lives in a package that
+    // lints with this one, so this package cannot depend on it; it reads both outputs to their end at once.
+    files: ['tests/app/lint/require-readable-spacing.cli.test.ts'],
+    rules: {
+      'studio/no-raw-child-process-spawn': 'off',
     },
   },
 ];

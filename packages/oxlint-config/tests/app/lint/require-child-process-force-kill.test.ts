@@ -100,6 +100,15 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
       ],
       name: 'arguments held in a parameter typed as Array of strings',
     },
+    {
+      code: "const command = ChildProcess.make('vp', ['dev'], { forceKillAfter: undefined });",
+      errors: [
+        {
+          messageId: 'missingForceKill',
+        },
+      ],
+      name: 'the option given undefined, which falls back to its default',
+    },
   ],
   valid: [
     "const command = ChildProcess.make('vp', ['dev'], { cwd, forceKillAfter: Duration.seconds(5) });",

@@ -146,6 +146,15 @@ ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
       ],
       name: 'a source without stdin before a destination bound to a name',
     },
+    {
+      code: "const command = ChildProcess.make('vp', ['dev'], { stdin: undefined });",
+      errors: [
+        {
+          messageId: 'missingStdin',
+        },
+      ],
+      name: 'the option given undefined, which falls back to its default',
+    },
   ],
   valid: [
     "const command = ChildProcess.make('vp', ['dev'], { cwd, stdin: 'ignore' });",

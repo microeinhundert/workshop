@@ -52,6 +52,7 @@ import { noMutation } from './lint/no-mutation.ts';
 import { noObjectParameters } from './lint/no-object-parameters.ts';
 import { noOptionalUndefined } from './lint/no-optional-undefined.ts';
 import { noPipeFlatMap } from './lint/no-pipe-flat-map.ts';
+import { noRawChildProcessSpawn } from './lint/no-raw-child-process-spawn.ts';
 import { noReExport } from './lint/no-re-export.ts';
 import { noReduceAccumulatorCopy } from './lint/no-reduce-accumulator-copy.ts';
 import { noRedundantTestServices } from './lint/no-redundant-test-services.ts';
@@ -104,7 +105,6 @@ import { redactedSecretConfig } from './lint/redacted-secret-config.ts';
 import { requireBlockComments } from './lint/require-block-comments.ts';
 import { requireBrandedIds } from './lint/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './lint/require-child-process-force-kill.ts';
-import { requireChildProcessPipeDrain } from './lint/require-child-process-pipe-drain.ts';
 import { requireChildProcessStdin } from './lint/require-child-process-stdin.ts';
 import { requireMultilineObjects } from './lint/require-multiline-objects.ts';
 import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
@@ -183,6 +183,7 @@ export default definePlugin({
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
     'no-pipe-flat-map': noPipeFlatMap,
+    'no-raw-child-process-spawn': noRawChildProcessSpawn,
     'no-re-export': noReExport,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
     'no-redundant-test-services': noRedundantTestServices,
@@ -235,7 +236,6 @@ export default definePlugin({
     'require-block-comments': requireBlockComments,
     'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
-    'require-child-process-pipe-drain': requireChildProcessPipeDrain,
     'require-child-process-stdin': requireChildProcessStdin,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,
