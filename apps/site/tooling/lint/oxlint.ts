@@ -162,9 +162,9 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The boundaries report every cause: the HTTP boundary of a request, answered with the opaque 500, the browser entry
-    // point of the hydrated page, and `ignoreCauseLogged`, the one helper that logs and reports a cause before it drops it.
-    files: ['src/app/http/effect-boundary.ts', 'src/app/ui/hydrate-entry.ts', 'src/shared/lib/logged-failures.ts'],
+    // The boundaries report every cause: the HTTP boundary of a request, answered with the opaque 500, and
+    // `ignoreCauseLogged`, the one helper that logs and reports a cause before it drops it.
+    files: ['src/app/http/effect-boundary.ts', 'src/shared/lib/logged-failures.ts'],
     rules: {
       'studio/no-catch-cause': 'off',
     },

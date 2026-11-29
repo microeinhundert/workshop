@@ -7,13 +7,14 @@ import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does.
+ * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the ones
+ * that return a function that does.
  */
-const FIBER_COLLECTION_RUNS = ['FiberHandle.run', 'FiberMap.run', 'FiberSet.run'];
+const FIBER_COLLECTION_RUNS = ['FiberHandle.run', 'FiberHandle.runtime', 'FiberHandle.runtimePromise', 'FiberMap.run', 'FiberMap.runtime', 'FiberMap.runtimePromise', 'FiberSet.run', 'FiberSet.runtime', 'FiberSet.runtimePromise'];
 
 /**
- * Whether a node reads a fiber-forking function: one of `Effect`, such as `Effect.forkScoped`, or the `run` of a
- * `FiberSet`, `FiberMap` or `FiberHandle`.
+ * Whether a node reads a fiber-forking function: one of `Effect`, such as `Effect.forkScoped`, or the `run`, `runtime` or
+ * `runtimePromise` of a `FiberSet`, `FiberMap` or `FiberHandle`.
  */
 const isFork = (references: References, node: ESTree.Node): boolean => {
   return isReferenceStartingWith(references, node, 'Effect.fork') || isReferenceTo(references, node, FIBER_COLLECTION_RUNS);

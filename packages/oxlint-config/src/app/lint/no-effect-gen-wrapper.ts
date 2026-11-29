@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
@@ -69,15 +69,45 @@ const isCallArgument = (node: InspectedFunction): boolean => {
 };
 
 /**
- * Whether a statement only binds `const`s, which the generator can bind itself.
+ * Whether an expression runs no code of its own when it is evaluated: an identifier, a literal, a function expression,
+ * a member access of such an expression, or a template literal of them. A call is not, so a `const` that holds one cannot
+ * move into the generator without changing when it runs.
+ */
+const isSideEffectFree = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Identifier', 'Literal', 'ArrowFunctionExpression', 'FunctionExpression', Function.constTrue),
+    Match.discriminator('type')('MemberExpression', ({ computed, object, property }) => {
+      return Array.every(computed ? [object, property] : [object], isSideEffectFree);
+    }),
+    Match.discriminator('type')('TemplateLiteral', ({ expressions }) => {
+      return Array.every(expressions, isSideEffectFree);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a declarator holds an initializer that runs no code of its own.
+ */
+const hasSideEffectFreeInit = ({ init }: ESTree.VariableDeclarator): boolean => {
+  return Predicate.isNotNullish(init) && isSideEffectFree(init);
+};
+
+/**
+ * Whether a statement only binds `const`s of side-effect free initializers, which the generator can bind itself.
  */
 const isConstBinding = (statement: ESTree.Node): boolean => {
-  return statement.type === 'VariableDeclaration' && statement.kind === 'const';
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('VariableDeclaration', ({ declarations, kind }) => {
+      return kind === 'const' && Array.every(declarations, hasSideEffectFreeInit);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
  * The argument of a block body's last statement, when that statement returns it and every statement before it only
- * binds `const`s.
+ * binds `const`s of side-effect free initializers.
  */
 const returnedAfterConsts = (block: ESTree.BlockStatement): Option.Option<ESTree.Node | null> => {
   return Option.flatMap(Array.last(block.body), (statement) => {

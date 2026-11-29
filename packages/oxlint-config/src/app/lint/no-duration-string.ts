@@ -2,10 +2,10 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` or
- * `'Infinity'`.
+ * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'`, `'-5 seconds'` or
+ * `'Infinity'`, as the installed `Duration` parses it (a whole number or decimal, no exponent).
  */
-const DURATION_STRING = /^(?:-?Infinity|\d+(?:\.\d+)? (?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
+const DURATION_STRING = /^(?:-?Infinity|-?\d+(?:\.\d+)?\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
 
 /**
  * Whether a node is the key of the property, member or signature it sits in, where a string names a field and is no

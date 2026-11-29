@@ -95,7 +95,7 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
       name: 'an expression body that pipes Effect.gen',
     },
     {
-      code: 'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
+      code: 'const open = (index) => { const shown = rows[index]; return Effect.gen(function* () { yield* show(shown); }); };',
       errors: [
         {
           messageId: 'effectGenWrapper',
@@ -104,7 +104,7 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
       name: 'a const binding before Effect.gen',
     },
     {
-      code: 'function get(ref) { const found = findRow(ref); const now = clock(); return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }',
+      code: `function get(ref) { const found = rows.byRef; const label = \`row \${found.name}\`; const check = () => found; return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }`,
       errors: [
         {
           messageId: 'effectGenWrapper',
@@ -114,6 +114,8 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
     },
   ],
   valid: [
+    'function get(ref) { const found = findRow(ref); const now = clock(); return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }',
+    'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
     'const worker = new Worker(() => Effect.gen(function* () { return yield* job; }));',
     'const run = Effect.fnUntraced(function* (x) { const steps = yield* STEPS; return yield* steps.run(x); });',
     'const respond = Effect.fnUntraced(function* (input) { const caller = yield* currentCaller; return yield* caller.provide(input); });',

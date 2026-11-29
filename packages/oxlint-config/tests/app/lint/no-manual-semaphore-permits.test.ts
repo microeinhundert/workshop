@@ -23,7 +23,7 @@ ruleTester.run('studio/no-manual-semaphore-permits', noManualSemaphorePermits, {
       errors: [ERROR],
     },
     {
-      code: "import { Effect, Semaphore } from 'effect'; const program = Effect.gen(function* () { const permit = yield* Semaphore.make(2); yield* permit.take(1); yield* permit.releaseAll(); });",
+      code: "import { Effect, Semaphore } from 'effect'; const program = Effect.gen(function* () { const permit = yield* Semaphore.make(2); yield* permit.take(1); yield* permit.releaseAll; });",
       errors: [ERROR, ERROR],
     },
     {

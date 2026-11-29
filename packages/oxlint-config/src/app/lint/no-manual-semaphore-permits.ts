@@ -16,7 +16,12 @@ const MANUAL_PERMIT_FUNCTIONS = ['Semaphore.release', 'Semaphore.releaseAll', 'S
 /**
  * The methods of a `Semaphore` that take or release permits by hand.
  */
-const MANUAL_PERMIT_METHODS = ['release', 'releaseAll', 'take', 'takeIfAvailable'];
+const MANUAL_PERMIT_METHODS = ['release', 'take', 'takeIfAvailable'];
+
+/**
+ * The property of a `Semaphore` that is an effect releasing every permit the semaphore holds.
+ */
+const RELEASE_ALL_PROPERTY = 'releaseAll';
 
 /**
  * The `Semaphore` constructors, whose result a binding holds as a semaphore.
@@ -69,7 +74,7 @@ const isSemaphoreBinding = (references: References, node: ESTree.Node): boolean 
 };
 
 /**
- * Whether a member reads a manual permit method, `take`, `takeIfAvailable`, `release` or `releaseAll`.
+ * Whether a member reads a manual permit method, `take`, `takeIfAvailable` or `release`.
  */
 const isPermitMethod = (member: ESTree.MemberExpression): boolean => {
   return Option.exists(memberName(member), (name) => {
@@ -101,8 +106,24 @@ const reportManualPermit = (context: Context, references: References, call: ESTr
 };
 
 /**
- * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, `releaseAll`, as a
- * `Semaphore` module function or as a method of a constant that holds a constructed semaphore): Effect's documentation of
+ * Reports a read of the `releaseAll` effect of a semaphore binding, `yield* permit.releaseAll`.
+ */
+const reportReleaseAll = (context: Context, references: References, member: ESTree.MemberExpression) => {
+  const isReleaseAll = Option.contains(memberName(member), RELEASE_ALL_PROPERTY);
+
+  if (!isReleaseAll || !isSemaphoreBinding(references, unwrapTypedExpression(member.object))) {
+    return;
+  }
+
+  context.report({
+    messageId: 'manualPermit',
+    node: member,
+  });
+};
+
+/**
+ * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, as a `Semaphore`
+ * module function or as a method of a constant that holds a constructed semaphore, and the `releaseAll` property of one): Effect's documentation of
  * `Semaphore.release` asks a manual `take` and `release` to keep the permit counts balanced, which an interruption or a
  * failure between them breaks, and `withPermits` and `withPermitsIfAvailable` release the permits however the effect
  * ends.
@@ -114,6 +135,9 @@ export const noManualSemaphorePermits = defineRule({
     return {
       CallExpression: (node) => {
         reportManualPermit(context, references, node);
+      },
+      MemberExpression: (node) => {
+        reportReleaseAll(context, references, node);
       },
     };
   },

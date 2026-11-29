@@ -1,7 +1,8 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { parentOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
+import { isPipeMethod, pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -31,43 +32,104 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.Unknown'];
 
 /**
- * The call that applies a schema constructor, as `Schema.Defect()` applies `Schema.Defect`, or none when the schema
- * is not called.
+ * The schema functions that read a schema to decode or encode a value and make no schema of it, whose result is no
+ * field declaration.
  */
-const constructorCall = (node: ESTree.Node): Option.Option<ESTree.CallExpression> => {
-  return Option.filter(parentOfType(node, 'CallExpression'), ({ callee }) => {
-    return callee === node;
+const CODEC_PREFIXES = ['Schema.decode', 'Schema.encode'];
+
+/**
+ * Whether a callee is a function of `Schema` that builds a schema from the schemas it is given
+ * (`Schema.optionalKey(schema)`, `Schema.NullOr(schema)`, `Schema.Union([schema])`), not one that decodes or encodes a
+ * value with one.
+ */
+const isSchemaBuilder = (references: References, callee: ESTree.Node): boolean => {
+  return (
+    isReferenceStartingWith(references, callee, 'Schema.') &&
+    !Array.some(CODEC_PREFIXES, (prefix) => {
+      return isReferenceStartingWith(references, callee, prefix);
+    })
+  );
+};
+
+/**
+ * Whether a call takes the node as the schema its schema builder wraps, or as the value of a `pipe` function.
+ */
+const isWrappedBy = (references: References, call: ESTree.CallExpression, node: ESTree.Node): boolean => {
+  const isArgument = Array.some(call.arguments, (argument) => {
+    return argument === node;
+  });
+
+  if (!isArgument) {
+    return false;
+  }
+
+  const isPipedValue = Option.exists(pipeCall(references, call), ({ value }) => {
+    return value === node;
+  });
+
+  return isSchemaBuilder(references, call.callee) || isPipedValue;
+};
+
+/**
+ * The call of a schema builder that takes the node, or that applies it, as `Schema.Defect()` applies `Schema.Defect`.
+ */
+const callBuiltFrom = (references: References, call: ESTree.CallExpression, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Option.liftPredicate(call, (candidate) => {
+    return candidate.callee === node || isWrappedBy(references, candidate, node);
   });
 };
 
 /**
- * The `Schema.optional*` call that wraps a field schema, as `Schema.optionalKey(schema)` does, or none.
+ * The `.pipe(…)` call that runs steps on the node, when the member reads `pipe` of the node and is the callee of that call.
  */
-const optionalWrapper = (references: References, node: ESTree.Node): Option.Option<ESTree.CallExpression> => {
-  return Option.filter(parentOfType(node, 'CallExpression'), (call) => {
-    return Array.contains(call.arguments, node) && isReferenceStartingWith(references, call.callee, 'Schema.optional');
+const pipedCallBuiltFrom = (member: ESTree.MemberExpression, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  const isPipeOfNode = member.object === node && isPipeMethod(member);
+
+  return pipe(
+    Option.fromNullishOr(member.parent),
+    Option.filter(isNodeOfType('CallExpression')),
+    Option.filter(Function.constant(isPipeOfNode)),
+    Option.filter(({ callee }) => {
+      return callee === member;
+    }),
+  );
+};
+
+/**
+ * The node that builds a larger schema out of this one: the call that applies it (`Schema.Defect()`), the call of a
+ * schema builder that takes it (`Schema.optionalKey(…)`, `Schema.NullOr(…)`), the array of a `Schema.Union([…])` that
+ * lists it, or the `.pipe(…)` call that runs steps on it; none for any other use.
+ */
+const builtFrom = (references: References, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Option.flatMap(Option.fromNullishOr(node.parent), (holder) => {
+    return Match.value(holder).pipe(
+      Match.withReturnType<Option.Option<ESTree.Node>>(),
+      Match.discriminator('type')('CallExpression', (call) => {
+        return callBuiltFrom(references, call, node);
+      }),
+      Match.discriminator('type')('ArrayExpression', (list) => {
+        return Option.some(list);
+      }),
+      Match.discriminator('type')('MemberExpression', (member) => {
+        return pipedCallBuiltFrom(member, node);
+      }),
+      Match.orElse(() => {
+        return Option.none();
+      }),
+    );
   });
 };
 
 /**
- * The outermost `Schema.optional*` wrapper of a field schema, or the schema itself when none wraps it.
- */
-const unwrapOptional = (references: References, node: ESTree.Node): ESTree.Node => {
-  return Option.match(optionalWrapper(references, node), {
-    onNone: Function.constant(node),
-    onSome: (wrapper) => {
-      return unwrapOptional(references, wrapper);
-    },
-  });
-};
-
-/**
- * The field schema a schema node declares: the node, or its constructor call, inside any `Schema.optional*` wrappers.
+ * The field schema a schema node ends up as: the node, or the outermost schema built from it.
  */
 const fieldSchema = (references: References, node: ESTree.Node): ESTree.Node => {
-  const declared = Option.getOrElse(constructorCall(node), Function.constant(node));
-
-  return unwrapOptional(references, declared);
+  return Option.match(builtFrom(references, node), {
+    onNone: Function.constant(node),
+    onSome: (built) => {
+      return fieldSchema(references, built);
+    },
+  });
 };
 
 /**

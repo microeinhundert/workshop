@@ -156,7 +156,7 @@ export const noInlineCodec = defineRule({
       description: 'Disallow building a Schema codec and applying it in the same expression, or an HTTP schema codec inside a function.',
     },
     messages: {
-      inlineCodec: '`{{constructor}}(…)` rebuilds the codec on every call. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
+      inlineCodec: '`{{constructor}}(…)` allocates a decoder per call, and recompiles any schema built inline. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
       inlineHttpCodec: '`{{constructor}}` builds its codec when it is called, so inside a function it rebuilds it on every call. Build it once as a module-scope constant and use that.',
     },
     type: 'problem',

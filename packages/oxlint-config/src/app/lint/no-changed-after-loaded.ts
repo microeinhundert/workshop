@@ -1,8 +1,9 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, String } from 'effect';
+import { defineRule, type Definition, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
-import { type IdentifierNode, resolveVariable } from '../../shared/lib/scope.ts';
+import { importedName } from '../../shared/lib/module-imports.ts';
+import { type IdentifierNode, isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * The prefix of the message a query's `onChange` sends when its result arrives: `ChangedNote`.
@@ -33,19 +34,34 @@ const isSendAfterLoaded = (callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an identifier reads a binding imported from another module: `import { ChangedNote } from './note-message.ts'`.
+ * Whether a definition is an import specifier that imports a name of the `Changed…` messages, under any local name:
+ * `import { ChangedNote as noteChanged } from './note-message.ts'`.
  */
-const isImported = (sourceCode: SourceCode, identifier: IdentifierNode): boolean => {
-  return Option.exists(resolveVariable(sourceCode, identifier), ({ defs }) => {
-    return Array.some(defs, (definition) => {
-      return definition.type === 'ImportBinding';
-    });
-  });
+const importsChangedName = ({ node }: Definition): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('ImportSpecifier', (specifier) => {
+      return Option.exists(importedName(specifier), String.startsWith(CHANGED));
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether an identifier reads a binding imported under a `Changed…` name from another module, whatever its local name:
+ * `import { ChangedNote } from './note-message.ts'`.
+ */
+const isImportedChangedName = (sourceCode: SourceCode, identifier: IdentifierNode): boolean => {
+  return (
+    isImportBinding(sourceCode, identifier) &&
+    Option.exists(resolveVariable(sourceCode, identifier), ({ defs }) => {
+      return Array.some(defs, importsChangedName);
+    })
+  );
 };
 
 /**
  * Whether a callee names a `Changed…` message constructor: a member of a message namespace (`NoteMessage.ChangedNote`),
- * or a constructor imported on its own (`ChangedNote`).
+ * or a constructor imported on its own, under any local name (`ChangedNote`).
  */
 const isChangedConstructor = (sourceCode: SourceCode, callee: ESTree.Node): boolean => {
   return Match.value(callee).pipe(
@@ -53,7 +69,7 @@ const isChangedConstructor = (sourceCode: SourceCode, callee: ESTree.Node): bool
       return Option.exists(memberName(member), String.startsWith(CHANGED));
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
-      return pipe(identifier.name, String.startsWith(CHANGED)) && isImported(sourceCode, identifier);
+      return isImportedChangedName(sourceCode, identifier);
     }),
     Match.orElse(Function.constFalse),
   );

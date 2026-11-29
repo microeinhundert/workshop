@@ -48,6 +48,31 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       code: "const FIELDS = { 'cause': Schema.Defect() };",
       errors: [ERROR],
     },
+    {
+      code: 'const FIELDS = { cause: Schema.NullOr(Schema.Defect()) };',
+      errors: [ERROR],
+      name: 'a nullable cause',
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.UndefinedOr(Schema.Defect()) };',
+      errors: [ERROR],
+      name: 'a cause that may be undefined',
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.Union([Schema.String, Schema.Unknown]) };',
+      errors: [ERROR],
+      name: 'a union with an unknown member',
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.Unknown.pipe(Schema.optionalKey) };',
+      errors: [ERROR],
+      name: 'a schema with pipe steps',
+    },
+    {
+      code: 'const FIELDS = { cause: pipe(Schema.Any, Schema.optionalKey) };',
+      errors: [ERROR],
+      name: 'a schema in a pipe function',
+    },
   ],
   valid: [
     "class Failed extends Schema.TaggedError<Failed>()('Failed', { ...FAILURE_FIELDS }) {}",
@@ -55,6 +80,9 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
     'const failure = new Failed({ cause: Schema.decodeUnknownSync(Schema.Unknown)(input) });',
     'const failure = Failed.make({ cause: Schema.decodeUnknownOption(Schema.Struct({ detail: Schema.Any }))(input) });',
     'const failure = OperationError.make({ cause, message });',
+    'const FIELDS = { cause: Schema.NullOr(ServerOnlyCause) };',
+    'const FIELDS = { cause: Schema.Union([Schema.String, Schema.Number]) };',
+    'const failure = Failed.make({ cause: Schema.decodeUnknownSync(Schema.NullOr(Schema.Unknown))(input) });',
     'const Reported = Schema.Struct({ defect: Schema.Defect() });',
     'const Loose = Schema.Struct({ payload: Schema.Unknown });',
     'const Loose = Schema.Struct({ cause: Schema.String, details: Schema.Any });',

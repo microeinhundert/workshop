@@ -8,7 +8,7 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 
 1. Write the rule in `src/app/lint/<rule-name>.ts`.
 2. Register it in `src/app/studio-plugin.ts`.
-3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
+3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
 5. Fix what it reports across the workspace in the same change.
 

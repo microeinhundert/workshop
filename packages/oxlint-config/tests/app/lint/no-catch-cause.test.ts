@@ -33,14 +33,19 @@ ruleTester.run('studio/no-catch-cause', noCatchCause, {
       name: 'ignoring the cause',
     },
     {
-      code: 'const saved = save(summary).pipe(Effect.tapCause(report));',
+      code: 'const rows = Stream.catchCause(stream, recover);',
       errors: [ERROR],
-      name: 'tapping the cause',
+      name: 'catching the cause of a stream',
     },
     {
-      code: 'const saved = Effect.tapCauseIf(save(summary), isDie, report);',
+      code: 'const rows = stream.pipe(Stream.ignoreCause);',
       errors: [ERROR],
-      name: 'tapping a filtered cause',
+      name: 'ignoring the cause of a stream',
+    },
+    {
+      code: 'const live = Layer.catchCause(layer, recover);',
+      errors: [ERROR],
+      name: 'catching the cause of a layer',
     },
   ],
   valid: [
@@ -50,6 +55,9 @@ ruleTester.run('studio/no-catch-cause', noCatchCause, {
     'const rendered = render(source).pipe(Effect.mapError(previewUnavailable));',
     'const rendered = render(source).pipe(Effect.catchDefect(reportedPreviewUnavailable));',
     'const rendered = render(source).pipe(Effect.catch(previewUnavailable));',
-    'const rendered = Stream.catchCause(stream, recover);',
+    'const saved = save(summary).pipe(Effect.tapCause(report));',
+    'const saved = Effect.tapCauseIf(save(summary), isDie, report);',
+    'const rows = Stream.tapCause(stream, report);',
+    "import { Stream } from './local'; const rows = Stream.catchCause(stream, recover);",
   ],
 });

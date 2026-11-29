@@ -24,7 +24,7 @@ ruleTester.run('studio/no-changed-after-loaded', noChangedAfterLoaded, {
       name: 'a message constructor imported on its own',
     },
     {
-      code: "import { ChangedNote as Changed } from './note-message.ts'; story.loaded('note', note).send(Changed());",
+      code: "import { ChangedNote as noteChanged } from './note-message.ts'; story.loaded('note', note).send(noteChanged());",
       errors: [CHANGED_ERROR],
       name: 'an aliased import',
     },
@@ -36,6 +36,7 @@ ruleTester.run('studio/no-changed-after-loaded', noChangedAfterLoaded, {
     'story.send(NoteMessage.ChangedNote());',
     "story.loaded('note', note).send(message);",
     "const ChangedNote = () => note; story.loaded('note', note).send(ChangedNote());",
+    "import { ClickedSave as ChangedX } from './note-message.ts'; story.loaded('note', note).send(ChangedX());",
     "import { ClickedSave } from './note-message.ts'; story.loaded('note', note).send(ClickedSave());",
   ],
 });
