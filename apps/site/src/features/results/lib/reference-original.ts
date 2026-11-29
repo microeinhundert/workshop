@@ -1,4 +1,4 @@
-import { Effect, Struct } from 'effect';
+import { Effect } from 'effect';
 
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { requireStoredReference } from '#src/features/results/model/result-references.ts';
@@ -19,9 +19,14 @@ export const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, i
 
 /**
  * The whole stored original of a reference image: nothing touches storage until the operation runs, which the renderer
- * does once it holds the codec permit. The fetched body is released however the read ends, so an interruption between
- * the fetch and the read leaves no body open.
+ * does once it holds the codec permit. Both the fetch and the read stay interruptible, so the renderer's bound ends a
+ * stalled one, and the fetched body is released however the read ends, so an interruption between the fetch and the
+ * read leaves no body open.
  */
 export const originalBytes = (images: ImageStore, id: ImageId) => {
-  return Effect.acquireUseRelease(storedOriginal(images, id), Struct.get('readBytes'), releasedAssetBody);
+  return Effect.uninterruptibleMask((restore) => {
+    return Effect.flatMap(restore(storedOriginal(images, id)), (asset) => {
+      return restore(asset.readBytes).pipe(Effect.ensuring(releasedAssetBody(asset)));
+    });
+  });
 };
