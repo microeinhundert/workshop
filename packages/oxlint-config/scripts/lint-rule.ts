@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -107,22 +107,57 @@ const positionOf = (labels: readonly (typeof LabelSchema.Type)[]): string => {
 };
 
 /**
+ * A lint run printed no report: the tool could not start or stopped early. `output` holds what it printed to standard
+ * error.
+ */
+class LintRunFailed extends Schema.TaggedError<
+  LintRunFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('LintRunFailed', {
+  message: Schema.String,
+  output: Schema.String,
+}) {}
+
+/**
+ * Everything a stream of process output carried, as text.
+ */
+const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
+  return stream.pipe(Stream.decodeText, Stream.mkString);
+};
+
+/**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
- * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is.
+ * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. Both outputs
+ * are read: the report comes on standard output, and a tool that cannot start or run says why on standard error, which
+ * the failure carries when there is no report to read. A non-zero exit code alone is no failure, since Oxlint exits with
+ * one when it reports errors.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
 
-  const output = yield* spawner.string(
+  const handle = yield* spawner.spawn(
     ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
       cwd: directory,
       forceKillAfter: SHUTDOWN_GRACE,
     }),
   );
 
-  const report = yield* decodeReport(output);
+  const [output, errors] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
+    concurrency: 2,
+  });
+
+  const exitCode = yield* handle.exitCode;
+
+  const report = yield* Effect.mapError(decodeReport(output), () => {
+    return LintRunFailed.make({
+      message: `The lint run of ${path.basename(directory)} exited with code ${exitCode} and printed no report.`,
+      output: errors,
+    });
+  });
 
   return Array.filterMap(report.diagnostics, (diagnostic) => {
     if (diagnostic.code !== code) {
@@ -131,7 +166,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
     return Result.succeed(`${path.join(path.basename(directory), diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
   });
-});
+}, Effect.scoped);
 
 /**
  * The command line named no rule.
