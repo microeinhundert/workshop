@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import { OutlineIcon, OutlineIconDot } from '#src/views/outline-icon.ts';
+import { OutlineIcon, OutlineIconDot } from '#src/shared/ui/outline-icon.ts';
 
 /**
  * Letter-i-in-a-circle icon of more information.

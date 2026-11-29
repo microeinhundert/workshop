@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import { OutlineIcon } from '#src/views/outline-icon.ts';
+import { OutlineIcon } from '#src/shared/ui/outline-icon.ts';
 
 /**
  * Right-pointing chevron icon of going to the next item.

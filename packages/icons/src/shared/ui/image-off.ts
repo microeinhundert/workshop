@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import { OutlineIcon, OutlineIconDot } from '#src/views/outline-icon.ts';
+import { OutlineIcon, OutlineIconDot } from '#src/shared/ui/outline-icon.ts';
 
 /**
  * Crossed-out picture icon of an image that could not be loaded.
