@@ -4,6 +4,22 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
   invalid: [
     {
+      code: 'const members = Effect.fn(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });',
+      errors: [
+        {
+          messageId: 'serviceUseFn',
+        },
+      ],
+    },
+    {
+      code: 'const members = Effect.fnUntraced(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); }, Effect.orDie);',
+      errors: [
+        {
+          messageId: 'serviceUsePiped',
+        },
+      ],
+    },
+    {
       code: 'const digest = Effect.fnUntraced(function* (token) { const hasher = yield* Digest.Digest; return yield* hasher.digest(token); });',
       errors: [
         {
@@ -47,7 +63,7 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
       code: 'const members = Effect.fn("members")(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });',
       errors: [
         {
-          messageId: 'serviceUse',
+          messageId: 'serviceUseFn',
         },
       ],
     },

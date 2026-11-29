@@ -240,6 +240,32 @@ const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.
 };
 
 /**
+ * The diagnostic for a service-calling generator, chosen from the call that wraps it: `Effect.fn` (named or curried)
+ * keeps its span and takes an arrow that returns `Service.use(…)`; `Effect.fnUntraced` opens no span, so its wrapper
+ * is dropped, and the pipe arguments it also receives go onto the returned call; any other wrapper is dropped too.
+ */
+const serviceUseMessageId = (node: ESTree.Function): 'serviceUse' | 'serviceUseFn' | 'serviceUsePiped' => {
+  const { parent } = node;
+
+  if (parent?.type !== 'CallExpression' || parent.arguments[0] !== node) {
+    return 'serviceUse';
+  }
+
+  const { callee } = parent;
+  const builder = callee.type === 'CallExpression' ? callee.callee : callee;
+
+  if (isQualifiedMember(builder, ['Effect.fn'])) {
+    return 'serviceUseFn';
+  }
+
+  if (isQualifiedMember(builder, ['Effect.fnUntraced']) && parent.arguments.length > 1) {
+    return 'serviceUsePiped';
+  }
+
+  return 'serviceUse';
+};
+
+/**
  * Reports a generator that only binds a service and returns one call of it, which `Service.use` writes directly.
  */
 const reportServiceCall = (context: Context, node: ESTree.Function) => {
@@ -257,7 +283,7 @@ const reportServiceCall = (context: Context, node: ESTree.Function) => {
 
   if (isServicePair) {
     context.report({
-      messageId: 'serviceUse',
+      messageId: serviceUseMessageId(node),
       node,
     });
   }
@@ -299,7 +325,9 @@ export const noEffectGenWrapper = defineRule({
     messages: {
       effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
       oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
-      serviceUse: 'This generator only yields a service and calls it. Write it as `Service.use((service) => service.method(…))`; under `Effect.fnUntraced`, which takes only generator bodies, drop the wrapper and write a plain function that returns it.',
+      serviceUse: 'This generator only yields a service and calls it. Drop the wrapper: write a plain function that returns `Service.use((service) => service.method(…))`.',
+      serviceUseFn: 'This generator only yields a service and calls it. Keep `Effect.fn` (its span stays) and pass an arrow that returns `Service.use((service) => service.method(…))`.',
+      serviceUsePiped: 'This generator only yields a service and calls it. Drop the `Effect.fnUntraced` wrapper: write a plain function that returns `Service.use((service) => service.method(…))`, and pipe the extra arguments onto that call.',
     },
     type: 'suggestion',
   },
