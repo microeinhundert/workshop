@@ -1,25 +1,12 @@
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * The `*Unsafe` APIs that must act outside a runtime everywhere, each with its reason.
+ * The options of `studio/no-unsafe-effect-apis` for files that may use the given `*Unsafe` APIs, each of which must act
+ * outside a runtime. An override replaces the options, so each lists every API its files use.
  */
-const ALLOWED_UNSAFE_APIS: readonly string[] = [
-  // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
-  'Layer.makeMemoMapUnsafe',
-  // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
-  // `Stream.fromEventListener` does (`reportEach` of `@studio/ui`'s event streams).
-  'Queue.offerUnsafe',
-  // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
-  'Semaphore.makeUnsafe',
-];
-
-/**
- * The options of `studio/no-unsafe-effect-apis` for files that may also use the given APIs; an override replaces the
- * options, so each carries the allowances every file has.
- */
-const allowing = (...extra: readonly string[]) => {
+const allowing = (...apis: readonly string[]) => {
   return {
-    allow: [...ALLOWED_UNSAFE_APIS, ...extra],
+    allow: apis,
   };
 };
 
@@ -123,6 +110,20 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
  */
 export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
+    files: ['src/app/worker.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('Layer.makeMemoMapUnsafe')],
+    },
+  },
+  {
+    // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
+    files: ['src/shared/api/image-codec-permit.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': ['error', allowing('Semaphore.makeUnsafe')],
+    },
+  },
+  {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
     // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
     files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
@@ -148,7 +149,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The test clock's `nowUnsafe` answers synchronously from the `Ref` the test owns.
     files: ['tests/app/lib/studio-service.polling-deadline.test.ts', 'tests/app/lib/studio-service.polling-window.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': ['error', allowing('Ref.getUnsafe')],
+      'studio/no-unsafe-effect-apis': ['error', allowing('DateTime.makeUnsafe', 'Ref.getUnsafe')],
     },
   },
   {
@@ -156,14 +157,14 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // directly.
     files: ['tests/features/drafts/api/chat-image-source.lifecycle.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': ['error', allowing('Deferred.doneUnsafe')],
+      'studio/no-unsafe-effect-apis': ['error', allowing('DateTime.makeUnsafe', 'Deferred.doneUnsafe')],
     },
   },
   {
     // The tests' `SecureRandom` is the real bytes source, passed as the service's own implementation.
     files: ['tests/helpers/in-memory-ports.ts', 'tests/app/http/page-csp-policy.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': ['error', allowing('SecureRandom.randomBytesUnsafe')],
+      'studio/no-unsafe-effect-apis': ['error', allowing('DateTime.makeUnsafe', 'SecureRandom.randomBytesUnsafe')],
     },
   },
   {

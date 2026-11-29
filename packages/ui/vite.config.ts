@@ -16,6 +16,19 @@ const UI_LINT: OxlintConfig = {
   overrides: [
     ...(STUDIO_LINT.overrides ?? []),
     {
+      // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
+      // `Stream.fromEventListener` does (`reportEach`).
+      files: ['src/shared/lib/event-streams.ts'],
+      rules: {
+        'studio/no-unsafe-effect-apis': [
+          'error',
+          {
+            allow: ['Queue.offerUnsafe'],
+          },
+        ],
+      },
+    },
+    {
       // The kit's primitives and their event and gesture streams are where the DOM is read, so components need not.
       files: ['src/shared/ui/**', 'src/shared/lib/**'],
       rules: {

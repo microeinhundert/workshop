@@ -8,7 +8,6 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Options of every API, error and not-found response: intermediaries must not cache it.
- * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
 export const UNCACHED_RESPONSE_OPTIONS = {
   headers: {
@@ -60,6 +59,7 @@ export const ErrorBodySchema = Schema.Struct({
 
 /**
  * A JSON error response with the given status and a body made by {@link ErrorBodySchema}.
+ * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
 export const errorBodyResponse = (body: typeof ErrorBodySchema.Type, status: number) => {
   return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe(ErrorBodySchema.make(body), UNCACHED_RESPONSE_OPTIONS), status);
