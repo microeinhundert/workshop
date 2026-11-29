@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Fiber, Function } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { CodecPermit, STALE_TICKET_AGE } from '#src/shared/api/image-codec-permit.ts';
 
 /**
  * Builds a fresh codec permit and the runner of codec work under it, which fails with `busy` when the permit stays
@@ -13,9 +13,9 @@ const freshRunner = Effect.map(CodecPermit.make, (permit) => {
 });
 
 /**
- * The age in milliseconds past which a ticket is stale: the wait, one check interval, the I/O bound and the codec work.
+ * The age in milliseconds past which a ticket is stale.
  */
-const STALE_TICKET_MILLIS = 45_050;
+const STALE_TICKET_MILLIS = Duration.toMillis(STALE_TICKET_AGE);
 
 describe('Image codec permit', () => {
   it.effect('fails a request with its busy failure at its first check after other codec work held the permit for ten seconds', () => {

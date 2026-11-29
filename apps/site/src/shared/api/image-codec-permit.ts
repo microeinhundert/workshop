@@ -36,7 +36,7 @@ const MAX_CODEC_WORK = Duration.seconds(30);
  * to a request whose fiber stopped running without leaving the line, such as one workerd dropped, and would otherwise
  * block every later request.
  */
-const STALE_TICKET_AGE = Duration.sum(Duration.sum(Duration.sum(MAX_PERMIT_WAIT, PERMIT_CHECK_INTERVAL), MAX_PERMIT_IO), MAX_CODEC_WORK);
+export const STALE_TICKET_AGE = Duration.sum(Duration.sum(Duration.sum(MAX_PERMIT_WAIT, PERMIT_CHECK_INTERVAL), MAX_PERMIT_IO), MAX_CODEC_WORK);
 
 /**
  * Builds the codec permit: a fair line of one permit with the codec's wait, check interval and stale age.
