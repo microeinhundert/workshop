@@ -16,11 +16,11 @@ const INDENT = '      ';
 /**
  * One module's helpers that a table lists, by the number the table keys them with.
  */
-interface Numbered {
-  readonly [key: string]: {
+type Numbered = {
+  readonly [Key in string]: {
     readonly [key: string]: readonly string[];
   };
-}
+};
 
 /**
  * A table of the generated source: what it is called and documented as, and which helpers it lists with which number.

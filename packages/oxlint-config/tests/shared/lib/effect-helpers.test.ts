@@ -10,9 +10,9 @@ import { countedDuals, type Numbered, returnsFunction, runtimeExport, runtimeMod
 /**
  * The classification of every helper, by `Module.helper`.
  */
-interface ClassificationsByName {
-  readonly [key: string]: Classification;
-}
+type ClassificationsByName = {
+  readonly [Key in string]: Classification;
+};
 
 /**
  * The helpers of the installed Effect, read from its syntax trees once for the suite.

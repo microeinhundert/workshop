@@ -7,6 +7,7 @@ import { componentNamePrefix } from './lint/component-name-prefix.ts';
 import { componentPropsDoc } from './lint/component-props-doc.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
 import { declaredDependencies } from './lint/declared-dependencies.ts';
+import { dictionaryTypeAlias } from './lint/dictionary-type-alias.ts';
 import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
@@ -136,6 +137,7 @@ export default definePlugin({
     'component-props-doc': componentPropsDoc,
     'consistent-service-definition': consistentServiceDefinition,
     'declared-dependencies': declaredDependencies,
+    'dictionary-type-alias': dictionaryTypeAlias,
     'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,

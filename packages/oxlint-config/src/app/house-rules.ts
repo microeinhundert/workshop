@@ -11,6 +11,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/component-props-doc': 'error',
   'studio/consistent-service-definition': 'error',
   'studio/declared-dependencies': 'error',
+  'studio/dictionary-type-alias': 'error',
   // Enabled for tests below, where the case tables are.
   'studio/each-object-rows': 'off',
   'studio/effect-fn-span-name': 'error',

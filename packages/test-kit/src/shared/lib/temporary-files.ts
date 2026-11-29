@@ -4,9 +4,9 @@ import { Effect, FileSystem, Path, Predicate, Record, Schema } from 'effect';
  * The files of a fixture directory, by path relative to its root: a string is written verbatim, any other JSON value
  * as a manifest, indented by two spaces and ended by a line break as npm writes one.
  */
-export interface FileTree {
-  readonly [key: string]: Schema.Json;
-}
+export type FileTree = {
+  readonly [Key in string]: Schema.Json;
+};
 
 /**
  * JSON as text, indented by two spaces as npm writes manifests.

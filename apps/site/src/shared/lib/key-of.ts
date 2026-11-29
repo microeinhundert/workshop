@@ -3,9 +3,9 @@ import { Record } from 'effect';
 /**
  * The tables `isKeyOf` takes: objects whose values share one type.
  */
-interface Table<Value> {
-  readonly [key: string]: Value;
-}
+type Table<Value> = {
+  readonly [Key in string]: Value;
+};
 
 /**
  * Guard that narrows a string to the keys of a table, for a lookup in a table whose keys are exact:
