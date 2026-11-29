@@ -49,7 +49,7 @@ const ANSWERS: readonly unknown[] = [
 /**
  * A Claude that gives {@link ANSWERS} in order, decoded through each task's schema, and records every prompt.
  */
-const scriptedClaude = Effect.fnUntraced(function* () {
+const scriptedClaude = Effect.gen(function* () {
   const prompts = yield* Ref.make<readonly string[]>([]);
 
   /**
@@ -75,7 +75,7 @@ layer(NodeServices.layer)('Claude author', (it) => {
   it.effect('names the failed spec by the path it was saved at', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const { claude, prompts } = yield* scriptedClaude();
+      const { claude, prompts } = yield* scriptedClaude;
       const workspace = yield* specWorkspace;
 
       const author = yield* claudeAuthor({
