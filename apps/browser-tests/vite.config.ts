@@ -109,7 +109,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
           everyFunction: true,
         },
       ],
-      'studio/no-known-value-widening': 'off',
       'studio/no-runtime-typeof': 'off',
       'studio/no-unknown-returns': 'off',
       'studio/prefer-predicate-callback': 'off',
