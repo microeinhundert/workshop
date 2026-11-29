@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -115,14 +115,13 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
 
-  const handle = yield* spawner.spawn(
+  const output = yield* spawner.string(
     ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
       cwd: directory,
       forceKillAfter: SHUTDOWN_GRACE,
     }),
   );
 
-  const output = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString);
   const report = yield* decodeReport(output);
 
   return Array.filterMap(report.diagnostics, (diagnostic) => {
@@ -132,7 +131,19 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
     return Result.succeed(`${path.join(path.basename(directory), diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
   });
-}, Effect.scoped);
+});
+
+/**
+ * The command line named no rule.
+ */
+class RuleNotNamed extends Schema.TaggedError<
+  RuleNotNamed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RuleNotNamed', {
+  message: Schema.String,
+}) {}
 
 /**
  * What the command line asks for: the rule (`no-throw` or `studio/no-throw`) and, optionally, the packages by directory
@@ -144,7 +155,11 @@ const request = Effect.gen(function* () {
 
   return yield* Option.match(Array.head(args), {
     onNone: () => {
-      return Effect.die('Name the rule to run: `npm run lint:rule -- <rule> [package...]`, for example `no-throw`.');
+      return Effect.fail(
+        RuleNotNamed.make({
+          message: 'Name the rule to run. In packages/oxlint-config: `npm run lint:rule -- <rule> [package...]`, for example `npm run lint:rule -- no-throw`.',
+        }),
+      );
     },
     onSome: (name) => {
       return Effect.succeed({
