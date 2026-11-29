@@ -21,6 +21,11 @@ ruleTester.run('studio/no-scene-start', noSceneStart, {
       name: 'Scene.start',
     },
     {
+      code: "import { Story } from '@effect/ui/testing';\nconst story = Story.start(Card, props);",
+      errors: [ERROR],
+      name: 'Story.start',
+    },
+    {
       code: "import * as HtmlScene from '@effect/ui/html/testing/HtmlScene';\nconst scene = HtmlScene.start(Card, props);",
       errors: [ERROR],
       name: 'a namespace import of the HtmlScene module',
@@ -44,6 +49,10 @@ ruleTester.run('studio/no-scene-start', noSceneStart, {
     {
       code: "import { Scene } from '@effect/ui/testing';\nconst scene = Scene.make(Card, props);",
       name: 'Scene.make',
+    },
+    {
+      code: "import { Story } from '@effect/ui/testing';\nconst story = Story.make(Card, props);",
+      name: 'Story.make',
     },
     {
       code: 'const scene = HtmlScene.start(Card, props);',
