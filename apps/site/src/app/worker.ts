@@ -1,5 +1,5 @@
 import type { ExecutionContext } from '@cloudflare/workers-types';
-import { Cause, ConfigProvider, Context, Deferred, Effect, Layer, ManagedRuntime } from 'effect';
+import { Cause, ConfigProvider, Context, Deferred, Effect, Function, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserFiles, browserHydrate, stylesheet } from 'studio:assets';
@@ -57,10 +57,10 @@ const BROWSER_ASSETS = {
 type RequestContext = Context.Context<SchemaMigrations | UserData>;
 
 /**
- * How a request reports its end to the host: `end` is called once the request's scope has closed, which settles `ended`.
+ * How a request reports its end to the host: `end` runs once the request's scope has closed, which settles `ended`.
  */
 interface RequestEnding {
-  readonly end: () => void;
+  readonly end: Effect.Effect<void>;
   readonly ended: Promise<void>;
 }
 
@@ -118,11 +118,14 @@ const serveRequests = (application: SharedApplication) => {
   return (request: Request, environment: Environment, executionContext: Pick<ExecutionContext, 'waitUntil'>) => {
     const { end, ended } = application.requestEnds();
 
-    // A client disconnect answers the request at once, but its fibers finish the writes that must not be cut short
-    // afterwards; the host keeps the Worker alive until the request's scope has closed.
-    executionContext.waitUntil(ended);
+    const response = application.handle(request, requestContextOf(application, environment).pipe(Context.add(RequestEnd, end)));
 
-    return application.handle(request, requestContextOf(application, environment).pipe(Context.add(RequestEnd, end)));
+    // A client disconnect answers the request at once, but its fibers finish the writes that must not be cut short
+    // afterwards; the host keeps the Worker alive until the request's scope has closed. A response that failed to
+    // build started no request scope, so there is nothing to wait for.
+    executionContext.waitUntil(response.then(Function.constant(ended)).catch(Function.constVoid));
+
+    return response;
   };
 };
 
@@ -134,9 +137,7 @@ const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) =>
     const ended = runtime.runSync(Deferred.make<void>());
 
     return {
-      end: () => {
-        runtime.runSync(Deferred.succeed(ended, undefined));
-      },
+      end: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
       ended: runtime.runPromise(Deferred.await(ended)),
     };
   };

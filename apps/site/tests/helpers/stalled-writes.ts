@@ -23,8 +23,10 @@ interface ArmedStall {
 
 /**
  * Holds a statement back until its stall is released. It yields first because the web handler registers its abort
- * listener only after it forks the request: reached synchronously (an in-memory database answers at once), the write
- * would be announced, and would run, before the abort could land. D1 is always asynchronous.
+ * listener only after it forks the request. A route whose path to the write is synchronous (the connection forms
+ * reached through an in-memory database) would announce the write, and run it, before the abort could land; D1 is
+ * always asynchronous, so the yield makes the test as late as production is. Routes that already reach the write
+ * asynchronously, such as MCP, which reads its body through a promise, are not affected by the extra yield.
  */
 const heldBack = <Row, Failure>(statement: Effect.Effect<Row, Failure>, { entered, release }: WriteStall) => {
   return Effect.yieldNow.pipe(Effect.andThen(Deferred.succeed(entered, undefined)), Effect.andThen(Deferred.await(release)), Effect.andThen(statement));

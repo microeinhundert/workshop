@@ -2,13 +2,13 @@ import { Context, Effect, Function } from 'effect';
 import type { HttpServerResponse } from 'effect/http';
 
 /**
- * Tells the host that a request has ended, which is when its scope has closed and every fiber the request started, such
+ * The effect that tells the host a request has ended, which is when its scope has closed and every fiber the request started, such
  * as the handler fiber of an RPC or an MCP call, has finished. Requests served without a host that waits (tests,
  * `effect/http` alone) need not provide it.
  */
-export const RequestEnd = Context.Reference<() => void>('@studio/site/app/http/request-end/RequestEnd', {
+export const RequestEnd = Context.Reference<Effect.Effect<void>>('@studio/site/app/http/request-end/RequestEnd', {
   defaultValue: () => {
-    return Function.constVoid;
+    return Effect.void;
   },
 });
 
@@ -18,9 +18,7 @@ export const RequestEnd = Context.Reference<() => void>('@studio/site/app/http/r
  */
 export const reportRequestEnd = Effect.fnUntraced(function* <Failure, Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Requirements>) {
   const ended = yield* RequestEnd;
-  yield* Effect.addFinalizer(() => {
-    return Effect.sync(ended);
-  });
+  yield* ended.pipe(Function.constant, Effect.addFinalizer);
 
   return yield* handler;
 });
