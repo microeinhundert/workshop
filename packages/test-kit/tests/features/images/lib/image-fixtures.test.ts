@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Bytes, Option, Tuple } from 'effect';
 
-import { int32, uint16, uint32 } from '#src/big-endian.ts';
-import { gif } from '#src/gif-images.ts';
-import { heic } from '#src/heic-images.ts';
-import { iccProfile } from '#src/icc-profiles.ts';
-import { ico } from '#src/ico-images.ts';
-import { exifOrientation, iccSegments, IPTC_RECORD, jpegSegments, multiPictureIndex, withJpegSegments, XMP_WITH_GPS } from '#src/jpeg-segments.ts';
-import { jpeg2000 } from '#src/jpeg2000-images.ts';
-import { png } from '#src/png-images.ts';
+import { int32, uint16, uint32 } from '#src/features/images/lib/big-endian.ts';
+import { gif } from '#src/features/images/lib/gif-images.ts';
+import { heic } from '#src/features/images/lib/heic-images.ts';
+import { iccProfile } from '#src/features/images/lib/icc-profiles.ts';
+import { ico } from '#src/features/images/lib/ico-images.ts';
+import { exifOrientation, iccSegments, IPTC_RECORD, jpegSegments, multiPictureIndex, withJpegSegments, XMP_WITH_GPS } from '#src/features/images/lib/jpeg-segments.ts';
+import { jpeg2000 } from '#src/features/images/lib/jpeg2000-images.ts';
+import { png } from '#src/features/images/lib/png-images.ts';
 
 /**
  * The smallest JPEG skeleton: start of image, start of scan and end of image.

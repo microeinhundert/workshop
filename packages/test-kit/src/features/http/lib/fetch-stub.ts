@@ -1,7 +1,7 @@
 import { Array, Effect, Option, pipe, Predicate, String } from 'effect';
 
-import type { Fetcher } from '#src/http-client-stub.ts';
-import { recordedCalls, type ScriptedOperation, scriptedOperation } from '#src/scripted-operation.ts';
+import type { Fetcher } from '#src/features/http/lib/http-client-stub.ts';
+import { recordedCalls, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
 
 /**
  * The `fetch` a test scripts: it records every outbound call and answers each one from its script.

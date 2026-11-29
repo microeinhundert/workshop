@@ -2,13 +2,13 @@ import { assert, describe, it } from '@effect/vitest';
 import { Console, Duration, Effect, Exit, Fiber, Metric, MutableRef, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { quiet, settled } from '#src/component-views.ts';
-import { firstOf } from '#src/first-of.ts';
-import { freshMetricRegistry, withFreshMetrics } from '#src/metric-registry.ts';
-import { counted, countOf } from '#src/metrics.ts';
-import { recordedConsole } from '#src/recorded-console.ts';
-import { unusedCrypto } from '#src/unused-crypto.ts';
-import { decodeJson, encodeJson } from '#src/wire.ts';
+import { freshMetricRegistry, withFreshMetrics } from '#src/features/logs/lib/metric-registry.ts';
+import { counted, countOf } from '#src/features/logs/lib/metrics.ts';
+import { recordedConsole } from '#src/features/logs/lib/recorded-console.ts';
+import { quiet, settled } from '#src/features/views/lib/component-views.ts';
+import { firstOf } from '#src/shared/lib/first-of.ts';
+import { unusedCrypto } from '#src/shared/lib/unused-crypto.ts';
+import { decodeJson, encodeJson } from '#src/shared/lib/wire.ts';
 
 /**
  * A counter of sent images, by their format.

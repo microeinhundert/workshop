@@ -1,6 +1,6 @@
 import { Array, Bytes, Option, Predicate } from 'effect';
 
-import { uint16 } from '#src/big-endian.ts';
+import { uint16 } from '#src/features/images/lib/big-endian.ts';
 
 /**
  * Marker byte of the start-of-scan segment, after which entropy-coded data follows instead of segments.

@@ -39,7 +39,7 @@ const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(STUDIO_LINT.overrides ?? [], (over
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // Effect defines `Metric.MetricRegistry` as a native `Map`, so a test's fresh registry is constructed as one.
-    files: ['src/metric-registry.ts'],
+    files: ['src/features/logs/lib/metric-registry.ts'],
     rules: {
       'eslint/no-restricted-globals': [
         'error',
@@ -51,7 +51,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
-    files: ['src/png-images.ts'],
+    files: ['src/features/images/lib/png-images.ts'],
     rules: {
       'import/no-nodejs-modules': [
         'error',

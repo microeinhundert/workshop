@@ -5,7 +5,7 @@ import { HtmlScene } from '@effect/ui/html/testing';
 import { assert, chai, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 
-import { assertNoMount } from '#src/scene-mounts.ts';
+import { assertNoMount } from '#src/features/views/lib/scene-mounts.ts';
 
 /**
  * A mount that does nothing, for the marks below to issue.

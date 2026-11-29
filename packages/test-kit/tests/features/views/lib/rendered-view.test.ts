@@ -3,7 +3,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { renderedView } from '#src/rendered-view.ts';
+import { renderedView } from '#src/features/views/lib/rendered-view.ts';
 
 layer(TestHost.layer())('Rendered views', (it) => {
   it.effect('renders a stateless view into the element it returns', () => {
