@@ -1,17 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts';
 import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@studio/test-kit/features/images/lib/jpeg-segments.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Result } from 'effect';
 
-import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { AttachmentError, AttachmentImageInvalid } from '#src/shared/model/attachment-errors.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
+import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf, iccProfileOf, jpegOf, metadataOf, pixelAt, pixelsOf } from '#tests/helpers/image-inspection.ts';
 
@@ -67,10 +65,9 @@ const normalize = Effect.fnUntraced(function* (bytes: Uint8Array) {
     return new Response(new Uint8Array(bytes));
   });
 
-  const client = yield* stubClient(fetch.run);
-  const permit = yield* CodecPermit.make;
+  const source = yield* chatImageSourceOver(fetch.run);
 
-  return yield* new ChatImageSource(client, permit).download({
+  return yield* source.download({
     file: imageFile(),
   });
 });

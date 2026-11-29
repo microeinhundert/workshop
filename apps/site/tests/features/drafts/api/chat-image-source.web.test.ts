@@ -1,12 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { createRequests, type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
 
-import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 
 /**
  * Public web image URL the tests attach.
@@ -29,10 +27,9 @@ const redirectTo = (location: string) => {
  * Downloads the given web image URL through the given `fetch` stub.
  */
 const downloadWeb = Effect.fnUntraced(function* (fetch: FetchStub, imageUrl: string = IMAGE_URL) {
-  const client = yield* stubClient(fetch.run);
-  const permit = yield* CodecPermit.make;
+  const source = yield* chatImageSourceOver(fetch.run);
 
-  return yield* new ChatImageSource(client, permit).download({
+  return yield* source.download({
     imageUrl,
   });
 });
