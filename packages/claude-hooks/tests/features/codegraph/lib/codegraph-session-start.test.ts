@@ -75,15 +75,16 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('starts the session with the manual steps when codegraph is not installed', () => {
+  it.effect('skips the sync with a one-line note pointing to npm ci when codegraph is not installed', () => {
     return Effect.gen(function* () {
       const root = yield* bareRoot;
 
       yield* startCodeGraphSession(root);
 
-      const context = yield* printed;
-      assert.include(context, `CodeGraph could not sync its index of ${root}`);
-      assert.include(context, 'Could not run codegraph sync');
+      const lines = yield* TestConsole.logLines;
+      assert.lengthOf(lines, 1);
+      assert.include(globalThis.String(lines[0]), `CodeGraph sync skipped: ${root} has no node_modules/.bin/codegraph`);
+      assert.include(globalThis.String(lines[0]), `Run \`npm ci\` in ${root}`);
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Duration, Effect, Path, Stream, String } from 'effect';
+import { Duration, Effect, FileSystem, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CodeGraphSyncFailed } from '#src/shared/model/hook-failures.ts';
@@ -12,6 +12,13 @@ const SYNC_TIMEOUT = Duration.seconds(45);
  * How long the sync gets to stop once it timed out, before it is killed.
  */
 const SHUTDOWN_GRACE = Duration.seconds(2);
+
+/**
+ * The root's pinned `codegraph` command.
+ */
+const codeGraphBin = (path: Path.Path, root: string) => {
+  return path.join(root, 'node_modules', '.bin', 'codegraph');
+};
 
 /**
  * Everything a stream of process output carried, as text.
@@ -38,6 +45,11 @@ interface SyncRun {
 }
 
 /**
+ * How a sync ended without failing: the index was brought up to date, or there was no `codegraph` to sync it with.
+ */
+export type SyncOutcome = 'skipped' | 'synced';
+
+/**
  * Runs the repository's pinned `codegraph sync` on the root to its end.
  */
 const runSync = Effect.fnUntraced(function* (root: string) {
@@ -45,7 +57,7 @@ const runSync = Effect.fnUntraced(function* (root: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const handle = yield* spawner.spawn(
-    ChildProcess.make(path.join(root, 'node_modules', '.bin', 'codegraph'), ['sync', root], {
+    ChildProcess.make(codeGraphBin(path, root), ['sync', root], {
       cwd: root,
       forceKillAfter: SHUTDOWN_GRACE,
     }),
@@ -76,12 +88,22 @@ const requireSynced = ({ exitCode, output }: SyncRun) => {
 
 /**
  * Brings the CodeGraph index of the repository at `root` up to date with its working tree, absorbing every edit made
- * while no CodeGraph MCP server watched it. Every way the sync can go wrong, a crash included, becomes a
+ * while no CodeGraph MCP server watched it; a checkout without its own `codegraph` (a git worktree without
+ * `node_modules`) is skipped. Every way the sync can go wrong, a crash included, becomes a
  * `CodeGraphSyncFailed`, so the session start always prints its context.
  */
 export const syncCodeGraph = Effect.fn('syncCodeGraph')(
   function* (root: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    if (!(yield* fileSystem.exists(codeGraphBin(path, root)))) {
+      return 'skipped' satisfies SyncOutcome;
+    }
+
     yield* Effect.flatMap(runSync(root), requireSynced);
+
+    return 'synced' satisfies SyncOutcome;
   },
   Effect.scoped,
   Effect.timeout(SYNC_TIMEOUT),
