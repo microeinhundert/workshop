@@ -39,44 +39,51 @@ interface ObservePageOptions {
 
 /**
  * Records, from before the page's own scripts run, every performance entry the Web Vitals are computed from as a
- * performance mark named `prefix` whose detail is the entry: Largest Contentful Paint candidates, layout shifts,
+ * performance mark named `prefix` whose detail is the entry's values: Largest Contentful Paint candidates, layout shifts,
  * paints, long tasks and events of 16 ms or longer. A Playwright init script runs inside the page, where neither
  * imports nor this module's constants exist, so its arguments carry what it needs and it keeps its state in the page's
  * performance timeline.
  */
 export const observePage = ({ prefix, shortestEvent, types }: ObservePageOptions) => {
   /**
+   * The fields of an entry that hold a value rather than an object: the attributions `toJSON` keeps, such as a layout
+   * shift's sources and a long task's attribution, are DOM objects a mark cannot clone.
+   */
+  const valuesOf = (entry: PerformanceEntry) => {
+    const json: unknown = entry.toJSON();
+
+    if (typeof json !== 'object' || json === null) {
+      return {};
+    }
+
+    return Object.fromEntries(
+      Object.entries(json).filter(([, value]) => {
+        return typeof value !== 'object';
+      }),
+    );
+  };
+
+  /**
    * Marks every entry of a list.
    */
   const mark = (list: PerformanceObserverEntryList) => {
     list.getEntries().forEach((entry) => {
-      const detail: unknown = entry.toJSON();
-
       performance.mark(prefix, {
-        detail,
+        detail: valuesOf(entry),
       });
     });
   };
 
-  types.forEach((type) => {
-    const observer = new PerformanceObserver(mark);
-
-    observer.observe({
+  // Every type but `event` ignores `durationThreshold`, which the DOM types of TypeScript do not list yet.
+  [...types, 'event'].forEach((type) => {
+    const options = {
       buffered: true,
+      durationThreshold: shortestEvent,
       type,
-    });
+    };
+
+    new PerformanceObserver(mark).observe(options);
   });
-
-  const events = new PerformanceObserver(mark);
-
-  // The DOM types of TypeScript do not list the Event Timing API's `durationThreshold` yet.
-  const eventOptions = {
-    buffered: true,
-    durationThreshold: shortestEvent,
-    type: 'event',
-  };
-
-  events.observe(eventOptions);
 };
 
 /**

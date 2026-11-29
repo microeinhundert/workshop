@@ -28,6 +28,16 @@ interface BrowserBuild {
 const STYLESHEET_FILE_NAMES = 'studio-[hash][extname]';
 
 /**
+ * Turns off the bundler's chunk optimizations, which move modules an entry shares with a chunk it imports lazily into
+ * the entry chunk (`mergeCommonChunks`) or let the lazy chunk import them from the entry (`avoidRedundantChunkLoads`).
+ * Either makes a lazy chunk import `./hydrate.js`, a URL other than the `?v=` URL the page loads the entry from, so the
+ * browser would run the entry a second time. The shared modules go to a content-hashed shared chunk instead.
+ */
+const ENTRY_SAFE_CHUNKS = {
+  chunkOptimization: false,
+};
+
+/**
  * A file the browser build emits: an entry or shared chunk, or an asset such as the stylesheet.
  */
 export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
@@ -62,6 +72,7 @@ const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
     build: {
       cssCodeSplit: false,
       rolldownOptions: {
+        experimental: ENTRY_SAFE_CHUNKS,
         input: {
           ...entries,
         },

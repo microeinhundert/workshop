@@ -1,7 +1,8 @@
 import { expect } from '@playwright/test';
 
-import { CAPTURE_OPTIONS, linkOf, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
+import { linkOf } from '#src/shared/api/specs/page-links.ts';
 
 test.use(CAPTURE_OPTIONS);
 

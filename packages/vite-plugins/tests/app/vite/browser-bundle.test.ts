@@ -4,7 +4,18 @@ import { Array, Effect, Result } from 'effect';
 
 import { bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
 import { BROWSER_ENTRIES, builtBrowserProject, projectOf } from '#tests/helpers/browser-projects.ts';
-import { assetsOf, codeOf, entryNames, sharedNames } from '#tests/helpers/bundle-files.ts';
+import { assetsOf, chunksOf, codeOf, entryNames, sharedNames } from '#tests/helpers/bundle-files.ts';
+
+/**
+ * A project whose `hydrate` entry and the module it imports lazily both import `shared.ts`, as the Site's entry and app
+ * both import `effect`.
+ */
+const ENTRY_SHARING_PROJECT = {
+  'document.ts': 'export const page = 1;\n',
+  'greeting.ts': "import { shout } from './shared.ts';\n\nexport const greeting = shout('hello');\n",
+  'hydrate.ts': "import { shout } from './shared.ts';\n\nvoid import('./greeting.ts').then(({ greeting }) => {\n  document.title = shout(greeting);\n});\n",
+  'shared.ts': 'export const shout = (text: string): string => {\n  return text.toUpperCase();\n};\n',
+};
 
 layer(NodeServices.layer)('Browser bundle', (it) => {
   it.effect('emits each entry under its name', () => {
@@ -40,6 +51,26 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
       const files = yield* builtBrowserProject;
 
       assert.match(Array.join(codeOf(files, 'document.js'), ''), /page_[\da-f]{6}/u);
+    });
+  });
+
+  it.effect('keeps the modules an entry shares with its lazy chunk out of the entry, so no chunk imports an entry', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(ENTRY_SHARING_PROJECT);
+
+      const files = yield* bundleBrowserEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        root,
+      });
+
+      const entryImports = Array.flatMap(chunksOf(files), (chunk) => {
+        return Array.map(Array.intersection(chunk.imports, entryNames(files)), (entry) => {
+          return `${chunk.fileName} imports ${entry}`;
+        });
+      });
+
+      assert.deepStrictEqual(entryImports, []);
     });
   });
 

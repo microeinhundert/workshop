@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { Array, Function, Option, pipe } from 'effect';
 
-import { CAPTURE_OPTIONS, linkOf, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { linkOf } from '#src/shared/api/specs/page-links.ts';
 
 test.use(CAPTURE_OPTIONS);
 

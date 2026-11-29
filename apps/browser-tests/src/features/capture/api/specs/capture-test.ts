@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { test as base, type Browser, expect, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { Array, Duration, Effect, Function, Inspectable, Option, Predicate } from 'effect';
+import { Array, Duration, Effect, Function, Inspectable, MutableRef, Option, Predicate } from 'effect';
 
 import { attempt, gzippedSize, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_FOLDER, OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
@@ -325,11 +325,12 @@ export const test = base.extend<
     };
 
     testInfo.setTimeout(Duration.toMillis(CAPTURE_TIMEOUT));
-    await preparePage(page);
+    const errors = await preparePage(page);
     await use({
       interaction: captureInteraction(target),
       load: captureLoad(target),
     });
+    expect(MutableRef.get(errors), 'The page logs no error while it hydrates and runs').toStrictEqual([]);
   },
   runtime: [
     async ({ browser }, use) => {
@@ -350,11 +351,4 @@ export const test = base.extend<
 export const CAPTURE_OPTIONS: Parameters<typeof test.use>[0] = {
   reducedMotion: 'reduce',
   video: 'off',
-};
-
-/**
- * The address the first element `selector` matches on the page links to, or the home page when it links nowhere.
- */
-export const linkOf = async (page: Page, selector: string) => {
-  return (await page.locator(selector).first().getAttribute('href')) ?? '/';
 };

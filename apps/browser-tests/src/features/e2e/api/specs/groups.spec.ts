@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { linkOf } from '#src/shared/api/specs/page-links.ts';
+
 /**
  * A group of the groups page, which opens the group's page.
  */
@@ -10,7 +12,7 @@ const GROUP = 'main a[href*="/groups/"]';
  */
 const repeatFirstImage = async (page: Page) => {
   await page.goto('/library');
-  await page.goto((await page.locator('main a[data-state="ready"]').first().getAttribute('href')) ?? '/');
+  await page.goto(await linkOf(page, 'main a[data-state="ready"]'));
   await page.locator('button[aria-label="Details"]').click();
   await page.locator('#repeat').click();
   await expect(page.locator('#repeat-notice')).not.toBeEmpty();

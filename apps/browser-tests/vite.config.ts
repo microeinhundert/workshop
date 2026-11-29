@@ -101,6 +101,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
+      'effecttsgo/prefer-effect-record': 'off',
+      'no-restricted-properties': 'off',
       'studio/no-import-in-page-function': [
         'error',
         {
@@ -108,6 +110,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
         },
       ],
       'studio/no-known-value-widening': 'off',
+      'studio/no-runtime-typeof': 'off',
       'studio/no-unknown-returns': 'off',
       'studio/prefer-predicate-callback': 'off',
       'studio/prefer-predicate-combinators': 'off',
