@@ -1,5 +1,5 @@
 import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { Effect, flow, Function, Option, type Scope, String } from 'effect';
+import { Array, Effect, flow, Function, Option, type Scope, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 
@@ -13,6 +13,7 @@ import type { Handler } from '#tests/helpers/worker-requests.ts';
  */
 interface RpcCallerOptions {
   readonly requestOrigin?: string;
+  readonly signal?: AbortSignal;
   readonly user?: null | string;
 }
 
@@ -53,7 +54,14 @@ const callerClient = Effect.fnUntraced(function* (handler: Handler, options: Rpc
    * Answers a request with the fixture's Worker.
    */
   const fetch: typeof globalThis.fetch = (input, init) => {
-    return handler(new Request(input, init));
+    const signals = Array.getSomes([Option.fromNullishOr(init?.signal), Option.fromUndefinedOr(options.signal)]);
+
+    return handler(
+      new Request(input, {
+        ...init,
+        signal: AbortSignal.any(signals),
+      }),
+    );
   };
 
   const client = yield* stubClient(fetch);
