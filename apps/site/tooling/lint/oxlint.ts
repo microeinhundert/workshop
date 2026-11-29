@@ -98,6 +98,30 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The shifted clock implements the `Clock` interface, whose synchronous readings it answers from the underlying clock's.
+    files: ['src/app/dev-clock.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['.currentTimeMillisUnsafe', '.currentTimeNanosUnsafe', '.monotonicTimeNanosUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The controlled clock implements the `Clock` interface's synchronous reading from the time the test owns.
+    files: ['tests/helpers/controlled-clock.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['.nowUnsafe'],
+        },
+      ],
+    },
+  },
+  {
     // The Vite configuration starts the build's effects itself, with no application runtime around it.
     files: ['vite.config.ts'],
     rules: {
