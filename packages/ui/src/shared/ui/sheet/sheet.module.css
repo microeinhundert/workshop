@@ -1,8 +1,10 @@
-@value tablet from '#breakpoints';
+@value tablet, from-desktop from '#breakpoints';
 
 /**
  * The glass sheet, docked at the right on wide screens: drawn in place rather than in the top layer, at the sheet's
- * layer, so the toasts stay above it. A swipe moves it by the kit's `--drawer-swipe-movement-y`.
+ * layer, so the toasts stay above it. A swipe moves it by the kit's `--drawer-swipe-movement-y`. Below a desktop
+ * screen it stops short of the bottom gutter to clear the bar centred along the bottom edge, which it would otherwise
+ * cover.
  */
 .sheet {
   position: fixed;
@@ -90,6 +92,16 @@
 
 .blur {
   display: none;
+}
+
+/**
+ * On a desktop screen the sheet stands clear to the right of the bar centred along the bottom edge, so it keeps the
+ * same gutter from the bottom edge as from the top.
+ */
+@media from-desktop {
+  .sheet {
+    bottom: var(--space-gutter-bottom);
+  }
 }
 
 @media tablet {
