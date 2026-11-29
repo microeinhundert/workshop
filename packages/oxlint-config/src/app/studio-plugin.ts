@@ -57,6 +57,7 @@ import { noReflectGet } from './lint/no-reflect-get.ts';
 import { noReturnTernary } from './lint/no-return-ternary.ts';
 import { noReturnType } from './lint/no-return-type.ts';
 import { noRuntimeTypeof } from './lint/no-runtime-typeof.ts';
+import { noSceneStart } from './lint/no-scene-start.ts';
 import { noSchemaOptional } from './lint/no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from './lint/no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from './lint/no-service-constructor-imports.ts';
@@ -177,6 +178,7 @@ export default definePlugin({
     'no-return-ternary': noReturnTernary,
     'no-return-type': noReturnType,
     'no-runtime-typeof': noRuntimeTypeof,
+    'no-scene-start': noSceneStart,
     'no-schema-optional': noSchemaOptional,
     'no-sensitive-log-annotations': noSensitiveLogAnnotations,
     'no-service-constructor-imports': noServiceConstructorImports,

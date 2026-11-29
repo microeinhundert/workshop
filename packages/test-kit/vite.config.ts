@@ -34,9 +34,17 @@ const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(STUDIO_LINT.overrides ?? [], (over
 });
 
 /**
- * Test support where an Effect replacement does not apply, each with its reason.
+ * Test support where an Effect replacement or a house rule does not apply, each with its reason.
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+  {
+    // The suite of `assertNoMount` starts its scenes: a mount it asserts absent must stay unacknowledged, which the end
+    // check of `HtmlScene.make` would fail on.
+    files: ['tests/features/views/lib/scene-mounts.test.ts'],
+    rules: {
+      'studio/no-scene-start': 'off',
+    },
+  },
   {
     // Effect defines `Metric.MetricRegistry` as a native `Map`, so a test's fresh registry is constructed as one.
     files: ['src/features/logs/lib/metric-registry.ts'],

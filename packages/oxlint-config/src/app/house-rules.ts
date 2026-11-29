@@ -64,6 +64,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-return-ternary': 'error',
   'studio/no-return-type': 'error',
   'studio/no-runtime-typeof': 'error',
+  // Enabled for tests below; only a test renders a scene.
+  'studio/no-scene-start': 'off',
   'studio/no-schema-optional': 'error',
   'studio/no-sensitive-log-annotations': 'error',
   'studio/no-service-constructor-imports': 'error',
@@ -158,6 +160,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
       'studio/no-module-scope-run': 'error',
+      'studio/no-scene-start': 'error',
       'studio/no-try-catch-in-tests': 'error',
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
