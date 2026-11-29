@@ -5,6 +5,7 @@ import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { COUNT_RANGE_MESSAGE } from '#src/features/drafts/model/group-request-count.ts';
 import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
 import { Owner } from '#tests/helpers/group-addition-count-owner.ts';
 
@@ -81,7 +82,7 @@ describe('Group addition count', () => {
     return Effect.gen(function* () {
       const scene = yield* countScene('0', false, true);
 
-      scene.expect(ERROR).toHaveText(ADDITION_COPY.invalidCount).expect(FIELD).toHaveAttribute('aria-invalid', 'true');
+      scene.expect(ERROR).toHaveText(COUNT_RANGE_MESSAGE).expect(FIELD).toHaveAttribute('aria-invalid', 'true');
     });
   });
 

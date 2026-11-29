@@ -5,6 +5,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Predicate, Schema } from 'effect';
 
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { IDLE_FORM, KEY_FIELD } from '#tests/helpers/connection-key-form-fixtures.ts';
 import { INERT_HTML_HOST } from '#tests/helpers/inert-html-host.ts';
@@ -33,7 +34,7 @@ layer(INERT_HTML_HOST.pipe(Layer.provideMerge(TestHost.layer())))('Connection ke
 
       yield* play.expect(KEY_FIELD).toHaveAttribute('aria-invalid', 'true');
       yield* play.expect(KEY_FIELD).toHaveValue('short');
-      yield* play.expect(HtmlLocator.role('alert')).toHaveText('Enter a valid BFL API key.');
+      yield* play.expect(HtmlLocator.role('alert')).toHaveText(SHORT_KEY_MESSAGE);
       assert.isTrue(
         Array.some(play.root.log(), (entry) => {
           return Predicate.isTagged(entry, 'CommandStarted') && entry.name === 'HtmlCommand.focus';

@@ -10,7 +10,7 @@ import { placedServerMarkup } from '@studio/test-kit/features/views/lib/server-m
 import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Effect, Schema } from 'effect';
 
-import { ADDITION_COPY } from '#src/features/generations/model/group-addition.ts';
+import { COUNT_RANGE_MESSAGE } from '#src/features/drafts/model/group-request-count.ts';
 import { GroupAdditionDialog, type GroupAdditionDialogProps } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
 import { AdditionDraftSchema } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { additionDraft, AdditionValidation, NEW_ADDITION } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
@@ -142,7 +142,7 @@ layer(TestHost.layer())('Group addition dialog', (it) => {
         progress: IDLE,
       });
 
-      assert.deepStrictEqual([shownDialog(view).countError, shownDialog(view).invalid, shownDialog(view).error], [ADDITION_COPY.invalidCount, 'true', '']);
+      assert.deepStrictEqual([shownDialog(view).countError, shownDialog(view).invalid, shownDialog(view).error], [COUNT_RANGE_MESSAGE, 'true', '']);
     });
   });
 

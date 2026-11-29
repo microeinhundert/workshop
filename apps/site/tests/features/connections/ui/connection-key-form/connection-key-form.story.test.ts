@@ -4,6 +4,7 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Function, Match, Option, Redacted } from 'effect';
 
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyFormEvents, ConnectionKeyFormMessage } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
 import { ConnectionKeyValidation, keyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
@@ -62,7 +63,7 @@ describe('Connection key form story', () => {
       story.send(typed('short')).send(ConnectionKeyFormMessage.SubmittedForm()).expectHas(HtmlCommand.Focus);
       const short = ConnectionKeyValidation.validate(story.model.form).fields.key;
 
-      assert.deepStrictEqual(Array.map([empty, short], errorsOf), [[INVALID_KEY_NOTICE], [INVALID_KEY_NOTICE]]);
+      assert.deepStrictEqual(Array.map([empty, short], errorsOf), [[INVALID_KEY_NOTICE], [SHORT_KEY_MESSAGE]]);
       story.resolve(HtmlCommand.Focus, {
         found: true,
       });

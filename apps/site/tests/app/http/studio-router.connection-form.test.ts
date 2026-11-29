@@ -3,7 +3,7 @@ import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/share
 import { Effect, Function } from 'effect';
 import { UrlParams } from 'effect/http';
 
-import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -45,7 +45,7 @@ describe('Server-rendered connection form', () => {
 
       const page = yield* responseText(response);
       assert.strictEqual(response.status, 400);
-      assert.include(page, INVALID_KEY_NOTICE);
+      assert.include(page, SHORT_KEY_MESSAGE);
       assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });

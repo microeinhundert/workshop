@@ -5,7 +5,8 @@ import { Effect, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
-import { CONNECTED_NOTICE, INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
+import { CONNECTED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -69,9 +70,9 @@ describe('Effect UI connection page', () => {
 
       assert.strictEqual(response.status, 400);
       assert.match(page, /<input [^>]*aria-invalid="true"[^>]*id="key"|<input [^>]*id="key"[^>]*aria-invalid="true"/u);
-      assert.include(page, INVALID_KEY_NOTICE);
+      assert.include(page, SHORT_KEY_MESSAGE);
       assert.deepStrictEqual(state['~props'], {
-        rejection: INVALID_KEY_NOTICE,
+        rejection: SHORT_KEY_MESSAGE,
         route,
       });
     });

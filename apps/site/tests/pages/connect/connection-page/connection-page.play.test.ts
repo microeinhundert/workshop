@@ -7,6 +7,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -142,7 +143,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(INERT_HTML_HOST), Layer.provide
       yield* settledRuns(play.root.pending);
 
       yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
-      yield* play.expect(ALERT).toHaveText(INVALID_KEY_NOTICE);
+      yield* play.expect(ALERT).toHaveText(SHORT_KEY_MESSAGE);
       yield* play.expect(NOTICE).toHaveText('');
       yield* play.expect(STATE).toHaveText('Not connected');
     });

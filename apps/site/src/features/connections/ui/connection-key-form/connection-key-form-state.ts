@@ -4,6 +4,7 @@ import { Array, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionKeySchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { redactedSchemaRule } from '#src/shared/client/schema-rule.ts';
 
 /**
  * The key form's validation: one field, the key, redacted, which must satisfy {@link ConnectionKeySchema}, the schema
@@ -12,7 +13,7 @@ import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-v
 export const ConnectionKeyValidation = Validation.make({
   key: {
     required: INVALID_KEY_NOTICE,
-    rules: [Validation.Rule.fromSchema(Schema.Redacted(ConnectionKeySchema), INVALID_KEY_NOTICE)],
+    rules: [redactedSchemaRule(ConnectionKeySchema, INVALID_KEY_NOTICE)],
     value: Schema.Redacted(Schema.String),
   },
 });

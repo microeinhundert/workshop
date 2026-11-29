@@ -18,7 +18,7 @@ export const ADDITION_COPY = {
   countLabel: 'Images to add',
   decrease: 'One image fewer',
   increase: 'One image more',
-  invalidCount: `Choose a whole number of images from ${MIN_ADDITION_COUNT} to ${MAX_GROUP_REQUEST_COUNT}.`,
+  invalidCount: 'Enter a whole number of images.',
   max: MAX_GROUP_REQUEST_COUNT,
   min: MIN_ADDITION_COUNT,
   submitting: 'Submitting…',
