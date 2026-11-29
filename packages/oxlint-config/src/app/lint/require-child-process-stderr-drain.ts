@@ -1,14 +1,10 @@
-import { Array, HashSet, Match, Option, pipe } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Array, Function, HashSet, Match, Option, pipe } from 'effect';
+import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
+import { pipedStreams } from '../../shared/lib/spawn-commands.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-
-/**
- * The values of the `stderr` option that leave nothing in the pipe to drain.
- */
-const UNPIPED = HashSet.make('ignore', 'inherit');
 
 /**
  * The members of a handle that hold output a reader has to drain.
@@ -23,8 +19,25 @@ const isSpawnMember = (callee: ESTree.Node): boolean => {
 };
 
 /**
- * The call of a spawner's `spawn` that a declaration's `yield*` runs, directly (`yield* spawner.spawn(command)`) or as
- * the first argument of a wrapper (`yield* Effect.catch(spawner.spawn(command), recover)`).
+ * The spawn call a pipeline wraps: the receiver of `.pipe(…)` (`spawner.spawn(command).pipe(Effect.mapError(…))`) or
+ * the first argument of a wrapper (`Effect.catch(spawner.spawn(command), recover)`).
+ */
+const wrappedSpawn = (call: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
+  if (call.callee.type === 'MemberExpression' && Option.contains(memberName(call.callee), 'pipe')) {
+    return Option.some(call.callee.object);
+  }
+
+  return pipe(
+    Array.head(call.arguments),
+    Option.filter((first): first is ESTree.Expression => {
+      return first.type !== 'SpreadElement';
+    }),
+  );
+};
+
+/**
+ * The call of a spawner's `spawn` that a declaration's `yield*` runs, directly (`yield* spawner.spawn(command)`), at the
+ * start of a pipeline or inside a wrapper.
  */
 const spawnCall = (expression: ESTree.Expression): Option.Option<ESTree.CallExpression> => {
   return Match.value(unwrapSyntax(expression)).pipe(
@@ -33,29 +46,20 @@ const spawnCall = (expression: ESTree.Expression): Option.Option<ESTree.CallExpr
         return Option.some(call);
       }
 
-      return pipe(
-        Array.head(call.arguments),
-        Option.filter((first): first is ESTree.Expression => {
-          return first.type !== 'SpreadElement';
-        }),
-        Option.flatMap(spawnCall),
-      );
+      return Option.flatMap(wrappedSpawn(call), spawnCall);
     }),
     Match.orElse(Option.none<ESTree.CallExpression>),
   );
 };
 
 /**
- * The spawn call a `const handle = yield* …` declaration runs, with the plain name it binds.
+ * The spawn call a `const handle = yield* …` declaration runs.
  */
 const spawnedHandle = (declarator: ESTree.VariableDeclarator): Option.Option<ESTree.CallExpression> => {
   return pipe(
     Option.fromNullishOr(declarator.init),
     Option.filter((init): init is ESTree.YieldExpression => {
       return init.type === 'YieldExpression' && init.delegate;
-    }),
-    Option.filter(() => {
-      return declarator.id.type === 'Identifier';
     }),
     Option.flatMap(({ argument }) => {
       return Option.flatMap(Option.fromNullishOr(argument), spawnCall);
@@ -64,103 +68,119 @@ const spawnedHandle = (declarator: ESTree.VariableDeclarator): Option.Option<EST
 };
 
 /**
- * Whether an object member is `stderr` set to a value that leaves no pipe.
+ * The output members a handle's property reads name.
  */
-const isUnpipedStderr = (property: ESTree.ObjectExpression['properties'][number]): boolean => {
-  if (property.type !== 'Property' || !Option.contains(staticKeyName(property), 'stderr')) {
-    return false;
+const readsOf = (variable: Variable): readonly string[] => {
+  return Array.flatMap(variable.references, (reference) => {
+    return pipe(
+      Option.fromNullishOr(reference.identifier.parent),
+      Option.filter((parent): parent is ESTree.MemberExpression => {
+        return parent.type === 'MemberExpression' && parent.object === reference.identifier;
+      }),
+      Option.flatMap(memberName),
+      Option.toArray,
+    );
+  });
+};
+
+/**
+ * The members a destructuring pattern takes from the handle; none for a pattern with a rest element, which takes
+ * everything.
+ */
+const destructuredMembers = (pattern: ESTree.ObjectPattern): Option.Option<readonly string[]> => {
+  const hasRest = Array.some(pattern.properties, (property) => {
+    return property.type === 'RestElement';
+  });
+
+  if (hasRest) {
+    return Option.none();
   }
 
-  return Option.exists(staticString(property.value), (value) => {
-    return HashSet.has(UNPIPED, value);
-  });
-};
-
-/**
- * Whether an object of options sets `stderr` to a value that leaves no pipe, `'ignore'` or `'inherit'`.
- */
-const unpipesStderr = (options: ESTree.Node): boolean => {
-  return options.type === 'ObjectExpression' && Array.some(options.properties, isUnpipedStderr);
-};
-
-/**
- * Whether the command a spawn call runs is written in place with `stderr` unpiped: `spawn(ChildProcess.make(…, {
- * stderr: 'ignore' }))`.
- */
-const spawnsWithoutStderr = (spawn: ESTree.CallExpression): boolean => {
-  return Option.exists(Array.head(spawn.arguments), (command) => {
-    return command.type === 'CallExpression' && Array.some(command.arguments, unpipesStderr);
-  });
-};
-
-/**
- * The output members (`stdout`, `stderr`, `all`) a handle's reads name.
- */
-const readMembers = (sourceCode: SourceCode, declarator: ESTree.VariableDeclarator): HashSet.HashSet<string> => {
-  return pipe(
-    sourceCode.getDeclaredVariables(declarator),
-    Array.flatMap((variable) => {
-      return variable.references;
-    }),
-    Array.flatMap((reference) => {
-      return pipe(
-        Option.fromNullishOr(reference.identifier.parent),
-        Option.filter((parent): parent is ESTree.MemberExpression => {
-          return parent.type === 'MemberExpression' && parent.object === reference.identifier;
+  return Option.some(
+    Array.flatMap(pattern.properties, (property) => {
+      return Match.value(property).pipe(
+        Match.discriminator('type')('Property', (keyed) => {
+          return Option.toArray(staticKeyName(keyed));
         }),
-        Option.flatMap(memberName),
-        Option.filter((name) => {
-          return HashSet.has(OUTPUT_MEMBERS, name);
-        }),
-        Option.toArray,
+        Match.orElse(Function.constant<readonly string[]>([])),
       );
     }),
-    HashSet.fromIterable<string>,
   );
 };
 
 /**
- * Whether a handle's reads take `stdout` without `stderr` or `all`.
+ * The output members a handle binding reads, through a plain name or a destructuring; none when it cannot be told (a
+ * rest element).
  */
-const readsOnlyStdout = (members: HashSet.HashSet<string>): boolean => {
-  const drained = Array.some(['all', 'stderr'], (name) => {
-    return HashSet.has(members, name);
-  });
+const readMembers = (sourceCode: SourceCode, declarator: ESTree.VariableDeclarator): Option.Option<HashSet.HashSet<string>> => {
+  const named = Match.value(declarator.id).pipe(
+    Match.discriminator('type')('ObjectPattern', destructuredMembers),
+    Match.orElse(() => {
+      return Option.some(Array.flatMap(sourceCode.getDeclaredVariables(declarator), readsOf));
+    }),
+  );
 
-  return HashSet.has(members, 'stdout') && !drained;
+  return Option.map(named, (names) => {
+    return HashSet.fromIterable(
+      Array.filter(names, (name) => {
+        return HashSet.has(OUTPUT_MEMBERS, name);
+      }),
+    );
+  });
 };
 
 /**
- * Requires a process whose `stdout` is read to have its `stderr` read too (or `all`, both interleaved), unless its
- * command sets `stderr` to `'ignore'` or `'inherit'`. A child's stderr is a pipe nothing empties unless the code does,
- * so a child that writes more than the pipe holds blocks and its run never ends. The rule reads a handle bound by
- * `const handle = yield* spawner.spawn(command)` (also inside a wrapper such as `Effect.catch`) in the function that
- * declares it; use `spawner.string`, `spawner.lines` or `streamString` where only the output matters, which drain it.
+ * Whether the reads of a handle empty the pipes it has: `all`, or every piped stream.
+ */
+const drainsPipes = (members: HashSet.HashSet<string>, piped: readonly string[]): boolean => {
+  return (
+    HashSet.has(members, 'all') ||
+    Array.every(piped, (stream) => {
+      return HashSet.has(members, stream);
+    })
+  );
+};
+
+/**
+ * Requires a spawned process to have every piped output read: `stdout` and `stderr` both (or `all`, both interleaved),
+ * unless its command sets a stream to `'ignore'` or `'inherit'` (also as `{ stream: 'ignore' }`). A child's pipe is
+ * emptied only by a reader, so a child that writes more than the pipe holds blocks and its run never ends; reading
+ * only the exit code leaves both pipes full. The rule reads a handle bound by `const handle = yield* spawner.spawn(command)`
+ * or destructured from it (also at the start of a pipeline or inside a wrapper such as `Effect.catch`) in the function
+ * that declares it, for a command written in place as `ChildProcess.make(…)`, tagging a template or bound to a `const`;
+ * a command it cannot see is not checked. Use `spawner.string`, `spawner.lines`, `spawner.streamString` or
+ * `spawner.exitCode` where only the output or the exit code matters: they drain what they do not return.
  */
 export const requireChildProcessStderrDrain = defineRule({
   create: (context) => {
     return {
       VariableDeclarator: (node) => {
-        const spawn = spawnedHandle(node);
-
-        if (Option.isNone(spawn) || spawnsWithoutStderr(spawn.value) || !readsOnlyStdout(readMembers(context.sourceCode, node))) {
-          return;
-        }
-
-        context.report({
-          messageId: 'undrainedStderr',
-          node,
+        const piped = Option.flatMap(spawnedHandle(node), (spawn) => {
+          return Option.flatMap(Array.head(spawn.arguments), (command) => {
+            return pipedStreams(context.sourceCode, command);
+          });
         });
+
+        const undrained = Option.exists(Option.all([piped, readMembers(context.sourceCode, node)]), ([streams, members]) => {
+          return Array.isReadonlyArrayNonEmpty(streams) && !drainsPipes(members, streams);
+        });
+
+        if (undrained) {
+          context.report({
+            messageId: 'undrainedPipe',
+            node,
+          });
+        }
       },
     };
   },
   meta: {
     docs: {
-      description: 'Require the stderr of a spawned process to be read when its stdout is, or to be ignored or inherited.',
+      description: 'Require every piped output of a spawned process to be read, or the stream to be ignored or inherited.',
     },
     messages: {
-      undrainedStderr:
-        "This process handle reads `stdout` but never `stderr` or `all`, so a child that fills the stderr pipe blocks and the run never ends. Read `handle.stderr` (or `handle.all`) as well, set `stderr: 'ignore'` or `'inherit'` on the command, or use `spawner.string`, which drains it.",
+      undrainedPipe:
+        "This process handle leaves a piped `stdout` or `stderr` unread, so a child that fills the pipe blocks and the run never ends. Read both (`handle.stdout` and `handle.stderr`, or `handle.all`), set the stream to `'ignore'` or `'inherit'` on the command, or use `spawner.string` or `spawner.exitCode`, which drain what they do not return.",
     },
     type: 'problem',
   },
