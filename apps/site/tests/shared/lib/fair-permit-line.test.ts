@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { drawTicket, makeFairPermitLine, type PermitLine, permitLine, runInLine } from '#src/shared/lib/fair-permit-line.ts';
+import { drawTicket, fairPermitLine, type PermitLine, permitLine, runInLine } from '#src/shared/lib/fair-permit-line.ts';
 
 /**
  * The longest a request waits in the lines under test, in milliseconds.
@@ -49,7 +49,7 @@ const underPermitOf = (line: PermitLine) => {
  * outlasts the maximum wait.
  */
 const freshRunner = (permits: number) => {
-  return Effect.map(makeFairPermitLine(optionsOf(permits)), (line) => {
+  return Effect.map(fairPermitLine(optionsOf(permits)), (line) => {
     return line.withPermit(Function.constant('busy'));
   });
 };

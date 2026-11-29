@@ -1,6 +1,6 @@
 import { Context, Duration, Layer } from 'effect';
 
-import { makeFairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
+import { fairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 
 /**
  * How long a request waits for the codec work of other requests before it gives up.
@@ -41,7 +41,7 @@ export const STALE_TICKET_AGE = Duration.sum(Duration.sum(Duration.sum(MAX_PERMI
 /**
  * Builds the codec permit: a fair line of one permit with the codec's wait, check interval and stale age.
  */
-const make = makeFairPermitLine({
+const make = fairPermitLine({
   checkInterval: PERMIT_CHECK_INTERVAL,
   maxWait: MAX_PERMIT_WAIT,
   permits: 1,
@@ -53,7 +53,7 @@ const make = makeFairPermitLine({
  * one by one keeps the aggregate within the Worker limit; the application layer builds the permit once per isolate,
  * and every request shares it through the application's memo map.
  *
- * It is a one-permit {@link makeFairPermitLine}; `withPermit(busy)` runs codec work under it. Under it runs a timed
+ * It is a one-permit {@link fairPermitLine}; `withPermit(busy)` runs codec work under it. Under it runs a timed
  * cache check and read of the original ({@link MAX_PERMIT_IO}, which the caller bounds), then CPU-only work bounded by
  * the Workers CPU limit ({@link MAX_CODEC_WORK}); a caller writes storage outside it, and a request that waited checks
  * the cache again once it holds the permit, so it does not render what another request cached meanwhile. A request

@@ -279,7 +279,7 @@ export const permitLine = (options: FairPermitLineOptions) => {
  * for them, so a request that arrives later never runs ahead of one that has waited longer. The line holds state in
  * memory, so build it once per isolate and share it between the requests whose work it limits.
  */
-export const makeFairPermitLine = (options: FairPermitLineOptions) => {
+export const fairPermitLine = (options: FairPermitLineOptions) => {
   return Effect.map(permitLine(options), (line): FairPermitLine => {
     return {
       withPermit: (busy) => {
