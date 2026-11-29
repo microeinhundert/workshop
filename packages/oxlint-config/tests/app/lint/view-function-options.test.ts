@@ -108,6 +108,17 @@ ruleTester.run('studio/view-function-options', viewFunctionOptions, {
       name: 'a member inherited from an interface of the module',
     },
     {
+      code: 'interface ConnectionCardOptions { readonly opener: string; readonly props: ConnectionCardProps; }\nexport const ConnectionCard = (h, options: ConnectionCardOptions) => { return h.div; };',
+      errors: [
+        {
+          message:
+            '`opener` of `ConnectionCardOptions` is neither a kit option (`props`, `element`, `key`, `on…`, `parts`) nor content. Put data the view shows inside `props`, and a message the view sends in an `on…` option; do not add another top-level option.',
+        },
+      ],
+      filename: FILENAME,
+      name: 'the message names props for data and on… for messages',
+    },
+    {
       code: 'export const ConnectionCard = (h, options: ConnectionCardOptions) => { const row = (h, label: string, onPress: Msg) => { return h.div; }; return row(h, options.props.label, options.onPress); };',
       errors: [
         {
