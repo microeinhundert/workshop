@@ -5,14 +5,6 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * Import pattern that bans relative paths in favor of the package's subpath imports, which Node resolves natively.
- */
-const RELATIVE_IMPORT_PATTERN = {
-  group: ['./*', '../*'],
-  message: 'Import through #src/ or #tests/ instead of a relative path.',
-};
-
-/**
  * The configuration files of the package root that Vite, Vitest and Playwright load: the Site's dev server overlay, the
  * seeding run's Vitest configuration and Playwright's configuration.
  */
@@ -150,22 +142,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 /**
  * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules,
- * with this package's import alias and exemptions.
+ * with this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...STUDIO_LINT,
   // The throwaway specs of a run, removed when it ends.
   ignorePatterns: ['generated-specs/**'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-  rules: {
-    ...STUDIO_LINT.rules,
-    'eslint/no-restricted-imports': [
-      'error',
-      {
-        patterns: [RELATIVE_IMPORT_PATTERN],
-      },
-    ],
-  },
 };
 
 export default defineConfig({

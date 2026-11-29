@@ -5,7 +5,7 @@ import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
-import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { filesFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
 /**
@@ -27,13 +27,18 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('validates a standalone skill using the same command tree', () => {
+  it.effect('stages the plugin deliverable and prints what it copied', () => {
     return Effect.gen(function* () {
-      const root = yield* pluginFixture();
+      const root = yield* pluginFixture({
+        'package.json': '{}',
+      });
+
+      const parent = yield* filesFixture({});
       const path = yield* Path.Path;
-      yield* runPlugin(['validate-skill', path.join(root, 'skills/example')]);
+      yield* runPlugin(['stage', root, path.join(parent, 'stage')]);
       const lines = yield* TestConsole.logLines;
-      assert.deepStrictEqual(lines, ['Skill reference graph is valid']);
+
+      assert.sameMembers([...lines], ['plugin.json', '.codex-plugin/plugin.json', '.app.json', 'skills/example/SKILL.md', 'skills/example/references/work.md']);
     });
   });
 

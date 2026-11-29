@@ -5,6 +5,7 @@ import { commandInIssuerFile } from './lint/command-in-issuer-file.ts';
 import { componentFileKind } from './lint/component-file-kind.ts';
 import { componentNamePrefix } from './lint/component-name-prefix.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
+import { declaredDependencies } from './lint/declared-dependencies.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
@@ -109,6 +110,7 @@ export default definePlugin({
     'component-file-kind': componentFileKind,
     'component-name-prefix': componentNamePrefix,
     'consistent-service-definition': consistentServiceDefinition,
+    'declared-dependencies': declaredDependencies,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
     'no-array-filter-map': noArrayFilterMap,

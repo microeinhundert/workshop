@@ -9,23 +9,55 @@ import { CommandRefused } from '#src/shared/model/hook-failures.ts';
 const ARGUMENT = globalThis.String.raw`[\w@/.:=*~^-]+`;
 
 /**
- * The commands the verifier may run: the repository's checks, read-only git commands and the Node.js version.
- */
-const VERIFIER_COMMANDS: readonly RegExp[] = [
-  new RegExp.RegExp(`^npm run (?:check|lint|test|fmt:check|boundaries)(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
-  new RegExp.RegExp(`^git (?:status|diff|log|show)(?: ${ARGUMENT})*$`, 'u'),
-  new RegExp.RegExp('^node -v$', 'u'),
-];
-
-/**
  * The one flag of the admitted git commands that writes a file.
  */
 const FILE_WRITING_FLAG = '--output';
 
 /**
- * What the agent reads when a command is refused: the commands it may run instead.
+ * The npm scripts the verifier may run.
  */
-export const VERIFIER_COMMANDS_TEXT = 'The verifier only runs npm run check|lint|test|fmt:check|boundaries and read-only git commands.';
+const NPM_SCRIPTS: readonly string[] = ['check', 'lint', 'test', 'fmt:check', 'boundaries'];
+
+/**
+ * The read-only git commands the verifier may run.
+ */
+const GIT_COMMANDS: readonly string[] = ['status', 'diff', 'log', 'show'];
+
+/**
+ * A command the verifier may run: the pattern a trimmed command must match and how the refusal names it.
+ */
+interface VerifierCommand {
+  readonly description: string;
+  readonly pattern: RegExp;
+}
+
+/**
+ * The commands the verifier may run: the repository's checks, read-only git commands and the Node.js version.
+ */
+export const VERIFIER_COMMANDS: readonly VerifierCommand[] = [
+  {
+    description: `npm run ${Array.join(NPM_SCRIPTS, '|')}`,
+    pattern: new RegExp.RegExp(`^npm run (?:${Array.join(NPM_SCRIPTS, '|')})(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
+  },
+  {
+    description: `git ${Array.join(GIT_COMMANDS, '|')}, without ${FILE_WRITING_FLAG}`,
+    pattern: new RegExp.RegExp(`^git (?:${Array.join(GIT_COMMANDS, '|')})(?: ${ARGUMENT})*$`, 'u'),
+  },
+  {
+    description: 'node -v',
+    pattern: new RegExp.RegExp('^node -v$', 'u'),
+  },
+];
+
+/**
+ * What the agent reads when a command is refused: the commands it may run instead, derived from `VERIFIER_COMMANDS`.
+ */
+export const VERIFIER_COMMANDS_TEXT = `The verifier only runs: ${Array.join(
+  Array.map(VERIFIER_COMMANDS, ({ description }) => {
+    return description;
+  }),
+  '; ',
+)}.`;
 
 /**
  * Whether a trimmed command is one the verifier may run.
@@ -35,7 +67,7 @@ const isVerifierCommand = (command: string) => {
     return false;
   }
 
-  return Array.some(VERIFIER_COMMANDS, (pattern) => {
+  return Array.some(VERIFIER_COMMANDS, ({ pattern }) => {
     return pattern.test(command);
   });
 };

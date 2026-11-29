@@ -6,11 +6,12 @@ import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 
 /**
- * Import pattern that bans relative paths in favor of the `#src/` subpath import.
+ * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`), which Node
+ * resolves natively. The preset applies it to every package, so a package's configuration repeats none of it.
  */
-const RELATIVE_IMPORT_PATTERN = {
+export const RELATIVE_IMPORT_PATTERN = {
   group: ['./*', '../*'],
-  message: 'Import through the #src/ subpath import instead of a relative path.',
+  message: 'Import through #src/ or #tests/ instead of a relative path.',
 };
 
 /**

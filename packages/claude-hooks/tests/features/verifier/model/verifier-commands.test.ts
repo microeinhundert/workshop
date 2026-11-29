@@ -1,7 +1,8 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { Array } from 'effect';
 
-import { admitVerifierCommand, VERIFIER_COMMANDS_TEXT } from '#src/features/verifier/model/verifier-commands.ts';
+import { admitVerifierCommand, VERIFIER_COMMANDS, VERIFIER_COMMANDS_TEXT } from '#src/features/verifier/model/verifier-commands.ts';
 import { CommandRefused } from '#src/shared/model/hook-failures.ts';
 
 describe('Verifier commands', () => {
@@ -89,5 +90,13 @@ describe('Verifier commands', () => {
         message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${command}`,
       }),
     );
+  });
+
+  it('names every command it admits, and the flag it bans, in the text a refusal shows', () => {
+    assert.strictEqual(VERIFIER_COMMANDS_TEXT, 'The verifier only runs: npm run check|lint|test|fmt:check|boundaries; git status|diff|log|show, without --output; node -v.');
+
+    Array.forEach(VERIFIER_COMMANDS, ({ description }) => {
+      assert.include(VERIFIER_COMMANDS_TEXT, description);
+    });
   });
 });

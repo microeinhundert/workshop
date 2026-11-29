@@ -4,7 +4,8 @@
   "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   },
   "exports": {
     "./*": "./src/*"
@@ -19,13 +20,13 @@
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
+    "@effect/vitest": "4.1.6",
     "axe-core": "4.14.1",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",

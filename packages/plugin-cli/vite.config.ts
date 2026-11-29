@@ -3,14 +3,6 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * Import pattern that bans relative paths in favor of the package's subpath imports, which Node resolves natively.
- */
-const RELATIVE_IMPORT_PATTERN = {
-  group: ['./*', '../*'],
-  message: 'Import through #src/ or #tests/ instead of a relative path.',
-};
-
-/**
  * Where a house rule does not apply in this package, with its reason.
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
@@ -37,15 +29,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 const PACKAGE_LINT: OxlintConfig = {
   ...STUDIO_LINT,
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-  rules: {
-    ...STUDIO_LINT.rules,
-    'eslint/no-restricted-imports': [
-      'error',
-      {
-        patterns: [RELATIVE_IMPORT_PATTERN],
-      },
-    ],
-  },
 };
 
 export default defineConfig({

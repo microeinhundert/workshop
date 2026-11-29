@@ -9,6 +9,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/component-file-kind': 'error',
   'studio/component-name-prefix': 'error',
   'studio/consistent-service-definition': 'error',
+  'studio/declared-dependencies': 'error',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
   'studio/no-array-filter-map': 'error',
