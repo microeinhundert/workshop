@@ -45,8 +45,8 @@ export class HookInputInvalid extends Schema.TaggedError<
 
 /**
  * The session-start hook could not find the checkout the session works in: the search up from the session's working
- * directory failed or took too long. The command line prints it to standard error, where Claude Code shows it to the
- * agent.
+ * directory failed, or reading the input and the search together took longer than the hook allows. The command line
+ * prints it to standard error, where Claude Code shows it to the agent.
  */
 export class CheckoutSearchFailed extends Schema.TaggedError<
   CheckoutSearchFailed,
