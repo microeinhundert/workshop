@@ -37,8 +37,9 @@ const OPEN_TIME = 3000;
 
 /**
  * Opens the viewer from the tile `tile` of the library, once its page has loaded, and returns the `href` of the tile
- * that opened it. A click that lands before the page is hydrated follows the image's link to its result page instead, so
- * the library is loaded and the tile clicked again until the viewer opens.
+ * that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it is clicked, as
+ * the grid draws more tiles. A click that lands before the page is hydrated follows the image's link to its result page
+ * instead, so the library is loaded and the tile clicked again until the viewer opens.
  */
 const openViewerFrom = async (page: Page, tile: (page: Page) => Locator) => {
   let opener = '';
@@ -47,7 +48,7 @@ const openViewerFrom = async (page: Page, tile: (page: Page) => Locator) => {
     await page.goto('/library');
     await page.waitForLoadState('load');
     opener = (await tile(page).getAttribute('href')) ?? '';
-    await tile(page).click();
+    await page.locator(`main a[href="${opener}"]`).click();
     await expect(viewerImages(page)).toBeVisible({
       timeout: OPEN_TIME,
     });
