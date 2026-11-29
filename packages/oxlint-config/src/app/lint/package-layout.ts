@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
-import { dirname, join, parse, relative, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
+
+import { mirroredSources } from '../../shared/lib/mirrored-sources.ts';
+import { packageRoot } from '../../shared/lib/package-root.ts';
 
 /**
  * The folders of a package that hold TypeScript modules: its source (test support included), its tests, the commands
@@ -19,30 +22,6 @@ const TYPESCRIPT_FILE = /\.[cm]?tsx?$/u;
  * The ending of a configuration file at the package root.
  */
 const CONFIG_SUFFIX = '.config.ts';
-
-/**
- * The directories from a file's directory up to the filesystem root, nearest first.
- */
-const ancestors = (directory: string): readonly string[] => {
-  const parent = dirname(directory);
-
-  if (parent === directory) {
-    return [directory];
-  }
-
-  return [directory, ...ancestors(parent)];
-};
-
-/**
- * The package a file belongs to: its nearest ancestor directory that holds a `package.json`. It is found from the
- * file's own path, never from the working directory, because Oxlint runs from the repository root, a package or an
- * editor, and lints files of several packages in one run.
- */
-const packageRoot = (filename: string): Option.Option<string> => {
-  return Array.findFirst(ancestors(parse(filename).dir), (directory) => {
-    return existsSync(join(directory, 'package.json'));
-  });
-};
 
 /**
  * The layers directly below `src/`, lowest first: what no single slice owns, the domain slices, the pages placed by
@@ -80,7 +59,7 @@ interface Violation {
     readonly name: string;
     readonly path: string;
   };
-  readonly messageId: 'looseFile' | 'misplaced' | 'notKebabCase' | 'tooDeep' | 'unknownAdapter' | 'unknownSegment' | 'wrongLayer';
+  readonly messageId: 'looseFile' | 'misplaced' | 'notKebabCase' | 'tooDeep' | 'unknownAdapter' | 'unknownSegment' | 'unmirrored' | 'wrongLayer';
 }
 
 /**
@@ -184,8 +163,8 @@ const appViolation = (below: readonly string[], parts: readonly string[]): Optio
 };
 
 /**
- * Whether a path's names are left to another check: `tests/` mirrors `src/` (checked elsewhere) and `src/pages/` is
- * placed by `studio/page-placement`.
+ * Whether a path's names are left to another check: the layout of `tests/` is its mirroring of the source (checked by
+ * `mirrorViolation`) and `src/pages/` is placed by `studio/page-placement`.
  */
 const isUnchecked = (folder: string, rest: readonly string[]): boolean => {
   return folder === 'tests' || (folder === 'src' && Option.contains(Array.head(rest), 'pages'));
@@ -284,13 +263,35 @@ const violation = (relativePath: string): Option.Option<Violation> => {
 };
 
 /**
+ * The violation of a test file with no source module at its mirrored path: none for a file that is no test file, or
+ * whose mirrored module exists in the package.
+ */
+const mirrorViolation = (root: string, relativePath: string): Option.Option<Violation> => {
+  const candidates = pipe(relativePath, String.split(sep), Array.join('/'), mirroredSources, Option.getOrElse(Array.empty<string>));
+
+  const mirrored = Array.some(candidates, (candidate) => {
+    return existsSync(join(root, candidate));
+  });
+
+  if (mirrored || !Array.isReadonlyArrayNonEmpty(candidates)) {
+    return Option.none();
+  }
+
+  return violated('unmirrored', {
+    allowed: Array.join(candidates, ', '),
+    path: relativePath,
+  });
+};
+
+/**
  * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
  * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
  * lib), `pages/…` (placed by `studio/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
  * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold segments
  * only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
- * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` is
- * not checked here, since its mirroring of `src/` is checked elsewhere. At the package root only configuration files
+ * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors the
+ * source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored path (`src/`, `tooling/` or `scripts/`),
+ * and only `helpers/` files have no source counterpart. At the package root only configuration files
  * (`*.config.ts`) may sit. A file outside any package (no `package.json` above it) is not checked.
  */
 export const packageLayout = defineRule({
@@ -301,12 +302,15 @@ export const packageLayout = defineRule({
           return;
         }
 
-        const found = Option.flatMap(
-          Option.map(packageRoot(context.filename), (root) => {
-            return relative(root, context.filename);
-          }),
-          violation,
-        );
+        const root = packageRoot(context.filename);
+
+        const found = Option.flatMap(root, (directory) => {
+          const relativePath = relative(directory, context.filename);
+
+          return Option.orElse(violation(relativePath), () => {
+            return mirrorViolation(directory, relativePath);
+          });
+        });
 
         if (Option.isNone(found)) {
           return;
@@ -331,6 +335,8 @@ export const packageLayout = defineRule({
       tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder.',
       unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',
       unknownSegment: '`{{name}}` is not a segment. Use one of: {{allowed}}.',
+      unmirrored:
+        '`{{path}}` tests no module: none of {{allowed}} exists. Name a test file after the module it tests (`tests/<path>/<module>[.<aspect>].test.ts` tests `src/<path>/<module>.ts`; `tests/tooling/…` and `tests/scripts/…` test `tooling/…` and `scripts/…`), or move or rename the file.',
       wrongLayer: '`src/{{path}}` is not in a layer of `src/`. Use one of: {{allowed}}, as `src/<layer>/…`.',
     },
     type: 'problem',

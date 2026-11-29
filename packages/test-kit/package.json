@@ -4,7 +4,8 @@
   "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   },
   "exports": {
     "./*": "./src/*"

@@ -11,6 +11,7 @@
     "./plugin": "./src/app/studio-plugin.ts",
     "./preset": "./src/app/studio-lint.ts",
     "./effect-replacements": "./src/shared/model/effect-replacements.ts",
+    "./mirrored-sources": "./src/shared/lib/mirrored-sources.ts",
     "./rule-tester": "./src/shared/lib/rule-tester.ts"
   },
   "scripts": {

@@ -102,6 +102,16 @@ const tooDeep = (path: string, below: string) => {
 };
 
 /**
+ * A test file whose mirrored module, named by its path relative to the package, does not exist.
+ */
+const unmirrored = (path: string, source: string) => {
+  return rejected(path, 'unmirrored', {
+    allowed: source,
+    path,
+  });
+};
+
+/**
  * A module with a folder or file name that is not kebab-case.
  */
 const notKebabCase = (path: string, name: string) => {
@@ -153,6 +163,15 @@ ruleTester.run('studio/package-layout', packageLayout, {
     tooDeep('src/app/lint/a/b/rule.ts', 'a/b/rule.ts'),
     tooDeep('scripts/a/b/generate.ts', 'a/b/generate.ts'),
     tooDeep('tooling/lint/deep/plugin.ts', 'lint/deep/plugin.ts'),
+    // A test file that mirrors no module.
+    unmirrored('tests/app/lint/ghost.test.ts', 'src/app/lint/ghost.ts'),
+    unmirrored('tests/app/lint/ghost.aspect.test.ts', 'src/app/lint/ghost.ts'),
+    unmirrored('tests/tooling/lint/ghost.test.ts', 'tooling/lint/ghost.ts'),
+    unmirrored('tests/scripts/ghost.test.ts', 'scripts/ghost.ts'),
+    {
+      ...unmirrored('tests/shared/lib/effect-helper-names.test.ts', 'src/shared/lib/effect-helper-names.ts'),
+      filename: join(OTHER_ROOT, 'tests/shared/lib/effect-helper-names.test.ts'),
+    },
     // Not kebab-case.
     notKebabCase('src/shared/lib/formatDate.ts', 'formatDate.ts'),
     notKebabCase('src/shared/lib/Format.ts', 'Format.ts'),
@@ -190,8 +209,12 @@ ruleTester.run('studio/package-layout', packageLayout, {
     accepted('src/shared/client/rpc/client.ts'),
     accepted('src/shared/lib/format-date.test.ts'),
     accepted('src/shared/lib/v2-parser.ts'),
-    // tests/ is not checked by this rule.
-    accepted('tests/app/lint/rule.test.ts'),
+    // tests/ mirrors the source: a test file names an existing module, and its aspect suites sit beside it.
+    accepted('tests/app/lint/package-layout.test.ts'),
+    accepted('tests/app/lint/package-layout.aspect.test.ts'),
+    accepted('tests/shared/lib/effect-helper-names.test.ts'),
+    accepted('tests/shared/lib/temporary-files.test.ts', OTHER_ROOT),
+    // Only a `<module>.test.ts` is checked: helpers and other files have no source counterpart.
     accepted('tests/helpers/Any_Name.ts'),
     accepted('tests/anything/deep/er/than/one/Module.ts'),
     accepted('scripts/generate.ts'),
