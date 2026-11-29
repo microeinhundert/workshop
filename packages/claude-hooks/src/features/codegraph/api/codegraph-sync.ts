@@ -60,6 +60,7 @@ const runSync = Effect.fnUntraced(function* (root: string) {
     ChildProcess.make(codeGraphBin(path, root), ['sync', root], {
       cwd: root,
       forceKillAfter: SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

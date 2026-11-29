@@ -36,6 +36,7 @@ export const runTool = Effect.fn('runTool')(
       ChildProcess.make(tool, args, {
         cwd,
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     );
 
