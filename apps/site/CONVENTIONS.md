@@ -84,3 +84,18 @@ Data is immutable: a value is never changed after construction; a change produce
 - Helpers: `tests/helpers/` modules import each other through `#tests/helpers/<name>.ts`. A helper's own test is `tests/helpers/<name>.test.ts` beside it, which the package-layout rule accepts as mirroring `tests/helpers/<name>.ts`. A helper that knows nothing of the Site lives in [`@studio/test-kit`](../../packages/test-kit/README.md) (`@studio/test-kit/shared/lib/scripted-operation.ts`, `fetch-stub.ts`, `component-views.ts`, …), whose `src/` modules its lint configuration treats as test code; the R2 bucket doubles (`#tests/helpers/memory-bucket.ts`, `scripted-bucket.ts`, `bucket.ts`, `put-hooks.ts`) know the Site's storage ports and stay here. A helper exports operations named for the intent they serve (`studio()`, `completedGeneration`), keeps Effect-returning helpers as `Effect.fn` or plain Effects, and holds no assertions unless its name says it asserts.
 - Component tests that wait for the page's observable outcome use `settled` (`@studio/test-kit/features/views/lib/component-views.ts`) instead of fixed sleeps; an assertion that something did not happen first waits with `quiet`. These helpers wait on real time, so their tests use `it.live`.
 - File trees: the keys of a `FileTree` literal (`@studio/test-kit/shared/lib/temporary-files.ts`) stay in the order `perfectionist/sort-objects` demands, case-insensitive and natural, so `packages/README.md` follows `packages/alpha/package.json`; the rule is not exempted for them, because a tree literal is read by path, not as a directory listing.
+
+## Tooling
+
+- Lint fixes run through the same command as lint: `npx effect-tsgo --tsrs-lint vp lint --fix <files>` in the package. A bare `npx vp lint --fix` stops with `Unknown plugin: 'effecttsgo'`, because the `effecttsgo` plugin of the preset is loaded only by the `effect-tsgo` wrapper (reproduced in `packages/oxlint-config`).
+- A scope-aware, workspace-wide rename or rewrite is a house rule with a fixer, run with the fix command above in each package: the installed `typescript@7` ships no JavaScript API (its `lib/` holds only `tsc.js` and `getExePath.js`) and `oxc-parser` returns a syntax tree without scope data, while a rule reads the scopes of the file (`resolveVariable` of `packages/oxlint-config/src/shared/lib/scope.ts`) and replaces text through `fixer`. Write the rule in `packages/oxlint-config/src/app/lint/`, register it in `studio-plugin.ts`, enable it, apply it, then keep it when it prevents the old form returning or delete it with the sweep. Example, renaming the binding `oldName` and its reads:
+
+  ```ts
+  Identifier: (node) => {
+    const isOld = node.name === 'oldName' && Option.isSome(resolveVariable(context.sourceCode, node));
+
+    if (isOld) {
+      context.report({ fix: (fixer) => fixer.replaceText(node, 'newName'), messageId: 'rename', node });
+    }
+  },
+  ```
