@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Predicate, String } from 'effect';
-import { defineRule, type Options } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
-import { packageAndGlobalReferences, referencePath } from '../../shared/lib/references.ts';
+import { destructuredPath, packageAndGlobalReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
  * The qualified unsafe APIs the rule options allow, such as `Layer.makeMemoMapUnsafe`.
@@ -28,39 +28,55 @@ const moduleMember = (path: string): string => {
 };
 
 /**
- * Whether a qualified member is an unsafe API of a module: `Module.nameUnsafe`.
+ * Whether a qualified member is an unsafe API of a module, named with the suffix (`Semaphore.makeUnsafe`) or with the
+ * prefix (`Tool.unsafeSecureJsonParse`).
  */
 const isUnsafeApi = (qualified: string): boolean => {
-  return /^[A-Z]\w*\.\w+Unsafe$/u.test(qualified) && String.isNonEmpty(qualified);
+  return /^[A-Z]\w*\.(?:\w+Unsafe|unsafe[A-Z]\w*)$/u.test(qualified);
 };
 
 /**
- * Bans the `*Unsafe` functions of Effect's modules, which act outside any runtime: they read no service, cannot be
- * replaced in tests and skip the checks of their safe counterparts. The few that must exist before a runtime does
- * are listed, each with its reason, in the rule's `allow` option.
+ * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which act outside any
+ * runtime: they read no service, cannot be replaced in tests and skip the checks of their safe counterparts. A read is
+ * reported as a member (`Semaphore.makeUnsafe`), at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`)
+ * and at a destructuring (`const { makeUnsafe } = Semaphore`). The few that must exist before a runtime does are
+ * listed, each with its reason, in the rule's `allow` option.
  */
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {
     const allowed = allowedApis(context.options[0]);
     const references = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
 
+    /**
+     * Reports a node when the path it reads is an unsafe API the options do not allow.
+     */
+    const reportUnsafe = (path: Option.Option<string>, node: ESTree.Node) => {
+      const api = Option.filter(Option.map(path, moduleMember), (qualified) => {
+        return isUnsafeApi(qualified) && !Array.contains(allowed, qualified);
+      });
+
+      if (Option.isNone(api)) {
+        return;
+      }
+
+      context.report({
+        data: {
+          api: api.value,
+        },
+        messageId: 'unsafeApi',
+        node,
+      });
+    };
+
     return {
+      ImportSpecifier: (node) => {
+        reportUnsafe(referencePath(references, node.local), node);
+      },
       MemberExpression: (node) => {
-        const api = Option.filter(Option.map(referencePath(references, node), moduleMember), (qualified) => {
-          return isUnsafeApi(qualified) && !Array.contains(allowed, qualified);
-        });
-
-        if (Option.isNone(api)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            api: api.value,
-          },
-          messageId: 'unsafeApi',
-          node,
-        });
+        reportUnsafe(referencePath(references, node), node);
+      },
+      Property: (node) => {
+        reportUnsafe(destructuredPath(references, node), node);
       },
     };
   },
@@ -71,7 +87,7 @@ export const noUnsafeEffectApis = defineRule({
       },
     ],
     docs: {
-      description: 'Disallow the *Unsafe functions of Effect modules unless the options allow them.',
+      description: 'Disallow the *Unsafe and unsafe* functions of Effect modules unless the options allow them.',
     },
     messages: {
       unsafeApi: '`{{api}}` acts outside any runtime. Read the service or use the safe counterpart; if it must exist before a runtime does, allow it with its reason in the lint configuration.',

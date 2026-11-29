@@ -52,8 +52,77 @@ describe('studio/no-unsafe-effect-apis', () => {
             },
           ],
         },
+        {
+          code: "import { makeUnsafe } from 'effect/Semaphore'; const permit = makeUnsafe(1);",
+          errors: [
+            {
+              data: {
+                api: 'Semaphore.makeUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a named import of a subpath',
+        },
+        {
+          code: "import { makeUnsafe as make } from 'effect/Semaphore'; const permit = make(1);",
+          errors: [
+            {
+              data: {
+                api: 'Semaphore.makeUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'an aliased import of a subpath',
+        },
+        {
+          code: 'const { makeUnsafe } = Semaphore; const permit = makeUnsafe(1);',
+          errors: [
+            {
+              data: {
+                api: 'Semaphore.makeUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a destructuring of the module',
+        },
+        {
+          code: 'const parsed = Tool.unsafeSecureJsonParse(text);',
+          errors: [
+            {
+              data: {
+                api: 'Tool.unsafeSecureJsonParse',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'an API named with the prefix',
+        },
+        {
+          code: "import { Persistence } from 'effect/persistence'; const expires = Persistence.unsafeTtlToExpires(clock, ttl);",
+          errors: [
+            {
+              data: {
+                api: 'Persistence.unsafeTtlToExpires',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'an imported API named with the prefix',
+        },
       ],
-      valid: ['const random = SecureRandom.SecureRandom;', 'const permit = Semaphore.make(1);', 'const clock = { currentTimeMillisUnsafe: now };', 'const now = clock.currentTimeMillisUnsafe();'],
+      valid: [
+        "import { make } from 'effect/Semaphore'; const permit = make(1);",
+        'const { make } = Semaphore;',
+        'const parsed = Tool.unsafe(text);',
+        'const flag = Config.unsafely;',
+        'const random = SecureRandom.SecureRandom;',
+        'const permit = Semaphore.make(1);',
+        'const clock = { currentTimeMillisUnsafe: now };',
+        'const now = clock.currentTimeMillisUnsafe();',
+      ],
     });
   });
 
@@ -75,6 +144,14 @@ describe('studio/no-unsafe-effect-apis', () => {
         },
       ],
       valid: [
+        {
+          code: "import { makeMemoMapUnsafe } from 'effect/Layer'; const memoMap = makeMemoMapUnsafe();",
+          options: [
+            {
+              allow: ['Layer.makeMemoMapUnsafe'],
+            },
+          ],
+        },
         {
           code: 'const memoMap = Layer.makeMemoMapUnsafe();',
           options: [
