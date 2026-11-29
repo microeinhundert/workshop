@@ -49,11 +49,22 @@ A task whose inputs did not change replays its logs and outputs from the cache i
 
 Lint runs `SITE_LINT` (`tooling/lint/oxlint.ts`): the shared preset and house rules of the workspace package [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), the Site's own rule `site/hexagonal-architecture` (`tooling/lint/site-plugin.ts`) and the Site's exemptions.
 
+### Signing in locally
+
+In production the ChatGPT Sites platform signs people in. Under `npm run dev`, `@studio/sites-vite-plugin` emulates it with one local account, Seedy (`seedy@sites.test`); the dev server prints `Sites local sign-in: seedy@sites.test` when it starts. To sign in:
+
+1. In `apps/site/`, copy `.env.example` to `.env` and set `CREDENTIAL_ENCRYPTION_KEY` to a hex AES key (for example `openssl rand -hex 32`) and `MIGRATION_TOKEN` to any string.
+2. Run `npm run dev`, then, in a second terminal, `npm run db -- migrate`: until the schema is applied every page answers 503. The command addresses `http://localhost:5173`; when the dev server took another port, set `STUDIO_LOCAL_URL` to the URL it prints.
+3. Open `/signin-with-chatgpt?return_to=/` on the `Local:` URL the dev server prints, by default `http://localhost:5173/signin-with-chatgpt?return_to=/`. It sets the `__sites_local_auth` cookie and redirects to `return_to`, and from then on the Site sees Seedy's identity.
+4. Open `/signout-with-chatgpt` to sign out again.
+
+Only requests from this machine to a loopback host (`localhost`, `127.0.0.1`, `::1`) can sign in; any other request to a sign-in path gets `403`. `/callback`, where the platform completes a real sign-in, answers `501` locally. To work with images, connect a BFL API key through `/connect` once signed in. The [`@studio/sites-vite-plugin` README](../../packages/sites-vite-plugin/README.md#local-sign-in) describes the emulation in full.
+
 ## Tests
 
 `npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/app/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
+`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user ([Signing in locally](#signing-in-locally)). Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `@studio/sites-checkout` (`node packages/sites-checkout/src/app/cli.ts <checkout>`); see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 ## Effect UI frontend
 
