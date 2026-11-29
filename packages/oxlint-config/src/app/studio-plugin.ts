@@ -40,6 +40,7 @@ import { noKnownValueWidening } from './lint/no-known-value-widening.ts';
 import { noLongBooleanExpression } from './lint/no-long-boolean-expression.ts';
 import { noLoops } from './lint/no-loops.ts';
 import { noManualEffectErrorTag } from './lint/no-manual-effect-error-tag.ts';
+import { noManualSemaphorePermits } from './lint/no-manual-semaphore-permits.ts';
 import { noManualTagComparison } from './lint/no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from './lint/no-manual-tagged-construction.ts';
 import { noModuleMocking } from './lint/no-module-mocking.ts';
@@ -159,6 +160,7 @@ export default definePlugin({
     'no-long-boolean-expression': noLongBooleanExpression,
     'no-loops': noLoops,
     'no-manual-effect-error-tag': noManualEffectErrorTag,
+    'no-manual-semaphore-permits': noManualSemaphorePermits,
     'no-manual-tag-comparison': noManualTagComparison,
     'no-manual-tagged-construction': noManualTaggedConstruction,
     'no-module-mocking': noModuleMocking,
