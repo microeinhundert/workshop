@@ -98,7 +98,7 @@ const label = Job.match(job, {
 
 - Failures are `Schema.SchemaError` with `.message` (formatted) and `.issue` (a `SchemaIssue.Issue` tree). Probed: `decodeUnknownResult` returns `Result.Failure` with a `SchemaError`.
 - Custom formatting: `SchemaIssue.makeFormatterStandardSchemaV1()`, `SchemaIssue.makeFormatterDefault()`.
-- Parse options per call (`SchemaAST.ParseOptions`): `{ errors: 'first' | 'all', onExcessProperty: 'ignore' | 'error', disableChecks }`; excess keys are ignored by default.
+- Parse options (`SchemaAST.ParseOptions`) can be given when the decoder is created or per call, and call options override creation options: `{ errors: 'first' | 'all', onExcessProperty: 'ignore' | 'error', disableChecks }`; excess keys are ignored by default.
 - Map to a domain error at the boundary: `.pipe(Effect.mapError((error) => new ValidationError({ message: error.message })))`.
 - Interop: `Schema.toStandardSchemaV1(S)`, `Schema.toStandardJSONSchemaV1(S)`.
 

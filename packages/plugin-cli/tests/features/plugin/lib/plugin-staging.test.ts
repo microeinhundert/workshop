@@ -210,28 +210,47 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('refuses a folder of the plugin that is a symbolic link', () => {
+  it.effect('refuses a folder on the path of a manifest that is a symbolic link', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
       const outside = yield* filesFixture({
-        'SKILL.md': '# Outside',
+        'plugin.json': '{}',
       });
 
       const parent = yield* filesFixture({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+      const out = path.join(parent, 'stage');
 
-      yield* fileSystem.remove(path.join(root, 'skills/example/references'), {
+      yield* fileSystem.remove(path.join(root, '.codex-plugin'), {
         recursive: true,
       });
 
-      yield* fileSystem.symlink(outside, path.join(root, 'skills/example/references'));
+      yield* fileSystem.symlink(outside, path.join(root, '.codex-plugin'));
 
-      const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'stage')));
+      const failure = yield* Effect.flip(stagePlugin(root, out));
+      const left = yield* fileSystem.exists(out);
 
       assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'symbolic link');
+      assert.include(failure.message, 'symbolic links');
+      assert.isFalse(left);
+    });
+  });
+
+  it.effect('refuses a staging directory that reaches the plugin through a symbolic link', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture();
+      const parent = yield* filesFixture({});
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* fileSystem.symlink(root, path.join(parent, 'alias'));
+
+      const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'alias', 'stage')));
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.include(failure.message, 'outside the plugin');
     });
   });
 

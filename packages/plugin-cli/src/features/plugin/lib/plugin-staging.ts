@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Match, Option, Path, pipe, type PlatformError, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
@@ -35,7 +35,13 @@ const isMetadata = (relative: string, separator: string): boolean => {
  */
 const refuseLinkedTarget = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const link = yield* Effect.option(fileSystem.lstat(target));
+
+  const link = yield* fileSystem.lstat(target).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+  );
 
   const isLink = Option.exists(link, (information) => {
     return information.type === 'SymbolicLink';
@@ -64,12 +70,32 @@ const refuseFilledTarget = Effect.fnUntraced(function* (target: string) {
 });
 
 /**
+ * The real path of a path that may not exist yet: the real path of its nearest existing ancestor, followed by the names
+ * below it. A symbolic link on the way to the staging folder then cannot hide that it lies inside the plugin.
+ */
+const realPathOf: (target: string) => Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const parent = path.dirname(target);
+
+  return yield* fileSystem.realPath(target).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.map(realPathOf(parent), (real) => {
+        return path.join(real, path.basename(target));
+      });
+    }),
+  );
+});
+
+/**
  * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
  * left behind from an earlier staging would ship.
  */
 const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
   const path = yield* Path.Path;
-  const inside = path.relative(root, target);
+  const realRoot = yield* realPathOf(root);
+  const realTarget = yield* realPathOf(target);
+  const inside = path.relative(realRoot, realTarget);
 
   if (!pipe(inside, String.startsWith('..')) && !path.isAbsolute(inside)) {
     return yield* validationFailed(`The staging directory must be outside the plugin: ${target}`);
