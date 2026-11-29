@@ -2,6 +2,7 @@ import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
+import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { E2E_FLOWS, type E2eFlow, e2eSpec } from '#src/features/e2e/model/e2e-flows.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
@@ -36,10 +37,12 @@ const walkFlow = Effect.fnUntraced(function* (flow: E2eFlow, outputs: string, po
 });
 
 /**
- * Walks every critical flow of the Site, one after the other, and fails with every flow that did not pass.
+ * Walks every critical flow of the Site, one after the other, once the ffmpeg build that records them is there, and fails with every flow that did not pass.
  */
 const e2e = Effect.fn('e2e')(
   function* ({ port }: E2eCommandOptions) {
+    yield* requireFfmpegBuild;
+
     const fileSystem = yield* FileSystem.FileSystem;
     const outputs = yield* fileSystem.makeTempDirectoryScoped();
 

@@ -81,6 +81,10 @@ The folder holds `manifest.json` (`ManifestSchema`, `src/features/results/model/
 
 Specs are Playwright tests, one test per file except the capture specs: the hand-written one in `src/features/authoring/api/specs/`, the capture specs in `src/features/capture/api/specs/` (above), Claude's in `generated-specs/` during a run. They import `test` from `src/features/authoring/api/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable (the final state rests before the recording ends) and whose `callTool(name, argumentsJson)` calls one MCP tool of the Site as the signed-in user.
 
+### The ffmpeg build
+
+Every spec runs in a recorded browser, so `e2e` needs the ffmpeg build the pinned `@playwright/test` records video with (revision 1013 for 1.65.1, in `$PLAYWRIGHT_BROWSERS_PATH/ffmpeg-<revision>`). It asks `playwright install --dry-run ffmpeg` where that build belongs and fails at once, before any Site starts, when the folder is missing, naming the folder. Install it with `npx playwright install ffmpeg`. A cloud session whose network policy blocks the download ships an older build (`ffmpeg-1011` in `/opt/pw-browsers`): link it under the name the failure gives, for example `ln -s /opt/pw-browsers/ffmpeg-1011 /opt/pw-browsers/ffmpeg-1013`.
+
 ## How the Site is captured
 
 `capture` (`src/app/cli/capture-command.ts`) records what the Site looks like and how fast it is, so a rewrite of its frontend can be compared with it: the screenshots are the visual reference and the budget is the most the rewrite may take.
