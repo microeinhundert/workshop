@@ -1,5 +1,4 @@
-import { Effect, Layer, Option } from 'effect';
-import { HttpServerResponse } from 'effect/http';
+import { Layer, Option } from 'effect';
 
 import { renderEffectUiPage } from '#src/app/http/effect-ui-pages.ts';
 import { studioRoute } from '#src/app/http/studio-route.ts';
@@ -12,7 +11,7 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
  * router matched are left to it.
  */
 const studioPage = (page: PageRequest) => {
-  return Effect.map(renderEffectUiPage(page), HttpServerResponse.fromWeb);
+  return renderEffectUiPage(page);
 };
 
 /**
@@ -24,7 +23,7 @@ export const rejectedConnectionPage = (page: PageRequest, message: string, statu
     status,
   });
 
-  return Effect.map(renderEffectUiPage(page, rejection), HttpServerResponse.fromWeb);
+  return renderEffectUiPage(page, rejection);
 };
 
 /**

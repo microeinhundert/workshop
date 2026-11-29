@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { capturesOf } from '@studio/test-kit/html-captures.ts';
 import { Array, Cause, Effect, Exit, Option, pipe, String } from 'effect';
-import { Url } from 'effect/http';
+import { HttpServerResponse, Url } from 'effect/http';
 
 import { effectUiPageResponse, routeAnswer } from '#src/app/http/effect-ui-pages.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
@@ -143,7 +143,9 @@ const workerAnswer = Effect.fnUntraced(function* (path: string) {
  * The answer the Effect UI pages give the given path of the fixture's origin before rendering it.
  */
 const routeAnswerAt = (path: string) => {
-  return Effect.map(Effect.fromResult(Url.fromString(path, ORIGIN)), routeAnswer);
+  return Effect.map(Effect.fromResult(Url.fromString(path, ORIGIN)), (url) => {
+    return Option.map(routeAnswer(url), HttpServerResponse.toWeb);
+  });
 };
 
 /**

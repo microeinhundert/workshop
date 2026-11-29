@@ -94,12 +94,10 @@ const decodableLocation = (url: URL, resolved: Route.Resolved<typeof StudioRoute
  * A redirect of a page request to the given same-origin location, uncached like the pages themselves.
  */
 const pageRedirect = (location: string, status: number) => {
-  return HttpServerResponse.toWeb(
-    HttpServerResponse.redirect(location, {
-      headers: PAGE_HEADERS,
-      status,
-    }),
-  );
+  return HttpServerResponse.redirect(location, {
+    headers: PAGE_HEADERS,
+    status,
+  });
 };
 
 /**
@@ -110,11 +108,11 @@ const pageRedirect = (location: string, status: number) => {
  * permanent redirect (308) to the printed route, a path only the catch-all matches included, as the HTTP server of Effect UI answers; a URL no page route matches, once any redirect is answered, is the Worker's 404 (ARCHITECTURE.md,
  * "Effect UI pages"). Every location is a same-origin path.
  */
-export const routeAnswer = (url: URL): Option.Option<Response> => {
+export const routeAnswer = (url: URL): Option.Option<HttpServerResponse.HttpServerResponse> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));
 
   if (Option.isNone(resolution)) {
-    return Option.some(notFoundResponse().pipe(HttpServerResponse.toWeb));
+    return Option.some(notFoundResponse());
   }
 
   if (Array.isReadonlyArrayNonEmpty(resolution.value.invalid)) {
@@ -126,7 +124,7 @@ export const routeAnswer = (url: URL): Option.Option<Response> => {
   }
 
   if (resolution.value.notFound) {
-    return Option.some(notFoundResponse().pipe(HttpServerResponse.toWeb));
+    return Option.some(notFoundResponse());
   }
 
   return Option.none();
@@ -178,13 +176,11 @@ export const effectUiPageResponse = Effect.fnUntraced(function* (assets: StudioS
     return yield* Effect.die('An Effect UI page rendered without its root');
   }
 
-  return HttpServerResponse.toWeb(
-    HttpServerResponse.text(studioSsrDocument(assets, rendered), {
-      contentType: PAGE_CONTENT_TYPE,
-      headers: PAGE_HEADERS,
-      status: pageStatus(rejection, rendered.model),
-    }),
-  );
+  return HttpServerResponse.text(studioSsrDocument(assets, rendered), {
+    contentType: PAGE_CONTENT_TYPE,
+    headers: PAGE_HEADERS,
+    status: pageStatus(rejection, rendered.model),
+  });
 });
 
 /**
