@@ -19,7 +19,7 @@ export const TEST_MIGRATION_TOKEN = 'browser-tests-migration-token';
 
 /**
  * The environment the Site's dev server runs with under browser testing, on top of the caller's without its secrets
- * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, and the switch that hands process variables to the Worker. It
+ * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, the switch that hands process variables to the Worker, and the Effect UI DevTools off, so their overlay stays out of the screenshots. It
  * never carries `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this
  * package that starts the dev server would otherwise pass its own on.
  */
@@ -30,6 +30,7 @@ export const siteEnvironment = (standInOrigin: string) => {
     CREDENTIAL_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     MIGRATION_TOKEN: TEST_MIGRATION_TOKEN,
     [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
+    STUDIO_DEVTOOLS: 'false',
     VITEST: undefined,
   };
 };

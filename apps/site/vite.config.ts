@@ -2,6 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
+import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
 import { Config, Effect, Option } from 'effect';
 import { defineConfig } from 'vite-plus';
 
@@ -49,6 +50,13 @@ const BROWSER_ENTRIES = {
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
 
 /**
+ * Whether `vp dev` runs the Effect UI DevTools (its overlay in the page and its MCP server for agents), as the
+ * `STUDIO_DEVTOOLS` environment variable says, read as `Config.Boolean`: on when unset, off for `false` (as under browser
+ * testing), `0`, `no`, `n` or `off`, and a value it does not read as a boolean fails the config.
+ */
+const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
  */
@@ -88,6 +96,9 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+    }),
+    ...studioDevTools({
+      enabled: DEVTOOLS && !IS_VITEST,
     }),
     ...SITE_PLUGINS,
   ],

@@ -1,7 +1,7 @@
 {
   "name": "@studio/vite-plugins",
   "private": true,
-  "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, and the browser bundle embedded into the Worker as the virtual studio:assets module.",
+  "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual studio:assets module, and the Effect UI DevTools under vp dev.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -9,7 +9,8 @@
   },
   "exports": {
     "./css-modules": "./src/app/vite/css-modules.ts",
-    "./studio-assets": "./src/app/vite/studio-assets.ts"
+    "./studio-assets": "./src/app/vite/studio-assets.ts",
+    "./studio-devtools": "./src/app/vite/studio-devtools.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
@@ -19,6 +20,7 @@
     "test:coverage": "vp test --coverage"
   },
   "dependencies": {
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "effect": "4.1.6",
     "postcss": "8.5.33",
     "vite-css-modules": "1.16.1",

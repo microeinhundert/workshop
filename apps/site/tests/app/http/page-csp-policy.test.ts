@@ -22,7 +22,25 @@ const response = (contentType: string, status = 200) => {
 
 describe('Page content security policy', () => {
   it('names the nonce in the script and style sources only', () => {
-    assert.strictEqual(pagePolicy('NONCE'), POLICY);
+    assert.strictEqual(pagePolicy('NONCE', Option.none()), POLICY);
+  });
+
+  it('lets the page reach the DevTools server over HTTP and WebSockets', () => {
+    const policy = pagePolicy('NONCE', Option.some('http://127.0.0.1:4774'));
+
+    assert.include(policy, "connect-src 'self' http://127.0.0.1:4774 ws://127.0.0.1:4774;");
+  });
+
+  it('allows same-origin and inline styles instead of the nonce while the DevTools run', () => {
+    const policy = pagePolicy('NONCE', Option.some('http://127.0.0.1:4774'));
+
+    assert.include(policy, "style-src 'self' 'unsafe-inline';");
+  });
+
+  it('allows the data: images of the DevTools overlay while the DevTools run', () => {
+    const policy = pagePolicy('NONCE', Option.some('http://127.0.0.1:4774'));
+
+    assert.include(policy, "img-src 'self' data:;");
   });
 
   it.each([

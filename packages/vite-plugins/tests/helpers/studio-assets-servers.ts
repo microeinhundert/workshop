@@ -42,13 +42,14 @@ const loadCounter = () => {
 
 /**
  * Starts a dev server over a project without a watcher of its own events (the test emits them), with the `studioAssets`
- * plugin and the given counter; closed when the test's scope closes.
+ * plugin, the given counter and the given project defines; closed when the test's scope closes.
  */
-const startedServer = (root: string, counter: Plugin) => {
+const startedServer = (root: string, counter: Plugin, define: Record.ReadonlyRecord<string, string>) => {
   return Effect.acquireRelease(
     Effect.promise(() => {
       return createServer({
         configFile: false,
+        define,
         logLevel: 'silent',
         plugins: [
           counter,
@@ -73,12 +74,12 @@ const startedServer = (root: string, counter: Plugin) => {
 
 /**
  * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its
- * virtual module.
+ * virtual module; the project config carries the given defines, none by default.
  */
-export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (files: Record.ReadonlyRecord<string, string>) {
+export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (files: Record.ReadonlyRecord<string, string>, define: Record.ReadonlyRecord<string, string> = {}) {
   const root = yield* projectOf(files);
   const counter = loadCounter();
-  const server = yield* startedServer(root, counter.plugin);
+  const server = yield* startedServer(root, counter.plugin, define);
 
   const served: StudioAssetsServer = {
     loads: counter.loads,

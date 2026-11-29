@@ -4,6 +4,7 @@ import type { Plugin, ViteDevServer } from 'vite-plus';
 
 import { type BrowserEntries, bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
 import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName } from '#src/app/vite/bundle-output.ts';
+import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
 
 /**
  * Virtual module id through which the Worker imports its compiled browser assets.
@@ -43,10 +44,11 @@ interface CompiledStudioAssets {
 /**
  * Compiles the browser entries and renders them as the JavaScript source of the `studio:assets` module.
  */
-const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: string, entries: BrowserEntries) {
+const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: StudioAssetsState, entries: BrowserEntries) {
   const files = yield* bundleBrowserEntries({
+    define: MutableRef.get(state.define),
     entries,
-    root,
+    root: MutableRef.get(state.root),
   });
 
   const version = yield* hashFiles(files);
@@ -72,11 +74,13 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: st
 const BUNDLE_SOURCE = /\.(?:css|[cm]?[jt]sx?)$/u;
 
 /**
- * What the plugin learns while Vite runs: the project root, once the config is resolved, and the modules the last
- * compiled bundle was built from, none while no compile has succeeded since the last attempt.
+ * What the plugin learns while Vite runs: the project root and the defines the browser build takes over, once the
+ * config is resolved, and the modules the last compiled bundle was built from, none while no compile has succeeded
+ * since the last attempt.
  */
 interface StudioAssetsState {
   readonly bundled: MutableRef.MutableRef<Option.Option<HashSet.HashSet<string>>>;
+  readonly define: MutableRef.MutableRef<Record<string, string>>;
   readonly root: MutableRef.MutableRef<string>;
 }
 
@@ -85,7 +89,7 @@ interface StudioAssetsState {
  * fails, so that the next edit of any source recompiles.
  */
 const loadStudioAssets = (state: StudioAssetsState, entries: BrowserEntries) => {
-  const compiled = compileStudioAssets(MutableRef.get(state.root), entries).pipe(
+  const compiled = compileStudioAssets(state, entries).pipe(
     Effect.map(({ modules, source }) => {
       MutableRef.set(state.bundled, Option.some(modules));
 
@@ -148,16 +152,19 @@ const watchBundleSources = (state: StudioAssetsState) => {
  * Serves the compiled browser bundle and its stylesheet to the Worker as the virtual `studio:assets` module.
  * The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
  * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
- * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does.
+ * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does. The
+ * browser build takes over the project config's Effect UI DevTools defines.
  */
 export const studioAssets = ({ entries }: StudioAssetsOptions): Plugin => {
   const state: StudioAssetsState = {
     bundled: MutableRef.make(Option.none()),
+    define: MutableRef.make(Record.empty()),
     root: MutableRef.make(''),
   };
 
   return {
     configResolved: (config) => {
+      MutableRef.set(state.define, devToolsDefinesOf(config));
       MutableRef.set(state.root, config.root);
     },
     configureServer: watchBundleSources(state),

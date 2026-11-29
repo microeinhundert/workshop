@@ -14,9 +14,10 @@ export interface BrowserEntries {
 }
 
 /**
- * One browser build: the project root it resolves from and its entries.
+ * One browser build: the expressions it replaces, its entries and the project root it resolves from.
  */
 interface BrowserBuild {
+  readonly define: Record<string, string>;
   readonly entries: BrowserEntries;
   readonly root: string;
 }
@@ -53,9 +54,9 @@ class BrowserBundleError extends Schema.TaggedError<
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
  * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
- * apply to browser code.
+ * apply to browser code; the defines it needs are handed to it.
  */
-const browserBuildConfig = ({ entries, root }: BrowserBuild) => {
+const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
   const config: InlineConfig = {
     base: './',
     build: {
@@ -76,6 +77,7 @@ const browserBuildConfig = ({ entries, root }: BrowserBuild) => {
     },
     configFile: false,
     css: STUDIO_CSS,
+    define,
     logLevel: 'warn',
     plugins: [studioCssModules()],
     root,

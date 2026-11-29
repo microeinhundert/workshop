@@ -13,6 +13,10 @@ url = "https://docs.mcp.cloudflare.com/mcp"
 command = "npx"
 args = ["-y", "effect-mcp@0.1.16"]
 
+# Effect UI DevTools: the running Site's messages, state and dispatch, served by `vp dev` in apps/site while it runs.
+[mcp_servers.effect-ui-devtools]
+url = "http://127.0.0.1:4774/mcp"
+
 # CodeGraph: a local index of the repository's symbols, calls and imports (`.codegraph/`, built with `npx codegraph init`).
 # Runs the pinned root devDependency directly; `npx` would trip the root devEngines check under an older npm.
 [mcp_servers.codegraph]

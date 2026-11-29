@@ -87,6 +87,25 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
     });
   });
 
+  it.effect('builds the browser bundle with the DevTools defines of the project config', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(
+        {
+          ...BROWSER_PROJECT,
+          'hydrate.ts': 'export const devTools = import.meta.env.STUDIO_DEVTOOLS;\n',
+        },
+        {
+          'import.meta.env.STUDIO_DEVTOOLS': '"true"',
+        },
+      );
+
+      const assets = yield* importStudioAssets(served);
+
+      assert.include(String(assets.browserHydrate), 'true');
+      assert.notInclude(String(assets.browserHydrate), 'import.meta.env');
+    });
+  });
+
   it.effect('loads nothing for another module id', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);

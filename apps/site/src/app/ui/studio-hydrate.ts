@@ -1,5 +1,6 @@
+import { DevTools } from '@effect/ui-devtools';
 import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
-import { Effect, Function, Option, Schema } from 'effect';
+import { Effect, Function, Layer, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
@@ -11,6 +12,21 @@ import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
  * Decodes the JSON of the state script the server rendered.
  */
 const decodeRenderedState = Schema.decodeUnknownEffect(Schema.fromJsonString(RenderedStateSchema));
+
+/**
+ * Whether the Effect UI DevTools run, under `vp dev` with the DevTools on only.
+ */
+const DEVTOOLS_RUNNING = import.meta.env.STUDIO_DEVTOOLS === 'true';
+
+/**
+ * The DevTools overlay, logging the app's messages to the DevTools server, under `vp dev`; nothing in a build, which
+ * folds the branch and drops the package.
+ */
+const studioDevTools = DEVTOOLS_RUNNING
+  ? DevTools.layer({
+      server: import.meta.env.STUDIO_DEVTOOLS_SERVER,
+    })
+  : Layer.empty;
 
 /**
  * The text of the element the given selector finds, empty when the page has none.
@@ -26,7 +42,8 @@ const textOf = (selector: string) => {
  * the links of the Effect UI pages only, and the queries call the Worker over HTTP. Shipped root props that do not
  * decode (`HtmlHydrate.decodeProps`) fail it without recovery: the server and this script ship from one build, so no
  * fallback props could describe the page the server rendered, and the server's HTML stays as it is, its forms posting
- * and its links loading without JavaScript, while the entry logs the failure.
+ * and its links loading without JavaScript, while the entry logs the failure. Under `vp dev` the DevTools overlay
+ * inspects it.
  */
 export const hydrateStudio = Effect.gen(function* () {
   const container = yield* Effect.fromNullishOr(document.querySelector<HTMLElement>('#app'));
@@ -43,5 +60,6 @@ export const hydrateStudio = Effect.gen(function* () {
       routes: STUDIO_CLIENT_ROUTES,
     }),
     StudioRpcClient.layerHttp,
+    studioDevTools,
   ]),
 );

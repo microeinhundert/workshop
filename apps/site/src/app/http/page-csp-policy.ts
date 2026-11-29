@@ -1,4 +1,4 @@
-import { Array, Effect, pipe, String, Tuple } from 'effect';
+import { Array, Effect, Function, Option, pipe, String, Tuple } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 import { HttpServerResponse } from 'effect/http';
@@ -19,29 +19,73 @@ export const newNonce = Effect.gen(function* () {
 });
 
 /**
- * The page policy's directives in the order they are sent: only same-origin resources plus this request's nonce-tagged
- * scripts and styles.
+ * The Effect UI DevTools server the page reaches: under `vp dev` with the DevTools on only.
  */
-const pageDirectives = (nonce: string) => {
+const DEVTOOLS_SERVER = Option.liftPredicate(import.meta.env.STUDIO_DEVTOOLS_SERVER, () => {
+  return import.meta.env.STUDIO_DEVTOOLS === 'true';
+});
+
+/**
+ * The origins the DevTools overlay connects to: the DevTools server over HTTP and over its WebSockets.
+ */
+const devToolsSources = (server: Option.Option<string>) => {
+  return Option.match(server, {
+    onNone: Function.constant(Array.empty<string>()),
+    onSome: (url) => {
+      return [url, pipe(url, String.replace(/^http/u, 'ws'))];
+    },
+  });
+};
+
+/**
+ * The style sources: this request's nonce-tagged styles, or under `vp dev` with the DevTools on, same-origin and inline
+ * styles, which the DevTools overlay writes into the frame it renders in, a frame that inherits this policy. A nonce in
+ * the list would turn `'unsafe-inline'` off.
+ */
+const styleSources = (nonce: string, devTools: Option.Option<string>) => {
+  return Option.match(devTools, {
+    onNone: () => {
+      return [`'nonce-${nonce}'`];
+    },
+    onSome: Function.constant(["'self'", "'unsafe-inline'"]),
+  });
+};
+
+/**
+ * The image sources besides same-origin ones: under `vp dev` with the DevTools on, the `data:` URLs of the overlay's
+ * icons.
+ */
+const devToolsImages = (devTools: Option.Option<string>) => {
+  return Option.match(devTools, {
+    onNone: Function.constant(Array.empty<string>()),
+    onSome: Function.constant(['data:']),
+  });
+};
+
+/**
+ * The page policy's directives in the order they are sent: only same-origin resources plus this request's nonce-tagged
+ * scripts and styles; under `vp dev` with the DevTools on, the DevTools server, inline styles and `data:` images as well.
+ */
+const pageDirectives = (nonce: string, devTools: Option.Option<string>) => {
   return [
     Tuple.make('base-uri', ["'none'"]),
-    Tuple.make('connect-src', ["'self'"]),
+    Tuple.make('connect-src', ["'self'", ...devToolsSources(devTools)]),
     Tuple.make('default-src', ["'none'"]),
     Tuple.make('form-action', ["'self'"]),
     Tuple.make('frame-ancestors', ["'self'"]),
-    Tuple.make('img-src', ["'self'"]),
+    Tuple.make('img-src', ["'self'", ...devToolsImages(devTools)]),
     Tuple.make('script-src', [`'nonce-${nonce}'`, "'self'"]),
-    Tuple.make('style-src', [`'nonce-${nonce}'`]),
+    Tuple.make('style-src', styleSources(nonce, devTools)),
     Tuple.make('style-src-attr', ["'unsafe-inline'"]),
   ];
 };
 
 /**
- * The page policy as its `Content-Security-Policy` header value.
+ * The page policy as its `Content-Security-Policy` header value, for the given DevTools server.
  */
-export const pagePolicy = (nonce: string) => {
+export const pagePolicy = (nonce: string, devTools: Option.Option<string>) => {
   return pipe(
-    pageDirectives(nonce),
+    pageDirectives(nonce, devTools),
     Array.map(([name, values]) => {
       return Array.join([name, ...values], ' ');
     }),
@@ -67,5 +111,5 @@ export const withPagePolicy = (response: HttpServerResponse.HttpServerResponse, 
     return response;
   }
 
-  return HttpServerResponse.appendHeader(response, 'content-security-policy', pagePolicy(nonce));
+  return HttpServerResponse.appendHeader(response, 'content-security-policy', pagePolicy(nonce, DEVTOOLS_SERVER));
 };

@@ -49,6 +49,7 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
 
       const result = yield* Effect.result(
         bundleBrowserEntries({
+          define: {},
           entries: BROWSER_ENTRIES,
           root,
         }),

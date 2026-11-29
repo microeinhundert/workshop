@@ -51,6 +51,7 @@ export const builtBrowserProject = Effect.gen(function* () {
   const root = yield* projectOf(BROWSER_PROJECT);
 
   return yield* bundleBrowserEntries({
+    define: {},
     entries: BROWSER_ENTRIES,
     root,
   });
