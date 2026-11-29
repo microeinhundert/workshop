@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Stream } from 'effect';
+import { Duration, Effect, Ref } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { runProcess } from '#src/shared/lib/run-process.ts';
+import { ProcessSignalled, runProcess } from '#src/shared/lib/run-process.ts';
 
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).
@@ -30,7 +30,25 @@ const node = (script: string) => {
   });
 };
 
-layer(NodeServices.layer)('runProcess', (it) => {
+/**
+ * A spawner that spawns as the one in the context does and records the process id of every handle it hands out.
+ */
+const recordingSpawner = Effect.fnUntraced(function* (pids: Ref.Ref<readonly number[]>) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  return ChildProcessSpawner.make((command) => {
+    return Effect.tap(childProcessSpawner.spawn(command), (handle) => {
+      return Ref.update(pids, (known) => {
+        return [...known, handle.pid];
+      });
+    });
+  });
+});
+
+// A live clock, since the timeout of the interrupt case never fires on the test clock.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('runProcess', (it) => {
   it.effect(
     'returns the output of a child that fills the standard error pipe',
     () => {
@@ -83,14 +101,47 @@ layer(NodeServices.layer)('runProcess', (it) => {
   );
 
   it.effect(
-    'lets a consumer of the draining stream end early without hanging a child that fills both pipes',
+    'fails with what a child wrote when a signal ended it',
     () => {
       return Effect.gen(function* () {
+        const failure = yield* runProcess(node(`process.stdout.write('before'); process.stderr.write('warning'); process.kill(process.pid, 'SIGKILL');`)).pipe(Effect.flip);
+
+        assert.instanceOf(failure, ProcessSignalled);
+        assert.strictEqual(failure.stdout, 'before');
+        assert.strictEqual(failure.stderr, 'warning');
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'stops a long-running child when the call is interrupted',
+    () => {
+      return Effect.gen(function* () {
+        const pids = yield* Ref.make<readonly number[]>([]);
+        const recording = yield* recordingSpawner(pids);
+
+        const outcome = yield* runProcess(node('setInterval(() => {}, 1000);')).pipe(Effect.timeout(Duration.millis(500)), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording), Effect.flip);
+
+        const recorded = yield* Ref.get(pids);
+        assert.strictEqual(outcome._tag, 'TimeoutError');
+        assert.strictEqual(recorded.length, 1);
+
         const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-        const first = yield* childProcessSpawner.streamLines(node(`process.stderr.write('e'.repeat(${MEBIBYTE})); setInterval(() => process.stdout.write('line\\n'), 1);`)).pipe(Stream.take(1), Stream.runCollect);
+        // `kill -0` exits with an error for a process that is gone.
+        const probe = yield* childProcessSpawner.exitCode(
+          ChildProcess.make('kill', ['-0', `${recorded[0]}`], {
+            forceKillAfter: SHUTDOWN_GRACE,
+            stderr: 'ignore',
+            stdin: 'ignore',
+            stdout: 'ignore',
+          }),
+        );
 
-        assert.deepStrictEqual(first, ['line']);
+        assert.notStrictEqual(probe, ChildProcessSpawner.ExitCode(0));
       });
     },
     {

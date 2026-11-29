@@ -79,7 +79,7 @@ const checkSynced = ({ exitCode, output }: SyncRun) => {
 /**
  * Brings the CodeGraph index of the repository at `root` up to date with its working tree, absorbing every edit made
  * while no CodeGraph MCP server watched it; a checkout without its own `codegraph` (a git worktree without
- * `node_modules`) is skipped. Every way the sync can go wrong, a crash included, becomes a
+ * `node_modules`) is skipped. Every way the sync can go wrong, a crash and a signal that stopped it included, becomes a
  * `CodeGraphSyncFailed`, so the session start always prints its context.
  */
 export const syncCodeGraph = Effect.fn('syncCodeGraph')(
@@ -97,12 +97,14 @@ export const syncCodeGraph = Effect.fn('syncCodeGraph')(
 
     return 'synced' satisfies SyncOutcome;
   },
-  Effect.scoped,
   Effect.timeout(SYNC_TIMEOUT),
   (effect) => {
     return Effect.catchTags(effect, {
       PlatformError: (cause) => {
         return Effect.fail(syncFailed(`Could not run codegraph sync: ${cause.message}`));
+      },
+      ProcessSignalled: (cause) => {
+        return Effect.fail(syncFailed(`codegraph sync was stopped before it finished: ${cause.message}: ${String.trim(String.concat(cause.stdout, cause.stderr))}`));
       },
       TimeoutError: () => {
         return Effect.fail(syncFailed(`codegraph sync took longer than ${Duration.format(SYNC_TIMEOUT)}`));

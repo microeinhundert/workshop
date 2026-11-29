@@ -20,7 +20,7 @@ interface ToolInvocation {
 
 /**
  * Runs a tool in a directory to its end and returns its standard output; fails with everything it printed when it
- * exits with an error, and with the reason when it cannot be run at all.
+ * exits with an error or is stopped by a signal, and with the reason when it cannot be run at all.
  */
 export const runTool = Effect.fn('runTool')(
   function* ({ args, cwd, tool }: ToolInvocation) {
@@ -42,8 +42,18 @@ export const runTool = Effect.fn('runTool')(
     return stdout;
   },
   (effect, { tool }) => {
-    return Effect.catchTag(effect, 'PlatformError', (cause) => {
-      return Effect.fail(preparationFailed(`Could not run ${tool}: ${cause.message}`));
+    return Effect.catchTags(effect, {
+      PlatformError: (cause) => {
+        return Effect.fail(preparationFailed(`Could not run ${tool}: ${cause.message}`));
+      },
+      ProcessSignalled: (cause) => {
+        return Effect.fail(
+          PreparationFailed.make({
+            message: `${tool} was stopped before it finished: ${cause.message}`,
+            output: String.concat(cause.stdout, cause.stderr),
+          }),
+        );
+      },
     });
   },
 );

@@ -21,8 +21,8 @@ export interface ToolRun {
 
 /**
  * Runs a tool to its end and returns its exit code, its standard output on its own (what a caller decodes) and
- * everything it printed (what a failure shows). Fails only when the tool cannot be run at all; what a non-zero exit
- * code means is the caller's to decide.
+ * everything it printed (what a failure shows). Fails when the tool cannot be run at all, and when a signal stopped it,
+ * with what it printed; what a non-zero exit code means is the caller's to decide.
  */
 export const runTool = Effect.fn('runTool')(
   function* (tool: string, command: ChildProcess.Command) {
@@ -36,11 +36,23 @@ export const runTool = Effect.fn('runTool')(
     };
   },
   (effect, tool) => {
-    return Effect.mapError(effect, (cause) => {
-      return ToolFailed.make({
-        message: `Could not run ${tool}: ${cause.message}`,
-        output: '',
-      });
+    return Effect.catchTags(effect, {
+      PlatformError: (cause) => {
+        return Effect.fail(
+          ToolFailed.make({
+            message: `Could not run ${tool}: ${cause.message}`,
+            output: '',
+          }),
+        );
+      },
+      ProcessSignalled: (cause) => {
+        return Effect.fail(
+          ToolFailed.make({
+            message: `${tool} was stopped before it finished: ${cause.message}`,
+            output: String.concat(cause.stdout, cause.stderr),
+          }),
+        );
+      },
     });
   },
 );

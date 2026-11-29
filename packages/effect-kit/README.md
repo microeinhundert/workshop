@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`, runs in the Worker and in Node.js, and is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
 
 ## LookupTable
 
@@ -27,8 +27,21 @@ Tone.keys; // Schema.Literals of the keys, for boundaries
 
 `studio/prefer-lookup-table` reports a `const` object literal that is read by a computed key, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`; an object read only by property name stays a plain object.
 
+## runProcess
+
+Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `studio/no-raw-child-process-spawn` bans it elsewhere (and `yield*` of a command, which spawns it). Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return.
+
+```ts
+const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter, stdin: 'ignore' }));
+// Effect<ProcessRun, PlatformError | ProcessSignalled, ChildProcessSpawner>
+```
+
+- `ProcessRun` is `{ exitCode, stderr, stdout }`; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
+- It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which carries what the process wrote, when a signal ended it.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+
 ## Adding a module
 
-1. Write it in `src/shared/lib/<module>.ts`, exporting a single namespace-like value named like the module.
-2. Name it once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
+1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`, `ProcessSignalled`).
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines and branches (`npm run test:coverage`).
