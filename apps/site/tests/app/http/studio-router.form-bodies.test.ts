@@ -15,12 +15,16 @@ const ACTION = '/actions/connection';
 /**
  * A multipart form with the connection key, an optional file and a note of the given size.
  */
-const multipartWith = (withFile: boolean, fieldBytes = 0) => {
+const multipartWith = (withFile: boolean, fieldBytes = 0, fileFirst = false) => {
   const form = new FormData();
+
+  if (fileFirst) {
+    form.append('file', new File(['content'], 'file.txt'));
+  }
 
   form.append('key', TEST_KEY);
 
-  if (withFile) {
+  if (withFile && !fileFirst) {
     form.append('file', new File(['content'], 'file.txt'));
   }
 
@@ -122,6 +126,10 @@ describe('Submitted form bodies', () => {
     {
       body: multipartWith(true),
       name: 'a multipart form with a file part',
+    },
+    {
+      body: multipartWith(true, 0, true),
+      name: 'a multipart form with a file part before its text fields',
     },
     {
       body: multipartWith(false, 65 * 1024),

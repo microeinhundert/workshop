@@ -10,7 +10,8 @@ import { MediaTypeFromContentType } from '#src/app/http/media-type.ts';
 const MAX_PARTS = 1000;
 
 /**
- * Largest field a submitted form may carry; the forms are short text.
+ * Largest size of one part of a multipart form and of a whole form's body (`MaxBodySize` also caps a URL-encoded form
+ * at this size in total); the forms are short text.
  */
 const MAX_FIELD_SIZE = ByteSize.kibibytes(64);
 
@@ -68,17 +69,22 @@ const urlEncodedForm = Effect.fnUntraced(function* (request: HttpServerRequest.H
 });
 
 /**
- * Reads a `multipart/form-data` body as a form of its text parts. A form carries no files: a file part fails it.
+ * Reads a `multipart/form-data` body as a form of its text parts. A form carries no files: the first file part fails the read, before its bytes are collected.
  */
 const multipartForm = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const parts = yield* Stream.runCollect(request.multipartStream);
+  const fields = yield* request.multipartStream.pipe(
+    Stream.mapEffect((part) => {
+      if (Multipart.isField(part)) {
+        return Effect.succeed(part);
+      }
 
-  if (Array.some(parts, Multipart.isFile)) {
-    return yield* tooLarge();
-  }
+      return tooLarge();
+    }),
+    Stream.runCollect,
+  );
 
   return formOf(
-    Array.map(Array.filter(parts, Multipart.isField), (field): FormPart => {
+    Array.map(fields, (field): FormPart => {
       return [field.key, field.value];
     }),
   );
