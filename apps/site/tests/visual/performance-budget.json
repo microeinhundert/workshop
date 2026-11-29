@@ -1,11 +1,11 @@
 {
   "bundle": {
-    "cssGzipBytes": 11873,
-    "jsGzipBytes": 238892
+    "cssGzipBytes": 12122,
+    "jsGzipBytes": 243407
   },
   "interactions": {
     "no-key/connect-accepted": {
-      "inp": 72
+      "inp": 56
     },
     "no-key/connect-rejected": {
       "inp": 56
@@ -14,167 +14,167 @@
       "inp": 48
     },
     "library/delete-dialog": {
-      "inp": 232
+      "inp": 184
     },
     "library/result-details": {
-      "inp": 104
+      "inp": 80
     },
     "library/viewer-details": {
       "inp": 176
     },
     "library/viewer-failed": {
-      "inp": 464
+      "inp": 40
     },
     "library/viewer-favorite": {
-      "inp": 224
+      "inp": 168
     },
     "library/viewer": {
-      "inp": 288
+      "inp": 40
     },
     "groups/addition-dialog": {
-      "inp": 56
+      "inp": 48
     }
   },
   "loads": {
     "no-key/connect": {
       "cls": 0,
-      "fcp": 128,
-      "lcp": 128,
+      "fcp": 88,
+      "lcp": 88,
       "tbt": 0,
-      "ttfb": 34
+      "ttfb": 28
     },
     "no-key/groups": {
+      "cls": 0,
+      "fcp": 64,
+      "lcp": 64,
+      "tbt": 0,
+      "ttfb": 23
+    },
+    "no-key/home": {
       "cls": 0,
       "fcp": 116,
       "lcp": 116,
       "tbt": 0,
-      "ttfb": 35
-    },
-    "no-key/home": {
-      "cls": 0,
-      "fcp": 224,
-      "lcp": 224,
-      "tbt": 0,
-      "ttfb": 42
+      "ttfb": 51
     },
     "no-key/library": {
       "cls": 0,
-      "fcp": 152,
-      "lcp": 152,
+      "fcp": 76,
+      "lcp": 76,
       "tbt": 0,
-      "ttfb": 37
+      "ttfb": 28
     },
     "connected-empty/connect-connected-notice": {
-      "cls": 0,
-      "fcp": 168,
-      "lcp": 168,
-      "tbt": 0,
-      "ttfb": 40
-    },
-    "connected-empty/connect-removed-notice": {
-      "cls": 0,
-      "fcp": 160,
-      "lcp": 160,
-      "tbt": 0,
-      "ttfb": 37
-    },
-    "connected-empty/connect": {
-      "cls": 0,
-      "fcp": 200,
-      "lcp": 200,
-      "tbt": 0,
-      "ttfb": 34
-    },
-    "connected-empty/favorites": {
-      "cls": 0,
-      "fcp": 120,
-      "lcp": 120,
-      "tbt": 0,
-      "ttfb": 35
-    },
-    "connected-empty/groups": {
-      "cls": 0,
-      "fcp": 80,
-      "lcp": 80,
-      "tbt": 0,
-      "ttfb": 30
-    },
-    "connected-empty/home": {
-      "cls": 0,
-      "fcp": 108,
-      "lcp": 108,
-      "tbt": 0,
-      "ttfb": 37
-    },
-    "connected-empty/library": {
-      "cls": 0,
-      "fcp": 128,
-      "lcp": 128,
-      "tbt": 0,
-      "ttfb": 35
-    },
-    "library/favorites-empty": {
       "cls": 0,
       "fcp": 104,
       "lcp": 104,
       "tbt": 0,
-      "ttfb": 33
+      "ttfb": 24
     },
-    "library/favorites": {
+    "connected-empty/connect-removed-notice": {
+      "cls": 0,
+      "fcp": 92,
+      "lcp": 92,
+      "tbt": 0,
+      "ttfb": 24
+    },
+    "connected-empty/connect": {
+      "cls": 0,
+      "fcp": 104,
+      "lcp": 104,
+      "tbt": 0,
+      "ttfb": 24
+    },
+    "connected-empty/favorites": {
+      "cls": 0,
+      "fcp": 76,
+      "lcp": 76,
+      "tbt": 0,
+      "ttfb": 29
+    },
+    "connected-empty/groups": {
+      "cls": 0,
+      "fcp": 68,
+      "lcp": 68,
+      "tbt": 0,
+      "ttfb": 24
+    },
+    "connected-empty/home": {
+      "cls": 0,
+      "fcp": 92,
+      "lcp": 92,
+      "tbt": 0,
+      "ttfb": 31
+    },
+    "connected-empty/library": {
       "cls": 0,
       "fcp": 84,
       "lcp": 84,
       "tbt": 0,
-      "ttfb": 31
+      "ttfb": 29
+    },
+    "library/favorites-empty": {
+      "cls": 0,
+      "fcp": 80,
+      "lcp": 80,
+      "tbt": 0,
+      "ttfb": 27
+    },
+    "library/favorites": {
+      "cls": 0,
+      "fcp": 60,
+      "lcp": 60,
+      "tbt": 0,
+      "ttfb": 25
     },
     "library/home": {
       "cls": 0,
-      "fcp": 112,
-      "lcp": 112,
-      "tbt": 0,
-      "ttfb": 46
-    },
-    "library/library": {
-      "cls": 0,
-      "fcp": 152,
-      "lcp": 164,
+      "fcp": 104,
+      "lcp": 104,
       "tbt": 0,
       "ttfb": 40
     },
+    "library/library": {
+      "cls": 0,
+      "fcp": 68,
+      "lcp": 68,
+      "tbt": 0,
+      "ttfb": 25
+    },
     "library/result": {
       "cls": 0,
-      "fcp": 244,
-      "lcp": 244,
+      "fcp": 196,
+      "lcp": 196,
       "tbt": 0,
-      "ttfb": 44
+      "ttfb": 28
     },
     "groups/group-completed": {
       "cls": 0,
-      "fcp": 124,
-      "lcp": 124,
+      "fcp": 80,
+      "lcp": 80,
       "tbt": 0,
-      "ttfb": 46
+      "ttfb": 31
     },
     "groups/group-in-progress": {
-      "cls": 0,
-      "fcp": 148,
-      "lcp": 148,
-      "tbt": 0,
-      "ttfb": 55
-    },
-    "groups/groups-with-completed": {
       "cls": 0,
       "fcp": 112,
       "lcp": 112,
       "tbt": 0,
-      "ttfb": 31
+      "ttfb": 39
+    },
+    "groups/groups-with-completed": {
+      "cls": 0,
+      "fcp": 88,
+      "lcp": 88,
+      "tbt": 0,
+      "ttfb": 27
     },
     "groups/groups": {
       "cls": 0,
-      "fcp": 116,
-      "lcp": 116,
+      "fcp": 100,
+      "lcp": 100,
       "tbt": 0,
-      "ttfb": 32
+      "ttfb": 28
     }
   }
 }
