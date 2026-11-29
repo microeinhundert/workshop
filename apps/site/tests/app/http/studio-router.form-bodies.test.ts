@@ -13,16 +13,16 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 const ACTION = '/actions/connection';
 
 /**
- * A multipart form with the connection key and the given further files.
+ * A multipart form with the connection key, an optional file and a note of the given size.
  */
-const multipartWith = (files: number, fieldBytes = 0) => {
+const multipartWith = (withFile: boolean, fieldBytes = 0) => {
   const form = new FormData();
 
   form.append('key', TEST_KEY);
 
-  Array.forEach(Array.range(1, files), (index) => {
-    form.append('file', new File(['content'], `file-${index}.txt`));
-  });
+  if (withFile) {
+    form.append('file', new File(['content'], 'file.txt'));
+  }
 
   if (fieldBytes > 0) {
     form.append('note', pipe('x', String.repeat(fieldBytes)));
@@ -64,12 +64,12 @@ describe('Submitted form bodies', () => {
     });
   });
 
-  it.effect('reads a multipart form, files included', () => {
+  it.effect('reads the text parts of a multipart form', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const response = yield* fixture.request(ACTION, {
-        body: multipartWith(2),
+        body: multipartWith(false, 10),
       });
 
       assert.strictEqual(response.status, 303);
@@ -120,11 +120,11 @@ describe('Submitted form bodies', () => {
       name: 'a URL-encoded form with too many fields',
     },
     {
-      body: multipartWith(21),
-      name: 'a multipart form with too many files',
+      body: multipartWith(true),
+      name: 'a multipart form with a file part',
     },
     {
-      body: multipartWith(0, 3 * 1024 * 1024),
+      body: multipartWith(false, 65 * 1024),
       name: 'a multipart form with a field that is too large',
     },
   ])('answers $name with the form-too-large failure', ({ body }) => {

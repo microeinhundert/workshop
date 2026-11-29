@@ -9,34 +9,25 @@ import { FormTooLargeError } from '#src/app/http/inbound-failures.ts';
 const MAX_PARTS = 1000;
 
 /**
- * Most files a submitted form may carry.
+ * Largest field a submitted form may carry; the forms are short text.
  */
-const MAX_FILES = 20;
+const MAX_FIELD_SIZE = ByteSize.kibibytes(64);
 
 /**
- * Largest file or field a submitted form may carry.
- */
-const MAX_PART_SIZE = ByteSize.mebibytes(2);
-
-/**
- * Largest submitted form: all the files it may carry and a mebibyte of fields.
- */
-const MAX_FORM_SIZE = ByteSize.mebibytes(MAX_FILES * 2 + 1);
-
-/**
- * The limits a submitted form is read under.
+ * The limits a submitted form is read under. The parser counts a part's headers against its size, so a limit of no bytes
+ * would reject every part, fields included: a part is held to the size of a field and a file part is rejected after.
  */
 const FORM_LIMITS = Multipart.limitsServices({
-  maxFieldSize: MAX_PART_SIZE,
-  maxFileSize: MAX_PART_SIZE,
+  maxFieldSize: MAX_FIELD_SIZE,
+  maxFileSize: MAX_FIELD_SIZE,
   maxParts: MAX_PARTS,
-  maxTotalSize: MAX_FORM_SIZE,
+  maxTotalSize: MAX_FIELD_SIZE,
 });
 
 /**
- * A form's text pairs and files, in the order they were posted.
+ * A form's text pairs, in the order they were posted.
  */
-type FormPart = readonly [name: string, value: File | string];
+type FormPart = readonly [name: string, value: string];
 
 /**
  * A form holding the given parts.
@@ -76,38 +67,20 @@ const urlEncodedForm = Effect.fnUntraced(function* (request: HttpServerRequest.H
 });
 
 /**
- * A multipart part as a form part: a text part keeps its text and a file part its bytes as a file held in memory.
- */
-const formPartOf = (part: Multipart.Part): Effect.Effect<FormPart, Multipart.MultipartError> => {
-  if (Multipart.isField(part)) {
-    return Effect.succeed([part.key, part.value]);
-  }
-
-  return Effect.map(part.contentEffect, (bytes): FormPart => {
-    return [
-      part.key,
-      new File([new Uint8Array(bytes)], part.name, {
-        type: part.contentType,
-      }),
-    ];
-  });
-};
-
-/**
- * Reads a `multipart/form-data` body as a form: text parts become fields, file parts files held in memory.
+ * Reads a `multipart/form-data` body as a form of its text parts. A form carries no files: a file part fails it.
  */
 const multipartForm = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const parts = yield* Stream.runCollect(request.multipartStream);
 
-  if (Array.filter(parts, Multipart.isFile).length > MAX_FILES) {
+  if (Array.some(parts, Multipart.isFile)) {
     return yield* tooLarge();
   }
 
-  const formParts = yield* Effect.forEach(parts, formPartOf, {
-    concurrency: 1,
-  });
-
-  return formOf(formParts);
+  return formOf(
+    Array.map(Array.filter(parts, Multipart.isField), (field): FormPart => {
+      return [field.key, field.value];
+    }),
+  );
 });
 
 /**
