@@ -79,6 +79,56 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
       errors: [ERROR],
       name: 'both read one after the other inside a callback of a concurrent Effect.all',
     },
+    {
+      code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), handle.exitCode, collect(handle.stderr)], { concurrency: 2 });'),
+      errors: [ERROR],
+      name: 'three reads in an Effect.all with a concurrency of two, so stderr starts after another read ends',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Effect.forEach([handle.stdout, handle.exitCode, handle.stderr], collect, { concurrency: 2 });'),
+      errors: [ERROR],
+      name: 'three elements in an Effect.forEach with a concurrency of two',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 2 }));'),
+      errors: [ERROR],
+      name: 'three streams in a mergeAll with a concurrency of two',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Stream.runHead(handle.stdout);'),
+      errors: [ERROR],
+      name: 'a runHead of stdout, which stops reading after one chunk',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Stream.runHead(handle.stdout) && collect(handle.stderr);'),
+      errors: [ERROR],
+      name: 'a runHead of stdout beside a separate stderr read',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.take(5), Stream.merge(handle.stderr)));'),
+      errors: [ERROR],
+      name: 'stdout cut short by take before a merge',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(handle.stdout.pipe(Stream.merge(handle.stderr), Stream.takeWhile(keep)));'),
+      errors: [ERROR],
+      name: 'a merge cut short by takeWhile',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.merge(Stream.take(handle.stdout, 5), handle.stderr));'),
+      errors: [ERROR],
+      name: 'a data-first take of stdout inside a merge',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.merge(Stream.takeUntil(keep)(handle.stdout), handle.stderr));'),
+      errors: [ERROR],
+      name: 'an applied takeUntil of stdout inside a merge',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), collect(handle.stderr)], { concurrency: someCount });'),
+      errors: [ERROR],
+      name: 'both read with a concurrency the tree does not show',
+    },
   ],
   valid: [
     {
@@ -112,6 +162,30 @@ ruleTester.run('studio/require-child-process-pipe-drain (operands)', requireChil
     {
       code: spawnWith('{}', 'return yield* Effect.all([Effect.andThen(other, collect(handle.stderr)), collect(handle.stdout)], { concurrency: 2 });'),
       name: 'one read after another effect, beside the other read',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Effect.all([collect(handle.stdout), handle.exitCode, collect(handle.stderr)], { concurrency: 3 });'),
+      name: 'three reads in an Effect.all with a concurrency of three',
+    },
+    {
+      code: spawnWith('{}', "return yield* Effect.all([collect(handle.stdout), handle.exitCode, collect(handle.stderr)], { concurrency: 'unbounded' });"),
+      name: 'three reads in an Effect.all with an unbounded concurrency',
+    },
+    {
+      code: spawnWith('{}', 'return yield* Effect.forEach([handle.stdout, handle.exitCode, handle.stderr], collect, { concurrency: 3 });'),
+      name: 'three elements in an Effect.forEach with a concurrency of three',
+    },
+    {
+      code: spawnWith('{}', "return yield* Effect.forEach([handle.stdout, handle.exitCode, handle.stderr], collect, { concurrency: 'unbounded' });"),
+      name: 'three elements in an Effect.forEach with an unbounded concurrency',
+    },
+    {
+      code: spawnWith('{}', 'return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 3 }));'),
+      name: 'three streams in a mergeAll with a concurrency of three',
+    },
+    {
+      code: spawnWith('{}', "return yield* collect(Stream.mergeAll([handle.stdout, other, handle.stderr], { concurrency: 'unbounded' }));"),
+      name: 'three streams in a mergeAll with an unbounded concurrency',
     },
   ],
 });

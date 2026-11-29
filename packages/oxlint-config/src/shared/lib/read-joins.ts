@@ -1,17 +1,11 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isFunctionLike } from './local-definitions.ts';
 import { memberName } from './member-name.ts';
-import type { LiteralNode } from './node-types.ts';
+import { readsToBothEnds } from './merge-halting.ts';
 import { isReferenceTo, type References } from './references.ts';
-import { staticKeyName } from './static-name.ts';
-
-/**
- * The calls that run what their first argument collects at once when they are given a concurrency of two or more:
- * `Effect.all` and `Effect.forEach` over effects or streams, `Stream.mergeAll` over streams.
- */
-const CONCURRENT_RUNNERS = ['Effect.all', 'Effect.forEach', 'Stream.mergeAll'];
+import { callRunsAtOnce, stepRunsAtOnce } from './runner-concurrency.ts';
 
 /**
  * The calls that read two streams together: `Stream.merge` and `Stream.drainFork`.
@@ -19,53 +13,15 @@ const CONCURRENT_RUNNERS = ['Effect.all', 'Effect.forEach', 'Stream.mergeAll'];
 const STREAM_MERGERS = ['Stream.drainFork', 'Stream.merge'];
 
 /**
+ * The calls that stop reading a stream before its end, which leaves the pipe to fill: `Stream.take`, `Stream.takeUntil`,
+ * `Stream.takeWhile` and `Stream.runHead`.
+ */
+const TRUNCATORS = ['Stream.runHead', 'Stream.take', 'Stream.takeUntil', 'Stream.takeWhile'];
+
+/**
  * The function that starts a pipeline: `pipe(source, step, …)`.
  */
 const PIPE = ['pipe'];
-
-/**
- * Whether a literal is a concurrency of two or more, or `'unbounded'`.
- */
-const isManyAtOnce = (literal: LiteralNode['value']): boolean => {
-  return Match.value(literal).pipe(
-    Match.when('unbounded', Function.constTrue),
-    Match.when(Predicate.isNumber, (count) => {
-      return count >= 2;
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a node is a literal that is a concurrency of two or more, or `'unbounded'`.
- */
-const isManyAtOnceNode = (node: ESTree.Node): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('Literal', ({ value }) => {
-      return isManyAtOnce(value);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether an object member is the option `concurrency` with a concurrency of two or more.
- */
-const isConcurrencyOption = (member: ESTree.ObjectExpression['properties'][number]): boolean => {
-  return Match.value(member).pipe(
-    Match.discriminator('type')('Property', (property) => {
-      return Option.contains(staticKeyName(property), 'concurrency') && isManyAtOnceNode(property.value);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether an argument is an object of options that sets a concurrency of two or more.
- */
-const setsConcurrency = (argument: ESTree.Node): boolean => {
-  return argument.type === 'ObjectExpression' && Array.some(argument.properties, isConcurrencyOption);
-};
 
 /**
  * Whether the argument `child` is the first argument of a call: the effects or streams it collects, or the stream a
@@ -134,56 +90,6 @@ const mergeOptions = (merger: ESTree.CallExpression): Option.Option<ESTree.Argum
 };
 
 /**
- * Whether a node is the literal `'both'`.
- */
-const isBoth = (node: ESTree.Node): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('Literal', ({ value }) => {
-      return value === 'both';
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * The value of the option `haltStrategy` an object member sets; none for any other member.
- */
-const haltStrategyOf = (member: ESTree.ObjectExpression['properties'][number]): Option.Option<ESTree.Node> => {
-  return Match.value(member).pipe(
-    Match.discriminator('type')('Property', (property) => {
-      return Option.liftPredicate(property.value, () => {
-        return Option.contains(staticKeyName(property), 'haltStrategy');
-      });
-    }),
-    Match.orElse(Option.none<ESTree.Node>),
-  );
-};
-
-/**
- * Whether the options of a merge keep reading both streams to their ends: no `haltStrategy`, or `'both'`. `'left'`,
- * `'right'` and `'either'` stop reading one stream when the other ends, which leaves its pipe to fill. Options the tree
- * does not show are taken as `'both'`.
- */
-const readsToBothEnds = (options: Option.Option<ESTree.Argument>): boolean => {
-  return Option.match(options, {
-    onNone: Function.constTrue,
-    onSome: (argument) => {
-      return Match.value(argument).pipe(
-        Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-          return Array.every(
-            Array.flatMap(properties, (member) => {
-              return Option.toArray(haltStrategyOf(member));
-            }),
-            isBoth,
-          );
-        }),
-        Match.orElse(Function.constTrue),
-      );
-    },
-  });
-};
-
-/**
  * Whether a node is a data-last merge that reads both streams to their ends: `Stream.merge(second)` or
  * `Stream.drainFork(second)`, taking the first stream from the pipeline step or the call that applies it.
  */
@@ -207,15 +113,6 @@ const isCollection = (node: ESTree.Node): boolean => {
  */
 const isCall = (node: ESTree.Node): node is ESTree.CallExpression => {
   return node.type === 'CallExpression';
-};
-
-/**
- * Whether a call is a concurrent runner that sets a concurrency of two or more among the arguments after the
- * `collected` ones: one for a call given its collection (`Effect.all(effects, options)`), none for a pipeline step,
- * which takes the collection from its pipeline (`Effect.forEach(collect, options)`).
- */
-const runsAtOnce = (references: References, call: ESTree.CallExpression, collected: number): boolean => {
-  return isReferenceTo(references, call.callee, CONCURRENT_RUNNERS) && Array.some(Array.drop(call.arguments, collected), setsConcurrency);
 };
 
 /**
@@ -313,7 +210,7 @@ const sourceJoin = (call: ESTree.CallExpression, { element, node, references }: 
     const collected =
       isCollection(node) &&
       Array.some(steps, (step) => {
-        return isCall(step) && runsAtOnce(references, step, 0);
+        return isCall(step) && stepRunsAtOnce(references, step, node);
       });
 
     return joinWhen(merged || collected, call, collected ? element : node);
@@ -328,7 +225,7 @@ const runnerJoin = (call: ESTree.CallExpression, { element, node, references }: 
     return Option.none();
   }
 
-  return joinWhen(runsAtOnce(references, call, 1), call, element);
+  return joinWhen(callRunsAtOnce(references, call, node), call, element);
 };
 
 /**
@@ -349,6 +246,48 @@ const elementAt = (parent: ESTree.Node, { element, node }: Climb): ESTree.Node =
 };
 
 /**
+ * Whether a node stops reading the stream it is given: `Stream.runHead`, `Stream.take`, or the data-last `Stream.take(5)`.
+ */
+const isTruncator = (references: References, node: ESTree.Node): boolean => {
+  if (isReferenceTo(references, node, TRUNCATORS)) {
+    return true;
+  }
+
+  return isCall(node) && isReferenceTo(references, node.callee, TRUNCATORS);
+};
+
+/**
+ * Whether a call applies a truncator to the climbed node: `Stream.take(stream, 5)`, `Stream.runHead(stream)` or the
+ * applied `Stream.take(5)(stream)`.
+ */
+const appliesTruncator = (call: ESTree.CallExpression, { node, references }: Climb): boolean => {
+  return Array.contains(call.arguments, node) && isTruncator(references, call.callee);
+};
+
+/**
+ * Whether a call is a pipeline that starts from the climbed node and has a truncating step.
+ */
+const pipesThroughTruncator = (call: ESTree.CallExpression, { node, references }: Climb): boolean => {
+  return Option.exists(pipeline(references, call), ({ source, steps }) => {
+    if (source !== node && call.callee !== node) {
+      return false;
+    }
+
+    return Array.some(steps, (step) => {
+      return isTruncator(references, step);
+    });
+  });
+};
+
+/**
+ * Whether a call stops reading the climbed node before its end. A read that is cut short leaves its pipe to fill, so no
+ * join above it counts.
+ */
+const truncates = (call: ESTree.CallExpression, climb: Climb): boolean => {
+  return appliesTruncator(call, climb) || pipesThroughTruncator(call, climb);
+};
+
+/**
  * Every join a read takes part in, from the innermost out, climbing the expression it is part of and stopping at the
  * function that holds it: a read in a callback is not read where the callback is written.
  */
@@ -360,8 +299,18 @@ export const joinsFrom = (climb: Climb): readonly Join[] => {
         return [];
       }
 
-      const here = Option.flatMap(Option.liftPredicate(parent, isCall), (call) => {
-        return joinAt(call, climb);
+      const call = Option.liftPredicate(parent, isCall);
+
+      if (
+        Option.exists(call, (above) => {
+          return truncates(above, climb);
+        })
+      ) {
+        return [];
+      }
+
+      const here = Option.flatMap(call, (above) => {
+        return joinAt(above, climb);
       });
 
       return [
