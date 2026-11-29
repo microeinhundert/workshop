@@ -7,7 +7,7 @@ import { ADDITION_COPY, isStepOff } from '#src/features/generations/model/group-
 import styles from '#src/features/generations/ui/group-addition-count/group-addition-count.module.css';
 
 /**
- * What the count of an addition shows: the entry as typed and whether the count is locked, as while it is submitted.
+ * Props of {@link GroupAdditionCount}: the entry as typed and whether the count is locked, as while it is submitted.
  */
 export interface GroupAdditionCountProps {
   readonly entry: string;
@@ -15,7 +15,8 @@ export interface GroupAdditionCountProps {
 }
 
 /**
- * What the count of an addition reports: the entry as the user typed it, and a step of one image fewer or more.
+ * Options of {@link GroupAdditionCount}: the messages it sends for the entry as the user typed it, and for a step of
+ * one image fewer or more.
  */
 export interface GroupAdditionCountOptions<Msg> {
   readonly onEnter: (entry: string) => Msg;

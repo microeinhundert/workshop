@@ -70,7 +70,7 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
 }
 
 /**
- * What {@link FavoriteToggleStar} shows: whether it shows a favorite, and the failure of the last save, which its title
+ * Props of {@link FavoriteToggleStar}: whether it shows a favorite, and the failure of the last save, which its title
  * names.
  */
 export interface FavoriteToggleStarProps {

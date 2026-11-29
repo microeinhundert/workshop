@@ -21,7 +21,23 @@ describe('File route union', () => {
     assertSome(FileRoute.parse(printed), route);
   });
 
-  it.each(['0', '01', '1.5', '-1', 'x'])('resolves no reference image for the number %s', (number) => {
+  it.each([
+    {
+      number: '0',
+    },
+    {
+      number: '01',
+    },
+    {
+      number: '1.5',
+    },
+    {
+      number: '-1',
+    },
+    {
+      number: 'x',
+    },
+  ])('resolves no reference image for the number $number', ({ number }) => {
     assertNone(FileRoute.parse(`/image/draft/job/references/${number}`));
   });
 

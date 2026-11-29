@@ -2,7 +2,7 @@
 import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Function, Stream } from 'effect';
 
@@ -94,145 +94,147 @@ const pageLayer = studioAppAt('/groups/draft/group');
  */
 const httpPageLayer = studioAppWith('/groups/draft/group-request', fixtureClientLayer);
 
-layer(pageLayer)('Group page', (it) => {
-  it.effect('titles itself Group and shows the group it loaded', () => {
-    return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+describe('Group page play', () => {
+  layer(pageLayer)('in process', (it) => {
+    it.effect('titles itself Group and shows the group it loaded', () => {
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
 
-      yield* play.expect(heading('1 image')).toExist();
-      assert.strictEqual(play.root.head().title, 'Group');
-    });
-  });
-
-  it.effect('deletes the group once the user confirms it in its dialog, after which its address shows the group deleted', () => {
-    return Effect.gen(function* () {
-      const address = yield* requestedGroup(2);
-
-      const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
-
-      yield* play.expect(heading('2 images')).toExist();
-
-      yield* play.click(button('Delete group'));
-      yield* play.click(inDeleteDialog('Delete group'));
-
-      yield* play.expect(DELETE_DIALOG).toBeAbsent();
-
-      const reloaded = yield* ssr(GroupPage, groupAt(address));
-
-      assert.strictEqual(reloaded.container.querySelector('[role="alert"]')?.textContent, 'Generation deleted');
-    });
-  });
-
-  it.effect('renders the details of the composition loading on the server, for the browser to fetch', () => {
-    return Effect.gen(function* () {
-      const rendered = yield* ssr(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
-
-      assert.include(rendered.html, `id="group-composition-notice">${COMPOSITION_COPY.loading}<`);
-    });
-  });
-
-  it.effect('renders a generating group from its saved state on the server, its progress followed in the browser', () => {
-    return Effect.gen(function* () {
-      const saved = group({
-        count: 3,
-        polling: {
-          continuePolling: true,
-        },
+        yield* play.expect(heading('1 image')).toExist();
+        assert.strictEqual(play.root.head().title, 'Group');
       });
-
-      const progressed = group({
-        count: 5,
-      });
-
-      const rendered = yield* ssr(groupPageAnswering(Effect.succeed(saved), Stream.make(progressed)), PAGE);
-
-      assert.include(rendered.html, groupTitle(saved));
     });
-  });
 
-  it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
-    return Effect.gen(function* () {
-      const loading = yield* ssr(groupPageAnswering(Effect.never), PAGE);
-      const loaded = yield* ssr(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+    it.effect('deletes the group once the user confirms it in its dialog, after which its address shows the group deleted', () => {
+      return Effect.gen(function* () {
+        const address = yield* requestedGroup(2);
 
-      const empty = yield* ssr(
-        groupPageAnswering(
-          Effect.succeed(
-            group({
-              count: 0,
-              counts: counts({}),
-            }),
+        const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
+
+        yield* play.expect(heading('2 images')).toExist();
+
+        yield* play.click(button('Delete group'));
+        yield* play.click(inDeleteDialog('Delete group'));
+
+        yield* play.expect(DELETE_DIALOG).toBeAbsent();
+
+        const reloaded = yield* ssr(GroupPage, groupAt(address));
+
+        assert.strictEqual(reloaded.container.querySelector('[role="alert"]')?.textContent, 'Generation deleted');
+      });
+    });
+
+    it.effect('renders the details of the composition loading on the server, for the browser to fetch', () => {
+      return Effect.gen(function* () {
+        const rendered = yield* ssr(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+
+        assert.include(rendered.html, `id="group-composition-notice">${COMPOSITION_COPY.loading}<`);
+      });
+    });
+
+    it.effect('renders a generating group from its saved state on the server, its progress followed in the browser', () => {
+      return Effect.gen(function* () {
+        const saved = group({
+          count: 3,
+          polling: {
+            continuePolling: true,
+          },
+        });
+
+        const progressed = group({
+          count: 5,
+        });
+
+        const rendered = yield* ssr(groupPageAnswering(Effect.succeed(saved), Stream.make(progressed)), PAGE);
+
+        assert.include(rendered.html, groupTitle(saved));
+      });
+    });
+
+    it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
+      return Effect.gen(function* () {
+        const loading = yield* ssr(groupPageAnswering(Effect.never), PAGE);
+        const loaded = yield* ssr(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+
+        const empty = yield* ssr(
+          groupPageAnswering(
+            Effect.succeed(
+              group({
+                count: 0,
+                counts: counts({}),
+              }),
+            ),
           ),
-        ),
-        PAGE,
-      );
+          PAGE,
+        );
 
-      const failed = yield* ssr(
-        groupPageAnswering(
-          Effect.fail(
-            OperationError.make({
-              message: 'Studio could not load the group',
-            }),
+        const failed = yield* ssr(
+          groupPageAnswering(
+            Effect.fail(
+              OperationError.make({
+                message: 'Studio could not load the group',
+              }),
+            ),
           ),
-        ),
-        PAGE,
-      );
+          PAGE,
+        );
 
-      const violations = [...(yield* accessibilityViolations(loading.container)), ...(yield* accessibilityViolations(loaded.container)), ...(yield* accessibilityViolations(empty.container)), ...(yield* accessibilityViolations(failed.container))];
+        const violations = [...(yield* accessibilityViolations(loading.container)), ...(yield* accessibilityViolations(loaded.container)), ...(yield* accessibilityViolations(empty.container)), ...(yield* accessibilityViolations(failed.container))];
 
-      assert.deepStrictEqual(violations, []);
-    });
-  });
-});
-
-layer(studioAppRecording('/groups/draft/group'))('Group page address play', (it) => {
-  it.effect('writes the image the user opens into its address', () => {
-    return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
-
-      yield* play.click(button('Open Image 1'));
-      yield* settledRuns(play.root.pending);
-
-      const history = yield* AddressHistory;
-
-      assert.deepStrictEqual(history.entries(), ['/groups/draft/group?image=draft-member']);
-    });
-  });
-});
-
-/*
- * The addition submits over the Worker's HTTP endpoint here, as it does in the browser, whose handler's Promise-based
- * image work can outlast the macrotasks `TestHost.settle` grants, so the test settles until the command has answered
- * (`settledRuns`) before it checks the page.
- */
-layer(httpPageLayer, {
-  buildPerTest: true,
-})('Group page over HTTP', (it) => {
-  it.effect('adds the images the user confirms to the group and shows the group with them', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* StudioFixture;
-      const { ref } = yield* fixture.prepared;
-
-      const created = {
-        draftId: ref.draftId,
-        requestId: 'group-request',
-      };
-
-      yield* fixture.tool('compose_generate_group', {
-        ...created,
-        count: 1,
+        assert.deepStrictEqual(violations, []);
       });
-      const address = yield* decodeRef(created);
+    });
+  });
 
-      const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
+  layer(studioAppRecording('/groups/draft/group'))('address', (it) => {
+    it.effect('writes the image the user opens into its address', () => {
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
 
-      yield* play.expect(heading('1 image')).toExist();
+        yield* play.click(button('Open Image 1'));
+        yield* settledRuns(play.root.pending);
 
-      yield* play.click(button('Add images'));
-      yield* play.click(button('Submit 1 paid image'));
-      yield* settledRuns(play.root.pending);
+        const history = yield* AddressHistory;
 
-      yield* play.expect(heading('2 images')).toExist();
+        assert.deepStrictEqual(history.entries(), ['/groups/draft/group?image=draft-member']);
+      });
+    });
+  });
+
+  /*
+   * The addition submits over the Worker's HTTP endpoint here, as it does in the browser, whose handler's Promise-based
+   * image work can outlast the macrotasks `TestHost.settle` grants, so the test settles until the command has answered
+   * (`settledRuns`) before it checks the page.
+   */
+  layer(httpPageLayer, {
+    buildPerTest: true,
+  })('over HTTP', (it) => {
+    it.effect('adds the images the user confirms to the group and shows the group with them', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* StudioFixture;
+        const { ref } = yield* fixture.prepared;
+
+        const created = {
+          draftId: ref.draftId,
+          requestId: 'group-request',
+        };
+
+        yield* fixture.tool('compose_generate_group', {
+          ...created,
+          count: 1,
+        });
+        const address = yield* decodeRef(created);
+
+        const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
+
+        yield* play.expect(heading('1 image')).toExist();
+
+        yield* play.click(button('Add images'));
+        yield* play.click(button('Submit 1 paid image'));
+        yield* settledRuns(play.root.pending);
+
+        yield* play.expect(heading('2 images')).toExist();
+      });
     });
   });
 });

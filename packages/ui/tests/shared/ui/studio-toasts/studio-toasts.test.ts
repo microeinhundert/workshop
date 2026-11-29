@@ -124,87 +124,89 @@ const mountedPage = Effect.gen(function* () {
   };
 });
 
-layer(TestHost.layer())('StudioToasts', (it) => {
-  it.effect('names the stack "Notifications" and announces each toast once, politely, as it arrives', () => {
-    return Effect.gen(function* () {
-      const page = yield* mountedPage;
+describe('Studio toasts', () => {
+  layer(TestHost.layer())('in the test host', (it) => {
+    it.effect('names the stack "Notifications" and announces each toast once, politely, as it arrives', () => {
+      return Effect.gen(function* () {
+        const page = yield* mountedPage;
 
-      yield* page.press('fail');
+        yield* page.press('fail');
 
-      const [toast] = page.toasts();
+        const [toast] = page.toasts();
 
-      assert.strictEqual(page.region().attrs?.['aria-label'], 'Notifications');
-      assert.strictEqual(page.region().attrs?.['aria-live'], 'polite');
-      assert.isUndefined(toast?.attrs?.['aria-live']);
-      assert.strictEqual(toast?.attrs?.['data-type'], 'failure');
-      assert.include(Locator.textOf(page.region()), 'Failure 1');
-    });
-  });
-
-  it.effect('keeps a toast until the page closes it', () => {
-    return Effect.gen(function* () {
-      const page = yield* mountedPage;
-
-      yield* page.press('upload');
-      yield* TestClock.adjust(Duration.minutes(1));
-      yield* TestHost.settle;
-
-      assert.lengthOf(page.toasts(), 1);
-      assert.strictEqual(page.toasts()[0]?.attrs?.['data-type'], 'progress');
-
-      yield* page.press('finish');
-
-      assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
-    });
-  });
-
-  it.effect('closes a toast the person dismisses', () => {
-    return Effect.gen(function* () {
-      const page = yield* mountedPage;
-
-      yield* page.press('fail');
-      yield* page.dismiss();
-
-      assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
-    });
-  });
-
-  it.effect('shows the newest three toasts and keeps older ones waiting behind them', () => {
-    return Effect.gen(function* () {
-      const page = yield* mountedPage;
-
-      yield* page.press('fail');
-      yield* page.press('fail');
-      yield* page.press('fail');
-      yield* page.press('fail');
-
-      assert.include(Locator.textOf(page.region()), 'Failure 4');
-      assert.strictEqual(Locator.textOf(page.toasts()[3] ?? page.region()), 'Failure 1');
-      assert.strictEqual(page.toasts()[3]?.attrs?.['data-limited'], '');
-      assert.strictEqual(page.toasts()[3]?.attrs?.inert, '');
-    });
-  });
-});
-
-describe('StudioToasts in the document', () => {
-  inDocument.live('passes every accessibility check with a toast on the page, and holds still under reduced motion', () => {
-    return Effect.gen(function* () {
-      const container = yield* documentContainer;
-
-      yield* BrowserHost.mountEffect(Page, {}, container);
-      yield* settled(() => {
-        return Predicate.isNotNull(container.querySelector('#fail'));
+        assert.strictEqual(page.region().attrs?.['aria-label'], 'Notifications');
+        assert.strictEqual(page.region().attrs?.['aria-live'], 'polite');
+        assert.isUndefined(toast?.attrs?.['aria-live']);
+        assert.strictEqual(toast?.attrs?.['data-type'], 'failure');
+        assert.include(Locator.textOf(page.region()), 'Failure 1');
       });
-      container.querySelector<HTMLElement>('#fail')?.click();
-      yield* settled(() => {
-        return pipe(container.textContent, String.includes('Failure 1'));
+    });
+
+    it.effect('keeps a toast until the page closes it', () => {
+      return Effect.gen(function* () {
+        const page = yield* mountedPage;
+
+        yield* page.press('upload');
+        yield* TestClock.adjust(Duration.minutes(1));
+        yield* TestHost.settle;
+
+        assert.lengthOf(page.toasts(), 1);
+        assert.strictEqual(page.toasts()[0]?.attrs?.['data-type'], 'progress');
+
+        yield* page.press('finish');
+
+        assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
       });
+    });
 
-      const violations = yield* accessibilityViolations(container);
+    it.effect('closes a toast the person dismisses', () => {
+      return Effect.gen(function* () {
+        const page = yield* mountedPage;
 
-      assert.include(container.textContent, 'Failure 1');
-      assert.deepStrictEqual(violations, []);
-      assert.include(reducedMotionCss(), `.${styles.toast} { transition: none; }`);
+        yield* page.press('fail');
+        yield* page.dismiss();
+
+        assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
+      });
+    });
+
+    it.effect('shows the newest three toasts and keeps older ones waiting behind them', () => {
+      return Effect.gen(function* () {
+        const page = yield* mountedPage;
+
+        yield* page.press('fail');
+        yield* page.press('fail');
+        yield* page.press('fail');
+        yield* page.press('fail');
+
+        assert.include(Locator.textOf(page.region()), 'Failure 4');
+        assert.strictEqual(Locator.textOf(page.toasts()[3] ?? page.region()), 'Failure 1');
+        assert.strictEqual(page.toasts()[3]?.attrs?.['data-limited'], '');
+        assert.strictEqual(page.toasts()[3]?.attrs?.inert, '');
+      });
+    });
+  });
+
+  describe('in the document', () => {
+    inDocument.live('passes every accessibility check with a toast on the page, and holds still under reduced motion', () => {
+      return Effect.gen(function* () {
+        const container = yield* documentContainer;
+
+        yield* BrowserHost.mountEffect(Page, {}, container);
+        yield* settled(() => {
+          return Predicate.isNotNull(container.querySelector('#fail'));
+        });
+        container.querySelector<HTMLElement>('#fail')?.click();
+        yield* settled(() => {
+          return pipe(container.textContent, String.includes('Failure 1'));
+        });
+
+        const violations = yield* accessibilityViolations(container);
+
+        assert.include(container.textContent, 'Failure 1');
+        assert.deepStrictEqual(violations, []);
+        assert.include(reducedMotionCss(), `.${styles.toast} { transition: none; }`);
+      });
     });
   });
 });

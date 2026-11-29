@@ -5,6 +5,7 @@ import { requireReferenceBudget } from '#src/features/drafts/model/reference-bud
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
 import { REFERENCE_PREVIEW_KEY, type ReferencePreviewRenderer } from '#src/features/drafts/model/reference-preview.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import { assetOfBytes, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { MissingReferenceError } from '#src/shared/model/studio-failures.ts';
@@ -126,10 +127,7 @@ const renderPreview = Effect.fnUntraced(function* ({ images, previews }: Preview
     mime: asset.mime,
   });
 
-  yield* Effect.ignore(images.putPreview(id, REFERENCE_PREVIEW_KEY, preview), {
-    log: 'Warn',
-    message: 'Reference preview could not be cached',
-  });
+  yield* images.putPreview(id, REFERENCE_PREVIEW_KEY, preview).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));
 
   return assetOfBytes(preview.data, preview.mime);
 });

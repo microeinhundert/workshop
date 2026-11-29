@@ -123,6 +123,7 @@ export const attachDraftImage = (services: AttachmentServices) => {
     });
     const upload = yield* pendingUpload(services, request);
 
-    return yield* change(request.draftId, placeUpload(services, upload));
+    // The download is read-only; storing the bytes and placing them on the draft finish despite a disconnect.
+    return yield* Effect.uninterruptible(change(request.draftId, placeUpload(services, upload)));
   });
 };

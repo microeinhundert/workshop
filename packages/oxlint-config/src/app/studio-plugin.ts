@@ -4,10 +4,13 @@ import { childNamedMessages } from './lint/child-named-messages.ts';
 import { commandInIssuerFile } from './lint/command-in-issuer-file.ts';
 import { componentFileKind } from './lint/component-file-kind.ts';
 import { componentNamePrefix } from './lint/component-name-prefix.ts';
+import { componentPropsDoc } from './lint/component-props-doc.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
 import { declaredDependencies } from './lint/declared-dependencies.ts';
+import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
+import { logEventName } from './lint/log-event-name.ts';
 import { noArrayDestructuring } from './lint/no-array-destructuring.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
 import { noAsConst } from './lint/no-as-const.ts';
@@ -19,11 +22,13 @@ import { noDetachedEffectRun } from './lint/no-detached-effect-run.ts';
 import { noDiscardedOptionMap } from './lint/no-discarded-option-map.ts';
 import { noDomOutsidePrimitives } from './lint/no-dom-outside-primitives.ts';
 import { noDurationString } from './lint/no-duration-string.ts';
+import { noEffectFnPipe } from './lint/no-effect-fn-pipe.ts';
 import { noEffectFromResult } from './lint/no-effect-from-result.ts';
 import { noEffectGenWrapper } from './lint/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './lint/no-effect-promise.ts';
 import { noEffectRunInComponents } from './lint/no-effect-run-in-components.ts';
 import { noEncodedFailureCause } from './lint/no-encoded-failure-cause.ts';
+import { noExpectedPromiseDefect } from './lint/no-expected-promise-defect.ts';
 import { noForkInLayer } from './lint/no-fork-in-layer.ts';
 import { noImmediateDataLastCall } from './lint/no-immediate-data-last-call.ts';
 import { noImportInPageFunction } from './lint/no-import-in-page-function.ts';
@@ -38,6 +43,7 @@ import { noManualEffectErrorTag } from './lint/no-manual-effect-error-tag.ts';
 import { noManualTagComparison } from './lint/no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from './lint/no-manual-tagged-construction.ts';
 import { noModuleMocking } from './lint/no-module-mocking.ts';
+import { noModuleScopeRun } from './lint/no-module-scope-run.ts';
 import { noMutation } from './lint/no-mutation.ts';
 import { noObjectParameters } from './lint/no-object-parameters.ts';
 import { noOptionalUndefined } from './lint/no-optional-undefined.ts';
@@ -51,10 +57,14 @@ import { noReturnTernary } from './lint/no-return-ternary.ts';
 import { noReturnType } from './lint/no-return-type.ts';
 import { noRuntimeTypeof } from './lint/no-runtime-typeof.ts';
 import { noSchemaOptional } from './lint/no-schema-optional.ts';
+import { noSensitiveLogAnnotations } from './lint/no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from './lint/no-service-constructor-imports.ts';
 import { noForbiddenTermInSymbolNames } from './lint/no-shape-in-symbol-names.ts';
 import { noSharedMemoryHistory } from './lint/no-shared-memory-history.ts';
 import { noSkeletonComponents } from './lint/no-skeleton-components.ts';
+import { noSqlTransaction } from './lint/no-sql-transaction.ts';
+import { noThrow } from './lint/no-throw.ts';
+import { noTryCatchInTests } from './lint/no-try-catch-in-tests.ts';
 import { noUnknownAssertionType } from './lint/no-unknown-assertion-type.ts';
 import { noUnknownParameters } from './lint/no-unknown-parameters.ts';
 import { noUnknownReturns } from './lint/no-unknown-returns.ts';
@@ -82,6 +92,7 @@ import { preferPredicateType } from './lint/prefer-predicate-type.ts';
 import { preferStringConcat } from './lint/prefer-string-concat.ts';
 import { preferStructAssign } from './lint/prefer-struct-assign.ts';
 import { readonlyTypes } from './lint/readonly-types.ts';
+import { redactedSecretConfig } from './lint/redacted-secret-config.ts';
 import { requireBlockComments } from './lint/require-block-comments.ts';
 import { requireBrandedIds } from './lint/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './lint/require-child-process-force-kill.ts';
@@ -91,6 +102,7 @@ import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comm
 import { requireServiceOf } from './lint/require-service-of.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
 import { singleServiceModule } from './lint/single-service-module.ts';
+import { singleTopLevelSuite } from './lint/single-top-level-suite.ts';
 import { testHostBeneathAppLayers } from './lint/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './lint/ui-definition-name.ts';
 import { uiSchemaTypeName } from './lint/ui-schema-type-name.ts';
@@ -111,10 +123,13 @@ export default definePlugin({
     'command-in-issuer-file': commandInIssuerFile,
     'component-file-kind': componentFileKind,
     'component-name-prefix': componentNamePrefix,
+    'component-props-doc': componentPropsDoc,
     'consistent-service-definition': consistentServiceDefinition,
     'declared-dependencies': declaredDependencies,
+    'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
+    'log-event-name': logEventName,
     'no-array-destructuring': noArrayDestructuring,
     'no-array-filter-map': noArrayFilterMap,
     'no-as-const': noAsConst,
@@ -126,11 +141,13 @@ export default definePlugin({
     'no-discarded-option-map': noDiscardedOptionMap,
     'no-dom-outside-primitives': noDomOutsidePrimitives,
     'no-duration-string': noDurationString,
+    'no-effect-fn-pipe': noEffectFnPipe,
     'no-effect-from-result': noEffectFromResult,
     'no-effect-gen-wrapper': noEffectGenWrapper,
     'no-effect-promise': noEffectPromise,
     'no-effect-run-in-components': noEffectRunInComponents,
     'no-encoded-failure-cause': noEncodedFailureCause,
+    'no-expected-promise-defect': noExpectedPromiseDefect,
     'no-fork-in-layer': noForkInLayer,
     'no-immediate-data-last-call': noImmediateDataLastCall,
     'no-import-in-page-function': noImportInPageFunction,
@@ -145,6 +162,7 @@ export default definePlugin({
     'no-manual-tag-comparison': noManualTagComparison,
     'no-manual-tagged-construction': noManualTaggedConstruction,
     'no-module-mocking': noModuleMocking,
+    'no-module-scope-run': noModuleScopeRun,
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
@@ -158,10 +176,14 @@ export default definePlugin({
     'no-return-type': noReturnType,
     'no-runtime-typeof': noRuntimeTypeof,
     'no-schema-optional': noSchemaOptional,
+    'no-sensitive-log-annotations': noSensitiveLogAnnotations,
     'no-service-constructor-imports': noServiceConstructorImports,
     'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
     'no-shared-memory-history': noSharedMemoryHistory,
     'no-skeleton-components': noSkeletonComponents,
+    'no-sql-transaction': noSqlTransaction,
+    'no-throw': noThrow,
+    'no-try-catch-in-tests': noTryCatchInTests,
     'no-unknown-assertion-type': noUnknownAssertionType,
     'no-unknown-parameters': noUnknownParameters,
     'no-unknown-returns': noUnknownReturns,
@@ -189,6 +211,7 @@ export default definePlugin({
     'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
+    'redacted-secret-config': redactedSecretConfig,
     'require-block-comments': requireBlockComments,
     'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
@@ -198,6 +221,7 @@ export default definePlugin({
     'require-service-of': requireServiceOf,
     'require-settle-call': requireSettleCall,
     'single-service-module': singleServiceModule,
+    'single-top-level-suite': singleTopLevelSuite,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
     'ui-schema-type-name': uiSchemaTypeName,

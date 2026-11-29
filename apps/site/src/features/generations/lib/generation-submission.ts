@@ -22,6 +22,7 @@ import type { Generator, SubmissionInput } from '#src/features/generations/model
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { CorrectionBudgetSpentError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -147,10 +148,7 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
 const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
   const budgets = yield* CorrectionBudgets;
 
-  yield* Effect.ignore(budgets.release(ref), {
-    log: 'Warn',
-    message: 'A verification budget slot could not be released',
-  });
+  yield* budgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
 });
 
 /**
@@ -250,10 +248,7 @@ const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(funct
 
   yield* requireLiveGroup(group).pipe(
     Effect.tapErrorTag('NotFoundError', () => {
-      return Effect.ignore(discardClaim(generation), {
-        log: 'Warn',
-        message: 'A member of a deleted group could not be tombstoned',
-      });
+      return discardClaim(generation).pipe(ignoreLogged(Effect.logWarning('deleted_group_member_untombstoned')));
     }),
   );
 });

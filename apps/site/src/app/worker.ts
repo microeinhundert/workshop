@@ -1,10 +1,12 @@
-import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
+import type { ExecutionContext } from '@cloudflare/workers-types';
+import { Cause, ConfigProvider, Context, Deferred, Effect, Function, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserFiles, browserHydrate, stylesheet } from 'studio:assets';
 
 import { applicationLayer } from '#src/app/application-layer.ts';
 import { BrowserAssets } from '#src/app/http/frontend-assets.ts';
+import { RequestEnd } from '#src/app/http/request-end.ts';
 import { ROUTER_CONFIG } from '#src/app/http/studio-route.ts';
 import { studioRouter } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
@@ -55,6 +57,14 @@ const BROWSER_ASSETS = {
 type RequestContext = Context.Context<SchemaMigrations | UserData>;
 
 /**
+ * How a request reports its end to the host: `end` runs once the request's scope has closed, which settles what `whenEnded` answers. Nothing waits on the request's deferred until the response exists.
+ */
+interface RequestEnding {
+  readonly end: Effect.Effect<void>;
+  readonly whenEnded: () => Promise<void>;
+}
+
+/**
  * What serving one request needs from the application built once per isolate: the vault crypto, the database opener, the
  * schema gate and the Studio's web handler, which shares the application runtime.
  */
@@ -63,6 +73,7 @@ interface SharedApplication {
   readonly databases: Databases['Service'];
   readonly gate: SchemaGate;
   readonly handle: (request: Request, requestContext: RequestContext) => Promise<Response>;
+  readonly requestEnds: () => RequestEnding;
 }
 
 /**
@@ -100,11 +111,37 @@ const requestContextOf = (application: SharedApplication, environment: Environme
 
 /**
  * Builds the Worker's fetch handler, which serves one request with its Worker bindings as request context: its
- * storage and the configuration provider every `Config` of the request reads.
+ * storage and the configuration provider every `Config` of the request reads. It keeps the Worker alive with
+ * `waitUntil` until the request has ended.
  */
 const serveRequests = (application: SharedApplication) => {
-  return (request: Request, environment: Environment) => {
-    return application.handle(request, requestContextOf(application, environment));
+  return (request: Request, environment: Environment, executionContext: Pick<ExecutionContext, 'waitUntil'>) => {
+    const { end, whenEnded } = application.requestEnds();
+
+    const response = application.handle(request, requestContextOf(application, environment).pipe(Context.add(RequestEnd, end)));
+
+    // A client disconnect answers the request at once, but its fibers finish the writes that must not be cut short
+    // afterwards; the host keeps the Worker alive until the request's scope has closed. A response that failed to
+    // build started no request scope, so there is nothing to wait for.
+    executionContext.waitUntil(response.then(whenEnded).catch(Function.constVoid));
+
+    return response;
+  };
+};
+
+/**
+ * Makes the endings of requests on the application runtime: a request ends once its scope has closed.
+ */
+const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) => {
+  return (): RequestEnding => {
+    const ended = runtime.runSync(Deferred.make<void>());
+
+    return {
+      end: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
+      whenEnded: () => {
+        return runtime.runPromise(Deferred.await(ended));
+      },
+    };
   };
 };
 
@@ -138,6 +175,7 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
     databases,
     gate: schemaGate(),
     handle: studio.handler,
+    requestEnds: requestEndings(runtime),
   });
 
   return {

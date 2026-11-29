@@ -7,6 +7,7 @@ import { FetchHttpClient } from 'effect/http';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { memoryDatabase, migratedDatabase, openingDatabase } from '#tests/helpers/memory-database.ts';
 import { type RpcClients, rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
@@ -62,15 +63,19 @@ const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<neve
  */
 const createHandler = Effect.fn('createHandler')(function* (environment: Environment, platform: TestPlatform, replacements: Layer.Layer<never>) {
   const application = yield* scopedApplication(replacementLayer(platform, replacements));
+  const executionContext = recordingExecutionContext();
 
   /**
    * Serves one fixture request with the fixture's Worker bindings.
    */
   const handler: Handler = (incoming) => {
-    return application.fetch(incoming, environment);
+    return application.fetch(incoming, environment, executionContext);
   };
 
-  return handler;
+  return {
+    executionContext,
+    handler,
+  };
 });
 
 /**
@@ -122,6 +127,17 @@ const workerClients = (handler: Handler, state: ProviderState) => {
 };
 
 /**
+ * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token.
+ */
+const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string): Environment => {
+  return {
+    BUCKET: bucket,
+    CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
+    MIGRATION_TOKEN: migrationToken,
+  };
+};
+
+/**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
 export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
@@ -131,12 +147,8 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
   const metrics = freshMetricRegistry();
   const database = yield* isMigrated ? migratedDatabase : memoryDatabase;
 
-  const handler = yield* createHandler(
-    {
-      BUCKET: bucket,
-      CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
-      MIGRATION_TOKEN: migrationToken,
-    },
+  const { executionContext, handler } = yield* createHandler(
+    fixtureEnvironment(bucket, migrationToken),
     {
       console: recorded.console,
       database,
@@ -152,6 +164,7 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
     bucket,
     database,
     everyLoggedLine: recorded.everyLoggedLine,
+    executionContext,
     loggedLines: recorded.loggedLines,
     metrics,
   };

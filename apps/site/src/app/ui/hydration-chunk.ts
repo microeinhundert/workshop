@@ -2,6 +2,7 @@ import { Effect, Function, Option } from 'effect';
 
 import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
 import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-unavailable.ts';
+import { ignoreLogged, logFailure } from '#src/shared/lib/logged-failures.ts';
 
 /**
  * The session storage key that marks the reload made for a chunk that failed to load, so a chunk that fails again
@@ -16,17 +17,24 @@ const RELOAD_MARK = 'studio:chunk-reload';
 type StorageAccess = () => Storage;
 
 /**
- * What a failed access to the reload mark logs, so the console says why a failed chunk did not reload the page.
+ * The message of the failure of an access to the reload mark.
  */
 const MARK_UNAVAILABLE_MESSAGE = 'Studio could not read or write its reload mark';
 
 /**
+ * The event a failed access to the reload mark logs, so the console says why a failed chunk did not reload the page.
+ */
+const MARK_UNAVAILABLE_EVENT = 'reload_mark_unavailable';
+
+/**
+ * Logs a failed access to the reload mark as a warning, with the failure's tag.
+ */
+const logUnavailable = logFailure(Effect.logWarning(MARK_UNAVAILABLE_EVENT));
+
+/**
  * Drops the failure of an access to the reload mark once it is logged as a warning.
  */
-const ignoreLogged = Effect.ignore({
-  log: 'Warn',
-  message: MARK_UNAVAILABLE_MESSAGE,
-});
+const ignoreUnavailable = ignoreLogged(Effect.logWarning(MARK_UNAVAILABLE_EVENT));
 
 /**
  * Runs one access to the session storage, failing with {@link ReloadMarkUnavailable} when the browser refuses the
@@ -57,9 +65,7 @@ const isReloadMarked = (storage: StorageAccess) => {
     Effect.map((mark) => {
       return Option.isSome(Option.fromNullishOr(mark));
     }),
-    Effect.tapError((unavailable) => {
-      return Effect.logWarning(MARK_UNAVAILABLE_MESSAGE, unavailable);
-    }),
+    Effect.tapError(logUnavailable),
     Effect.orElseSucceed(Function.constTrue),
   );
 };
@@ -81,7 +87,7 @@ const reloadOnce = Effect.fnUntraced(function* (storage: StorageAccess, reload: 
         reload();
       }),
     ),
-    ignoreLogged,
+    ignoreUnavailable,
   );
 });
 
@@ -91,7 +97,7 @@ const reloadOnce = Effect.fnUntraced(function* (storage: StorageAccess, reload: 
 const clearReloadMark = (storage: StorageAccess) => {
   return accessStorage(storage, (store) => {
     store.removeItem(RELOAD_MARK);
-  }).pipe(ignoreLogged);
+  }).pipe(ignoreUnavailable);
 };
 
 /**

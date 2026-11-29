@@ -1,5 +1,5 @@
 import { Router } from '@effect/ui';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
@@ -16,32 +16,34 @@ const routerAt = (url: string) => {
   });
 };
 
-layer(routerAt('/actions/connection'))('Studio hydration props with props shipped', (it) => {
-  it.effect('hydrates with the props the server shipped with a rejected key', () => {
-    return Effect.gen(function* () {
-      const shipped = {
-        rejection: 'The key was rejected.',
-        route: StudioRoute.ConnectionAnswer(),
-      };
+describe('Studio hydration props', () => {
+  layer(routerAt('/actions/connection'))('with props shipped', (it) => {
+    it.effect('hydrates with the props the server shipped with a rejected key', () => {
+      return Effect.gen(function* () {
+        const shipped = {
+          rejection: 'The key was rejected.',
+          route: StudioRoute.ConnectionAnswer(),
+        };
 
-      const encoded = yield* Schema.encodeEffect(Schema.toCodecJson(StudioAppProps))(shipped);
+        const encoded = yield* Schema.encodeEffect(Schema.toCodecJson(StudioAppProps))(shipped);
 
-      const props = yield* studioHydrationProps({
-        '~props': encoded,
+        const props = yield* studioHydrationProps({
+          '~props': encoded,
+        });
+
+        assert.deepStrictEqual(props, shipped);
       });
-
-      assert.deepStrictEqual(props, shipped);
     });
   });
-});
 
-layer(routerAt('/groups'))('Studio hydration props without props shipped', (it) => {
-  it.effect('hydrates a state without props with the props of the URL', () => {
-    return Effect.gen(function* () {
-      const props = yield* studioHydrationProps({});
+  layer(routerAt('/groups'))('without props shipped', (it) => {
+    it.effect('hydrates a state without props with the props of the URL', () => {
+      return Effect.gen(function* () {
+        const props = yield* studioHydrationProps({});
 
-      assert.deepStrictEqual(props, {
-        route: StudioRoute.Groups(),
+        assert.deepStrictEqual(props, {
+          route: StudioRoute.Groups(),
+        });
       });
     });
   });

@@ -46,12 +46,12 @@ const outcomeOf = (exit: Exit.Exit<unknown, unknown>) => {
 };
 
 /**
- * What one kind of call is measured on: its outcome counter, its duration timer and the log event of a finished call.
+ * What one kind of call is measured on: its outcome counter, its duration timer and the log entry of a finished call.
  */
 interface Measurement {
   readonly calls: typeof toolCalls;
   readonly duration: typeof toolDuration;
-  readonly event: string;
+  readonly log: Effect.Effect<void>;
 }
 
 /**
@@ -79,7 +79,7 @@ const recordCall = Effect.fnUntraced(function* (measurement: Measurement, call: 
     }),
     1,
   );
-  yield* Effect.logInfo(measurement.event).pipe(
+  yield* measurement.log.pipe(
     Effect.annotateLogs({
       ...call.attributes,
       durationMs,
@@ -115,7 +115,7 @@ export const measureToolCall = <Success, Failure, Requirements>(tool: string, ef
     {
       calls: toolCalls,
       duration: toolDuration,
-      event: 'studio_tool_call',
+      log: Effect.logInfo('studio_tool_call'),
     },
     {
       tool,
@@ -132,7 +132,7 @@ export const measureProviderCall = <Success, Failure, Requirements>(operation: s
     {
       calls: providerCalls,
       duration: providerDuration,
-      event: 'studio_provider_call',
+      log: Effect.logInfo('studio_provider_call'),
     },
     {
       operation,

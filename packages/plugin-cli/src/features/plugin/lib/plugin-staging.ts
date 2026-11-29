@@ -148,13 +148,34 @@ const stageFile = Effect.fnUntraced(function* (root: string, target: string, rel
 });
 
 /**
+ * Removes the folder a failed staging began, logging a failed removal and carrying on.
+ */
+const removeStaged = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* fileSystem
+    .remove(target, {
+      force: true,
+      recursive: true,
+    })
+    .pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('plugin_staging_cleanup_failed').pipe(
+          Effect.annotateLogs({
+            failure: error.reason._tag,
+          }),
+        );
+      }),
+      Effect.ignore,
+    );
+});
+
+/**
  * Copies the files in order. When one fails, everything written is removed, the folder included: it was empty or absent
  * when the staging began, so the next run finds it fresh.
  */
-const stageFiles = Effect.fnUntraced(function* (root: string, target: string, relatives: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  return yield* Effect.forEach(
+const stageFiles = (root: string, target: string, relatives: readonly string[]) => {
+  return Effect.forEach(
     relatives,
     (relative) => {
       return stageFile(root, target, relative);
@@ -165,19 +186,10 @@ const stageFiles = Effect.fnUntraced(function* (root: string, target: string, re
     },
   ).pipe(
     Effect.onError(() => {
-      return fileSystem
-        .remove(target, {
-          force: true,
-          recursive: true,
-        })
-        .pipe(
-          Effect.ignore({
-            log: true,
-          }),
-        );
+      return removeStaged(target);
     }),
   );
-});
+};
 
 /**
  * Stages the plugin deliverable: `plugin.json`, `.codex-plugin/plugin.json`, `.app.json` and every file below `skills/`,

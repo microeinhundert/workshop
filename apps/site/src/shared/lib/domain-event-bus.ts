@@ -3,7 +3,8 @@ import { type Context, Effect, Layer, PubSub, Schema } from 'effect';
 import type { DomainEvent, EventBus } from '#src/shared/model/domain-events.ts';
 
 /**
- * Logs one domain event of the given schema: its tag is the message and its encoded fields are the annotations.
+ * Logs one domain event of the given schema as the `domain_event_published` event, annotated with its encoded fields,
+ * its `_tag` among them.
  */
 const domainEventLogger = <Event extends DomainEvent, Encoded extends Readonly<Record<string, unknown>>>(schema: Schema.Codec<Event, Encoded>) => {
   const encodeDomainEvent = Schema.encodeEffect(schema);
@@ -11,7 +12,7 @@ const domainEventLogger = <Event extends DomainEvent, Encoded extends Readonly<R
   return Effect.fn('DomainEvents.log')(
     function* (event: Event) {
       const fields = yield* encodeDomainEvent(event);
-      yield* Effect.logInfo(event._tag).pipe(Effect.annotateLogs(fields));
+      yield* Effect.logInfo('domain_event_published').pipe(Effect.annotateLogs(fields));
     },
     Effect.catchTag('SchemaError', () => {
       return Effect.logWarning('domain_event_unencodable');
