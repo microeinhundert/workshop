@@ -9,7 +9,9 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 const INVALID_CODE = [
   'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.Literals(["Rejected", "TimedOut"]) }) {}',
   'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.Literal("Rejected") }) {}',
-  'class Failed extends Schema.TaggedErrorClass<Failed>()("Failed", { reason: Schema.Literals(["Rejected"]) }) {}',
+  'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.optional(Schema.Literals(["Rejected"])) }) {}',
+  'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.optionalKey(Schema.Literal("Rejected")) }) {}',
+  'const Reason = Schema.Literals(["Rejected"]); class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.optional(Reason) }) {}',
   'class Failed extends Schema.TaggedError<Failed>()("Failed", { ...FIELDS, reason: Schema.Literals(["Rejected"]) }) {}',
   'class Failed extends Schema.TaggedError<Failed>()("Failed", { "reason": Schema.Literals(["Rejected"]) }) {}',
   'const Reason = Schema.Literals(["Rejected", "TimedOut"]); class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Reason }) {}',
@@ -28,6 +30,8 @@ ruleTester.run('tagged-error-reason-union', taggedErrorReasonUnion, {
     };
   }),
   valid: [
+    'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.optional(Schema.Union([Rejected, TimedOut])) }) {}',
+    'class Failed extends Schema.TaggedError<Failed>()("Failed", { kind: Schema.optionalKey(Schema.Literals(["Rejected"])) }) {}',
     'class Failed extends Schema.TaggedError<Failed>()("Failed", { reason: Schema.Union([Rejected, TimedOut]) }) {}',
     'class Failed extends Schema.TaggedError<Failed>()("Failed", { kind: Schema.Literals(["Rejected", "TimedOut"]) }) {}',
     'class Failed extends Schema.TaggedError<Failed>()("Failed", {}) {}',

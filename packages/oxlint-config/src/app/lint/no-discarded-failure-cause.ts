@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
@@ -6,13 +6,24 @@ import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
+import { BROAD_EFFECT_CATCH_METHODS, isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The functions whose callback receives the failure and returns the new failure (`mapError`) or an effect that fails
- * with it (`catch`, `catchTag`).
+ * with it (`catch`, `catchIf`, `catchFilter`, `catchTag`).
  */
-const FAILURE_HANDLERS = ['Effect.catch', 'Effect.catchTag', 'Effect.mapError'];
+const FAILURE_HANDLERS = [...BROAD_EFFECT_CATCH_METHODS, 'Effect.catchTag', 'Effect.mapError', 'Effect.mapErrorEager', 'Stream.mapError'];
+
+/**
+ * The tags of failures that carry nothing to keep as a `cause`.
+ */
+const EMPTY_FAILURE_TAGS = HashSet.make('NoSuchElementError', 'TimeoutError');
+
+/**
+ * The constructors of an effect that fails with nothing to keep: a missing value (`NoSuchElementError`).
+ */
+const MISSING_VALUE_CONSTRUCTORS = ['Effect.fromNullOr', 'Effect.fromNullishOr', 'Effect.fromOption', 'Effect.fromUndefinedOr'];
 
 /**
  * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, and `Effect.catchTags`' handler per tag.
@@ -45,11 +56,73 @@ const isOnFailure = ({ computed, key }: Keyed): boolean => {
 };
 
 /**
+ * Whether a property key names a failure that carries nothing, as `NoSuchElementError`.
+ */
+const isEmptyFailureKey = ({ computed, key }: Keyed): boolean => {
+  return Option.exists(
+    staticKeyName({
+      computed,
+      key,
+    }),
+    (tag) => {
+      return HashSet.has(EMPTY_FAILURE_TAGS, tag);
+    },
+  );
+};
+
+/**
+ * Whether a call names a failure that carries nothing by tag, as `Effect.catchTag('NoSuchElementError', …)`.
+ */
+const catchesEmptyFailure = ({ arguments: passed }: ESTree.CallExpression): boolean => {
+  return Array.some(passed, (argument) => {
+    const unwrapped = unwrapSyntax(argument);
+
+    return isStringLiteral(unwrapped) && HashSet.has(EMPTY_FAILURE_TAGS, unwrapped.value);
+  });
+};
+
+/**
+ * Whether a node is a call of a constructor of an effect that fails only when a value is missing.
+ */
+const isMissingValueEffect = (references: References, node: ESTree.Node): boolean => {
+  return Option.exists(Option.liftPredicate(unwrapSyntax(node), isNodeOfType('CallExpression')), ({ callee }) => {
+    return isReferenceTo(references, callee, MISSING_VALUE_CONSTRUCTORS);
+  });
+};
+
+/**
+ * Whether a handler call maps the failure of such an effect directly: given it as its first argument (data-first), or
+ * called as the first step of its `.pipe(…)`.
+ */
+const mapsMissingValue = (references: References, call: ESTree.CallExpression): boolean => {
+  const dataFirst = Option.exists(Array.head(call.arguments), (argument) => {
+    return isMissingValueEffect(references, argument);
+  });
+
+  const pipeHead = Option.exists(Option.liftPredicate(call.parent, isNodeOfType('CallExpression')), (pipeCall) => {
+    return (
+      Option.exists(Array.head(pipeCall.arguments), (first) => {
+        return first === call;
+      }) &&
+      Option.exists(Option.liftPredicate(unwrapSyntax(pipeCall.callee), isNodeOfType('MemberExpression')), (member) => {
+        return isMemberNamed(member, 'pipe') && isMissingValueEffect(references, member.object);
+      })
+    );
+  });
+
+  return dataFirst || pipeHead;
+};
+
+/**
  * Whether a call of an object-taking function reads its handler from the property: for `Effect.mapBoth` only
  * `onFailure`, for `Effect.catchTags` any.
  */
 const isFailureProperty = (references: References, call: ESTree.CallExpression, property: Keyed): boolean => {
-  return !isReferenceTo(references, call.callee, ['Effect.mapBoth']) || isOnFailure(property);
+  if (isReferenceTo(references, call.callee, ['Effect.mapBoth'])) {
+    return isOnFailure(property);
+  }
+
+  return !isEmptyFailureKey(property);
 };
 
 /**
@@ -174,11 +247,14 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
 };
 
 /**
- * Rejects a failure handler of `Effect.mapError`, `Effect.mapBoth` (`onFailure`), `Effect.catch`, `Effect.catchTag` and
+ * Rejects a failure handler of `Effect.mapError`, `Effect.mapErrorEager`, `Stream.mapError`, `Effect.mapBoth`
+ * (`onFailure`), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
  * `Effect.catchTags` that takes no parameter and returns a failure built with `X.make({ … })` or `new X({ … })`
  * (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so the new one cannot name it as its
  * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, or from a
- * handler that takes the failure, is left alone.
+ * handler that takes the failure, is left alone, as are the handlers of failures that carry nothing (`catchTag` and
+ * `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the failure of an effect built directly
+ * with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`).
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {
@@ -188,7 +264,7 @@ export const noDiscardedFailureCause = defineRule({
       CallExpression: (node) => {
         const isHandlerCall = isReferenceTo(references, node.callee, [...FAILURE_HANDLERS, ...HANDLER_OBJECTS]);
 
-        if (!isHandlerCall) {
+        if (!isHandlerCall || catchesEmptyFailure(node) || mapsMissingValue(references, node)) {
           return;
         }
 
@@ -205,10 +281,10 @@ export const noDiscardedFailureCause = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a failure handler without parameters that builds a new failure, which discards the failure it handles instead of passing it as `cause`.',
+      description: 'Disallow a failure handler without parameters that builds a new failure, which discards the failure it handles instead of naming it, as `cause` or in the message.',
     },
     messages: {
-      discardedCause: "This failure handler takes no parameter, so the failure it maps is discarded. Take the failure as a parameter and pass it as the new failure's `cause`.",
+      discardedCause: 'This failure handler takes no parameter, so the failure it maps is discarded. Take the failure as a parameter and name it in the new failure, as its `cause` or in its message.',
     },
     type: 'problem',
   },

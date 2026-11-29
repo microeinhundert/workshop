@@ -1,7 +1,8 @@
-import { Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { declarationPaths } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -9,6 +10,31 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
  * The comparison operators that test a status code against a number.
  */
 const COMPARISON_OPERATORS = HashSet.make('!==', '<', '<=', '===', '>', '>=');
+
+/**
+ * The `effect/http` exports whose import marks a module that handles client responses.
+ */
+const CLIENT_EXPORTS = ['HttpClient', 'HttpClientResponse'];
+
+/**
+ * Whether an import declaration brings `HttpClient` or `HttpClientResponse` from `effect/http`.
+ */
+const importsHttpClient = (declaration: ESTree.ImportDeclaration): boolean => {
+  return Array.some(declarationPaths(declaration, 'effect/http'), ([, path]) => {
+    return Array.some(CLIENT_EXPORTS, (name) => {
+      return Array.contains(path, name);
+    });
+  });
+};
+
+/**
+ * Whether a module imports `HttpClient` or `HttpClientResponse` from `effect/http`.
+ */
+const isClientModule = ({ body }: ESTree.Program): boolean => {
+  return Array.some(body, (statement) => {
+    return Option.exists(Option.liftPredicate(statement, isNodeOfType('ImportDeclaration')), importsHttpClient);
+  });
+};
 
 /**
  * Whether a node is a read of a member named `status`, such as `response.status`.
@@ -75,13 +101,16 @@ const isBranchTest = (node: ESTree.Node): boolean => {
 /**
  * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or `>=` comparison of a
  * `.status` read with a number literal in the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
- * names the cases (`'2xx'`, `404`, `orElse`) in one place.
+ * names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import `HttpClientResponse` or `HttpClient`
+ * from `effect/http` are checked: a server response (`HttpServerResponse`) has no `matchStatus`.
  */
 export const preferMatchStatus = defineRule({
   create: (context) => {
+    const clientModule = isClientModule(context.sourceCode.ast);
+
     return {
       BinaryExpression: (node) => {
-        if (isStatusComparison(node) && isBranchTest(node)) {
+        if (clientModule && isStatusComparison(node) && isBranchTest(node)) {
           context.report({
             messageId: 'manualStatus',
             node,

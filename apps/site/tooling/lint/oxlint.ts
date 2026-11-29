@@ -49,13 +49,6 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The policy reads the status of an `HttpServerResponse`; `HttpClientResponse.matchStatus` matches only a client response.
-    files: ['src/app/http/page-csp-policy.ts'],
-    rules: {
-      'studio/prefer-match-status': 'off',
-    },
-  },
-  {
     // Tests build fixtures at fixed instants, which reads no clock.
     files: ['tests/**'],
     rules: {

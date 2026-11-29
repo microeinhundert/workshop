@@ -1,10 +1,15 @@
-import { Array } from 'effect';
+import { Array, String } from 'effect';
 
 import { preferMatchStatus } from '#src/app/lint/prefer-match-status.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The code the rule rejects, one report each.
+ * The import that makes a module a client of `effect/http`.
+ */
+const CLIENT_IMPORT = "import { HttpClientResponse } from 'effect/http'; ";
+
+/**
+ * The code the rule rejects in such a module, one report each.
  */
 const INVALID_CODE = [
   'if (response.status === 404) handleMissing();',
@@ -21,11 +26,25 @@ const INVALID_CODE = [
   'if (!(response.status === 404)) handleFound();',
 ];
 
+/**
+ * The code the rule accepts in a module that imports the client response.
+ */
+const VALID_CODE = [
+  'HttpClientResponse.matchStatus({ "2xx": succeed, orElse: fail })(response);',
+  'if (response.statusText === "OK") handleOk();',
+  'if (response.status === expected) handleExpected();',
+  'if (response.status === "ready") handleReady();',
+  'if (response.code === 404) handleMissing();',
+  'const isMissing = response.status === 404;',
+  'if (response.status == 404) handleMissing();',
+  'return response.status === 404;',
+];
+
 ruleTester.run('prefer-match-status', preferMatchStatus, {
   invalid: [
     ...Array.map(INVALID_CODE, (code) => {
       return {
-        code,
+        code: String.concat(CLIENT_IMPORT, code),
         errors: [
           {
             messageId: 'manualStatus',
@@ -34,7 +53,15 @@ ruleTester.run('prefer-match-status', preferMatchStatus, {
       };
     }),
     {
-      code: 'if (response.status >= 200 && response.status < 300) handleSuccess();',
+      code: "import { HttpClient } from 'effect/http'; if (response.status === 404) handleMissing();",
+      errors: [
+        {
+          messageId: 'manualStatus',
+        },
+      ],
+    },
+    {
+      code: String.concat(CLIENT_IMPORT, 'if (response.status >= 200 && response.status < 300) handleSuccess();'),
       errors: [
         {
           messageId: 'manualStatus',
@@ -46,13 +73,11 @@ ruleTester.run('prefer-match-status', preferMatchStatus, {
     },
   ],
   valid: [
-    'HttpClientResponse.matchStatus({ "2xx": succeed, orElse: fail })(response);',
-    'if (response.statusText === "OK") handleOk();',
-    'if (response.status === expected) handleExpected();',
-    'if (response.status === "ready") handleReady();',
-    'if (response.code === 404) handleMissing();',
-    'const isMissing = response.status === 404;',
-    'if (response.status == 404) handleMissing();',
-    'return response.status === 404;',
+    "import { HttpServerResponse } from 'effect/http'; if (response.status === 304) handleNotModified();",
+    'if (response.status === 404) handleMissing();',
+    "import { HttpClientResponse } from './local'; if (response.status === 404) handleMissing();",
+    ...Array.map(VALID_CODE, (code) => {
+      return String.concat(CLIENT_IMPORT, code);
+    }),
   ],
 });

@@ -405,7 +405,7 @@ export const StudioRpcHandlers = StudioRpcs.toLayer(
 **Rationale.** effect-solutions ch. 11, Barake and dfx share these rules:
 
 - Decode bodies with `HttpClientResponse.schemaBodyJson(S)` ✅ (re-exported from `HttpIncomingMessage`).
-- Gate status with `HttpClient.filterStatusOk` ✅ or `HttpClientResponse.matchStatus` ✅.
+- Gate status with `HttpClient.filterStatusOk` ✅ or `HttpClientResponse.matchStatus` ✅ (`studio/prefer-match-status` reports a hand-written `.status` comparison in a module that imports `HttpClient` or `HttpClientResponse`).
 - Use `HttpClient.retryTransient({ schedule, times })` ✅ for idempotent calls, and for a paid API whose own SDKs retry the same failures (`official-platform.md`).
 - For rate limits, read `retry-after` and `Effect.sleep` before re-executing (dfx `DiscordREST.ts`).
 - The resilience recipe is: per-attempt timeout → retry with backoff → overall timeout.

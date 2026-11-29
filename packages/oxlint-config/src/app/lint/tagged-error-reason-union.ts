@@ -14,9 +14,9 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const LITERAL_SCHEMAS = ['Schema.Literal', 'Schema.Literals'];
 
 /**
- * The classes whose second call (`Schema.TaggedError<Self>()('Name', fields)`) declares a tagged error.
+ * The wrappers that make a field optional, around the schema of its value.
  */
-const TAGGED_ERROR_CLASSES = ['Schema.TaggedError', 'Schema.TaggedErrorClass'];
+const OPTIONAL_WRAPPERS = ['Schema.optional', 'Schema.optionalKey'];
 
 /**
  * The deepest chain of `const` bindings followed to a schema before giving up.
@@ -24,7 +24,8 @@ const TAGGED_ERROR_CLASSES = ['Schema.TaggedError', 'Schema.TaggedErrorClass'];
 const MAX_DEPTH = 8;
 
 /**
- * Whether a node is a call of `Schema.Literal` or `Schema.Literals`, or an identifier bound to one by a `const`.
+ * Whether a node is a call of `Schema.Literal` or `Schema.Literals`, or an identifier bound to one by a `const`, also
+ * inside `Schema.optional(…)` or `Schema.optionalKey(…)`.
  */
 const isLiteralSchema = (references: References, node: ESTree.Node, depth: number): boolean => {
   if (depth >= MAX_DEPTH) {
@@ -32,8 +33,17 @@ const isLiteralSchema = (references: References, node: ESTree.Node, depth: numbe
   }
 
   return Match.value(unwrapSyntax(node)).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isReferenceTo(references, callee, LITERAL_SCHEMAS);
+    Match.discriminator('type')('CallExpression', ({ arguments: passed, callee }) => {
+      if (isReferenceTo(references, callee, LITERAL_SCHEMAS)) {
+        return true;
+      }
+
+      return (
+        isReferenceTo(references, callee, OPTIONAL_WRAPPERS) &&
+        Option.exists(Array.head(passed), (wrapped) => {
+          return isLiteralSchema(references, wrapped, depth + 1);
+        })
+      );
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
       return pipe(
@@ -55,7 +65,7 @@ const isTaggedErrorDeclaration = (references: References, call: ESTree.CallExpre
   return pipe(
     Option.liftPredicate(unwrapSyntax(call.callee), isNodeOfType('CallExpression')),
     Option.exists(({ callee }) => {
-      return isReferenceTo(references, callee, TAGGED_ERROR_CLASSES);
+      return isReferenceTo(references, callee, ['Schema.TaggedError']);
     }),
   );
 };
@@ -95,7 +105,7 @@ const reasonSchemas = (call: ESTree.CallExpression): readonly ESTree.Node[] => {
 
 /**
  * Rejects a tagged error whose `reason` field is a `Schema.Literal`/`Schema.Literals` (or a module `const` of one) in
- * `Schema.TaggedError<…>()('Name', { … })` or `Schema.TaggedErrorClass`: the reasons are classes of their own, joined
+ * `Schema.TaggedError<…>()('Name', { … })`, also inside `Schema.optional` or `Schema.optionalKey`: the reasons are classes of their own, joined
  * with `Schema.Union`, so a handler can match one with `Effect.catchReason` and a reason can carry fields.
  */
 export const taggedErrorReasonUnion = defineRule({
