@@ -106,7 +106,9 @@ const generatorOfFunctionBuilder = (declarator: ESTree.VariableDeclarator): Opti
  * Whether a node is a generator function without parameters.
  */
 const isParameterlessGenerator = (node: ESTree.Node): boolean => {
-  return node.type === 'FunctionExpression' && node.generator && node.params.length === 0;
+  const isGenerator = node.type === 'FunctionExpression' && node.generator;
+
+  return isGenerator && node.params.length === 0;
 };
 
 /**

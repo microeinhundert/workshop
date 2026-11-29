@@ -1,7 +1,9 @@
-import { Array, Match, Option, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isQualifiedMember, qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
 
 /**
@@ -52,27 +54,37 @@ const declaredBy = (parent: ESTree.Node): ESTree.Node => {
 };
 
 /**
+ * The name a type refers to, when it is a plain reference to an identifier.
+ */
+const typeReferenceName = (type: ESTree.TSType): Option.Option<string> => {
+  if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') {
+    return Option.none();
+  }
+
+  return Option.some(type.typeName.name);
+};
+
+/**
  * Whether a capture names a type parameter of an enclosing function, as `Effect.context<Requirements>()`: a type
  * parameter names no keys, so there is nothing to pick and the rule accepts the capture being re-provided whole. At
  * runtime the whole context of the capturing fiber is still provided, scope and loggers included.
  */
 const isGenericCapture = (capture: ESTree.CallExpression): boolean => {
-  const [argument] = capture.typeArguments?.params ?? [];
-
-  if (argument?.type !== 'TSTypeReference' || argument.typeName.type !== 'Identifier') {
-    return false;
-  }
-
-  const { name } = argument.typeName;
-
-  return Array.some(ancestorsBelowProgram(capture), (ancestor) => {
-    return (
-      (ancestor.type === 'FunctionDeclaration' || ancestor.type === 'FunctionExpression' || ancestor.type === 'ArrowFunctionExpression') &&
-      Array.some(ancestor.typeParameters?.params ?? [], (parameter) => {
-        return parameter.name.name === name;
-      })
-    );
-  });
+  return pipe(
+    capture.typeArguments?.params ?? [],
+    Array.head,
+    Option.flatMap(typeReferenceName),
+    Option.exists((name) => {
+      return Array.some(ancestorsBelowProgram(capture), (ancestor) => {
+        return (
+          isFunctionLike(ancestor) &&
+          Array.some(ancestor.typeParameters?.params ?? [], (parameter) => {
+            return parameter.name.name === name;
+          })
+        );
+      });
+    }),
+  );
 };
 
 /**
@@ -90,19 +102,25 @@ const bindingOf = (capture: ESTree.CallExpression): Option.Option<ESTree.Variabl
 };
 
 /**
+ * Whether a node is one of the arguments of a call.
+ */
+const isArgumentOf = (call: ESTree.CallExpression, node: ESTree.Node): boolean => {
+  return Array.some(call.arguments, (argument) => {
+    return argument === node;
+  });
+};
+
+/**
  * Whether an arrow is the thunk argument of a provider that takes one.
  */
 const isProvidedThunk = (arrow: ESTree.ArrowFunctionExpression): boolean => {
   const { parent } = arrow;
 
-  return (
-    !Predicate.isNull(parent) &&
-    parent.type === 'CallExpression' &&
-    isQualifiedMember(parent.callee, THUNK_PROVIDERS) &&
-    Array.some(parent.arguments, (argument) => {
-      return argument === arrow;
-    })
-  );
+  if (Predicate.isNull(parent) || parent.type !== 'CallExpression') {
+    return false;
+  }
+
+  return isQualifiedMember(parent.callee, THUNK_PROVIDERS) && isArgumentOf(parent, arrow);
 };
 
 /**
@@ -120,13 +138,9 @@ const isProvidedNode = (node: ESTree.Node): boolean => {
     return isProvidedThunk(parent);
   }
 
-  return (
-    parent.type === 'CallExpression' &&
-    isQualifiedMember(parent.callee, PROVIDERS) &&
-    Array.some(parent.arguments, (argument) => {
-      return argument === node;
-    })
-  );
+  return Option.exists(Option.liftPredicate(parent, isNodeOfType('CallExpression')), (call) => {
+    return isQualifiedMember(call.callee, PROVIDERS) && isArgumentOf(call, node);
+  });
 };
 
 /**
@@ -151,9 +165,9 @@ const isFirstParameterProvided = (sourceCode: SourceCode, handler: ESTree.Node |
     return false;
   }
 
-  const [parameter] = handler.params;
-
-  return parameter?.type === 'Identifier' && isProvidedWhole(sourceCode, handler, parameter.name);
+  return Option.exists(Array.head(handler.params), (parameter) => {
+    return parameter.type === 'Identifier' && isProvidedWhole(sourceCode, handler, parameter.name);
+  });
 };
 
 /**

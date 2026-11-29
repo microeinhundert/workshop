@@ -39,7 +39,9 @@ const isNullishPair = (first: Absence, second: Absence, isAnd: boolean): boolean
 const isObjectProbe = (typed: ObjectTypeof, absence: Absence, isAnd: boolean): boolean => {
   const isSameCheck = typed.subject === absence.subject && typed.holds === isAnd;
 
-  return isSameCheck && absence.guard === 'isNull' && absence.holds === !isAnd;
+  const isNullAbsence = absence.guard === 'isNull' && absence.holds === !isAnd;
+
+  return isSameCheck && isNullAbsence;
 };
 
 /**

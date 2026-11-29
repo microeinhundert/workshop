@@ -4,6 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 
 /**
  * The constructor of a mutable in-memory history: `Router.memoryHistory('/library')`.
@@ -23,13 +24,6 @@ const readsOneOf = (imports: PackageImports, paths: readonly string[], node: EST
   return Option.exists(importedPath(imports, node), (read) => {
     return Array.contains(paths, read);
   });
-};
-
-/**
- * Whether a node is a function.
- */
-const isFunction = (node: ESTree.Node): boolean => {
-  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression' || node.type === 'FunctionDeclaration';
 };
 
 /**
@@ -68,7 +62,7 @@ type SharedHistoryMessage = 'moduleScope' | 'sharedByBuilds';
  */
 const sharedHistory = (effectImports: PackageImports, node: ESTree.Node): Option.Option<SharedHistoryMessage> => {
   const ancestors = ancestorsBelowProgram(node);
-  const fnIndex = Array.findFirstIndex(ancestors, isFunction);
+  const fnIndex = Array.findFirstIndex(ancestors, isRuntimeFunction);
 
   if (Option.isNone(fnIndex)) {
     return Option.some('moduleScope');

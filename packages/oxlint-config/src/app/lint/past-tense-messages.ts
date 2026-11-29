@@ -141,13 +141,15 @@ export const pastTenseMessages = defineRule({
 
     return {
       CallExpression: (node) => {
-        const [members] = node.arguments;
+        const members = Option.filter(Array.head(node.arguments), (argument): argument is ESTree.ObjectExpression => {
+          return argument.type === 'ObjectExpression';
+        });
 
-        if (!isMessageUnion(imports, node) || members?.type !== 'ObjectExpression') {
+        if (!isMessageUnion(imports, node) || Option.isNone(members)) {
           return;
         }
 
-        Array.forEach(members.properties, (property) => {
+        Array.forEach(members.value.properties, (property) => {
           Option.match(Option.filter(tagName(property), isInstruction), {
             onNone: Function.constVoid,
             onSome: (tag) => {

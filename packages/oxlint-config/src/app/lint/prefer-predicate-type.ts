@@ -36,7 +36,9 @@ const replacement = (context: Context, node: ESTree.TSFunctionType, parameter: E
     }),
     Match.discriminator('type')('TSTypePredicate', ({ asserts, parameterName, typeAnnotation }) => {
       return Option.liftPredicate(`Predicate.Refinement<${input}, ${context.sourceCode.getText(typeAnnotation?.typeAnnotation ?? node)}>`, () => {
-        return !asserts && Predicate.isNotNull(typeAnnotation) && parameterName.type === 'Identifier';
+        const isPlainPredicate = !asserts && Predicate.isNotNull(typeAnnotation);
+
+        return isPlainPredicate && parameterName.type === 'Identifier';
       });
     }),
     Match.orElse(Function.constant(Option.none())),

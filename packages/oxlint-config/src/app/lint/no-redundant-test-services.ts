@@ -109,10 +109,13 @@ const isScopedPropRegistration = (references: VitestReferences, callee: ESTree.N
  * as `it.effect.prop('name', [arbitrary], (values) => …)`; none for any other call.
  */
 const scopedTestBody = (references: VitestReferences, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  const [name] = node.arguments;
+  const isNamed = Option.exists(Array.head(node.arguments), (name) => {
+    return name.type === 'Literal' || name.type === 'TemplateLiteral';
+  });
+
   const isProp = isScopedPropRegistration(references, node.callee);
 
-  if ((!isProp && !isScopedTestRegistration(references, node.callee)) || (name?.type !== 'Literal' && name?.type !== 'TemplateLiteral')) {
+  if ((!isProp && !isScopedTestRegistration(references, node.callee)) || !isNamed) {
     return Option.none();
   }
 

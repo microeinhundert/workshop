@@ -52,7 +52,8 @@ export const noArrayFilterMap = defineRule({
           return;
         }
 
-        const [inner, outer] = passes.value;
+        const inner = Tuple.get(passes.value, 0);
+        const outer = Tuple.get(passes.value, 1);
 
         context.report({
           data: {

@@ -43,7 +43,9 @@ export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Opt
   return pipe(
     Array.head(arrow.params),
     Option.filter(() => {
-      return arrow.params.length === 1 && !arrow.async && Predicate.isNull(arrow.returnType);
+      const isPlain = !arrow.async && Predicate.isNull(arrow.returnType);
+
+      return isPlain && arrow.params.length === 1;
     }),
     Option.flatMap(identifierName),
   );

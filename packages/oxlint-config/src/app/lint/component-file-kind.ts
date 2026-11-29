@@ -130,13 +130,15 @@ const chainRoot = (expression: ESTree.Node): Option.Option<ESTree.MemberExpressi
  * Whether a member names a schema constructor: a CapitalCase member of `Schema` or `UiSchema`.
  */
 const isSchemaConstructor = (member: ESTree.MemberExpression): boolean => {
-  return (
-    Array.some(SCHEMA_NAMESPACES, (namespace) => {
-      return isIdentifierNamed(member.object, namespace);
-    }) &&
-    member.property.type === 'Identifier' &&
-    CAPITAL_CASE.test(member.property.name)
-  );
+  const { property } = member;
+
+  const isNamespaced = Array.some(SCHEMA_NAMESPACES, (namespace) => {
+    return isIdentifierNamed(member.object, namespace);
+  });
+
+  const isCapitalCase = property.type === 'Identifier' && CAPITAL_CASE.test(property.name);
+
+  return isNamespaced && isCapitalCase;
 };
 
 /**

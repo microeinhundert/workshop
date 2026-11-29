@@ -188,7 +188,9 @@ const appViolation = (below: readonly string[], parts: readonly string[]): Optio
  * placed by `studio/page-placement`.
  */
 const isUnchecked = (folder: string, rest: readonly string[]): boolean => {
-  return folder === 'tests' || (folder === 'src' && Option.contains(Array.head(rest), 'pages'));
+  const isPages = folder === 'src' && Option.contains(Array.head(rest), 'pages');
+
+  return folder === 'tests' || isPages;
 };
 
 /**

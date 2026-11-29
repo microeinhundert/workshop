@@ -13,7 +13,9 @@ const WORD_START = /^[A-Z]/u;
  * Whether a component's name is the head or starts with it and goes on with a new word.
  */
 const startsWithHead = (name: string, head: string): boolean => {
-  return name === head || (pipe(name, String.startsWith(head)) && WORD_START.test(pipe(name, String.slice(head.length))));
+  const startsNewWord = pipe(name, String.startsWith(head)) && WORD_START.test(pipe(name, String.slice(head.length)));
+
+  return name === head || startsNewWord;
 };
 
 /**

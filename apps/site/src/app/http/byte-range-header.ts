@@ -111,7 +111,9 @@ const membersOf = (header: string) => {
 const hasUnknownUnit = (header: string) => {
   const unit = pipe(String.split(header, '='), Array.headNonEmpty);
 
-  return pipe(header, String.includes('=')) && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
+  const isOtherToken = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
+
+  return pipe(header, String.includes('=')) && isOtherToken;
 };
 
 /**

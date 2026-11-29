@@ -5,7 +5,7 @@ import { componentDefinitions, declarators } from './effect-ui-components.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
 import type { FunctionLike } from './local-definitions.ts';
 import { isRuntimeFunction } from './node-types.ts';
-import { BUILDERS, CAPITAL_CASE, isViewFunction } from './view-functions.ts';
+import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functions.ts';
 
 /**
  * Where a module sits: the name of its file without the extension and the name of the directory that holds it.
@@ -146,9 +146,9 @@ const boundIdentifier = (declarator: ESTree.VariableDeclarator): Option.Option<C
  * first and is named in CapitalCase, as a view function is when it returns a view through a helper (`Match`, a part).
  */
 const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
-  const [first] = fn.params;
+  const isCapitalBuilder = CAPITAL_CASE.test(name) && takesBuildersFirst(fn);
 
-  return isViewFunction(fn) || (CAPITAL_CASE.test(name) && isIdentifierNamed(first, BUILDERS));
+  return isViewFunction(fn) || isCapitalBuilder;
 };
 
 /**
@@ -259,9 +259,7 @@ export const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] 
  * Whether a function takes the builders `h` first.
  */
 const takesBuilders: FunctionFilter = (_name, fn) => {
-  const [first] = fn.params;
-
-  return isIdentifierNamed(first, BUILDERS);
+  return takesBuildersFirst(fn);
 };
 
 /**

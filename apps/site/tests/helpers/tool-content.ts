@@ -1,4 +1,4 @@
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Option, pipe, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { AttachmentFailureContentSchema } from '#src/app/mcp/attachment-diagnostics.ts';
@@ -20,13 +20,18 @@ const decodeAttachmentFailure = Schema.decodeUnknownEffect(AttachmentFailureCont
  * one.
  */
 export const summaryText = (result: McpSchema.CallToolResult) => {
-  const [first] = result.content;
-
-  if (!Schema.is(McpSchema.TextContent)(first)) {
-    return Effect.die('The result does not start with a text block');
-  }
-
-  return Effect.succeed(first.text);
+  return pipe(
+    Array.head(result.content),
+    Option.filter(Schema.is(McpSchema.TextContent)),
+    Option.match({
+      onNone: () => {
+        return Effect.die('The result does not start with a text block');
+      },
+      onSome: (first) => {
+        return Effect.succeed(first.text);
+      },
+    }),
+  );
 };
 
 /**

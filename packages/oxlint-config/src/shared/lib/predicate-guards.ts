@@ -91,7 +91,9 @@ const isGlobalUndefined = (context: Context, identifier: ESTree.IdentifierRefere
  * Whether an expression is `void 0`.
  */
 const isVoidZero = ({ argument, operator }: ESTree.UnaryExpression): boolean => {
-  return operator === 'void' && argument.type === 'Literal' && argument.value === 0;
+  const isVoidLiteral = operator === 'void' && argument.type === 'Literal';
+
+  return isVoidLiteral && argument.value === 0;
 };
 
 /**

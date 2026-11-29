@@ -130,7 +130,9 @@ const isUnaryStep = (firstArgument: boolean, overloads: readonly Overload[], rev
     return unary === true;
   });
 
-  return isReviewedUnary || (firstArgument && takesDataAlone(overloads));
+  const isFirstUnary = firstArgument && takesDataAlone(overloads);
+
+  return isReviewedUnary || isFirstUnary;
 };
 
 /**
