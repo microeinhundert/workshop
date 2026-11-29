@@ -80,26 +80,15 @@ const reportWrapper = (context: Context, node: InspectedFunction) => {
 };
 
 /**
- * Whether a call is `Effect.fnUntraced(…)` or `Effect.fn('name')(…)`.
+ * Whether a call is `Effect.fnUntraced(…)`, which opens no span: `Effect.gen` is the same effect. A named
+ * `Effect.fn('name')(…)` opens a span that `Effect.gen` would drop.
  */
 const isFunctionBuilder = (call: ESTree.CallExpression): boolean => {
-  return Match.value(call.callee).pipe(
-    Match.when(
-      {
-        type: 'CallExpression',
-      },
-      ({ callee }) => {
-        return isQualifiedMember(callee, ['Effect.fn']);
-      },
-    ),
-    Match.orElse((callee) => {
-      return isQualifiedMember(callee, ['Effect.fnUntraced']);
-    }),
-  );
+  return isQualifiedMember(call.callee, ['Effect.fnUntraced']);
 };
 
 /**
- * The generator a declarator hands to `Effect.fn('name')(…)` or `Effect.fnUntraced(…)`, none for any other initializer.
+ * The generator a declarator hands to `Effect.fnUntraced(…)`, none for any other initializer.
  */
 const generatorOfFunctionBuilder = (declarator: ESTree.VariableDeclarator): Option.Option<ESTree.Node> => {
   return Option.fromNullishOr(declarator.init).pipe(
@@ -141,8 +130,8 @@ const isCalledOnce = (variable: Variable): boolean => {
 };
 
 /**
- * Reports a parameterless `Effect.fn` or `Effect.fnUntraced` function that its module calls exactly once: it is a
- * one-shot effect, which `Effect.gen` writes as a constant.
+ * Reports a parameterless `Effect.fnUntraced` function that its module calls exactly once: it is a one-shot
+ * effect, which `Effect.gen` writes as a constant.
  */
 const reportOneShot = (context: Context, declarator: ESTree.VariableDeclarator) => {
   const isOneShot = Option.exists(generatorOfFunctionBuilder(declarator), isParameterlessGenerator) && Array.some(context.sourceCode.getDeclaredVariables(declarator), isCalledOnce);
@@ -160,8 +149,9 @@ const reportOneShot = (context: Context, declarator: ESTree.VariableDeclarator) 
  * `Effect.fnUntraced(function* (…) { … })` (or `Effect.fn` with a span name), which also takes its parameters. A
  * function that adds to the effect, such as `.pipe(…)`, or does anything before returning it, is not a wrapper, and
  * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`. It also rejects a
- * parameterless `Effect.fn` or `Effect.fnUntraced` function that its module calls exactly once, which is an
- * `Effect.gen` constant; a function that takes parameters or is reused stays.
+ * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant;
+ * a function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span
+ * `Effect.gen` would drop.
  */
 export const noEffectGenWrapper = defineRule({
   create: (context) => {
@@ -182,11 +172,11 @@ export const noEffectGenWrapper = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a function that only wraps and returns Effect.gen, and a one-shot parameterless Effect.fn; write them with Effect.fnUntraced or Effect.fn, or as an Effect.gen constant.',
+      description: 'Disallow a function that only wraps and returns Effect.gen, and a one-shot parameterless Effect.fnUntraced; write them with Effect.fnUntraced or Effect.fn, or as an Effect.gen constant.',
     },
     messages: {
       effectGenWrapper: 'This function only wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … })`, or `Effect.fn` with a span name.',
-      oneShotFunction: 'This parameterless `Effect.fn` function is called once. Write it as an `Effect.gen` constant.',
+      oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
     },
     type: 'suggestion',
   },
