@@ -6,8 +6,8 @@ import { bufferedSource } from '#src/features/results/api/buffered-range-source.
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { tileCrop } from '#src/features/results/model/tile-crop.ts';
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
-import { openImage } from '#src/shared/api/opened-image.ts';
+import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
+import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
@@ -59,7 +59,7 @@ const previewBusy = () => {
 /**
  * Opens a stored original through a buffered reader and reads its metadata and displayed size.
  */
-const openOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
+const inspectOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
   const reader = yield* bufferedSource(source);
 
   return yield* openImage(
@@ -126,10 +126,9 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
 };
 
 /**
- * Renders a preview, serving a small original unchanged when that is no larger than the preview.
+ * Scales, frames and encodes an opened original into the preview.
  */
-const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec) {
-  const { image, metadata, size } = yield* openOriginal(source);
+const encodedPreview = Effect.fnUntraced(function* ({ image, metadata, size }: OpenedImage, spec: PreviewSpec) {
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
 
   const resized = framed.resize({
@@ -147,15 +146,6 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
     },
   });
 
-  const isOriginalSmaller = source.size <= data.length && source.size <= MAX_PASSTHROUGH_BYTES;
-
-  if (fitsWithoutResize(size, spec) && isOriginalSmaller) {
-    return {
-      data: yield* source.read(0, source.size),
-      mime: metadata.mimeType,
-    };
-  }
-
   return {
     data,
     mime,
@@ -163,17 +153,96 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
 });
 
 /**
- * Renders a preview when `isNeeded` says so, failing with the typed preview failure when the render fails or crashes.
+ * Renders a preview of an original held in memory, serving it unchanged when it fits and is no larger than the preview.
+ * It reads nothing from storage, so it is codec work only.
  */
-const renderIfNeeded = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
-  if (!(yield* isNeeded)) {
+const renderPreview = Effect.fnUntraced(function* (original: Uint8Array, spec: PreviewSpec) {
+  const opened = yield* openImage(
+    original,
+    {
+      limits: LIMITS,
+    },
+    previewUnavailable,
+  );
+
+  const preview = yield* encodedPreview(opened, spec);
+  const isOriginalSmaller = original.length <= preview.data.length && original.length <= MAX_PASSTHROUGH_BYTES;
+
+  if (fitsWithoutResize(opened.size, spec) && isOriginalSmaller) {
+    return {
+      data: original,
+      mime: opened.metadata.mimeType,
+    };
+  }
+
+  return preview;
+});
+
+/**
+ * A preview to render: the stored original, the spec and the check whether the preview is still missing.
+ */
+interface PreviewRequest {
+  readonly isNeeded: Operation<boolean>;
+  readonly source: RangeImageSource;
+  readonly spec: PreviewSpec;
+}
+
+/**
+ * Under the codec permit, asks whether the preview is still needed and reads the whole original if so, within
+ * {@link MAX_PERMIT_IO}. Fails with the busy failure when storage is too slow, since the read holds the permit other
+ * requests wait for.
+ */
+const readIfNeeded = ({ isNeeded, source }: PreviewRequest) => {
+  return Effect.gen(function* () {
+    if (!(yield* isNeeded)) {
+      return Option.none<Uint8Array>();
+    }
+
+    const original = yield* source.read(0, source.size);
+
+    return Option.some(original);
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: MAX_PERMIT_IO,
+      orElse: () => {
+        return Effect.fail(previewBusy());
+      },
+    }),
+  );
+};
+
+/**
+ * Renders a preview of the original held in memory, uninterruptibly so codec memory is always released. A failed
+ * decode or encode becomes the typed preview failure; a crash of the codec is reported as a defect first.
+ */
+const renderUninterruptibly = (original: Uint8Array, spec: PreviewSpec) => {
+  return Effect.uninterruptible(renderPreview(original, spec)).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
+};
+
+/**
+ * The work under the codec permit: the timed check and read, then the CPU-only render when the preview is needed.
+ * The timeout sits outside the uninterruptible render, so it bounds only the I/O step.
+ */
+const renderUnderPermit = Effect.fnUntraced(function* (request: PreviewRequest) {
+  const original = yield* readIfNeeded(request);
+
+  if (Option.isNone(original)) {
     return Option.none<ImageBytes>();
   }
 
-  const image = yield* renderPreview(source, spec).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
+  const image = yield* renderUninterruptibly(original.value, request.spec);
 
   return Option.some(image);
 });
+
+/**
+ * Renders a preview when `isNeeded` says so, failing with the typed preview failure when the render fails or crashes.
+ * The cache check and the read of the original run under the codec permit, after the wait, so a request that waited
+ * renders nothing another request cached meanwhile and only the requests holding the permit buffer an original.
+ */
+const renderIfNeeded = (permit: CodecPermit['Service'], request: PreviewRequest) => {
+  return renderUnderPermit(request).pipe(permit.withPermit(previewBusy));
+};
 
 /**
  * Preview renderer that decodes images in the Worker with purejsimage.
@@ -202,18 +271,21 @@ export class ImagePreviewRenderer implements PreviewRenderer {
    * Reads the displayed dimensions of an original.
    */
   inspect(source: RangeImageSource) {
-    return Effect.map(openOriginal(source), Struct.get('size'));
+    return Effect.map(inspectOriginal(source), Struct.get('size'));
   }
 
   /**
-   * Renders a preview under the shared codec permit, unless `isNeeded` reports under it that the preview is no longer
-   * missing; rendering is uninterruptible so codec memory is always released. A failed read or encode becomes the typed
-   * preview failure; a crash of the foreign codec is reported as a defect before it becomes that failure too, so the
-   * original stays downloadable without the bug going unseen.
+   * Renders a preview unless `isNeeded` reports that it is no longer missing. Once it holds the shared codec
+   * permit it checks `isNeeded` and reads the original within {@link MAX_PERMIT_IO}, then decodes and encodes
+   * uninterruptibly so codec memory is always released; a read that outlasts the bound fails as busy. A failed read or encode becomes the typed preview failure; a crash of the
+   * foreign codec is reported as a defect before it becomes that failure too, so the original stays downloadable
+   * without the bug going unseen.
    */
   render(source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
-    const rendered = renderIfNeeded(source, spec, isNeeded);
-
-    return Effect.uninterruptible(rendered).pipe(this.permit.withPermit(previewBusy));
+    return renderIfNeeded(this.permit, {
+      isNeeded,
+      source,
+      spec,
+    });
   }
 }

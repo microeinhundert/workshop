@@ -23,6 +23,11 @@ const freshRunner = Effect.map(freshPermit, (permit) => {
 const SHORT_REQUESTS = 210;
 
 /**
+ * The age in milliseconds past which a ticket is stale: the wait, one check interval, the I/O bound and the codec work.
+ */
+const STALE_TICKET_MILLIS = 45_050;
+
+/**
  * Codec work that takes `millis` of the clock and then succeeds with `'decoded'`.
  */
 const decodingFor = (millis: number) => {
@@ -171,20 +176,52 @@ describe('Image codec permit', () => {
     });
   });
 
-  it.effect('lets a request take the permit once the ticket of a request that stopped running without leaving the line is over forty seconds old', () => {
+  it.effect('keeps the ticket of the request holding the permit current until its age passes the stale age', () => {
     return Effect.gen(function* () {
-      const permit = yield* freshPermit;
-      const underPermit = permit.withPermit(Function.constant('busy'));
-      yield* permit.drawTicket;
+      const underPermit = yield* freshRunner;
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
 
-      const blocked = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(10_050));
-      const failure = yield* Fiber.join(blocked);
-      yield* TestClock.adjust(Duration.millis(30_050));
-      const result = yield* underPermit(Effect.succeed('decoded'));
+      yield* TestClock.adjust(STALE_TICKET_MILLIS);
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+      const pending = waiting.pollUnsafe();
+      yield* Fiber.interrupt(waiting);
 
-      assert.strictEqual(failure, 'busy');
+      yield* TestClock.adjust(Duration.millis(1));
+      const control = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      const result = yield* Fiber.join(control);
+
+      assert.deepStrictEqual([pending, result], [undefined, 'decoded']);
+    });
+  });
+
+  it.effect('lets a request take the permit once the ticket of the request holding it is stale', () => {
+    return Effect.gen(function* () {
+      const underPermit = yield* freshRunner;
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      yield* TestClock.adjust(STALE_TICKET_MILLIS + 1);
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      const result = yield* Fiber.join(waiting);
+
       assert.strictEqual(result, 'decoded');
+    });
+  });
+
+  it.effect('keeps a ticket current when the wall clock steps backwards', () => {
+    return Effect.gen(function* () {
+      const underPermit = yield* freshRunner;
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      yield* TestClock.adjust(Duration.seconds(1));
+      yield* TestClock.setTime(-STALE_TICKET_MILLIS * 2);
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      assert.isUndefined(waiting.pollUnsafe());
     });
   });
 });
