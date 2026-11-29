@@ -1,4 +1,4 @@
-import { Function, HashMap, Match, Option, pipe, String } from 'effect';
+import { Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from './parentheses.ts';
@@ -88,11 +88,23 @@ const isGlobalUndefined = (context: Context, identifier: ESTree.IdentifierRefere
 };
 
 /**
+ * Whether a unary expression applies `void`.
+ */
+const isVoidOperator: Predicate.Predicate<ESTree.UnaryExpression> = ({ operator }) => {
+  return operator === 'void';
+};
+
+/**
+ * Whether a unary expression has the literal `0` as its argument.
+ */
+const hasZeroArgument: Predicate.Predicate<ESTree.UnaryExpression> = ({ argument }) => {
+  return argument.type === 'Literal' && argument.value === 0;
+};
+
+/**
  * Whether an expression is `void 0`.
  */
-const isVoidZero = ({ argument, operator }: ESTree.UnaryExpression): boolean => {
-  return operator === 'void' && argument.type === 'Literal' && argument.value === 0;
-};
+const isVoidZero: Predicate.Predicate<ESTree.UnaryExpression> = pipe(isVoidOperator, Predicate.and(hasZeroArgument));
 
 /**
  * Which absent value an expression is: the `null` literal, `undefined` or `void 0`.

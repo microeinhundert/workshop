@@ -37,13 +37,39 @@ const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<str
 };
 
 /**
+ * Whether an arrow function takes exactly one parameter.
+ */
+const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ params }) => {
+  return params.length === 1;
+};
+
+/**
+ * Whether an arrow function is not `async`.
+ */
+const isSynchronous: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ async }) => {
+  return !async;
+};
+
+/**
+ * Whether an arrow function declares no return type.
+ */
+const hasNoReturnType: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ returnType }) => {
+  return Predicate.isNull(returnType);
+};
+
+/**
+ * Whether an arrow function takes one parameter, is not `async` and declares no return type.
+ */
+const isPlainSoleParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = pipe(takesOneParameter, Predicate.and(isSynchronous), Predicate.and(hasNoReturnType));
+
+/**
  * The parameter an arrow function takes alone, when it is a plain identifier.
  */
 export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
   return pipe(
     Array.head(arrow.params),
     Option.filter(() => {
-      return arrow.params.length === 1 && !arrow.async && Predicate.isNull(arrow.returnType);
+      return isPlainSoleParameter(arrow);
     }),
     Option.flatMap(identifierName),
   );

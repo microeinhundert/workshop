@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { type ComponentBinding, componentBindings, componentNameLiteral, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
@@ -10,10 +10,31 @@ import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
 const WORD_START = /^[A-Z]/u;
 
 /**
+ * Whether a name is the head.
+ */
+const isHead = (head: string): Predicate.Predicate<string> => {
+  return (name) => {
+    return name === head;
+  };
+};
+
+/**
+ * Whether a name starts with the head and goes on with a new word.
+ */
+const startsNewWord = (head: string): Predicate.Predicate<string> => {
+  return pipe(
+    String.startsWith(head),
+    Predicate.and((name) => {
+      return WORD_START.test(pipe(name, String.slice(head.length)));
+    }),
+  );
+};
+
+/**
  * Whether a component's name is the head or starts with it and goes on with a new word.
  */
 const startsWithHead = (name: string, head: string): boolean => {
-  return name === head || (pipe(name, String.startsWith(head)) && WORD_START.test(pipe(name, String.slice(head.length))));
+  return pipe(isHead(head), Predicate.or(startsNewWord(head)))(name);
 };
 
 /**

@@ -4,12 +4,15 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 /**
  * The syntax-tree node of a type.
  */
-type NodeOfType<Type extends ESTree.Node['type']> = Extract<
-  ESTree.Node,
-  {
-    readonly type: Type;
-  }
->;
+type NodeOfType<Type extends ESTree.Node['type']> = ESTree.Node extends infer Candidate
+  ? Candidate extends {
+      readonly type: infer Tag;
+    }
+    ? Type extends Tag
+      ? Candidate
+      : never
+    : never
+  : never;
 
 /**
  * The refinement that holds for a syntax-tree node of the given type and narrows it to that node.

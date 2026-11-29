@@ -1,4 +1,4 @@
-import { Option, pipe, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { Mime } from 'effect/http';
 
 /**
@@ -7,10 +7,31 @@ import { Mime } from 'effect/http';
 export const PLAIN_TEXT = 'text/plain;charset=UTF-8';
 
 /**
+ * The `application/` types the Studio serves as UTF-8 text.
+ */
+const UTF8_APPLICATIONS = ['application/json', 'application/javascript'];
+
+/**
+ * The `application/` types caches compress.
+ */
+const COMPRESSIBLE_APPLICATIONS = [...UTF8_APPLICATIONS, 'application/xml'];
+
+/**
+ * Whether a media type is a `text/` type.
+ */
+const isTextType: Predicate.Predicate<string> = String.startsWith('text/');
+
+/**
  * Whether a media type is text or JSON, which the Studio serves as UTF-8.
  */
 const isUtf8Text = (mime: string) => {
-  return pipe(mime, String.startsWith('text/')) || pipe(mime, String.endsWith('+json')) || mime === 'application/json' || mime === 'application/javascript';
+  return pipe(
+    isTextType,
+    Predicate.or(String.endsWith('+json')),
+    Predicate.or((type) => {
+      return Array.contains(UTF8_APPLICATIONS, type);
+    }),
+  )(mime);
 };
 
 /**
@@ -36,5 +57,13 @@ export const contentTypeOfName = (name: string) => {
  * Whether caches compress a media type: text and structured-text types do, images and fonts do not.
  */
 export const isCompressible = (mime: string) => {
-  return pipe(mime, String.startsWith('text/')) || /\+(?:json|text|xml)$/iu.test(mime) || mime === 'application/json' || mime === 'application/javascript' || mime === 'application/xml';
+  return pipe(
+    isTextType,
+    Predicate.or((type) => {
+      return /\+(?:json|text|xml)$/iu.test(type);
+    }),
+    Predicate.or((type) => {
+      return Array.contains(COMPRESSIBLE_APPLICATIONS, type);
+    }),
+  )(mime);
 };

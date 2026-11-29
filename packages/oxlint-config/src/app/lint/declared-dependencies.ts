@@ -58,17 +58,28 @@ const sourceManifest = (filename: string): Option.Option<Manifest> => {
 };
 
 /**
- * Whether an import binds nothing but types, which TypeScript erases: `import type { A }` and `import { type A }`.
+ * Whether an import is written `import type { A }`.
  */
-const isTypeOnly = (node: ESTree.ImportDeclaration): boolean => {
+const isTypeImport: Predicate.Predicate<ESTree.ImportDeclaration> = ({ importKind }) => {
+  return importKind === 'type';
+};
+
+/**
+ * Whether an import names at least one specifier and every one of them is marked `type`.
+ */
+const bindsOnlyTypeSpecifiers: Predicate.Predicate<ESTree.ImportDeclaration> = ({ specifiers }) => {
   return (
-    node.importKind === 'type' ||
-    (Array.isReadonlyArrayNonEmpty(node.specifiers) &&
-      Array.every(node.specifiers, (specifier) => {
-        return specifier.type === 'ImportSpecifier' && specifier.importKind === 'type';
-      }))
+    Array.isReadonlyArrayNonEmpty(specifiers) &&
+    Array.every(specifiers, (specifier) => {
+      return specifier.type === 'ImportSpecifier' && specifier.importKind === 'type';
+    })
   );
 };
+
+/**
+ * Whether an import binds nothing but types, which TypeScript erases: `import type { A }` and `import { type A }`.
+ */
+const isTypeOnly: Predicate.Predicate<ESTree.ImportDeclaration> = pipe(isTypeImport, Predicate.or(bindsOnlyTypeSpecifiers));
 
 /**
  * The visitors of every module reference a package can be named in at runtime: an import, a re-export and a dynamic

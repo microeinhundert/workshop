@@ -48,11 +48,16 @@ export const noArrayFilterMap = defineRule({
       CallExpression: (node) => {
         const passes = adjacentPasses(node);
 
-        if (Option.isNone(passes) || !isKnownArrayExpression(context.sourceCode, passes.value[0].object)) {
+        if (Option.isNone(passes)) {
           return;
         }
 
-        const [inner, outer] = passes.value;
+        const inner = Tuple.get(passes.value, 0);
+        const outer = Tuple.get(passes.value, 1);
+
+        if (!isKnownArrayExpression(context.sourceCode, inner.object)) {
+          return;
+        }
 
         context.report({
           data: {

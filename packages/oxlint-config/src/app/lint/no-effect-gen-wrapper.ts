@@ -1,7 +1,9 @@
-import { Array, Match, Option, Predicate, RegExp } from 'effect';
+import { Array, Match, Option, pipe, Predicate, RegExp } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
 
 /**
@@ -104,11 +106,23 @@ const generatorOfFunctionBuilder = (declarator: ESTree.VariableDeclarator): Opti
 };
 
 /**
+ * Whether a function is a generator.
+ */
+const isGeneratorFunction: Predicate.Predicate<ESTree.Function> = ({ generator }) => {
+  return generator;
+};
+
+/**
+ * Whether a function takes no parameters.
+ */
+const takesNoParameters: Predicate.Predicate<ESTree.Function> = ({ params }) => {
+  return params.length === 0;
+};
+
+/**
  * Whether a node is a generator function without parameters.
  */
-const isParameterlessGenerator = (node: ESTree.Node): boolean => {
-  return node.type === 'FunctionExpression' && node.generator && node.params.length === 0;
-};
+const isParameterlessGenerator: Predicate.Predicate<ESTree.Node> = pipe(isNodeOfType('FunctionExpression'), Predicate.compose(isGeneratorFunction), Predicate.compose(takesNoParameters));
 
 /**
  * Whether a reference is a read that calls the binding, as `name()` does.
@@ -177,6 +191,29 @@ const isServiceReference = (node: ESTree.Node | null | undefined): boolean => {
 };
 
 /**
+ * Whether a node is a delegating yield, `yield* …`.
+ */
+const isDelegatingYield = (node: ESTree.Node | null | undefined): node is ESTree.YieldExpression => {
+  return node?.type === 'YieldExpression' && node.delegate;
+};
+
+/**
+ * Whether a declarator is initialized with `yield*` of a service reference.
+ */
+const yieldsService: Predicate.Predicate<ESTree.VariableDeclarator> = ({ init }) => {
+  return isDelegatingYield(init) && isServiceReference(init.argument);
+};
+
+/**
+ * Whether a call is made on a member of the named binding, `name.method(…)`.
+ */
+const isCallOnBinding = (name: string): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ callee }) => {
+    return callee.type === 'MemberExpression' && isIdentifierNamed(callee.object, name);
+  };
+};
+
+/**
  * The service a statement binds with `const name = yield* Service;`, as the binding's name; none for any other
  * statement, and for a yield of a call, which does more than read a service.
  */
@@ -186,13 +223,9 @@ const boundService = (statement: ESTree.Node): Option.Option<string> => {
   }
 
   return Array.get(statement.declarations, 0).pipe(
-    Option.filter(({ id, init }) => {
-      return id.type === 'Identifier' && init?.type === 'YieldExpression' && init.delegate && isServiceReference(init.argument);
-    }),
+    Option.filter(yieldsService),
     Option.flatMap(({ id }) => {
-      return Option.liftPredicate(id, (binding): binding is ESTree.IdentifierName => {
-        return binding.type === 'Identifier';
-      });
+      return Option.liftPredicate(id, isNodeOfType('Identifier'));
     }),
     Option.map(({ name }) => {
       return name;
@@ -205,13 +238,15 @@ const boundService = (statement: ESTree.Node): Option.Option<string> => {
  * statement.
  */
 const returnedServiceCall = (statement: ESTree.Node, name: string): Option.Option<ESTree.CallExpression> => {
-  if (statement.type !== 'ReturnStatement' || statement.argument?.type !== 'YieldExpression' || !statement.argument.delegate) {
-    return Option.none();
-  }
-
-  return Option.fromNullishOr(statement.argument.argument).pipe(
+  return Option.liftPredicate(statement, isNodeOfType('ReturnStatement')).pipe(
+    Option.flatMap(({ argument }) => {
+      return Option.liftPredicate(argument, isDelegatingYield);
+    }),
+    Option.flatMapNullishOr(({ argument }) => {
+      return argument;
+    }),
     Option.filter((call): call is ESTree.CallExpression => {
-      return call.type === 'CallExpression' && call.callee.type === 'MemberExpression' && call.callee.object.type === 'Identifier' && call.callee.object.name === name;
+      return isNodeOfType('CallExpression')(call) && isCallOnBinding(name)(call);
     }),
   );
 };

@@ -106,16 +106,18 @@ const isIdentifierKey = (key: ESTree.PropertyKey): key is ESTree.IdentifierName 
  * Whether a member of an options interface is an option the kit names or content.
  */
 const isKitMember = (member: ESTree.TSPropertySignature, parameters: readonly string[]): boolean => {
-  return (
-    !isIdentifierKey(member.key) ||
-    OPTION_MEMBER.test(member.key.name) ||
-    pipe(
-      Option.fromNullishOr(member.typeAnnotation),
-      Option.exists((annotation) => {
-        return isContentType(annotation.typeAnnotation, parameters);
-      }),
-    )
+  if (!isIdentifierKey(member.key)) {
+    return true;
+  }
+
+  const isContent = pipe(
+    Option.fromNullishOr(member.typeAnnotation),
+    Option.exists((annotation) => {
+      return isContentType(annotation.typeAnnotation, parameters);
+    }),
   );
+
+  return OPTION_MEMBER.test(member.key.name) || isContent;
 };
 
 /**

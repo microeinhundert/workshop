@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
@@ -6,10 +6,24 @@ import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
 
 /**
+ * Whether a callee is the identifier `pipe`.
+ */
+const isPipeFunction: Predicate.Predicate<ESTree.CallExpression['callee']> = (callee) => {
+  return isIdentifierNamed(callee, 'pipe');
+};
+
+/**
+ * Whether a callee is the member `value.pipe`.
+ */
+const isPipeMethod: Predicate.Predicate<ESTree.CallExpression['callee']> = (callee) => {
+  return callee.type === 'MemberExpression' && isMemberNamed(callee, 'pipe');
+};
+
+/**
  * Whether a call is `pipe(…)` or `value.pipe(…)`.
  */
 const isPipe = ({ callee }: ESTree.CallExpression): boolean => {
-  return isIdentifierNamed(callee, 'pipe') || (callee.type === 'MemberExpression' && isMemberNamed(callee, 'pipe'));
+  return pipe(isPipeFunction, Predicate.or(isPipeMethod))(callee);
 };
 
 /**

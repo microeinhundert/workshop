@@ -123,14 +123,26 @@ const isProvenFirstArgument = (proof: DualProof, overloads: readonly Overload[])
 };
 
 /**
+ * Whether the review lists a helper as a `pipe` step.
+ */
+const isReviewedUnary = (review: Option.Option<Review>): boolean => {
+  return Option.exists(review, ({ unary }) => {
+    return unary === true;
+  });
+};
+
+/**
+ * Whether a helper whose data is its first argument takes nothing else.
+ */
+const isFirstArgumentUnary = (firstArgument: boolean, overloads: readonly Overload[]): boolean => {
+  return firstArgument && takesDataAlone(overloads);
+};
+
+/**
  * Whether a helper whose data is its first argument, or that the review lists as one, is also a `pipe` step.
  */
 const isUnaryStep = (firstArgument: boolean, overloads: readonly Overload[], review: Option.Option<Review>): boolean => {
-  const isReviewedUnary = Option.exists(review, ({ unary }) => {
-    return unary === true;
-  });
-
-  return isReviewedUnary || (firstArgument && takesDataAlone(overloads));
+  return isReviewedUnary(review) || isFirstArgumentUnary(firstArgument, overloads);
 };
 
 /**

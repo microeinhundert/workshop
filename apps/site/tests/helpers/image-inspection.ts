@@ -147,6 +147,13 @@ export const pixelAt = ({ channels, data, width }: DecodedPixels, x: number, y: 
 };
 
 /**
+ * The first sample of the pixel at the given column and row, or 0 when the pixel has none.
+ */
+export const firstSampleAt = (pixels: DecodedPixels, x: number, y: number) => {
+  return Option.getOrElse(Array.head(pixelAt(pixels, x, y)), Function.constant(0));
+};
+
+/**
  * The upright JPEG Studio stores and sends for an uploaded fixture PNG.
  */
 export const storedFormOf = (png: Uint8Array) => {

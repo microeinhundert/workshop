@@ -8,7 +8,7 @@ import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { SceneFaceBlur } from '#src/features/generations/api/scene-face-blur.ts';
 import { type FaceMaskRegion, faceMaskRegion, FEATHER_WIDTH } from '#src/features/generations/model/face-mask-region.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { type DecodedPixels, iccProfileOf, pixelAt, pixelsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
+import { type DecodedPixels, firstSampleAt, iccProfileOf, pixelsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
 
 /**
  * Whether a failure is the unclassified operation failure.
@@ -61,8 +61,8 @@ const blurNoisyScene = Effect.fnUntraced(function* (
 const roughness = (pixels: DecodedPixels, columns: readonly number[], rows: readonly number[]) => {
   const differences = Array.flatMap(rows, (row) => {
     return Array.map(columns, (column) => {
-      const [left = 0] = pixelAt(pixels, column, row);
-      const [right = 0] = pixelAt(pixels, column + 1, row);
+      const left = firstSampleAt(pixels, column, row);
+      const right = firstSampleAt(pixels, column + 1, row);
 
       return Math.abs(left - right);
     });
@@ -77,8 +77,8 @@ const roughness = (pixels: DecodedPixels, columns: readonly number[], rows: read
 const meanDifference = (first: DecodedPixels, second: DecodedPixels, area: { readonly columns: readonly number[]; readonly rows: readonly number[] }) => {
   const differences = Array.flatMap(area.rows, (row) => {
     return Array.map(area.columns, (column) => {
-      const [before = 0] = pixelAt(first, column, row);
-      const [after = 0] = pixelAt(second, column, row);
+      const before = firstSampleAt(first, column, row);
+      const after = firstSampleAt(second, column, row);
 
       return Math.abs(before - after);
     });

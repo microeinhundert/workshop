@@ -106,12 +106,19 @@ const membersOf = (header: string) => {
 };
 
 /**
+ * Whether a unit is a token other than `bytes`.
+ */
+const isOtherUnit = (unit: string) => {
+  return /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
+};
+
+/**
  * Whether a range header names a unit other than bytes, which a server ignores.
  */
 const hasUnknownUnit = (header: string) => {
   const unit = pipe(String.split(header, '='), Array.headNonEmpty);
 
-  return pipe(header, String.includes('=')) && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(unit) && pipe(unit, String.toLowerCase) !== 'bytes';
+  return pipe(header, String.includes('=')) && isOtherUnit(unit);
 };
 
 /**

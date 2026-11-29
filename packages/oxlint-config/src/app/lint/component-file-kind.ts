@@ -127,16 +127,26 @@ const chainRoot = (expression: ESTree.Node): Option.Option<ESTree.MemberExpressi
 };
 
 /**
+ * Whether a member reads from a schema namespace.
+ */
+const isOfSchemaNamespace = (member: ESTree.MemberExpression): boolean => {
+  return Array.some(SCHEMA_NAMESPACES, (namespace) => {
+    return isIdentifierNamed(member.object, namespace);
+  });
+};
+
+/**
+ * Whether a member's property is an identifier in CapitalCase.
+ */
+const isCapitalProperty = ({ property }: ESTree.MemberExpression): boolean => {
+  return property.type === 'Identifier' && CAPITAL_CASE.test(property.name);
+};
+
+/**
  * Whether a member names a schema constructor: a CapitalCase member of `Schema` or `UiSchema`.
  */
 const isSchemaConstructor = (member: ESTree.MemberExpression): boolean => {
-  return (
-    Array.some(SCHEMA_NAMESPACES, (namespace) => {
-      return isIdentifierNamed(member.object, namespace);
-    }) &&
-    member.property.type === 'Identifier' &&
-    CAPITAL_CASE.test(member.property.name)
-  );
+  return isOfSchemaNamespace(member) && isCapitalProperty(member);
 };
 
 /**

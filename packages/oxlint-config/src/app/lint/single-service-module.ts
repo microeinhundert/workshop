@@ -1,4 +1,4 @@
-import { Array, pipe, String } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isServiceClass } from '../../shared/lib/service-class.ts';
@@ -9,10 +9,21 @@ import { isServiceClass } from '../../shared/lib/service-class.ts';
 const USE_CASE_MODULE = /(?:^|\/)lib\/[^/]+-service\.ts$/u;
 
 /**
+ * The class a top-level statement exports with `export class`, none for any other statement.
+ */
+const exportedClass = (statement: ESTree.Node): Option.Option<ESTree.Class> => {
+  if (statement.type !== 'ExportNamedDeclaration' || statement.declaration?.type !== 'ClassDeclaration') {
+    return Option.none();
+  }
+
+  return Option.some(statement.declaration);
+};
+
+/**
  * Whether a top-level statement exports a class that extends `Context.Service<…>()('id')`.
  */
 const exportsService = (statement: ESTree.Node): boolean => {
-  return statement.type === 'ExportNamedDeclaration' && statement.declaration?.type === 'ClassDeclaration' && isServiceClass(statement.declaration);
+  return Option.exists(exportedClass(statement), isServiceClass);
 };
 
 /**
