@@ -42,13 +42,13 @@ const loadHydration = () => {
  * The running Effect UI app that hydrates the server-rendered Studio page in `#app` and keeps it running.
  */
 const app = Effect.runFork(
-  afterFirstPaint(browserFrames).pipe(
-    Effect.andThen(loadHydration),
-    Effect.flatMap(({ hydrateStudio }) => {
-      return hydrateStudio;
-    }),
-    Effect.tapCause(reportFailure),
-  ),
+  Effect.gen(function* () {
+    yield* afterFirstPaint(browserFrames);
+
+    const { hydrateStudio } = yield* loadHydration();
+
+    return yield* hydrateStudio;
+  }).pipe(Effect.tapCause(reportFailure)),
 );
 
 watchPageLifecycle(app, () => {

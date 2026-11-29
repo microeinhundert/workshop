@@ -134,8 +134,11 @@ const awaitStart = (handle: ChildProcessSpawner.ChildProcessHandle, output: Ref.
 const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref.Ref<readonly string[]>) {
   const request = HttpClientRequest.post(`${origin}/admin/migrate`).pipe(HttpClientRequest.setHeader('studio-migration-token', TEST_MIGRATION_TOKEN));
 
-  yield* HttpClient.execute(request).pipe(
-    Effect.flatMap(HttpClientResponse.filterStatusOk),
+  yield* Effect.gen(function* () {
+    const response = yield* HttpClient.execute(request);
+
+    return yield* HttpClientResponse.filterStatusOk(response);
+  }).pipe(
     Effect.catch(() => {
       return startFailed(output, 'its database could not be migrated');
     }),

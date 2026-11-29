@@ -4,6 +4,7 @@ import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
 import { REFERENCE_PREVIEW_KEY, type ReferencePreviewRenderer } from '#src/features/drafts/model/reference-preview.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import { assetOfBytes, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { MissingReferenceError } from '#src/shared/model/studio-failures.ts';
@@ -32,7 +33,9 @@ const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Resu
 export const loadStoredAsset = Effect.fnUntraced(function* (images: ImageStore, reference: ImageReference) {
   const found = yield* images.get(reference.id);
 
-  return yield* found.pipe(requireStoredReference, Effect.fromResult);
+  return yield* domain(() => {
+    return requireStoredReference(found);
+  });
 });
 
 /**
@@ -64,7 +67,9 @@ const loadBudgetedReference = Effect.fnUntraced(function* (images: ImageStore, t
     return size + asset.size;
   });
 
-  yield* Effect.fromResult(requireReferenceBudget(loadedSize));
+  yield* domain(() => {
+    return requireReferenceBudget(loadedSize);
+  });
 
   return Tuple.make(role, {
     ...reference,

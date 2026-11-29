@@ -3,6 +3,7 @@ import { HttpServerRequest, Url } from 'effect/http';
 
 import { requireAuthenticatedUser } from '#src/app/http/authenticated-user.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -20,7 +21,9 @@ const invalidRequestUrl = () => {
 export const requestUrl = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
 
-  return yield* Effect.fromResult(Url.fromString(request.originalUrl)).pipe(Effect.mapError(invalidRequestUrl));
+  return yield* domain(() => {
+    return Url.fromString(request.originalUrl);
+  }).pipe(Effect.mapError(invalidRequestUrl));
 });
 
 /**
@@ -31,7 +34,11 @@ export const requestUrl = Effect.gen(function* () {
  */
 export const requestViewer = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
-  const userId = yield* Effect.fromResult(requireAuthenticatedUser(request.headers));
+
+  const userId = yield* domain(() => {
+    return requireAuthenticatedUser(request.headers);
+  });
+
   const url = yield* requestUrl;
 
   return Viewer.of({

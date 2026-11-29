@@ -33,24 +33,24 @@ const ECHO: Plugin = {
  * A Vite development server on a free loopback port with the sign-in emulation, closed with the scope; its base URL.
  */
 const devServer = Effect.acquireRelease(
-  Effect.promise(() => {
-    return createServer({
-      configFile: false,
-      logLevel: 'silent',
-      plugins: [localSignInPlugin(), ECHO],
-      server: {
-        host: '127.0.0.1',
-        port: 0,
-        ws: false,
-      },
-    });
-  }).pipe(
-    Effect.flatMap((server) => {
-      return Effect.promise(() => {
-        return server.listen();
+  Effect.gen(function* () {
+    const server = yield* Effect.promise(() => {
+      return createServer({
+        configFile: false,
+        logLevel: 'silent',
+        plugins: [localSignInPlugin(), ECHO],
+        server: {
+          host: '127.0.0.1',
+          port: 0,
+          ws: false,
+        },
       });
-    }),
-  ),
+    });
+
+    return yield* Effect.promise(() => {
+      return server.listen();
+    });
+  }),
   (server) => {
     return Effect.promise(() => {
       return server.close();

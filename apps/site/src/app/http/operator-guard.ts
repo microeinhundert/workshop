@@ -33,11 +33,11 @@ const CONFIGURED_TOKEN = Config.option(Config.schema(Schema.Redacted(MigrationTo
 /**
  * The SHA-256 digest of a token's UTF-8 bytes, a fixed-length value whatever the token's length.
  */
-const tokenDigest = Effect.fnUntraced(function* (token: string) {
-  const digest = yield* Digest.Digest;
-
-  return yield* digest.digest(Digest.sha256, new TextEncoder().encode(token));
-});
+const tokenDigest = (token: string) => {
+  return Digest.Digest.use((digest) => {
+    return digest.digest(Digest.sha256, new TextEncoder().encode(token));
+  });
+};
 
 /**
  * Whether two tokens are equal, compared in constant time over their digests so that neither their content nor their

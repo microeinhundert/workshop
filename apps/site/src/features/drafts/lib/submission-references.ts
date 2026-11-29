@@ -6,6 +6,7 @@ import type { ImageNormalizer } from '#src/features/drafts/model/image-normalize
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import { assetOfBytes, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 
@@ -54,7 +55,9 @@ const loadSubmittedReference = Effect.fnUntraced(function* (services: Submission
     return size + asset.size;
   });
 
-  yield* Effect.fromResult(requireReferenceBudget(totalSize));
+  yield* domain(() => {
+    return requireReferenceBudget(totalSize);
+  });
 
   return Tuple.make(role, {
     ...reference,

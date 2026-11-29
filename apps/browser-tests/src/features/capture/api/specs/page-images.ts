@@ -18,13 +18,17 @@ const LONGEST_IMAGE_RETRY = Duration.seconds(15);
 /**
  * Whether the last load of one of the page's images failed, once every image on it is loaded and decoded.
  */
-const hasFailedImageOn = (page: Page) => {
-  return attempt('settle the images', async () => {
+const hasFailedImageOn = Effect.fnUntraced(function* (page: Page) {
+  const loads = yield* attempt('settle the images', async () => {
     await page.evaluate(settleImages);
 
     return await page.evaluate(readImageLoads, IMAGE_MARK);
-  }).pipe(Effect.flatMap(decodeImageLoads), Effect.map(hasFailedImage));
-};
+  });
+
+  const decoded = yield* decodeImageLoads(loads);
+
+  return hasFailedImage(decoded);
+});
 
 /**
  * Loads and decodes every image on the page, again and again while the last load of one failed, until the Site's

@@ -39,12 +39,12 @@ layer(applicationLayer, {
       });
 
       answerNext(ports.generations.claims, (record) => {
-        return Effect.exit(other).pipe(
-          Effect.flatMap((exit) => {
-            return Ref.set(second, exit);
-          }),
-          Effect.andThen(ports.generations.repository.claim(record)),
-        );
+        return Effect.gen(function* () {
+          const exit = yield* Effect.exit(other);
+          yield* Ref.set(second, exit);
+
+          return yield* ports.generations.repository.claim(record);
+        });
       });
 
       yield* app.generate(ref);

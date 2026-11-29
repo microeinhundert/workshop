@@ -51,10 +51,10 @@ export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAcce
 /**
  * Loads the members of a group in the order they were created.
  */
-export const loadMembers = Effect.fn('Generations.loadMembers')(function* (group: GenerationGroup) {
-  const groupMemberships = yield* GroupMemberships;
-
-  return yield* groupMemberships.members(group.ref);
+export const loadMembers = Effect.fn('Generations.loadMembers')((group: GenerationGroup) => {
+  return GroupMemberships.use((groupMemberships) => {
+    return groupMemberships.members(group.ref);
+  });
 });
 
 /**
