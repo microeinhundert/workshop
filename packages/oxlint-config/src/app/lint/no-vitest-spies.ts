@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The modules that export Vitest's mocking tools.
@@ -13,7 +13,7 @@ const VITEST_SOURCES = ['@effect/vitest', 'vite-plus/test', 'vitest'];
 /**
  * Names of the objects Vitest's mocking tools hang on.
  */
-const VITEST_OBJECTS = HashSet.make('vi', 'vitest');
+const VITEST_OBJECTS = ['vi', 'vitest'];
 
 /**
  * Members of `vi` that create a spy or a stub, replace a global, or manage the mocks that were made.
@@ -35,9 +35,7 @@ const MOCKING_EXPORTS = HashSet.make('Mock', 'MockInstance', 'Mocked', 'MockedFu
  * or used as a global, and names one of the spy members.
  */
 const isViSpyMember = (references: References, node: ESTree.MemberExpression): boolean => {
-  const startsFromVitest = Option.exists(referencePath(references, node.object), (path) => {
-    return HashSet.has(VITEST_OBJECTS, path);
-  });
+  const startsFromVitest = isReferenceTo(references, node.object, VITEST_OBJECTS);
 
   return (
     startsFromVitest &&

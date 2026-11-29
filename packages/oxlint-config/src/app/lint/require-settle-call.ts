@@ -1,9 +1,9 @@
-import { Array, Option } from 'effect';
+import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The combinators a command would settle its call with by hand.
@@ -21,22 +21,6 @@ const COMMAND_SERVICE = 'Command.Service';
 const COMMAND_MAKE = 'Command.make';
 
 /**
- * Whether a node reads one of the given paths below the package, under any local name of its import.
- */
-const readsOneOf = (references: References, paths: readonly string[], node: ESTree.Node): boolean => {
-  return Option.exists(referencePath(references, node), (read) => {
-    return Array.contains(paths, read);
-  });
-};
-
-/**
- * Whether a node reads one path below the package, under any local name of its import.
- */
-const readsPath = (references: References, path: string, node: ESTree.Node): boolean => {
-  return readsOneOf(references, [path], node);
-};
-
-/**
  * Whether a class extends `Command.Service<Self>()(…)`.
  */
 const isCommandServiceClass = (references: References, node: ESTree.Node): boolean => {
@@ -46,14 +30,14 @@ const isCommandServiceClass = (references: References, node: ESTree.Node): boole
 
   const service = node.superClass.callee;
 
-  return service.type === 'CallExpression' && readsPath(references, COMMAND_SERVICE, service.callee);
+  return service.type === 'CallExpression' && isReferenceTo(references, service.callee, [COMMAND_SERVICE]);
 };
 
 /**
  * Whether a node is a call of `Command.make`.
  */
 const isCommandMake = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && readsPath(references, COMMAND_MAKE, node.callee);
+  return node.type === 'CallExpression' && isReferenceTo(references, node.callee, [COMMAND_MAKE]);
 };
 
 /**
@@ -74,7 +58,7 @@ export const requireSettleCall = defineRule({
           return isCommandServiceClass(uiImports, ancestor) || isCommandMake(uiImports, ancestor);
         });
 
-        if (!isInCommand || !readsOneOf(effectImports, HAND_WRITTEN_SETTLES, node)) {
+        if (!isInCommand || !isReferenceTo(effectImports, node, HAND_WRITTEN_SETTLES)) {
           return;
         }
 

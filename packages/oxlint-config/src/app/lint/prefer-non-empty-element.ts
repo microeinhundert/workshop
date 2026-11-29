@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The element readers of `Array` that have a non-empty twin, with the twin's name.
@@ -25,7 +25,7 @@ const readerOf = (references: References, node: ESTree.Node | undefined): Option
  * Whether a node is a call of `String.split`.
  */
 const isSplitCall = (references: References, node: ESTree.Node | undefined): boolean => {
-  return node?.type === 'CallExpression' && Option.contains(referencePath(references, node.callee), 'String.split');
+  return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, ['String.split']);
 };
 
 /**
@@ -51,7 +51,7 @@ const pipedReaders = (references: References, node: ESTree.CallExpression): read
  * applied to a `String.split(...)` call.
  */
 const rejectedReads = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
-  if (Option.contains(referencePath(references, node.callee), 'pipe')) {
+  if (isReferenceTo(references, node.callee, ['pipe'])) {
     return pipedReaders(references, node);
   }
 

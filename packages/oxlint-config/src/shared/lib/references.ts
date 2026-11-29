@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Number, Option, Order, pipe, String } from 'effect';
+import { Array, HashSet, Match, Number, Option, Order, pipe, Predicate, String } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -177,12 +177,7 @@ const constAlias = (definition: Definition): Option.Option<Alias> => {
  * Whether a path is a global owner, whose members are the globals themselves.
  */
 const isGlobalOwner = (path: readonly string[]): boolean => {
-  return Array.match(path, {
-    onEmpty: Function.constFalse,
-    onNonEmpty: ([name, ...rest]) => {
-      return Array.isReadonlyArrayEmpty(rest) && HashSet.has(GLOBAL_OWNERS, name);
-    },
-  });
+  return Predicate.isTupleOf(path, 1) && HashSet.has(GLOBAL_OWNERS, path[0]);
 };
 
 /**
@@ -298,8 +293,9 @@ export const referencePath = (references: References, node: ESTree.Node): Option
 };
 
 /**
- * Whether a reference reads one of the given paths (`['Effect.promise', 'Effect.runSync']`), as `referencePath`
- * resolves it.
+ * Whether a reference reads one of the given paths (`['Effect.promise', 'Effect.runSync']`, or one path as
+ * `['describe']`), as `referencePath` resolves it. Rules test a reference through this, `isReferenceStartingWith` or
+ * `isDestructuredReferenceTo`, never by matching on `referencePath` themselves.
  */
 export const isReferenceTo = (references: References, node: ESTree.Node, paths: readonly string[]): boolean => {
   return Option.exists(referencePath(references, node), (path) => {
@@ -337,5 +333,15 @@ export const destructuredPath = (references: References, node: ESTree.Node): Opt
 
   return Option.flatMap(Option.liftPredicate(binding, isNodeOfType('Identifier')), (identifier) => {
     return referencePath(references, identifier);
+  });
+};
+
+/**
+ * Whether a property of a destructuring pattern binds one of the given paths (`['Effect.runPromise']`), as
+ * `destructuredPath` resolves it.
+ */
+export const isDestructuredReferenceTo = (references: References, node: ESTree.Node, paths: readonly string[]): boolean => {
+  return Option.exists(destructuredPath(references, node), (path) => {
+    return Array.contains(paths, path);
   });
 };

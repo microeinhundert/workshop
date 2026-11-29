@@ -4,7 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructor of a mutable in-memory history: `Router.memoryHistory('/library')`.
@@ -16,15 +16,6 @@ const MEMORY_HISTORY = 'Router.memoryHistory';
  * build of the layer.
  */
 const LAYER_BUILDS = ['Layer.effect', 'Layer.effectContext', 'Layer.effectDiscard', 'Layer.fromBuild', 'Layer.fromBuildMemo', 'Layer.suspend', 'Layer.sync', 'Layer.syncContext', 'Layer.unwrap'];
-
-/**
- * Whether a node reads one of the given paths below the package, under any local name of its import.
- */
-const readsOneOf = (references: References, paths: readonly string[], node: ESTree.Node): boolean => {
-  return Option.exists(referencePath(references, node), (read) => {
-    return Array.contains(paths, read);
-  });
-};
 
 /**
  * Whether a node is a `return` statement.
@@ -69,7 +60,7 @@ const sharedHistory = (effectImports: References, node: ESTree.Node): Option.Opt
   }
 
   const isInLayerBuild = Array.some(ancestors.slice(fnIndex.value), (ancestor) => {
-    return ancestor.type === 'CallExpression' && readsOneOf(effectImports, LAYER_BUILDS, ancestor.callee);
+    return ancestor.type === 'CallExpression' && isReferenceTo(effectImports, ancestor.callee, LAYER_BUILDS);
   });
 
   const isPassedIntoReturn = Option.exists(Array.get(ancestors, fnIndex.value), (fn) => {
@@ -99,7 +90,7 @@ export const noSharedMemoryHistory = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!readsOneOf(uiImports, [MEMORY_HISTORY], node.callee)) {
+        if (!isReferenceTo(uiImports, node.callee, [MEMORY_HISTORY])) {
           return;
         }
 

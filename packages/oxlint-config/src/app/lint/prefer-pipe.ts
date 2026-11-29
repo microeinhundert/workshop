@@ -5,7 +5,7 @@ import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS,
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
@@ -86,12 +86,15 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
+ * The paths of Effect's `pipe` function: its `Function` member and the bare export.
+ */
+const PIPE_FUNCTIONS = ['Function.pipe', 'pipe'];
+
+/**
  * Whether a callee is the `pipe` function of Effect, as `pipe`, `Function.pipe` or a local name of either.
  */
 const isPipeFunction = (callee: ESTree.Node, references: References): boolean => {
-  return Option.exists(referencePath(references, callee), (path) => {
-    return path === 'pipe' || path === 'Function.pipe';
-  });
+  return isReferenceTo(references, callee, PIPE_FUNCTIONS);
 };
 
 /**
@@ -282,7 +285,7 @@ const pipedSubjectOf = (call: ESTree.CallExpression, references: ProgramImports)
   return pipe(
     helperName(references.helpers, call.callee),
     Option.flatMap((helper): Option.Option<PipedSubject> => {
-      if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
+      if (HashSet.has(UNARY_STEPS, helper) && Predicate.isTupleOf(call.arguments, 1)) {
         return Option.some({
           helper,
           messageId: 'pipedSubjectStep',

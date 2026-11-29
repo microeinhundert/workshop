@@ -4,7 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructor of a union of messages or events below the package.
@@ -129,7 +129,7 @@ const isMessagesBinding = (node: ESTree.Node): boolean => {
  * `Messages` or `Events`.
  */
 const isMessageUnion = (references: References, node: ESTree.CallExpression): boolean => {
-  return Option.contains(referencePath(references, node.callee), TAGGED_ENUM) && isMessagesBinding(node.parent);
+  return isReferenceTo(references, node.callee, [TAGGED_ENUM]) && isMessagesBinding(node.parent);
 };
 
 /**

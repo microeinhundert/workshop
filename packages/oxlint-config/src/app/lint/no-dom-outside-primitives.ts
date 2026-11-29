@@ -2,7 +2,7 @@ import { Array, Function, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { destructuredPath, globalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { destructuredPath, globalReferences, isReferenceTo, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The browser globals that reach the document, the window or their observers.
@@ -47,7 +47,7 @@ const isDomGlobal = (path: string): boolean => {
  * member, and for one read from a DOM global itself (`window.document`), whose owner is reported already.
  */
 const memberDomGlobal = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
-  if (Option.exists(referencePath(references, member.object), isDomGlobal)) {
+  if (isReferenceTo(references, member.object, DOM_GLOBALS)) {
     return Option.none();
   }
 

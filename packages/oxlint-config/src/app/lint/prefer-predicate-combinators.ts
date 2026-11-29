@@ -1,19 +1,19 @@
-import { Array, Function, HashSet, Match, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { type GuardCall, guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The combinators of a list of predicates that Effect documents for a list known only at run time.
  */
-const LIST_COMBINATORS = HashSet.make('Predicate.every', 'Predicate.some');
+const LIST_COMBINATORS = ['Predicate.every', 'Predicate.some'];
 
 /**
  * The combinators that join two predicates.
  */
-const JOIN_COMBINATORS = HashSet.make('Predicate.and', 'Predicate.or');
+const JOIN_COMBINATORS = ['Predicate.and', 'Predicate.or'];
 
 /**
  * What a lambda is made of.
@@ -109,9 +109,7 @@ const kindOf = (context: Context, expression: ESTree.Expression, parameter: stri
  * Whether a call is of `Predicate.every` or `Predicate.some` over an array literal.
  */
 const isListOverLiteral = (references: References, node: ESTree.CallExpression): boolean => {
-  const isListCombinator = Option.exists(referencePath(references, node.callee), (path) => {
-    return HashSet.has(LIST_COMBINATORS, path);
-  });
+  const isListCombinator = isReferenceTo(references, node.callee, LIST_COMBINATORS);
 
   return isListCombinator && node.arguments[0]?.type === 'ArrayExpression';
 };
@@ -124,9 +122,7 @@ const isJoinCall = (references: References, expression: ESTree.Node): boolean =>
     return false;
   }
 
-  return Option.exists(referencePath(references, expression.callee), (path) => {
-    return HashSet.has(JOIN_COMBINATORS, path);
-  });
+  return isReferenceTo(references, expression.callee, JOIN_COMBINATORS);
 };
 
 /**

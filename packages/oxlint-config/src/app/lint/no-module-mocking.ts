@@ -2,12 +2,12 @@ import { Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The Vitest and Jest framework objects, as globals or imported from their modules.
  */
-const TEST_FRAMEWORK_OBJECTS = HashSet.make('jest', 'vi');
+const TEST_FRAMEWORK_OBJECTS = ['jest', 'vi'];
 
 /**
  * Framework methods that replace a whole module.
@@ -25,9 +25,7 @@ const TEST_FRAMEWORK_SOURCES = ['@effect/vitest', '@jest/globals', 'vite-plus/te
 const isModuleMockCall = (references: References, callee: ESTree.Expression): boolean => {
   return Match.value(callee).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
-      const isFrameworkObject = Option.exists(referencePath(references, member.object), (path) => {
-        return HashSet.has(TEST_FRAMEWORK_OBJECTS, path);
-      });
+      const isFrameworkObject = isReferenceTo(references, member.object, TEST_FRAMEWORK_OBJECTS);
 
       return (
         isFrameworkObject &&

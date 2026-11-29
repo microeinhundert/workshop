@@ -1,9 +1,9 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The host layer of Effect UI's tests below the package.
@@ -21,12 +21,7 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
 const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return (
-        Array.contains(call.arguments, host) &&
-        Option.exists(referencePath(references, call.callee), (path) => {
-          return Array.contains(BESIDE, path);
-        })
-      );
+      return Array.contains(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -59,7 +54,7 @@ export const testHostBeneathAppLayers = defineRule({
       CallExpression: (node) => {
         const { parent } = node;
 
-        if (!Option.contains(referencePath(effectUi, node.callee), TEST_HOST_LAYER) || (!combinesBeside(effect, parent, node) && !pipedThrough(parent, node))) {
+        if (!isReferenceTo(effectUi, node.callee, [TEST_HOST_LAYER]) || (!combinesBeside(effect, parent, node) && !pipedThrough(parent, node))) {
           return;
         }
 

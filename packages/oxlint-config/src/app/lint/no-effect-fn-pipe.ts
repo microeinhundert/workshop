@@ -1,8 +1,8 @@
-import { Function, HashSet, Match, Option } from 'effect';
+import { Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect` module defines `Effect.fn`.
@@ -12,18 +12,14 @@ const EFFECT = 'effect';
 /**
  * The function constructors of `Effect`, by their qualified names.
  */
-const FN_CONSTRUCTORS = HashSet.make('Effect.fn', 'Effect.fnUntraced');
+const FN_CONSTRUCTORS = ['Effect.fn', 'Effect.fnUntraced'];
 
 /**
  * Whether a callee is `Effect.fn` or `Effect.fnUntraced`, read through an import of `effect` or written as
  * `Effect.fn`.
  */
 const isFnConstructor = (references: References, callee: ESTree.Node): boolean => {
-  const name = referencePath(references, callee);
-
-  return Option.exists(name, (qualified) => {
-    return HashSet.has(FN_CONSTRUCTORS, qualified);
-  });
+  return isReferenceTo(references, callee, FN_CONSTRUCTORS);
 };
 
 /**

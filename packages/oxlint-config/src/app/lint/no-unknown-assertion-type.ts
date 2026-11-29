@@ -1,7 +1,7 @@
-import { Array, Option } from 'effect';
+import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The modules that export Vitest's `assert`.
@@ -13,7 +13,7 @@ const VITEST_SOURCES = ['@effect/vitest', 'vite-plus/test', 'vitest'];
  * used as a global: `assert.deepStrictEqual`, `assert.strictEqual`, ….
  */
 const isAssertMethod = (references: References, callee: ESTree.Node): boolean => {
-  return callee.type === 'MemberExpression' && Option.contains(referencePath(references, callee.object), 'assert');
+  return callee.type === 'MemberExpression' && isReferenceTo(references, callee.object, ['assert']);
 };
 
 /**

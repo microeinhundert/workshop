@@ -1,7 +1,6 @@
-import { Array, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { destructuredPath, isReferenceTo, packageAndGlobalReferences } from './references.ts';
+import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
 
 /**
  * What a rule that bans members of imported modules reports: the qualified members (`Effect.runPromise`), the
@@ -47,11 +46,7 @@ const bannedReads = (context: Context, { members, messageId }: BannedMembers) =>
       reportWhen(isReferenceTo(references, node, members), node);
     },
     Property: (node: ESTree.Node) => {
-      const banned = Option.exists(destructuredPath(references, node), (path) => {
-        return Array.contains(members, path);
-      });
-
-      reportWhen(banned, node);
+      reportWhen(isDestructuredReferenceTo(references, node, members), node);
     },
   };
 };

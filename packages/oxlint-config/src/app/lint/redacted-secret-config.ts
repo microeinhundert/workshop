@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
@@ -96,7 +96,7 @@ const expressionArgument = (argument: ESTree.CallExpression['arguments'][number]
 const isRedactedSchema = (sourceCode: SourceCode, references: References, schema: ESTree.Expression): boolean => {
   const resolved = resolvedExpression(sourceCode, schema);
 
-  return resolved.type === 'CallExpression' && Option.contains(referencePath(references, resolved.callee), 'Schema.Redacted');
+  return resolved.type === 'CallExpression' && isReferenceTo(references, resolved.callee, ['Schema.Redacted']);
 };
 
 /**

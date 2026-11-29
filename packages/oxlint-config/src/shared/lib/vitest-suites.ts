@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { referencePath } from './references.ts';
+import { isReferenceTo } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { isLayerOpener, type VitestReferences } from './vitest-testers.ts';
 
@@ -10,7 +10,7 @@ import { isLayerOpener, type VitestReferences } from './vitest-testers.ts';
  * one Vitest installs.
  */
 const isDescribe = (references: VitestReferences, identifier: ESTree.IdentifierReference): boolean => {
-  if (Option.contains(referencePath(references, identifier), 'describe')) {
+  if (isReferenceTo(references, identifier, ['describe'])) {
     return true;
   }
 

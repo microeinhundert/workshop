@@ -1,8 +1,8 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, pipe, String } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { packageReferences, referencePath } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
 
 /**
  * The constructors of a Command below the package.
@@ -26,9 +26,7 @@ export const commandInIssuerFile = defineRule({
 
     return {
       MemberExpression: (node) => {
-        const isCommand = Option.exists(referencePath(references, node), (path) => {
-          return Array.contains(COMMAND_CONSTRUCTORS, path);
-        });
+        const isCommand = isReferenceTo(references, node, COMMAND_CONSTRUCTORS);
 
         if (isIssuer || !isCommand) {
           return;

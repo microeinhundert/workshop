@@ -1,7 +1,7 @@
 import { Array, Function, Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { destructuredPath, isReferenceStartingWith, isReferenceTo, packageReferences } from '#src/shared/lib/references.ts';
+import { destructuredPath, isDestructuredReferenceTo, isReferenceStartingWith, isReferenceTo, packageReferences } from '#src/shared/lib/references.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
@@ -120,4 +120,50 @@ ruleTester.run('references destructuredPath', reportsDestructurings, {
     },
   ],
   valid: [],
+});
+
+/**
+ * A rule that reports each property of a destructuring pattern that binds `Effect.runPromise` or `Effect.runSync`.
+ */
+const reportsDestructuredMatches = defineRule({
+  create: (context) => {
+    const references = packageReferences(context.sourceCode, 'effect');
+
+    return {
+      Property: (node) => {
+        if (!isDestructuredReferenceTo(references, node, ['Effect.runPromise', 'Effect.runSync'])) {
+          return;
+        }
+
+        context.report({
+          messageId: 'match',
+          node,
+        });
+      },
+    };
+  },
+  meta: {
+    messages: {
+      match: 'Matched.',
+    },
+    type: 'suggestion',
+  },
+});
+
+ruleTester.run('references isDestructuredReferenceTo', reportsDestructuredMatches, {
+  invalid: [
+    {
+      code: "import { Effect as Fx } from 'effect'; const { runPromise, runSync: run, promise } = Fx;",
+      errors: [
+        {
+          messageId: 'match',
+        },
+        {
+          messageId: 'match',
+        },
+      ],
+      name: 'the listed paths of a destructuring of an aliased import',
+    },
+  ],
+  valid: ["import { Effect } from 'effect'; const { promise } = Effect;", "import { Effect } from 'other'; const { runPromise } = Effect;", "import { Effect } from 'effect'; const value = { runPromise: Effect.runPromise };"],
 });

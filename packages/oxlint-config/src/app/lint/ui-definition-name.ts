@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructors below the package whose first argument names the definition a binding holds.
@@ -24,15 +24,6 @@ const callOf = (node: ESTree.Node | null | undefined): Option.Option<ESTree.Call
 };
 
 /**
- * Whether a callee reads one of the constructors of the package, under any local name of its import.
- */
-const readsConstructor = (references: References, constructors: readonly string[], callee: ESTree.Node): boolean => {
-  return Option.exists(referencePath(references, callee), (path) => {
-    return Array.contains(constructors, path);
-  });
-};
-
-/**
  * The string literal a call passes first.
  */
 const firstLiteral = (call: ESTree.CallExpression): Option.Option<ESTree.StringLiteral> => {
@@ -46,7 +37,7 @@ const firstLiteral = (call: ESTree.CallExpression): Option.Option<ESTree.StringL
  */
 const constructorLiteral = (references: References, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
   const constructed = Option.filter(callOf(init), (call) => {
-    return readsConstructor(references, NAMED_CONSTRUCTORS, call.callee);
+    return isReferenceTo(references, call.callee, NAMED_CONSTRUCTORS);
   });
 
   return Option.flatMap(constructed, firstLiteral);
@@ -58,7 +49,7 @@ const constructorLiteral = (references: References, init: ESTree.Node | null | u
 const serviceLiteral = (references: References, superClass: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
   const extended = Option.filter(callOf(superClass), (call) => {
     return Option.exists(callOf(call.callee), (service) => {
-      return readsConstructor(references, COMMAND_SERVICE, service.callee);
+      return isReferenceTo(references, service.callee, COMMAND_SERVICE);
     });
   });
 

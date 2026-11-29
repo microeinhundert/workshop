@@ -1,8 +1,8 @@
-import { Array, Option, String } from 'effect';
+import { Array } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
-import { packageReferences, referencePath } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, packageReferences } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect.run*` functions run an effect.
@@ -26,7 +26,7 @@ export const noEffectRunInComponents = defineRule({
 
     return {
       ImportSpecifier: (node) => {
-        if (!isComponentModule || !Option.exists(referencePath(references, node.local), String.startsWith(RUN_PREFIX))) {
+        if (!isComponentModule || !isReferenceStartingWith(references, node.local, RUN_PREFIX)) {
           return;
         }
 
@@ -36,7 +36,7 @@ export const noEffectRunInComponents = defineRule({
         });
       },
       MemberExpression: (node) => {
-        if (!isComponentModule || !Option.exists(referencePath(references, node), String.startsWith(RUN_PREFIX))) {
+        if (!isComponentModule || !isReferenceStartingWith(references, node, RUN_PREFIX)) {
           return;
         }
 

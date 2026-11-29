@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
@@ -12,7 +12,7 @@ const EFFECT = 'effect';
 /**
  * The functions of `Effect` that annotate log entries, by their qualified names.
  */
-const ANNOTATE_FUNCTIONS = HashSet.make('Effect.annotateLogs', 'Effect.annotateLogsScoped');
+const ANNOTATE_FUNCTIONS = ['Effect.annotateLogs', 'Effect.annotateLogsScoped'];
 
 /**
  * Annotation keys, in lowercase, whose values are content rather than ids, states or sizes.
@@ -34,11 +34,7 @@ type AnnotatedKey = readonly [string, ESTree.Node];
  * `Effect.annotateLogs`.
  */
 const isAnnotateCall = (references: References, callee: ESTree.Expression): boolean => {
-  const name = referencePath(references, callee);
-
-  return Option.exists(name, (qualified) => {
-    return HashSet.has(ANNOTATE_FUNCTIONS, qualified);
-  });
+  return isReferenceTo(references, callee, ANNOTATE_FUNCTIONS);
 };
 
 /**

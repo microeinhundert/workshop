@@ -1,8 +1,8 @@
-import { Array, Option } from 'effect';
+import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect` module wraps Promises and reads failures as values.
@@ -18,16 +18,14 @@ const FAILURE_READERS = ['Effect.exit', 'Effect.flip', 'Effect.result'];
  * Whether an expression is a call of the `effect` function at `path`.
  */
 const isCallOf = (references: References, node: ESTree.Node | undefined, path: string): node is ESTree.CallExpression => {
-  return node?.type === 'CallExpression' && Option.contains(referencePath(references, node.callee), path);
+  return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, [path]);
 };
 
 /**
  * Whether an expression is one of the failure readers, called or as a `pipe` step.
  */
 const isFailureReader = (references: References, node: ESTree.Node): boolean => {
-  return Option.exists(referencePath(references, node), (path) => {
-    return Array.contains(FAILURE_READERS, path);
-  });
+  return isReferenceTo(references, node, FAILURE_READERS);
 };
 
 /**

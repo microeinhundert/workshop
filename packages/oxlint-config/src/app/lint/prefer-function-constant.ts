@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
-import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { packageReferences, referencePath } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
@@ -36,7 +36,7 @@ const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => 
   return pipe(
     Array.head(body.body),
     Option.filter(() => {
-      return body.body.length === 1;
+      return Predicate.isTupleOf(body.body, 1);
     }),
     Option.flatMap(returnedByStatement),
   );
@@ -69,8 +69,8 @@ const isConstBefore = (variable: Variable, declarationEnd: number, arrow: ESTree
  * Whether an identifier is a binding that never changes and exists when the arrow function is made: a parameter, or a
  * `const` declared before the arrow function that is not part of its own initializer.
  */
-const isSettledBinding = (context: Context, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): boolean => {
-  return Option.exists(resolveVariable(context.sourceCode, identifier), (variable) => {
+const isSettledBinding = (references: References, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): boolean => {
+  return Option.exists(resolveVariable(references.sourceCode, identifier), (variable) => {
     if (isReassigned(variable)) {
       return false;
     }
@@ -108,15 +108,10 @@ const FRESH_VALUE_FUNCTIONS: readonly string[] = [
  * Whether an arrow function is an argument of a call of one of the `FRESH_VALUE_FUNCTIONS`, as an import of `effect`
  * names it (`Effect.sync`, a bare imported `sync`, a namespace import under another name).
  */
-const makesFreshValues = (context: Context, arrow: ESTree.ArrowFunctionExpression): boolean => {
+const makesFreshValues = (references: References, arrow: ESTree.ArrowFunctionExpression): boolean => {
   const { parent } = arrow;
 
-  return (
-    parent.type === 'CallExpression' &&
-    Option.exists(referencePath(packageReferences(context.sourceCode, 'effect'), parent.callee), (path) => {
-      return Array.contains(FRESH_VALUE_FUNCTIONS, path);
-    })
-  );
+  return parent.type === 'CallExpression' && isReferenceTo(references, parent.callee, FRESH_VALUE_FUNCTIONS);
 };
 
 /**
@@ -173,8 +168,8 @@ const helperForLiteral = (literal: LiteralExpression): Option.Option<string> => 
  * The helper that replaces an arrow function returning this identifier: `undefined` of the global scope, or a binding
  * that never changes.
  */
-const helperForIdentifier = (context: Context, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): Option.Option<string> => {
-  const isGlobal = !Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
+const helperForIdentifier = (references: References, arrow: ESTree.ArrowFunctionExpression, identifier: ESTree.IdentifierReference): Option.Option<string> => {
+  const isGlobal = !Option.exists(resolveVariable(references.sourceCode, identifier), ({ defs }) => {
     return defs.length > 0;
   });
 
@@ -183,7 +178,7 @@ const helperForIdentifier = (context: Context, arrow: ESTree.ArrowFunctionExpres
   }
 
   return Option.liftPredicate('Function.constant(value)', () => {
-    return isSettledBinding(context, arrow, identifier);
+    return isSettledBinding(references, arrow, identifier);
   });
 };
 
@@ -191,7 +186,7 @@ const helperForIdentifier = (context: Context, arrow: ESTree.ArrowFunctionExpres
  * The helper that replaces an arrow function returning this expression, or `none` when the value is none a constant
  * can stand in for: a call, an object or array with content, or a binding that can still change.
  */
-const helperFor = (context: Context, arrow: ESTree.ArrowFunctionExpression, expression: ESTree.Expression): Option.Option<string> => {
+const helperFor = (references: References, arrow: ESTree.ArrowFunctionExpression, expression: ESTree.Expression): Option.Option<string> => {
   return Match.value(unwrapTypedExpression(expression)).pipe(
     Match.discriminator('type')('Literal', helperForLiteral),
     Match.discriminator('type')('TemplateLiteral', ({ expressions }) => {
@@ -205,13 +200,13 @@ const helperFor = (context: Context, arrow: ESTree.ArrowFunctionExpression, expr
       });
     }),
     Match.discriminator('type')('ArrayExpression', ({ elements }) => {
-      return helperForEmpty(makesFreshValues(context, arrow), elements, 'Function.constant([])');
+      return helperForEmpty(makesFreshValues(references, arrow), elements, 'Function.constant([])');
     }),
     Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-      return helperForEmpty(makesFreshValues(context, arrow), properties, 'Function.constant({})');
+      return helperForEmpty(makesFreshValues(references, arrow), properties, 'Function.constant({})');
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
-      return helperForIdentifier(context, arrow, identifier);
+      return helperForIdentifier(references, arrow, identifier);
     }),
     Match.orElse(() => {
       return Option.none();
@@ -225,6 +220,8 @@ const helperFor = (context: Context, arrow: ESTree.ArrowFunctionExpression, expr
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {
+    const references = packageReferences(context.sourceCode, 'effect');
+
     return {
       ArrowFunctionExpression: (node) => {
         const returned = returnedBy(node);
@@ -238,7 +235,7 @@ export const preferFunctionConstant = defineRule({
             return Option.some('Function.constVoid');
           },
           onSome: (expression) => {
-            return helperFor(context, node, expression);
+            return helperFor(references, node, expression);
           },
         });
 
