@@ -77,8 +77,11 @@
   height: var(--size-icon-small);
 }
 
+/**
+ * Under the pointer the glass thickens: only its colour changes, beneath the same sheen.
+ */
 .download:hover {
-  background: var(--glass-background-dense);
+  background-color: var(--color-glass-dense);
 }
 
 .download:active {

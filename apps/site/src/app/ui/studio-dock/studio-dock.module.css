@@ -46,7 +46,9 @@
   text-decoration: none;
   transition:
     color var(--spring-snappy),
-    background var(--spring-snappy);
+    background var(--spring-snappy),
+    box-shadow var(--spring-snappy),
+    transform var(--spring-bouncy);
 }
 
 .tab:hover {

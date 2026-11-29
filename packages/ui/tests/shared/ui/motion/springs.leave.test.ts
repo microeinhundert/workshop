@@ -1,97 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { Springs } from '#src/shared/ui/motion/springs.ts';
-
-/**
- * A rule of a stylesheet, as its selector and its declarations.
- */
-const RULE_PATTERN = /([^{}]+)\{([^{}]*)\}/gu;
-
-/**
- * A comment of a stylesheet.
- */
-const COMMENT_PATTERN = /\/\*[\s\S]*?\*\//gu;
-
-/**
- * The source folders whose stylesheets hold every surface's motion: the UI kit's and the Site's.
- */
-const sourceFolders = Effect.gen(function* () {
-  const path = yield* Path.Path;
-
-  return [path.join(import.meta.dirname, '../../../../src'), path.join(import.meta.dirname, '../../../../../../apps/site/src')];
-});
-
-/**
- * The text of every CSS module file below the source folders, with its comments left out, each with its path.
- */
-const stylesheets = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folders = yield* sourceFolders;
-
-  const files = yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return Effect.map(
-        fileSystem.readDirectory(folder, {
-          recursive: true,
-        }),
-        (entries) => {
-          return pipe(
-            entries,
-            Array.filter(String.endsWith('.module.css')),
-            Array.map((entry) => {
-              return path.join(folder, entry);
-            }),
-          );
-        },
-      );
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  return yield* Effect.forEach(
-    Array.flatten(files),
-    (file) => {
-      return Effect.map(fileSystem.readFileString(file), (css) => {
-        return {
-          css: pipe(css, String.replaceAll(COMMENT_PATTERN, '')),
-          path: file,
-        };
-      });
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-});
+import { stylesheetRules } from '#tests/helpers/stylesheet-rules.ts';
 
 /**
  * Every rule that styles an ending state (`[data-ending-style]`) and the transition it sets, each as its stylesheet,
  * its selector and its declarations.
  */
 const endingStateRules = Effect.map(
-  stylesheets,
-  Array.flatMap((sheet) => {
-    return pipe(
-      sheet.css,
-      String.matchAll(RULE_PATTERN),
-      Array.fromIterable,
-      Array.map((match) => {
-        return {
-          declarations: Option.getOrElse(Array.get(match, 2), Function.constant('')),
-          path: sheet.path,
-          selector: pipe(Option.getOrElse(Array.get(match, 1), Function.constant('')), String.trim),
-        };
-      }),
-      Array.filter((rule) => {
-        return pipe(rule.selector, String.includes('data-ending-style')) && pipe(rule.declarations, String.includes('transition'));
-      }),
-    );
+  stylesheetRules,
+  Array.filter((rule) => {
+    return pipe(rule.selector, String.includes('data-ending-style')) && pipe(rule.declarations, String.includes('transition'));
   }),
 );
 

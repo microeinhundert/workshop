@@ -43,8 +43,12 @@
   color: var(--color-ink);
 }
 
+/**
+ * Under the pointer the glass takes the hover tint beneath its sheen: only its colour changes, which eases, while the
+ * sheen, an image that cannot ease, stays where it is.
+ */
 .secondary:hover {
-  background: var(--color-hover);
+  background-color: var(--color-hover);
 }
 
 .primary:hover,

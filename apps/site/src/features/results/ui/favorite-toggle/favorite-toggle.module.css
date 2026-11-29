@@ -11,9 +11,14 @@
     transform var(--spring-bouncy);
 }
 
+/**
+ * The star starts with a clear fill rather than none, so that marking a favorite eases its fill in.
+ */
 .toggle svg {
   width: var(--size-icon-large);
   height: var(--size-icon-large);
+  fill: transparent;
+  transition: fill var(--spring-snappy);
 }
 
 .toggle:hover {
