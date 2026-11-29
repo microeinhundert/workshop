@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The package whose test drivers decide a test file's kind.
@@ -42,12 +42,12 @@ const sceneHelpers = (option: Options[number] | undefined): readonly string[] =>
  * The suffix of the file a call's driver belongs in: a driver of `@effect/ui` under any local name, or a configured
  * scene helper; none for any other call.
  */
-const expectedSuffix = (imports: PackageImports, helpers: readonly string[], callee: ESTree.Node): Option.Option<string> => {
+const expectedSuffix = (references: References, helpers: readonly string[], callee: ESTree.Node): Option.Option<string> => {
   if (callee.type === 'Identifier' && Array.contains(helpers, callee.name)) {
     return Option.some(SCENE_SUFFIX);
   }
 
-  return Option.flatMap(importedPath(imports, callee), (path) => {
+  return Option.flatMap(referencePath(references, callee), (path) => {
     return Record.get(DRIVER_SUFFIXES, path);
   });
 };
@@ -60,12 +60,12 @@ const expectedSuffix = (imports: PackageImports, helpers: readonly string[], cal
  */
 export const effectUiTestFileKind = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT_UI);
+    const references = packageReferences(context.sourceCode, EFFECT_UI);
     const helpers = sceneHelpers(context.options[0]);
 
     return {
       CallExpression: (node) => {
-        const misplaced = Option.filter(expectedSuffix(imports, helpers, node.callee), (suffix) => {
+        const misplaced = Option.filter(expectedSuffix(references, helpers, node.callee), (suffix) => {
           return pipe(context.filename, String.endsWith(TEST_SUFFIX)) && !pipe(context.filename, String.endsWith(suffix));
         });
 

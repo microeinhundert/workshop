@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-fork-in-layer', noForkInLayer, {
   invalid: [
     {
+      code: "import { Effect as Fx, Layer as L } from 'effect'; const log = L.effectDiscard(Fx.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Fx.forkScoped); }));",
+      errors: [ERROR],
+      name: 'aliased imports',
+    },
+    {
       code: 'const log = Layer.effectDiscard(Effect.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Effect.forkScoped); }));',
       errors: [ERROR],
     },

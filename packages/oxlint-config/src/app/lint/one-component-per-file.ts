@@ -10,8 +10,8 @@ import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
 export const oneComponentPerFile = defineRule({
   create: (context) => {
     return {
-      Program: (node) => {
-        Array.forEach(Array.drop(componentDefinitions(node), 1), (definition) => {
+      Program: () => {
+        Array.forEach(Array.drop(componentDefinitions(context.sourceCode), 1), (definition) => {
           context.report({
             messageId: 'secondComponent',
             node: definition,

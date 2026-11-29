@@ -2,6 +2,7 @@ import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { serviceTypeCall } from '../../shared/lib/service-class.ts';
 
 /**
@@ -79,9 +80,11 @@ const definitionProblem = (call: ESTree.CallExpression, typeCall: ESTree.CallExp
  */
 export const consistentServiceDefinition = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        const problem = Option.flatMap(serviceTypeCall(node), (typeCall) => {
+        const problem = Option.flatMap(serviceTypeCall(references, node), (typeCall) => {
           return definitionProblem(node, typeCall);
         });
 

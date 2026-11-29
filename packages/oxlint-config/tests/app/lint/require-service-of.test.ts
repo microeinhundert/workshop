@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/require-service-of', requireServiceOf, {
   invalid: [
     {
+      code: "import { Layer as L } from 'effect'; const layer = L.succeed(DraftAccess, { composition });",
+      errors: [ERROR],
+      name: 'an aliased import',
+    },
+    {
       code: 'const layer = Layer.succeed(DraftAccess, { composition });',
       errors: [ERROR],
     },

@@ -1,13 +1,19 @@
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * Whether a call target is a method of `assert`: `assert.deepStrictEqual`, `assert.strictEqual`, ….
+ * The modules that export Vitest's `assert`.
  */
-const isAssertMethod = (callee: ESTree.Node): boolean => {
-  return callee.type === 'MemberExpression' && isIdentifierNamed(callee.object, 'assert');
+const VITEST_SOURCES = ['@effect/vitest', 'vite-plus/test', 'vitest'];
+
+/**
+ * Whether a call target is a method of Vitest's `assert`, imported under any name, read from a namespace import or
+ * used as a global: `assert.deepStrictEqual`, `assert.strictEqual`, ….
+ */
+const isAssertMethod = (references: References, callee: ESTree.Node): boolean => {
+  return callee.type === 'MemberExpression' && Option.contains(referencePath(references, callee.object), 'assert');
 };
 
 /**
@@ -17,13 +23,15 @@ const isAssertMethod = (callee: ESTree.Node): boolean => {
  */
 export const noUnknownAssertionType = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, ...VITEST_SOURCES);
+
     return {
       CallExpression: (node) => {
         const widened = Array.filter(node.typeArguments?.params ?? [], (parameter) => {
           return parameter.type === 'TSUnknownKeyword';
         });
 
-        if (!isAssertMethod(node.callee) || !Array.isReadonlyArrayNonEmpty(widened)) {
+        if (!isAssertMethod(references, node.callee) || !Array.isReadonlyArrayNonEmpty(widened)) {
           return;
         }
 

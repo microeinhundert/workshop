@@ -1,7 +1,7 @@
-import { Array, Option, Predicate, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type Options } from 'vite-plus/lint/plugins';
 
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { packageAndGlobalReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
  * The qualified unsafe APIs the rule options allow, such as `Layer.makeMemoMapUnsafe`.
@@ -12,6 +12,19 @@ const allowedApis = (option: Options[number] | undefined): readonly string[] => 
   }
 
   return Array.filter(option.allow, Predicate.isString);
+};
+
+/**
+ * The packages whose modules the rule checks.
+ */
+const EFFECT_PACKAGES = ['effect', '@effect/platform-node', '@effect/ui'];
+
+/**
+ * The module and member a reference path ends in, `HttpServerResponse.jsonUnsafe` of
+ * `http.HttpServerResponse.jsonUnsafe`, so a module reads the same whatever subpath it is imported from.
+ */
+const moduleMember = (path: string): string => {
+  return pipe(path, String.split('.'), Array.takeRight(2), Array.join('.'));
 };
 
 /**
@@ -29,10 +42,11 @@ const isUnsafeApi = (qualified: string): boolean => {
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {
     const allowed = allowedApis(context.options[0]);
+    const references = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
 
     return {
       MemberExpression: (node) => {
-        const api = Option.filter(qualifiedMemberName(node), (qualified) => {
+        const api = Option.filter(Option.map(referencePath(references, node), moduleMember), (qualified) => {
           return isUnsafeApi(qualified) && !Array.contains(allowed, qualified);
         });
 

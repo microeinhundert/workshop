@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructors below the package whose first argument names the definition a binding holds.
@@ -26,8 +26,8 @@ const callOf = (node: ESTree.Node | null | undefined): Option.Option<ESTree.Call
 /**
  * Whether a callee reads one of the constructors of the package, under any local name of its import.
  */
-const readsConstructor = (imports: PackageImports, constructors: readonly string[], callee: ESTree.Node): boolean => {
-  return Option.exists(importedPath(imports, callee), (path) => {
+const readsConstructor = (references: References, constructors: readonly string[], callee: ESTree.Node): boolean => {
+  return Option.exists(referencePath(references, callee), (path) => {
     return Array.contains(constructors, path);
   });
 };
@@ -44,9 +44,9 @@ const firstLiteral = (call: ESTree.CallExpression): Option.Option<ESTree.StringL
 /**
  * The name literal of a `Command.make`, `Mount.make` or `Mount.makeStream` call.
  */
-const constructorLiteral = (imports: PackageImports, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
+const constructorLiteral = (references: References, init: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
   const constructed = Option.filter(callOf(init), (call) => {
-    return readsConstructor(imports, NAMED_CONSTRUCTORS, call.callee);
+    return readsConstructor(references, NAMED_CONSTRUCTORS, call.callee);
   });
 
   return Option.flatMap(constructed, firstLiteral);
@@ -55,10 +55,10 @@ const constructorLiteral = (imports: PackageImports, init: ESTree.Node | null | 
 /**
  * The name literal of a Command class: the first argument of the call `Command.Service<Self>()` returns.
  */
-const serviceLiteral = (imports: PackageImports, superClass: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
+const serviceLiteral = (references: References, superClass: ESTree.Node | null | undefined): Option.Option<ESTree.StringLiteral> => {
   const extended = Option.filter(callOf(superClass), (call) => {
     return Option.exists(callOf(call.callee), (service) => {
-      return readsConstructor(imports, COMMAND_SERVICE, service.callee);
+      return readsConstructor(references, COMMAND_SERVICE, service.callee);
     });
   });
 
@@ -102,14 +102,14 @@ const check = (context: Context, binding: ESTree.Node | null | undefined, litera
  */
 export const uiDefinitionName = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT_UI);
+    const references = packageReferences(context.sourceCode, EFFECT_UI);
 
     return {
       ClassDeclaration: (node) => {
-        check(context, node.id, serviceLiteral(imports, node.superClass));
+        check(context, node.id, serviceLiteral(references, node.superClass));
       },
       VariableDeclarator: (node) => {
-        check(context, node.id, constructorLiteral(imports, node.init));
+        check(context, node.id, constructorLiteral(references, node.init));
       },
     };
   },

@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
@@ -113,7 +113,7 @@ const makesFreshValues = (context: Context, arrow: ESTree.ArrowFunctionExpressio
 
   return (
     parent.type === 'CallExpression' &&
-    Option.exists(importedPath(packageImports(context.sourceCode.ast, 'effect'), parent.callee), (path) => {
+    Option.exists(referencePath(packageReferences(context.sourceCode, 'effect'), parent.callee), (path) => {
       return Array.contains(FRESH_VALUE_FUNCTIONS, path);
     })
   );

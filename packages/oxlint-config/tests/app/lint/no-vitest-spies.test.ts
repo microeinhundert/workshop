@@ -29,6 +29,11 @@ describe('studio/no-vitest-spies', () => {
     ruleTester.run('studio/no-vitest-spies', noVitestSpies, {
       invalid: [
         {
+          code: "import { vi as mocks } from 'vitest'; const fetch = mocks.fn(answer);",
+          errors: [MOCK_IMPORT, SPY],
+          name: 'an aliased import',
+        },
+        {
           code: 'const fetch = vi.fn(answer);',
           errors: [SPY],
         },

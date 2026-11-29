@@ -2,8 +2,7 @@ import { Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect` module defines `Effect.fn`.
@@ -19,10 +18,8 @@ const FN_CONSTRUCTORS = HashSet.make('Effect.fn', 'Effect.fnUntraced');
  * Whether a callee is `Effect.fn` or `Effect.fnUntraced`, read through an import of `effect` or written as
  * `Effect.fn`.
  */
-const isFnConstructor = (imports: PackageImports, callee: ESTree.Node): boolean => {
-  const name = Option.orElse(importedPath(imports, callee), () => {
-    return qualifiedMemberName(callee);
-  });
+const isFnConstructor = (references: References, callee: ESTree.Node): boolean => {
+  const name = referencePath(references, callee);
 
   return Option.exists(name, (qualified) => {
     return HashSet.has(FN_CONSTRUCTORS, qualified);
@@ -33,14 +30,14 @@ const isFnConstructor = (imports: PackageImports, callee: ESTree.Node): boolean 
  * Whether an expression is a function built by `Effect.fn`: `Effect.fn('Owner.name')(function* …)` or
  * `Effect.fn(function* …)`.
  */
-const isEffectFn = (imports: PackageImports, node: ESTree.Expression): boolean => {
+const isEffectFn = (references: References, node: ESTree.Expression): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', ({ callee }) => {
-      if (isFnConstructor(imports, callee)) {
+      if (isFnConstructor(references, callee)) {
         return true;
       }
 
-      return callee.type === 'CallExpression' && isFnConstructor(imports, callee.callee);
+      return callee.type === 'CallExpression' && isFnConstructor(references, callee.callee);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -54,11 +51,11 @@ const isEffectFn = (imports: PackageImports, node: ESTree.Expression): boolean =
  */
 export const noEffectFnPipe = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const references = packageAndGlobalReferences(context.sourceCode, EFFECT);
 
     return {
       MemberExpression: (node) => {
-        if (!isMemberNamed(node, 'pipe') || !isEffectFn(imports, node.object)) {
+        if (!isMemberNamed(node, 'pipe') || !isEffectFn(references, node.object)) {
           return;
         }
 

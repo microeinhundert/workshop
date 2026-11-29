@@ -2,7 +2,7 @@ import { Array, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
-import { importedPath, packageImports, type PackageImports } from './module-imports.ts';
+import { packageReferences, referencePath, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 
 /**
@@ -11,22 +11,16 @@ import { resolveVariable } from './scope.ts';
 const VITEST = '@effect/vitest';
 
 /**
- * What a rule needs to tell the `it` of `@effect/vitest` from any other object: the file's imports of the package and
- * its scopes.
+ * What a rule needs to tell the `it` of `@effect/vitest` from any other object: the references of the file it lints,
+ * resolved against the package.
  */
-export interface VitestReferences {
-  readonly imports: PackageImports;
-  readonly sourceCode: SourceCode;
-}
+export type VitestReferences = References;
 
 /**
- * The imports and scopes of the file a rule lints.
+ * The references of the file a rule lints, resolved against `@effect/vitest`.
  */
 export const vitestReferences = (sourceCode: SourceCode): VitestReferences => {
-  return {
-    imports: packageImports(sourceCode.ast, VITEST),
-    sourceCode,
-  };
+  return packageReferences(sourceCode, VITEST);
 };
 
 /**
@@ -52,7 +46,7 @@ const isParameterIdentifier = (references: VitestReferences, node: ESTree.Expres
  * `it.layer` on the imported `it` or on the `it` an enclosing block passes its body.
  */
 export const isLayerOpener = (references: VitestReferences, opener: ESTree.Node): boolean => {
-  if (Option.contains(importedPath(references.imports, opener), 'layer')) {
+  if (Option.contains(referencePath(references, opener), 'layer')) {
     return true;
   }
 
@@ -62,7 +56,7 @@ export const isLayerOpener = (references: VitestReferences, opener: ESTree.Node)
 
   const { object } = opener;
 
-  return Option.contains(importedPath(references.imports, object), 'it') || isParameterIdentifier(references, object);
+  return Option.contains(referencePath(references, object), 'it') || isParameterIdentifier(references, object);
 };
 
 /**
@@ -99,7 +93,7 @@ const isLayerParameter = (references: VitestReferences, identifier: ESTree.Ident
  * of the package (`Vitest.it`), or passed to the body of a `layer(…)` block.
  */
 export const isVitestIt = (references: VitestReferences, node: ESTree.Expression): boolean => {
-  if (Option.contains(importedPath(references.imports, node), 'it')) {
+  if (Option.contains(referencePath(references, node), 'it')) {
     return true;
   }
 

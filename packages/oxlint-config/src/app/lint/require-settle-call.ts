@@ -2,8 +2,8 @@ import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The combinators a command would settle its call with by hand.
@@ -23,8 +23,8 @@ const COMMAND_MAKE = 'Command.make';
 /**
  * Whether a node reads one of the given paths below the package, under any local name of its import.
  */
-const readsOneOf = (imports: PackageImports, paths: readonly string[], node: ESTree.Node): boolean => {
-  return Option.exists(importedPath(imports, node), (read) => {
+const readsOneOf = (references: References, paths: readonly string[], node: ESTree.Node): boolean => {
+  return Option.exists(referencePath(references, node), (read) => {
     return Array.contains(paths, read);
   });
 };
@@ -32,28 +32,28 @@ const readsOneOf = (imports: PackageImports, paths: readonly string[], node: EST
 /**
  * Whether a node reads one path below the package, under any local name of its import.
  */
-const readsPath = (imports: PackageImports, path: string, node: ESTree.Node): boolean => {
-  return readsOneOf(imports, [path], node);
+const readsPath = (references: References, path: string, node: ESTree.Node): boolean => {
+  return readsOneOf(references, [path], node);
 };
 
 /**
  * Whether a class extends `Command.Service<Self>()(…)`.
  */
-const isCommandServiceClass = (imports: PackageImports, node: ESTree.Node): boolean => {
+const isCommandServiceClass = (references: References, node: ESTree.Node): boolean => {
   if ((node.type !== 'ClassDeclaration' && node.type !== 'ClassExpression') || node.superClass?.type !== 'CallExpression') {
     return false;
   }
 
   const service = node.superClass.callee;
 
-  return service.type === 'CallExpression' && readsPath(imports, COMMAND_SERVICE, service.callee);
+  return service.type === 'CallExpression' && readsPath(references, COMMAND_SERVICE, service.callee);
 };
 
 /**
  * Whether a node is a call of `Command.make`.
  */
-const isCommandMake = (imports: PackageImports, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && readsPath(imports, COMMAND_MAKE, node.callee);
+const isCommandMake = (references: References, node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && readsPath(references, COMMAND_MAKE, node.callee);
 };
 
 /**
@@ -65,9 +65,8 @@ const isCommandMake = (imports: PackageImports, node: ESTree.Node): boolean => {
  */
 export const requireSettleCall = defineRule({
   create: (context) => {
-    const { ast } = context.sourceCode;
-    const effectImports = packageImports(ast, 'effect');
-    const uiImports = packageImports(ast, EFFECT_UI);
+    const effectImports = packageReferences(context.sourceCode, 'effect');
+    const uiImports = packageReferences(context.sourceCode, EFFECT_UI);
 
     return {
       MemberExpression: (node) => {

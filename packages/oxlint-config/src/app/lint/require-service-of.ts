@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * Calls whose last argument is the value of the service their key names.
@@ -59,7 +59,7 @@ const returnedLiteral = (node: ESTree.Node): Option.Option<ESTree.ObjectExpressi
 /**
  * The object literal a call passes as its service value, directly or as the result of its last-argument function.
  */
-const literalServiceValue = (call: ESTree.CallExpression): Option.Option<ESTree.ObjectExpression> => {
+const literalServiceValue = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.ObjectExpression> => {
   const value = Option.filter(Array.last(call.arguments), () => {
     return call.arguments.length > 1;
   });
@@ -68,11 +68,11 @@ const literalServiceValue = (call: ESTree.CallExpression): Option.Option<ESTree.
     return Option.none();
   }
 
-  if (isQualifiedMember(call.callee, SERVICE_VALUE_CALLS) && value.value.type === 'ObjectExpression') {
+  if (isReferenceTo(references, call.callee, SERVICE_VALUE_CALLS) && value.value.type === 'ObjectExpression') {
     return Option.some(value.value);
   }
 
-  if (isQualifiedMember(call.callee, SERVICE_THUNK_CALLS)) {
+  if (isReferenceTo(references, call.callee, SERVICE_THUNK_CALLS)) {
     return returnedLiteral(value.value);
   }
 
@@ -85,9 +85,11 @@ const literalServiceValue = (call: ESTree.CallExpression): Option.Option<ESTree.
  */
 export const requireServiceOf = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        const literal = literalServiceValue(node);
+        const literal = literalServiceValue(references, node);
 
         if (Option.isNone(literal)) {
           return;

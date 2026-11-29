@@ -4,6 +4,15 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/consistent-service-definition', consistentServiceDefinition, {
   invalid: [
     {
+      code: "import { Context as C, Effect } from 'effect'; class Drafts extends C.Service<Drafts, Effect.Success<typeof make>>()('app/Drafts') {}",
+      errors: [
+        {
+          messageId: 'successOfMake',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
       code: "class Drafts extends Context.Service<Drafts, Effect.Success<typeof make>>()('app/Drafts') {}",
       errors: [
         {

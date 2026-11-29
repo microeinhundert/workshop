@@ -25,6 +25,11 @@ const HOST_ERROR = {
 ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
   invalid: [
     {
+      code: "import { TestConsole as Console } from 'effect/testing'; const logged = bus.pipe(Layer.provideMerge(Console.layer));",
+      errors: [SERVICE_ERROR],
+      name: 'an aliased import of a subpath',
+    },
+    {
       code: 'const logged = bus.pipe(Layer.provideMerge(TestConsole.layer));',
       errors: [SERVICE_ERROR],
     },

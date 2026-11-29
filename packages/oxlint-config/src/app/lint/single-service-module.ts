@@ -1,6 +1,7 @@
 import { Array, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isServiceClass } from '../../shared/lib/service-class.ts';
 
 /**
@@ -22,8 +23,10 @@ const exportedClass = (statement: ESTree.Node): Option.Option<ESTree.Class> => {
 /**
  * Whether a top-level statement exports a class that extends `Context.Service<…>()('id')`.
  */
-const exportsService = (statement: ESTree.Node): boolean => {
-  return Option.exists(exportedClass(statement), isServiceClass);
+const exportsService = (references: References, statement: ESTree.Node): boolean => {
+  return Option.exists(exportedClass(statement), (exported) => {
+    return isServiceClass(references, exported);
+  });
 };
 
 /**
@@ -32,9 +35,15 @@ const exportsService = (statement: ESTree.Node): boolean => {
  */
 export const singleServiceModule = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       Program: (node) => {
-        if (!USE_CASE_MODULE.test(pipe(context.filename, String.replaceAll('\\', '/'))) || Array.filter(node.body, exportsService).length === 1) {
+        const services = Array.filter(node.body, (statement) => {
+          return exportsService(references, statement);
+        });
+
+        if (!USE_CASE_MODULE.test(pipe(context.filename, String.replaceAll('\\', '/'))) || services.length === 1) {
           return;
         }
 

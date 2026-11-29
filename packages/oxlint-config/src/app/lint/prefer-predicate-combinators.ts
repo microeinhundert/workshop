@@ -1,9 +1,9 @@
 import { Array, Function, HashSet, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { type GuardCall, guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The combinators of a list of predicates that Effect documents for a list known only at run time.
@@ -108,8 +108,8 @@ const kindOf = (context: Context, expression: ESTree.Expression, parameter: stri
 /**
  * Whether a call is of `Predicate.every` or `Predicate.some` over an array literal.
  */
-const isListOverLiteral = (imports: PackageImports, node: ESTree.CallExpression): boolean => {
-  const isListCombinator = Option.exists(importedPath(imports, node.callee), (path) => {
+const isListOverLiteral = (references: References, node: ESTree.CallExpression): boolean => {
+  const isListCombinator = Option.exists(referencePath(references, node.callee), (path) => {
     return HashSet.has(LIST_COMBINATORS, path);
   });
 
@@ -119,12 +119,12 @@ const isListOverLiteral = (imports: PackageImports, node: ESTree.CallExpression)
 /**
  * Whether an expression is a data-first call of `Predicate.and` or `Predicate.or` on two predicates.
  */
-const isJoinCall = (imports: PackageImports, expression: ESTree.Node): boolean => {
+const isJoinCall = (references: References, expression: ESTree.Node): boolean => {
   if (expression.type !== 'CallExpression' || expression.arguments.length !== 2) {
     return false;
   }
 
-  return Option.exists(importedPath(imports, expression.callee), (path) => {
+  return Option.exists(referencePath(references, expression.callee), (path) => {
     return HashSet.has(JOIN_COMBINATORS, path);
   });
 };
@@ -132,11 +132,11 @@ const isJoinCall = (imports: PackageImports, expression: ESTree.Node): boolean =
 /**
  * Whether a call joins two predicates where the first is itself a join, as in `Predicate.or(Predicate.or(a, b), c)`.
  */
-const isNestedJoin = (imports: PackageImports, node: ESTree.CallExpression): boolean => {
+const isNestedJoin = (references: References, node: ESTree.CallExpression): boolean => {
   return (
-    isJoinCall(imports, node) &&
+    isJoinCall(references, node) &&
     Option.exists(Array.head(node.arguments), (first) => {
-      return first.type !== 'SpreadElement' && isJoinCall(imports, unwrapParentheses(first));
+      return first.type !== 'SpreadElement' && isJoinCall(references, unwrapParentheses(first));
     })
   );
 };
@@ -144,14 +144,14 @@ const isNestedJoin = (imports: PackageImports, node: ESTree.CallExpression): boo
 /**
  * The message for a call that has a combinator spelled out: a list over an array literal, or a join nested in a join.
  */
-const callMessage = (imports: PackageImports, node: ESTree.CallExpression): Option.Option<'list' | 'nested'> => {
+const callMessage = (references: References, node: ESTree.CallExpression): Option.Option<'list' | 'nested'> => {
   return Option.orElse(
     Option.liftPredicate<'list' | 'nested'>('list', () => {
-      return isListOverLiteral(imports, node);
+      return isListOverLiteral(references, node);
     }),
     () => {
       return Option.liftPredicate<'list' | 'nested'>('nested', () => {
-        return isNestedJoin(imports, node);
+        return isNestedJoin(references, node);
       });
     },
   );
@@ -160,8 +160,8 @@ const callMessage = (imports: PackageImports, node: ESTree.CallExpression): Opti
 /**
  * Reports a call that spells out a combinator the pipe chain replaces.
  */
-const reportCall = (context: Context, imports: PackageImports, node: ESTree.CallExpression): void => {
-  Option.match(callMessage(imports, node), {
+const reportCall = (context: Context, references: References, node: ESTree.CallExpression): void => {
+  Option.match(callMessage(references, node), {
     onNone: Function.constVoid,
     onSome: (messageId) => {
       context.report({
@@ -179,7 +179,7 @@ const reportCall = (context: Context, imports: PackageImports, node: ESTree.Call
  */
 export const preferPredicateCombinators = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, 'effect');
+    const references = packageReferences(context.sourceCode, 'effect');
 
     return {
       ArrowFunctionExpression: (node) => {
@@ -200,7 +200,7 @@ export const preferPredicateCombinators = defineRule({
         });
       },
       CallExpression: (node) => {
-        reportCall(context, imports, node);
+        reportCall(context, references, node);
       },
     };
   },

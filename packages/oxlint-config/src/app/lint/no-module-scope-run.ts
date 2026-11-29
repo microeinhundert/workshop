@@ -1,9 +1,9 @@
-import { Function, Match, Option, String } from 'effect';
+import { Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { isReferenceStartingWith, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
 import { type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
@@ -72,8 +72,8 @@ const isSuiteBody = (references: VitestReferences, boundary: ESTree.Node): boole
  * Whether a node runs an `Effect.run*` function as the module loads: outside every function, or directly in the body
  * of a suite.
  */
-const isLoadTimeRun = (references: VitestReferences, imports: PackageImports, node: ESTree.Node): boolean => {
-  if (!Option.exists(importedPath(imports, node), String.startsWith(RUN_PREFIX)) || !isRunning(node)) {
+const isLoadTimeRun = (references: VitestReferences, effect: References, node: ESTree.Node): boolean => {
+  if (!isReferenceStartingWith(effect, node, RUN_PREFIX) || !isRunning(node)) {
     return false;
   }
 
@@ -91,11 +91,11 @@ const isLoadTimeRun = (references: VitestReferences, imports: PackageImports, no
 export const noModuleScopeRun = defineRule({
   create: (context) => {
     const references = vitestReferences(context.sourceCode);
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const effect = packageReferences(context.sourceCode, EFFECT);
 
     return {
       Identifier: (node) => {
-        if (node.parent.type === 'MemberExpression' || node.parent.type === 'ImportSpecifier' || !isLoadTimeRun(references, imports, node)) {
+        if (node.parent.type === 'MemberExpression' || node.parent.type === 'ImportSpecifier' || !isLoadTimeRun(references, effect, node)) {
           return;
         }
 
@@ -105,7 +105,7 @@ export const noModuleScopeRun = defineRule({
         });
       },
       MemberExpression: (node) => {
-        if (!isLoadTimeRun(references, imports, node)) {
+        if (!isLoadTimeRun(references, effect, node)) {
           return;
         }
 

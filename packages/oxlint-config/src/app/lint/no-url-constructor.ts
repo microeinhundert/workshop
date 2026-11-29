@@ -1,57 +1,16 @@
-import { Array, Match, Option } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
+import { globalReferences, isReferenceTo } from '../../shared/lib/references.ts';
 
 /**
- * The static methods of `URL` that parse an address, as the constructor does.
+ * The global `URL` class, however a reference reaches it (`URL`, `globalThis.URL`, `window.URL`, a `const` alias).
  */
-const PARSING_METHODS = ['canParse', 'parse'];
+const URL_CLASS = ['URL'];
 
 /**
- * Whether an identifier is the global of that name rather than a local binding of it.
+ * The static methods of the global `URL` class that parse an address, as the constructor does.
  */
-const isGlobalIdentifier = (sourceCode: SourceCode, expression: ESTree.Expression, name: string): boolean => {
-  if (expression.type !== 'Identifier' || expression.name !== name) {
-    return false;
-  }
-
-  if (sourceCode.isGlobalReference(expression)) {
-    return true;
-  }
-
-  return !Option.exists(resolveVariable(sourceCode, expression), (variable) => {
-    return Array.isReadonlyArrayNonEmpty(variable.defs);
-  });
-};
-
-/**
- * Whether an expression is the global `URL` class, written as `URL` or `globalThis.URL`.
- */
-const isGlobalUrl = (sourceCode: SourceCode, expression: ESTree.Expression): boolean => {
-  return Match.value(expression).pipe(
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return isGlobalIdentifier(sourceCode, member.object, 'globalThis') && isMemberNamed(member, 'URL');
-    }),
-    Match.orElse((identifier) => {
-      return isGlobalIdentifier(sourceCode, identifier, 'URL');
-    }),
-  );
-};
-
-/**
- * Whether a call target is one of the parsing methods of the global `URL` class.
- */
-const isUrlParsingCall = (sourceCode: SourceCode, callee: ESTree.Expression): boolean => {
-  if (callee.type !== 'MemberExpression' || !isGlobalUrl(sourceCode, callee.object)) {
-    return false;
-  }
-
-  return Array.some(PARSING_METHODS, (method) => {
-    return isMemberNamed(callee, method);
-  });
-};
+const PARSING_METHODS = ['URL.canParse', 'URL.parse'];
 
 /**
  * Bans parsing or building a `URL` with the platform's constructor, `URL.parse` or `URL.canParse`. The constructor
@@ -60,9 +19,11 @@ const isUrlParsingCall = (sourceCode: SourceCode, callee: ESTree.Expression): bo
  */
 export const noUrlConstructor = defineRule({
   create: (context) => {
+    const references = globalReferences(context.sourceCode);
+
     return {
       CallExpression: (node) => {
-        if (!isUrlParsingCall(context.sourceCode, node.callee)) {
+        if (!isReferenceTo(references, node.callee, PARSING_METHODS)) {
           return;
         }
 
@@ -72,7 +33,7 @@ export const noUrlConstructor = defineRule({
         });
       },
       NewExpression: (node) => {
-        if (!isGlobalUrl(context.sourceCode, node.callee)) {
+        if (!isReferenceTo(references, node.callee, URL_CLASS)) {
           return;
         }
 

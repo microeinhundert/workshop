@@ -4,7 +4,7 @@ import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * A function the rule inspects: an arrow, a function expression or a function declaration.
@@ -14,8 +14,8 @@ type InspectedFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 /**
  * Whether an expression is a call of `Effect.gen` itself, not of a method of its result such as `.pipe`.
  */
-const isEffectGen = (node: ESTree.Node | null): boolean => {
-  return node?.type === 'CallExpression' && isQualifiedMember(node.callee, ['Effect.gen']);
+const isEffectGen = (references: References, node: ESTree.Node | null): boolean => {
+  return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, ['Effect.gen']);
 };
 
 /**
@@ -71,8 +71,12 @@ const soleResult = ({ body }: InspectedFunction): Option.Option<ESTree.Node | nu
 /**
  * Reports a function whose body is nothing but `Effect.gen(…)`, which `Effect.fnUntraced` writes directly.
  */
-const reportWrapper = (context: Context, node: InspectedFunction) => {
-  if (isCallArgument(node) || !Option.exists(soleResult(node), isEffectGen)) {
+const reportWrapper = (context: Context, references: References, node: InspectedFunction) => {
+  const wrapsEffectGen = Option.exists(soleResult(node), (result) => {
+    return isEffectGen(references, result);
+  });
+
+  if (isCallArgument(node) || !wrapsEffectGen) {
     return;
   }
 
@@ -86,19 +90,19 @@ const reportWrapper = (context: Context, node: InspectedFunction) => {
  * Whether a call is `Effect.fnUntraced(…)`, which opens no span: `Effect.gen` is the same effect. A named
  * `Effect.fn('name')(…)` opens a span that `Effect.gen` would drop.
  */
-const isFunctionBuilder = (call: ESTree.CallExpression): boolean => {
-  return isQualifiedMember(call.callee, ['Effect.fnUntraced']);
+const isFunctionBuilder = (references: References, call: ESTree.CallExpression): boolean => {
+  return isReferenceTo(references, call.callee, ['Effect.fnUntraced']);
 };
 
 /**
  * The generator a declarator hands to `Effect.fnUntraced(…)`, none for any other initializer.
  */
-const generatorOfFunctionBuilder = (declarator: ESTree.VariableDeclarator): Option.Option<ESTree.Node> => {
+const generatorOfFunctionBuilder = (references: References, declarator: ESTree.VariableDeclarator): Option.Option<ESTree.Node> => {
   return Option.fromNullishOr(declarator.init).pipe(
-    Option.filter((init): init is ESTree.CallExpression => {
-      return init.type === 'CallExpression';
+    Option.filter(isNodeOfType('CallExpression')),
+    Option.filter((call) => {
+      return isFunctionBuilder(references, call);
     }),
-    Option.filter(isFunctionBuilder),
     Option.flatMap((call) => {
       return Array.get(call.arguments, 0);
     }),
@@ -148,8 +152,8 @@ const isCalledOnce = (variable: Variable): boolean => {
  * Reports a parameterless `Effect.fnUntraced` function that its module calls exactly once: it is a one-shot
  * effect, which `Effect.gen` writes as a constant.
  */
-const reportOneShot = (context: Context, declarator: ESTree.VariableDeclarator) => {
-  const isOneShot = Option.exists(generatorOfFunctionBuilder(declarator), isParameterlessGenerator) && Array.some(context.sourceCode.getDeclaredVariables(declarator), isCalledOnce);
+const reportOneShot = (context: Context, references: References, declarator: ESTree.VariableDeclarator) => {
+  const isOneShot = Option.exists(generatorOfFunctionBuilder(references, declarator), isParameterlessGenerator) && Array.some(context.sourceCode.getDeclaredVariables(declarator), isCalledOnce);
 
   if (isOneShot) {
     context.report({
@@ -277,23 +281,18 @@ const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.
 /**
  * Whether a callee is `Effect.fn` itself or the `Effect.fn('name')` call that returns the builder.
  */
-const isNamedFunctionBuilder = (callee: ESTree.Node): boolean => {
+const isNamedFunctionBuilder = (references: References, callee: ESTree.Node): boolean => {
   const builders: readonly ESTree.Node[] = Match.value(callee).pipe(
-    Match.when(
-      {
-        type: 'CallExpression',
-      },
-      (curried) => {
-        return [curried, curried.callee];
-      },
-    ),
+    Match.discriminator('type')('CallExpression', (curried) => {
+      return [curried, curried.callee];
+    }),
     Match.orElse((plain) => {
       return [plain];
     }),
   );
 
   return Array.some(builders, (builder) => {
-    return isQualifiedMember(builder, ['Effect.fn']);
+    return isReferenceTo(references, builder, ['Effect.fn']);
   });
 };
 
@@ -302,7 +301,7 @@ const isNamedFunctionBuilder = (callee: ESTree.Node): boolean => {
  * keeps its span and takes an arrow that returns `Service.use(…)`; `Effect.fnUntraced` opens no span, so its wrapper
  * is dropped, and the pipe arguments it also receives go onto the returned call; any other wrapper is dropped too.
  */
-const serviceUseMessageId = (node: ESTree.Function): 'serviceUse' | 'serviceUseFn' | 'serviceUsePiped' => {
+const serviceUseMessageId = (references: References, node: ESTree.Function): 'serviceUse' | 'serviceUseFn' | 'serviceUsePiped' => {
   const { parent } = node;
 
   if (parent?.type !== 'CallExpression' || parent.arguments[0] !== node) {
@@ -311,11 +310,11 @@ const serviceUseMessageId = (node: ESTree.Function): 'serviceUse' | 'serviceUseF
 
   const { callee } = parent;
 
-  if (isNamedFunctionBuilder(callee)) {
+  if (isNamedFunctionBuilder(references, callee)) {
     return 'serviceUseFn';
   }
 
-  if (isQualifiedMember(parent.callee, ['Effect.fnUntraced']) && parent.arguments.length > 1) {
+  if (isFunctionBuilder(references, parent) && parent.arguments.length > 1) {
     return 'serviceUsePiped';
   }
 
@@ -325,7 +324,7 @@ const serviceUseMessageId = (node: ESTree.Function): 'serviceUse' | 'serviceUseF
 /**
  * Reports a generator that only binds a service and returns one call of it, which `Service.use` writes directly.
  */
-const reportServiceCall = (context: Context, node: ESTree.Function) => {
+const reportServiceCall = (context: Context, references: References, node: ESTree.Function) => {
   if (!node.generator || node.body?.type !== 'BlockStatement') {
     return;
   }
@@ -340,7 +339,7 @@ const reportServiceCall = (context: Context, node: ESTree.Function) => {
 
   if (isServicePair) {
     context.report({
-      messageId: serviceUseMessageId(node),
+      messageId: serviceUseMessageId(references, node),
       node,
     });
   }
@@ -358,19 +357,21 @@ const reportServiceCall = (context: Context, node: ESTree.Function) => {
  */
 export const noEffectGenWrapper = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       ArrowFunctionExpression: (node) => {
-        reportWrapper(context, node);
+        reportWrapper(context, references, node);
       },
       FunctionDeclaration: (node) => {
-        reportWrapper(context, node);
+        reportWrapper(context, references, node);
       },
       FunctionExpression: (node) => {
-        reportWrapper(context, node);
-        reportServiceCall(context, node);
+        reportWrapper(context, references, node);
+        reportServiceCall(context, references, node);
       },
       VariableDeclarator: (node) => {
-        reportOneShot(context, node);
+        reportOneShot(context, references, node);
       },
     };
   },

@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The host layer of Effect UI's tests below the package.
@@ -18,12 +18,12 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
 /**
  * Whether a call combines its arguments with one of the combinators that do not share the host.
  */
-const combinesBeside = (imports: PackageImports, node: ESTree.Node, host: ESTree.Node): boolean => {
+const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
       return (
         Array.contains(call.arguments, host) &&
-        Option.exists(importedPath(imports, call.callee), (path) => {
+        Option.exists(referencePath(references, call.callee), (path) => {
           return Array.contains(BESIDE, path);
         })
       );
@@ -52,14 +52,14 @@ const pipedThrough = (node: ESTree.Node, host: ESTree.Node): boolean => {
  */
 export const testHostBeneathAppLayers = defineRule({
   create: (context) => {
-    const effectUi = packageImports(context.sourceCode.ast, EFFECT_UI);
-    const effect = packageImports(context.sourceCode.ast, 'effect');
+    const effectUi = packageReferences(context.sourceCode, EFFECT_UI);
+    const effect = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (node) => {
         const { parent } = node;
 
-        if (!Option.contains(importedPath(effectUi, node.callee), TEST_HOST_LAYER) || (!combinesBeside(effect, parent, node) && !pipedThrough(parent, node))) {
+        if (!Option.contains(referencePath(effectUi, node.callee), TEST_HOST_LAYER) || (!combinesBeside(effect, parent, node) && !pipedThrough(parent, node))) {
           return;
         }
 

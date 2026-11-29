@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * Option of `ChildProcess.make` that bounds how long stopping the process may take.
@@ -32,9 +32,11 @@ const setsForceKill = (argument: ESTree.CallExpression['arguments'][number]): bo
  */
 export const requireChildProcessForceKill = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/process');
+
     return {
       CallExpression: (node) => {
-        if (!isQualifiedMember(node.callee, ['ChildProcess.make']) || Array.some(node.arguments, setsForceKill)) {
+        if (!isReferenceTo(references, node.callee, ['ChildProcess.make']) || Array.some(node.arguments, setsForceKill)) {
           return;
         }
 

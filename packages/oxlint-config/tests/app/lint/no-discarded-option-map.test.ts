@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-discarded-option-map', noDiscardedOptionMap, {
   invalid: [
     {
+      code: "import { Option as O } from 'effect'; O.map(found, close);",
+      errors: [ERROR],
+      name: 'an aliased import',
+    },
+    {
       code: 'Option.map(found, close);',
       errors: [ERROR],
       name: 'data-first call as a statement',

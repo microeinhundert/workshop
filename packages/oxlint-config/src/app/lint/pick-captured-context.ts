@@ -1,10 +1,10 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isQualifiedMember, qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The functions that give an effect, a stream, a channel, a sink or a layer a context, a partial list of the ones the
@@ -28,10 +28,8 @@ const CONTEXT_HANDLERS = ['Effect.map', 'Effect.flatMap', 'Effect.andThen', 'Eff
 /**
  * Whether a node is a call of `Effect.context`, which reads the whole context of the running fiber.
  */
-const isContextCapture = (node: ESTree.CallExpression): boolean => {
-  return Option.exists(qualifiedMemberName(node.callee), (name) => {
-    return name === 'Effect.context';
-  });
+const isContextCapture = (references: References, node: ESTree.CallExpression): boolean => {
+  return isReferenceTo(references, node.callee, ['Effect.context']);
 };
 
 /**
@@ -120,21 +118,21 @@ const isArgumentOf = (call: ESTree.CallExpression, node: ESTree.Node): boolean =
 /**
  * Whether an arrow is the thunk argument of a provider that takes one.
  */
-const isProvidedThunk = (arrow: ESTree.ArrowFunctionExpression): boolean => {
+const isProvidedThunk = (references: References, arrow: ESTree.ArrowFunctionExpression): boolean => {
   const { parent } = arrow;
 
   if (Predicate.isNull(parent) || parent.type !== 'CallExpression') {
     return false;
   }
 
-  return isQualifiedMember(parent.callee, THUNK_PROVIDERS) && isArgumentOf(parent, arrow);
+  return isReferenceTo(references, parent.callee, THUNK_PROVIDERS) && isArgumentOf(parent, arrow);
 };
 
 /**
  * Whether a node is an argument of a call to a provider, or the returned expression of the thunk a provider takes
  * (`Layer.syncContext(() => context)`).
  */
-const isProvidedNode = (node: ESTree.Node): boolean => {
+const isProvidedNode = (references: References, node: ESTree.Node): boolean => {
   const { parent } = node;
 
   if (Predicate.isNull(parent)) {
@@ -142,23 +140,23 @@ const isProvidedNode = (node: ESTree.Node): boolean => {
   }
 
   if (parent.type === 'ArrowFunctionExpression' && parent.body === node) {
-    return isProvidedThunk(parent);
+    return isProvidedThunk(references, parent);
   }
 
   return Option.exists(Option.liftPredicate(parent, isNodeOfType('CallExpression')), (call) => {
-    return isQualifiedMember(call.callee, PROVIDERS) && isArgumentOf(call, node);
+    return isReferenceTo(references, call.callee, PROVIDERS) && isArgumentOf(call, node);
   });
 };
 
 /**
  * Whether any reference of the variables a node declares is given to a provider, whole.
  */
-const isProvidedWhole = (sourceCode: SourceCode, declaring: ESTree.Node, name: string): boolean => {
-  return Array.some(sourceCode.getDeclaredVariables(declaring), (variable) => {
+const isProvidedWhole = (references: References, declaring: ESTree.Node, name: string): boolean => {
+  return Array.some(references.sourceCode.getDeclaredVariables(declaring), (variable) => {
     return (
       variable.name === name &&
       Array.some(variable.references, (reference) => {
-        return isProvidedNode(reference.identifier);
+        return isProvidedNode(references, reference.identifier);
       })
     );
   });
@@ -167,13 +165,13 @@ const isProvidedWhole = (sourceCode: SourceCode, declaring: ESTree.Node, name: s
 /**
  * Whether a function's first parameter is given to a provider, whole.
  */
-const isFirstParameterProvided = (sourceCode: SourceCode, handler: ESTree.Node | undefined): boolean => {
+const isFirstParameterProvided = (references: References, handler: ESTree.Node | undefined): boolean => {
   if (handler?.type !== 'ArrowFunctionExpression' && handler?.type !== 'FunctionExpression') {
     return false;
   }
 
   return Option.exists(Array.head(handler.params), (parameter) => {
-    return parameter.type === 'Identifier' && isProvidedWhole(sourceCode, handler, parameter.name);
+    return parameter.type === 'Identifier' && isProvidedWhole(references, handler, parameter.name);
   });
 };
 
@@ -181,8 +179,8 @@ const isFirstParameterProvided = (sourceCode: SourceCode, handler: ESTree.Node |
  * The handler of a call of `Effect.map`, `Effect.flatMap`, `Effect.andThen` or `Effect.tap`, given at the position its first argument is not the
  * context.
  */
-const handlerOf = (call: ESTree.Node | undefined, position: number): ESTree.Node | undefined => {
-  if (call?.type !== 'CallExpression' || !isQualifiedMember(call.callee, CONTEXT_HANDLERS)) {
+const handlerOf = (references: References, call: ESTree.Node | undefined, position: number): ESTree.Node | undefined => {
+  if (call?.type !== 'CallExpression' || !isReferenceTo(references, call.callee, CONTEXT_HANDLERS)) {
     return undefined;
   }
 
@@ -193,7 +191,7 @@ const handlerOf = (call: ESTree.Node | undefined, position: number): ESTree.Node
  * The handlers a capture is given to: the second argument of `Effect.map(capture, handler)` and the first step
  * `Effect.map(handler)` of `capture.pipe(…)`; later steps receive what the earlier ones made of it.
  */
-const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | undefined)[] => {
+const handlersOver = (references: References, capture: ESTree.CallExpression): readonly (ESTree.Node | undefined)[] => {
   const { parent } = capture;
 
   if (Predicate.isNull(parent)) {
@@ -201,11 +199,11 @@ const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | u
   }
 
   if (parent.type === 'CallExpression' && parent.arguments[0] === capture) {
-    return [handlerOf(parent, 1)];
+    return [handlerOf(references, parent, 1)];
   }
 
   if (parent.type === 'MemberExpression' && parent.object === capture && parent.parent?.type === 'CallExpression') {
-    return [handlerOf(parent.parent.arguments[0], 0)];
+    return [handlerOf(references, parent.parent.arguments[0], 0)];
   }
 
   return [];
@@ -215,33 +213,33 @@ const handlersOver = (capture: ESTree.CallExpression): readonly (ESTree.Node | u
  * Whether a capture reaches a provider whole: bound by a variable that is provided, given to a handler of
  * `Effect.map`, `Effect.flatMap`, `Effect.andThen` or `Effect.tap` that provides its parameter, or yielded directly into a provider's arguments.
  */
-const isCaptureProvided = (sourceCode: SourceCode, capture: ESTree.CallExpression): boolean => {
+const isCaptureProvided = (references: References, capture: ESTree.CallExpression): boolean => {
   const { parent } = capture;
 
-  if (isProvidedNode(capture) || (parent.type === 'YieldExpression' && isProvidedNode(parent))) {
+  if (isProvidedNode(references, capture) || (parent.type === 'YieldExpression' && isProvidedNode(references, parent))) {
     return true;
   }
 
   const bound = bindingOf(capture);
 
   const boundProvided = Option.exists(bound, (declarator) => {
-    return declarator.id.type === 'Identifier' && isProvidedWhole(sourceCode, declarator, declarator.id.name);
+    return declarator.id.type === 'Identifier' && isProvidedWhole(references, declarator, declarator.id.name);
   });
 
   if (boundProvided) {
     return true;
   }
 
-  return Array.some(handlersOver(capture), (handler) => {
-    return isFirstParameterProvided(sourceCode, handler);
+  return Array.some(handlersOver(references, capture), (handler) => {
+    return isFirstParameterProvided(references, handler);
   });
 };
 
 /**
  * Whether a call is `Effect.contextWith(handler)` whose handler provides its context parameter.
  */
-const isContextWithProvided = (sourceCode: SourceCode, node: ESTree.CallExpression): boolean => {
-  return isQualifiedMember(node.callee, ['Effect.contextWith']) && isFirstParameterProvided(sourceCode, node.arguments[0]);
+const isContextWithProvided = (references: References, node: ESTree.CallExpression): boolean => {
+  return isReferenceTo(references, node.callee, ['Effect.contextWith']) && isFirstParameterProvided(references, node.arguments[0]);
 };
 
 /**
@@ -258,9 +256,11 @@ const isContextWithProvided = (sourceCode: SourceCode, node: ESTree.CallExpressi
  */
 export const pickCapturedContext = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        const whole = isContextCapture(node) ? !isGenericCapture(node) && isCaptureProvided(context.sourceCode, node) : isContextWithProvided(context.sourceCode, node);
+        const whole = isContextCapture(references, node) ? !isGenericCapture(node) && isCaptureProvided(references, node) : isContextWithProvided(references, node);
 
         if (!whole) {
           return;

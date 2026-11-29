@@ -25,6 +25,11 @@ const PAYLOAD_ERROR = {
 ruleTester.run('studio/log-event-name', logEventName, {
   invalid: [
     {
+      code: "import * as Fx from 'effect/Effect'; const logged = Fx.logWarning('reload_mark_unavailable', unavailable);",
+      errors: [PAYLOAD_ERROR],
+      name: 'a namespace import',
+    },
+    {
       code: "import { Effect } from 'effect'; const logged = Effect.logWarning('reload_mark_unavailable', unavailable);",
       errors: [PAYLOAD_ERROR],
     },

@@ -4,6 +4,15 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-effect-promise', noEffectPromise, {
   invalid: [
     {
+      code: "import * as Fx from 'effect/Effect'; const response = Fx.promise(() => { return answer(request); });",
+      errors: [
+        {
+          messageId: 'effectPromise',
+        },
+      ],
+      name: 'a namespace import of a subpath',
+    },
+    {
       code: 'const response = Effect.promise(() => { return answer(request); });',
       errors: [
         {

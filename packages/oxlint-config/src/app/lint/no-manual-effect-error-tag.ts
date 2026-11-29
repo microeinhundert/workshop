@@ -1,6 +1,7 @@
 import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { isInsideBroadEffectHandler, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/tagged-values.ts';
 
 /**
@@ -19,11 +20,13 @@ const messageIdFor = (tagMember: ESTree.MemberExpression): 'reason' | 'tag' => {
  */
 export const noManualEffectErrorTag = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       BinaryExpression: (node) => {
         const tagMember = tagMemberFromComparison(node);
 
-        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(node)) {
+        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(references, node)) {
           return;
         }
 
@@ -35,7 +38,7 @@ export const noManualEffectErrorTag = defineRule({
       SwitchStatement: (node) => {
         const tagMember = tagMemberOf(node.discriminant);
 
-        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(node)) {
+        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(references, node)) {
           return;
         }
 

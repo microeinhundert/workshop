@@ -1,9 +1,8 @@
-import { Array, HashSet, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { identifierName } from './effect-source-scope.ts';
-import { isIdentifierNamed } from './identifier-named.ts';
 import { isMemberNamed } from './member-name.ts';
+import { isReferenceTo, type References } from './references.ts';
 
 /**
  * Operators that compare two values for (in)equality.
@@ -13,7 +12,12 @@ export const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 /**
  * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one tag.
  */
-const BROAD_EFFECT_CATCH_METHODS = HashSet.make('catch', 'catchEager', 'catchFilter', 'catchIf');
+const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf'];
+
+/**
+ * The `Match` functions that take a pattern.
+ */
+const MATCH_PATTERN_FUNCTIONS = ['Match.not', 'Match.when'];
 
 /**
  * Whether a node is a string literal.
@@ -62,19 +66,8 @@ export const tagMemberFromComparison = (node: ESTree.BinaryExpression): Option.O
 /**
  * Whether a node calls one of the broad `Effect` catch handlers, such as `Effect.catch` or `Effect.catchIf`.
  */
-const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallExpression => {
-  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || node.callee.computed) {
-    return false;
-  }
-
-  const { object, property } = node.callee;
-
-  return (
-    isIdentifierNamed(object, 'Effect') &&
-    Option.exists(identifierName(property), (name) => {
-      return HashSet.has(BROAD_EFFECT_CATCH_METHODS, name);
-    })
-  );
+const isBroadEffectCatchCall = (references: References, node: ESTree.Node | null): node is ESTree.CallExpression => {
+  return node?.type === 'CallExpression' && isReferenceTo(references, node.callee, BROAD_EFFECT_CATCH_METHODS);
 };
 
 /**
@@ -97,12 +90,12 @@ const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.Ar
 /**
  * Whether a node sits in a handler passed to a broad `Effect` catch call.
  */
-export const isInsideBroadEffectHandler = (node: ESTree.Node): boolean => {
+export const isInsideBroadEffectHandler = (references: References, node: ESTree.Node): boolean => {
   return Option.exists(enclosingFunctionExpression(node), (handler) => {
     const call = handler.parent;
 
     return (
-      isBroadEffectCatchCall(call) &&
+      isBroadEffectCatchCall(references, call) &&
       Array.some(call.arguments, (argument) => {
         return argument === handler;
       })
@@ -118,47 +111,17 @@ export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Statically known key of an object property: a plain identifier key or a string literal key, computed or not.
- */
-export const propertyName = (property: ESTree.ObjectProperty): Option.Option<string> => {
-  if (!property.computed && property.key.type === 'Identifier') {
-    return Option.some(property.key.name);
-  }
-
-  if (property.key.type === 'Literal' && Predicate.isString(property.key.value)) {
-    return Option.some(property.key.value);
-  }
-
-  return Option.none();
-};
-
-/**
- * Whether the member a call reads is `Match.when` or `Match.not`.
- */
-const isMatchWhenOrNot = (object: ESTree.Node, property: ESTree.Node): boolean => {
-  return (
-    isIdentifierNamed(object, 'Match') &&
-    Option.exists(identifierName(property), (name) => {
-      return Array.contains(['when', 'not'], name);
-    })
-  );
-};
-
-/**
  * Whether an object literal is a pattern passed to `Match.when` or `Match.not`.
  */
-export const isMatchPatternObject = (node: ESTree.ObjectExpression): boolean => {
-  const call = node.parent;
+export const isMatchPatternObject = (references: References, node: ESTree.ObjectExpression): boolean => {
+  return Match.value(node.parent).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      const isPatternArgument = Array.some(call.arguments, (argument) => {
+        return argument === node;
+      });
 
-  if (call.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' || call.callee.computed) {
-    return false;
-  }
-
-  const { object, property } = call.callee;
-
-  const isPatternArgument = Array.some(call.arguments, (argument) => {
-    return argument === node;
-  });
-
-  return isPatternArgument && isMatchWhenOrNot(object, property);
+      return isPatternArgument && isReferenceTo(references, call.callee, MATCH_PATTERN_FUNCTIONS);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };

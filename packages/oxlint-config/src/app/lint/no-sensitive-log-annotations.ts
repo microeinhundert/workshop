@@ -1,9 +1,8 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
-import { propertyName } from '../../shared/lib/tagged-values.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
  * The package whose `Effect` module annotates logs.
@@ -34,10 +33,8 @@ type AnnotatedKey = readonly [string, ESTree.Node];
  * Whether a callee is a log-annotating function of `Effect`, read through an import of `effect` or written as
  * `Effect.annotateLogs`.
  */
-const isAnnotateCall = (imports: PackageImports, callee: ESTree.Expression): boolean => {
-  const name = Option.orElse(importedPath(imports, callee), () => {
-    return qualifiedMemberName(callee);
-  });
+const isAnnotateCall = (references: References, callee: ESTree.Expression): boolean => {
+  const name = referencePath(references, callee);
 
   return Option.exists(name, (qualified) => {
     return HashSet.has(ANNOTATE_FUNCTIONS, qualified);
@@ -60,7 +57,7 @@ const recordKeys = (record: ESTree.ObjectExpression): readonly AnnotatedKey[] =>
   return Array.flatMap(record.properties, (property) => {
     return Match.value(property).pipe(
       Match.discriminator('type')('Property', (written) => {
-        return Array.map(Option.toArray(propertyName(written)), (key) => {
+        return Array.map(Option.toArray(staticKeyName(written)), (key) => {
           return Tuple.make(key, written.key);
         });
       }),
@@ -103,11 +100,11 @@ const callKeys = (call: ESTree.CallExpression): readonly AnnotatedKey[] => {
  */
 export const noSensitiveLogAnnotations = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const references = packageAndGlobalReferences(context.sourceCode, EFFECT);
 
     return {
       CallExpression: (node) => {
-        if (!isAnnotateCall(imports, node.callee)) {
+        if (!isAnnotateCall(references, node.callee)) {
           return;
         }
 

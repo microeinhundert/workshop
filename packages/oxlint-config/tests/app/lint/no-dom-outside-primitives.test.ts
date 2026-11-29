@@ -23,6 +23,16 @@ const METHOD_ERROR = {
 ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
   invalid: [
     {
+      code: 'const { document } = globalThis;',
+      errors: [globalError('document')],
+      name: 'a global destructured from a global owner',
+    },
+    {
+      code: 'const title = globalThis.document.title;',
+      errors: [globalError('document')],
+      name: 'a global read from a global owner',
+    },
+    {
       code: "const app = document.querySelector('#app');",
       errors: [globalError('document'), METHOD_ERROR],
     },

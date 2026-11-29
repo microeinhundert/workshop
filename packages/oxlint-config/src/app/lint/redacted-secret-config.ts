@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
@@ -93,18 +93,18 @@ const expressionArgument = (argument: ESTree.CallExpression['arguments'][number]
 /**
  * Whether a schema, as written or as the constant it names, is a `Schema.Redacted(…)` call.
  */
-const isRedactedSchema = (sourceCode: SourceCode, imports: PackageImports, schema: ESTree.Expression): boolean => {
+const isRedactedSchema = (sourceCode: SourceCode, references: References, schema: ESTree.Expression): boolean => {
   const resolved = resolvedExpression(sourceCode, schema);
 
-  return resolved.type === 'CallExpression' && Option.contains(importedPath(imports, resolved.callee), 'Schema.Redacted');
+  return resolved.type === 'CallExpression' && Option.contains(referencePath(references, resolved.callee), 'Schema.Redacted');
 };
 
 /**
  * The name argument of a `Config` read that holds its variable as plain text: the first argument of `Config.String`
  * and `Config.NonEmptyString`, and the second of a `Config.schema` whose schema is not `Schema.Redacted`.
  */
-const plainTextName = (sourceCode: SourceCode, imports: PackageImports, node: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
-  return Option.flatMap(importedPath(imports, node.callee), (path) => {
+const plainTextName = (sourceCode: SourceCode, references: References, node: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
+  return Option.flatMap(referencePath(references, node.callee), (path) => {
     if (Array.contains(PLAIN_TEXT_CONFIGS, path)) {
       return expressionArgument(node.arguments[0]);
     }
@@ -114,7 +114,7 @@ const plainTextName = (sourceCode: SourceCode, imports: PackageImports, node: ES
     }
 
     const plainSchema = Option.filter(expressionArgument(node.arguments[0]), (schema) => {
-      return !isRedactedSchema(sourceCode, imports, schema);
+      return !isRedactedSchema(sourceCode, references, schema);
     });
 
     return Option.flatMap(plainSchema, () => {
@@ -131,12 +131,12 @@ const plainTextName = (sourceCode: SourceCode, imports: PackageImports, node: ES
  */
 export const redactedSecretConfig = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const references = packageReferences(context.sourceCode, EFFECT);
 
     return {
       CallExpression: (node) => {
         const secretName = Option.filter(
-          Option.flatMap(plainTextName(context.sourceCode, imports, node), (name) => {
+          Option.flatMap(plainTextName(context.sourceCode, references, node), (name) => {
             return nameText(context.sourceCode, name);
           }),
           isSecretName,

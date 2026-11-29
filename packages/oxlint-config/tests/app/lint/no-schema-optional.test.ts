@@ -4,6 +4,15 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-schema-optional', noSchemaOptional, {
   invalid: [
     {
+      code: "import { Schema as S } from 'effect'; const Props = S.Struct({ priority: S.optional(Priority) });",
+      errors: [
+        {
+          messageId: 'schemaOptional',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
       code: 'const Props = Schema.Struct({ priority: Schema.optional(Priority) });',
       errors: [
         {

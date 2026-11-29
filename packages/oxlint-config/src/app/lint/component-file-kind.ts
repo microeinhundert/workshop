@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
 import { componentDefinitions, declarators } from '../../shared/lib/effect-ui-components.ts';
@@ -62,8 +62,8 @@ const componentSuffix = (filename: string): Option.Option<string> => {
 /**
  * Reports each `Html.component` a module defines outside the module named for its directory.
  */
-const checkDefinitions = (context: Context, program: ESTree.Program) => {
-  Array.forEach(componentDefinitions(program), (declarator) => {
+const checkDefinitions = (context: Context) => {
+  Array.forEach(componentDefinitions(context.sourceCode), (declarator) => {
     context.report({
       messageId: 'misplacedComponent',
       node: declarator,
@@ -74,8 +74,8 @@ const checkDefinitions = (context: Context, program: ESTree.Program) => {
 /**
  * Reports each component or view function a kind module defines.
  */
-const checkKind = (context: Context, program: ESTree.Program, kind: string) => {
-  Array.forEach(componentBindings(program), (binding) => {
+const checkKind = (context: Context, kind: string) => {
+  Array.forEach(componentBindings(context.sourceCode), (binding) => {
     context.report({
       data: {
         kind,
@@ -91,7 +91,7 @@ const checkKind = (context: Context, program: ESTree.Program, kind: string) => {
  * Reports a part module that draws no view.
  */
 const checkPart = (context: Context, program: ESTree.Program) => {
-  if (Array.isReadonlyArrayNonEmpty(componentBindings(program))) {
+  if (Array.isReadonlyArrayNonEmpty(componentBindings(context.sourceCode))) {
     return;
   }
 
@@ -176,10 +176,10 @@ const checkSchemas = (context: Context, program: ESTree.Program) => {
  * its directory that defines no `Html.component` (a stateless primitive's, which keeps its props schema beside its
  * view).
  */
-const maySchema = (program: ESTree.Program, suffix: Option.Option<string>): boolean => {
+const maySchema = (sourceCode: SourceCode, suffix: Option.Option<string>): boolean => {
   return Option.match(suffix, {
     onNone: () => {
-      return !Array.isReadonlyArrayNonEmpty(componentDefinitions(program));
+      return !Array.isReadonlyArrayNonEmpty(componentDefinitions(sourceCode));
     },
     onSome: (kind) => {
       return kind === MESSAGES;
@@ -207,10 +207,10 @@ export const componentFileKind = defineRule({
     return {
       Program: (node) => {
         if (place.stem !== place.directory) {
-          checkDefinitions(context, node);
+          checkDefinitions(context);
         }
 
-        if (isInComponentDirectory(context.filename) && !maySchema(node, suffix)) {
+        if (isInComponentDirectory(context.filename) && !maySchema(context.sourceCode, suffix)) {
           checkSchemas(context, node);
         }
 
@@ -218,7 +218,7 @@ export const componentFileKind = defineRule({
           onNone: Function.constVoid,
           onSome: (kind) => {
             if (Array.contains(KINDS, kind)) {
-              checkKind(context, node, kind);
+              checkKind(context, kind);
 
               return;
             }

@@ -25,6 +25,11 @@ const PLAIN_SCHEMA_CONSTANT = {
 ruleTester.run('studio/require-branded-ids', requireBrandedIds, {
   invalid: [
     {
+      code: "import { Schema as S } from 'effect'; const DraftIdSchema = S.String;",
+      errors: [PLAIN_SCHEMA_CONSTANT],
+      name: 'an aliased import',
+    },
+    {
       code: 'const read = (draftId: string) => draftId;',
       errors: [PLAIN_TYPE],
     },

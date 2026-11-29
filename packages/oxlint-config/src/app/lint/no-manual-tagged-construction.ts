@@ -1,7 +1,9 @@
 import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMatchPatternObject, isStringLiteral, propertyName } from '../../shared/lib/tagged-values.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
+import { isMatchPatternObject, isStringLiteral } from '../../shared/lib/tagged-values.ts';
 
 /**
  * Whether an object member writes a string literal `_tag`.
@@ -9,7 +11,7 @@ import { isMatchPatternObject, isStringLiteral, propertyName } from '../../share
 const isLiteralTagProperty = (property: ESTree.ObjectPropertyKind): boolean => {
   return Match.value(property).pipe(
     Match.discriminator('type')('Property', (member) => {
-      return Option.contains(propertyName(member), '_tag') && isStringLiteral(member.value);
+      return Option.contains(staticKeyName(member), '_tag') && isStringLiteral(member.value);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -20,9 +22,11 @@ const isLiteralTagProperty = (property: ESTree.ObjectPropertyKind): boolean => {
  */
 export const noManualTaggedConstruction = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       ObjectExpression: (node) => {
-        if (isMatchPatternObject(node)) {
+        if (isMatchPatternObject(references, node)) {
           return;
         }
 

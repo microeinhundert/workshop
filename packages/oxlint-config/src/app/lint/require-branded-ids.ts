@@ -1,8 +1,8 @@
-import { Function, HashSet, Match, Option } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Function, Match, Option } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * Names of an id: `id`, or a camel-case name ending in `Id`, such as `draftId`.
@@ -17,7 +17,7 @@ const ID_SCHEMA_NAME = /^[A-Z][a-zA-Z0-9]*(?:Id|Key)Schema$/u;
 /**
  * Schema members that type a value as plain text.
  */
-const PLAIN_TEXT_SCHEMAS = HashSet.make('NonEmptyString', 'String', 'Trimmed');
+const PLAIN_TEXT_SCHEMAS = ['Schema.NonEmptyString', 'Schema.String', 'Schema.Trimmed'];
 
 /**
  * The name a type annotation types: the parameter, property or class field it belongs to.
@@ -61,27 +61,17 @@ const isNamedLike = (node: ESTree.Node, pattern: RegExp): boolean => {
 /**
  * Whether an expression is a plain text schema: `Schema.String`, `Schema.NonEmptyString` or `Schema.Trimmed`.
  */
-const isPlainTextSchema = (value: ESTree.Node): boolean => {
-  return Match.value(value).pipe(
-    Match.discriminator('type')('MemberExpression', ({ object, property }) => {
-      return (
-        isIdentifierNamed(object, 'Schema') &&
-        Option.exists(identifierName(property), (name) => {
-          return HashSet.has(PLAIN_TEXT_SCHEMAS, name);
-        })
-      );
-    }),
-    Match.orElse(Function.constFalse),
-  );
+const isPlainTextSchema = (references: References, value: ESTree.Node): boolean => {
+  return isReferenceTo(references, value, PLAIN_TEXT_SCHEMAS);
 };
 
 /**
  * Whether an object property names an id and its value is a plain text schema.
  */
-const isPlainIdSchemaField = (property: ESTree.Node): boolean => {
+const isPlainIdSchemaField = (references: References, property: ESTree.Node): boolean => {
   return Match.value(property).pipe(
     Match.discriminator('type')('Property', ({ key, value }) => {
-      return isNamedLike(key, ID_NAME) && isPlainTextSchema(value);
+      return isNamedLike(key, ID_NAME) && isPlainTextSchema(references, value);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -102,8 +92,27 @@ const isPlainIdType = (annotation: ESTree.TSTypeAnnotation): boolean => {
 /**
  * Whether a declarator names the schema of an id or a key and declares it as a plain text schema.
  */
-const isPlainIdSchemaConstant = (declarator: ESTree.VariableDeclarator): boolean => {
-  return isNamedLike(declarator.id, ID_SCHEMA_NAME) && Option.exists(Option.fromNullishOr(declarator.init), isPlainTextSchema);
+const isPlainIdSchemaConstant = (references: References, declarator: ESTree.VariableDeclarator): boolean => {
+  return (
+    isNamedLike(declarator.id, ID_SCHEMA_NAME) &&
+    Option.exists(Option.fromNullishOr(declarator.init), (init) => {
+      return isPlainTextSchema(references, init);
+    })
+  );
+};
+
+/**
+ * Reports a schema field named like an id whose schema is plain text, at its schema.
+ */
+const reportPlainIdSchemaField = (context: Context, references: References, property: ESTree.AssignmentTargetProperty | ESTree.BindingProperty | ESTree.ObjectProperty) => {
+  if (!isPlainIdSchemaField(references, property)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'plainIdSchema',
+    node: property.value,
+  });
 };
 
 /**
@@ -113,16 +122,11 @@ const isPlainIdSchemaConstant = (declarator: ESTree.VariableDeclarator): boolean
  */
 export const requireBrandedIds = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       Property: (node) => {
-        if (!isPlainIdSchemaField(node)) {
-          return;
-        }
-
-        context.report({
-          messageId: 'plainIdSchema',
-          node: node.value,
-        });
+        reportPlainIdSchemaField(context, references, node);
       },
       TSTypeAnnotation: (node) => {
         if (!isPlainIdType(node)) {
@@ -135,7 +139,7 @@ export const requireBrandedIds = defineRule({
         });
       },
       VariableDeclarator: (node) => {
-        if (isPlainIdSchemaConstant(node)) {
+        if (isPlainIdSchemaConstant(references, node)) {
           context.report({
             messageId: 'plainIdSchemaConstant',
             node,

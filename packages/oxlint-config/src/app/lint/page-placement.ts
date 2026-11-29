@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentBindings, componentNameLiteral, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
 import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
@@ -145,8 +145,8 @@ const isPageName = (name: string): boolean => {
 /**
  * The `name` literals the `Html.component` definitions of a module give.
  */
-const definitionNames = (program: ESTree.Program): readonly ESTree.StringLiteral[] => {
-  return Array.flatMap(componentDefinitions(program), (declarator) => {
+const definitionNames = (sourceCode: SourceCode): readonly ESTree.StringLiteral[] => {
+  return Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
     return pipe(Option.fromNullishOr(declarator.init), Option.flatMap(componentNameLiteral), Option.toArray);
   });
 };
@@ -172,11 +172,11 @@ const checkName = (context: Context, name: string, node: ESTree.Node) => {
  * Reports the components of a module outside `src/pages/` named like a page, by their binding or by the `name` their
  * `Html.component` gives.
  */
-const checkNames = (context: Context, program: ESTree.Program) => {
-  Array.forEach(componentBindings(program), (binding) => {
+const checkNames = (context: Context) => {
+  Array.forEach(componentBindings(context.sourceCode), (binding) => {
     checkName(context, binding.name, binding);
   });
-  Array.forEach(definitionNames(program), (literal) => {
+  Array.forEach(definitionNames(context.sourceCode), (literal) => {
     checkName(context, literal.value, literal);
   });
 };
@@ -186,7 +186,7 @@ const checkNames = (context: Context, program: ESTree.Program) => {
  */
 const checkPageRoot = (context: Context, program: ESTree.Program) => {
   if (
-    Array.some(definitionNames(program), (literal) => {
+    Array.some(definitionNames(context.sourceCode), (literal) => {
       return isPageName(literal.value);
     })
   ) {
@@ -273,7 +273,7 @@ export const pagePlacement = defineRule({
         }
 
         if (!isInPages(place.sourceDirectories)) {
-          checkNames(context, node);
+          checkNames(context);
         }
 
         if (place.isPageRoot) {

@@ -1,8 +1,7 @@
 import { Array, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports, type PackageImports } from './module-imports.ts';
-import { isQualifiedMember } from './qualified-member.ts';
+import { destructuredPath, isReferenceTo, packageAndGlobalReferences } from './references.ts';
 
 /**
  * What a rule that bans members of imported modules reports: the qualified members (`Effect.runPromise`), the
@@ -21,50 +20,49 @@ interface BannedMembers {
 const PACKAGE = 'effect';
 
 /**
- * Whether a reference names one of the members through an import of the package, under any local name.
- */
-const isImportedMember = (imports: PackageImports, node: ESTree.Node, members: readonly string[]): boolean => {
-  return Option.exists(importedPath(imports, node), (path) => {
-    return Array.contains(members, path);
-  });
-};
-
-/**
- * The rule's visitors: each import of a banned member by name, and each read of one.
+ * The rule's visitors: each import of a banned member by name, each destructuring of one, and each read of one.
  */
 const bannedReads = (context: Context, { members, messageId }: BannedMembers) => {
-  const imports = packageImports(context.sourceCode.ast, PACKAGE);
+  const references = packageAndGlobalReferences(context.sourceCode, PACKAGE);
+
+  /**
+   * Reports a node when it holds.
+   */
+  const reportWhen = (holds: boolean, node: ESTree.Node) => {
+    if (!holds) {
+      return;
+    }
+
+    context.report({
+      messageId,
+      node,
+    });
+  };
 
   return {
     ImportSpecifier: (node: ESTree.ImportSpecifier) => {
-      if (!isImportedMember(imports, node.local, members)) {
-        return;
-      }
-
-      context.report({
-        messageId,
-        node,
-      });
+      reportWhen(isReferenceTo(references, node.local, members), node);
     },
     MemberExpression: (node: ESTree.MemberExpression) => {
-      if (!isQualifiedMember(node, members) && !isImportedMember(imports, node, members)) {
-        return;
-      }
-
-      context.report({
-        messageId,
-        node,
+      reportWhen(isReferenceTo(references, node, members), node);
+    },
+    Property: (node: ESTree.Node) => {
+      const banned = Option.exists(destructuredPath(references, node), (path) => {
+        return Array.contains(members, path);
       });
+
+      reportWhen(banned, node);
     },
   };
 };
 
 /**
- * A rule that reports every read of the given qualified members, called or passed as a value: written as
- * `Owner.member` with any owner of that name, read through a namespace import of the package under another name
+ * A rule that reports every read of the given qualified members, called or passed as a value, however the reference
+ * reaches it (`referencePath`): `Owner.member`, through an aliased or a namespace import of the package
  * (`import * as Fx from 'effect/Effect'` then `Fx.runPromise`, `import * as effect from 'effect'` then
- * `effect.Effect.runPromise`), or imported by name (`import { runPromise } from 'effect/Effect'`, reported at the
- * import).
+ * `effect.Effect.runPromise`), through a TypeScript wrapper, or imported or destructured by name
+ * (`import { runPromise } from 'effect/Effect'`, reported at the import; `const { runPromise } = Effect`, reported at
+ * the destructuring).
  */
 export const bannedMembersRule = (banned: BannedMembers) => {
   return defineRule({

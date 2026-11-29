@@ -52,5 +52,11 @@ scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {
       ],
     },
   ],
-  valid: ['Predicate.isTagged("Ready")(value);', 'Match.value(value).pipe(Match.tag("Ready", handleReady));', 'if (value.status === "Ready") handleReady(value);', 'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);'],
+  valid: [
+    'Predicate.isTagged("Ready")(value);',
+    'Match.value(value).pipe(Match.tag("Ready", handleReady));',
+    'if (value.status === "Ready") handleReady(value);',
+    'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',
+    'const { catch: recoverAll } = Effect; recoverAll((error) => error._tag === "NotFound" ? recover : fail);',
+  ],
 });

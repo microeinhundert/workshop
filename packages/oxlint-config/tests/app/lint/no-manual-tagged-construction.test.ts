@@ -20,5 +20,5 @@ scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction
       ],
     },
   ],
-  valid: ['Match.when({ _tag: "Ready" }, handleReady);', 'Match.not({ "_tag": "Pending" });', 'Ready.make({ value });', 'new NotFound({ id });', '({ _tag: tag, value });'],
+  valid: ['Match.when({ _tag: "Ready" }, handleReady);', 'const M = Match; M.when({ _tag: "Ready" }, handleReady);', 'Match.not({ "_tag": "Pending" });', 'Ready.make({ value });', 'new NotFound({ id });', '({ _tag: tag, value });'],
 });

@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
   invalid: [
     {
+      code: "import { Effect as Fx, Layer as L } from 'effect'; const layer = Fx.map(Fx.context<Ports>(), (context) => L.syncContext(() => context));",
+      errors: [ERROR],
+      name: 'aliased imports',
+    },
+    {
       code: 'const layer = Effect.map(Effect.context<Ports>(), (context) => Layer.syncContext(() => context));',
       errors: [ERROR],
     },

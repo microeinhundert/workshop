@@ -2,7 +2,7 @@ import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The package whose modules (`Effect.catch`, `Stream.catch`) take a `catch` of their own.
@@ -12,10 +12,10 @@ const EFFECT = 'effect';
 /**
  * Whether a callee is the `.catch` of a Promise: a member named `catch` of anything but a module of `effect`.
  */
-const isPromiseCatch = (imports: PackageImports, callee: ESTree.Expression): boolean => {
+const isPromiseCatch = (references: References, callee: ESTree.Expression): boolean => {
   return Match.value(callee).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
-      return isMemberNamed(member, 'catch') && Option.isNone(importedPath(imports, member.object));
+      return isMemberNamed(member, 'catch') && Option.isNone(referencePath(references, member.object));
     }),
     Match.orElse(Function.constFalse),
   );
@@ -28,11 +28,11 @@ const isPromiseCatch = (imports: PackageImports, callee: ESTree.Expression): boo
  */
 export const noTryCatchInTests = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const references = packageReferences(context.sourceCode, EFFECT);
 
     return {
       CallExpression: (node) => {
-        if (!isPromiseCatch(imports, node.callee)) {
+        if (!isPromiseCatch(references, node.callee)) {
           return;
         }
 

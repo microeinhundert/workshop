@@ -2,9 +2,9 @@ import { Array, Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructor of a mutable in-memory history: `Router.memoryHistory('/library')`.
@@ -20,8 +20,8 @@ const LAYER_BUILDS = ['Layer.effect', 'Layer.effectContext', 'Layer.effectDiscar
 /**
  * Whether a node reads one of the given paths below the package, under any local name of its import.
  */
-const readsOneOf = (imports: PackageImports, paths: readonly string[], node: ESTree.Node): boolean => {
-  return Option.exists(importedPath(imports, node), (read) => {
+const readsOneOf = (references: References, paths: readonly string[], node: ESTree.Node): boolean => {
+  return Option.exists(referencePath(references, node), (read) => {
     return Array.contains(paths, read);
   });
 };
@@ -60,7 +60,7 @@ type SharedHistoryMessage = 'moduleScope' | 'sharedByBuilds';
  * Why a `Router.memoryHistory()` call is shared by every build of the layer it reaches, if it is: made at module scope,
  * or passed into what a function returns outside the callback of a layer constructor.
  */
-const sharedHistory = (effectImports: PackageImports, node: ESTree.Node): Option.Option<SharedHistoryMessage> => {
+const sharedHistory = (effectImports: References, node: ESTree.Node): Option.Option<SharedHistoryMessage> => {
   const ancestors = ancestorsBelowProgram(node);
   const fnIndex = Array.findFirstIndex(ancestors, isRuntimeFunction);
 
@@ -94,9 +94,8 @@ const sharedHistory = (effectImports: PackageImports, node: ESTree.Node): Option
  */
 export const noSharedMemoryHistory = defineRule({
   create: (context) => {
-    const { ast } = context.sourceCode;
-    const uiImports = packageImports(ast, EFFECT_UI);
-    const effectImports = packageImports(ast, 'effect');
+    const uiImports = packageReferences(context.sourceCode, EFFECT_UI);
+    const effectImports = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (node) => {

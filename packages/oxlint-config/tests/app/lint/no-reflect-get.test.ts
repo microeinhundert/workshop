@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-reflect-get', noReflectGet, {
   invalid: [
     {
+      code: 'const { get: read } = globalThis.Reflect; const value = read(owner, key);',
+      errors: [ERROR],
+      name: 'a method destructured from a global owner',
+    },
+    {
       code: 'const value = Reflect.get(owner, key);',
       errors: [ERROR],
       name: 'static access',

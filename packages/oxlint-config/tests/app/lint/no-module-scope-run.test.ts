@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-module-scope-run', noModuleScopeRun, {
   invalid: [
     {
+      code: "import * as Fx from 'effect/Effect'; const observed = Fx.runSync(decodeObserved(JSON_TEXT));",
+      errors: [ERROR],
+      name: 'a namespace import of a subpath',
+    },
+    {
       code: "import { Effect } from 'effect'; const observed = Effect.runSync(decodeObserved(JSON_TEXT));",
       errors: [ERROR],
     },

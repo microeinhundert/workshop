@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, declarators } from './effect-ui-components.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
@@ -287,11 +287,11 @@ const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBindin
 /**
  * The components a module defines at its top level: its `Html.component(…)` bindings and its view functions.
  */
-export const componentBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+export const componentBindings = (sourceCode: SourceCode): readonly ComponentBinding[] => {
   return [
-    ...Array.flatMap(componentDefinitions(program), (declarator) => {
+    ...Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
       return Option.toArray(boundIdentifier(declarator));
     }),
-    ...viewFunctionBindings(program),
+    ...viewFunctionBindings(sourceCode.ast),
   ];
 };

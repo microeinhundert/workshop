@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
   invalid: [
     {
+      code: "import { Schema as S } from 'effect'; const FIELDS = { cause: S.Defect(), message: S.String };",
+      errors: [ERROR],
+      name: 'an aliased import',
+    },
+    {
       code: 'const FIELDS = { cause: Schema.Defect(), message: Schema.String };',
       errors: [ERROR],
     },

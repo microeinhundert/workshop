@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-catch-cause', noCatchCause, {
   invalid: [
     {
+      code: "import { Effect as Fx } from 'effect'; const rendered = render(source).pipe(Fx.catchCause(previewUnavailable));",
+      errors: [ERROR],
+      name: 'an aliased import',
+    },
+    {
       code: 'const rendered = render(source).pipe(Effect.catchCause(previewUnavailable));',
       errors: [ERROR],
     },

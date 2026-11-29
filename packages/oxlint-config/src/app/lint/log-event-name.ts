@@ -2,10 +2,9 @@ import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { propertyName } from '../../shared/lib/tagged-values.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
  * The package whose `Effect` module logs.
@@ -36,23 +35,21 @@ const EVENT_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u;
 /**
  * The qualified name of a callee, read through an import of `effect` or written as `Effect.*`.
  */
-const calleeName = (imports: PackageImports, callee: ESTree.Node): Option.Option<string> => {
-  return Option.orElse(importedPath(imports, callee), () => {
-    return qualifiedMemberName(callee);
-  });
+const calleeName = (references: References, callee: ESTree.Node): Option.Option<string> => {
+  return referencePath(references, callee);
 };
 
 /**
  * Whether a callee writes a log entry: one of the logging functions of `Effect`, or the function
  * `Effect.logWithLevel(level)` returns.
  */
-const isLogCall = (imports: PackageImports, callee: ESTree.Expression | ESTree.Super): boolean => {
+const isLogCall = (references: References, callee: ESTree.Expression | ESTree.Super): boolean => {
   return Match.value(callee).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return Option.contains(calleeName(imports, call.callee), LOG_WITH_LEVEL);
+      return Option.contains(calleeName(references, call.callee), LOG_WITH_LEVEL);
     }),
     Match.orElse((written) => {
-      return Option.exists(calleeName(imports, written), (qualified) => {
+      return Option.exists(calleeName(references, written), (qualified) => {
         return HashSet.has(LOG_FUNCTIONS, qualified);
       });
     }),
@@ -97,7 +94,7 @@ const logOption = (argument: ESTree.CallExpression['arguments'][number]): Option
   return Match.value(argument).pipe(
     Match.discriminator('type')('ObjectExpression', (options) => {
       return Array.findFirst(options.properties, (property): property is ESTree.ObjectProperty => {
-        return property.type === 'Property' && Option.contains(propertyName(property), 'log');
+        return property.type === 'Property' && Option.contains(staticKeyName(property), 'log');
       });
     }),
     Match.orElse(Option.none<ESTree.ObjectProperty>),
@@ -107,8 +104,8 @@ const logOption = (argument: ESTree.CallExpression['arguments'][number]): Option
 /**
  * The `log` option of an `Effect.ignore` or `Effect.ignoreCause` call, given as its only argument or after its effect.
  */
-const ignoreLogOption = (imports: PackageImports, node: ESTree.CallExpression): Option.Option<ESTree.ObjectProperty> => {
-  const isIgnore = Option.exists(calleeName(imports, node.callee), (qualified) => {
+const ignoreLogOption = (references: References, node: ESTree.CallExpression): Option.Option<ESTree.ObjectProperty> => {
+  const isIgnore = Option.exists(calleeName(references, node.callee), (qualified) => {
     return HashSet.has(IGNORE_FUNCTIONS, qualified);
   });
 
@@ -153,11 +150,11 @@ const reportLogEntry = (context: Context, node: ESTree.CallExpression): void => 
  */
 export const logEventName = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT);
+    const references = packageAndGlobalReferences(context.sourceCode, EFFECT);
 
     return {
       CallExpression: (node) => {
-        const ignoreLog = ignoreLogOption(imports, node);
+        const ignoreLog = ignoreLogOption(references, node);
 
         if (Option.isSome(ignoreLog)) {
           context.report({
@@ -166,7 +163,7 @@ export const logEventName = defineRule({
           });
         }
 
-        if (!isLogCall(imports, node.callee)) {
+        if (!isLogCall(references, node.callee)) {
           return;
         }
 

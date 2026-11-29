@@ -3,8 +3,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The constructor of a union of messages or events below the package.
@@ -128,8 +128,8 @@ const isMessagesBinding = (node: ESTree.Node): boolean => {
  * Whether a call builds a component's messages or events: `UiSchema.TaggedEnum` bound to a name ending in `Message`,
  * `Messages` or `Events`.
  */
-const isMessageUnion = (imports: PackageImports, node: ESTree.CallExpression): boolean => {
-  return Option.contains(importedPath(imports, node.callee), TAGGED_ENUM) && isMessagesBinding(node.parent);
+const isMessageUnion = (references: References, node: ESTree.CallExpression): boolean => {
+  return Option.contains(referencePath(references, node.callee), TAGGED_ENUM) && isMessagesBinding(node.parent);
 };
 
 /**
@@ -138,13 +138,13 @@ const isMessageUnion = (imports: PackageImports, node: ESTree.CallExpression): b
  */
 export const pastTenseMessages = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT_UI);
+    const references = packageReferences(context.sourceCode, EFFECT_UI);
 
     return {
       CallExpression: (node) => {
         const members = Option.filter(Array.head(node.arguments), isNodeOfType('ObjectExpression'));
 
-        if (!isMessageUnion(imports, node) || Option.isNone(members)) {
+        if (!isMessageUnion(references, node) || Option.isNone(members)) {
           return;
         }
 

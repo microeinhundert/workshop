@@ -113,11 +113,11 @@ export const componentNamePrefix = defineRule({
     const heads = moduleHeads(context.filename);
 
     return {
-      Program: (node) => {
-        Array.forEach(componentBindings(node), (binding) => {
+      Program: () => {
+        Array.forEach(componentBindings(context.sourceCode), (binding) => {
           checkBinding(context, heads, binding);
         });
-        Array.forEach(componentDefinitions(node), (declarator) => {
+        Array.forEach(componentDefinitions(context.sourceCode), (declarator) => {
           checkName(context, Array.headNonEmpty(heads), declarator);
         });
       },

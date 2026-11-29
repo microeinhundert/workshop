@@ -2,7 +2,7 @@ import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * Whether a node is the object property `cause`.
@@ -43,11 +43,13 @@ const causeOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
  */
 export const noEncodedFailureCause = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     /**
      * Reports the `cause` property a reference to one of the encoding schemas is declared in.
      */
     const reportCause = (callee: ESTree.Node) => {
-      if (!isQualifiedMember(callee, ENCODING_SCHEMAS)) {
+      if (!isReferenceTo(references, callee, ENCODING_SCHEMAS)) {
         return;
       }
 

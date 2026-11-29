@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-reflect-apply', noReflectApply, {
   invalid: [
     {
+      code: 'const { apply } = Reflect; const value = apply(operation, owner, args);',
+      errors: [ERROR],
+      name: 'a destructured method',
+    },
+    {
       code: 'const value = Reflect.apply(operation, owner, args);',
       errors: [ERROR],
     },

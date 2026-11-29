@@ -1,15 +1,17 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isGlobalReflectMethodCall } from '../../shared/lib/reflect-method.ts';
+import { globalReferences, isReferenceTo } from '../../shared/lib/references.ts';
 
 /**
  * Bans `Reflect.apply`, which bypasses ordinary typed function calls.
  */
 export const noReflectApply = defineRule({
   create: (context) => {
+    const references = globalReferences(context.sourceCode);
+
     return {
       CallExpression: (node) => {
-        if (!isGlobalReflectMethodCall(context.sourceCode, node.callee, 'apply')) {
+        if (!isReferenceTo(references, node.callee, ['Reflect.apply'])) {
           return;
         }
 

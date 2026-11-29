@@ -2,6 +2,16 @@ import { Option, Predicate } from 'effect';
 import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 /**
+ * An identifier of any kind, one that reads a binding or one that declares it.
+ */
+export type IdentifierNode = Extract<
+  ESTree.Node,
+  {
+    readonly type: 'Identifier';
+  }
+>;
+
+/**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.
  */
 const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
@@ -17,6 +27,6 @@ const variableInScope = (scope: null | Scope, name: string): Option.Option<Varia
 /**
  * Binding an identifier refers to, found by walking the lexical scopes outward from its use.
  */
-export const resolveVariable = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<Variable> => {
+export const resolveVariable = (sourceCode: SourceCode, identifier: IdentifierNode): Option.Option<Variable> => {
   return variableInScope(sourceCode.getScope(identifier), identifier.name);
 };

@@ -14,6 +14,16 @@ const OTHER_SERVICE = "export class Clock extends Context.Service<Clock, ClockSh
 ruleTester.run('studio/single-service-module', singleServiceModule, {
   invalid: [
     {
+      code: "import * as effect from 'effect'; export class DraftService extends effect.Context.Service<DraftService, DraftServiceShape>()('@studio/DraftService') {} export class Clock extends effect.Context.Service<Clock, ClockShape>()('@studio/Clock') {}",
+      errors: [
+        {
+          messageId: 'singleService',
+        },
+      ],
+      filename: '/repo/src/features/drafts/lib/draft-service.ts',
+      name: 'a namespace import',
+    },
+    {
       code: `${SERVICE}\n${OTHER_SERVICE}`,
       errors: [
         {

@@ -4,8 +4,8 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
@@ -88,8 +88,8 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 /**
  * Whether a callee is the `pipe` function of Effect, as `pipe`, `Function.pipe` or a local name of either.
  */
-const isPipeFunction = (callee: ESTree.Node, imports: PackageImports): boolean => {
-  return Option.exists(importedPath(imports, callee), (path) => {
+const isPipeFunction = (callee: ESTree.Node, references: References): boolean => {
+  return Option.exists(referencePath(references, callee), (path) => {
     return path === 'pipe' || path === 'Function.pipe';
   });
 };
@@ -97,7 +97,7 @@ const isPipeFunction = (callee: ESTree.Node, imports: PackageImports): boolean =
 /**
  * Whether an expression is a `pipe` call, written as `pipe(…)` of Effect or as the method `value.pipe(…)`.
  */
-const isPipeCall = (expression: ESTree.Node, imports: PackageImports): boolean => {
+const isPipeCall = (expression: ESTree.Node, references: References): boolean => {
   return Match.value(expression).pipe(
     Match.discriminator('type')('CallExpression', ({ callee }) => {
       return Match.value(callee).pipe(
@@ -105,7 +105,7 @@ const isPipeCall = (expression: ESTree.Node, imports: PackageImports): boolean =
           return Option.contains(memberName(member), 'pipe');
         }),
         Match.orElse((function_) => {
-          return isPipeFunction(function_, imports);
+          return isPipeFunction(function_, references);
         }),
       );
     }),
@@ -116,9 +116,9 @@ const isPipeCall = (expression: ESTree.Node, imports: PackageImports): boolean =
 /**
  * Whether the first argument of a call is a `pipe`, past any parentheses around it.
  */
-const hasPipedSubject = (call: ESTree.CallExpression, imports: PackageImports): boolean => {
+const hasPipedSubject = (call: ESTree.CallExpression, references: References): boolean => {
   return Option.exists(Array.head(call.arguments), (argument) => {
-    return argument.type !== 'SpreadElement' && isPipeCall(unwrapParentheses(argument), imports);
+    return argument.type !== 'SpreadElement' && isPipeCall(unwrapParentheses(argument), references);
   });
 };
 
@@ -246,8 +246,8 @@ const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
  * What a program imports from each package whose helpers the tables list, with the prefix of that package in them.
  */
 interface HelperImports {
-  readonly imports: PackageImports;
   readonly prefix: string;
+  readonly references: References;
 }
 
 /**
@@ -255,7 +255,7 @@ interface HelperImports {
  */
 interface ProgramImports {
   readonly helpers: readonly HelperImports[];
-  readonly pipe: PackageImports;
+  readonly pipe: References;
 }
 
 /**
@@ -263,8 +263,8 @@ interface ProgramImports {
  * package. The modules of `effect/unstable/*` read as the ones they were promoted to.
  */
 const helperName = (helperImports: readonly HelperImports[], callee: ESTree.Node): Option.Option<string> => {
-  return Array.findFirst(helperImports, ({ imports, prefix }) => {
-    return Option.map(importedPath(imports, callee), (path) => {
+  return Array.findFirst(helperImports, ({ prefix, references }) => {
+    return Option.map(referencePath(references, callee), (path) => {
       return pipe(prefix, String.concat(pipe(path, String.replace(/^unstable\./u, ''))));
     });
   });
@@ -274,13 +274,13 @@ const helperName = (helperImports: readonly HelperImports[], callee: ESTree.Node
  * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
  * itself a `pipe` step.
  */
-const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): Option.Option<PipedSubject> => {
-  if (!hasPipedSubject(call, imports.pipe)) {
+const pipedSubjectOf = (call: ESTree.CallExpression, references: ProgramImports): Option.Option<PipedSubject> => {
+  if (!hasPipedSubject(call, references.pipe)) {
     return Option.none();
   }
 
   return pipe(
-    helperName(imports.helpers, call.callee),
+    helperName(references.helpers, call.callee),
     Option.flatMap((helper): Option.Option<PipedSubject> => {
       if (HashSet.has(UNARY_STEPS, helper) && call.arguments.length === 1) {
         return Option.some({
@@ -304,8 +304,8 @@ const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): O
 /**
  * Reports a call that takes a `pipe` as its subject.
  */
-const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: ProgramImports): void => {
-  Option.match(pipedSubjectOf(node, imports), {
+const reportPipedSubject = (context: Context, node: ESTree.CallExpression, references: ProgramImports): void => {
+  Option.match(pipedSubjectOf(node, references), {
     onNone: Function.constVoid,
     onSome: ({ helper, messageId }) => {
       context.report({
@@ -326,19 +326,19 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, impor
  */
 export const preferPipe = defineRule({
   create: (context) => {
-    const imports: ProgramImports = {
+    const references: ProgramImports = {
       helpers: Array.map(HELPER_PACKAGES, ({ name, prefix }) => {
         return {
-          imports: packageImports(context.sourceCode.ast, name),
           prefix,
+          references: packageReferences(context.sourceCode, name),
         };
       }),
-      pipe: packageImports(context.sourceCode.ast, 'effect'),
+      pipe: packageReferences(context.sourceCode, 'effect'),
     };
 
     return {
       CallExpression: (node) => {
-        reportPipedSubject(context, node, imports);
+        reportPipedSubject(context, node, references);
 
         if (Option.isNone(pipeableCall(node)) || isSubject(node)) {
           return;

@@ -8,6 +8,18 @@ describe('studio/no-unsafe-effect-apis', () => {
     ruleTester.run('studio/no-unsafe-effect-apis', noUnsafeEffectApis, {
       invalid: [
         {
+          code: "import * as R from 'effect/Ref'; const value = R.getUnsafe(ref);",
+          errors: [
+            {
+              data: {
+                api: 'Ref.getUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a namespace import of a subpath',
+        },
+        {
           code: 'const random = SecureRandom.make(SecureRandom.randomBytesUnsafe);',
           errors: [
             {

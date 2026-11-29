@@ -1,13 +1,14 @@
-import { HashSet, Match, Option, pipe, Predicate } from 'effect';
+import { Array, HashSet, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
+import { importedName } from '../../shared/lib/module-imports.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The modules that export Vitest's mocking tools.
  */
-const VITEST_SOURCES = HashSet.make('@effect/vitest', 'vite-plus/test', 'vitest');
+const VITEST_SOURCES = ['@effect/vitest', 'vite-plus/test', 'vitest'];
 
 /**
  * Names of the objects Vitest's mocking tools hang on.
@@ -30,11 +31,12 @@ const MOCK_METHODS = HashSet.make('mockClear', 'mockImplementation', 'mockImplem
 const MOCKING_EXPORTS = HashSet.make('Mock', 'MockInstance', 'Mocked', 'MockedFunction', 'MockedObject', 'vi', 'vitest');
 
 /**
- * Whether a member read starts from `vi` or `vitest` and names one of the spy members.
+ * Whether a member read starts from Vitest's `vi` or `vitest`, imported under any name, read from a namespace import
+ * or used as a global, and names one of the spy members.
  */
-const isViSpyMember = (node: ESTree.MemberExpression): boolean => {
-  const startsFromVitest = Option.exists(identifierName(node.object), (name) => {
-    return HashSet.has(VITEST_OBJECTS, name);
+const isViSpyMember = (references: References, node: ESTree.MemberExpression): boolean => {
+  const startsFromVitest = Option.exists(referencePath(references, node.object), (path) => {
+    return HashSet.has(VITEST_OBJECTS, path);
   });
 
   return (
@@ -60,24 +62,10 @@ const isMockRecord = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * The name a specifier imports from its module.
- */
-const importedName = (specifier: ESTree.ImportSpecifier): Option.Option<string> => {
-  return Match.value(specifier.imported).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some(identifier.name);
-    }),
-    Match.orElse((literal) => {
-      return Option.liftPredicate(literal.value, Predicate.isString);
-    }),
-  );
-};
-
-/**
  * Whether a specifier is imported from a Vitest module.
  */
 const isFromVitest: Predicate.Predicate<ESTree.ImportSpecifier> = ({ parent }) => {
-  return parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
+  return parent.type === 'ImportDeclaration' && Array.contains(VITEST_SOURCES, parent.source.value);
 };
 
 /**
@@ -98,8 +86,8 @@ const isMockingImport: Predicate.Predicate<ESTree.ImportSpecifier> = pipe(isFrom
  * The message a member read earns: a spy member of `vi`, a method or record only a mock has, or none for any other
  * member.
  */
-const mockingMemberMessage = (node: ESTree.MemberExpression): Option.Option<'mockMethod' | 'vitestSpy'> => {
-  if (isViSpyMember(node)) {
+const mockingMemberMessage = (references: References, node: ESTree.MemberExpression): Option.Option<'mockMethod' | 'vitestSpy'> => {
+  if (isViSpyMember(references, node)) {
     return Option.some('vitestSpy');
   }
 
@@ -122,6 +110,8 @@ const mockingMemberMessage = (node: ESTree.MemberExpression): Option.Option<'moc
  */
 export const noVitestSpies = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, ...VITEST_SOURCES);
+
     return {
       ImportSpecifier: (node) => {
         if (!isMockingImport(node)) {
@@ -134,7 +124,7 @@ export const noVitestSpies = defineRule({
         });
       },
       MemberExpression: (node) => {
-        const messageId = mockingMemberMessage(node);
+        const messageId = mockingMemberMessage(references, node);
 
         if (Option.isNone(messageId)) {
           return;

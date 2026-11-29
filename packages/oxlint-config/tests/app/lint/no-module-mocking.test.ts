@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-module-mocking', noModuleMocking, {
   invalid: [
     {
+      code: "import * as V from 'vitest'; V.vi.mock('./user-store');",
+      errors: [ERROR],
+      name: 'a namespace import',
+    },
+    {
       code: "vi.mock('./user-store');",
       errors: [ERROR],
     },

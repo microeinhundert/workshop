@@ -4,6 +4,15 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-pipe-flat-map', noPipeFlatMap, {
   invalid: [
     {
+      code: "import { Effect as Fx } from 'effect'; const program = load.pipe(Fx.flatMap((value) => { return show(value); }));",
+      errors: [
+        {
+          messageId: 'pipeFlatMap',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
       code: 'const program = load.pipe(Effect.flatMap((value) => { return show(value); }));',
       errors: [
         {

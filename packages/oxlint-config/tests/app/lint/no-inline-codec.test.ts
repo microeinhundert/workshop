@@ -18,6 +18,11 @@ const HTTP_ERROR = {
 ruleTester.run('studio/no-inline-codec', noInlineCodec, {
   invalid: [
     {
+      code: "import * as S from 'effect/Schema'; const read = (json) => { return S.decodeEffect(schema)(json); };",
+      errors: [ERROR],
+      name: 'a namespace import of a subpath',
+    },
+    {
       code: 'const read = (json) => { return Schema.decodeEffect(schema)(json); };',
       errors: [ERROR],
     },

@@ -1,6 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * Bans `Option.map` whose result is thrown away. `map` derives a value; running an effect on a present value is what
@@ -8,9 +8,11 @@ import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
  */
 export const noDiscardedOptionMap = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       ExpressionStatement: (node) => {
-        if (node.expression.type !== 'CallExpression' || !isQualifiedMember(node.expression.callee, ['Option.map'])) {
+        if (node.expression.type !== 'CallExpression' || !isReferenceTo(references, node.expression.callee, ['Option.map'])) {
           return;
         }
 

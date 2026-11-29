@@ -11,6 +11,11 @@ const UNKNOWN_ERROR = {
 ruleTester.run('studio/no-unknown-assertion-type', noUnknownAssertionType, {
   invalid: [
     {
+      code: "import { assert as check } from '@effect/vitest'; check.deepStrictEqual<unknown>(actual, expected);",
+      errors: [UNKNOWN_ERROR],
+      name: 'an aliased import',
+    },
+    {
       code: 'assert.deepStrictEqual<unknown>(actual, expected);',
       errors: [UNKNOWN_ERROR],
     },

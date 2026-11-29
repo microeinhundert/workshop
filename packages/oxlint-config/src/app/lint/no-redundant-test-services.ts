@@ -5,14 +5,19 @@ import { childNodes } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
-import { importedPath } from '../../shared/lib/module-imports.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
+import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { propertyName } from '../../shared/lib/tagged-values.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
-import { isLayerOpener, isVitestIt, type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
+import { isLayerOpener, type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+
+/**
+ * The packages the test services, `Effect` and `TestHost` are imported from: `effect`, its `effect/testing` and the
+ * `@effect/ui/testing` of Effect UI.
+ */
+const EFFECT_PACKAGES = ['effect', 'effect/testing', '@effect/ui/testing'];
 
 /**
  * The test services `it.effect` and `layer(…)` of `@effect/vitest` already provide, unless a `layer(…)` block passes
@@ -21,116 +26,10 @@ import { isLayerOpener, isVitestIt, type VitestReferences, vitestReferences } fr
 const PROVIDED_SERVICES = ['TestClock.layer', 'TestConsole.layer'];
 
 /**
- * The testers of `@effect/vitest` that run their body in a scope that closes when the run ends: when the test finishes,
- * or after each generated sample for their `.prop`.
- */
-const SCOPED_TESTERS = ['effect', 'live'];
-
-/**
- * The modifiers of a tester that register a test directly: `it.effect.skip('name', …)`.
- */
-const TESTER_MODIFIERS = ['fails', 'only', 'skip'];
-
-/**
- * The modifiers of a tester that take an argument and return the function that registers a test:
- * `it.effect.skipIf(condition)('name', …)`, `it.effect.each(cases)('name', …)`.
- */
-const TESTER_FACTORIES = ['each', 'runIf', 'skipIf'];
-
-/**
- * Whether a node reads one of the given members of a node that passes `isOwner`.
- */
-const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predicate.Predicate<ESTree.Expression>): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return (
-        isOwner(member.object) &&
-        Option.exists(memberName(member), (name) => {
-          return Array.contains(names, name);
-        })
-      );
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a node reads a scoped tester: `<it>.effect` or `<it>.live` of the `it` of `@effect/vitest` (imported under any
- * name, or read from a namespace import as `Vitest.it`), or `<it>.effect` of the `it` a `layer(…)` block passes its body,
- * as `nodeIt.effect` (that `it` is `MethodsNonLive` and has no `live`).
- */
-const isScopedTester = (references: VitestReferences, node: ESTree.Node): boolean => {
-  return isMemberOf(node, SCOPED_TESTERS, (owner) => {
-    return isVitestIt(references, owner);
-  });
-};
-
-/**
- * Whether a callee registers a scoped Effect test: a scoped tester itself, one of its modifiers (`.skip`, `.only`,
- * `.fails`), or the function one of its factories returns (`.skipIf(c)`, `.runIf(c)`, `.each(cases)`).
- */
-const isScopedTestRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
-  /**
-   * Whether a node reads a scoped tester of this file.
-   */
-  const isTester = (node: ESTree.Node) => {
-    return isScopedTester(references, node);
-  };
-
-  /**
-   * Whether a node reads a modifier of a scoped tester.
-   */
-  const isModifier = (node: ESTree.Node) => {
-    return isMemberOf(node, TESTER_MODIFIERS, isTester);
-  };
-
-  /**
-   * Whether a node is the function a factory of a scoped tester returns.
-   */
-  const isFactoryResult = (node: ESTree.Node) => {
-    return node.type === 'CallExpression' && isMemberOf(node.callee, TESTER_FACTORIES, isTester);
-  };
-
-  return pipe(isTester, Predicate.or(isModifier), Predicate.or(isFactoryResult))(callee);
-};
-
-/**
- * Whether a callee registers a scoped property test: `<it>.effect.prop(name, arbitraries, body)`.
- */
-const isScopedPropRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
-  return isMemberOf(callee, ['prop'], (node) => {
-    return isScopedTester(references, node);
-  });
-};
-
-/**
- * Whether a node is a test's name: a string literal or a template.
- */
-const isTestName: Predicate.Predicate<ESTree.Node> = pipe(isNodeOfType('Literal'), Predicate.or(isNodeOfType('TemplateLiteral')));
-
-/**
- * The body of a call that registers a scoped Effect test: a scoped tester, or one of its modifiers or factories, called
- * with the test's name and its body, as `it.live('name', () => …)`, `it.effect.each(cases)('name', (c) => …)` or
- * `nodeIt.effect('name', () => …)` of a `layer(…)`, or its `prop` called with the name, the arbitraries and the body,
- * as `it.effect.prop('name', [arbitrary], (values) => …)`; none for any other call.
- */
-const scopedTestBody = (references: VitestReferences, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  const isNamed = Option.exists(Array.head(node.arguments), isTestName);
-
-  const isProp = isScopedPropRegistration(references, node.callee);
-
-  if ((!isProp && !isScopedTestRegistration(references, node.callee)) || !isNamed) {
-    return Option.none();
-  }
-
-  return Array.get(node.arguments, isProp ? 2 : 1);
-};
-
-/**
  * Whether a node reads `Effect.scoped`.
  */
-const isEffectScoped = (node: ESTree.Node): boolean => {
-  return isQualifiedMember(node, ['Effect.scoped']);
+const isEffectScoped = (effect: References, node: ESTree.Node): boolean => {
+  return isReferenceTo(effect, node, ['Effect.scoped']);
 };
 
 /**
@@ -172,8 +71,8 @@ const pipedSteps = (node: ESTree.CallExpression): readonly ESTree.Node[] => {
  * step closes its scope before that step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of
  * the scope the layer is built in, so the body's finalizers run while the layer's services are still open.
  */
-const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
-  if (node.type === 'CallExpression' && isEffectScoped(node.callee)) {
+const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.Node[] => {
+  if (node.type === 'CallExpression' && isEffectScoped(effect, node.callee)) {
     return [node.callee];
   }
 
@@ -181,7 +80,14 @@ const wrappingScopes = (node: ESTree.Node): readonly ESTree.Node[] => {
     return [];
   }
 
-  return pipe(pipedSteps(node), Array.last, Option.filter(isEffectScoped), Option.toArray);
+  return pipe(
+    pipedSteps(node),
+    Array.last,
+    Option.filter((step) => {
+      return isEffectScoped(effect, step);
+    }),
+    Option.toArray,
+  );
 };
 
 /**
@@ -192,29 +98,35 @@ const EFFECT_FUNCTIONS = ['Effect.fn', 'Effect.fnUntraced'];
 /**
  * Whether a node is a call of `Effect.fn`, `Effect.fnUntraced` or a function like them.
  */
-const returnsEffectFunction = (node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isQualifiedMember(node.callee, EFFECT_FUNCTIONS);
+const returnsEffectFunction = (effect: References, node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && isReferenceTo(effect, node.callee, EFFECT_FUNCTIONS);
 };
 
 /**
  * Whether a callee builds an Effect function: `Effect.fn`, `Effect.fnUntraced`, or the function `Effect.fn('name')`
  * returns.
  */
-const isEffectFunction = (callee: ESTree.Node): boolean => {
-  return isQualifiedMember(callee, EFFECT_FUNCTIONS) || returnsEffectFunction(callee);
+const isEffectFunction = (effect: References, callee: ESTree.Node): boolean => {
+  return isReferenceTo(effect, callee, EFFECT_FUNCTIONS) || returnsEffectFunction(effect, callee);
 };
 
 /**
  * The `Effect.scoped` that wraps a test body written without a block: the last step piped after the generator of
  * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as `() => body.pipe(Effect.scoped)`.
  */
-const bodyScopes = (body: ESTree.Node): readonly ESTree.Node[] => {
-  if (body.type === 'CallExpression' && isEffectFunction(body.callee) && body.arguments.length > 1) {
-    return pipe(Array.last(body.arguments), Option.filter(isEffectScoped), Option.toArray);
+const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node[] => {
+  if (body.type === 'CallExpression' && isEffectFunction(effect, body.callee) && body.arguments.length > 1) {
+    return pipe(
+      Array.last(body.arguments),
+      Option.filter((step) => {
+        return isEffectScoped(effect, step);
+      }),
+      Option.toArray,
+    );
   }
 
   if (body.type === 'ArrowFunctionExpression' && body.body.type !== 'BlockStatement') {
-    return wrappingScopes(body.body);
+    return wrappingScopes(effect, body.body);
   }
 
   return [];
@@ -224,7 +136,7 @@ const bodyScopes = (body: ESTree.Node): readonly ESTree.Node[] => {
  * The `Effect.scoped` that wraps what a `return` of a test body returns, at any depth of its block (inside an `if` or a
  * `try`), but not inside a function nested in the body.
  */
-const returnedScopes = (references: VitestReferences, node: ESTree.ReturnStatement): readonly ESTree.Node[] => {
+const returnedScopes = (references: VitestReferences, effect: References, node: ESTree.ReturnStatement): readonly ESTree.Node[] => {
   const boundary = enclosingBoundary(node);
   const { parent } = boundary;
 
@@ -232,7 +144,7 @@ const returnedScopes = (references: VitestReferences, node: ESTree.ReturnStateme
     return [];
   }
 
-  return wrappingScopes(node.argument);
+  return wrappingScopes(effect, node.argument);
 };
 
 /**
@@ -243,11 +155,11 @@ const HOSTLESS_FILES = ['.scene.test.ts', '.story.test.ts'];
 /**
  * Whether a node reads `TestHost.layer`, or holds a node that does.
  */
-const containsTestHost = (context: Context, node: ESTree.Node): boolean => {
+const containsTestHost = (context: Context, effect: References, node: ESTree.Node): boolean => {
   return (
-    isQualifiedMember(node, ['TestHost.layer']) ||
+    isReferenceTo(effect, node, ['TestHost.layer']) ||
     Array.some(childNodes(node, context.sourceCode.visitorKeys), (child) => {
-      return containsTestHost(context, child);
+      return containsTestHost(context, effect, child);
     })
   );
 };
@@ -257,17 +169,26 @@ const containsTestHost = (context: Context, node: ESTree.Node): boolean => {
  * itself, or an identifier whose `const` initializer in this file contains one. A binding imported from another module
  * has no initializer to read here.
  */
-const isTestHostArgument = (context: Context, argument: ESTree.Argument): boolean => {
+const isTestHostArgument = (context: Context, effect: References, argument: ESTree.Argument): boolean => {
   return Match.value(argument).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, identifier), constInitializer), (initializer) => {
-        return containsTestHost(context, initializer);
+        return containsTestHost(context, effect, initializer);
       });
     }),
     Match.orElse((other) => {
-      return containsTestHost(context, other);
+      return containsTestHost(context, effect, other);
     }),
   );
+};
+
+/**
+ * Whether a file is a Scene or a Story, whose tests run without a host.
+ */
+const isHostlessFile = (filename: string): boolean => {
+  return Array.some(HOSTLESS_FILES, (suffix) => {
+    return pipe(filename, String.endsWith(suffix));
+  });
 };
 
 /**
@@ -275,16 +196,14 @@ const isTestHostArgument = (context: Context, argument: ESTree.Argument): boolea
  * needs.
  */
 const providedHosts = (context: Context, references: VitestReferences, node: ESTree.CallExpression): readonly ESTree.Node[] => {
-  const isHostless = Array.some(HOSTLESS_FILES, (suffix) => {
-    return pipe(context.filename, String.endsWith(suffix));
-  });
-
-  if (!isHostless || !isLayerOpener(references, node.callee)) {
+  if (!isHostlessFile(context.filename) || !isLayerOpener(references, node.callee)) {
     return [];
   }
 
+  const effect = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
+
   return Array.filter(Array.take(node.arguments, 1), (argument) => {
-    return isTestHostArgument(context, argument);
+    return isTestHostArgument(context, effect, argument);
   });
 };
 
@@ -301,7 +220,7 @@ const isTrueLiteral = (node: ESTree.Node): boolean => {
 const isExcludeTestServicesProperty = (member: ESTree.ObjectPropertyKind): boolean => {
   return Match.value(member).pipe(
     Match.discriminator('type')('Property', (property) => {
-      return Option.contains(propertyName(property), 'excludeTestServices') && isTrueLiteral(property.value);
+      return Option.contains(staticKeyName(property), 'excludeTestServices') && isTrueLiteral(property.value);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -342,7 +261,7 @@ const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): bo
  * Whether a member read is `it.live` of `@effect/vitest`.
  */
 const isItLive = (references: VitestReferences, member: ESTree.MemberExpression): boolean => {
-  return Option.contains(memberName(member), 'live') && Option.contains(importedPath(references.imports, member.object), 'it');
+  return Option.contains(memberName(member), 'live') && Option.contains(referencePath(references, member.object), 'it');
 };
 
 /**
@@ -410,14 +329,19 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
 export const noRedundantTestServices = defineRule({
   create: (context) => {
     const references = vitestReferences(context.sourceCode);
+    const effect = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
 
     return {
       CallExpression: (node) => {
-        reportAll(context, 'redundantTestScope', pipe(scopedTestBody(references, node), Option.toArray, Array.flatMap(bodyScopes)));
+        const scopes = Array.flatMap(Option.toArray(scopedTestBody(references, node)), (body) => {
+          return bodyScopes(effect, body);
+        });
+
+        reportAll(context, 'redundantTestScope', scopes);
         reportAll(context, 'redundantTestHost', providedHosts(context, references, node));
       },
       MemberExpression: (node) => {
-        if (!isQualifiedMember(node, PROVIDED_SERVICES) || isInExcludingBlock(references, node) || isInTopLevelLiveTest(references, node)) {
+        if (!isReferenceTo(effect, node, PROVIDED_SERVICES) || isInExcludingBlock(references, node) || isInTopLevelLiveTest(references, node)) {
           return;
         }
 
@@ -427,7 +351,7 @@ export const noRedundantTestServices = defineRule({
         });
       },
       ReturnStatement: (node) => {
-        reportAll(context, 'redundantTestScope', returnedScopes(references, node));
+        reportAll(context, 'redundantTestScope', returnedScopes(references, effect, node));
       },
     };
   },

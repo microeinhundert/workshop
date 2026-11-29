@@ -2,7 +2,7 @@ import { Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The `Schema` functions that build a decoder or an encoder from a schema, such as `Schema.decodeUnknownEffect`.
@@ -39,8 +39,8 @@ const httpCodecInsideFunction = (name: string, node: ESTree.Node): boolean => {
 /**
  * Name of the HTTP codec constructor a call makes, when it makes one inside a function.
  */
-const httpCodecConstructor = (call: ESTree.CallExpression): Option.Option<string> => {
-  return Option.filter(qualifiedMemberName(call.callee), (name) => {
+const httpCodecConstructor = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
+  return Option.filter(referencePath(references, call.callee), (name) => {
     return httpCodecInsideFunction(name, call);
   });
 };
@@ -49,14 +49,14 @@ const httpCodecConstructor = (call: ESTree.CallExpression): Option.Option<string
  * Name of the HTTP codec constructor a function receives as an argument, as in `Schema.pipe(HttpServerRequest.schemaHeaders)`,
  * inside a function.
  */
-const httpCodecArgument = (member: ESTree.MemberExpression): Option.Option<string> => {
+const httpCodecArgument = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
   const { parent } = member;
 
   if (parent.type !== 'CallExpression' || parent.callee === member) {
     return Option.none();
   }
 
-  return Option.filter(qualifiedMemberName(member), (name) => {
+  return Option.filter(referencePath(references, member), (name) => {
     return httpCodecInsideFunction(name, member);
   });
 };
@@ -64,10 +64,10 @@ const httpCodecArgument = (member: ESTree.MemberExpression): Option.Option<strin
 /**
  * Name of the codec constructor a call's callee calls, as in `Schema.decodeEffect(schema)(value)`.
  */
-const codecConstructor = (call: ESTree.CallExpression): Option.Option<string> => {
+const codecConstructor = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
   return Match.value(call.callee).pipe(
     Match.discriminator('type')('CallExpression', (constructorCall) => {
-      return Option.filter(qualifiedMemberName(constructorCall.callee), (name) => {
+      return Option.filter(referencePath(references, constructorCall.callee), (name) => {
         return CODEC_CONSTRUCTOR.test(name);
       });
     }),
@@ -104,14 +104,15 @@ export const noInlineCodec = defineRule({
   create: (context) => {
     const reportCodec = reportConstructor(context, 'inlineCodec');
     const reportHttpCodec = reportConstructor(context, 'inlineHttpCodec');
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/http');
 
     return {
       CallExpression: (node) => {
-        reportCodec(node.callee, codecConstructor(node));
-        reportHttpCodec(node, httpCodecConstructor(node));
+        reportCodec(node.callee, codecConstructor(references, node));
+        reportHttpCodec(node, httpCodecConstructor(references, node));
       },
       MemberExpression: (node) => {
-        reportHttpCodec(node, httpCodecArgument(node));
+        reportHttpCodec(node, httpCodecArgument(references, node));
       },
     };
   },

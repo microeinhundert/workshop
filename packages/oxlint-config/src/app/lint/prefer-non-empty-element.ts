@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The element readers of `Array` that have a non-empty twin, with the twin's name.
@@ -11,9 +11,9 @@ const NON_EMPTY_TWINS: HashMap.HashMap<string, string> = HashMap.make(Tuple.make
 /**
  * The reader of `Array` a node refers to (`Array.head`, `Array.last`) with its twin, whatever name the program imports it under.
  */
-const readerOf = (imports: PackageImports, node: ESTree.Node | undefined): Option.Option<readonly [string, string]> => {
+const readerOf = (references: References, node: ESTree.Node | undefined): Option.Option<readonly [string, string]> => {
   return Option.flatMap(Option.fromUndefinedOr(node), (found) => {
-    return Option.flatMap(importedPath(imports, found), (path) => {
+    return Option.flatMap(referencePath(references, found), (path) => {
       return Option.map(HashMap.get(NON_EMPTY_TWINS, path), (twin) => {
         return Tuple.make(path, twin);
       });
@@ -24,17 +24,17 @@ const readerOf = (imports: PackageImports, node: ESTree.Node | undefined): Optio
 /**
  * Whether a node is a call of `String.split`.
  */
-const isSplitCall = (imports: PackageImports, node: ESTree.Node | undefined): boolean => {
-  return node?.type === 'CallExpression' && Option.contains(importedPath(imports, node.callee), 'String.split');
+const isSplitCall = (references: References, node: ESTree.Node | undefined): boolean => {
+  return node?.type === 'CallExpression' && Option.contains(referencePath(references, node.callee), 'String.split');
 };
 
 /**
  * The steps of a `pipe(...)` call that read an element directly after a `String.split(...)` step, with their twins.
  */
-const pipedReaders = (imports: PackageImports, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
+const pipedReaders = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
   return Array.flatMap(node.arguments, (step, index) => {
-    const reader = Option.filter(readerOf(imports, step), () => {
-      return isSplitCall(imports, node.arguments[index - 1]);
+    const reader = Option.filter(readerOf(references, step), () => {
+      return isSplitCall(references, node.arguments[index - 1]);
     });
 
     return Option.match(reader, {
@@ -50,15 +50,15 @@ const pipedReaders = (imports: PackageImports, node: ESTree.CallExpression): rea
  * The reads of a call that this rule rejects: the piped readers of `pipe(...)`, or the call itself when it is a reader
  * applied to a `String.split(...)` call.
  */
-const rejectedReads = (imports: PackageImports, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
-  if (Option.contains(importedPath(imports, node.callee), 'pipe')) {
-    return pipedReaders(imports, node);
+const rejectedReads = (references: References, node: ESTree.CallExpression): readonly (readonly [ESTree.Node, string, string])[] => {
+  if (Option.contains(referencePath(references, node.callee), 'pipe')) {
+    return pipedReaders(references, node);
   }
 
-  return Option.match(readerOf(imports, node.callee), {
+  return Option.match(readerOf(references, node.callee), {
     onNone: Function.constant([]),
     onSome: ([name, twin]) => {
-      if (!isSplitCall(imports, node.arguments[0])) {
+      if (!isSplitCall(references, node.arguments[0])) {
         return [];
       }
 
@@ -74,11 +74,11 @@ const rejectedReads = (imports: PackageImports, node: ESTree.CallExpression): re
  */
 export const preferNonEmptyElement = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, 'effect');
+    const references = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (node) => {
-        Array.forEach(rejectedReads(imports, node), ([reported, reader, twin]) => {
+        Array.forEach(rejectedReads(references, node), ([reported, reader, twin]) => {
           context.report({
             data: {
               reader,

@@ -1,21 +1,21 @@
-import { Array, Option, String } from 'effect';
+import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
+import { isReferenceStartingWith, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * Whether a node reads a fiber-forking function of `Effect`, such as `Effect.forkScoped`.
  */
-const isEffectFork = (node: ESTree.Node): boolean => {
-  return Option.exists(qualifiedMemberName(node), String.startsWith('Effect.fork'));
+const isEffectFork = (references: References, node: ESTree.Node): boolean => {
+  return isReferenceStartingWith(references, node, 'Effect.fork');
 };
 
 /**
  * Whether a node is a call that constructs a layer, such as `Layer.effectDiscard(…)`.
  */
-const isLayerConstruction = (node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && Option.exists(qualifiedMemberName(node.callee), String.startsWith('Layer.'));
+const isLayerConstruction = (references: References, node: ESTree.Node): boolean => {
+  return node.type === 'CallExpression' && isReferenceStartingWith(references, node.callee, 'Layer.');
 };
 
 /**
@@ -24,9 +24,18 @@ const isLayerConstruction = (node: ESTree.Node): boolean => {
  */
 export const noForkInLayer = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
+    /**
+     * Whether a node is a call that constructs a layer.
+     */
+    const constructsLayer = (node: ESTree.Node): boolean => {
+      return isLayerConstruction(references, node);
+    };
+
     return {
       MemberExpression: (node) => {
-        if (!isEffectFork(node) || !Array.some(ancestorsBelowProgram(node), isLayerConstruction)) {
+        if (!isEffectFork(references, node) || !Array.some(ancestorsBelowProgram(node), constructsLayer)) {
           return;
         }
 

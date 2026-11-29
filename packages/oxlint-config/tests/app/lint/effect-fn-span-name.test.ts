@@ -4,6 +4,19 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
   invalid: [
     {
+      code: "import { Effect as Fx } from 'effect'; const writeRecord = Fx.fn('UserStorage.write')(function* () {});",
+      errors: [
+        {
+          data: {
+            name: 'writeRecord',
+            span: 'UserStorage.write',
+          },
+          messageId: 'spanName',
+        },
+      ],
+      name: 'an aliased import',
+    },
+    {
       code: "const writeRecord = Effect.fn('UserStorage.write')(function* () {});",
       errors: [
         {

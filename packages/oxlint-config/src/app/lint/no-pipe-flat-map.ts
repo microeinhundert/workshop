@@ -1,16 +1,8 @@
-import { Array, pipe, Predicate } from 'effect';
+import { Array, type Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { isQualifiedMember } from '../../shared/lib/qualified-member.ts';
-
-/**
- * Whether a callee is the identifier `pipe`.
- */
-const isPipeFunction: Predicate.Predicate<ESTree.CallExpression['callee']> = (callee) => {
-  return isIdentifierNamed(callee, 'pipe');
-};
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * Whether a callee is the member `value.pipe`.
@@ -20,17 +12,17 @@ const isPipeMethod: Predicate.Predicate<ESTree.CallExpression['callee']> = (call
 };
 
 /**
- * Whether a call is `pipe(…)` or `value.pipe(…)`.
+ * Whether a call is `pipe(…)` (or `Function.pipe(…)`) or `value.pipe(…)`.
  */
-const isPipe = ({ callee }: ESTree.CallExpression): boolean => {
-  return pipe(isPipeFunction, Predicate.or(isPipeMethod))(callee);
+const isPipe = (references: References, { callee }: ESTree.CallExpression): boolean => {
+  return isReferenceTo(references, callee, ['pipe', 'Function.pipe']) || isPipeMethod(callee);
 };
 
 /**
  * Whether an argument is a call of `Effect.flatMap`.
  */
-const isFlatMapCall = (argument: ESTree.Node): boolean => {
-  return argument.type === 'CallExpression' && isQualifiedMember(argument.callee, ['Effect.flatMap']);
+const isFlatMapCall = (references: References, argument: ESTree.Node): boolean => {
+  return argument.type === 'CallExpression' && isReferenceTo(references, argument.callee, ['Effect.flatMap']);
 };
 
 /**
@@ -39,13 +31,19 @@ const isFlatMapCall = (argument: ESTree.Node): boolean => {
  */
 export const noPipeFlatMap = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       CallExpression: (node) => {
-        if (!isPipe(node)) {
+        if (!isPipe(references, node)) {
           return;
         }
 
-        Array.forEach(Array.filter(node.arguments, isFlatMapCall), (argument) => {
+        const flatMaps = Array.filter(node.arguments, (argument) => {
+          return isFlatMapCall(references, argument);
+        });
+
+        Array.forEach(flatMaps, (argument) => {
           context.report({
             messageId: 'pipeFlatMap',
             node: argument,

@@ -11,6 +11,11 @@ const ERROR = {
 ruleTester.run('studio/no-effect-fn-pipe', noEffectFnPipe, {
   invalid: [
     {
+      code: "import * as effect from 'effect'; const send = effect.Effect.fn('Mailer.send')(function* (to: string) { yield* deliver(to); }).pipe(effect.Effect.mapError(toMailerError));",
+      errors: [ERROR],
+      name: 'a namespace import of the package',
+    },
+    {
       code: "import { Effect } from 'effect'; const send = Effect.fn('Mailer.send')(function* (to: string) { yield* deliver(to); }).pipe(Effect.mapError(toMailerError));",
       errors: [ERROR],
     },

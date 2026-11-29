@@ -2,7 +2,7 @@ import { Array, Function, HashMap, HashSet, Option, pipe, String } from 'effect'
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { DUAL_THRESHOLDS } from '../../shared/lib/effect-helpers.ts';
-import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The Effect data modules, whose helpers are data-last: `String.endsWith('.ts')` returns the function that tests a
@@ -84,14 +84,14 @@ const passesData = (path: string, argumentCount: number): boolean => {
  * The data-module helper a call's callee is itself a call to, such as `String.endsWith` of `String.endsWith('.ts')(file)`,
  * unless that inner call passes the data of a known `dual` already.
  */
-const appliedHelper = (node: ESTree.CallExpression, imports: PackageImports): Option.Option<string> => {
+const appliedHelper = (node: ESTree.CallExpression, references: References): Option.Option<string> => {
   const inner = Option.liftPredicate(node.callee, (callee): callee is ESTree.CallExpression => {
     return callee.type === 'CallExpression';
   });
 
   return inner.pipe(
     Option.flatMap((call) => {
-      return Option.map(importedPath(imports, call.callee), (path) => {
+      return Option.map(referencePath(references, call.callee), (path) => {
         return {
           argumentCount: call.arguments.length,
           path,
@@ -116,11 +116,11 @@ const appliedHelper = (node: ESTree.CallExpression, imports: PackageImports): Op
  */
 export const noImmediateDataLastCall = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, 'effect');
+    const references = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (node) => {
-        Option.match(appliedHelper(node, imports), {
+        Option.match(appliedHelper(node, references), {
           onNone: Function.constVoid,
           onSome: (helper) => {
             context.report({

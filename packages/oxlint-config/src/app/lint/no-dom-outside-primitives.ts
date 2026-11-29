@@ -1,7 +1,8 @@
 import { Array, Function, Option, Predicate } from 'effect';
-import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
+import { destructuredPath, globalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The browser globals that reach the document, the window or their observers.
@@ -35,6 +36,25 @@ const readsDomGlobal = (sourceCode: SourceCode, identifier: ESTree.Node): boolea
 };
 
 /**
+ * Whether a path is one of the DOM globals.
+ */
+const isDomGlobal = (path: string): boolean => {
+  return Array.contains(DOM_GLOBALS, path);
+};
+
+/**
+ * The DOM global a member reads from a global owner (`globalThis.document`, `self.matchMedia`); none for any other
+ * member, and for one read from a DOM global itself (`window.document`), whose owner is reported already.
+ */
+const memberDomGlobal = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
+  if (Option.exists(referencePath(references, member.object), isDomGlobal)) {
+    return Option.none();
+  }
+
+  return Option.filter(referencePath(references, member), isDomGlobal);
+};
+
+/**
  * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it.
  */
 const domMethod = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
@@ -53,38 +73,68 @@ const domMethod = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
 };
 
 /**
+ * Reports a DOM global a node reads or destructures, when it reads one.
+ */
+const reportDomGlobal = (context: Context, node: ESTree.Node, name: Option.Option<string>) => {
+  Option.match(name, {
+    onNone: Function.constVoid,
+    onSome: (global) => {
+      context.report({
+        data: {
+          name: global,
+        },
+        messageId: 'domGlobal',
+        node,
+      });
+    },
+  });
+};
+
+/**
+ * Reports a call of a method only DOM nodes and event targets have, at the member that names it.
+ */
+const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
+  Option.match(domMethod(call), {
+    onNone: Function.constVoid,
+    onSome: (method) => {
+      context.report({
+        messageId: 'domMethod',
+        node: method,
+      });
+    },
+  });
+};
+
+/**
  * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or the window
- * (`document`, `window`, `matchMedia`, the observers, …) and a call of a method only DOM nodes and event targets have
+ * (`document`, `window`, `matchMedia`, the observers, …), directly, from a global owner (`globalThis.document`) or
+ * destructured from one (`const { document } = globalThis`), and a call of a method only DOM nodes and event targets have
  * (`querySelector`, `addEventListener`, `animate`, …). A component draws with its view helper and reaches the element
  * through a mount or a primitive; the primitives, the kit's DOM helpers and the page's boot modules, which hand the
  * document to Effect UI, are exempt in the lint configuration.
  */
 export const noDomOutsidePrimitives = defineRule({
   create: (context) => {
+    const references = globalReferences(context.sourceCode);
+
     return {
       CallExpression: (node) => {
-        Option.match(domMethod(node), {
-          onNone: Function.constVoid,
-          onSome: (method) => {
-            context.report({
-              messageId: 'domMethod',
-              node: method,
-            });
-          },
-        });
+        reportDomMethod(context, node);
       },
       Identifier: (node) => {
-        if (!readsDomGlobal(context.sourceCode, node)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            name: node.name,
-          },
-          messageId: 'domGlobal',
+        reportDomGlobal(
+          context,
           node,
-        });
+          Option.liftPredicate(node.name, () => {
+            return readsDomGlobal(context.sourceCode, node);
+          }),
+        );
+      },
+      MemberExpression: (node) => {
+        reportDomGlobal(context, node, memberDomGlobal(references, node));
+      },
+      Property: (node) => {
+        reportDomGlobal(context, node, Option.filter(destructuredPath(references, node), isDomGlobal));
       },
     };
   },

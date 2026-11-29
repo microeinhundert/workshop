@@ -1,6 +1,7 @@
 import { Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { isInsideBroadEffectHandler, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/tagged-values.ts';
 
 /**
@@ -9,9 +10,11 @@ import { isInsideBroadEffectHandler, tagMemberFromComparison, tagMemberOf } from
  */
 export const noManualTagComparison = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       BinaryExpression: (node) => {
-        if (Option.isNone(tagMemberFromComparison(node)) || isInsideBroadEffectHandler(node)) {
+        if (Option.isNone(tagMemberFromComparison(node)) || isInsideBroadEffectHandler(references, node)) {
           return;
         }
 
@@ -21,7 +24,7 @@ export const noManualTagComparison = defineRule({
         });
       },
       SwitchStatement: (node) => {
-        if (Option.isNone(tagMemberOf(node.discriminant)) || isInsideBroadEffectHandler(node)) {
+        if (Option.isNone(tagMemberOf(node.discriminant)) || isInsideBroadEffectHandler(references, node)) {
           return;
         }
 

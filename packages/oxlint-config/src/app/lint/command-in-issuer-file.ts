@@ -2,7 +2,7 @@ import { Array, Option, pipe, String } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { componentDefinitions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { importedPath, packageImports } from '../../shared/lib/module-imports.ts';
+import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
  * The constructors of a Command below the package.
@@ -21,12 +21,12 @@ const CLIENT_DIRECTORY = '/client/';
  */
 export const commandInIssuerFile = defineRule({
   create: (context) => {
-    const imports = packageImports(context.sourceCode.ast, EFFECT_UI);
-    const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode.ast)) || pipe(context.filename, String.replaceAll('\\', '/'), String.includes(CLIENT_DIRECTORY));
+    const references = packageReferences(context.sourceCode, EFFECT_UI);
+    const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode)) || pipe(context.filename, String.replaceAll('\\', '/'), String.includes(CLIENT_DIRECTORY));
 
     return {
       MemberExpression: (node) => {
-        const isCommand = Option.exists(importedPath(imports, node), (path) => {
+        const isCommand = Option.exists(referencePath(references, node), (path) => {
           return Array.contains(COMMAND_CONSTRUCTORS, path);
         });
 
