@@ -79,14 +79,19 @@ const closeViewer = async (page: Page) => {
 };
 
 /**
- * Moves the viewer to the image the link named `name` leads to: "Next image" or "Previous image".
+ * Moves the viewer to the image the link named `name` leads to, "Next image" or "Previous image", and waits until the
+ * address names that image: the strip scrolls to it first, and a press on the star while it still moves lands on the
+ * image that arrives under the pointer, not on the one it was aimed at.
  */
 const moveViewer = async (page: Page, name: string) => {
+  const from = page.url();
+
   await imageViewer(page)
     .getByRole('link', {
       name,
     })
     .click();
+  await expect(page, `the address, once the viewer moved to the image of "${name}"`).not.toHaveURL(from);
 };
 
 /**
