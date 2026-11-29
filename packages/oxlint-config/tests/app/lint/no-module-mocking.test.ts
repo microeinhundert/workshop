@@ -32,6 +32,10 @@ ruleTester.run('studio/no-module-mocking', noModuleMocking, {
       errors: [ERROR],
     },
     {
+      code: "jest.setMock('./user-store', { save() {} });",
+      errors: [ERROR],
+    },
+    {
       code: "import { vi } from 'vitest'; vi.mock('./user-store');",
       errors: [ERROR],
     },

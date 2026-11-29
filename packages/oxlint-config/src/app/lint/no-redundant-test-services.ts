@@ -66,10 +66,52 @@ const pipedSteps = (node: ESTree.CallExpression): readonly ESTree.Node[] => {
 };
 
 /**
- * The `Effect.scoped` that directly wraps a returned expression: called on it (`Effect.scoped(body)`), or the last step
- * of its `pipe` (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped)`). An `Effect.scoped` followed by any other
- * step closes its scope before that step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of
- * the scope the layer is built in, so the body's finalizers run while the layer's services are still open.
+ * The pipe steps that only reshape the result or the failure of the effect before them, run nothing of their own and
+ * open no scope: an `Effect.scoped` before them closes its scope exactly where the test's own scope would.
+ */
+const VALUE_STEPS = ['Effect.as', 'Effect.asVoid', 'Effect.map', 'Effect.mapError', 'Effect.orDie', 'Effect.withSpan'];
+
+/**
+ * Whether a pipe step only reshapes a value: `Effect.asVoid`, or a call of `Effect.map(f)` and its kind.
+ */
+const isValueStep = (effect: References, step: ESTree.Node): boolean => {
+  const callee = Match.value(step).pipe(
+    Match.withReturnType<ESTree.Node>(),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return call.callee;
+    }),
+    Match.orElse((reference) => {
+      return reference;
+    }),
+  );
+
+  return isReferenceTo(effect, callee, VALUE_STEPS);
+};
+
+/**
+ * The last `Effect.scoped` step of a pipe when every step after it only reshapes a value.
+ */
+const trailingScope = (effect: References, steps: readonly ESTree.Node[]): Option.Option<ESTree.Node> => {
+  return Option.flatMap(
+    Array.findLastIndex(steps, (step) => {
+      return isEffectScoped(effect, step);
+    }),
+    (index) => {
+      const isTrailing = Array.every(Array.drop(steps, index + 1), (step) => {
+        return isValueStep(effect, step);
+      });
+
+      return Option.filter(Array.get(steps, index), Function.constant(isTrailing));
+    },
+  );
+};
+
+/**
+ * The `Effect.scoped` that directly wraps a returned expression: called on it (`Effect.scoped(body)`), or a step of its
+ * `pipe` followed only by steps that reshape a value (`body.pipe(Effect.scoped)`, `pipe(body, Effect.scoped,
+ * Effect.asVoid)`). An `Effect.scoped` followed by a step that runs or provides anything closes its scope before that
+ * step runs: before an assertion, or, before an `Effect.provide(layer)`, ahead of the scope the layer is built in, so
+ * the body's finalizers run while the layer's services are still open.
  */
 const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.Node[] => {
   if (node.type === 'CallExpression' && isEffectScoped(effect, node.callee)) {
@@ -80,14 +122,7 @@ const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.
     return [];
   }
 
-  return pipe(
-    pipedSteps(node),
-    Array.last,
-    Option.filter((step) => {
-      return isEffectScoped(effect, step);
-    }),
-    Option.toArray,
-  );
+  return Option.toArray(trailingScope(effect, pipedSteps(node)));
 };
 
 /**

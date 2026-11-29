@@ -55,10 +55,23 @@ const isDeclared = ({ defs }: Variable): boolean => {
 };
 
 /**
+ * Whether an identifier is the value a TypeScript expression wrapper (`as`, `!`, `satisfies`, `<T>x`, `f<T>`) keeps
+ * at runtime, not part of its type.
+ */
+const isWrappedValue = (identifier: ESTree.Node): boolean => {
+  return Match.value(identifier.parent).pipe(
+    Match.discriminator('type')('TSAsExpression', 'TSInstantiationExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', ({ expression }) => {
+      return expression === identifier;
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether an identifier sits in a type, which TypeScript erases before the function is sent.
  */
 const isTypePosition = (identifier: ESTree.Node): boolean => {
-  return pipe(identifier.parent?.type ?? '', String.startsWith('TS'));
+  return pipe(identifier.parent?.type ?? '', String.startsWith('TS')) && !isWrappedValue(identifier);
 };
 
 /**
