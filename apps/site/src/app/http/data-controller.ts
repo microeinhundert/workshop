@@ -2,10 +2,9 @@ import { Effect } from 'effect';
 
 import { requestViewer } from '#src/app/http/chatgpt-identity.ts';
 import { runStudioProgram } from '#src/app/http/effect-boundary.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { serveStudioRpcs } from '#src/app/rpc/rpc-server.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * The pages' RPCs, answered for signed-in users only as the viewer of the request: the handlers run as the user the
@@ -20,4 +19,4 @@ const signedInRpcs = Effect.gen(function* () {
 /**
  * The route of the pages' RPCs.
  */
-export const dataRoutes = studioRoute(studioRoutes.data.rpc, runStudioProgram(studioRoutes.data.rpc.source, signedInRpcs));
+export const dataRoutes = studioRoute(studioEndpoints.data.rpc, runStudioProgram(studioEndpoints.data.rpc.route.path, signedInRpcs));

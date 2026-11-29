@@ -73,7 +73,7 @@ export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: {
 - Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
 - Introspection: `OpenRpc` module.
 - Verified in Studio (4.1.4):
-  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; under `FindMyWay.strictConfig`, which Studio's router uses, `HttpRouter.add('POST', '/rpc', …)` does not match `/rpc/`, which is why `route-pattern.ts` registers both paths of `/rpc(/)`. A relative `url` resolves against `location` in the browser.
+  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; under `FindMyWay.strictConfig`, which Studio's router uses, `HttpRouter.add('POST', '/rpc', …)` does not match `/rpc/`, which is why `studioEndpoints` (`app/http/studio-route.ts`) registers both paths of the RPC route. A relative `url` resolves against `location` in the browser.
   - Per-request server on Workers: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response. Handler fibers see the request fiber's context (`Context.merge(entry.context, request.context)`), which is how request services such as the caller reach handlers.
   - NDJSON streams chunk by chunk through `HttpRouter.toWebHandler`; a stream handler can be a `Stream.paginate` whose step sleeps before the next poll.
   - Failures cross the wire as their schema; a defect's cause encodes through `Schema.Defect` as name and message without a stack.

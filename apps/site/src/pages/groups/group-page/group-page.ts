@@ -13,9 +13,9 @@ import { GroupPageDeletion } from '#src/pages/groups/group-page/group-page-delet
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { GroupPageViewer } from '#src/pages/groups/group-page/group-page-viewer.ts';
-import { namedImage } from '#src/routes/studio-route.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { namedImage } from '#src/shared/routes/studio-route.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 

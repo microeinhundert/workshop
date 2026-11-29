@@ -4,9 +4,8 @@ import { HttpServerResponse } from 'effect/http';
 import { runOperatorProgram } from '#src/app/http/effect-boundary.ts';
 import { UNCACHED_RESPONSE_OPTIONS } from '#src/app/http/error-responses.ts';
 import { requireOperator } from '#src/app/http/operator-guard.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type MigrationStatus, MigrationStatusSchema, SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Encodes a migration status as the JSON body of an operator response.
@@ -51,6 +50,6 @@ const migrationStatus = Effect.gen(function* () {
  * besides the migration token and never log it.
  */
 export const adminRoutes = Layer.mergeAll(
-  studioRoute(studioRoutes.admin.migrate, runOperatorProgram(studioRoutes.admin.migrate.source, migrate)),
-  studioRoute(studioRoutes.admin.migrations, runOperatorProgram(studioRoutes.admin.migrations.source, migrationStatus)),
+  studioRoute(studioEndpoints.admin.migrate, runOperatorProgram(studioEndpoints.admin.migrate.route.path, migrate)),
+  studioRoute(studioEndpoints.admin.migrations, runOperatorProgram(studioEndpoints.admin.migrations.route.path, migrationStatus)),
 );

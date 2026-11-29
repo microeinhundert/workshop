@@ -1,8 +1,8 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { StudioRoute } from '#src/routes/studio-route.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 /**
  * What the Studio root is told: the route the Router moved to, the group page's request to leave for the groups, the

@@ -7,6 +7,7 @@ import type { SingleCardSchema } from '#src/features/generations/model/listing-v
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { creationDay } from '#src/shared/model/creation-day.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
+import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
  * How the moment an image was made reads in its label: the day and the time of day in UTC, naming the zone it is told
@@ -155,17 +156,6 @@ export const imageTileName = (image: ViewerImage) => {
     },
   });
 };
-
-/**
- * The key of an image, as an address names it (`?image=` of a library URL) and a grid or the viewer keys it: its draft
- * and its request, joined by a hyphen.
- */
-export const ImageKeySchema = Schema.NonEmptyString.pipe(Schema.brand('ImageKey'));
-
-/**
- * The key of an image, branded by {@link ImageKeySchema}.
- */
-export type ImageKey = typeof ImageKeySchema.Type;
 
 /**
  * What tells the image of a generation apart from every other one: its draft and its request, since request IDs repeat

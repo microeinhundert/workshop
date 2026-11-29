@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 
-import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
 import type { LibraryViewerImagesModel } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
  * The action state of an image no action was taken on yet.

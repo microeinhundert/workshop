@@ -4,13 +4,14 @@ import { Array, Effect, Option, Struct } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
-import { generationKey, imageGeneration, type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { generationKey, imageGeneration, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
 import { imageActions, type ImageActionsOptions, loadedActions, shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerImagesModel, LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { actionsOf, FRESH_ACTIONS, isSubject, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
 import { PageHeaderBack } from '#src/shared/ui/page-header/page-header.ts';
 

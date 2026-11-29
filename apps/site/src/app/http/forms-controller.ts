@@ -5,12 +5,12 @@ import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { errorResponse } from '#src/app/http/error-responses.ts';
 import { formDecoder } from '#src/app/http/form-bodies.ts';
 import { rejectedConnectionPage } from '#src/app/http/pages-controller.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
 import { type PageRequest, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 /**
  * Redirects to a page the browser then requests with GET, never cached: a completed form submission, so a reload does
@@ -48,11 +48,13 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
   }
 
   return redirect(
-    studioRoutes.pages.connection.href(null, {
-      searchParams: {
-        notice: 'connected',
-      },
-    }),
+    StudioRoute.print(
+      StudioRoute.Connection({
+        search: {
+          notice: 'connected',
+        },
+      }),
+    ),
   );
 });
 
@@ -64,11 +66,13 @@ const disconnectKey = Effect.fnUntraced(function* () {
   yield* studio.disconnect();
 
   return redirect(
-    studioRoutes.pages.connection.href(null, {
-      searchParams: {
-        notice: 'removed',
-      },
-    }),
+    StudioRoute.print(
+      StudioRoute.Connection({
+        search: {
+          notice: 'removed',
+        },
+      }),
+    ),
   );
 });
 
@@ -77,7 +81,7 @@ const disconnectKey = Effect.fnUntraced(function* () {
  * action, to the connection page, since only a posted form carries a key.
  */
 const reloadConnection = () => {
-  return Effect.succeed(redirect(studioRoutes.pages.connection.href()));
+  return Effect.succeed(redirect(StudioRoute.print(StudioRoute.Connection())));
 };
 
 /**
@@ -85,7 +89,7 @@ const reloadConnection = () => {
  * submissions never reach them, and an unreadable body parses as an empty form that the form schemas reject.
  */
 export const formRoutes = Layer.mergeAll(
-  studioRoute(studioRoutes.forms.connect, userAction(studioRoutes.forms.connect, connectKey)),
-  studioRoute(studioRoutes.forms.connectReload, userAction(studioRoutes.forms.connectReload, reloadConnection)),
-  studioRoute(studioRoutes.forms.disconnect, userAction(studioRoutes.forms.disconnect, disconnectKey)),
+  studioRoute(studioEndpoints.forms.connect, userAction(studioEndpoints.forms.connect, connectKey)),
+  studioRoute(studioEndpoints.forms.connectReload, userAction(studioEndpoints.forms.connectReload, reloadConnection)),
+  studioRoute(studioEndpoints.forms.disconnect, userAction(studioEndpoints.forms.disconnect, disconnectKey)),
 );

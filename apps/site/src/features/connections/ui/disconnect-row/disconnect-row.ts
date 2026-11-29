@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/primitives/button/button.ts';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { FormRoute } from '#src/shared/routes/form-route.ts';
 
 import styles from '#src/features/connections/ui/disconnect-row/disconnect-row.module.css';
 
@@ -26,7 +26,7 @@ export interface DisconnectRowOptions<Msg> {
 const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
   return h.form
     .attrs({
-      action: studioRoutes.forms.disconnect.href(),
+      action: FormRoute.print(FormRoute.Disconnect()),
       method: 'post',
     })
     .class(styles.form)

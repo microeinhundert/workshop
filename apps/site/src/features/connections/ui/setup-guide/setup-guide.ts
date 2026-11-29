@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
 
 import { SetupSteps } from '#src/features/connections/ui/setup-steps/setup-steps.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 import styles from '#src/features/connections/ui/setup-guide/setup-guide.module.css';
 
@@ -18,6 +18,6 @@ export const SetupGuide = <Msg>(h: Html.H<Msg>) => {
       Eyebrow(h).class(styles.eyebrow).children('A moment to set up'),
       h.h2.id('guide-title').children('Then, back to the ideas.'),
       SetupSteps(h),
-      h.a.attr('href', studioRoutes.pages.library.href()).class(styles.returnLink).children('Back to your library'),
+      h.a.attr('href', StudioRoute.print(StudioRoute.Library())).class(styles.returnLink).children('Back to your library'),
     );
 };

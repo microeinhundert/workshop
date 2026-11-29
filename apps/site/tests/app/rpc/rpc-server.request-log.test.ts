@@ -41,7 +41,7 @@ describe('Studio RPC request logs', () => {
         Array.dedupe,
       );
 
-      assert.deepStrictEqual(routes, ['/rpc(/)']);
+      assert.deepStrictEqual(routes, ['/rpc']);
     });
   });
 });

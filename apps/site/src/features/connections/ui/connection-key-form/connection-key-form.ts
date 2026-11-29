@@ -5,7 +5,7 @@ import { Effect, Schema, Stream } from 'effect';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { FormRoute } from '#src/shared/routes/form-route.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';
 
@@ -90,7 +90,7 @@ export interface ConnectionKeyFormOptions<Msg> {
 export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormOptions<Msg>) => {
   return h.form
     .attrs({
-      action: studioRoutes.forms.connect.href(),
+      action: FormRoute.print(FormRoute.Connect()),
       method: 'post',
     })
     .id('connection-form')

@@ -1,8 +1,9 @@
 import { Subscription } from '@effect/ui';
 import { Equal, Option, Stream } from 'effect';
 
-import type { ImageKey, ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { keyAt, type ViewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
  * The key the address must name once settled images no longer hold the image it names: the image that took its

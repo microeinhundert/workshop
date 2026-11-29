@@ -1,11 +1,11 @@
 import { Array, Match, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 
 /**
  * The result of a library listing query: a page of images, or the failure of its stream.

@@ -7,7 +7,7 @@ import { Effect } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 /**
  * The subscription the root hears every navigation through.

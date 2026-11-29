@@ -7,9 +7,9 @@ import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect
 
 import type { StudioAppModel } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
-import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import type { ImageKey } from '#src/shared/model/image-key.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioAppAt } from '#tests/helpers/studio-app-at.ts';

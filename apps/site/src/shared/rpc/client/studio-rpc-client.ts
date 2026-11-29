@@ -2,7 +2,7 @@ import { Context, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { DataRoute } from '#src/shared/routes/data-route.ts';
 import { StudioRpcs } from '#src/shared/rpc/contract/studio-rpcs.ts';
 
 /**
@@ -21,7 +21,7 @@ export class StudioRpcClient extends Context.Service<StudioRpcClient>()('@studio
   static readonly layerHttp = Layer.effect(this, this.make).pipe(
     Layer.provide(
       RpcClient.layerProtocolHttp({
-        url: studioRoutes.data.rpc.href(),
+        url: DataRoute.print(DataRoute.Rpc()),
       }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
     ),
   );

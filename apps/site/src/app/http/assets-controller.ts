@@ -8,8 +8,8 @@ import { notFoundResponse } from '#src/app/http/error-responses.ts';
 import { BrowserAssets } from '#src/app/http/frontend-assets.ts';
 import { optionalHeader } from '#src/app/http/optional-header.ts';
 import { nonEmptySearchParam } from '#src/app/http/search-params.ts';
-import { studioRoute } from '#src/app/http/studio-route.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
+import { AssetRoute } from '#src/shared/routes/asset-route.ts';
 
 /**
  * The name of the router's wildcard parameter, which holds the file name of a built file.
@@ -45,14 +45,14 @@ const serveScript = Effect.gen(function* () {
   const version = nonEmptySearchParam(url, 'v');
 
   if (Option.isNone(version)) {
-    return assetResponse(studioRoutes.assets.hydrate.href(), assets.hydrate, UNCACHED);
+    return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), assets.hydrate, UNCACHED);
   }
 
   if (version.value !== assets.version) {
     return notFoundResponse();
   }
 
-  return assetResponse(studioRoutes.assets.hydrate.href(), assets.hydrate, PUBLIC_IMMUTABLE);
+  return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), assets.hydrate, PUBLIC_IMMUTABLE);
 });
 
 /**
@@ -74,4 +74,4 @@ const serveBuiltFile = Effect.gen(function* () {
 /**
  * The routes of the browser scripts and the stylesheet, which need no signed-in user.
  */
-export const assetRoutes = Layer.mergeAll(studioRoute(studioRoutes.assets.file, serveBuiltFile), studioRoute(studioRoutes.assets.hydrate, serveScript));
+export const assetRoutes = Layer.mergeAll(studioRoute(studioEndpoints.assets.file, serveBuiltFile), studioRoute(studioEndpoints.assets.hydrate, serveScript));

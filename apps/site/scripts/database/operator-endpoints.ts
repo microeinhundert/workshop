@@ -3,7 +3,7 @@ import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effe
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { AdminRoute } from '#src/shared/routes/admin-route.ts';
 
 /**
  * Where `vp dev` serves the local Site unless `STUDIO_LOCAL_URL` names another address.
@@ -137,12 +137,12 @@ const operatorRequest = Effect.fn('operatorRequest')(
  * Asks the targeted Site to apply its pending migrations, within that one request, and answers the resulting status.
  */
 export const migrateSite = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.post(studioRoutes.admin.migrate.href()), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.post(AdminRoute.print(AdminRoute.Migrate())), MigrationStatusSchema);
 };
 
 /**
  * Reads the applied and pending migrations of the targeted Site.
  */
 export const siteMigrationStatus = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.get(studioRoutes.admin.migrations.href()), MigrationStatusSchema);
+  return operatorRequest(target, HttpClientRequest.get(AdminRoute.print(AdminRoute.Migrations())), MigrationStatusSchema);
 };

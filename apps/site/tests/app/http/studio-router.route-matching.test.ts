@@ -20,18 +20,6 @@ describe('Route matching', () => {
       reason: 'a repeated slash',
     },
     {
-      path: '/download/a.b/c',
-      reason: 'a dot in a variable',
-    },
-    {
-      path: '/download/a%2Fb/c',
-      reason: 'an encoded slash in a variable',
-    },
-    {
-      path: '/download/a/b/references/1.5',
-      reason: 'a dot in the last variable',
-    },
-    {
       path: '/rpc//',
       reason: 'two trailing slashes',
     },
@@ -47,6 +35,29 @@ describe('Route matching', () => {
 
       const text = yield* responseText(response);
       assert.deepStrictEqual([response.status, text, response.headers.get('cache-control')], [404, 'Not found', 'no-store']);
+    });
+  });
+
+  it.effect.each([
+    {
+      path: '/download/a.b/c',
+      reason: 'a dot in a variable',
+    },
+    {
+      path: '/download/a%2Fb/c',
+      reason: 'an encoded slash in a variable',
+    },
+    {
+      path: '/download/a/b/references/1.5',
+      reason: 'a dot in the last variable',
+    },
+  ])('answers a path with $reason as an invalid address, since a variable holds any segment and the ids are validated by their schemas', ({ path }) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get(path);
+
+      assert.strictEqual(response.status, 400);
     });
   });
 

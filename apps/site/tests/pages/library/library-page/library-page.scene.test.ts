@@ -5,9 +5,9 @@ import { Locator, Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';

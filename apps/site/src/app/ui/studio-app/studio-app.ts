@@ -14,7 +14,7 @@ import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
 import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
-import { StudioRoute } from '#src/routes/studio-route.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page

@@ -9,7 +9,6 @@ import { Data, Function, Match, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
-import { type LibraryQuery, libraryStart } from '#src/features/generations/model/library-query.ts';
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
@@ -18,6 +17,7 @@ import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-i
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';

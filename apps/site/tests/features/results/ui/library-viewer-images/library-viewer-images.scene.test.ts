@@ -9,7 +9,7 @@ import { Effect } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { StudioRoute } from '#src/shared/routes/studio-route.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -80,7 +80,7 @@ describe('Library viewer images scene', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, {
         ...VIEWING_FIRST,
-        back: studioRoutes.pages.library.href(),
+        back: StudioRoute.print(StudioRoute.Library()),
         images: [cardImage(imageCard('first'))],
         shown: 0,
       });

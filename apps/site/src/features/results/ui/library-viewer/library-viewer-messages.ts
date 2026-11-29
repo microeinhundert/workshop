@@ -2,8 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Schema } from 'effect';
 
-import { ImageKeySchema, ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
+import { ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
  * What the viewer is told: its images asked to close the viewer or showed another image; they asked to repeat an
