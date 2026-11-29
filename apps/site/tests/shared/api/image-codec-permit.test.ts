@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, Ref, Result } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
@@ -8,6 +8,18 @@ import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
  * Runs codec work under the permit, failing with `busy` when the permit stays taken.
  */
 const underPermit = withCodecPermit(Function.constant('busy'));
+
+/**
+ * How many short requests arrive one after another while an older request waits, enough to outlast its ten-second wait.
+ */
+const SHORT_REQUESTS = 210;
+
+/**
+ * Codec work that takes `millis` of the clock and then succeeds with `'decoded'`.
+ */
+const decodingFor = (millis: number) => {
+  return Effect.as(Effect.sleep(Duration.millis(millis)), 'decoded');
+};
 
 describe('Image codec permit', () => {
   it.effect('runs codec work once the permit is free', () => {
@@ -58,6 +70,87 @@ describe('Image codec permit', () => {
       yield* Fiber.join(waiting);
       yield* Fiber.interrupt(holder);
       const result = yield* underPermit(Effect.succeed('decoded'));
+
+      assert.strictEqual(result, 'decoded');
+    });
+  });
+
+  it.effect('serves waiting requests in the order they arrived once the work holding the permit ends', () => {
+    return Effect.gen(function* () {
+      const served = yield* Ref.make<readonly string[]>([]);
+      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const waiting = yield* Effect.forEach(
+        ['first', 'second', 'third'],
+        (name) => {
+          return Effect.gen(function* () {
+            const request = yield* Ref.update(served, Array.append(name)).pipe(underPermit, Effect.forkScoped);
+            yield* TestClock.adjust(Duration.millis(10));
+
+            return request;
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      yield* TestClock.adjust(Duration.millis(1025));
+      yield* Fiber.interrupt(holder);
+      yield* TestClock.adjust(Duration.millis(100));
+      yield* Fiber.joinAll(waiting);
+      const order = yield* Ref.get(served);
+
+      assert.deepStrictEqual(order, ['first', 'second', 'third']);
+    });
+  });
+
+  it.effect('lets a waiting request take the permit ahead of the short requests that keep arriving after it', () => {
+    return Effect.gen(function* () {
+      yield* decodingFor(40).pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.result, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(40));
+
+      const arriving = yield* Effect.forEach(
+        Array.range(1, SHORT_REQUESTS),
+        () => {
+          return Effect.gen(function* () {
+            const request = yield* decodingFor(20).pipe(underPermit, Effect.result, Effect.forkScoped);
+            yield* TestClock.adjust(Duration.millis(50));
+
+            return request;
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      yield* TestClock.adjust(Duration.seconds(10));
+      const waited = yield* Fiber.join(waiting);
+      const arrived = yield* Fiber.joinAll(arriving);
+
+      assert.deepStrictEqual(waited, Result.succeed('decoded'));
+      assert.isTrue(Array.every(arrived, Result.isSuccess));
+    });
+  });
+
+  it.effect('lets the next waiting request take the permit when the request ahead of it in line is interrupted', () => {
+    return Effect.gen(function* () {
+      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
+      yield* Effect.yieldNow;
+
+      const ahead = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(10));
+      const behind = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(100));
+      yield* Fiber.interrupt(ahead);
+      yield* Fiber.interrupt(holder);
+      yield* TestClock.adjust(Duration.millis(50));
+      const result = yield* Fiber.join(behind);
 
       assert.strictEqual(result, 'decoded');
     });

@@ -24,13 +24,14 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The isolate-wide codec permit exists before any runtime; it is only taken through `withCodecPermit`.
+    // The isolate-wide codec permit and the line of requests waiting for it exist before any runtime; the permit is
+    // only taken through `withCodecPermit`, which keeps the line.
     files: ['src/shared/api/image-codec-permit.ts'],
     rules: {
       'studio/no-unsafe-effect-apis': [
         'error',
         {
-          allow: ['Semaphore.makeUnsafe'],
+          allow: ['Ref.makeUnsafe', 'Semaphore.makeUnsafe'],
         },
       ],
     },
