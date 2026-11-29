@@ -1,9 +1,9 @@
 import { Context, Effect, FileSystem, Option, Path } from 'effect';
 
-import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
-import { writeCapturedPage } from '#src/capture/capture-files.ts';
-import { CapturedCheckSchema, CapturedLoadSchema } from '#src/capture/captured-page.ts';
-import { type SiteSpec, SiteSpecs } from '#src/run/site-specs.ts';
+import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
+import { writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
+import { CapturedCheckSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
+import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 
 /**
  * How a stubbed spec run answers: with an outcome, on the test's file system.

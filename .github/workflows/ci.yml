@@ -185,7 +185,7 @@ jobs:
           npm run browser-tests -- run --results results
           jq -e '.cases | length > 0 and all(.verdict == "passed")' results/manifest.json
       - name: Seed every scenario
-        run: npx vp test tests/seeding
+        run: npx vp test tests/features/seeding
       - name: Walk the critical flows
         run: npm run browser-tests -- e2e
       - name: Check the screenshots, accessibility and budget
@@ -220,7 +220,7 @@ jobs:
       - name: Install the workspace
         run: npm ci
       - name: Prepare the checkout for publishing
-        run: node packages/sites-checkout/src/cli.ts "$RUNNER_TEMP/site"
+        run: node packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
       - name: Install and build as Sites does
         working-directory: ${{ runner.temp }}/site
         run: |

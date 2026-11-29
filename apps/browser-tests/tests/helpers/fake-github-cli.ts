@@ -1,8 +1,8 @@
-import { temporaryDirectory } from '@studio/test-kit/temporary-files.ts';
+import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The login of the account the fake CLI is signed in as.

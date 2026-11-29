@@ -11,7 +11,7 @@ npm exec -- studio-plugin validate-skill --stage-catalog apps/plugin/skills/flux
 
 Both commands validate inline Markdown file/section links, numbered ATX heading anchors and reachability from SKILL.md. Fenced code blocks, inline code spans and external URLs are excluded. Directory traversal reports unreadable files/directories, excludes installed dependencies and does not follow directory symlinks. Validation only reads files; diagnostics use tagged failures rendered by Effect's CLI.
 
-The package follows `apps/site/CONVENTIONS.md`: `src/cli.ts` owns the runtime, commands live in `src/commands/`, and Effect/Vitest tests mirror source paths. It carries the Turborepo `tooling` tag. The static plugin deliverable carries `artifact`, which permits its development dependency on this CLI. Plugin lint includes Markdown inputs and depends on the CLI through the task graph, so guide edits and validator edits invalidate validation's cache.
+The package follows `apps/site/CONVENTIONS.md`: `src/app/cli.ts` owns the runtime, commands live in `src/app/cli/`, and Effect/Vitest tests mirror source paths. It carries the Turborepo `tooling` tag. The static plugin deliverable carries `artifact`, which permits its development dependency on this CLI. Plugin lint includes Markdown inputs and depends on the CLI through the task graph, so guide edits and validator edits invalidate validation's cache.
 
 ```sh
 npm run fmt --workspace=@studio/plugin-cli

@@ -70,7 +70,7 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    ```sh
    npm ci
    npm run check
-   node packages/sites-checkout/src/cli.ts /absolute/path/to/sites-checkout
+   node packages/sites-checkout/src/app/cli.ts /absolute/path/to/sites-checkout
    ```
 
    Preparation copies transitive workspace packages into `vendor/`, rewrites local

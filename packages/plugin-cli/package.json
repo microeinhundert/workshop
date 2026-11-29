@@ -3,7 +3,7 @@
   "private": true,
   "description": "Validates plugin manifests and skill reference graphs with an Effect command line.",
   "bin": {
-    "studio-plugin": "./src/cli.ts"
+    "studio-plugin": "./src/app/cli.ts"
   },
   "type": "module",
   "imports": {

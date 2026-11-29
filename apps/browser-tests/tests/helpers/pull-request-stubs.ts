@@ -1,9 +1,9 @@
 import { Effect, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { Claude, type ClaudeTask } from '#src/claude/claude.ts';
-import { type PullRequest, PullRequests } from '#src/pull-request/pull-requests.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
+import { type PullRequest, PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The commit the checkout the tests run in is at.

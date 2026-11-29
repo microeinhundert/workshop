@@ -1,6 +1,6 @@
 import { Effect, Schema, Sink, Stdio, Stream } from 'effect';
 
-import { BashToolCallSchema } from '#src/bash-tool-call.ts';
+import { BashToolCallSchema } from '#src/features/verifier/model/bash-tool-call.ts';
 
 /**
  * Writes a Bash call as the JSON document Claude Code sends a PreToolUse hook.

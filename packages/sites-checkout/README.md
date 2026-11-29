@@ -1,9 +1,9 @@
 # @studio/sites-checkout
 
-Prepares a checkout of the `apps/site/` subtree for ChatGPT Sites, written with Effect. ChatGPT Sites builds the subtree on its own, without the workspace packages in `packages/` or the root lockfile; the command copies what the Site needs into the checkout so `npm ci && npm run build` works there. It is one `effect/cli` command (`src/cli.ts`), run from the repository with its dependencies installed (Node.js 26 runs the TypeScript directly):
+Prepares a checkout of the `apps/site/` subtree for ChatGPT Sites, written with Effect. ChatGPT Sites builds the subtree on its own, without the workspace packages in `packages/` or the root lockfile; the command copies what the Site needs into the checkout so `npm ci && npm run build` works there. It is one `effect/cli` command (`src/app/cli.ts`), run from the repository with its dependencies installed (Node.js 26 runs the TypeScript directly):
 
 ```sh
-node packages/sites-checkout/src/cli.ts <checkout of the apps/site/ subtree>
+node packages/sites-checkout/src/app/cli.ts <checkout of the apps/site/ subtree>
 ```
 
 The package carries the Turborepo tag `tooling`.
@@ -19,16 +19,16 @@ Manifests keep every other field, their key order and npm's two-space indentatio
 
 ## Modules
 
-- `src/commands/prepare-sites-checkout-command.ts`: `prepareSitesCheckoutCommand`, the `prepare-sites-checkout <checkout>` command, which locates the repository from its own module path.
-- `src/sites-checkout-preparation.ts`: `prepareSitesCheckout(repository, checkout)`, the steps above, printing one line per vendored package and one when done.
-- `src/vendoring-plan.ts`: the pure part: `planVendoring` (a `Result` of the `VendoredPackage`s or a `PreparationFailed`), `preparedSiteManifest` and `vendoredManifest`.
-- `src/workspace-packages.ts`: `readWorkspacePackages(repository)`, every package in `packages/` by name.
-- `src/package-copy.ts`: `copyPackage(source, target)`; `src/package-manifest.ts`: `readManifest` and `writeManifest`, a manifest as its JSON and the fields the plan reads.
-- `src/tool-run.ts`: `runTool`, which runs `git` or `npm` to its end and fails with what it printed; `src/preparation-failed.ts`: `PreparationFailed`, which exposes its message as `[CliError.userMessage]`, so `Command.run` prints it once to standard error.
+- `src/app/cli/prepare-sites-checkout-command.ts`: `prepareSitesCheckoutCommand`, the `prepare-sites-checkout <checkout>` command, which locates the repository from its own module path.
+- `src/features/checkout/lib/sites-checkout-preparation.ts`: `prepareSitesCheckout(repository, checkout)`, the steps above, printing one line per vendored package and one when done.
+- `src/features/vendoring/model/vendoring-plan.ts`: the pure part: `planVendoring` (a `Result` of the `VendoredPackage`s or a `PreparationFailed`), `preparedSiteManifest` and `vendoredManifest`.
+- `src/features/checkout/api/workspace-packages.ts`: `readWorkspacePackages(repository)`, every package in `packages/` by name.
+- `src/features/checkout/api/package-copy.ts`: `copyPackage(source, target)`; `src/shared/api/package-manifest.ts`: `readManifest` and `writeManifest`, a manifest as its JSON and the fields the plan reads.
+- `src/shared/api/tool-run.ts`: `runTool`, which runs `git` or `npm` to its end and fails with what it printed; `src/shared/model/preparation-failed.ts`: `PreparationFailed`, which exposes its message as `[CliError.userMessage]`, so `Command.run` prints it once to standard error.
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`, and its `tests/` mirror its `src/`, which the Site's `tests/tooling/test-layout.test.ts` checks. `src/cli.ts` is the only entry point; it starts the runtime and has no tests of its own. `tests/helpers/fake-workspace.ts` builds a temporary Git repository with three packages and a temporary checkout; the preparation suite runs `npm` on it, which needs no network since every dependency is a local file.
+The package follows the code rules of `apps/site/CONVENTIONS.md`, and its `tests/` mirror its `src/`, which the Site's `tests/tooling/test-layout.test.ts` checks. `src/app/cli.ts` is the only entry point; it starts the runtime and has no tests of its own. `tests/helpers/fake-workspace.ts` builds a temporary Git repository with three packages and a temporary checkout; the preparation suite runs `npm` on it, which needs no network since every dependency is a local file.
 
 ```sh
 npm run fmt          # format
