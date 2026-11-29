@@ -45,6 +45,7 @@ const git = Effect.fnUntraced(function* (args: readonly string[]) {
       'git',
       ChildProcess.make('git', args, {
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     ),
     checkSuccess,

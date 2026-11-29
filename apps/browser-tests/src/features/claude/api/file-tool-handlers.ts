@@ -100,6 +100,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], {
       cwd: resolved.root,
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 
@@ -228,6 +229,7 @@ const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: 
     ChildProcess.make('git', args, {
       cwd: root,
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

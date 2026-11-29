@@ -51,6 +51,7 @@ const encodeAt = Effect.fnUntraced(function* ({ source, target }: Encoding, qual
 
   const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target], {
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);

@@ -36,6 +36,7 @@ export const seedSite = Effect.fn('seedSite')(function* (target: SeedTarget, sce
     env: seedEnvironment(target, scenarioJson),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 
   yield* Effect.flatMap(runTool('the seeding', command), checkSuccess);

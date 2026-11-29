@@ -61,6 +61,7 @@ export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spe
     env: specEnvironment(siteOrigin, output, variables),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 
   const run = yield* runTool(`Playwright (${spec})`, command);

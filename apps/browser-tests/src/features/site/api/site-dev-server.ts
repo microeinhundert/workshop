@@ -55,6 +55,7 @@ const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDe
     env: siteEnvironment(environment),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 });
 

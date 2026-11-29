@@ -35,6 +35,7 @@ const installOf = Effect.gen(function* () {
     'playwright install --dry-run ffmpeg',
     ChildProcess.make(PLAYWRIGHT, ['install', '--dry-run', 'ffmpeg'], {
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

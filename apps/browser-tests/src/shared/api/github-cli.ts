@@ -13,6 +13,7 @@ export const gh = Effect.fnUntraced(function* (args: readonly string[]) {
       'gh',
       ChildProcess.make('gh', args, {
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     ),
     checkSuccess,
