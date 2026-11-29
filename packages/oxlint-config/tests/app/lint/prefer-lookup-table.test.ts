@@ -1,0 +1,60 @@
+import { preferLookupTable } from '#src/app/lint/prefer-lookup-table.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The diagnostic each rejected case reports.
+ */
+const ERROR = {
+  messageId: 'lookupTable',
+};
+
+ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
+  invalid: [
+    {
+      code: 'const TONES = { error: 1 }; const read = (key) => TONES[key];',
+      errors: [ERROR],
+      name: 'a computed read by a variable key',
+    },
+    {
+      code: 'const TONES = { error: 1 } as const; const read = (key) => TONES[String(key)];',
+      errors: [ERROR],
+      name: 'an as const table read by a computed call key',
+    },
+    {
+      code: "const TONES = { error: 1 } satisfies { readonly [Key in 'error']: number }; const read = (key) => TONES[key];",
+      errors: [ERROR],
+      name: 'a satisfies table',
+    },
+    {
+      code: "import { Record } from 'effect'; const TONES = { error: 1 }; const read = (key) => Record.get(TONES, key);",
+      errors: [ERROR],
+      name: 'passed to Record.get',
+    },
+    {
+      code: "import { Record as R } from 'effect'; const TONES = { error: 1 }; const read = (key) => R.has(TONES, key);",
+      errors: [ERROR],
+      name: 'passed to Record.has under an alias',
+    },
+    {
+      code: 'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(TONES, key);',
+      errors: [ERROR],
+      name: 'passed to Object.hasOwn',
+    },
+    {
+      code: 'const TONES = { error: 1 }; const read = (key) => key in TONES;',
+      errors: [ERROR],
+      name: 'tested with in',
+    },
+  ],
+  valid: [
+    'const CONFIG = { retries: 3 }; const read = () => CONFIG.retries;',
+    "const CONFIG = { retries: 3 }; const read = () => CONFIG['retries'];",
+    'const CONFIG = { retries: 3 }; const copy = { ...CONFIG };',
+    'let tones = { error: 1 }; const read = (key) => tones[key];',
+    'const TONES = makeTable(); const read = (key) => TONES[key];',
+    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => LookupTable.lookup(TONES, key);",
+    'const TONES = { error: 1 }; const names = Object.keys(TONES);',
+    'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
+    'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
+  ],
+});

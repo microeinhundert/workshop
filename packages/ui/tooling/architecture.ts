@@ -23,7 +23,7 @@ export const UI_ARCHITECTURE: Architecture<UiRole> = {
   pathRoles: [[/^src\//u, 'presentation']],
   roleRules: {
     presentation: {
-      packages: ['effect', '@effect/ui', '@effect/ui-kit', '@studio/icons'],
+      packages: ['effect', '@effect/ui', '@effect/ui-kit', '@studio/effect-kit', '@studio/icons'],
       roles: ['presentation'],
     },
   },

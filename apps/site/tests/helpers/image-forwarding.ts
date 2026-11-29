@@ -1,5 +1,6 @@
 import { Script } from 'node:vm';
 
+import { LookupTable } from '@studio/effect-kit';
 import { Effect, FileSystem, MutableRef, Option, Path, pipe, type Schema, String } from 'effect';
 
 /**
@@ -40,19 +41,19 @@ const emitImages = (source: string, result: Schema.Json): ForwardedImages => {
 /**
  * The executable forwarding blocks distributed in the plugin, selected by their operation.
  */
-const FORWARDING_BLOCKS = {
+const FORWARDING_BLOCKS = LookupTable.make({
   generation: /```javascript\n([\s\S]*?)\n```/u,
   references: /## Saved reference pixels[\s\S]*?```javascript\n([\s\S]*?)\n```/u,
-};
+});
 
 /**
  * Loads and runs the exact JavaScript block distributed in the plugin, on either a full or projected tool result.
  */
-export const forwardImages = Effect.fn('forwardImages')(function* (result: Schema.Json, kind: keyof typeof FORWARDING_BLOCKS = 'generation') {
+export const forwardImages = Effect.fn('forwardImages')(function* (result: Schema.Json, kind: typeof FORWARDING_BLOCKS.keys.Type = 'generation') {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const guide = yield* fileSystem.readFileString(path.resolve('../plugin/skills/flux-person-compose-studio/references/image-inspection.md'));
-  const match = yield* pipe(guide, String.match(FORWARDING_BLOCKS[kind]), Effect.fromOption);
+  const match = yield* pipe(guide, String.match(LookupTable.get(FORWARDING_BLOCKS, kind)), Effect.fromOption);
   const source = yield* Effect.fromOption(Option.fromUndefinedOr(match[1]));
 
   return emitImages(source, result);

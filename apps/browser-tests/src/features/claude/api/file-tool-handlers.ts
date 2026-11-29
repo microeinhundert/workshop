@@ -1,10 +1,10 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
 import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * Largest file Claude reads in one piece; a larger one is searched instead.
@@ -24,13 +24,11 @@ const NO_MATCHES = ChildProcessSpawner.ExitCode(1);
 /**
  * The image types Claude is shown as images, by file extension.
  */
-const IMAGE_TYPES = {
+const IMAGE_TYPES = LookupTable.make({
   '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
-} satisfies {
-  readonly [key: string]: 'image/jpeg' | 'image/png';
-};
+});
 
 /**
  * A refusal Claude reads as the tool's answer.
@@ -118,9 +116,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
  * The image type of a file extension, if it is one Claude is shown as an image.
  */
 const imageTypeOf = (extension: string) => {
-  return Option.map(Option.liftPredicate(extension, isKeyOf(IMAGE_TYPES)), (known) => {
-    return IMAGE_TYPES[known];
-  });
+  return LookupTable.lookup(IMAGE_TYPES, extension);
 };
 
 /**

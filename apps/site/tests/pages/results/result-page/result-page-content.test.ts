@@ -4,6 +4,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Filter, Function, Layer, pipe, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -32,7 +33,7 @@ const BARE_RESULT = finishedResult(generationRef('draft', 'result'));
 /**
  * The result of the result's query in each state the content is drawn for.
  */
-const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure> } = {
+const CONTENT_RESULTS = LookupTable.make({
   empty: AsyncResult.success(BARE_RESULT),
   failed: AsyncResult.fail(
     NotFoundError.make({
@@ -41,7 +42,7 @@ const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: AsyncResult
   ),
   loaded: AsyncResult.success(CITING_RESULT),
   loading: AsyncResult.initial(),
-};
+} satisfies { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure> });
 
 /**
  * A component that draws the content of the result's page for its query in the given state.
@@ -61,7 +62,7 @@ const ContentHost = Html.component({
   view: (h) => {
     return h.main.children(
       ResultPageContent(h, {
-        props: resultPageContentProps(CONTENT_RESULTS[h.props.state]),
+        props: resultPageContentProps(LookupTable.get(CONTENT_RESULTS, h.props.state)),
       }),
     );
   },

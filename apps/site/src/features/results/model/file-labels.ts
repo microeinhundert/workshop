@@ -1,6 +1,5 @@
-import { Function, Number, Option, pipe } from 'effect';
-
-import { isKeyOf } from '#src/shared/lib/key-of.ts';
+import { LookupTable } from '@studio/effect-kit';
+import { Function, Number, Option } from 'effect';
 
 /**
  * Bytes in a kilobyte, used to label small downloads.
@@ -15,25 +14,17 @@ const BYTES_PER_MEGABYTE = 1_048_576;
 /**
  * Display names of the image formats a result can have.
  */
-const FORMAT_NAMES = {
+const FORMAT_NAMES = LookupTable.make({
   'image/jpeg': 'JPEG',
   'image/png': 'PNG',
   'image/webp': 'WebP',
-} satisfies {
-  readonly [key: string]: string;
-};
+});
 
 /**
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return pipe(
-    Option.liftPredicate(mime, isKeyOf(FORMAT_NAMES)),
-    Option.map((known) => {
-      return FORMAT_NAMES[known];
-    }),
-    Option.getOrElse(Function.constant('image')),
-  );
+  return Option.getOrElse(LookupTable.lookup(FORMAT_NAMES, mime), Function.constant('image'));
 };
 
 /**

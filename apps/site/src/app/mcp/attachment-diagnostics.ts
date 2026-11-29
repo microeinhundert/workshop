@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
@@ -10,12 +11,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS: {
-  readonly [Key in AttachmentReason['_tag']]: {
-    readonly code: string;
-    readonly stage: string;
-  };
-} = {
+const ATTACHMENT_DIAGNOSTICS = LookupTable.make({
   AttachmentDownloadFailed: {
     code: 'ATTACHMENT_DOWNLOAD_FAILED',
     stage: 'download',
@@ -52,7 +48,12 @@ const ATTACHMENT_DIAGNOSTICS: {
     code: 'ATTACHMENT_VALIDATION_BUSY',
     stage: 'image_validation',
   },
-};
+} satisfies {
+  readonly [Key in AttachmentReason['_tag']]: {
+    readonly code: string;
+    readonly stage: string;
+  };
+});
 
 /**
  * Code and stage reported for an attachment failure that has no specific attachment reason.
@@ -130,7 +131,7 @@ const diagnostic = (error: AttachmentFailure) => {
   return Option.match(attachmentReason(error), {
     onNone: Function.constant(DEFAULT_DIAGNOSTIC),
     onSome: (reason) => {
-      return ATTACHMENT_DIAGNOSTICS[reason._tag];
+      return LookupTable.get(ATTACHMENT_DIAGNOSTICS, reason._tag);
     },
   });
 };

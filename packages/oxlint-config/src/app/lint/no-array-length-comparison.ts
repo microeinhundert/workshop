@@ -1,8 +1,8 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isKnownArrayExpression } from '../../shared/lib/array-method.ts';
-import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -29,7 +29,7 @@ interface Requirement {
 /**
  * The operator that reads the same comparison with its operands swapped.
  */
-const MIRRORED = {
+const MIRRORED = LookupTable.make({
   '!=': '!=',
   '!==': '!==',
   '<': '>',
@@ -38,9 +38,7 @@ const MIRRORED = {
   '===': '===',
   '>': '<',
   '>=': '<=',
-} satisfies {
-  readonly [key: string]: string;
-};
+});
 
 /**
  * The array whose length an expression reads: the receiver of `.length`, or the argument of `Array.length(…)`, when
@@ -174,9 +172,7 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
 
   const swapped = Option.all({
     limit: numberLiteral(node.left),
-    operator: Option.map(Option.liftPredicate(node.operator, isKeyOf(MIRRORED)), (known) => {
-      return MIRRORED[known];
-    }),
+    operator: LookupTable.lookup(MIRRORED, node.operator),
     owner: lengthOwner(sourceCode, node.right),
   });
 

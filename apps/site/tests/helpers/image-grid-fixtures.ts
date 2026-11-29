@@ -1,5 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -63,11 +64,11 @@ const GridListingSchema = Schema.Literals(['few', 'crowded', 'interleaved']);
 /**
  * The images of each listing a {@link GridHost} can draw.
  */
-const LISTINGS: { readonly [Key in typeof GridListingSchema.Type]: readonly ViewerImage[] } = {
+const LISTINGS = LookupTable.make({
   crowded: Array.appendAll(CROWD, IMAGES),
   few: IMAGES,
   interleaved: INTERLEAVED,
-};
+} satisfies { readonly [Key in typeof GridListingSchema.Type]: readonly ViewerImage[] });
 
 /**
  * Whether the grid sections its images by day, and the listing it draws.
@@ -121,7 +122,7 @@ export const GridHost = Html.component({
         props: {
           byDay: h.props.byDay,
           enter: 'none',
-          images: LISTINGS[h.props.listing],
+          images: LookupTable.get(LISTINGS, h.props.listing),
           layout: 'images',
           opener: Option.none(),
         },

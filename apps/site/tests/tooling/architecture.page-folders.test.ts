@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Function, Match, MutableHashSet, Option, Path, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import { type CallExpression, type Expression, type IdentifierName, type ObjectExpression, parseSync, type PrivateIdentifier, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
 
-import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -27,12 +27,10 @@ const PAGES_FOLDER = 'src/pages';
  * page and `/actions/connection` the connection page, so each of those pages sits in the folder of the route it is
  * named after.
  */
-const SHARED_PAGES = {
+const SHARED_PAGES = LookupTable.make({
   ConnectionAnswer: 'Connection',
   Home: 'Library',
-} satisfies {
-  readonly [key: string]: string;
-};
+});
 
 /**
  * Every route that renders a page, with its path: each route of `StudioRoute` but its catch-all.
@@ -52,13 +50,13 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !isKeyOf(SHARED_PAGES)(route);
+  return !LookupTable.isKey(SHARED_PAGES)(route);
 });
 
 /**
  * Each route that shares a page, with the route whose page it renders.
  */
-const SHARED_ROUTES = Array.map(Record.toEntries(SHARED_PAGES), ([route, owner]) => {
+const SHARED_ROUTES = Array.map(Record.toEntries(SHARED_PAGES.entries), ([route, owner]) => {
   return {
     owner,
     route,

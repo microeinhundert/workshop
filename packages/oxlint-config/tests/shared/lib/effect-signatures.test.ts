@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { Option, Predicate } from 'effect';
 
 import { type Classification, helpersOf } from '#src/shared/lib/effect-signatures.ts';
-import type { ModuleFile } from '#src/shared/lib/effect-source-scope.ts';
-import { isKeyOf } from '#src/shared/lib/key-of.ts';
 
 /**
  * The internal module the sample module aliases, with the dual predicates the helpers of Effect decide by.
@@ -166,14 +165,12 @@ export const endsWith = (searchString: string) => (self: string): boolean => sel
 /**
  * The text of the files a module imports.
  */
-const FILES = {
+const FILES = LookupTable.make({
   './internal/effect.ts': {
     path: '/effect/internal/effect.ts',
     text: INTERNAL,
   },
-} satisfies {
-  readonly [key: string]: ModuleFile;
-};
+});
 
 /**
  * The helpers of the sample source as the module of that name.
@@ -190,9 +187,7 @@ const helpersOfModule = (
       text: SOURCE,
     },
     (specifier) => {
-      return Option.map(Option.liftPredicate(specifier, isKeyOf(FILES)), (known) => {
-        return FILES[known];
-      });
+      return LookupTable.lookup(FILES, specifier);
     },
   );
 };

@@ -1,5 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { DateTime, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -46,12 +47,12 @@ export const FAILED = cardImage(
 /**
  * The images a test draws a tile of, by name.
  */
-export const IMAGES: { readonly [Key in 'failed' | 'favorite' | 'generating' | 'ready']: ViewerImage } = {
+export const IMAGES = LookupTable.make({
   failed: FAILED,
   favorite: FAVORITE,
   generating: GENERATING,
   ready: READY,
-};
+} satisfies { readonly [Key in 'failed' | 'favorite' | 'generating' | 'ready']: ViewerImage });
 
 /**
  * Which of {@link IMAGES} the tile shows.
@@ -100,7 +101,7 @@ export const TileHost = Html.component({
         onOpen: TileHostMessage.OpenedImage(),
         props: {
           enter: h.props.enter,
-          image: IMAGES[h.props.image],
+          image: LookupTable.get(IMAGES, h.props.image),
           index: 0,
           priority: 'visible',
           sizes: '25vw',

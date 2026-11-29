@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Match, type Option, Predicate, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
@@ -18,20 +19,20 @@ const cite = ({ imageNumber, tag }: ImageSlot) => {
 /**
  * What the model does with each primary image: edit the scene, keep the person's identity.
  */
-const PRIMARY_INSTRUCTIONS = {
+const PRIMARY_INSTRUCTIONS = LookupTable.make({
   person: (citation: string) => {
     return `Use ${citation} as the identity reference for the edited person.`;
   },
   scene: (citation: string) => {
     return `Edit ${citation} directly.`;
   },
-};
+});
 
 /**
  * How the model uses each primary image, scene first.
  */
 const PRIMARY_IMAGE_USES = Array.map(ReferenceImages.primarySlots(), (slot) => {
-  return PRIMARY_INSTRUCTIONS[slot.role](cite(slot));
+  return LookupTable.get(PRIMARY_INSTRUCTIONS, slot.role)(cite(slot));
 });
 
 /**
@@ -42,21 +43,21 @@ const PREAMBLE = `${Array.join(PRIMARY_IMAGE_USES, ' ')}\n\n`;
 /**
  * What the model learns about each primary image when the scene person's face was blurred before submission.
  */
-const BLURRED_FACE_NOTES = {
+const BLURRED_FACE_NOTES = LookupTable.make({
   person: (citation: string) => {
     return `their face and identity come from ${citation}.`;
   },
   scene: (citation: string) => {
     return `The blurred face in ${citation} belongs to the person being replaced;`;
   },
-};
+});
 
 /**
  * The line that follows the preamble when the scene was sent with the replaced person's face blurred.
  */
 const BLURRED_FACE_LINE = `${Array.join(
   Array.map(ReferenceImages.primarySlots(), (slot) => {
-    return BLURRED_FACE_NOTES[slot.role](cite(slot));
+    return LookupTable.get(BLURRED_FACE_NOTES, slot.role)(cite(slot));
   }),
   ' ',
 )}\n\n`;

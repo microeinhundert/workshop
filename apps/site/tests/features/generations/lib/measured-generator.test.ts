@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { LookupTable } from '@studio/effect-kit';
 import { withFreshMetrics } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
 import { counted } from '@studio/test-kit/features/logs/lib/metrics.ts';
 import { Effect, Redacted, Tuple } from 'effect';
@@ -33,7 +34,7 @@ const REJECTING_PROVIDER: ImageGenerator = {
 /**
  * One call of each operation on the measured image provider, its result discarded.
  */
-const CALLS = {
+const CALLS = LookupTable.make({
   download: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).download('https://provider.example/result.png')),
   poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll(BflPollingUrlSchema.make('https://provider.example/poll'), Redacted.make('key'))),
   submit: Effect.asVoid(
@@ -46,7 +47,7 @@ const CALLS = {
       Redacted.make('key'),
     ),
   ),
-};
+});
 
 describe('Measured image provider', () => {
   it.effect.each(
@@ -63,7 +64,7 @@ describe('Measured image provider', () => {
     ),
   )('counts a failed $operation call under its operation', ({ operation }) => {
     return Effect.gen(function* () {
-      yield* Effect.flip(CALLS[operation]);
+      yield* Effect.flip(LookupTable.get(CALLS, operation));
 
       const failed = yield* counted('studio_provider_calls', {
         operation,

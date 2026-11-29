@@ -1,4 +1,5 @@
 import { Component, Mount } from '@effect/ui';
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
 import { Springs, type SpringTiming } from '#src/shared/ui/motion/springs.ts';
@@ -93,7 +94,7 @@ interface Movement {
 /**
  * The motion of each way to enter, on the smooth spring.
  */
-const ENTERING: { readonly [Key in Exclude<Enter, 'none'>]: Movement } = {
+const ENTERING = LookupTable.make({
   drop: {
     isHeld: false,
     keyframes: {
@@ -117,7 +118,7 @@ const ENTERING: { readonly [Key in Exclude<Enter, 'none'>]: Movement } = {
     },
     timing: Springs.timing('smooth'),
   },
-};
+} satisfies { readonly [Key in Exclude<Enter, 'none'>]: Movement });
 
 /**
  * A leaving element shrinks as it fades out, accelerating out on the leave timing (the CSS `--motion-leave`), which is
@@ -273,7 +274,7 @@ const enterPage = Effect.fn('Motion.enterPage')(function* (page: PageNode) {
     Effect.forEach(
       page.querySelectorAll(ENTERING_PARTS),
       (part) => {
-        return start(part, ENTERING.rise);
+        return start(part, LookupTable.get(ENTERING, 'rise'));
       },
       {
         concurrency: 1,
@@ -303,7 +304,7 @@ const moveFrom = Effect.fn('Motion.moveFrom')(function* (node: MovingNode, last:
  */
 const follow = Effect.fn('Motion.follow')(function* (node: MovingNode, args: AnimateArgs, changes: Stream.Stream<AnimateArgs>) {
   if (args.enter !== 'none') {
-    yield* start(node, ENTERING[args.enter]);
+    yield* start(node, LookupTable.get(ENTERING, args.enter));
   }
 
   const last = yield* Ref.make(offsetOf(node));

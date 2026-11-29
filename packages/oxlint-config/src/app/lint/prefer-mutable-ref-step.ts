@@ -1,18 +1,16 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isKeyOf } from '../../shared/lib/key-of.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The `MutableRef` function that does what `MutableRef.update` with a step of `Number` does.
  */
-const STEP_FUNCTIONS = {
+const STEP_FUNCTIONS = LookupTable.make({
   'Number.decrement': 'MutableRef.decrement',
   'Number.increment': 'MutableRef.increment',
-} satisfies {
-  readonly [key: string]: string;
-};
+});
 
 /**
  * The function a call of `MutableRef.update` with a `Number` step is replaced by, when it is such a call.
@@ -30,9 +28,7 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
       return referencePath(references, step);
     }),
     Option.flatMap((path) => {
-      return Option.map(Option.liftPredicate(path, isKeyOf(STEP_FUNCTIONS)), (known) => {
-        return STEP_FUNCTIONS[known];
-      });
+      return LookupTable.lookup(STEP_FUNCTIONS, path);
     }),
   );
 };

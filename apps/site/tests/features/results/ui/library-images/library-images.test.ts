@@ -5,6 +5,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Array, Data, Effect, Option, Schema } from 'effect';
@@ -73,7 +74,7 @@ const RISING: LibraryImagesArrival = {
 /**
  * The listing states a host draws, by name.
  */
-const LISTINGS = {
+const LISTINGS = LookupTable.make({
   empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}, STILL),
   failed: libraryImagesProps(UNLISTED, {}, STILL),
   loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}, STILL),
@@ -85,7 +86,7 @@ const LISTINGS = {
     {},
     STILL,
   ),
-};
+});
 
 /**
  * What the host is told: the listing opened the image at a position.
@@ -123,7 +124,7 @@ const ListingHost = Html.component({
     },
   },
   view: (h, model) => {
-    const props = LISTINGS[h.props.listing];
+    const props = LookupTable.get(LISTINGS, h.props.listing);
 
     return h.main.children(
       h.p.children(
@@ -147,7 +148,7 @@ const ListingHost = Html.component({
 /**
  * The host drawn on the server and hydrated for the named listing state.
  */
-const renderedListing = Effect.fn('renderedListing')(function* (listing: keyof typeof LISTINGS) {
+const renderedListing = Effect.fn('renderedListing')(function* (listing: typeof LISTINGS.keys.Type) {
   const { container } = yield* ssr(ListingHost, {
     listing,
   });
@@ -163,7 +164,7 @@ layer(TestHost.layer())('Library images', (it) => {
   });
 
   it('gives the viewer the images of the page it lists, stand-ins while it loads and busy while it fetches one', () => {
-    const viewed = Array.map([LISTINGS.loaded, LISTINGS.loading, LISTINGS.waiting, LISTINGS.empty, LISTINGS.failed], (props) => {
+    const viewed = Array.map([LookupTable.get(LISTINGS, 'loaded'), LookupTable.get(LISTINGS, 'loading'), LookupTable.get(LISTINGS, 'waiting'), LookupTable.get(LISTINGS, 'empty'), LookupTable.get(LISTINGS, 'failed')], (props) => {
       const { images, isPlaceholder, isWaiting } = libraryViewerImages(props);
 
       return [images.length, isPlaceholder, isWaiting];

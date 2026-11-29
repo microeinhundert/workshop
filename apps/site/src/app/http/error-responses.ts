@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
@@ -20,7 +21,7 @@ export const UNCACHED_RESPONSE_OPTIONS = {
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
  * status is chosen.
  */
-const ERROR_STATUSES: { readonly [Key in (InboundFailure | StudioFailure)['_tag']]: number } = {
+const ERROR_STATUSES = LookupTable.make({
   AttachmentError: 400,
   AuthenticationError: 401,
   BflError: 502,
@@ -39,13 +40,13 @@ const ERROR_STATUSES: { readonly [Key in (InboundFailure | StudioFailure)['_tag'
   SchemaUpdatingError: 503,
   StorageConflictError: 409,
   ValidationError: 400,
-};
+} satisfies { readonly [Key in (InboundFailure | StudioFailure)['_tag']]: number });
 
 /**
  * The HTTP status of a typed failure.
  */
 export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => {
-  return ERROR_STATUSES[tag];
+  return LookupTable.get(ERROR_STATUSES, tag);
 };
 
 /**

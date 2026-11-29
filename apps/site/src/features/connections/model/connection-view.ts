@@ -1,7 +1,7 @@
+import { LookupTable } from '@studio/effect-kit';
 import { type MutationProgress, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Option, Schema, Struct } from 'effect';
+import { Schema, Struct } from 'effect';
 
-import { isKeyOf } from '#src/shared/lib/key-of.ts';
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
@@ -51,20 +51,16 @@ export const REMOVED_NOTICE = 'Saved key removed. You can reconnect at any time.
  * Confirmations the connection page shows after a change without JavaScript, by the name its `notice` query
  * parameter uses.
  */
-const CONNECTION_NOTICES = {
+const CONNECTION_NOTICES = LookupTable.make({
   connected: CONNECTED_NOTICE,
   removed: REMOVED_NOTICE,
-} satisfies {
-  readonly [key: string]: string;
-};
+});
 
 /**
  * The confirmation a `notice` query parameter names, if it is a known one.
  */
 export const connectionNotice = (name: string) => {
-  return Option.map(Option.liftPredicate(name, isKeyOf(CONNECTION_NOTICES)), (known) => {
-    return CONNECTION_NOTICES[known];
-  });
+  return LookupTable.lookup(CONNECTION_NOTICES, name);
 };
 
 /**
