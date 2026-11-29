@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { ssr } from '@effect/ui/html/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Motion } from '@studio/ui/shared/ui/motion/motion.ts';

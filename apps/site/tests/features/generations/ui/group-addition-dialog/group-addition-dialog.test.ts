@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { UiSchema } from '@effect/ui';
 import { Html, HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';

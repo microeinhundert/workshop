@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { assertNoMount } from '@studio/test-kit/features/views/lib/scene-mounts.ts';

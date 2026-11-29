@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { Component, type MessageLog } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';

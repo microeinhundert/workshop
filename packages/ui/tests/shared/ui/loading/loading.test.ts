@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';

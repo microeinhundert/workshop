@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { Component, Mount } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';

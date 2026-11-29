@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';

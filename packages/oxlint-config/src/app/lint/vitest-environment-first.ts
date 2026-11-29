@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -8,16 +8,24 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 const ENVIRONMENT_DOCBLOCK = /^\s*\*?\s*@vitest-environment\s/mu;
 
 /**
- * Whether a comment picks the Vitest environment yet comes after the file's first statement.
+ * Whether an environment docblock comes after the file's first statement.
  */
 const isLateEnvironmentDocblock = (comment: ESTree.Comment, first: ESTree.Node): boolean => {
-  return ENVIRONMENT_DOCBLOCK.test(comment.value) && comment.start > first.start;
+  return comment.start > first.start;
 };
 
 /**
- * Requires the `@vitest-environment` docblock of a test file before its first statement. Vitest reads it anywhere in
- * the file, but Oxfmt's import sorting carries a comment along with the import it precedes, so a docblock that sits
- * among the imports drifts below the first one, where a reader no longer sees it as the file's header.
+ * Whether the docblock ends right above the next line of code, with no blank line between them.
+ */
+const isAttached = (comment: ESTree.Comment, text: string): boolean => {
+  return !pipe(text, String.startsWith('\n\n', comment.end)) && comment.end < String.trimEnd(text).length;
+};
+
+/**
+ * Requires the `@vitest-environment` docblock of a test file before its first statement, set apart from it by a blank
+ * line. Vitest reads it anywhere in the file, but Oxfmt's import sorting carries a comment along with the import it
+ * precedes, so a docblock right above an import drifts below the first one whenever the sort moves that import, where
+ * a reader no longer sees it as the file's header.
  */
 export const vitestEnvironmentFirst = defineRule({
   create: (context) => {
@@ -29,17 +37,27 @@ export const vitestEnvironmentFirst = defineRule({
           return;
         }
 
-        Array.forEach(
-          Array.filter(context.sourceCode.getAllComments(), (comment) => {
-            return isLateEnvironmentDocblock(comment, first.value);
-          }),
-          (comment) => {
+        const environmentDocblocks = Array.filter(context.sourceCode.getAllComments(), (comment) => {
+          return ENVIRONMENT_DOCBLOCK.test(comment.value);
+        });
+
+        Array.forEach(environmentDocblocks, (comment) => {
+          if (isLateEnvironmentDocblock(comment, first.value)) {
             context.report({
               messageId: 'lateEnvironment',
               node: comment,
             });
-          },
-        );
+
+            return;
+          }
+
+          if (isAttached(comment, context.sourceCode.text)) {
+            context.report({
+              messageId: 'attachedEnvironment',
+              node: comment,
+            });
+          }
+        });
       },
     };
   },
@@ -48,6 +66,7 @@ export const vitestEnvironmentFirst = defineRule({
       description: 'Require the `@vitest-environment` docblock on the first line of a test file.',
     },
     messages: {
+      attachedEnvironment: 'Leave a blank line after the `@vitest-environment` docblock, so import sorting cannot carry it along with the first import.',
       lateEnvironment: 'Put the `@vitest-environment` docblock before the first statement of the file, on its first line.',
     },
     type: 'suggestion',
