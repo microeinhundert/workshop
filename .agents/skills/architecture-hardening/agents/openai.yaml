@@ -1,0 +1,5 @@
+interface:
+  display_name: 'Architecture hardening'
+  short_description: 'Harden the architecture of the branch or codebase in verified waves'
+policy:
+  allow_implicit_invocation: false
