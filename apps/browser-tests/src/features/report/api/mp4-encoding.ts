@@ -1,4 +1,4 @@
-import { ByteSize, Effect, FileSystem, Option } from 'effect';
+import { ByteSize, Effect, FileSystem, Option, Predicate } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
@@ -33,14 +33,12 @@ interface Encoding {
 /**
  * The ffmpeg executable this package installs.
  */
-const ffmpeg = Effect.fromNullishOr(ffmpegPath).pipe(
-  Effect.mapError(() => {
-    return ToolFailed.make({
-      message: 'ffmpeg is not installed; run npm ci in the repository root.',
-      output: '',
-    });
-  }),
-);
+const ffmpeg = Effect.filterOrFail(Effect.succeed(ffmpegPath), Predicate.isNotNull, () => {
+  return ToolFailed.make({
+    message: 'ffmpeg is not installed; run npm ci in the repository root.',
+    output: '',
+  });
+});
 
 /**
  * Encodes the recording as a silent H.264 MP4 at one quality, playable in browsers from its first bytes.

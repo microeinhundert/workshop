@@ -107,9 +107,9 @@ const claudeFailed = (error: AiError.AiError) => {
 /**
  * Fails before a task starts when the API key is missing, with what to do about it.
  */
-const readApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
+const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), (cause) => {
   return ToolFailed.make({
-    message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`,
+    message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key (${cause.message}).`,
     output: '',
   });
 });

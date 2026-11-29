@@ -42,9 +42,9 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
   const path = yield* Path.Path;
 
   return yield* Effect.flatMap(fileSystem.readFileString(path.join(output, REPORT_FILE)), decodeReport).pipe(
-    Effect.mapError(() => {
+    Effect.mapError((cause) => {
       return ToolFailed.make({
-        message: `${run.tool} left no report (exit code ${run.exitCode}).`,
+        message: `${run.tool} left no report (exit code ${run.exitCode}): ${cause.message}`,
         output: run.output,
       });
     }),
