@@ -26,14 +26,26 @@ const methodsOf = (route: RouteDescription) => {
 };
 
 /**
- * The path a wildcard route serves besides its own, the bare prefix: `/assets` for `/assets/*`; none for a path that
- * has no wildcard.
+ * The prefix a wildcard route's path stands for, which the router registers as `/` for `/*`.
+ */
+const prefixOrRoot = (prefix: string) => {
+  if (String.isEmpty(prefix)) {
+    return '/';
+  }
+
+  return prefix;
+};
+
+/**
+ * The path a wildcard route serves besides its own, the bare prefix: `/assets` for `/assets/*` and `/` for `/*`; none
+ * for a path that has no wildcard.
  */
 const barePrefixOf = (path: RoutePath) => {
   return pipe(
     path,
     Option.liftPredicate(String.endsWith('/*')),
     Option.map(String.slice(0, -2)),
+    Option.map(prefixOrRoot),
     Option.filter((prefix): prefix is RoutePath => {
       return pipe(prefix, String.startsWith('/'));
     }),
