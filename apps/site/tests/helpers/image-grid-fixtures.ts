@@ -121,10 +121,12 @@ export const GridHost = Html.component({
         },
         props: {
           byDay: h.props.byDay,
-          enter: 'none',
           images: LookupTable.get(LISTINGS, h.props.listing),
           layout: 'images',
-          opener: Option.none(),
+          state: {
+            enter: 'none',
+            opener: Option.none(),
+          },
         },
       }),
     );

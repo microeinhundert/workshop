@@ -1,14 +1,14 @@
 import type { Html } from '@effect/ui/html';
-import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
-import { VirtualGrid } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
+import { VirtualGrid, type VirtualGridKeep } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
 import { FIRST_SCREEN_TILES, tilePriority } from '#src/features/results/model/image-priority.ts';
 import { type GridEntry, gridSections, type ImageSection, sectionKeys } from '#src/features/results/model/image-sections.ts';
+import { tileEnter } from '#src/features/results/model/tile-enter.ts';
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import type { Opener } from '#src/features/results/model/viewer-place.ts';
+import type { ImageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
-import { tileEnter } from '#src/features/results/ui/image-tile/tile-enter.ts';
-import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 import { tileGridClass, type TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
@@ -20,16 +20,14 @@ import styles from '#src/features/results/ui/image-grid/image-grid.module.css';
 export type ImageGridLayout = Exclude<TileGridLayout, 'folders'>;
 
 /**
- * Props of {@link ImageGrid}: the images, whether to section them by day, how an image that joins the grid enters, the
- * layout to draw them in and the image whose tile opened the viewer now covering the grid, which the grid keeps drawn
- * so the viewer's close can give focus back to it.
+ * Props of {@link ImageGrid}: the images, whether to section them by day, the layout to draw them in and the state the
+ * page gives the grid.
  */
 export interface ImageGridProps {
   readonly byDay: boolean;
-  readonly enter: Enter;
   readonly images: readonly ViewerImage[];
   readonly layout: ImageGridLayout;
-  readonly opener: Option.Option<ImageKey>;
+  readonly state: ImageGridState;
 }
 
 /**
@@ -79,19 +77,39 @@ const entryKey = (entry: GridEntry) => {
 };
 
 /**
+ * The cell the section keeps drawn: the opener's tile, when the section holds it, under the opening it was kept for.
+ */
+const keptTile = (section: ImageSection, opener: Option.Option<Opener>): Option.Option<VirtualGridKeep> => {
+  return Option.flatMap(opener, ({ image, opening }) => {
+    return Option.liftPredicate(
+      {
+        id: opening,
+        key: image,
+      },
+      () => {
+        return Array.some(section.entries, (entry) => {
+          return entryKey(entry) === image;
+        });
+      },
+    );
+  });
+};
+
+/**
  * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
  * the visible part of the page and, on the server, the first screen of them, which load eagerly. The section holding the opener's tile keeps it drawn, and a tile that
  * the scroll brings into range does not enter.
  */
 const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
   const { props } = options;
+  const { state } = props;
 
   return VirtualGrid(h, {
     cell: (entry: GridEntry, { isScrolling }) => {
       return ImageTile(h, {
         onOpen: options.onOpen(entry.index),
         props: {
-          enter: tileEnter(props.enter, isScrolling),
+          enter: tileEnter(state.enter, isScrolling),
           image: entry.image,
           index: entry.index,
           priority: tilePriority(entry.index),
@@ -104,11 +122,7 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
       class: tileGridClass(props.layout),
       initialCount: FIRST_SCREEN_TILES,
       items: props.section.entries,
-      keepKey: Option.filter(props.opener, (opener) => {
-        return Array.some(props.section.entries, (entry) => {
-          return entryKey(entry) === opener;
-        });
-      }),
+      keep: keptTile(props.section, state.opener),
       keyOf: entryKey,
     },
   });

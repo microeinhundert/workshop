@@ -7,7 +7,8 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { keyAt, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, nextOpening, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
@@ -72,6 +73,7 @@ export const LibraryPageNoDeps = Html.component({
     return LibraryPageModel.make({
       ...model,
       listed: 'never',
+      openedFrom: Option.none(),
     });
   },
 }).make({
@@ -83,6 +85,7 @@ export const LibraryPageNoDeps = Html.component({
       heldQuery: libraryQuery($.props),
       listed: 'never',
       openedFrom: Option.none(),
+      opening: 0,
       shownAt: Option.none(),
     };
   },
@@ -138,16 +141,21 @@ export const LibraryPageNoDeps = Html.component({
         onSome: (image) => {
           return $.evolve({
             openedFrom: Option.some(image),
+            opening: nextOpening,
             shownAt: Option.some(index),
           }).run(namedImage($.props.route, image));
         },
       });
     },
     ReplacedImage: ($, { image }) => {
-      return $.run(namedImage($.props.route, image));
+      return $.evolve({
+        opening: nextOpening,
+      }).run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.run(namedImage($.props.route, undefined));
+      return $.evolve({
+        opening: nextOpening,
+      }).run(namedImage($.props.route, undefined));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries)), index);
@@ -157,6 +165,7 @@ export const LibraryPageNoDeps = Html.component({
       }
 
       return $.evolve({
+        opening: nextOpening,
         shownAt: Option.some(index),
       }).run(namedImage($.props.route, key.value));
     },
@@ -166,16 +175,16 @@ export const LibraryPageNoDeps = Html.component({
 
     const place = viewerPlace(h.props.route.search, model);
 
-    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, {
-      enter: JOINED_ENTER[model.listed],
-      opener: openerOf(model, place),
-    });
+    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query);
 
     return PageShell(h, {
       content: [
         ...LibraryImages(h, {
           onOpen: openedAt,
-          props: libraryImages,
+          props: {
+            listing: libraryImages,
+            state: imageGridState(JOINED_ENTER[model.listed], openerOf(model, place)),
+          },
         }),
         LibraryPageViewer(h, {
           props: {

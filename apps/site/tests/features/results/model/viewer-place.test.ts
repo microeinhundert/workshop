@@ -86,13 +86,17 @@ describe('Viewer place', () => {
       openerOf(
         {
           openedFrom: Option.some(image),
+          opening: 3,
         },
         {
           index: Option.some(0),
           key: Option.some(ImageKeySchema.make('b')),
         },
       ),
-      Option.some(image),
+      Option.some({
+        image,
+        opening: 3,
+      }),
     );
   });
 
@@ -101,6 +105,7 @@ describe('Viewer place', () => {
       openerOf(
         {
           openedFrom: Option.some(ImageKeySchema.make('a')),
+          opening: 3,
         },
         {
           index: Option.some(0),

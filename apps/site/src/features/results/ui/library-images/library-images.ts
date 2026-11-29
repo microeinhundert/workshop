@@ -3,25 +3,24 @@ import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
-import type { Enter } from '@studio/ui/shared/ui/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, Match, type Option, Result } from 'effect';
+import { Data, Function, Match, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
+import type { ImageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import type { ImageKey } from '#src/shared/model/image-key.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
-import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
+import { ListingFailure, type ListingFailureOptions } from '#src/shared/ui/listing-failure/listing-failure.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
@@ -29,13 +28,10 @@ import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 /**
  * What the library listing shows: the failure's copy when the query failed before it held a page, the empty state of
  * its filter when the loaded page lists no image, and otherwise the page, or its stand-in while it loads. A listing
- * names the library query of its page, so its pagination links within the filter, how an image that joins it enters and
- * the image whose tile opened the viewer now over it, if any, which it keeps drawn.
+ * names the library query of its page, so its pagination links within the filter.
  */
 export type LibraryImagesProps = Data.TaggedEnum<{
   readonly Empty: {
-    readonly enter: Enter;
-    readonly opener: Option.Option<ImageKey>;
     readonly page: ListingPage;
     readonly query: LibraryQuery;
   };
@@ -43,22 +39,11 @@ export type LibraryImagesProps = Data.TaggedEnum<{
     readonly message: string;
   };
   readonly Listed: {
-    readonly enter: Enter;
     readonly isWaiting: boolean;
-    readonly opener: Option.Option<ImageKey>;
     readonly query: LibraryQuery;
     readonly shown: Shown<ListingPage>;
   };
 }>;
-
-/**
- * What a listing's images do besides sit in it: how an image that joins it enters, and the image whose tile opened the
- * viewer now over the listing, if any.
- */
-export interface LibraryImagesArrival {
-  readonly enter: Enter;
-  readonly opener: Option.Option<ImageKey>;
-}
 
 /**
  * The constructors and matcher of {@link LibraryImagesProps}.
@@ -75,11 +60,10 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
 };
 
 /**
- * The props of the library listing for the listing query's result, the library query of the page it asked for and how
- * an image that joins the listing enters (its `arrival`, with the image whose tile opened the viewer). A refetch that fails keeps the page it held, so only a query that never held
- * one shows its failure.
+ * The props of the library listing for the listing query's result, the library query of the page it asked for. A refetch
+ * that fails keeps the page it held, so only a query that never held one shows its failure.
  */
-export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, arrival: LibraryImagesArrival): LibraryImagesProps => {
+export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery): LibraryImagesProps => {
   return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return LIBRARY_IMAGES.Failed({
@@ -89,14 +73,12 @@ export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, 
     onSuccess: (shown) => {
       if (!Placeholder.isPlaceholder(shown) && isEmptyListing(shown.value)) {
         return LIBRARY_IMAGES.Empty({
-          ...arrival,
           page: shown.value,
           query,
         });
       }
 
       return LIBRARY_IMAGES.Listed({
-        ...arrival,
         isWaiting: result.waiting,
         query,
         shown,
@@ -113,10 +95,20 @@ export interface LibraryImagesCountOptions {
 }
 
 /**
+ * Props of {@link LibraryImages}: the listing and the state of its grid, which says how an image that joins it enters
+ * and which tile opened the viewer over it.
+ */
+export interface LibraryImagesViewProps {
+  readonly listing: LibraryImagesProps;
+  readonly state: ImageGridState;
+}
+
+/**
  * Options of {@link LibraryImages}: the press that opens an image at its position, and its `props`.
  */
-export interface LibraryImagesOptions<Msg> extends LibraryImagesCountOptions {
+export interface LibraryImagesOptions<Msg> {
   readonly onOpen: (index: number) => Msg;
+  readonly props: LibraryImagesViewProps;
 }
 
 /**
@@ -161,14 +153,13 @@ export const libraryViewerImages = (props: LibraryImagesProps): Omit<ViewerStage
 
 /**
  * Props of {@link LibraryImagesGrid}: the page shown, whether it is the page the listing held while the query fetches
- * another, its library query and how an image that joins it enters.
+ * another, its library query and the state of its grid.
  */
 interface LibraryImagesGridProps {
-  readonly enter: Enter;
   readonly isWaiting: boolean;
-  readonly opener: Option.Option<ImageKey>;
   readonly query: LibraryQuery;
   readonly shown: Shown<ListingPage>;
+  readonly state: ImageGridState;
 }
 
 /**
@@ -191,7 +182,7 @@ interface LibraryImagesEmptyStateOptions {
  * while it loads.
  */
 const LibraryImagesRegion = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOptions<Msg>) => {
-  const { enter, isWaiting, opener, shown } = options.props;
+  const { isWaiting, shown, state } = options.props;
 
   return LoadingRegion(h, {
     props: {
@@ -204,10 +195,9 @@ const LibraryImagesRegion = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOpti
         onOpen: options.onOpen,
         props: {
           byDay: true,
-          enter,
           images: pageImages(shown.value),
           layout: 'images',
-          opener,
+          state,
         },
       }),
     ],
@@ -270,13 +260,12 @@ const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmpt
 };
 
 /**
- * Props of {@link LibraryImagesEmpty}: the page it loaded, its library query and how an image that joins it enters.
+ * Props of {@link LibraryImagesEmpty}: the page it loaded, its library query and the state of its grid.
  */
 interface LibraryImagesEmptyProps {
-  readonly enter: Enter;
-  readonly opener: Option.Option<ImageKey>;
   readonly page: ListingPage;
   readonly query: LibraryQuery;
+  readonly state: ImageGridState;
 }
 
 /**
@@ -291,18 +280,17 @@ interface LibraryImagesEmptyOptions<Msg> {
  * An empty library listing: the loaded page's grid, with its pagination, followed by the empty state of its filter.
  */
 const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOptions<Msg>) => {
-  const { enter, opener, page, query } = options.props;
+  const { page, query, state } = options.props;
 
   return [
     ListingContent(h).children(
       LibraryImagesGrid(h, {
         onOpen: options.onOpen,
         props: {
-          enter,
           isWaiting: false,
-          opener,
           query,
           shown: Placeholder.loaded(page),
+          state,
         },
       }),
     ),
@@ -313,36 +301,51 @@ const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOpti
 };
 
 /**
+ * A listing that failed: the failure's copy.
+ */
+const LibraryImagesFailed = <Msg>(h: Html.H<Msg>, options: ListingFailureOptions) => {
+  return [ListingFailure(h, options)];
+};
+
+/**
+ * A listed page: its grid, with its pagination, in the content.
+ */
+const LibraryImagesListed = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOptions<Msg>) => {
+  return [ListingContent(h).children(LibraryImagesGrid(h, options))];
+};
+
+/**
  * The library listing: a presentational view of {@link LibraryImagesProps}, which holds no query of its own and only
  * reports which image to open with `onOpen`. The content starts under the page header; a failure shows its copy there
  * as an alert, and an empty listing follows it with the empty state of its filter.
  */
 export const LibraryImages = <Msg>(h: Html.H<Msg>, options: LibraryImagesOptions<Msg>) => {
   const { onOpen } = options;
+  const { listing, state } = options.props;
 
-  return LIBRARY_IMAGES.$match(options.props, {
+  return LIBRARY_IMAGES.$match(listing, {
     Empty: (empty) => {
       return LibraryImagesEmpty(h, {
         onOpen,
-        props: empty,
+        props: {
+          ...empty,
+          state,
+        },
       });
     },
     Failed: (failed) => {
-      return [
-        ListingFailure(h, {
-          props: failed,
-        }),
-      ];
+      return LibraryImagesFailed(h, {
+        props: failed,
+      });
     },
     Listed: (listed) => {
-      return [
-        ListingContent(h).children(
-          LibraryImagesGrid(h, {
-            onOpen,
-            props: listed,
-          }),
-        ),
-      ];
+      return LibraryImagesListed(h, {
+        onOpen,
+        props: {
+          ...listed,
+          state,
+        },
+      });
     },
   });
 };

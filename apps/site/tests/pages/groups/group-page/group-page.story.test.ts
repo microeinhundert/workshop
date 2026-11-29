@@ -162,7 +162,7 @@ describe('Group page', () => {
     });
   });
 
-  it.effect('saves for history neither an open delete dialog nor a deletion in flight', () => {
+  it.effect('saves for history neither an open delete dialog, nor a deletion in flight, nor the tile that opened the viewer', () => {
     return Effect.gen(function* () {
       const { restore } = GroupPageNoDeps.definition;
       const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
@@ -173,7 +173,8 @@ describe('Group page', () => {
             deletionProgress: BUSY,
             isDeleting: true,
             isFollowing: true,
-            openedFrom: Option.none(),
+            openedFrom: Option.some(ImageKeySchema.make('a')),
+            opening: 2,
             shownAt: Option.some(1),
           },
           PAGE,
@@ -185,6 +186,7 @@ describe('Group page', () => {
         isDeleting: false,
         isFollowing: true,
         openedFrom: Option.none(),
+        opening: 2,
         shownAt: Option.some(1),
       });
     });

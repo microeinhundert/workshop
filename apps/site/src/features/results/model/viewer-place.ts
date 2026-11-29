@@ -70,22 +70,38 @@ export const viewerPlace = (address: ViewerAddress, memory: ViewerMemory): Viewe
 };
 
 /**
- * What a page remembers of the tile that opened its viewer: the image it showed.
+ * What a page remembers of the tile that opened its viewer: the image it showed, and how many times the viewer opened
+ * or moved to another image, which tells one request to keep that tile drawn from the next.
  */
 export interface OpenerMemory {
   readonly openedFrom: Option.Option<ImageKey>;
+  readonly opening: number;
 }
 
 /**
- * The image whose tile opened the viewer while the viewer is open at its place, which the grid under it keeps drawn so
- * the viewer's close can give focus back to that tile; none while the address names no image.
+ * The tile that opened the viewer now over a grid, which the grid keeps drawn: its image, and the opening it was kept
+ * for.
  */
-export const openerOf = (memory: OpenerMemory, place: ViewerPlace): Option.Option<ImageKey> => {
+export interface Opener {
+  readonly image: ImageKey;
+  readonly opening: number;
+}
+
+/**
+ * The tile that opened the viewer while the viewer is open at its place, which the grid under it keeps drawn so the
+ * viewer's close can give focus back to that tile; none while the address names no image.
+ */
+export const openerOf = (memory: OpenerMemory, place: ViewerPlace): Option.Option<Opener> => {
   if (Option.isNone(place.key)) {
     return Option.none();
   }
 
-  return memory.openedFrom;
+  return Option.map(memory.openedFrom, (image) => {
+    return {
+      image,
+      opening: memory.opening,
+    };
+  });
 };
 
 /**
@@ -115,4 +131,11 @@ export const openedViewer = <Images extends ViewerImages>(place: ViewerPlace, im
     open: Option.isSome(place.key) && Option.isSome(position),
     shown: Option.getOrElse(position, Function.constant(0)),
   };
+};
+
+/**
+ * The count of openings after one more: the viewer opened, or moved to another image.
+ */
+export const nextOpening = (opening: number) => {
+  return opening + 1;
 };

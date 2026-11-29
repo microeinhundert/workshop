@@ -6,18 +6,16 @@ import { Effect, Option, Predicate } from 'effect';
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { keyAt, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, nextOpening, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
-import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
-import { GroupPageDeletion } from '#src/pages/groups/group-page/group-page-deletion.ts';
-import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
-import { contentOf, failedLookup, generatingGroup, openedContentOf } from '#src/pages/groups/group-page/group-page-queries.ts';
-import { GroupPageViewer } from '#src/pages/groups/group-page/group-page-viewer.ts';
+import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
+import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
+import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
-import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
  * Deletes the group its arguments address with every image in it, refreshing every query that shows generations. It
@@ -116,6 +114,7 @@ export const GroupPageNoDeps = Html.component({
       ...model,
       deletionProgress: IDLE,
       isDeleting: false,
+      openedFrom: Option.none(),
     });
   },
 }).make({
@@ -128,6 +127,7 @@ export const GroupPageNoDeps = Html.component({
       isDeleting: false,
       isFollowing: false,
       openedFrom: Option.none(),
+      opening: 0,
       shownAt: Option.none(),
     };
   },
@@ -223,6 +223,7 @@ export const GroupPageNoDeps = Html.component({
           onSome: (image) => {
             return $.evolve({
               openedFrom: Option.some(image),
+              opening: nextOpening,
               shownAt: Option.some(index),
             }).run(namedImage($.props.route, image));
           },
@@ -230,10 +231,14 @@ export const GroupPageNoDeps = Html.component({
       );
     },
     ReplacedImage: ($, { image }) => {
-      return $.run(namedImage($.props.route, image));
+      return $.evolve({
+        opening: nextOpening,
+      }).run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.run(namedImage($.props.route, undefined));
+      return $.evolve({
+        opening: nextOpening,
+      }).run(namedImage($.props.route, undefined));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(groupViewerImages(contentOf($.queries)).images, index);
@@ -243,6 +248,7 @@ export const GroupPageNoDeps = Html.component({
       }
 
       return $.evolve({
+        opening: nextOpening,
         shownAt: Option.some(index),
       }).run(namedImage($.props.route, key.value));
     },
@@ -254,34 +260,12 @@ export const GroupPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const place = viewerPlace(h.props.route.search, model);
-    const content = openedContentOf(h.queries, openerOf(model, place));
-
-    return PageShell(h, {
-      content: [
-        GroupPageContent(h, {
-          onAdded: GroupPageMessage.AddedImages(),
-          onDelete: GroupPageMessage.ClickedDeleteGroup(),
-          onOpen: openedAt,
-          onRefresh: GroupPageMessage.ClickedRefresh(),
-          props: content,
-        }),
-        GroupPageViewer(h, {
-          props: {
-            content,
-            place,
-          },
-        }),
-        ...GroupPageDeletion(h, {
-          props: {
-            content,
-            deletion: {
-              isDeleting: model.isDeleting,
-              progress: model.deletionProgress,
-            },
-          },
-        }),
-      ],
+    return GroupPageBody(h, {
+      props: {
+        model,
+        place: viewerPlace(h.props.route.search, model),
+        queries: h.queries,
+      },
     });
   },
 });
