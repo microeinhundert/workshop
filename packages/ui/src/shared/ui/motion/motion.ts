@@ -1,7 +1,7 @@
 import { Component, Mount } from '@effect/ui';
 import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
-import { type SpringPreset, Springs } from '#src/shared/ui/motion/springs.ts';
+import { Springs, type SpringTiming } from '#src/shared/ui/motion/springs.ts';
 
 /**
  * How far an entering element travels into place, in pixels.
@@ -82,12 +82,12 @@ export interface PageNode {
 const ENTERING_PARTS = ':scope > main > :not(header)';
 
 /**
- * One motion: its keyframes, the spring it moves on and whether its last frame holds once it ends.
+ * One motion: its keyframes, the timing it moves on and whether its last frame holds once it ends.
  */
 interface Movement {
   readonly isHeld: boolean;
   readonly keyframes: PropertyIndexedKeyframes;
-  readonly preset: SpringPreset;
+  readonly timing: SpringTiming;
 }
 
 /**
@@ -100,14 +100,14 @@ const ENTERING: Readonly<Record<Exclude<Enter, 'none'>, Movement>> = {
       opacity: [0, 1],
       transform: [`translateY(-${RISE_DISTANCE}px)`, 'none'],
     },
-    preset: 'smooth',
+    timing: Springs.timing('smooth'),
   },
   fade: {
     isHeld: false,
     keyframes: {
       opacity: [0, 1],
     },
-    preset: 'smooth',
+    timing: Springs.timing('smooth'),
   },
   rise: {
     isHeld: false,
@@ -115,12 +115,13 @@ const ENTERING: Readonly<Record<Exclude<Enter, 'none'>, Movement>> = {
       opacity: [0, 1],
       transform: [`translateY(${RISE_DISTANCE}px)`, 'none'],
     },
-    preset: 'smooth',
+    timing: Springs.timing('smooth'),
   },
 };
 
 /**
- * A leaving element shrinks as it fades out, on the snappy spring, and holds its last frame until the view removes it.
+ * A leaving element shrinks as it fades out, accelerating out on the leave timing (the CSS `--motion-leave`), which is
+ * quicker than any of the springs it entered on, and holds its last frame until the view removes it.
  */
 const LEAVING: Movement = {
   isHeld: true,
@@ -128,7 +129,7 @@ const LEAVING: Movement = {
     opacity: [1, 0],
     transform: ['none', `scale(${LEAVE_SCALE})`],
   },
-  preset: 'snappy',
+  timing: Springs.LEAVE,
 };
 
 /**
@@ -168,7 +169,7 @@ const moving = (from: Offset, to: Offset): Movement => {
     keyframes: {
       transform: [`translate(${from.left - to.left}px, ${from.top - to.top}px)`, 'none'],
     },
-    preset: 'smooth',
+    timing: Springs.timing('smooth'),
   };
 };
 
@@ -188,7 +189,7 @@ const start = (node: AnimatedNode, motion: Movement) => {
       return Option.none<Playing>();
     }
 
-    const { duration, easing } = Springs.timing(motion.preset);
+    const { duration, easing } = motion.timing;
 
     return Option.some(
       node.animate(motion.keyframes, {

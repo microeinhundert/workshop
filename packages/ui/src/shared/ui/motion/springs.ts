@@ -1,5 +1,5 @@
 /**
- * A spring the Studio moves on: `snappy` for small, quick moves such as a leaving element, `bouncy` for one that
+ * A spring the Studio moves on: `snappy` for small, quick moves, `bouncy` for one that
  * overshoots a little, `smooth` for an element settling into place.
  */
 export type SpringPreset = 'bouncy' | 'smooth' | 'snappy';
@@ -71,10 +71,20 @@ const properties = () => {
 };
 
 /**
+ * The timing of a surface that leaves the screen, as the CSS `--motion-leave` sets it: 200 ms accelerating out, quicker
+ * than every spring's run, so a close is never slower than its opening.
+ */
+const LEAVE: SpringTiming = {
+  duration: 200,
+  easing: 'cubic-bezier(0.32, 0, 0.67, 0)',
+};
+
+/**
  * The Studio's springs and the reduced-motion query every motion honours.
  */
 export const Springs = {
   css,
+  LEAVE,
   properties,
   REDUCED_MOTION,
   timing,

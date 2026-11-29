@@ -38,8 +38,8 @@
 }
 
 /**
- * The popup scales up and fades in as it opens and back out as it closes, its backdrop fading with it; the dialog
- * stays shown until the close has played out.
+ * The popup scales up and fades in as it opens on the springs and back out as it closes, its backdrop fading with it;
+ * the dialog stays shown until the close has played out.
  */
 .popup,
 .backdrop {
@@ -60,6 +60,17 @@
   transform: scale(var(--scale-enter));
 }
 
+/**
+ * The close accelerates out on `--motion-leave`, faster than the springs of the opening, so dismissing never feels
+ * slower than opening.
+ */
+.popup[data-ending-style],
+.backdrop[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
 @media phone {
   .popup {
     padding: var(--space-6);
@@ -68,7 +79,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popup,
-  .backdrop {
+  .backdrop,
+  .popup[data-ending-style],
+  .backdrop[data-ending-style] {
     transition: none;
   }
 }

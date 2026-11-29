@@ -205,7 +205,7 @@ describe('Studio toasts', () => {
 
         assert.include(container.textContent, 'Failure 1');
         assert.deepStrictEqual(violations, []);
-        assert.include(reducedMotionCss(), `.${styles.toast} { transition: none; }`);
+        assert.include(reducedMotionCss(), `.${styles.toast}[data-ending-style] { transition: none; }`);
       });
     });
   });

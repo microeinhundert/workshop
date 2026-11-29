@@ -34,7 +34,7 @@
 }
 
 /**
- * A toast drops into place as it arrives, and shrinks as it fades out on the snappy spring when it closes; the provider
+ * A toast drops into place as it arrives, and shrinks as it fades out when it closes, accelerating out on `--motion-leave` so it leaves faster than it arrived; the provider
  * keeps it on screen until that transition ends.
  */
 .toast[data-starting-style] {
@@ -46,8 +46,8 @@
   opacity: 0;
   transform: scale(0.94);
   transition:
-    opacity var(--spring-snappy),
-    transform var(--spring-snappy);
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
 }
 
 .toast[data-limited] {
@@ -108,7 +108,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .toast[data-ending-style] {
     transition: none;
   }
 }

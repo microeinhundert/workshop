@@ -42,7 +42,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .backdrop,
-  .popup {
+  .popup,
+  .backdrop[data-ending-style],
+  .popup[data-ending-style] {
     transition: none;
   }
 }
