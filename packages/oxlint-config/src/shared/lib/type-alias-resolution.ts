@@ -12,6 +12,20 @@ import { collectTypeBindings, nearestTypeBindings, type TypeBindingsByName } fro
 export const TRANSPARENT_WRAPPERS = HashSet.make('NonNullable', 'Partial', 'Readonly', 'Required');
 
 /**
+ * The transparent wrappers that keep `undefined` in their first type argument: all but `NonNullable`, which removes it
+ * (`NonNullable<string | undefined>` is `string`).
+ */
+export const UNDEFINED_KEEPING_WRAPPERS = HashSet.remove(TRANSPARENT_WRAPPERS, 'NonNullable');
+
+/**
+ * What a match resolves types against: the declarations of the program, and the built-in wrappers it looks through.
+ */
+export interface MatchContext {
+  readonly environment: TypeAliasEnvironment;
+  readonly wrappers: HashSet.HashSet<string>;
+}
+
+/**
  * The type declarations of one program, for resolving type names at their uses.
  */
 export interface TypeAliasEnvironment {
@@ -212,11 +226,11 @@ const unwrappedWrapper = (
   name: string,
   reference: ESTree.TSTypeReference,
   context: {
-    readonly environment: TypeAliasEnvironment;
     readonly frame: ResolutionFrame;
+    readonly match: MatchContext;
   },
 ): Option.Option<ResolvedType> => {
-  if (!HashSet.has(TRANSPARENT_WRAPPERS, name) || hasVisibleTypeBinding(name, reference, context.environment)) {
+  if (!HashSet.has(context.match.wrappers, name) || hasVisibleTypeBinding(name, reference, context.match.environment)) {
     return Option.none();
   }
 
@@ -232,34 +246,39 @@ const unwrappedWrapper = (
  * What a named type reference resolves to: a substituted parameter, an expanded alias or the argument of a transparent
  * wrapper; none for any other type.
  */
-const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, environment: TypeAliasEnvironment): Option.Option<ResolvedType> => {
+const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: MatchContext): Option.Option<ResolvedType> => {
   if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') {
     return Option.none();
   }
 
   const { name } = type.typeName;
 
-  const context = {
-    environment,
-    frame,
-  };
-
   return Option.orElse(substitutedType(name, type, frame), () => {
-    return Option.orElse(expandedAlias(name, type, context), () => {
-      return unwrappedWrapper(name, type, context);
-    });
+    return Option.orElse(
+      expandedAlias(name, type, {
+        environment: match.environment,
+        frame,
+      }),
+      () => {
+        return unwrappedWrapper(name, type, {
+          frame,
+          match,
+        });
+      },
+    );
   });
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters.
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers of
+ * the context.
  */
-export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
+export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
   /**
    * Resolves a type in its frame until it is no longer a reference, then applies the matcher to it.
    */
   const matches = (current: ESTree.TSType, frame: ResolutionFrame): boolean => {
-    return Option.match(resolveReference(current, frame, environment), {
+    return Option.match(resolveReference(current, frame, context), {
       onNone: () => {
         return matcher(current, (child) => {
           return matches(child, frame);
@@ -275,6 +294,21 @@ export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasE
     resolvingAliases: [],
     substitutions: HashMap.empty(),
   });
+};
+
+/**
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through every transparent
+ * wrapper.
+ */
+export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
+  return resolvedTypeMatchesThrough(
+    type,
+    {
+      environment,
+      wrappers: TRANSPARENT_WRAPPERS,
+    },
+    matcher,
+  );
 };
 
 /**
@@ -297,3 +331,8 @@ export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUndefinedKeyword'
     );
   };
 };
+
+/**
+ * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
+ */
+export const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');

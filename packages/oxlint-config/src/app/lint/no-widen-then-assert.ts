@@ -1,9 +1,10 @@
 import { Function, Match, Option } from 'effect';
-import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../../shared/lib/broad-types.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { type KnownValueEvidence, knownValueEvidence, referencedVariable, variableDeclarator } from '../../shared/lib/known-value-evidence.ts';
+import { type KnownValueEvidence, knownValueEvidence, referencedVariable } from '../../shared/lib/known-value-evidence.ts';
+import { variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
 import { isTypeAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
@@ -75,7 +76,7 @@ const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: EST
 /**
  * Stable `const` binding of a variable that widens a value known from its initializer.
  */
-const widenedBinding = (variable: Variable, scopes: readonly Scope[]): Option.Option<WidenedBinding> => {
+const widenedBinding = (variable: Variable, sourceCode: SourceCode): Option.Option<WidenedBinding> => {
   return Option.flatMap(variableDeclarator(variable), (declarator) => {
     if (!isStableConst(declarator, variable) || declarator.id.type !== 'Identifier') {
       return Option.none();
@@ -87,7 +88,7 @@ const widenedBinding = (variable: Variable, scopes: readonly Scope[]): Option.Op
       return Option.map(
         knownValueEvidence(widened, {
           boundary,
-          scopes,
+          sourceCode,
           visited: [variable],
         }),
         (evidence) => {
@@ -155,10 +156,10 @@ export const noWidenThenAssert = defineRule({
      * Reports an assertion on a widened binding that narrows it back, also through `!` and `satisfies` on the binding.
      */
     const checkAssertion = (assertion: TypeAssertion) => {
-      const variable = referencedVariable(context.sourceCode.scopeManager.scopes, unwrapCheckedExpression(assertion.expression));
+      const variable = referencedVariable(context.sourceCode, unwrapCheckedExpression(assertion.expression));
 
       const widened = Option.flatMap(variable, (resolved) => {
-        return widenedBinding(resolved, context.sourceCode.scopeManager.scopes);
+        return widenedBinding(resolved, context.sourceCode);
       });
 
       if (

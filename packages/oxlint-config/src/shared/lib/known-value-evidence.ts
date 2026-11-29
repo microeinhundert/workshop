@@ -1,12 +1,13 @@
 import { Array, HashSet, Match, Option, pipe } from 'effect';
-import type { ESTree, Scope, Variable } from 'vite-plus/lint/plugins';
+import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { broadTypeKind } from './broad-types.ts';
 import { enclosingBoundary } from './function-boundary.ts';
-import { isNodeOfType } from './node-types.ts';
+import { stableConstInitializer, variableDeclarator, variableTypeAnnotation } from './local-definitions.ts';
 import { unwrapParentheses } from './parentheses.ts';
-import { isStableConst } from './stable-const.ts';
+import { resolveVariable } from './scope.ts';
 import { isTypeAssertion } from './type-assertions.ts';
+import { isVisited } from './value-evidence.ts';
 
 /**
  * Expressions whose value is established by their own syntax.
@@ -21,11 +22,11 @@ export interface KnownValueEvidence {
 }
 
 /**
- * Where evidence is searched: the file's scopes, the function flow it must stay in, and the variables already followed.
+ * Where evidence is searched: the file, the function flow it must stay in, and the variables already followed.
  */
 export interface EvidenceSearch {
   readonly boundary: ESTree.Node;
-  readonly scopes: readonly Scope[];
+  readonly sourceCode: SourceCode;
   readonly visited: readonly Variable[];
 }
 
@@ -35,55 +36,10 @@ export interface EvidenceSearch {
 type FollowEvidence = (expression: ESTree.Expression, search: EvidenceSearch) => Option.Option<KnownValueEvidence>;
 
 /**
- * A binding identifier together with the type its annotation states.
- */
-interface AnnotatedIdentifier {
-  readonly annotation: ESTree.TSType;
-  readonly identifier: ESTree.Node;
-}
-
-/**
  * Whether an expression establishes its value by its own syntax.
  */
 const isSelfEvident = (expression: ESTree.Expression): boolean => {
   return HashSet.has(SELF_EVIDENT_EXPRESSION_TYPES, expression.type);
-};
-
-/**
- * Variable an identifier resolves to, read from the reference the scope analysis recorded for its exact span.
- */
-const resolvedVariable = (scopes: readonly Scope[], identifier: ESTree.IdentifierReference): Option.Option<Variable> => {
-  const reference = Array.findFirst(scopes, (scope) => {
-    return Array.findFirst(scope.references, (candidate) => {
-      return candidate.identifier.start === identifier.start && candidate.identifier.end === identifier.end;
-    });
-  });
-
-  return Option.flatMap(reference, (found) => {
-    return Option.fromNullOr(found.resolved);
-  });
-};
-
-/**
- * Whether the search already followed a variable, compared by identity.
- */
-const isVisited = (search: EvidenceSearch, variable: Variable): boolean => {
-  return Array.some(search.visited, (visited) => {
-    return visited === variable;
-  });
-};
-
-/**
- * Declarator that defines a variable, when it is declared with `const`, `let` or `var`.
- */
-export const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDeclarator> => {
-  return Array.findFirst(variable.defs, (definition) => {
-    if (definition.type !== 'Variable' || definition.node.type !== 'VariableDeclarator') {
-      return Option.none();
-    }
-
-    return Option.some(definition.node);
-  });
 };
 
 /**
@@ -100,66 +56,43 @@ const statedTypeEvidence = (type: ESTree.TSType): Option.Option<KnownValueEviden
 };
 
 /**
- * Type annotation of a binding identifier: its own, or that of the rest parameter it is the argument of
- * (`...items: Item[]`).
+ * Evidence from a binding's annotation, which counts only when the binding is declared in the function flow being
+ * searched.
  */
-const bindingAnnotation = (identifier: ESTree.BindingIdentifier): Option.Option<ESTree.TSTypeAnnotation> => {
-  return Option.orElse(Option.fromNullishOr(identifier.typeAnnotation), () => {
-    return pipe(
-      Option.fromNullishOr(identifier.parent),
-      Option.filter(isNodeOfType('RestElement')),
-      Option.flatMap((rest) => {
-        return Option.fromNullishOr(rest.typeAnnotation);
-      }),
-    );
+const annotationEvidence = (variable: Variable, annotation: ESTree.TSTypeAnnotation, boundary: ESTree.Node): Option.Option<KnownValueEvidence> => {
+  const isInBoundary = Array.some(variable.identifiers, (identifier) => {
+    return enclosingBoundary(identifier) === boundary;
   });
-};
 
-/**
- * First identifier of a variable that carries a type annotation, with that annotation.
- */
-const annotatedIdentifier = (variable: Variable): Option.Option<AnnotatedIdentifier> => {
-  return Array.findFirst(variable.identifiers, (identifier) => {
-    return Option.map(bindingAnnotation(identifier), (annotation) => {
-      return {
-        annotation: annotation.typeAnnotation,
-        identifier,
-      };
-    });
-  });
-};
-
-/**
- * Evidence from an annotated binding, which counts only inside the function flow being searched.
- */
-const annotationEvidence = (annotated: AnnotatedIdentifier, boundary: ESTree.Node): Option.Option<KnownValueEvidence> => {
-  if (enclosingBoundary(annotated.identifier) !== boundary) {
+  if (!isInBoundary) {
     return Option.none();
   }
 
-  return statedTypeEvidence(annotated.annotation);
+  return statedTypeEvidence(annotation.typeAnnotation);
 };
 
 /**
  * Initializer of a variable bound by a stable `const` in the function flow being searched.
  */
 const stableInitializer = (variable: Variable, boundary: ESTree.Node): Option.Option<ESTree.Expression> => {
-  return Option.flatMap(variableDeclarator(variable), (declarator) => {
-    if (!isStableConst(declarator, variable) || enclosingBoundary(declarator) !== boundary) {
-      return Option.none();
-    }
-
-    return Option.some(declarator.init);
-  });
+  return pipe(
+    variableDeclarator(variable),
+    Option.filter((declarator) => {
+      return enclosingBoundary(declarator) === boundary;
+    }),
+    Option.flatMap(() => {
+      return stableConstInitializer(variable);
+    }),
+  );
 };
 
 /**
  * Variable an expression refers to when it is an identifier, or none for any other expression.
  */
-export const referencedVariable = (scopes: readonly Scope[], expression: ESTree.Expression): Option.Option<Variable> => {
+export const referencedVariable = (sourceCode: SourceCode, expression: ESTree.Expression): Option.Option<Variable> => {
   return Match.value(expression).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
-      return resolvedVariable(scopes, identifier);
+      return resolveVariable(sourceCode, identifier);
     }),
     Match.orElse(Option.none<Variable>),
   );
@@ -170,15 +103,15 @@ export const referencedVariable = (scopes: readonly Scope[], expression: ESTree.
  * stable `const` initializer it was bound to.
  */
 const bindingEvidence = (expression: ESTree.Expression, search: EvidenceSearch, follow: FollowEvidence): Option.Option<KnownValueEvidence> => {
-  return Option.flatMap(referencedVariable(search.scopes, expression), (variable) => {
-    if (isVisited(search, variable)) {
+  return Option.flatMap(referencedVariable(search.sourceCode, expression), (variable) => {
+    if (isVisited(search.visited, variable)) {
       return Option.none();
     }
 
-    const annotated = annotatedIdentifier(variable);
+    const annotation = variableTypeAnnotation(search.sourceCode, variable);
 
-    if (Option.isSome(annotated)) {
-      return annotationEvidence(annotated.value, search.boundary);
+    if (Option.isSome(annotation)) {
+      return annotationEvidence(variable, annotation.value, search.boundary);
     }
 
     return Option.flatMap(stableInitializer(variable, search.boundary), (initializer) => {

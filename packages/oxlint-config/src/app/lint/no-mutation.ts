@@ -1,7 +1,6 @@
 import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { globalReferences, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
@@ -26,6 +25,11 @@ const FRESH_VALUES = HashSet.make('ArrayExpression', 'NewExpression', 'ObjectExp
  * `Object.assign.apply(null, [target, source])`.
  */
 const INVOKERS = HashSet.make('apply', 'call');
+
+/**
+ * The packages whose namespace functions return new data rather than mutate a receiver: `effect` and `@effect/ui`.
+ */
+const NON_MUTATING_PACKAGES = ['effect', '@effect/ui'];
 
 /**
  * What the rule resolves a callee against: the imports of the Effect packages, whose namespace functions
@@ -282,12 +286,7 @@ const checkDelete = (context: Context, node: ESTree.UnaryExpression) => {
 const makeLookups = (context: Context): Lookups => {
   return {
     context,
-    effect: packageReferences(
-      context.sourceCode,
-      ...Array.map(HELPER_PACKAGES, ({ name }) => {
-        return name;
-      }),
-    ),
+    effect: packageReferences(context.sourceCode, ...NON_MUTATING_PACKAGES),
     globals: globalReferences(context.sourceCode),
   };
 };

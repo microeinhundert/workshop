@@ -1,21 +1,5 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { Match, Option, pipe, Predicate, String } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
-
-/**
- * Whether a type is TypeScript's absorbing `unknown` top type or a union that contains it.
- */
-export const containsUnknownType = (type: ESTree.TSType): boolean => {
-  return Match.value(type).pipe(
-    Match.discriminator('type')('TSUnknownKeyword', Function.constTrue),
-    Match.discriminator('type')('TSParenthesizedType', (parenthesized) => {
-      return containsUnknownType(parenthesized.typeAnnotation);
-    }),
-    Match.discriminator('type')('TSUnionType', (union) => {
-      return Array.some(union.types, containsUnknownType);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
 
 /**
  * Type annotation of a function parameter, read through parameter properties, rest elements and defaults.

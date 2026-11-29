@@ -1,7 +1,8 @@
 import { Array, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget, isKnownArrayExpression, isSyntaxWrapper, resolveArrayBinding, unwrapArrayExpression } from '../../shared/lib/array-method.ts';
+import { arrayMethodTarget, isKnownArrayExpression, resolveArrayBinding } from '../../shared/lib/array-method.ts';
+import { isSyntaxWrapper, unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isAmongVariables, isReassigned } from '../../shared/lib/variable-bindings.ts';
 
 /**
@@ -96,7 +97,7 @@ const hasAtMostTwoArguments: Predicate.Predicate<ESTree.CallExpression> = ({ arg
 const startsWithReducer = (reducerFunction: ReducerFunction): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ arguments: passed }) => {
     return Option.exists(Array.head(passed), (argument) => {
-      return unwrapArrayExpression(argument) === reducerFunction;
+      return unwrapSyntax(argument) === reducerFunction;
     });
   };
 };
@@ -215,7 +216,7 @@ const referencesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, ac
  * Whether an expression is the global object `name`, not a local binding of that name.
  */
 const isGlobalCopyOwner = (sourceCode: SourceCode, node: ESTree.Expression, name: string): boolean => {
-  const expression = unwrapArrayExpression(node);
+  const expression = unwrapSyntax(node);
 
   if (expression.type !== 'Identifier' || expression.name !== name) {
     return false;
@@ -242,7 +243,7 @@ const callsObjectAssign = (sourceCode: SourceCode): Predicate.Predicate<ESTree.C
  */
 const startsWithFreshObject: Predicate.Predicate<ESTree.CallExpression> = ({ arguments: passed }) => {
   return Option.exists(Array.head(passed), (target) => {
-    return unwrapArrayExpression(target).type === 'ObjectExpression';
+    return unwrapSyntax(target).type === 'ObjectExpression';
   });
 };
 

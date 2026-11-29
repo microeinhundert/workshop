@@ -1,7 +1,8 @@
 import { Match, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression, unwrapArrayExpression } from '../../shared/lib/array-method.ts';
+import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression } from '../../shared/lib/array-method.ts';
+import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * Array method that must not directly precede each of the eager passes `filter` and `map`.
@@ -24,7 +25,7 @@ const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [Ar
   const expectedInnerName = PRECEDING_PASS[outer.value.name];
   const outerPass = outer.value;
 
-  return Match.value(unwrapArrayExpression(outerPass.object)).pipe(
+  return Match.value(unwrapSyntax(outerPass.object)).pipe(
     Match.discriminator('type')('CallExpression', (innerCall) => {
       return Option.map(
         Option.filter(arrayMethodTarget(innerCall.callee), (inner) => {

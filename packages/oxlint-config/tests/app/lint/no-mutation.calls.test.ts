@@ -96,6 +96,17 @@ describe('studio/no-mutation calls', () => {
     ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [
         {
+          code: "import { items } from './state'; items.push(x);",
+          errors: [
+            {
+              data: {
+                method: 'push',
+              },
+              messageId: 'mutatingMethod',
+            },
+          ],
+        },
+        {
           code: 'items.push(1);',
           errors: [
             {

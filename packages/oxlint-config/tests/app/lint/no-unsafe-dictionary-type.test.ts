@@ -187,6 +187,14 @@ ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
       errors: [ERROR],
     },
     {
+      code: "import type { ReadonlyRecord } from 'effect/Record'; type A = ReadonlyRecord<string, unknown>;",
+      errors: [ERROR],
+    },
+    {
+      code: "import { type ReadonlyRecord as Dictionary } from 'effect/Record'; type A = Dictionary<string, any>;",
+      errors: [ERROR],
+    },
+    {
       code: 'type A = globalThis.Record<string, unknown>;',
       errors: [ERROR],
     },
@@ -196,6 +204,8 @@ ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
     },
   ],
   valid: [
+    "import type { ReadonlyRecord } from 'effect/Record'; type A = ReadonlyRecord<string, Command>;",
+    "import type { ReadonlyRecord } from './local'; type A = ReadonlyRecord<string, unknown>;",
     "import { Record } from 'effect'; type A = Record.ReadonlyRecord<string, Command>;",
     "import { Record } from './local'; type A = Record.ReadonlyRecord<string, unknown>;",
     'type A = Schema.Record<string, unknown>;',

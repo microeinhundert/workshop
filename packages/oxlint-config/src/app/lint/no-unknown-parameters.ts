@@ -4,12 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
-
-/**
- * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
- */
-const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
+import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Whether a signature's return type is a type predicate about the named parameter.

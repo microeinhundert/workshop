@@ -1,6 +1,7 @@
 /**
- * An Effect package whose helpers `studio/prefer-pipe` knows: the name it is imported from and the prefix its helpers
- * have in the generated tables (`Command.map` of `@effect/ui` is `@effect/ui/Command.map`; those of `effect` have none).
+ * An Effect package whose `dual` helpers the generated helper tables list for `studio/prefer-pipe`: the name it is
+ * imported from and the prefix its helpers have in those tables (`Command.map` of `@effect/ui` is
+ * `@effect/ui/Command.map`; those of `effect` have none).
  */
 export interface HelperPackage {
   readonly name: string;
@@ -8,7 +9,8 @@ export interface HelperPackage {
 }
 
 /**
- * The Effect packages the workspace imports that define `dual` helpers. `effect` comes first.
+ * The Effect packages the workspace imports that define `dual` helpers, which the helper tables are generated from and
+ * `studio/prefer-pipe` reads them for. `effect` comes first. No other rule takes its package list from here.
  */
 export const HELPER_PACKAGES: readonly HelperPackage[] = [
   {

@@ -68,8 +68,39 @@ scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImpor
       filename: 'src/runtime.ts',
       output: null,
     },
+    {
+      code: 'import * as Issues from "./issue-service.ts";\nconst { makeIssueService } = Issues;',
+      errors: [
+        {
+          data: {
+            name: 'makeIssueService',
+          },
+          messageId: 'serviceConstructorImport',
+        },
+      ],
+      filename: 'src/runtime.ts',
+      output: null,
+    },
+    {
+      code: 'import * as Issues from "./issue-service.ts";\nconst { makeIssueService: build } = Issues;',
+      errors: [
+        {
+          data: {
+            name: 'makeIssueService',
+          },
+          messageId: 'serviceConstructorImport',
+        },
+      ],
+      filename: 'src/runtime.ts',
+      output: null,
+    },
   ],
   valid: [
+    {
+      code: 'import * as Issues from "./issue-service.ts";\nconst { issueServiceLayer } = Issues;',
+      filename: 'src/runtime.ts',
+    },
+
     {
       code: 'import * as Issues from "#src/features/issues/lib/issue-service.ts";\nIssues.makeIssueService();',
       filename: 'src/issue-service.test.ts',

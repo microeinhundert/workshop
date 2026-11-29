@@ -5,6 +5,7 @@ import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName, staticString } from './static-name.ts';
+import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * Operators that compare two values for (in)equality.
@@ -22,17 +23,6 @@ const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect
 const MATCH_PATTERN_FUNCTIONS = ['Match.not', 'Match.when', 'Match.whenAnd', 'Match.whenOr'];
 
 /**
- * The wrappers a read or a value may sit in without changing what it is: parentheses, an optional chain and the
- * TypeScript `as`, `satisfies`, `!` and `<T>x`.
- */
-const READ_WRAPPERS = HashSet.make('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion');
-
-/**
- * A node that only wraps the expression it holds.
- */
-type ReadWrapper = ESTree.ChainExpression | ESTree.ParenthesizedExpression | ESTree.TSAsExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression | ESTree.TSTypeAssertion;
-
-/**
  * Whether a node is a string literal.
  */
 export const isStringLiteral = (node: ESTree.Node | null | undefined): node is ESTree.StringLiteral => {
@@ -40,29 +30,11 @@ export const isStringLiteral = (node: ESTree.Node | null | undefined): node is E
 };
 
 /**
- * Whether a node only wraps the expression it holds.
- */
-const isReadWrapper = (node: ESTree.Node): node is ReadWrapper => {
-  return HashSet.has(READ_WRAPPERS, node.type);
-};
-
-/**
- * The node inside any parentheses, optional chain and TypeScript wrappers (`'Ready' as const`, `value!._tag`).
- */
-export const unwrapRead = (node: ESTree.Node): ESTree.Node => {
-  if (!isReadWrapper(node)) {
-    return node;
-  }
-
-  return unwrapRead(node.expression);
-};
-
-/**
  * Whether a value spells a string statically, also inside parentheses and TypeScript wrappers: `'Ready'`,
  * `` `Ready` ``, `'Ready' as const`, `'Ready' satisfies Status`.
  */
 export const isStaticStringValue = (node: ESTree.Node): boolean => {
-  return Option.isSome(staticString(unwrapRead(node)));
+  return Option.isSome(staticString(unwrapSyntax(node)));
 };
 
 /**
@@ -77,7 +49,7 @@ const isTagMember = (node: ESTree.Node): node is ESTree.MemberExpression => {
  * TypeScript wrappers (`(value as Tagged)._tag` reads through `as`, `value._tag!` around it).
  */
 export const tagMemberOf = (node: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
-  return Option.liftPredicate(unwrapRead(node), isTagMember);
+  return Option.liftPredicate(unwrapSyntax(node), isTagMember);
 };
 
 /**
@@ -123,7 +95,7 @@ const isTagBinding = (binding: ESTree.Node): boolean => {
  * from `_tag`.
  */
 export const isTagRead = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
-  const read = unwrapRead(node);
+  const read = unwrapSyntax(node);
 
   if (isTagMember(read)) {
     return true;
@@ -227,7 +199,7 @@ const isPatternPart = (references: References, node: ESTree.Node): boolean => {
     return false;
   }
 
-  if (isReadWrapper(parent)) {
+  if (isSyntaxWrapper(parent)) {
     return isPatternPart(references, parent);
   }
 

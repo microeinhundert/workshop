@@ -1,20 +1,15 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, Record, Result } from 'effect';
+import { Array, Function, HashMap, Match, Option, pipe, Predicate, Record, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type Substitutions, type TypeResolution } from './alias-expansion.ts';
+import { globalReferences, packageReferences, referencePath, typeReferences } from './references.ts';
 import type { TypeEnvironment } from './type-environment.ts';
-import { typeNamePath } from './type-name-path.ts';
 import { isBuiltIn, isTransparentWrapper, typeArgument, typeReferenceName, unwrapTransparentType } from './type-references.ts';
 
 /**
  * Escape hatch a dictionary value type contains: a top type, the broad `object` type, an empty object type, or a union with one of them.
  */
 export type UnsafeValue = 'any' | 'empty-object' | 'object' | 'union' | 'unknown';
-
-/**
- * Paths of the qualified type names that declare a dictionary the way the global `Record` does.
- */
-const QUALIFIED_RECORD_PATHS = HashSet.make('Record', 'effect.Record.ReadonlyRecord');
 
 /**
  * Value type of a dictionary, with the type parameter bindings it is read under.
@@ -260,13 +255,33 @@ const namedDictionaryReferenceStep = (reference: ESTree.TSTypeReference, name: s
 };
 
 /**
- * Whether a qualified type name is a dictionary of the `Record` shape: the global `Record` read through a global
- * object (`globalThis.Record`) or the `ReadonlyRecord` of the `effect` `Record` module (`Record.ReadonlyRecord`).
+ * Whether a type name reads the given path through the `effect` package.
+ */
+const isEffectType = (environment: TypeEnvironment, typeName: ESTree.TSTypeName, path: string): boolean => {
+  return Option.exists(referencePath(typeReferences(packageReferences(environment.sourceCode, 'effect')), typeName), (resolved) => {
+    return resolved === path;
+  });
+};
+
+/**
+ * Whether a type name is the global `Record` read through a global object (`globalThis.Record`).
+ */
+const isGlobalRecordMember = (environment: TypeEnvironment, typeName: ESTree.TSTypeName): boolean => {
+  return (
+    typeName.type === 'TSQualifiedName' &&
+    Option.exists(referencePath(typeReferences(globalReferences(environment.sourceCode)), typeName), (resolved) => {
+      return resolved === 'Record';
+    })
+  );
+};
+
+/**
+ * Whether a type reference is a dictionary of the `Record` shape that no local name decides: the global `Record` read
+ * through a global object (`globalThis.Record`), or the `ReadonlyRecord` of the `effect` `Record` module, imported as
+ * `Record.ReadonlyRecord` or by name (`import type { ReadonlyRecord } from 'effect/Record'`).
  */
 const isQualifiedRecord = (reference: ESTree.TSTypeReference, environment: TypeEnvironment): boolean => {
-  return Option.exists(typeNamePath(environment.sourceCode, reference.typeName), (path) => {
-    return HashSet.has(QUALIFIED_RECORD_PATHS, Array.join(path, '.'));
-  });
+  return isGlobalRecordMember(environment, reference.typeName) || isEffectType(environment, reference.typeName, 'Record.ReadonlyRecord');
 };
 
 /**
@@ -274,12 +289,12 @@ const isQualifiedRecord = (reference: ESTree.TSTypeReference, environment: TypeE
  * value types otherwise.
  */
 const dictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
+  if (isQualifiedRecord(reference, resolution.environment)) {
+    return Result.fail(recordValues(reference, resolution.substitutions));
+  }
+
   return Option.match(typeReferenceName(reference), {
     onNone: () => {
-      if (isQualifiedRecord(reference, resolution.environment)) {
-        return Result.fail(recordValues(reference, resolution.substitutions));
-      }
-
       return Result.fail([]);
     },
     onSome: (name) => {

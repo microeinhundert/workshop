@@ -139,6 +139,54 @@ ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
         },
       ],
     },
+    {
+      code: 'Array.contains(["Ready", "Done"], value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'HashSet.has(HashSet.make("Ready", "Done"), value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: "import { Array as A } from 'effect'; A.contains(['Ready', 'Done'], value._tag);",
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const TAGS = ["Ready", "Done"]; TAGS.includes(value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const TAGS = HashSet.make("Ready", "Done"); HashSet.has(TAGS, value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const TAGS = ["Ready", "Done"] as const; Array.contains(TAGS, value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
   ],
   valid: [
     'const { status } = value; if (status === "Ready") handleReady(value);',
@@ -146,6 +194,14 @@ ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
     '["Ready", "Done"].includes(value.status);',
     '[status, "Done"].includes(value._tag);',
     'tags.includes(value._tag);',
+    'const tags = loadTags(); tags.includes(value._tag);',
+    'let tags = ["Ready", "Done"]; tags = other; tags.includes(value._tag);',
+    'const tags = ["Ready", status]; tags.includes(value._tag);',
+    'const read = (tags) => tags.includes(value._tag);',
+    'Array.contains(tags, value._tag);',
+    'HashSet.has(tags, value._tag);',
+    'HashSet.has(HashSet.make("Ready", "Done"), value.status);',
+    "import { Array } from './local'; Array.contains(['Ready', 'Done'], value._tag);",
     'Effect.catch((error) => ["NotFound", "Gone"].includes(error._tag) ? recover : fail);',
     'Predicate.isTagged("Ready")(value);',
     'Match.value(value).pipe(Match.tag("Ready", handleReady));',

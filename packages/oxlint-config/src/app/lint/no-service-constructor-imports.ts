@@ -1,8 +1,9 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { importedName } from '../../shared/lib/module-imports.ts';
-import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { destructuredPath, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * Name of an Effect service constructor: `make` followed by a capitalized capability name.
@@ -37,11 +38,34 @@ const isServiceConstructorName = (name: string): boolean => {
 };
 
 /**
+ * A named import of a service constructor, with the name it imports.
+ */
+interface ConstructorImport {
+  readonly name: string;
+  readonly specifier: ESTree.ImportSpecifier;
+}
+
+/**
  * Named imports of an import declaration that bring in a service constructor.
  */
-const serviceConstructorImports = (declaration: ESTree.ImportDeclaration): readonly ESTree.ImportSpecifier[] => {
-  return Array.filter(declaration.specifiers, (specifier): specifier is ESTree.ImportSpecifier => {
-    return specifier.type === 'ImportSpecifier' && Option.exists(importedName(specifier), isServiceConstructorName);
+const serviceConstructorImports = (declaration: ESTree.ImportDeclaration): readonly ConstructorImport[] => {
+  return Array.flatMap(declaration.specifiers, (specifier) => {
+    return pipe(
+      Option.liftPredicate(specifier, isNodeOfType('ImportSpecifier')),
+      Option.flatMap((named) => {
+        return pipe(
+          importedName(named),
+          Option.filter(isServiceConstructorName),
+          Option.map((name) => {
+            return {
+              name,
+              specifier: named,
+            };
+          }),
+        );
+      }),
+      Option.toArray,
+    );
   });
 };
 
@@ -72,6 +96,16 @@ const namespaceExport = (references: References, member: ESTree.MemberExpression
 };
 
 /**
+ * The export a property of a destructuring pattern reads directly from a namespace import of the package's own modules
+ * (`makeIssueService` of `const { makeIssueService } = Issues`); none for any other property.
+ */
+const destructuredExport = (references: References, property: ESTree.Node): Option.Option<string> => {
+  return Option.filter(destructuredPath(references, property), (path) => {
+    return !pipe(path, String.includes('.'));
+  });
+};
+
+/**
  * Reports an import or a namespace read of the named service constructor.
  */
 const report = (context: Context, node: ESTree.Node, name: string) => {
@@ -86,7 +120,7 @@ const report = (context: Context, node: ESTree.Node, name: string) => {
 
 /**
  * Keeps dependency-bearing Effect service constructors local to their owning capability modules: a module imports no
- * `make…` from its own package (`./`, `../` or a `#` subpath import), by name or through a namespace import.
+ * `make…` from its own package (`./`, `../` or a `#` subpath import), by name or through a namespace import, read as a member or destructured.
  */
 export const noServiceConstructorImports = defineRule({
   create: (context) => {
@@ -100,12 +134,21 @@ export const noServiceConstructorImports = defineRule({
           return;
         }
 
-        Array.forEach(serviceConstructorImports(node), (specifier) => {
-          report(context, specifier, Option.getOrElse(importedName(specifier), Function.constant('')));
+        Array.forEach(serviceConstructorImports(node), ({ name, specifier }) => {
+          report(context, specifier, name);
         });
       },
       MemberExpression: (node) => {
         const name = Option.filter(namespaceExport(references, node), isServiceConstructorName);
+
+        if (Option.isNone(name)) {
+          return;
+        }
+
+        report(context, node, name.value);
+      },
+      Property: (node) => {
+        const name = Option.filter(destructuredExport(references, node), isServiceConstructorName);
 
         if (Option.isNone(name)) {
           return;

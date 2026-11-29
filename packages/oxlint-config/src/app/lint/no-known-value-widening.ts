@@ -2,11 +2,12 @@ import { Array, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
-import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
+import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
@@ -133,7 +134,7 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
     const argument = yield* Array.get(call.arguments, index);
     const annotation = yield* parameterTypeAnnotation(parameter);
 
-    if (argument.type === 'SpreadElement' || !containsUnknownType(annotation.typeAnnotation)) {
+    if (argument.type === 'SpreadElement' || !resolvedTypeMatches(annotation.typeAnnotation, createTypeAliasEnvironment(sourceCode.ast, sourceCode.visitorKeys), UNKNOWN_TYPE)) {
       return yield* Option.none();
     }
 

@@ -2,17 +2,12 @@ import { Array, HashSet, Option, Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
-import { createTypeAliasEnvironment, keywordMatcher, type ResolvedTypeMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, type ResolvedTypeMatcher, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Promise types whose settled value counts as the returned value.
  */
 const PROMISE_TYPES = HashSet.make('Promise', 'PromiseLike');
-
-/**
- * Matches `unknown`, alone, parenthesized or in a union.
- */
-const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
 
 /**
  * Matches `unknown` and promises of `unknown`.

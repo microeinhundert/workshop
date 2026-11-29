@@ -6,12 +6,12 @@ import { declarationPaths } from './module-imports.ts';
 import { isNodeOfType } from './node-types.ts';
 import { type IdentifierNode, resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
-import { unwrapTypedExpression } from './typed-wrappers.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * What a rule resolves references against: the scopes of the file it lints, the packages whose imports count
  * (`effect`, or `@effect/vitest`, `vitest` and `vite-plus/test` together), and whether a name no binding of the file
- * declares counts as the global of that name. A package may be a subpath, so that its modules read without it: with
+ * declares counts as the global of that name, and whether imports that bring only types (`import type`) count too. A package may be a subpath, so that its modules read without it: with
  * `effect/process`, `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it
  * reads as `process.ChildProcess`. Built once per file with `packageReferences`, `globalReferences` or
  * `packageAndGlobalReferences`.
@@ -20,6 +20,7 @@ export interface References {
   readonly globals: boolean;
   readonly packages: readonly string[];
   readonly sourceCode: SourceCode;
+  readonly types: boolean;
 }
 
 /**
@@ -49,6 +50,7 @@ export const packageReferences = (sourceCode: SourceCode, ...packages: readonly 
     globals: false,
     packages,
     sourceCode,
+    types: false,
   };
 };
 
@@ -61,6 +63,7 @@ export const globalReferences = (sourceCode: SourceCode): References => {
     globals: true,
     packages: [],
     sourceCode,
+    types: false,
   };
 };
 
@@ -74,6 +77,18 @@ export const packageAndGlobalReferences = (sourceCode: SourceCode, ...packages: 
     globals: true,
     packages,
     sourceCode,
+    types: false,
+  };
+};
+
+/**
+ * The same references, with type-only imports counting too, for resolving the names of types (`import type { Record }
+ * from 'effect'` then `Record.ReadonlyRecord`, which `resolvePath` reads as a member of `Record`).
+ */
+export const typeReferences = (references: References): References => {
+  return {
+    ...references,
+    types: true,
   };
 };
 
@@ -92,29 +107,46 @@ interface Alias {
 }
 
 /**
+ * Whether a node is an import specifier marked `type` (`import { type Record } from 'effect'`).
+ */
+const isTypeSpecifier = (node: ESTree.Node): boolean => {
+  return node.type === 'ImportSpecifier' && node.importKind === 'type';
+};
+
+/**
+ * Whether an import brings in only types: an `import type` declaration or a `type` specifier.
+ */
+const isTypeOnlyImport = (declaration: ESTree.ImportDeclaration, specifier: ESTree.Node): boolean => {
+  return declaration.importKind === 'type' || isTypeSpecifier(specifier);
+};
+
+/**
  * The path below a package that an import binding stands for, when it imports from one of the packages as a value.
  */
 const importBindingPath = (references: References, definition: Definition): Option.Option<readonly string[]> => {
-  const { node, parent } = definition;
+  return pipe(
+    Option.fromNullishOr(definition.parent),
+    Option.filter(isNodeOfType('ImportDeclaration')),
+    Option.filter((declaration) => {
+      return references.types || !isTypeOnlyImport(declaration, definition.node);
+    }),
+    Option.flatMap((declaration) => {
+      const paths = Array.flatMap(references.packages, (packageName) => {
+        return pipe(
+          declarationPaths(declaration, packageName),
+          Array.findFirst(([local]) => {
+            return local === definition.name.name;
+          }),
+          Option.map(([, path]) => {
+            return path;
+          }),
+          Option.toArray,
+        );
+      });
 
-  if (parent?.type !== 'ImportDeclaration' || parent.importKind === 'type' || (node.type === 'ImportSpecifier' && node.importKind === 'type')) {
-    return Option.none();
-  }
-
-  const paths = Array.flatMap(references.packages, (packageName) => {
-    return pipe(
-      declarationPaths(parent, packageName),
-      Array.findFirst(([local]) => {
-        return local === definition.name.name;
-      }),
-      Option.map(([, path]) => {
-        return path;
-      }),
-      Option.toArray,
-    );
-  });
-
-  return Array.head(Array.sort(paths, SHORTEST_FIRST));
+      return Array.head(Array.sort(paths, SHORTEST_FIRST));
+    }),
+  );
 };
 
 /**
@@ -231,10 +263,10 @@ const identifierPath = (references: References, identifier: IdentifierNode, reso
 /**
  * The path a statically named member stands for: the path of its owner, as `resolve` resolves it, followed by its name.
  */
-const memberPath = (resolve: Resolve, member: ESTree.MemberExpression): Option.Option<readonly string[]> => {
-  return Option.flatMap(Option.map(resolve(member.object), memberOwner), (owner) => {
-    return Option.map(memberName(member), (name) => {
-      return Array.append(owner, name);
+const memberPath = (resolve: Resolve, owner: ESTree.Node, name: Option.Option<string>): Option.Option<readonly string[]> => {
+  return Option.flatMap(Option.map(resolve(owner), memberOwner), (ownerPath) => {
+    return Option.map(name, (segment) => {
+      return Array.append(ownerPath, segment);
     });
   });
 };
@@ -247,6 +279,13 @@ const resolvePath = (references: References, node: ESTree.Node, depth: number): 
     return Option.none();
   }
 
+  /**
+   * Resolves the owner of a member or qualified name at the same depth.
+   */
+  const resolveOwner: Resolve = (owner) => {
+    return resolvePath(references, owner, depth);
+  };
+
   return Match.value(node).pipe(
     Match.withReturnType<Option.Option<readonly string[]>>(),
     Match.discriminator('type')('Identifier', (identifier) => {
@@ -255,19 +294,15 @@ const resolvePath = (references: References, node: ESTree.Node, depth: number): 
       });
     }),
     Match.discriminator('type')('MemberExpression', (member) => {
-      return memberPath((owner) => {
-        return resolvePath(references, owner, depth);
-      }, member);
+      return memberPath(resolveOwner, member.object, memberName(member));
     }),
-    Match.discriminator('type')('ChainExpression', (chain) => {
-      return resolvePath(references, chain.expression, depth);
+    Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
+      return memberPath(resolveOwner, left, Option.some(right.name));
     }),
-    Match.discriminator('type')('ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', (wrapper) => {
-      return resolvePath(references, unwrapTypedExpression(wrapper), depth);
+    Match.discriminator('type')('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', (wrapper) => {
+      return resolvePath(references, unwrapSyntax(wrapper), depth);
     }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
+    Match.orElse(Option.none<readonly string[]>),
   );
 };
 
@@ -279,7 +314,9 @@ const resolvePath = (references: References, node: ESTree.Node, depth: number): 
  *   `import * as effect from 'effect'` then `effect.Effect.promise` → `Effect.promise`;
  * - a `const` that aliases or destructures a resolved reference: `const { promise } = Effect` then `promise` →
  *   `Effect.promise`;
- * - a member written statically: `Effect.promise`, `Effect['promise']`, ``Effect[`promise`]``, `Effect?.promise`;
+ * - a member written statically: `Effect.promise`, `Effect['promise']`, ``Effect[`promise`]``, `Effect?.promise`, and
+ *   the qualified name of a type, `Record.ReadonlyRecord`, which reads as a member (type-only imports count when the
+ *   references are `typeReferences`);
  * - through parentheses and the TypeScript wrappers `as`, `satisfies`, `!` and `<T>x`;
  * - when the references count globals, an undeclared global by its own name, read directly or from a global owner:
  *   `Reflect.get`, `globalThis.Reflect.get`, `window.URL` and `self.location` → `Reflect.get`, `URL`, `location`; the

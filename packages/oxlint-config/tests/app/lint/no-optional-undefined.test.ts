@@ -81,8 +81,16 @@ ruleTester.run('studio/no-optional-undefined', noOptionalUndefined, {
       name: 'a mapped type made optional with +?',
       output: null,
     },
+    {
+      code: 'interface User { readonly name?: Readonly<string | undefined> }',
+      errors: [ERROR],
+      name: 'a transparent wrapper that keeps undefined',
+      output: null,
+    },
   ],
   valid: [
+    'interface User { readonly name?: NonNullable<string | undefined> }',
+    'type Name = NonNullable<string | undefined>; interface User { readonly name?: Name }',
     'interface User { readonly name?: string }',
     'interface User { readonly name: string | undefined }',
     'interface Box { readonly value?: Option<string | undefined> }',

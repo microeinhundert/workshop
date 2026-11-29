@@ -1,13 +1,14 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { type IdentifierNode, resolveVariable } from './scope.ts';
+import { type IdentifierNode, isImportBinding, resolveVariable } from './scope.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * The identifier a callee starts from, through member accesses, calls and TypeScript wrappers (`z.object` starts from `z`).
  */
 const calleeRoot = (node: ESTree.Node): Option.Option<IdentifierNode> => {
-  return Match.value(node).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.withReturnType<Option.Option<IdentifierNode>>(),
     Match.discriminator('type')('Identifier', (identifier) => {
       return Option.some(identifier);
@@ -17,9 +18,6 @@ const calleeRoot = (node: ESTree.Node): Option.Option<IdentifierNode> => {
     }),
     Match.discriminator('type')('CallExpression', (call) => {
       return calleeRoot(call.callee);
-    }),
-    Match.discriminator('type')('TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'ParenthesizedExpression', (wrapped) => {
-      return calleeRoot(wrapped.expression);
     }),
     Match.orElse(() => {
       return Option.none();
@@ -31,14 +29,7 @@ const calleeRoot = (node: ESTree.Node): Option.Option<IdentifierNode> => {
  * Whether an identifier reads a binding this module does not define: an import, or a global that no declaration binds.
  */
 const isForeignBinding = (sourceCode: SourceCode, identifier: IdentifierNode): boolean => {
-  return Option.match(resolveVariable(sourceCode, identifier), {
-    onNone: Function.constTrue,
-    onSome: (variable) => {
-      return Array.every(variable.defs, (definition) => {
-        return definition.type === 'ImportBinding';
-      });
-    },
-  });
+  return Option.isNone(resolveVariable(sourceCode, identifier)) || isImportBinding(sourceCode, identifier);
 };
 
 /**

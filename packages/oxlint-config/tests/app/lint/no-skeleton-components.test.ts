@@ -67,6 +67,21 @@ ruleTester.run('studio/no-skeleton-components', noSkeletonComponents, {
       errors: [skeletonError('CardSkeletonNoDeps')],
       name: 'a component whose declared name ends in SkeletonNoDeps',
     },
+    {
+      code: `${HTML}export const CardSkeleton = Html.component({ name: 'CardSkeleton' });`,
+      errors: [skeletonError('CardSkeleton')],
+      name: 'a binding whose declared name says it too reports once',
+    },
+    {
+      code: `${HTML}export const CardSkeleton = Html.component({ name: 'CardSkeleton' }).make(behaviour);`,
+      errors: [skeletonError('CardSkeleton')],
+      name: 'a built binding whose declared name says it too reports once',
+    },
+    {
+      code: `${HTML}export const FooSkeleton = Html.component({ name: 'BarSkeleton' });`,
+      errors: [skeletonError('FooSkeleton')],
+      name: 'a binding and a different declared name report the binding',
+    },
   ],
   valid: [
     'export const Listing = (h) => h.div;',

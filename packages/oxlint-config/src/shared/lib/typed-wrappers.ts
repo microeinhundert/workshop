@@ -7,6 +7,16 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 type TypedWrapper = ESTree.ParenthesizedExpression | ESTree.TSAsExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression | ESTree.TSTypeAssertion;
 
 /**
+ * Syntax-only wrappers around an expression: parentheses, optional chains and type-level annotations.
+ */
+type SyntaxWrapper = ESTree.ChainExpression | TypedWrapper;
+
+/**
+ * Node types of the syntax-only wrappers `unwrapSyntax` looks through: the typed wrappers and the optional chain.
+ */
+const SYNTAX_WRAPPERS = HashSet.make('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion');
+
+/**
  * Node types of the wrappers that `unwrapTypedExpression` looks through.
  */
 const TYPED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion');
@@ -16,6 +26,25 @@ const TYPED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSAsExpression',
  */
 const isTypedWrapper = (expression: ESTree.Expression): expression is TypedWrapper => {
   return HashSet.has(TYPED_WRAPPERS, expression.type);
+};
+
+/**
+ * Whether a node only wraps another expression syntactically, in parentheses, an optional chain, a type assertion, a
+ * non-null assertion or a `satisfies` clause.
+ */
+export const isSyntaxWrapper = (node: ESTree.Node): node is SyntaxWrapper => {
+  return HashSet.has(SYNTAX_WRAPPERS, node.type);
+};
+
+/**
+ * The node inside all syntax-only wrappers, optional chains included (`value!._tag`, `(items as Item[])?.length`).
+ */
+export const unwrapSyntax = <Node extends ESTree.Node>(node: Node): ESTree.Expression | Node => {
+  if (!isSyntaxWrapper(node)) {
+    return node;
+  }
+
+  return unwrapSyntax(node.expression);
 };
 
 /**

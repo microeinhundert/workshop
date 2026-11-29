@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches, type TypeAliasEnvironment } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Declarations of a property that can be marked optional with `?`: members of interfaces and object type literals, and
@@ -10,7 +10,7 @@ import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches, type T
 type OptionalProperty = ESTree.PropertyDefinition | ESTree.TSPropertySignature;
 
 /**
- * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
+ * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper other than `NonNullable`.
  */
 const UNDEFINED_TYPE = keywordMatcher('TSUndefinedKeyword');
 
@@ -182,7 +182,12 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
  * say the property may be absent; any other form is left to be fixed by hand.
  */
 const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
-  if (!resolvedTypeMatches(slot.type, environment, UNDEFINED_TYPE)) {
+  const match = {
+    environment,
+    wrappers: UNDEFINED_KEEPING_WRAPPERS,
+  };
+
+  if (!resolvedTypeMatchesThrough(slot.type, match, UNDEFINED_TYPE)) {
     return;
   }
 

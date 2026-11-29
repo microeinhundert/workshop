@@ -19,7 +19,7 @@ interface EvidenceContext {
 /**
  * Whether a binding was already followed on the way to the current expression.
  */
-const isVisited = (visited: readonly Variable[], variable: Variable): boolean => {
+export const isVisited = (visited: readonly Variable[], variable: Variable): boolean => {
   return Array.some(visited, (candidate) => {
     return candidate === variable;
   });

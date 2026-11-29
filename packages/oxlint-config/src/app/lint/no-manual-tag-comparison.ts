@@ -1,10 +1,13 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { comparedOperand, isInsideBroadEffectHandler, isStaticStringValue, isTagRead, unwrapRead } from '../../shared/lib/tagged-values.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
+import { comparedOperand, isInsideBroadEffectHandler, isStaticStringValue, isTagRead } from '../../shared/lib/tagged-values.ts';
+import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * Whether an element of an array literal is a static string, not a hole or a spread.
@@ -14,42 +17,123 @@ const isStaticStringElement = (element: ESTree.ArrayExpression['elements'][numbe
 };
 
 /**
- * Whether a node is a written-out, non-empty list of static strings: `['Ready', 'Done']`, also `as const`.
+ * The deepest chain of `const` bindings followed to a list before giving up.
  */
-const isStaticStringList = (node: ESTree.Node): boolean => {
-  return Match.value(unwrapRead(node)).pipe(
+const MAX_LIST_DEPTH = 8;
+
+/**
+ * The functions that build a collection from the values they are given.
+ */
+const COLLECTION_BUILDERS = ['Array.make', 'HashSet.make'];
+
+/**
+ * The functions that test a collection for a member, with the collection first and the member second.
+ */
+const MEMBERSHIP_FUNCTIONS = ['Array.contains', 'HashSet.has'];
+
+/**
+ * What a list is resolved against: the references of the file and the depth of the `const` chain already followed.
+ */
+interface ListSearch {
+  readonly depth: number;
+  readonly references: References;
+}
+
+/**
+ * A membership test: the collection searched and the value looked for.
+ */
+interface MembershipTest {
+  readonly list: ESTree.Node;
+  readonly tested: ESTree.Node;
+}
+
+/**
+ * Whether a call passes only static strings, and at least one.
+ */
+const isStaticStringArguments = (call: ESTree.CallExpression): boolean => {
+  return Array.isReadonlyArrayNonEmpty(call.arguments) && Array.every(call.arguments, isStaticStringElement);
+};
+
+/**
+ * Whether a node is a written-out, non-empty list of static strings: `['Ready', 'Done']`, also `as const`, as
+ * `HashSet.make('Ready', 'Done')` or `Array.make('Ready', 'Done')`, or a `const` that is never reassigned and holds one.
+ */
+const isStaticStringList = (search: ListSearch, node: ESTree.Node): boolean => {
+  if (search.depth >= MAX_LIST_DEPTH) {
+    return false;
+  }
+
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('ArrayExpression', ({ elements }) => {
       return Array.isReadonlyArrayNonEmpty(elements) && Array.every(elements, isStaticStringElement);
+    }),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return isReferenceTo(search.references, call.callee, COLLECTION_BUILDERS) && isStaticStringArguments(call);
+    }),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return pipe(
+        resolveVariable(search.references.sourceCode, identifier),
+        Option.flatMap(stableConstInitializer),
+        Option.exists((initializer) => {
+          return isStaticStringList(
+            {
+              ...search,
+              depth: search.depth + 1,
+            },
+            initializer,
+          );
+        }),
+      );
     }),
     Match.orElse(Function.constFalse),
   );
 };
 
 /**
- * The list a call tests for membership with `includes` (`list.includes(value)`), or none.
+ * The membership test a call makes: `list.includes(value)`, `Array.contains(list, value)` or `HashSet.has(set, value)`;
+ * none for any other call.
  */
-const includesList = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+const membershipTest = (references: References, call: ESTree.CallExpression): Option.Option<MembershipTest> => {
+  if (isReferenceTo(references, call.callee, MEMBERSHIP_FUNCTIONS)) {
+    return Option.zipWith(Array.get(call.arguments, 0), Array.get(call.arguments, 1), (list, tested) => {
+      return {
+        list,
+        tested,
+      };
+    });
+  }
+
   return pipe(
-    Option.liftPredicate(unwrapRead(call.callee), isNodeOfType('MemberExpression')),
+    Option.liftPredicate(unwrapSyntax(call.callee), isNodeOfType('MemberExpression')),
     Option.filter((callee) => {
       return isMemberNamed(callee, 'includes');
     }),
-    Option.map((callee) => {
-      return callee.object;
+    Option.zipWith(Array.head(call.arguments), (callee, tested) => {
+      return {
+        list: callee.object,
+        tested,
+      };
     }),
   );
 };
 
 /**
- * Whether a call tests a `_tag` read for membership in a written-out list of static strings:
- * `['Ready', 'Done'].includes(value._tag)`.
+ * Whether a call tests a `_tag` read for membership in a written-out list of static strings, or a `const` holding one:
+ * `['Ready', 'Done'].includes(value._tag)`, `Array.contains(tags, value._tag)`, `HashSet.has(tags, value._tag)`.
  */
-const isTagListMembership = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
-  const readsTag = Option.exists(Array.head(call.arguments), (argument) => {
-    return isTagRead(sourceCode, argument);
+const isTagListMembership = (references: References, call: ESTree.CallExpression): boolean => {
+  return Option.exists(membershipTest(references, call), ({ list, tested }) => {
+    return (
+      isTagRead(references.sourceCode, tested) &&
+      isStaticStringList(
+        {
+          depth: 0,
+          references,
+        },
+        list,
+      )
+    );
   });
-
-  return readsTag && Option.exists(includesList(call), isStaticStringList);
 };
 
 /**
@@ -64,7 +148,8 @@ const isTagComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression):
 /**
  * Requires `Match` or `Predicate` helpers instead of branching on `_tag` by hand: comparing a `_tag` read (a member,
  * also through `as`, `satisfies` or `!`, or a destructured `_tag`) with a static string, switching on one, or testing
- * it against a written-out list (`['Ready', 'Done'].includes(value._tag)`). Comparisons inside broad Effect catch
+ * it against a written-out list, or a `const` holding one (`['Ready', 'Done'].includes(value._tag)`,
+ * `Array.contains(tags, value._tag)`, `HashSet.has(tags, value._tag)`). Comparisons inside broad Effect catch
  * handlers are left to `no-manual-effect-error-tag`.
  */
 export const noManualTagComparison = defineRule({
@@ -92,7 +177,7 @@ export const noManualTagComparison = defineRule({
         }
       },
       CallExpression: (node) => {
-        if (isTagListMembership(context.sourceCode, node)) {
+        if (isTagListMembership(references, node)) {
           report(node, 'manualComparison');
         }
       },

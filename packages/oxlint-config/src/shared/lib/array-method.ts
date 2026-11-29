@@ -4,12 +4,8 @@ import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
 import { resolveVariable } from './scope.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isReassigned } from './variable-bindings.ts';
-
-/**
- * Syntax-only wrappers around an expression: parentheses, optional chains and type-level annotations.
- */
-type SyntaxWrapper = ESTree.ChainExpression | ESTree.ParenthesizedExpression | ESTree.TSAsExpression | ESTree.TSNonNullExpression | ESTree.TSSatisfiesExpression | ESTree.TSTypeAssertion;
 
 /**
  * Called member of an array method call: the method name and the receiver it is called on.
@@ -39,11 +35,6 @@ type ArrayEvidence = Data.TaggedEnum<{
 const { $match: matchArrayEvidence, Decided, DerivedFrom } = Data.taggedEnum<ArrayEvidence>();
 
 /**
- * Node types that wrap an expression without changing its runtime value.
- */
-const SYNTAX_WRAPPER_TYPES = HashSet.make('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion');
-
-/**
  * Array methods whose result is again an array when called on an array.
  */
 const ARRAY_RETURNING_METHODS = HashSet.make('concat', 'filter', 'flatMap', 'map', 'slice', 'toReversed', 'toSorted', 'toSpliced');
@@ -54,28 +45,10 @@ const ARRAY_RETURNING_METHODS = HashSet.make('concat', 'filter', 'flatMap', 'map
 const ARRAY_TYPE_NAMES = HashSet.make('Array', 'ReadonlyArray');
 
 /**
- * Whether a node only wraps another expression syntactically.
- */
-export const isSyntaxWrapper = (node: ESTree.Node): node is SyntaxWrapper => {
-  return HashSet.has(SYNTAX_WRAPPER_TYPES, node.type);
-};
-
-/**
- * Expression inside all syntax-only wrappers, as inspected for array methods and accumulator references.
- */
-export const unwrapArrayExpression = (node: ESTree.Argument): ESTree.Argument => {
-  if (isSyntaxWrapper(node)) {
-    return unwrapArrayExpression(node.expression);
-  }
-
-  return node;
-};
-
-/**
  * Local binding an expression names, resolved by scope rather than by identifier spelling.
  */
 export const resolveArrayBinding = (sourceCode: SourceCode, node: ESTree.Argument): Option.Option<Variable> => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return resolveVariable(sourceCode, identifier);
     }),
@@ -89,7 +62,7 @@ export const resolveArrayBinding = (sourceCode: SourceCode, node: ESTree.Argumen
  * Statically named method a call target accesses, including computed string literals, without evaluating expressions.
  */
 export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMethodTarget> => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
       return Option.map(memberName(member), (name) => {
         return {
@@ -208,7 +181,7 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
  * Local evidence about whether an expression is an array: array literals, array-returning methods and array bindings.
  */
 const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: readonly Variable[]): ArrayEvidence => {
-  return Match.value(unwrapArrayExpression(node)).pipe(
+  return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('ArrayExpression', () => {
       return Decided({
         isArray: true,

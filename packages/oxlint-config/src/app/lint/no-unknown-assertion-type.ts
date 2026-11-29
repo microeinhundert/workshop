@@ -1,13 +1,8 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
-
-/**
- * Matches `unknown`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper.
- */
-const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * The modules that export Vitest's `assert`.

@@ -5,7 +5,7 @@ import { buildsComponent, EFFECT_UI, isComponentConstruction } from '../../share
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { packageReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
-import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
+import { isSyntaxWrapper, unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * A name that says it is a loading stand-in: it ends in `Skeleton`, or in `SkeletonNoDeps` for a stand-in built
@@ -109,6 +109,56 @@ const namedCandidate = (references: References, node: ESTree.Node): Option.Optio
 };
 
 /**
+ * Whether a parent builds on its child without changing what it is: a call of it, a member read from it, or a wrapper
+ * around it.
+ */
+const isChainLink = (parent: ESTree.Node, child: ESTree.Node): boolean => {
+  return Match.value(parent).pipe(
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return callee === child;
+    }),
+    Match.discriminator('type')('MemberExpression', ({ object }) => {
+      return object === child;
+    }),
+    Match.orElse(isSyntaxWrapper),
+  );
+};
+
+/**
+ * The declarator a component is bound by: the one whose initializer is the node, or a chain built on it through
+ * parentheses, TypeScript wrappers, members and calls (`const Card = Html.component(definition).make(behaviour)`).
+ */
+const bindingDeclarator = (node: ESTree.Node): Option.Option<ESTree.VariableDeclarator> => {
+  return Option.flatMap(Option.fromNullishOr(node.parent), (parent) => {
+    return Match.value(parent).pipe(
+      Match.withReturnType<Option.Option<ESTree.VariableDeclarator>>(),
+      Match.discriminator('type')('VariableDeclarator', (declarator) => {
+        return Option.liftPredicate(declarator, ({ init }) => {
+          return init === node;
+        });
+      }),
+      Match.orElse((link) => {
+        return pipe(
+          Option.liftPredicate(link, (candidate) => {
+            return isChainLink(candidate, node);
+          }),
+          Option.flatMap(bindingDeclarator),
+        );
+      }),
+    );
+  });
+};
+
+/**
+ * Whether a component construction is bound by a binding that is itself reported, which names the stand-in once.
+ */
+const isReportedThroughBinding = (references: References, call: ESTree.CallExpression): boolean => {
+  return Option.exists(bindingDeclarator(call), (declarator) => {
+    return Option.exists(namedCandidate(references, declarator), isStandInName);
+  });
+};
+
+/**
  * Bans a loading stand-in written as a component of its own: a function, class or component bound to a name ending in
  * `Skeleton` (or `SkeletonNoDeps`), or a component whose declared `name` does. A component shows its own markup while
  * it loads, with stand-in values built by `Placeholder.make` from its schema inside a loading region, so the stand-in
@@ -137,7 +187,11 @@ export const noSkeletonComponents = defineRule({
     };
 
     return {
-      CallExpression: check,
+      CallExpression: (node) => {
+        if (!isReportedThroughBinding(references, node)) {
+          check(node);
+        }
+      },
       ClassDeclaration: check,
       ClassExpression: check,
       FunctionDeclaration: check,
