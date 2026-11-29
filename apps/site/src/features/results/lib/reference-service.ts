@@ -3,6 +3,7 @@ import { Context, Effect, Layer, Struct } from 'effect';
 import { Images, type ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { cachedPreview, type PreviewSlot } from '#src/features/results/lib/preview-cache.ts';
+import { originalBytes, storedOriginal } from '#src/features/results/lib/reference-original.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { type ReferenceAddress, requireReferenceImage, requireStoredReference } from '#src/features/results/model/result-references.ts';
@@ -32,25 +33,6 @@ const referenceImageId = Effect.fnUntraced(function* ({ generationAccess }: Refe
     return requireReferenceImage(generation.referenceImages, address.imageNumber);
   });
 });
-
-/**
- * A reference image's stored original, failing as not found when storage no longer holds it.
- */
-const storedOriginal = Effect.fnUntraced(function* (images: ImageStore, id: ImageId) {
-  const found = yield* images.get(id);
-
-  return yield* domain(() => {
-    return requireStoredReference(found);
-  });
-});
-
-/**
- * The whole stored original of a reference image: nothing touches storage until the operation runs, which the renderer
- * does once it holds the codec permit.
- */
-const originalBytes = (images: ImageStore, id: ImageId) => {
-  return Effect.flatMap(storedOriginal(images, id), Struct.get('readBytes'));
-};
 
 /**
  * The cache slot of one preview of a stored reference, rendered from its upload.
