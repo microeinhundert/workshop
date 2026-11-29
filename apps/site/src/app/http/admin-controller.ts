@@ -50,4 +50,7 @@ const migrationStatus = Effect.gen(function* () {
  * The operator routes of the database schema: `POST /admin/migrate` and `GET /admin/migrations`. They take no input
  * besides the migration token and never log it.
  */
-export const adminRoutes = Layer.mergeAll(studioRoute(studioRoutes.admin.migrate, runOperatorProgram('admin/migrate', migrate)), studioRoute(studioRoutes.admin.migrations, runOperatorProgram('admin/migrations', migrationStatus)));
+export const adminRoutes = Layer.mergeAll(
+  studioRoute(studioRoutes.admin.migrate, runOperatorProgram(studioRoutes.admin.migrate.source, migrate)),
+  studioRoute(studioRoutes.admin.migrations, runOperatorProgram(studioRoutes.admin.migrations.source, migrationStatus)),
+);
