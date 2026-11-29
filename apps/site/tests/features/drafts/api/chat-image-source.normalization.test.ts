@@ -9,6 +9,7 @@ import { Array, Effect, Number, Option, Result } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { AttachmentError, AttachmentImageInvalid } from '#src/shared/model/attachment-errors.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
@@ -67,8 +68,9 @@ const normalize = Effect.fnUntraced(function* (bytes: Uint8Array) {
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: imageFile(),
   });
 });

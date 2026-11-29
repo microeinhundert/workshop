@@ -5,6 +5,7 @@ import type { Image } from 'purejsimage/browser';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
 import { codecCall } from '#tests/helpers/codec-call.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
@@ -59,10 +60,19 @@ const detailSpec = (width: number): PreviewSpec => {
 };
 
 /**
+ * A preview renderer on a fresh codec permit.
+ */
+const previewRenderer = Effect.map(CodecPermit.make, (permit) => {
+  return new ImagePreviewRenderer(permit);
+});
+
+/**
  * Renders a detail preview of the given bytes.
  */
 const renderDetail = (bytes: Uint8Array, width: number) => {
-  return Effect.map(new ImagePreviewRenderer().render(source(bytes), detailSpec(width), Effect.succeed(true)), Option.getOrThrow);
+  return Effect.flatMap(previewRenderer, (renderer) => {
+    return Effect.map(renderer.render(source(bytes), detailSpec(width), Effect.succeed(true)), Option.getOrThrow);
+  });
 };
 
 /**
@@ -194,7 +204,8 @@ describe('Image preview renderer', () => {
 
   it.effect('renders nothing when the preview is no longer needed once the codec is free', () => {
     return Effect.gen(function* () {
-      const preview = yield* new ImagePreviewRenderer().render(source(png()), detailSpec(320), Effect.succeed(false));
+      const renderer = yield* previewRenderer;
+      const preview = yield* renderer.render(source(png()), detailSpec(320), Effect.succeed(false));
 
       assert.isTrue(Option.isNone(preview));
     });
@@ -204,7 +215,8 @@ describe('Image preview renderer', () => {
     return Effect.gen(function* () {
       const reads = yield* Ref.make(0);
 
-      yield* new ImagePreviewRenderer().inspect(countingSource(png(), reads));
+      const renderer = yield* previewRenderer;
+      yield* renderer.inspect(countingSource(png(), reads));
 
       const count = yield* Ref.get(reads);
       assert.strictEqual(count, 1);

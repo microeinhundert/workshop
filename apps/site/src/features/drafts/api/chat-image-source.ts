@@ -11,6 +11,7 @@ import { type ImageSource, isWebImage } from '#src/features/drafts/model/attachm
 import { Attachments, type ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-status.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
@@ -45,12 +46,15 @@ const isSuccessOrRedirect: Predicate.Predicate<number> = Predicate.or(isSuccessf
  */
 export class ChatImageSource implements ChatImages {
   /**
-   * The attachment source on the application's HTTP client.
+   * The attachment source on the application's HTTP client and codec permit.
    */
   static readonly layerNoDeps = Layer.effect(
     Attachments,
-    HttpClient.HttpClient.useSync((client) => {
-      return new ChatImageSource(client);
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      const permit = yield* CodecPermit;
+
+      return new ChatImageSource(client, permit);
     }),
   );
 
@@ -112,6 +116,8 @@ export class ChatImageSource implements ChatImages {
     }),
   );
 
+  readonly permit: CodecPermit['Service'];
+
   /**
    * Downloads an image, verifies the bytes decode as a valid image and returns its first frame normalized to an
    * upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
@@ -123,15 +129,16 @@ export class ChatImageSource implements ChatImages {
     function* (source: ImageSource) {
       const data = yield* this.fetchImage(source);
 
-      return yield* normalizeImage(data);
+      return yield* normalizeImage(data, this.permit);
     },
   );
 
   /**
-   * Uses the given HTTP client, which tests back with a stub.
+   * Uses the given HTTP client, which tests back with a stub, and normalizes under the given codec permit.
    */
-  constructor(client: HttpClient.HttpClient) {
+  constructor(client: HttpClient.HttpClient, permit: CodecPermit['Service']) {
     this.client = imageHostClient(client, isSuccessfulStatus);
+    this.permit = permit;
     this.webClient = imageHostClient(client, isSuccessOrRedirect);
   }
 }

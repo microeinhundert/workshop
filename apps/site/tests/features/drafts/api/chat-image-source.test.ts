@@ -5,6 +5,7 @@ import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
@@ -32,8 +33,9 @@ const pngFile = () => {
  */
 const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: AttachmentFileInput = imageFile()) {
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file,
   });
 });

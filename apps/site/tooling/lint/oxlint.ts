@@ -24,19 +24,6 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The isolate-wide codec permit and the line of requests waiting for it exist before any runtime; the permit is
-    // only taken through `withCodecPermit`, which keeps the line.
-    files: ['src/shared/api/image-codec-permit.ts'],
-    rules: {
-      'studio/no-unsafe-effect-apis': [
-        'error',
-        {
-          allow: ['Ref.makeUnsafe', 'Semaphore.makeUnsafe'],
-        },
-      ],
-    },
-  },
-  {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
     // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
     files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],

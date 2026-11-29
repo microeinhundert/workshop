@@ -12,6 +12,7 @@ import { Bytes, Effect } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import type { ImageSize } from '#src/features/drafts/model/image-header.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { ENCODABLE_FORMATS, encodedAs, WEBP } from '#tests/helpers/image-formats.ts';
 import { dimensionsOf, jpegOf } from '#tests/helpers/image-inspection.ts';
@@ -65,8 +66,9 @@ const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: imageFile(),
   });
 });

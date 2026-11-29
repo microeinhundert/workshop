@@ -5,6 +5,7 @@ import { Deferred, Duration, Effect, Fiber, MutableRef, Predicate } from 'effect
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 
 /**
  * Native chat file the attachment tests download.
@@ -23,8 +24,9 @@ const streamedDownload = Effect.fnUntraced(function* (body: ReadableStream<Uint8
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: FILE,
   });
 });

@@ -5,6 +5,7 @@ import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { jpegOf } from '#tests/helpers/image-inspection.ts';
 
@@ -17,8 +18,9 @@ const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
   });
 
   const client = yield* stubClient(fetch.run);
+  const permit = yield* CodecPermit.make;
 
-  return yield* new ChatImageSource(client).download({
+  return yield* new ChatImageSource(client, permit).download({
     file: imageFile(),
   });
 });

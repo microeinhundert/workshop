@@ -5,6 +5,7 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { codecCall } from '#tests/helpers/codec-call.ts';
 
 /**
@@ -157,8 +158,10 @@ export const firstSampleAt = (pixels: DecodedPixels, x: number, y: number) => {
  * The upright JPEG Studio stores and sends for an uploaded fixture PNG.
  */
 export const storedFormOf = (png: Uint8Array) => {
-  return new UprightJpegNormalizer().normalize({
-    data: png,
-    mime: 'image/png',
+  return Effect.flatMap(CodecPermit.make, (permit) => {
+    return new UprightJpegNormalizer(permit).normalize({
+      data: png,
+      mime: 'image/png',
+    });
   });
 };

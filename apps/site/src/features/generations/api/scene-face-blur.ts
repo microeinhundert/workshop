@@ -6,7 +6,7 @@ import { featheredBand } from '#src/features/generations/api/feathered-band.ts';
 import { decodeScene, encodeScene } from '#src/features/generations/api/scene-pixels.ts';
 import { faceMaskRegion } from '#src/features/generations/model/face-mask-region.ts';
 import { SceneFaceMask, type SceneFaceMasking } from '#src/features/generations/model/scene-face-mask.ts';
-import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -68,11 +68,23 @@ const blurScene = Effect.fnUntraced(function* (scene: Uint8Array, faceBox: Bound
  */
 export class SceneFaceBlur implements SceneFaceMasking {
   /**
-   * The scene face mask of the application.
+   * The scene face mask on the application's codec permit.
    */
-  static readonly layer = Layer.sync(SceneFaceMask, () => {
-    return new SceneFaceBlur();
-  });
+  static readonly layerNoDeps = Layer.effect(
+    SceneFaceMask,
+    CodecPermit.useSync((permit) => {
+      return new SceneFaceBlur(permit);
+    }),
+  );
+
+  readonly permit: CodecPermit['Service'];
+
+  /**
+   * Runs its codec work under the given codec permit, which the application shares across requests.
+   */
+  constructor(permit: CodecPermit['Service']) {
+    this.permit = permit;
+  }
 
   /**
    * Blurs the face under the shared codec permit; the work is uninterruptible so the permit is never released while
@@ -82,6 +94,6 @@ export class SceneFaceBlur implements SceneFaceMasking {
   blur(scene: Uint8Array, faceBox: BoundingBox) {
     const blurred = blurScene(scene, faceBox).pipe(Effect.catchDefect(reportedMaskFailure));
 
-    return Effect.uninterruptible(blurred).pipe(withCodecPermit(maskFailed));
+    return Effect.uninterruptible(blurred).pipe(this.permit.withPermit(maskFailed));
   }
 }

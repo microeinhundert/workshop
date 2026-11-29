@@ -7,6 +7,7 @@ import { Array, Effect, Number, Schema } from 'effect';
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { SceneFaceBlur } from '#src/features/generations/api/scene-face-blur.ts';
 import { type FaceMaskRegion, faceMaskRegion, FEATHER_WIDTH } from '#src/features/generations/model/face-mask-region.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { type DecodedPixels, firstSampleAt, iccProfileOf, pixelsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
 
@@ -29,6 +30,13 @@ const SCENE_SIZE = {
 };
 
 /**
+ * A scene face blur on a fresh codec permit.
+ */
+const faceBlur = Effect.map(CodecPermit.make, (permit) => {
+  return new SceneFaceBlur(permit);
+});
+
+/**
  * Blurs a normalized scene of RGB noise, optionally tagged with an ICC profile, and decodes both versions.
  */
 const blurNoisyScene = Effect.fnUntraced(function* (
@@ -45,7 +53,8 @@ const blurNoisyScene = Effect.fnUntraced(function* (
     }),
   );
 
-  const blurred = yield* new SceneFaceBlur().blur(scene, faceBox);
+  const blur = yield* faceBlur;
+  const blurred = yield* blur.blur(scene, faceBox);
 
   return {
     blurred,
@@ -176,7 +185,8 @@ describe('Scene face blur', () => {
 
   it.effect('fails with a typed failure for bytes that are no image', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new SceneFaceBlur().blur(Uint8Array.of(1, 2, 3), FACE_BOX));
+      const blur = yield* faceBlur;
+      const failure = yield* Effect.flip(blur.blur(Uint8Array.of(1, 2, 3), FACE_BOX));
 
       assert.isTrue(isOperationError(failure));
     });

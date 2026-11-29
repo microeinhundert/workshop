@@ -22,6 +22,7 @@ import { GroupMemberships } from '#src/features/generations/model/group-membersh
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
@@ -83,8 +84,7 @@ const imageAdapters = (ports: Ports) => {
       }),
     ),
     Layer.succeed(Attachments, ports.chatImages),
-    UprightJpegNormalizer.layer,
-    BoundedReferencePreview.layer,
+    Layer.merge(UprightJpegNormalizer.layerNoDeps, BoundedReferencePreview.layerNoDeps).pipe(Layer.provide(CodecPermit.layer)),
     Layer.succeed(
       SceneFaceMask,
       SceneFaceMask.of({
