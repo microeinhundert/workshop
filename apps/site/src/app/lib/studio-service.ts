@@ -10,9 +10,9 @@ import { ReferenceService } from '#src/features/results/lib/reference-service.ts
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 
 /**
- * Makes an operation that only writes to the user's storage run to its end: a client disconnect, which interrupts a
- * request's fiber, never leaves its write half done. Operations that read first or call the provider protect their own
- * write steps, and are not wrapped.
+ * Makes an operation that calls no provider and downloads nothing (it reads and writes the user's storage only) run to
+ * its end: a client disconnect, which interrupts a request's fiber, never leaves its write half done. Operations that
+ * call the provider or download first protect only their write steps, and are not wrapped.
  */
 const committed = <Args extends readonly unknown[], Success, Failure, Requirements>(operation: (...args: Args) => Effect.Effect<Success, Failure, Requirements>) => {
   return (...args: Args) => {

@@ -45,11 +45,15 @@ interface ProviderCheck {
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
   const image = yield* services.generator.download(sample);
   const downloaded = generation.downloaded(sample ?? '');
-  yield* services.storedResult.store(
-    DerivedFileSchema.cases.Original.make({
-      generation: downloaded,
-      image,
-    }),
+
+  // The download above is interruptible; storing the image with the record that points at it finishes despite a disconnect.
+  yield* Effect.uninterruptible(
+    services.storedResult.store(
+      DerivedFileSchema.cases.Original.make({
+        generation: downloaded,
+        image,
+      }),
+    ),
   );
 
   return downloaded;
@@ -63,15 +67,14 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
   const observation = yield* services.generator.poll(pollingUrl, key, timeout);
   const observed = generation.observe(observation);
 
-  // The provider check above is interruptible; the write it leads to, the saved progress or the stored image with its
-  // record, finishes despite a disconnect.
+  // The provider check above is interruptible; the saved progress finishes despite a disconnect.
   if (!observed.isReady) {
     yield* Effect.uninterruptible(saveLiveRecord(observed));
 
     return observed;
   }
 
-  return yield* Effect.uninterruptible(storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation))));
+  return yield* storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation)));
 });
 
 /**

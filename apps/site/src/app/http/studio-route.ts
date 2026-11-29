@@ -128,10 +128,10 @@ export const studioEndpoints = {
     referenceImage: endpoint('GET', FileRoute.routes.ReferenceImage),
   },
   forms: {
-    connect: endpoint('POST', FormRoute.routes.Connect, WRITE_OPTIONS),
+    connect: endpoint('POST', FormRoute.routes.Connect),
     // A reload of the connection page the server answered a rejected key with, at the form's action.
     connectReload: endpoint('GET', StudioRoute.routes.ConnectionAnswer),
-    disconnect: endpoint('POST', FormRoute.routes.Disconnect, WRITE_OPTIONS),
+    disconnect: endpoint('POST', FormRoute.routes.Disconnect),
   },
   pages: {
     connection: endpoint('GET', StudioRoute.routes.Connection, PAGE_OPTIONS),
