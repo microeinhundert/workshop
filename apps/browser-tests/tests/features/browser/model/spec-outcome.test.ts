@@ -49,6 +49,21 @@ describe('Spec outcome', () => {
     assertNone(outcome.screenshot);
   });
 
+  it('passes a spec whose runs passed or were skipped', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          attachments: [],
+          status: 'skipped',
+        },
+        PASSED,
+      ],
+    });
+
+    assertNone(outcome.failure);
+  });
+
   it('fails a spec with the message of its first failed run, without terminal colors', () => {
     const outcome = specOutcome({
       errors: [],

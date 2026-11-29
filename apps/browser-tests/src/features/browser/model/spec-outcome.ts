@@ -56,7 +56,7 @@ const noTestsRun = (errors: readonly string[]) => {
 };
 
 /**
- * Why the spec did not pass, or none when it ran at least one test and every run passed.
+ * Why the spec did not pass, or none when it ran at least one test and no run failed; a skipped run does not fail it.
  */
 const failureOf = ({ errors, results }: ReportedRun) => {
   if (Array.isReadonlyArrayEmpty(results)) {
@@ -64,7 +64,7 @@ const failureOf = ({ errors, results }: ReportedRun) => {
   }
 
   const failed = Array.findFirst(results, (result) => {
-    return result.status !== 'passed';
+    return result.status !== 'passed' && result.status !== 'skipped';
   });
 
   return Option.map(failed, failureMessage);
