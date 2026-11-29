@@ -63,7 +63,11 @@ const isObjectProbe = (typed: ObjectTypeof, absence: Absence, isAnd: boolean): b
  * The guard of a pair that says nullish: the negated one for `&&` of two `!==` comparisons.
  */
 const nullishCall = (isAnd: boolean): string => {
-  return Match.value(isAnd).pipe(Match.when(true, Function.constant('Predicate.isNotNullish')), Match.orElse(Function.constant('Predicate.isNullish')));
+  if (isAnd) {
+    return 'Predicate.isNotNullish';
+  }
+
+  return 'Predicate.isNullish';
 };
 
 /**

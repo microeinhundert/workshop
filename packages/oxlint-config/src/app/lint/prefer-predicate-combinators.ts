@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { nestsSearch } from '../../shared/lib/nested-searches.ts';
 import { type GuardCall, guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
@@ -171,7 +172,8 @@ const reportCall = (context: Context, references: References, node: ESTree.CallE
 /**
  * Requires `Predicate.not`, `Predicate.and`, `Predicate.or` and `Predicate.Struct` for a lambda that only negates or joins
  * guards, a chain of `Predicate.and`/`or` for `Predicate.every`/`some` over an array literal, and a pipe chain for
- * `Predicate.and`/`or` nested in the first argument of another.
+ * `Predicate.and`/`or` nested in the first argument of another, and a predicate callback of `Array.some`, `Array.every`,
+ * `Option.exists` or `Option.filter` whose logical body nests another `some`, `every` or `exists` call.
  */
 export const preferPredicateCombinators = defineRule({
   create: (context) => {
@@ -179,6 +181,13 @@ export const preferPredicateCombinators = defineRule({
 
     return {
       ArrowFunctionExpression: (node) => {
+        if (nestsSearch(references, node)) {
+          context.report({
+            messageId: 'nestedSearch',
+            node,
+          });
+        }
+
         const kind = Option.flatMap(soleParameter(node), (parameter) => {
           return Option.flatMap(returnedExpression(node), (expression) => {
             return kindOf(context, expression, parameter);
@@ -211,6 +220,8 @@ export const preferPredicateCombinators = defineRule({
       negate: 'This lambda only negates a guard. Write `Predicate.not(guard)` from `effect`.',
       nested:
         'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))`, each step keeping its own combinator (`pipe(a, Predicate.or(b), Predicate.and(c))` for `Predicate.and(Predicate.or(a, b), c)`).',
+      nestedSearch:
+        'This predicate joins checks with another `some`/`every`/`exists` nested in a logical expression. Name each check as a small predicate and join them with `pipe(first, Predicate.and(second))` or `Predicate.or`, or flatten the collection and search it once.',
     },
     type: 'suggestion',
   },

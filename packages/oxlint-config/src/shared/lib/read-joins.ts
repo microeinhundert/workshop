@@ -57,6 +57,20 @@ const joinWhen = (holds: boolean, join: Join): Option.Option<Join> => {
 };
 
 /**
+ * Whether a call applies a data-last merge: the call that applies it to the first stream (`Stream.merge(second)(first)`)
+ * or a pipeline that has it as a step.
+ */
+const appliesMerge = (references: References, call: ESTree.CallExpression, merge: ESTree.CallExpression): boolean => {
+  if (call.callee === merge) {
+    return true;
+  }
+
+  return Option.exists(pipeline(references, call), ({ steps }) => {
+    return Array.contains(steps, merge);
+  });
+};
+
+/**
  * The call that a data-last merge is applied by: the call that applies it to the first stream
  * (`Stream.merge(second)(first)`) or the pipeline it is a step of.
  */
@@ -65,12 +79,7 @@ const appliedBy = (references: References, merge: ESTree.CallExpression): Option
     Option.fromNullishOr(merge.parent),
     Option.filter(isCall),
     Option.filter((above) => {
-      return (
-        above.callee === merge ||
-        Option.exists(pipeline(references, above), ({ steps }) => {
-          return Array.contains(steps, merge);
-        })
-      );
+      return appliesMerge(references, above, merge);
     }),
   );
 };

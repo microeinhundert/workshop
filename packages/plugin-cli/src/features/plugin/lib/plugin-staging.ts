@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Match, Option, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
@@ -118,14 +118,11 @@ const refuseSymbolicLink = Effect.fnUntraced(function* (root: string, relative: 
   const real = yield* fileSystem.realPath(path.join(root, relative));
   const realRoot = yield* fileSystem.realPath(root);
 
-  return yield* Match.value(real === path.join(realRoot, relative)).pipe(
-    Match.when(false, () => {
-      return validationFailed(`The plugin must not contain symbolic links: ${relative}`);
-    }),
-    Match.orElse(() => {
-      return Effect.void;
-    }),
-  );
+  if (real === path.join(realRoot, relative)) {
+    return yield* Effect.void;
+  }
+
+  return yield* validationFailed(`The plugin must not contain symbolic links: ${relative}`);
 });
 
 /**

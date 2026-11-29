@@ -48,14 +48,11 @@ const EQUALITY = HashMap.make(['!=', false], ['!==', false], ['==', true], ['===
  * The call of a guard, negated when the check holds for the other values.
  */
 export const callOf = (guard: string, holds: boolean): string => {
-  return Match.value(holds).pipe(
-    Match.when(true, () => {
-      return `Predicate.${guard}`;
-    }),
-    Match.orElse(() => {
-      return `!Predicate.${guard}`;
-    }),
-  );
+  if (holds) {
+    return `Predicate.${guard}`;
+  }
+
+  return `!Predicate.${guard}`;
 };
 
 /**
@@ -247,14 +244,11 @@ const instanceofGuard = (node: ESTree.BinaryExpression): Option.Option<string> =
  * The call of the guard of an absent value, or of its negation: `isNull` or `isNotNull`.
  */
 const absenceCall = (guard: string, holds: boolean): string => {
-  return Match.value(holds).pipe(
-    Match.when(true, () => {
-      return `Predicate.${guard}`;
-    }),
-    Match.orElse(() => {
-      return `Predicate.${pipe(guard, String.replace('is', 'isNot'))}`;
-    }),
-  );
+  if (holds) {
+    return `Predicate.${guard}`;
+  }
+
+  return `Predicate.${pipe(guard, String.replace('is', 'isNot'))}`;
 };
 
 /**

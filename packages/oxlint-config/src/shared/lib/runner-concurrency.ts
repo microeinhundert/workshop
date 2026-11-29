@@ -88,16 +88,25 @@ const isConcurrencyOption = (member: ESTree.ObjectExpression['properties'][numbe
 };
 
 /**
+ * Whether an argument is an object of options that sets a concurrency that runs `size` elements at once.
+ */
+const setsConcurrencyIn = (argument: ESTree.Argument, size: number): boolean => {
+  return Match.value(argument).pipe(
+    Match.discriminator('type')('ObjectExpression', ({ properties }) => {
+      return Array.some(properties, (member) => {
+        return isConcurrencyOption(member, size);
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Whether one of the arguments is an object of options that sets a concurrency that runs `size` elements at once.
  */
 const setsConcurrency = (options: readonly ESTree.Argument[], size: number): boolean => {
   return Array.some(options, (argument) => {
-    return (
-      argument.type === 'ObjectExpression' &&
-      Array.some(argument.properties, (member) => {
-        return isConcurrencyOption(member, size);
-      })
-    );
+    return setsConcurrencyIn(argument, size);
   });
 };
 

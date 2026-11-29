@@ -1,6 +1,8 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { isBooleanMatch } from '../../shared/lib/boolean-matches.ts';
+import { packageReferences, type References } from '../../shared/lib/references.ts';
 import { EQUALITY_OPERATORS, isStringLiteral } from '../../shared/lib/tagged-values.ts';
 
 /**
@@ -147,13 +149,34 @@ const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): bo
 };
 
 /**
+ * Reports a call that is a matcher on a boolean.
+ */
+const reportBooleanMatch = (context: Context, references: References, node: ESTree.CallExpression): void => {
+  if (!isBooleanMatch(references, node)) {
+    return;
+  }
+
+  context.report({
+    messageId: 'booleanMatch',
+    node,
+  });
+};
+
+/**
  * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
  * `if` statement that returns when a value equals a literal and goes on otherwise, an `||` of comparisons of one value
- * included (`Match.whenOr`).
+ * included (`Match.whenOr`). A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
+ * `Match.when(true, …)` case, or `Match.value` of a comparison) has two cases, which an `if` with an early return says
+ * without the matcher.
  */
 export const preferEffectMatch = defineRule({
   create: (context) => {
+    const references = packageReferences(context.sourceCode, 'effect');
+
     return {
+      CallExpression: (node) => {
+        reportBooleanMatch(context, references, node);
+      },
       ConditionalExpression: (node) => {
         if (node.parent.type === 'ConditionalExpression' || Option.isNone(comparedValue(context.sourceCode, node.test))) {
           return;
@@ -181,6 +204,7 @@ export const preferEffectMatch = defineRule({
       description: 'Use Match from Effect for branching that compares a value against string literals.',
     },
     messages: {
+      booleanMatch: 'A boolean has two cases. Return the exceptional case early from an `if` and the other last, instead of `Match.value` of a boolean with `Match.orElse`; use `Match.when` on the values of a literal union.',
       preferMatch: 'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
       preferMatchStatement:
         'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',

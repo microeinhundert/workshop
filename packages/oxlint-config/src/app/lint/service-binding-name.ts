@@ -106,13 +106,13 @@ const usedTag = (references: References, { callee }: ESTree.CallExpression): Opt
     Option.filter((member) => {
       return !isReferenceTo(references, member, EFFECT_USE_FUNCTIONS);
     }),
-    Option.filter(({ computed, property }) => {
-      return (
-        !computed &&
-        Array.some(USE_METHODS, (method) => {
-          return isIdentifierNamed(property, method);
-        })
-      );
+    Option.filter(({ computed }) => {
+      return !computed;
+    }),
+    Option.filter(({ property }) => {
+      return Array.some(USE_METHODS, (method) => {
+        return isIdentifierNamed(property, method);
+      });
     }),
     Option.flatMap(({ object }) => {
       return tagName(object);

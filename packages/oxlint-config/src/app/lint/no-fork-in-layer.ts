@@ -57,13 +57,13 @@ const isLayerStep = (references: References, node: ESTree.Node): boolean => {
 const isPipeIntoLayer = (references: References, node: ESTree.Node): boolean => {
   return pipe(
     Option.liftPredicate(node, isNodeOfType('CallExpression')),
+    Option.filter((call) => {
+      return isPipeCall(references, call);
+    }),
     Option.exists((call) => {
-      return (
-        isPipeCall(references, call) &&
-        Array.some(call.arguments, (argument) => {
-          return isLayerStep(references, argument);
-        })
-      );
+      return Array.some(call.arguments, (argument) => {
+        return isLayerStep(references, argument);
+      });
     }),
   );
 };
