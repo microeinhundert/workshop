@@ -1,11 +1,12 @@
-import { Array, Clock, Duration, Effect, Match, Option, Ref, Schedule } from 'effect';
+import { Array, Clock, Duration, Effect, Function, Match, Option, Ref, Schedule } from 'effect';
 
 /**
- * A request's place in a fair permit line: the number it drew and the monotonic clock's reading, in nanoseconds, when
- * it drew it.
+ * A request's place in a fair permit line: the number it drew, the monotonic clock's reading, in nanoseconds, when it
+ * drew it, and whether a check of the request has found the ticket holding a permit.
  */
 interface Ticket {
   readonly drawnAt: bigint;
+  readonly held: boolean;
   readonly number: number;
 }
 
@@ -36,9 +37,11 @@ export interface FairPermitLineOptions {
    */
   readonly permits: number;
   /**
-   * The age past which a ticket no longer holds its place in line, so a request whose fiber stopped running without
-   * leaving the line blocks it only that long. It must exceed the longest a request waits plus the longest its work
-   * runs.
+   * The age past which a ticket that holds a permit no longer holds it, so a request whose fiber stopped running
+   * without leaving the line blocks it only that long. It must exceed the longest a request waits plus the longest its
+   * work runs. A ticket no check has found holding a permit leaves the line sooner, once it is older than the maximum
+   * wait plus one check interval: a request that is still running has started its work or given up by then, so the
+   * ticket belongs to a request whose fiber stopped running while it waited.
    */
   readonly staleAge: Duration.Duration;
 }
@@ -47,6 +50,11 @@ export interface FairPermitLineOptions {
  * A fair permit line: requests run work in the order they asked for a permit, at most `permits` at a time.
  */
 export interface FairPermitLine {
+  /**
+   * Joins the end of the line without ever checking, as a request whose fiber stopped running without leaving the line
+   * does; its ticket leaves the line by aging out.
+   */
+  readonly drawTicket: Effect.Effect<void>;
   /**
    * Runs work once the request's ticket is among the first `permits` of the line, failing with `busy()` when the wait
    * outlasts the line's maximum wait. The request leaves the line once it ran the work, gave up or was interrupted.
@@ -91,6 +99,7 @@ const drawTicket = ({ state }: PermitLine) => {
     return Ref.modify(state, (current) => {
       const ticket = {
         drawnAt,
+        held: false,
         number: current.next,
       };
 
@@ -142,23 +151,57 @@ const standingOf = (options: FairPermitLineOptions, ticket: Ticket, { now, waiti
 };
 
 /**
- * Drops the stale tickets from `line` and judges `ticket`, both on one reading of the monotonic clock.
+ * Whether a ticket still holds its place in line at `now`: one that holds a permit until its age passes the stale age,
+ * and one that has only waited until its age passes the maximum wait plus a check interval.
+ */
+const isCurrent = ({ checkInterval, maxWait, staleAge }: FairPermitLineOptions, now: bigint) => {
+  return ({ drawnAt, held }: Ticket) => {
+    const limit = held ? staleAge : Duration.sum(maxWait, checkInterval);
+
+    return Duration.isLessThanOrEqualTo(Duration.nanos(now - drawnAt), limit);
+  };
+};
+
+/**
+ * Marks the ticket numbered `number` as having held a permit.
+ */
+const markHeld = (waiting: readonly Ticket[], number: number) => {
+  return Array.map(waiting, (ticket) => {
+    if (ticket.number !== number) {
+      return ticket;
+    }
+
+    return {
+      ...ticket,
+      held: true,
+    };
+  });
+};
+
+/**
+ * Drops the stale tickets from `line` and judges `ticket`, both on one reading of the monotonic clock; a ticket found
+ * holding a permit is marked, so it keeps its place until the stale age.
  */
 const checkTicket = ({ options, state }: PermitLine, ticket: Ticket) => {
   return Effect.flatMap(Clock.monotonicTimeNanos, (now) => {
     return Ref.modify(state, (current) => {
-      const waiting = Array.filter(current.waiting, ({ drawnAt }) => {
-        return Duration.isLessThanOrEqualTo(Duration.nanos(now - drawnAt), options.staleAge);
+      const waiting = Array.filter(current.waiting, isCurrent(options, now));
+
+      const standing = standingOf(options, ticket, {
+        now,
+        waiting,
       });
 
       return [
-        standingOf(options, ticket, {
-          now,
-          waiting,
-        }),
+        standing,
         {
           next: current.next,
-          waiting,
+          waiting: Match.value(standing).pipe(
+            Match.when('holding', () => {
+              return markHeld(waiting, ticket.number);
+            }),
+            Match.orElse(Function.constant(waiting)),
+          ),
         },
       ];
     });
@@ -228,19 +271,19 @@ export const makeFairPermitLine = (options: FairPermitLineOptions) => {
       waiting: [],
     }),
     (state): FairPermitLine => {
+      const line = {
+        options,
+        state,
+      };
+
       return {
+        drawTicket: Effect.asVoid(drawTicket(line)),
         withPermit: (busy) => {
           return (work) => {
-            return runInLine(
-              {
-                options,
-                state,
-              },
-              {
-                busy,
-                work,
-              },
-            );
+            return runInLine(line, {
+              busy,
+              work,
+            });
           };
         },
       };

@@ -15,21 +15,25 @@ const MAX_WAIT_MILLIS = 1000;
 const STALE_AGE_MILLIS = 5000;
 
 /**
+ * Builds a fresh line of `permits` permits.
+ */
+const freshLine = (permits: number) => {
+  return makeFairPermitLine({
+    checkInterval: Duration.millis(50),
+    maxWait: Duration.millis(MAX_WAIT_MILLIS),
+    permits,
+    staleAge: Duration.millis(STALE_AGE_MILLIS),
+  });
+};
+
+/**
  * Builds a fresh line of `permits` permits and the runner of work under it, which fails with `'busy'` when the wait
  * outlasts the maximum wait.
  */
 const freshRunner = (permits: number) => {
-  return Effect.map(
-    makeFairPermitLine({
-      checkInterval: Duration.millis(50),
-      maxWait: Duration.millis(MAX_WAIT_MILLIS),
-      permits,
-      staleAge: Duration.millis(STALE_AGE_MILLIS),
-    }),
-    (line) => {
-      return line.withPermit(Function.constant('busy'));
-    },
-  );
+  return Effect.map(freshLine(permits), (line) => {
+    return line.withPermit(Function.constant('busy'));
+  });
 };
 
 describe('Fair permit line', () => {
@@ -228,6 +232,36 @@ describe('Fair permit line', () => {
       const result = yield* underPermit(Effect.succeed('done'));
 
       assert.strictEqual(result, 'done');
+    });
+  });
+
+  it.effect('frees the line of a ticket whose request stopped while it waited once the ticket is older than the maximum wait and a check interval', () => {
+    return Effect.gen(function* () {
+      const line = yield* freshLine(1);
+      const underPermit = line.withPermit(Function.constant('busy'));
+      yield* line.drawTicket;
+
+      const behind = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS + 100));
+      const failure = yield* Fiber.join(behind);
+
+      const next = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
+      const result = yield* Fiber.join(next);
+
+      assert.deepStrictEqual([failure, result], ['busy', 'done']);
+    });
+  });
+
+  it.effect('keeps the ticket of a stopped request that has not waited the maximum wait yet ahead of the requests behind it', () => {
+    return Effect.gen(function* () {
+      const line = yield* freshLine(1);
+      const underPermit = line.withPermit(Function.constant('busy'));
+      yield* line.drawTicket;
+
+      const behind = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
+      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS / 2));
+
+      assert.isUndefined(behind.pollUnsafe());
     });
   });
 });
