@@ -1,7 +1,7 @@
 import { noManualTaggedConstruction } from '#src/app/lint/no-manual-tagged-construction.ts';
-import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {
+ruleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {
   invalid: [
     {
       code: 'const value = { _tag: "Ready", payload };',
@@ -13,6 +13,46 @@ scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction
     },
     {
       code: 'const value = { ["_tag"]: "Ready" };',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
+      code: 'const value = { _tag: "Ready" as const, payload };',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
+      code: 'const value = { _tag: "Ready" satisfies Status };',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
+      code: 'const value = { _tag: `Ready` };',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
+      code: 'const value = { _tag: ("Ready") };',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
+      code: 'Match.orElse(() => { return { _tag: "Ready" }; });',
       errors: [
         {
           messageId: 'manualConstruction',
@@ -38,6 +78,13 @@ scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction
     'Match.not({ "_tag": "Pending" });',
     "Match.whenOr({ _tag: 'A' }, { _tag: 'B' }, f);",
     "Match.whenAnd({ _tag: 'A' }, { value: 1 }, f);",
+    'Match.whenOr({ _tag: "Ready" }, { _tag: "Done" }, handleSettled);',
+    'Match.whenAnd({ _tag: "Ready" }, { ready: true }, handleReady);',
+    'Match.when({ error: { _tag: "NotFound" } }, handleMissing);',
+    'Match.when({ _tag: "Ready" } as const, handleReady);',
+    "import { Match as M } from 'effect'; M.when({ _tag: 'Ready' }, handleReady);",
+    "import * as M from 'effect/Match'; M.whenOr({ _tag: 'Ready' }, handleReady);",
+    'const { when } = Match; when({ _tag: "Ready" }, handleReady);',
     'Ready.make({ value });',
     'new NotFound({ id });',
     '({ _tag: tag, value });',

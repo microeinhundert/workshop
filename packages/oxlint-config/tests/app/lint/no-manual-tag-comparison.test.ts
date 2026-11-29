@@ -1,7 +1,7 @@
 import { noManualTagComparison } from '#src/app/lint/no-manual-tag-comparison.ts';
-import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {
+ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
   invalid: [
     {
       code: 'value._tag === "Ready";',
@@ -51,8 +51,102 @@ scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {
         },
       ],
     },
+    {
+      code: '(value as Tagged)._tag === "Ready";',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'value!._tag === "Ready";',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: '(value._tag satisfies string) === "Ready";',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'value._tag === `Ready`;',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'value._tag === ("Ready" as const);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const { _tag } = value; if (_tag === "Ready") handleReady(value);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const isReady = ({ _tag: tag }) => { return tag === "Ready"; };',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'switch ((value as Tagged)._tag) { case "Ready": handleReady(value); }',
+      errors: [
+        {
+          messageId: 'manualSwitch',
+        },
+      ],
+    },
+    {
+      code: 'const { _tag } = value; switch (_tag) { case "Ready": handleReady(value); }',
+      errors: [
+        {
+          messageId: 'manualSwitch',
+        },
+      ],
+    },
+    {
+      code: '["Ready", "Done"].includes(value._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: '([`Ready`, "Done"] as const).includes(value?._tag);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
   ],
   valid: [
+    'const { status } = value; if (status === "Ready") handleReady(value);',
+    'const { _tag } = value; const tag = _tag; if (tag === "Ready") handleReady(value);',
+    '["Ready", "Done"].includes(value.status);',
+    '[status, "Done"].includes(value._tag);',
+    'tags.includes(value._tag);',
+    'Effect.catch((error) => ["NotFound", "Gone"].includes(error._tag) ? recover : fail);',
     'Predicate.isTagged("Ready")(value);',
     'Match.value(value).pipe(Match.tag("Ready", handleReady));',
     'if (value.status === "Ready") handleReady(value);',

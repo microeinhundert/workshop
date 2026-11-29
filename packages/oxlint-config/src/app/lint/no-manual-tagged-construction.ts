@@ -3,22 +3,25 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
-import { isMatchPatternObject, isStringLiteral } from '../../shared/lib/tagged-values.ts';
+import { isMatchPatternObject, isStaticStringValue } from '../../shared/lib/tagged-values.ts';
 
 /**
- * Whether an object member writes a string literal `_tag`.
+ * Whether an object member writes a static string `_tag`: a string or template literal, also wrapped in `as` or
+ * `satisfies` (`_tag: 'Ready' as const`).
  */
 const isLiteralTagProperty = (property: ESTree.ObjectPropertyKind): boolean => {
   return Match.value(property).pipe(
     Match.discriminator('type')('Property', (member) => {
-      return Option.contains(staticKeyName(member), '_tag') && isStringLiteral(member.value);
+      return Option.contains(staticKeyName(member), '_tag') && isStaticStringValue(member.value);
     }),
     Match.orElse(Function.constFalse),
   );
 };
 
 /**
- * Requires the existing Effect constructor for a tagged value instead of a hand-written `_tag` object.
+ * Requires the existing Effect constructor for a tagged value instead of a hand-written `_tag` object. A pattern passed
+ * to `Match.when`, `Match.whenOr`, `Match.whenAnd` or `Match.not`, or nested in one, describes a value rather than
+ * building one, so it may spell `_tag`.
  */
 export const noManualTaggedConstruction = defineRule({
   create: (context) => {
