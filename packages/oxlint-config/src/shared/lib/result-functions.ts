@@ -63,6 +63,28 @@ const RESULT_CONSTRUCTORS: readonly string[] = [
 ];
 
 /**
+ * The dual `Result` constructors with the number of arguments of their data-first form. A call with fewer arguments is
+ * the data-last form, which returns a function that takes the `Result`, not a `Result`: `Result.map(f)`.
+ */
+const DATA_FIRST_ARITIES: readonly (readonly [string, number])[] = [
+  ['Result.andThen', 2],
+  ['Result.bind', 3],
+  ['Result.bindTo', 2],
+  ['Result.filterOrFail', 3],
+  ['Result.flatMap', 2],
+  ['Result.fromNullishOr', 2],
+  ['Result.fromOption', 2],
+  ['Result.let', 3],
+  ['Result.liftPredicate', 3],
+  ['Result.map', 2],
+  ['Result.mapBoth', 2],
+  ['Result.mapError', 2],
+  ['Result.orElse', 2],
+  ['Result.tap', 2],
+  ['Result.transposeMapOption', 2],
+];
+
+/**
  * Whether a type annotation is `Result.Result<…>`, or `Result<…>` imported from `effect`.
  */
 export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
@@ -129,13 +151,29 @@ const isRequireCallee = (callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an expression builds a `Result`: a call of a `Result` constructor, `Result.void`, or a call of a `require…`
+ * Whether a call of a `Result` constructor is the data-last form of a dual one, which returns a function.
+ */
+const isDataLastCall = (scope: Scope, { arguments: args, callee }: ESTree.CallExpression): boolean => {
+  return Array.some(DATA_FIRST_ARITIES, ([name, arity]) => {
+    return args.length < arity && isReferenceTo(scope.references, callee, [name]);
+  });
+};
+
+/**
+ * Whether a call is of a `Result` constructor, and of a dual one only in its data-first form.
+ */
+const isConstructorCall = (scope: Scope, call: ESTree.CallExpression): boolean => {
+  return isReferenceTo(scope.references, call.callee, RESULT_CONSTRUCTORS) && !isDataLastCall(scope, call);
+};
+
+/**
+ * Whether an expression builds a `Result`: a call of a `Result` constructor (in its data-first form when it is dual), `Result.void`, or a call of a `require…`
  * function or method, which returns a `Result` itself.
  */
 const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
   return Match.value(expression).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isReferenceTo(scope.references, callee, RESULT_CONSTRUCTORS) || isRequireCallee(callee);
+    Match.discriminator('type')('CallExpression', (call) => {
+      return isConstructorCall(scope, call) || isRequireCallee(call.callee);
     }),
     Match.orElse((node) => {
       return isReferenceTo(scope.references, node, RESULT_CONSTRUCTORS);

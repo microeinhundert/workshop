@@ -91,10 +91,10 @@ const yieldedTag = ({ init }: ESTree.VariableDeclarator): Option.Option<string> 
 const USE_METHODS: readonly string[] = ['use', 'useSync'];
 
 /**
- * The `use` functions of Effect's modules, which hand their callback a resource that is not a service: `Pool.use` an
- * item of the pool, `Scope.use` nothing a binding names after a tag.
+ * The `use` functions of Effect's modules that hand their callback something other than a service: `Pool.use` an item
+ * of the pool. (`Scope.use` takes no callback, and `HttpRouter.use` hands over the `HttpRouter` service.)
  */
-const EFFECT_USE_FUNCTIONS: readonly string[] = ['Pool.use', 'Scope.use'];
+const EFFECT_USE_FUNCTIONS: readonly string[] = ['Pool.use'];
 
 /**
  * The tag a call hands to its callback (`Drafts` of `Drafts.use(…)`), when its callee is a `use` method of a tag and

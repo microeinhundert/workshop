@@ -109,12 +109,8 @@ ruleTester.run('studio/service-binding-name', serviceBindingName, {
   ],
   valid: [
     {
-      code: "import { Pool } from 'effect';\nconst run = Pool.use(pool, (item) => { return item.read(); });",
-      name: 'the callback of Effect Pool.use',
-    },
-    {
-      code: "import { Scope } from 'effect';\nconst run = Scope.use((value) => { return value; });",
-      name: 'the callback of Effect Scope.use',
+      code: "import { Pool } from 'effect';\nconst run = Pool.use((item) => { return item.read(); });",
+      name: 'the callback of the data-last Effect Pool.use',
     },
     'const run = Ledgers.use((ledgers) => { return ledgers.read(); });',
     'const run = Ledgers.use(read);',

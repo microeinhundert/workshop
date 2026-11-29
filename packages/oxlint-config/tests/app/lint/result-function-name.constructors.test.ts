@@ -48,18 +48,24 @@ const VALUES: readonly string[] = ['Do', 'failVoid', 'succeedNone', 'void'];
  */
 const UNKNOWN: readonly string[] = ['tapError', 'zip', 'zipWith'];
 
+/**
+ * The dual functions of `effect`'s `Result` module, whose one-argument data-last form returns a function, not a
+ * `Result`.
+ */
+const DUALS: readonly string[] = ['andThen', 'bind', 'bindTo', 'filterOrFail', 'flatMap', 'fromNullishOr', 'fromOption', 'let', 'liftPredicate', 'map', 'mapBoth', 'mapError', 'orElse', 'tap', 'transposeMapOption'];
+
 describe('studio/result-function-name constructors', () => {
   ruleTester.run('studio/result-function-name', resultFunctionName, {
     invalid: [
       ...Array.map(FUNCTIONS, (name) => {
         return {
-          code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
+          code: `${RESULT}const build = (input: string) => { return Result.${name}(input, input, input); };`,
           errors: [
             {
               messageId: 'resultWithoutRequire',
             },
           ],
-          name: `a function that returns a call of Result.${name}`,
+          name: `a function that returns a data-first call of Result.${name}`,
         };
       }),
       ...Array.map(VALUES, (name) => {
@@ -74,11 +80,19 @@ describe('studio/result-function-name constructors', () => {
         };
       }),
     ],
-    valid: Array.map(UNKNOWN, (name) => {
-      return {
-        code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
-        name: `a function that returns a call of Result.${name}, which effect does not export`,
-      };
-    }),
+    valid: [
+      ...Array.map(UNKNOWN, (name) => {
+        return {
+          code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
+          name: `a function that returns a call of Result.${name}, which effect does not export`,
+        };
+      }),
+      ...Array.map(DUALS, (name) => {
+        return {
+          code: `${RESULT}const build = (input: string) => { return Result.${name}(input); };`,
+          name: `a function that returns the data-last Result.${name}, which is a function`,
+        };
+      }),
+    ],
   });
 });

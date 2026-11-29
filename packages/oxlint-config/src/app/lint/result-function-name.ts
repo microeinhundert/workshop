@@ -192,9 +192,11 @@ const checkDeclarator = (scope: Scope, { id, init }: ESTree.VariableDeclarator):
  *
  * - it returns a `Result` and is not named `require<What>`: it is annotated `Result.Result<…>` (or `Result<…>` imported
  *   from `effect`), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
- *   `Result.fail`, `Result.map`, …), a `Result` value (`Result.void`) or a call of a `require…` function or method;
+ *   `Result.fail`, `Result.map(result, f)`, …; a dual one only in its data-first form, since `Result.map(f)` returns a
+ *   function), a `Result` value (`Result.void`) or a call of a `require…` function or method;
  * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, or is
- *   annotated with a type other than `Result`. A `require…` function without an annotation is never reported.
+ *   annotated with a type other than `Result`. A plain `require…` function (not built with `Effect.fn`) without an
+ *   annotation is never reported.
  *
  * A member of an object is checked only for the second problem, because the keys of an object are often fixed by what
  * reads it (the handlers of a `match`).
