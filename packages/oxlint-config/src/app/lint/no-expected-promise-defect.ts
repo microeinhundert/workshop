@@ -51,9 +51,9 @@ const readsPromiseFailure = (imports: PackageImports, node: ESTree.CallExpressio
 
 /**
  * Bans reading the failure of an `Effect.promise` in tests: `Effect.promise` turns a rejection into a defect, so
- * `Effect.exit` or `Effect.result` of it holds a failure for any crash at all, and the test passes whatever went
- * wrong. A rejection the test expects goes through `Effect.tryPromise` into a typed failure, which `Effect.flip`
- * hands to the assertions.
+ * `Effect.exit` of it holds a failure for any crash at all, and the test passes whatever went wrong, while
+ * `Effect.result` and `Effect.flip` never see the rejection and the test dies. A rejection the test expects goes
+ * through `Effect.tryPromise` into a typed failure, which `Effect.flip` hands to the assertions.
  */
 export const noExpectedPromiseDefect = defineRule({
   create: (context) => {
@@ -77,7 +77,8 @@ export const noExpectedPromiseDefect = defineRule({
       description: 'Disallow reading the failure of an `Effect.promise` in tests; expect a rejection through `Effect.tryPromise`.',
     },
     messages: {
-      promiseDefect: '`Effect.promise` turns a rejection into a defect, so reading its failure passes for any crash, not only the rejection the test expects. Wrap the Promise in `Effect.tryPromise`, take its failure with `Effect.flip` and assert on it.',
+      promiseDefect:
+        '`Effect.promise` turns a rejection into a defect, so `Effect.exit` of it holds a failure for any crash, not only the rejection the test expects, and `Effect.result` and `Effect.flip` never see the rejection, so the test dies. Wrap the Promise in `Effect.tryPromise`, take its failure with `Effect.flip` and assert on it.',
     },
     type: 'problem',
   },

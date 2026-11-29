@@ -168,7 +168,8 @@ export const logEventName = defineRule({
     },
     messages: {
       eventName: 'A log message is an event-name literal in lowercase words joined by underscores (`studio_request`), inline or as a module constant, so log lines are searchable by event. Put what varies, a tag included, into `Effect.annotateLogs` fields.',
-      ignoreLog: 'A `log` option on `Effect.ignore` logs the whole cause it drops, messages and stack included. Log the event first with `Effect.tapError` and `Effect.annotateLogs` fields, then ignore the failure.',
+      ignoreLog:
+        'A `log` option on `Effect.ignore` or `Effect.ignoreCause` logs the whole cause it drops, messages and stack included. Use `ignoreLogged` of `shared/lib/logged-failures.ts` instead of `Effect.ignore`, and `ignoreCauseLogged` instead of `Effect.ignoreCause`; each logs the event with annotated fields, then drops the failure.',
       payload: 'A log entry takes its event name only. Carry ids, states and sizes in `Effect.annotateLogs` fields, never a payload argument, which writes whatever it holds (messages, URLs, secrets) into the log.',
     },
     type: 'suggestion',

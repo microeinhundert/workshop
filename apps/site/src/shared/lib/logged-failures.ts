@@ -1,4 +1,4 @@
-import { Cause, Effect } from 'effect';
+import { Cause, Effect, ErrorReporter, Function, Option, Predicate, Struct } from 'effect';
 
 /**
  * A failure that names itself by its tag, as every Studio failure does.
@@ -6,6 +6,13 @@ import { Cause, Effect } from 'effect';
 interface TaggedFailure {
   readonly _tag: string;
 }
+
+/**
+ * Whether a typed failure names itself by a tag.
+ */
+const isTagged = (value: unknown): value is TaggedFailure => {
+  return Predicate.hasProperty(value, '_tag') && Predicate.isString(value._tag);
+};
 
 /**
  * Writes `log`, the log entry of an event, annotated with the tag of the failure it reports, never the failure's
@@ -32,18 +39,45 @@ export const ignoreLogged = (log: Effect.Effect<void>) => {
 };
 
 /**
- * Drops every failure of an effect, defects and interruptions included, once `log` reported it with whether it was
- * only interrupted.
+ * Writes `log` annotated with whether the cause held a defect, whether it was only interrupted and the tag of its typed
+ * failure, when it has a tagged one.
+ */
+const logCause = (log: Effect.Effect<void>, cause: Cause.Cause<unknown>) => {
+  const logged = log.pipe(
+    Effect.annotateLogs({
+      defect: Cause.hasDies(cause),
+      interrupted: Cause.hasInterruptsOnly(cause),
+    }),
+  );
+
+  const failureTag = Cause.findErrorOption(cause).pipe(Option.filter(isTagged), Option.map(Struct.get('_tag')));
+
+  return Option.match(failureTag, {
+    onNone: Function.constant(logged),
+    onSome: (failure) => {
+      return logged.pipe(
+        Effect.annotateLogs({
+          failure,
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * Drops every failure of an effect, defects and interruptions included, once `log` reported it with the tag of its
+ * typed failure, whether it held a defect and whether it was only interrupted; a cause with a defect is also reported
+ * to the error reporters.
  */
 export const ignoreCauseLogged = (log: Effect.Effect<void>) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return effect.pipe(
       Effect.tapCause((cause) => {
-        return log.pipe(
-          Effect.annotateLogs({
-            interrupted: Cause.hasInterruptsOnly(cause),
-          }),
-        );
+        if (!Cause.hasDies(cause)) {
+          return logCause(log, cause);
+        }
+
+        return Effect.andThen(ErrorReporter.report(cause), logCause(log, cause));
       }),
       Effect.ignoreCause,
     );

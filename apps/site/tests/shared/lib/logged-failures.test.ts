@@ -1,14 +1,32 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, ErrorReporter, Layer, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ignoreCauseLogged, ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
+/**
+ * An error reporter that writes one `defect_reported` line to the test console for each cause it is handed.
+ */
+const loggingReporter = ErrorReporter.layer([
+  ErrorReporter.make(({ fiber }) => {
+    Effect.runSyncWith(fiber.context)(Effect.logError('defect_reported'));
+  }),
+]);
+
+/**
+ * How many `defect_reported` lines the lines hold.
+ */
+const reportedCount = (lines: readonly unknown[]) => {
+  return Array.filter(lines, (line) => {
+    return Predicate.hasProperty(line, 'message') && line.message === 'defect_reported';
+  }).length;
+};
+
 // The block shares one test console, so each case reads the line its own effect wrote last.
-layer(structuredLogs)('Logged failures', (it) => {
+layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
   it.effect('drops a failure once its event is logged with the failure tag and nothing of its message', () => {
     return Effect.gen(function* () {
       const failure = NotFoundError.make({
@@ -38,17 +56,46 @@ layer(structuredLogs)('Logged failures', (it) => {
     });
   });
 
-  it.effect('drops a defect once its event is logged with whether it was only interrupted', () => {
+  it.effect('drops a defect once its event is logged as a defect and the cause is reported', () => {
     return Effect.gen(function* () {
+      const linesBefore = yield* TestConsole.logLines;
+      const before = reportedCount(linesBefore);
+
       yield* Effect.die('broken').pipe(ignoreCauseLogged(Effect.logWarning('summary_unsaved')));
 
       const lines = yield* TestConsole.logLines;
       assertSome(Array.last(lines), {
         annotations: {
+          defect: true,
           interrupted: false,
         },
         message: 'summary_unsaved',
       });
+      assert.strictEqual(reportedCount(lines), before + 1);
+    });
+  });
+
+  it.effect('drops a typed failure once its event is logged with the failure tag and nothing is reported', () => {
+    return Effect.gen(function* () {
+      const linesBefore = yield* TestConsole.logLines;
+      const before = reportedCount(linesBefore);
+
+      yield* Effect.fail(
+        NotFoundError.make({
+          message: 'Draft draft-1 is gone',
+        }),
+      ).pipe(ignoreCauseLogged(Effect.logWarning('summary_unsaved')));
+
+      const lines = yield* TestConsole.logLines;
+      assertSome(Array.last(lines), {
+        annotations: {
+          defect: false,
+          failure: 'NotFoundError',
+          interrupted: false,
+        },
+        message: 'summary_unsaved',
+      });
+      assert.strictEqual(reportedCount(lines), before);
     });
   });
 });

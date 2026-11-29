@@ -42,8 +42,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'effecttsgo/api-stability-leak': 'off',
     // From the `effect-native` preset, which the strict preset leaves out: Promises appear only at foreign boundaries.
     'effecttsgo/async-function': 'error',
-    // From the `style` preset: a service id is its package, module path and class name. It checks services only; an
-    // error's id is its `_tag`, the wire name `catchTag` matches, so it stays the bare class name.
+    // From the `style` preset: a service id is its package, module path and class name. By default it checks services;
+    // errors pass no identifier, so their schema identifier defaults to the `_tag` that `catchTag` matches.
     'effecttsgo/deterministic-keys': 'error',
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
     'effecttsgo/experimental-api-usage': 'off',
