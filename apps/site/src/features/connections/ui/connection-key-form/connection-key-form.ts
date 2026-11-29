@@ -43,7 +43,7 @@ export const ClearKeyForm = Mount.make(
 /**
  * The form's submit button, whose label reflects a running verification and whether a key is already saved.
  */
-const ConnectSubmit = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
+const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
   return Button(h, {
     props: {
       disabled: view.busy,
@@ -85,5 +85,5 @@ export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFor
         submittedKeys: options.submittedKeys,
       }),
     )
-    .children(...ConnectionKeyField(h, options.props.busy), ConnectSubmit(h, options.props));
+    .children(...ConnectionKeyField(h, options.props.busy), ConnectionKeyFormSubmit(h, options.props));
 };

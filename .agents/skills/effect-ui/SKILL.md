@@ -35,7 +35,7 @@ Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: c
 No `…Skeleton` components (`studio/no-skeleton-components`). A component draws its own loaded markup from stand-in values while it loads, so nothing moves when the data arrives:
 
 1. The Model holds no fetched data; a pure function maps the query's `AsyncResult` to the props of a presentational view, a `Data.TaggedEnum` with one case per visible state (`Listed`, `Empty`, `Failed`).
-2. While nothing is loaded, `Placeholder.of` shows values built by `Placeholder.make` from the query's own success Schema, inside a `Loading.Region` with its label (`packages/ui/src/primitives/loading/loading.ts`, `placeholder/`), each leaf in `Loading.Text`, `Loading.Image`, and so on.
+2. While nothing is loaded, `Placeholder.of` shows values built by `Placeholder.make` from the query's own success Schema, inside a `LoadingRegion` with its label (`packages/ui/src/primitives/loading/loading.ts`, `placeholder/`), each leaf in `LoadingText`, `LoadingImage`, and so on.
 3. While loaded content is fetched again, pass `isWaiting`: the region is busy but live, so focus and presses keep working.
 4. A typed failure maps to its copy and shows only while no page was ever loaded; an empty listing shows explicit empty copy.
 

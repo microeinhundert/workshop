@@ -7,7 +7,7 @@ import { Array, Match, pipe, Schema } from 'effect';
 
 import { Spinner } from '#src/primitives/spinner/spinner.ts';
 
-import styles from '#src/primitives/toasts/toasts.module.css';
+import styles from '#src/primitives/studio-toasts/studio-toasts.module.css';
 
 /**
  * The most toasts the stack shows at once; older ones wait behind them.
@@ -86,7 +86,7 @@ const close = (id: ToastId): ToastRequest => {
 /**
  * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
  */
-const ToneMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
+const StudioToastsMark = <Msg>(h: Html.H<Msg>, tone: string | undefined) => {
   return Match.value(tone).pipe(
     Match.when('progress', () => {
       return Spinner(h);
@@ -105,14 +105,14 @@ type ToastProviderParts<Msg> = Parameters<Parameters<typeof ToastProvider<Msg>>[
 /**
  * One toast: its mark, its message, and the button that dismisses it.
  */
-const StudioToast = <Msg>(h: Html.H<Msg>, toastProvider: ToastProviderParts<Msg>, toast: ToastItem) => {
+const StudioToastsItem = <Msg>(h: Html.H<Msg>, toastProvider: ToastProviderParts<Msg>, toast: ToastItem) => {
   return toastProvider
     .root({
       element: h.div.class(styles.toast),
       toast,
     })
     .children(
-      h.span.class(styles.mark).children(ToneMark(h, toast.type)),
+      h.span.class(styles.mark).children(StudioToastsMark(h, toast.type)),
       toastProvider
         .title({
           element: h.p.class(styles.message),
@@ -155,7 +155,7 @@ export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioT
           ...pipe(
             toastProvider.toasts,
             Array.map((toast) => {
-              return StudioToast(h, toastProvider, toast);
+              return StudioToastsItem(h, toastProvider, toast);
             }),
           ),
         ),

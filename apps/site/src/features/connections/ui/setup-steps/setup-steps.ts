@@ -7,7 +7,7 @@ import styles from '#src/features/connections/ui/setup-steps/setup-steps.module.
 /**
  * The first step: where to create a key, linking to the BFL Dashboard in a new tab.
  */
-const KeyStep = <Msg>(h: Html.H<Msg>) => {
+const SetupStepsKeyStep = <Msg>(h: Html.H<Msg>) => {
   return SetupStep(h, {
     explanation: h.p.children(
       'Open the ',
@@ -32,7 +32,7 @@ const KeyStep = <Msg>(h: Html.H<Msg>) => {
  */
 export const SetupSteps = <Msg>(h: Html.H<Msg>) => {
   return h.ol.class(styles.steps).children(
-    KeyStep(h),
+    SetupStepsKeyStep(h),
     SetupStep(h, {
       explanation: h.p.children('Ensure your BFL account has credits, then paste the key here. Verification doesn’t generate an image.'),
       props: {

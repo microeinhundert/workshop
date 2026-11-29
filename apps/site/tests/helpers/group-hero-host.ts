@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
 import { Option, Schema } from 'effect';
 
 import { type GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -90,7 +90,7 @@ export const HeroHost = Html.component({
   view: (h, model) => {
     return h.main.children(
       h.output.id('pressed').children(`Pressed ${model.pressed}`),
-      Loading.Region(h, {
+      LoadingRegion(h, {
         props: {
           isLoading: h.props.isPlaceholder,
           label: 'Loading the group',

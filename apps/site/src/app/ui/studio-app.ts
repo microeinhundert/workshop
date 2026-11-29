@@ -2,7 +2,7 @@ import { Command, Component, Head, Router, UiSchema } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
-import { StudioToasts } from '@studio/ui/primitives/toasts/toasts.ts';
+import { StudioToasts } from '@studio/ui/primitives/studio-toasts/studio-toasts.ts';
 import { Function, Match, Option, Schema } from 'effect';
 
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
@@ -72,7 +72,7 @@ export const StudioAppModel = Schema.Struct({
  * the Worker's 404, from the router's default handler or from `routeAnswer` of `app/http/effect-ui-pages.ts` when the
  * page router matches the URL only through `NotFound`, after any redirect; so this only marks the gap.
  */
-const UnportedPage = <Msg>(h: Html.H<Msg>) => {
+const StudioAppUnported = <Msg>(h: Html.H<Msg>) => {
   return h.main.attr('id', 'main');
 };
 
@@ -234,8 +234,8 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
  * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
  * the unported page for every route Effect UI does not render yet.
  */
-const StudioPage = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppProps.Type) => {
-  const unported = Function.constant(UnportedPage(h));
+const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, { rejection, route }: typeof StudioAppProps.Type) => {
+  const unported = Function.constant(StudioAppUnported(h));
 
   return StudioRoute.match(route, {
     Connection: (connection) => {
@@ -331,7 +331,7 @@ export const StudioAppNoDeps = Html.component({
               isEntering: model.isEntering,
               path: StudioRoute.printPath(model.route),
             },
-          }).children(StudioPage(h, model)),
+          }).children(StudioAppRouteContent(h, model)),
           stack,
           ...StudioDock(h, {
             props: {

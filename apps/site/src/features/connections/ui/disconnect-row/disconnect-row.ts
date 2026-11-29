@@ -16,7 +16,7 @@ interface DisconnectRowOptions<Msg> {
 /**
  * The form that removes the saved key, posting to the server without JavaScript.
  */
-const DisconnectForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
+const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
   return h.form
     .attrs({
       action: studioRoutes.forms.disconnect.href(),
@@ -42,5 +42,5 @@ const DisconnectForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>)
  * without it the form posts to the server. Its button is locked while `isBusy`, as a change is in flight.
  */
 export const DisconnectRow = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
-  return h.div.id('disconnect-row').class(styles.row).children(h.span.children('A key is securely saved.'), DisconnectForm(h, options));
+  return h.div.id('disconnect-row').class(styles.row).children(h.span.children('A key is securely saved.'), DisconnectRowForm(h, options));
 };

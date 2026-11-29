@@ -6,7 +6,7 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Array, Effect } from 'effect';
 
-import { Loading } from '#src/primitives/loading/loading.ts';
+import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/primitives/loading/loading.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/primitives/loading/loading.module.css';
@@ -31,7 +31,7 @@ const boxes = (view: Element) => {
  */
 const renderedAlbum = (isPlaceholder: boolean, isWaiting = false) => {
   return renderedView((h) => {
-    return Loading.Region(h, {
+    return LoadingRegion(h, {
       props: {
         isLoading: isPlaceholder,
         isWaiting,
@@ -39,25 +39,25 @@ const renderedAlbum = (isPlaceholder: boolean, isWaiting = false) => {
       },
       view: [
         h.h1.children(
-          Loading.Text(h, {
+          LoadingText(h, {
             props: {
               isPlaceholder,
             },
           }).children('Summer'),
         ),
-        Loading.Image(h, {
+        LoadingImage(h, {
           props: {
             alt: 'Cover of the album',
             isPlaceholder,
             src: '/cover.webp',
           },
         }),
-        Loading.Avatar(h, {
+        LoadingAvatar(h, {
           props: {
             isPlaceholder,
           },
         }).children('AB'),
-        Loading.Icon(h, {
+        LoadingIcon(h, {
           props: {
             isPlaceholder,
           },

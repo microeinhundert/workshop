@@ -1,6 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { type Enter, Motion } from '@studio/ui/primitives/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { Spinner } from '@studio/ui/primitives/spinner/spinner.ts';
@@ -94,7 +94,7 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, card: GroupCard, isPlaceholder: b
     },
   };
 
-  return h.span.class(styles.label).children(h.strong.children(Loading.Text(h, leaf).children(groupTitle(card))), ' ', h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], Loading.Text(h, leaf).children(folderSummary(card))));
+  return h.span.class(styles.label).children(h.strong.children(LoadingText(h, leaf).children(groupTitle(card))), ' ', h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], LoadingText(h, leaf).children(folderSummary(card))));
 };
 
 /**

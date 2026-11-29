@@ -5,7 +5,7 @@ import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Array, Duration, Effect, Option, pipe } from 'effect';
 
-import { PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
+import { PreviewImageFallback } from '#src/primitives/preview-image/preview-image-fallback.ts';
 import { PreviewImage, savedPreview } from '#src/primitives/preview-image/preview-image.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
 import { summer } from '#tests/helpers/preview-image-fixtures.ts';

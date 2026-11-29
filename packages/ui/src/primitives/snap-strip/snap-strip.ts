@@ -40,9 +40,9 @@ export interface SnapStripProps {
 }
 
 /**
- * Options of {@link Arrow}: its label, its direction and the slide it steps to.
+ * Options of {@link SnapStripArrow}: its label, its direction and the slide it steps to.
  */
-interface ArrowOptions {
+interface SnapStripArrowOptions {
   readonly label: string;
   readonly step: -1 | 1;
   readonly target: Option.Option<SlideId>;
@@ -52,7 +52,7 @@ interface ArrowOptions {
  * The arrow that steps the strip one slide back or on: a link to the neighbouring slide, which the carousel scrolls to
  * in place once the page runs, or nothing at the strip's end.
  */
-const Arrow = <Msg>(h: Html.H<Msg>, options: ArrowOptions) => {
+const SnapStripArrow = <Msg>(h: Html.H<Msg>, options: SnapStripArrowOptions) => {
   return Option.match(options.target, {
     onNone: Function.constant([]),
     onSome: (id) => {
@@ -73,7 +73,7 @@ const Arrow = <Msg>(h: Html.H<Msg>, options: ArrowOptions) => {
 /**
  * The scroll-snap strip the slides sit on, named and announced as a carousel, and focusable, so the arrow keys move it.
  */
-const Strip = <Msg>(h: Html.H<Msg>, label: string) => {
+const SnapStripTrack = <Msg>(h: Html.H<Msg>, label: string) => {
   return h.div
     .attrs({
       'aria-label': label,
@@ -110,13 +110,13 @@ export const SnapStrip = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg
       }).pipe(Mount.map(options.onShow)),
     )
     .children(
-      Strip(h, label).children(options.view),
-      Arrow(h, {
+      SnapStripTrack(h, label).children(options.view),
+      SnapStripArrow(h, {
         label: previousLabel,
         step: -1,
         target: Array.get(slides, shown - 1),
       }),
-      Arrow(h, {
+      SnapStripArrow(h, {
         label: nextLabel,
         step: 1,
         target: Array.get(slides, shown + 1),

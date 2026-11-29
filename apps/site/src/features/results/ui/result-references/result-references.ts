@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { DownloadIcon } from '@studio/icons/views/download.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingImage, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { Array } from 'effect';
 
@@ -63,7 +63,7 @@ const ResultReferencesPicture = <Msg>(h: Html.H<Msg>, reference: ResultReference
   }
 
   return [
-    Loading.Image(h, {
+    LoadingImage(h, {
       props: {
         alt: '',
         isPlaceholder,
@@ -85,7 +85,7 @@ const ResultReferencesTile = <Msg>(h: Html.H<Msg>, reference: ResultReference, p
       h.figure.class(styles.figure).children(
         h.span.class(styles.tile).children(ResultReferencesPicture(h, reference, props)),
         h.figcaption.class(styles.caption).children(
-          Loading.Text(h, {
+          LoadingText(h, {
             props: {
               isPlaceholder: props.isPlaceholder,
             },

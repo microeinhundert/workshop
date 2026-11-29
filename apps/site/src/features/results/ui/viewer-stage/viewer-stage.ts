@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
 import { SlideIdSchema, SnapStrip } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
 import { Array, Function, Option } from 'effect';
 
@@ -73,7 +73,7 @@ export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(h: Html.H<M
   const { props } = options;
 
   return h.div.class(styles.stage).children(
-    Loading.Region(h, {
+    LoadingRegion(h, {
       props: {
         isLoading: props.isPlaceholder,
         isWaiting: props.isWaiting,

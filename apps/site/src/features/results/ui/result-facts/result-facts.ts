@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { PrivacyDot } from '@studio/ui/primitives/privacy-dot/privacy-dot.ts';
 
 import styles from '#src/features/results/ui/result-facts/result-facts.module.css';
@@ -27,7 +27,7 @@ const ResultFactsRow = <Msg, Value extends View.Children<Msg>>(h: Html.H<Msg>, t
  * The value of one of the image's own facts, drawn as a shimmering bar of the stand-in's length while it loads.
  */
 const ResultFactsValue = <Msg>(h: Html.H<Msg>, isPlaceholder: boolean, value: string) => {
-  return Loading.Text(h, {
+  return LoadingText(h, {
     props: {
       isPlaceholder,
     },

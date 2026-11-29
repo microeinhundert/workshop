@@ -14,7 +14,7 @@ export interface PageShellOptions<Msg, Heading extends View.Children<Msg> = read
 /**
  * Every Studio page: the main landmark, which the skip link jumps to, with the page's floating `heading` and its
  * `content`, which runs edge to edge beneath the head and the dock. A page reports its queries' loading and failure in
- * its content (`Loading.Region` and its alert), and the toasts of its commands through the shell's `StudioToasts`.
+ * its content (`LoadingRegion` and its alert), and the toasts of its commands through the shell's `StudioToasts`.
  */
 export const PageShell = <Msg, const Heading extends View.Children<Msg> = readonly [], const Content extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: PageShellOptions<Msg, Heading, Content>) => {
   return h.main

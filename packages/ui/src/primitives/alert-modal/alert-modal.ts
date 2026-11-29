@@ -49,7 +49,7 @@ export interface AlertModalOptions<Msg> {
  * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight; the keep
  * choice, the least destructive, has focus when the alert opens.
  */
-const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
+const AlertModalChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
   const { choiceIds, confirmLabel, isBusy, keepLabel } = options.props;
 
   return h.div.class(styles.actions).children(
@@ -80,7 +80,7 @@ const AlertChoices = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
  * What the panel of an alert shows: the caller's mark, the eyebrow, the title, the description, the failure of the last
  * attempt and the choices.
  */
-const AlertContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
+const AlertModalContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: AlertModalOptions<Msg>) => {
   const { description, eyebrow, failure, title } = options.props;
 
   return [
@@ -95,7 +95,7 @@ const AlertContent = <Msg>(h: Html.H<Msg>, alertDialog: ModalParts, options: Ale
     alertDialog.title(h.h2.class(styles.title)).children(title),
     alertDialog.description(h.p.class(styles.text)).children(description),
     h.p.attr('role', 'alert').class(styles.text, styles.error).children(Option.getOrUndefined(failure)),
-    AlertChoices(h, alertDialog, options),
+    AlertModalChoices(h, alertDialog, options),
   ];
 };
 
@@ -122,7 +122,7 @@ export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>)
       open: options.props.open,
     },
     view: (alertDialog) => {
-      return ModalPanel(h, alertDialog, AlertContent(h, alertDialog, options));
+      return ModalPanel(h, alertDialog, AlertModalContent(h, alertDialog, options));
     },
   });
 };

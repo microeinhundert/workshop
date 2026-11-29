@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Data, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -195,7 +195,7 @@ const GroupPageImages = <Msg>(h: Html.H<Msg>, group: Group, openAt: (index: numb
 const GroupPageShown = <Msg>(h: Html.H<Msg>, { isRefreshing, isWaiting, shown }: GroupPageShownProps, options: GroupPageContentOptions<Msg>) => {
   const isPlaceholder = Placeholder.isPlaceholder(shown);
 
-  return Loading.Region(h, {
+  return LoadingRegion(h, {
     props: {
       isLoading: isPlaceholder,
       isWaiting,

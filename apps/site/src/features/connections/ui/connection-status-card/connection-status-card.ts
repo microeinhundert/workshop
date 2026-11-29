@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -99,7 +99,7 @@ export interface ConnectionStatusCardOptions<Msg> {
  * failed. A status that failed before it held a value shows its failure as the card's notice.
  */
 export const ConnectionStatusCard = <Msg>(h: Html.H<Msg>, options: ConnectionStatusCardOptions<Msg>) => {
-  return Loading.Region(h, {
+  return LoadingRegion(h, {
     props: {
       isLoading: isStatusLoading(options.props.status),
       label: 'Loading connection',

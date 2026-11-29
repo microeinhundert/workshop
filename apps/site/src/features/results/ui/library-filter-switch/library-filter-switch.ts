@@ -16,7 +16,7 @@ export interface LibraryFilterSwitchProps {
 /**
  * One choice of the switch, marked as the current page while the library shows it.
  */
-const LibraryFilterChoice = <Msg>(h: Html.H<Msg>, filter: LibraryFilter, isCurrent: boolean) => {
+const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, filter: LibraryFilter, isCurrent: boolean) => {
   return h.a
     .attrs({
       'aria-current': isCurrent ? 'page' : undefined,
@@ -34,5 +34,5 @@ export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, props: LibraryFilterSwi
   return h.nav
     .attr('aria-label', 'Show')
     .class(styles.filter)
-    .children(LibraryFilterChoice(h, undefined, !isFavorites).children('All'), LibraryFilterChoice(h, 'favorites', isFavorites).children(StarIcon(h), 'Favorites'));
+    .children(LibraryFilterSwitchChoice(h, undefined, !isFavorites).children('All'), LibraryFilterSwitchChoice(h, 'favorites', isFavorites).children(StarIcon(h), 'Favorites'));
 };

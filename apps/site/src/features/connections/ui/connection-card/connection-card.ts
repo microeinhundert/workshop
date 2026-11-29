@@ -26,7 +26,7 @@ const disconnectRowOf = <Msg>(h: Html.H<Msg>, view: ConnectionView, onDisconnect
 /**
  * The top of the card: the BFL monogram and the connection state pill.
  */
-const CardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
+const ConnectionCardTop = <Msg>(h: Html.H<Msg>, view: ConnectionView) => {
   return h.div.class(styles.top).children(
     h.span.attr('aria-hidden', 'true').class(styles.monogram).children('BFL'),
     StatePill(h, {
@@ -61,7 +61,7 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
     .attr('aria-labelledby', 'connection-title')
     .class(styles.card)
     .children(
-      CardTop(h, view),
+      ConnectionCardTop(h, view),
       h.h2.id('connection-title').children('Black Forest Labs'),
       h.p.class(styles.description).children('Your API key connects Studio to FLUX 3 Image.'),
       ConnectionKeyForm(h, {

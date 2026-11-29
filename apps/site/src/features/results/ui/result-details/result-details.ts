@@ -4,7 +4,7 @@ import { AlertIcon } from '@studio/icons/views/alert.ts';
 import { DownloadIcon } from '@studio/icons/views/download.ts';
 import { isBusy, MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -133,7 +133,7 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, { info, isPlaceholder, repeat
   if (isPlaceholder) {
     return h.div.class(styles.actions).children(
       Array.map([`Download ${format}`, 'Repeat'], (label) => {
-        return Loading.Text(h, {
+        return LoadingText(h, {
           props: {
             isPlaceholder,
           },
@@ -167,7 +167,7 @@ const ResultDetailsHead = <Msg>(h: Html.H<Msg>, { info, isPlaceholder }: ResultD
   return h.header.class(styles.head).children(
     h.h2.class(styles.title).children('Details'),
     h.p.class(styles.subtitle).children(
-      Loading.Text(h, {
+      LoadingText(h, {
         props: {
           isPlaceholder,
         },
@@ -223,7 +223,7 @@ const ResultDetailsContent = <Msg>(h: Html.H<Msg>, props: ResultDetailsContentPr
  * the fetch in flight.
  */
 const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, info: AsyncResult.Failure<unknown, StreamFailure>, onRetry: Msg) => {
-  return Loading.Region(h, {
+  return LoadingRegion(h, {
     props: {
       isLoading: false,
       isWaiting: info.waiting,
@@ -300,7 +300,7 @@ export const ResultDetailsNoDeps = Html.component({
       return ResultDetailsFailure(h, info, ResultDetailsMessage.ClickedRetry());
     }
 
-    return Loading.Region(h, {
+    return LoadingRegion(h, {
       props: {
         isLoading: isPlaceholder,
         isWaiting: info.waiting,

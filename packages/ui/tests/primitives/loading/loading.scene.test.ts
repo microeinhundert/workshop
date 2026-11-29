@@ -7,7 +7,7 @@ import { StarIcon } from '@studio/icons/views/star.ts';
 import { Duration, Effect, Function, Schema } from 'effect';
 
 import { Button } from '#src/primitives/button/button.ts';
-import { Loading } from '#src/primitives/loading/loading.ts';
+import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/primitives/loading/loading.ts';
 import { Placeholder } from '#src/primitives/placeholder/placeholder.ts';
 
 /**
@@ -67,32 +67,32 @@ const Album = Html.component({
     const isPlaceholder = Placeholder.isPlaceholder(title);
 
     return h.main.children(
-      Loading.Region(h, {
+      LoadingRegion(h, {
         props: {
           isLoading: isPlaceholder,
           label: 'Loading the album',
         },
         view: [
           h.h1.children(
-            Loading.Text(h, {
+            LoadingText(h, {
               props: {
                 isPlaceholder,
               },
             }).children(title.value),
           ),
-          Loading.Image(h, {
+          LoadingImage(h, {
             props: {
               alt: 'Cover of the album',
               isPlaceholder,
               src: '/cover.webp',
             },
           }),
-          Loading.Avatar(h, {
+          LoadingAvatar(h, {
             props: {
               isPlaceholder,
             },
           }).children('AB'),
-          Loading.Icon(h, {
+          LoadingIcon(h, {
             props: {
               isPlaceholder,
             },

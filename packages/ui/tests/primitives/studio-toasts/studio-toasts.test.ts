@@ -9,11 +9,11 @@ import { settled } from '@studio/test-kit/component-views.ts';
 import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
+import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/studio-toasts/studio-toasts.ts';
 import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
-import styles from '#src/primitives/toasts/toasts.module.css';
+import styles from '#src/primitives/studio-toasts/studio-toasts.module.css';
 
 /**
  * What the page under test hears: a press of its upload button, of the button that posts a failure, or of the button

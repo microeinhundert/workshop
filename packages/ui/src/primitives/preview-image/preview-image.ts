@@ -2,7 +2,7 @@ import { Command, UiSchema, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
 
-import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-fallback.ts';
+import { FADE_IN, PreviewImageFallback } from '#src/primitives/preview-image/preview-image-fallback.ts';
 import { retryDelay } from '#src/primitives/preview-image/retry-delay.ts';
 
 /**
@@ -116,7 +116,7 @@ const NOTHING = View.text('');
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
  * again fades in.
  */
-const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImageProps.Type) => {
+const PreviewImagePicture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImageProps.Type) => {
   const image = h.img
     .key(`${retries}`)
     .attrs({
@@ -140,7 +140,7 @@ const Picture = <Msg>(h: Html.H<Msg>, retries: number, props: typeof PreviewImag
 /**
  * What a preview shows once its retries are spent: its fallback, or nothing for a blank one.
  */
-const Fallback = <Msg>(h: Html.H<Msg>, props: typeof PreviewImageProps.Type) => {
+const PreviewImageSpent = <Msg>(h: Html.H<Msg>, props: typeof PreviewImageProps.Type) => {
   return Match.value(props.fallback).pipe(
     Match.when('blank', Function.constant(NOTHING)),
     Match.orElse(() => {
@@ -205,11 +205,11 @@ export const PreviewImage = Html.component({
 
     return Match.value(model.phase).pipe(
       Match.when('loading', () => {
-        return Picture(h, model.retries, props).on('error', PreviewImageMessage.ErroredImage());
+        return PreviewImagePicture(h, model.retries, props).on('error', PreviewImageMessage.ErroredImage());
       }),
       Match.when('retrying', Function.constant(NOTHING)),
       Match.orElse(() => {
-        return Fallback(h, props);
+        return PreviewImageSpent(h, props);
       }),
     );
   },

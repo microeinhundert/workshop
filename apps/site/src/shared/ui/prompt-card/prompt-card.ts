@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 
 import { textOr } from '#src/shared/lib/present-text.ts';
 
@@ -42,14 +42,14 @@ export const PromptCardSection = <Msg, Content extends View.Children<Msg> = read
     .children(
       h.h3.attr('id', labelledBy).class(styles.label).children(label),
       h.p.class(styles.note).children(
-        Loading.Text(h, {
+        LoadingText(h, {
           props: {
             isPlaceholder,
           },
         }).children(note),
       ),
       h.pre.class(styles.text).children(
-        Loading.Text(h, {
+        LoadingText(h, {
           props: {
             isPlaceholder,
           },

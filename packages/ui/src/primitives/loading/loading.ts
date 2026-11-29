@@ -4,7 +4,7 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/primitives/loading/loading.module.css';
 
 /**
- * Props of {@link Region}: whether its content is still loading, drawn from stand-in values, what loads, which the
+ * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which the
  * region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded is
  * being fetched again (`isWaiting`), as on every refetch after an invalidation or a change of page.
  */
@@ -15,14 +15,14 @@ export interface RegionProps {
 }
 
 /**
- * Props of a leaf ({@link Text}, {@link Image}, {@link Avatar}, {@link Icon}): whether it shows a stand-in.
+ * Props of a leaf ({@link LoadingText}, {@link LoadingImage}, {@link LoadingAvatar}, {@link LoadingIcon}): whether it shows a stand-in.
  */
 export interface LeafProps {
   readonly isPlaceholder: boolean;
 }
 
 /**
- * Props of {@link Image}: whether it shows a stand-in, and the image it shows once loaded with its description.
+ * Props of {@link LoadingImage}: whether it shows a stand-in, and the image it shows once loaded with its description.
  */
 export interface ImageProps extends LeafProps {
   readonly alt: string;
@@ -30,7 +30,7 @@ export interface ImageProps extends LeafProps {
 }
 
 /**
- * Options of {@link Region}: its `props` and its `view`.
+ * Options of {@link LoadingRegion}: its `props` and its `view`.
  */
 interface RegionOptions<Msg, Content extends View.Children<Msg>> {
   readonly props: RegionProps;
@@ -45,7 +45,7 @@ interface RegionOptions<Msg, Content extends View.Children<Msg>> {
  * content stays live, so focus stays where it is and a press still reaches it, and nothing is announced. The caller
  * chains the class that lays the content out: the content's own box passes layout through to it.
  */
-const Region = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: RegionOptions<Msg, Content>) => {
+export const LoadingRegion = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: RegionOptions<Msg, Content>) => {
   const { isLoading, isWaiting, label } = options.props;
 
   return h.div.attr('aria-busy', isLoading || isWaiting === true ? 'true' : undefined).children(
@@ -69,7 +69,7 @@ const placeholderAttributes = (props: LeafProps) => {
 };
 
 /**
- * Options of {@link Text}: its `props`.
+ * Options of {@link LoadingText}: its `props`.
  */
 interface TextOptions {
   readonly props: LeafProps;
@@ -79,12 +79,12 @@ interface TextOptions {
  * A run of text that may be a stand-in: the caller chains the text, a stand-in's of typical length, which keeps its
  * size but is drawn as a shimmering bar.
  */
-const Text = <Msg>(h: Html.H<Msg>, options: TextOptions) => {
+export const LoadingText = <Msg>(h: Html.H<Msg>, options: TextOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.text, options.props.isPlaceholder && styles.placeholder);
 };
 
 /**
- * Options of {@link Image}: its `props`.
+ * Options of {@link LoadingImage}: its `props`.
  */
 interface ImageOptions {
   readonly props: ImageProps;
@@ -94,7 +94,7 @@ interface ImageOptions {
  * An image in a frame the caller's class sizes, such as by its aspect ratio: a shimmering block while it is a stand-in,
  * which loads no image, then the image filling the frame.
  */
-const Image = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
+export const LoadingImage = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
   const { alt, isPlaceholder, src } = options.props;
 
   return h.span
@@ -111,7 +111,7 @@ const Image = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
 };
 
 /**
- * Options of {@link Avatar}: its `props`.
+ * Options of {@link LoadingAvatar}: its `props`.
  */
 interface AvatarOptions {
   readonly props: LeafProps;
@@ -121,12 +121,12 @@ interface AvatarOptions {
  * A round frame the caller's class sizes, around the picture or initials the caller chains: a shimmering disc while it
  * is a stand-in.
  */
-const Avatar = <Msg>(h: Html.H<Msg>, options: AvatarOptions) => {
+export const LoadingAvatar = <Msg>(h: Html.H<Msg>, options: AvatarOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.avatar, options.props.isPlaceholder && styles.placeholder);
 };
 
 /**
- * Options of {@link Icon}: its `props`.
+ * Options of {@link LoadingIcon}: its `props`.
  */
 interface IconOptions {
   readonly props: LeafProps;
@@ -136,18 +136,6 @@ interface IconOptions {
  * The box of the icon the caller chains, such as `StarIcon(h)`: a shimmering dot of the icon's size while it is a
  * stand-in.
  */
-const Icon = <Msg>(h: Html.H<Msg>, options: IconOptions) => {
+export const LoadingIcon = <Msg>(h: Html.H<Msg>, options: IconOptions) => {
   return h.span.attrs(placeholderAttributes(options.props)).class(styles.icon, options.props.isPlaceholder && styles.placeholder);
-};
-
-/**
- * Content that loads ({@link Region}) and the leaves it draws as stand-ins while it loads: a run of text
- * ({@link Text}), an image ({@link Image}), an avatar ({@link Avatar}) and an icon ({@link Icon}).
- */
-export const Loading = {
-  Avatar,
-  Icon,
-  Image,
-  Region,
-  Text,
 };

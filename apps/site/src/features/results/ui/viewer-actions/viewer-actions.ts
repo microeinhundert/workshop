@@ -57,7 +57,7 @@ export interface ViewerActionsOptions<Msg, Requirements> {
  * The round trigger of the Details sheet, named "Details", and the sheet itself, whose close button is named "Close
  * details".
  */
-const ViewerDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: ViewerActionsDetails<Msg, Requirements>) => {
+const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: ViewerActionsDetails<Msg, Requirements>) => {
   return Sheet<Msg, Requirements>(h, {
     onClose: details.onClose,
     onOpen: details.onOpen,
@@ -80,7 +80,7 @@ const ViewerDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, details: ViewerAc
 /**
  * The Delete button of the bar, named "Delete", which opens the delete dialog.
  */
-const ViewerDeleteButton = <Msg>(h: Html.H<Msg>, onDelete: Msg) => {
+const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, onDelete: Msg) => {
   return h.button
     .attrs({
       'aria-label': 'Delete',
@@ -106,10 +106,10 @@ export const ViewerActions = <Msg, Requirements>(h: Html.H<Msg>, { deletion, det
       Option.match(finished, {
         onNone: Function.constant([]),
         onSome: () => {
-          return [FavoriteToggleStar(h, favorite), ViewerDetailsSheet(h, details)];
+          return [FavoriteToggleStar(h, favorite), ViewerActionsDetailsSheet(h, details)];
         },
       }),
-      ViewerDeleteButton(h, deletion.onDelete),
+      ViewerActionsDeleteButton(h, deletion.onDelete),
     ),
     AlertModal(h, {
       icon: TrashIcon(h),

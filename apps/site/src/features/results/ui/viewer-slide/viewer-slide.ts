@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { classNames } from '@studio/ui/lib/class-names.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { PanZoom } from '@studio/ui/primitives/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/primitives/preview-image/preview-image.ts';
 import { SlideIdSchema, SnapStripSlide } from '@studio/ui/primitives/snap-strip/snap-strip.ts';
@@ -170,7 +170,7 @@ const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, { image, isPlaceholder }: Pick<Vi
       onSome: (day) => {
         return [
           h.strong.children(
-            Loading.Text(h, {
+            LoadingText(h, {
               props: {
                 isPlaceholder,
               },

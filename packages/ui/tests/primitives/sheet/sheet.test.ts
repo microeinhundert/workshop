@@ -8,13 +8,13 @@ import { Effect, Function, Number, Option, pipe, Predicate, Schema, String } fro
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/primitives/sheet/sheet.ts';
-import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/toasts/toasts.ts';
+import { StudioToasts, ToastIdSchema, Toasts } from '#src/primitives/studio-toasts/studio-toasts.ts';
 import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 import { swipeDown } from '#tests/helpers/swipe.ts';
 
 import styles from '#src/primitives/sheet/sheet.module.css';
-import toastStyles from '#src/primitives/toasts/toasts.module.css';
+import toastStyles from '#src/primitives/studio-toasts/studio-toasts.module.css';
 
 /**
  * What the viewer under test hears: its sheet asked to open or to close, and its button that posts a toast.

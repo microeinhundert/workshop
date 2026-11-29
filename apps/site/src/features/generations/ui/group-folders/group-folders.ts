@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { GroupsIcon } from '@studio/icons/views/groups.ts';
 import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, Data, DateTime, Function, Option } from 'effect';
@@ -129,7 +129,7 @@ export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, props: GroupFoldersProps)
     Failed: Function.constant([]),
     Listed: ({ shown }) => {
       return [
-        Loading.Text(h, {
+        LoadingText(h, {
           props: {
             isPlaceholder: Placeholder.isPlaceholder(shown),
           },
@@ -153,7 +153,7 @@ interface GroupFoldersGridProps {
 /**
  * What the folder grid draws: the groups of the page, how a folder that joins it enters, and whether they are stand-ins.
  */
-interface GroupFolderTilesProps {
+interface GroupFoldersTilesProps {
   readonly cards: readonly (typeof GroupCardSchema.Type)[];
   readonly enter: Enter;
   readonly isPlaceholder: boolean;
@@ -162,7 +162,7 @@ interface GroupFolderTilesProps {
 /**
  * The folder grid of the given groups, each entering as `enter` says, drawn as stand-ins while the page loads.
  */
-const GroupFolderTiles = <Msg>(h: Html.H<Msg>, { cards, enter, isPlaceholder }: GroupFolderTilesProps) => {
+const GroupFoldersTiles = <Msg>(h: Html.H<Msg>, { cards, enter, isPlaceholder }: GroupFoldersTilesProps) => {
   return TileGrid(h, 'folders').children(
     Array.map(cards, (card, index) => {
       return GroupFolder(h, {
@@ -185,14 +185,14 @@ const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, shown, start 
 
   return [
     PageInset(h, 'full').children(
-      Loading.Region(h, {
+      LoadingRegion(h, {
         props: {
           isLoading: isPlaceholder,
           isWaiting,
           label: 'Loading groups',
         },
         view: [
-          GroupFolderTiles(h, {
+          GroupFoldersTiles(h, {
             cards: pageGroups(shown.value),
             enter,
             isPlaceholder,

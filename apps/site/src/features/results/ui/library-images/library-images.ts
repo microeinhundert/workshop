@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { LibraryIcon } from '@studio/icons/views/library.ts';
 import { StarIcon } from '@studio/icons/views/star.ts';
 import { ButtonLink } from '@studio/ui/primitives/button/button.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingRegion, LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import type { Enter } from '@studio/ui/primitives/motion/motion.ts';
 import { Placeholder, type Shown } from '@studio/ui/primitives/placeholder/placeholder.ts';
 import { Array, Data, DateTime, Function, Match, Option } from 'effect';
@@ -134,7 +134,7 @@ export const LibraryImagesCount = <Msg>(h: Html.H<Msg>, props: LibraryImagesProp
     Failed: Function.constant([]),
     Listed: ({ shown }) => {
       return [
-        Loading.Text(h, {
+        LoadingText(h, {
           props: {
             isPlaceholder: Placeholder.isPlaceholder(shown),
           },
@@ -181,7 +181,7 @@ interface LibraryImagesGridProps {
  */
 const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, { enter, isWaiting, query, shown }: LibraryImagesGridProps, openAt: (index: number) => Msg) => {
   return [
-    Loading.Region(h, {
+    LoadingRegion(h, {
       props: {
         isLoading: Placeholder.isPlaceholder(shown),
         isWaiting,

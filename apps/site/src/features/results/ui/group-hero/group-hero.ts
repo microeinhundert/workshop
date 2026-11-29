@@ -4,7 +4,7 @@ import { RepeatIcon } from '@studio/icons/views/repeat.ts';
 import { TrashIcon } from '@studio/icons/views/trash.ts';
 import { Eyebrow } from '@studio/ui/primitives/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/primitives/icon-button/icon-button.ts';
-import { Loading } from '@studio/ui/primitives/loading/loading.ts';
+import { LoadingText } from '@studio/ui/primitives/loading/loading.ts';
 import { Array } from 'effect';
 
 import { groupSummary, groupTitle } from '#src/features/generations/model/group-display.ts';
@@ -85,11 +85,11 @@ const GroupHeroHeading = <Msg>(h: Html.H<Msg>, { group, isPlaceholder }: GroupHe
 
   return h.div.class(styles.heading).children(
     Eyebrow(h).children('Group'),
-    h.h1.children(Loading.Text(h, leaf).children(groupTitle(group))),
+    h.h1.children(LoadingText(h, leaf).children(groupTitle(group))),
     h.p
       .id('group-summary')
       .class(styles.summary)
-      .children(Loading.Text(h, leaf).children(groupSummary(group))),
+      .children(LoadingText(h, leaf).children(groupSummary(group))),
     GroupStatus(h, group),
   );
 };
