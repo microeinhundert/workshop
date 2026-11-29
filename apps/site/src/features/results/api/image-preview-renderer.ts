@@ -199,8 +199,8 @@ interface PreviewRequest {
  * {@link MAX_PERMIT_IO}. Fails with the busy failure when storage is too slow, since the read holds the permit other
  * requests wait for.
  */
-const readIfNeeded = ({ isNeeded, original }: PreviewRequest) => {
-  return Effect.gen(function* () {
+const readIfNeeded = Effect.fnUntraced(
+  function* ({ isNeeded, original }: PreviewRequest) {
     if (!(yield* isNeeded)) {
       return Option.none<Uint8Array>();
     }
@@ -208,15 +208,14 @@ const readIfNeeded = ({ isNeeded, original }: PreviewRequest) => {
     const bytes = yield* original;
 
     return Option.some(bytes);
-  }).pipe(
-    Effect.timeoutOrElse({
-      duration: MAX_PERMIT_IO,
-      orElse: () => {
-        return Effect.fail(originalReadExpired());
-      },
-    }),
-  );
-};
+  },
+  Effect.timeoutOrElse({
+    duration: MAX_PERMIT_IO,
+    orElse: () => {
+      return Effect.fail(originalReadExpired());
+    },
+  }),
+);
 
 /**
  * Renders a preview of the original held in memory, uninterruptibly so codec memory is always released. A failed

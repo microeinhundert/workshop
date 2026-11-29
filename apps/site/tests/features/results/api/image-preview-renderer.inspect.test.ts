@@ -119,4 +119,30 @@ describe('Image preview renderer inspection', () => {
       assert.deepStrictEqual(count, ['read']);
     });
   });
+
+  it.effect('interrupts the read in flight when the read bound ends the inspection', () => {
+    return Effect.gen(function* () {
+      const { renderer } = yield* rendererWithPermit;
+      const interrupted = yield* Ref.make(false);
+
+      const stalled = {
+        read: () => {
+          return Effect.never.pipe(
+            Effect.onInterrupt(() => {
+              return Ref.set(interrupted, true);
+            }),
+          );
+        },
+        size: 1,
+      };
+
+      const inspecting = yield* renderer.inspect(stalled).pipe(Effect.flip, Effect.forkScoped);
+      yield* TestClock.adjust(MAX_PERMIT_IO);
+      yield* Fiber.join(inspecting);
+      yield* Effect.yieldNow;
+      const stopped = yield* Ref.get(interrupted);
+
+      assert.isTrue(stopped);
+    });
+  });
 });

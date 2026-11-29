@@ -1,5 +1,5 @@
 import { Cache, Effect, Number } from 'effect';
-import type { ImageSource } from 'purejsimage/browser';
+import type { ImageSource, ImageSourceReadOptions } from 'purejsimage/browser';
 
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
@@ -50,7 +50,7 @@ const readRange = Effect.fnUntraced(function* ({ blocks, source }: BlockedSource
  * original's dimensions without loading it whole (a render reads the whole original once instead). Blocks of {@link READ_BLOCK_BYTES} are kept in a small
  * least-recently-used `Cache`, avoiding a storage request for every codec read; concurrent reads of one block share
  * its lookup. The foreign codec requires Promise callbacks, so reads run on the calling fiber's services (scheduler,
- * clock, tracer) rather than a separate runtime.
+ * clock, tracer) rather than a separate runtime, and the codec's abort signal interrupts the read in flight.
  */
 export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSource) {
   const blocks = yield* Cache.make({
@@ -64,7 +64,7 @@ export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSou
   const runPromise = Effect.runPromiseWith(services);
 
   const reader: ImageSource = {
-    read: (offset: number, length: number) => {
+    read: (offset: number, length: number, options?: Readonly<ImageSourceReadOptions>) => {
       return runPromise(
         readRange(
           {
@@ -74,6 +74,9 @@ export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSou
           offset,
           length,
         ),
+        {
+          signal: options?.signal,
+        },
       );
     },
     size: source.size,
