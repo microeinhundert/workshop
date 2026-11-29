@@ -158,6 +158,13 @@ describe('Verification', () => {
   });
 
   it('sums up what the capture measured beside the budget', () => {
-    assert.deepStrictEqual(measuredSummary(capturedWith(VITALS, 56), BUDGET), ['scripts 1000 B gzipped (budget 1000)', 'stylesheets 300 B gzipped (budget 300)', 'library/home: lcp 180 ms, cls 0.01, ttfb 40 ms', 'library/viewer: inp 56 ms']);
+    assert.deepStrictEqual(measuredSummary(capturedWith(VITALS, 56), BUDGET), [
+      'scripts 1000 B gzipped (budget 1000)',
+      'stylesheets 300 B gzipped (budget 300)',
+      '/assets/studio.js: 1000 B gzipped',
+      '/assets/studio.css: 300 B gzipped',
+      'library/home: lcp 180 ms, cls 0.01, ttfb 40 ms',
+      'library/viewer: inp 56 ms',
+    ]);
   });
 });

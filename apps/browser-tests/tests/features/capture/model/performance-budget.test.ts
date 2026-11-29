@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { assetSizes, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 
 /**
  * The Web Vitals of a quick page load.
@@ -73,12 +73,15 @@ describe('Performance budget', () => {
 
     assert.deepStrictEqual(bundle, {
       cssGzipBytes: 300,
-      files: {
-        '/assets/group.js': 200,
-        '/assets/studio.css': 300,
-        '/assets/studio.js': 1000,
-      },
       jsGzipBytes: 1200,
+    });
+  });
+
+  it('measures the size of every script and stylesheet by its path, once', () => {
+    assert.deepStrictEqual(assetSizes(CAPTURED), {
+      '/assets/group.js': 200,
+      '/assets/studio.css': 300,
+      '/assets/studio.js': 1000,
     });
   });
 
@@ -114,7 +117,6 @@ describe('Performance budget', () => {
     assert.deepStrictEqual(performanceBudget([]), {
       bundle: {
         cssGzipBytes: 0,
-        files: {},
         jsGzipBytes: 0,
       },
       interactions: {},

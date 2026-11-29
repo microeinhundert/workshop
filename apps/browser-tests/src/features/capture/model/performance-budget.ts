@@ -3,14 +3,13 @@ import { Array, Number, pipe, Record, Schema, String, Struct, Tuple } from 'effe
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
 /**
- * The performance budget of the Site: the gzipped size of every script and stylesheet a captured page loads, by its
- * path, with their totals, the Web Vitals of every captured page load and the Interaction to Next Paint of every
+ * The performance budget of the Site: the gzipped totals of all scripts and all stylesheets a captured page loads (no
+ * list of their files, whose hashed names change with every build), the Web Vitals of every captured page load and the Interaction to Next Paint of every
  * captured interaction, by their names. A later capture keeps within it when no total, vital or interaction is larger.
  */
 const PerformanceBudgetSchema = Schema.Struct({
   bundle: Schema.Struct({
     cssGzipBytes: Schema.Finite,
-    files: Schema.Record(Schema.String, Schema.Finite),
     jsGzipBytes: Schema.Finite,
   }),
   interactions: Schema.Record(
@@ -54,24 +53,32 @@ const totalOf = (files: Record.ReadonlyRecord<string, number>, extension: string
 };
 
 /**
- * The budget a capture measured: every asset any page loaded counts once.
+ * The gzipped size of every script and stylesheet any captured page loaded, by its path; each counts once.
  */
-export const performanceBudget = (captured: readonly CapturedPage[]): PerformanceBudget => {
+export const assetSizes = (captured: readonly CapturedPage[]) => {
   const loads = Array.filter(captured, Schema.is(CapturedLoadSchema));
-  const interactions = Array.filter(captured, Schema.is(CapturedInteractionSchema));
 
-  const files = Record.fromEntries(
+  return Record.fromEntries(
     Array.flatMap(loads, (load) => {
       return Array.map(load.assets, (asset) => {
         return Tuple.make(asset.path, asset.gzipBytes);
       });
     }),
   );
+};
+
+/**
+ * The budget a capture measured: every asset any page loaded counts once.
+ */
+export const performanceBudget = (captured: readonly CapturedPage[]): PerformanceBudget => {
+  const loads = Array.filter(captured, Schema.is(CapturedLoadSchema));
+  const interactions = Array.filter(captured, Schema.is(CapturedInteractionSchema));
+
+  const files = assetSizes(captured);
 
   return {
     bundle: {
       cssGzipBytes: totalOf(files, '.css'),
-      files,
       jsGzipBytes: totalOf(files, '.js'),
     },
     interactions: Record.fromEntries(

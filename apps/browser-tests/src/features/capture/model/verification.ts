@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Record, Schema } from 'effect';
 
 import { CapturedCheckSchema, type CapturedPage, type LoadVitals } from '#src/features/capture/model/captured-page.ts';
-import { type PerformanceBudget, performanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { assetSizes, type PerformanceBudget, performanceBudget } from '#src/features/capture/model/performance-budget.ts';
 
 /**
  * What `verify` holds a capture to beyond the screenshots, axe and the sizes and layout shifts, which a machine
@@ -107,13 +107,18 @@ export const verificationProblems = (captured: readonly CapturedPage[], budget: 
 };
 
 /**
- * What a capture measured, one line each, beside its budget: the bundle totals, every load's paints, shift and first
+ * What a capture measured, one line each, beside its budget: the bundle totals, the gzipped size of every script and
+ * stylesheet (which the budget does not list, as their names change with every build), every load's paints, shift and first
  * byte, and every interaction's Interaction to Next Paint.
  */
 export const measuredSummary = (captured: readonly CapturedPage[], budget: PerformanceBudget) => {
   const measured = performanceBudget(captured);
 
   const bundle = [`scripts ${measured.bundle.jsGzipBytes} B gzipped (budget ${budget.bundle.jsGzipBytes})`, `stylesheets ${measured.bundle.cssGzipBytes} B gzipped (budget ${budget.bundle.cssGzipBytes})`];
+
+  const files = Array.map(Record.toEntries(assetSizes(captured)), ([path, gzipBytes]) => {
+    return `${path}: ${gzipBytes} B gzipped`;
+  });
 
   const loads = Array.map(Record.toEntries(measured.loads), ([name, vitals]) => {
     return `${name}: lcp ${vitals.lcp} ms, cls ${vitals.cls}, ttfb ${vitals.ttfb} ms`;
@@ -123,5 +128,5 @@ export const measuredSummary = (captured: readonly CapturedPage[], budget: Perfo
     return `${name}: inp ${inp} ms`;
   });
 
-  return [...bundle, ...loads, ...interactions];
+  return [...bundle, ...files, ...loads, ...interactions];
 };
