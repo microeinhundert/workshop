@@ -45,6 +45,22 @@ ruleTester.run('studio/require-settle-call', requireSettleCall, {
       errors: [SETTLE_ERROR],
     },
     {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEffect(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
+      code: `${IMPORTS}export const MintId = Command.make('notes/MintId', mint.pipe(Effect.matchCauseEffectEager(cases)));`,
+      errors: [SETTLE_ERROR],
+    },
+    {
       code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(Effect.matchEffect({ onFailure: () => Effect.succeed(Failed()), onSuccess: () => Effect.succeed(Saved()) })));\n}`,
       errors: [SETTLE_ERROR],
     },

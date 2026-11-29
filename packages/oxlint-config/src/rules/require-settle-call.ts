@@ -8,7 +8,7 @@ import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 /**
  * The combinators a command would settle its call with by hand.
  */
-const HAND_WRITTEN_SETTLES = ['Effect.match', 'Effect.matchEffect', 'Effect.matchCause'];
+const HAND_WRITTEN_SETTLES = ['Effect.match', 'Effect.matchCause', 'Effect.matchCauseEager', 'Effect.matchCauseEffect', 'Effect.matchCauseEffectEager', 'Effect.matchEager', 'Effect.matchEffect'];
 
 /**
  * The constructor of a Command class below the package: `class SaveNote extends Command.Service<SaveNote>()(…)`.
@@ -57,8 +57,8 @@ const isCommandMake = (imports: PackageImports, node: ESTree.Node): boolean => {
 };
 
 /**
- * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): an `Effect.match`,
- * `Effect.matchEffect` or `Effect.matchCause` in a `Command.Service` class or a `Command.make` call is reported, since
+ * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): any `Effect.match` variant
+ * (`match`, `matchEager`, `matchEffect`, `matchCause`, `matchCauseEager`, `matchCauseEffect`, `matchCauseEffectEager`) in a `Command.Service` class or a `Command.make` call is reported, since
  * `settleCall` maps the failure to the component's failure message with the text a page shows for it
  * (`callFailureMessage`) and a hand-written match skips that text. `settleCall` lives in the Site, so only the Site
  * enables the rule (`apps/site/tooling/lint/oxlint.ts`).
@@ -88,11 +88,10 @@ export const requireSettleCall = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match`, `Effect.matchEffect` or `Effect.matchCause`.',
+      description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match` or any of its variants.',
     },
     messages: {
-      handWrittenSettle:
-        'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match`, `Effect.matchEffect` or `Effect.matchCause`.',
+      handWrittenSettle: 'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match` or any of its variants.',
     },
     type: 'suggestion',
   },
