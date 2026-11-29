@@ -1,12 +1,10 @@
-import { pipe, Schema, SchemaGetter, String } from 'effect';
+import { Array, pipe, Schema, SchemaGetter, String } from 'effect';
 
 /**
  * The media type of a `Content-Type` header, lower case and without its parameters.
  */
 const mediaTypeOf = (contentType: string): string => {
-  const [mediaType] = String.split(contentType, ';');
-
-  return pipe(mediaType, String.trim, String.toLowerCase);
+  return pipe(contentType, String.split(';'), Array.headNonEmpty, String.trim, String.toLowerCase);
 };
 
 /**

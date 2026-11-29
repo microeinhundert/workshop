@@ -53,7 +53,7 @@ export const pagePolicy = (nonce: string) => {
  * Whether a response is an HTML document, which the page policy protects.
  */
 const isHtmlDocument = (response: HttpServerResponse.HttpServerResponse) => {
-  const [mediaType] = String.split(response.headers['content-type'] ?? '', ';');
+  const mediaType = pipe(response.headers['content-type'] ?? '', String.split(';'), Array.headNonEmpty);
 
   return pipe(mediaType, String.trim, String.toLowerCase) === 'text/html';
 };
