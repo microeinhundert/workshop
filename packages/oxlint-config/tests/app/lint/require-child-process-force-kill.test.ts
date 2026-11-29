@@ -62,6 +62,10 @@ ruleTester.run('studio/require-child-process-force-kill', requireChildProcessFor
     "const command = Command.make('serve');",
     "const command = ChildProcess.make('vp', ['dev'], options);",
     "const command = ChildProcess.make('vp', ['dev'], { ...defaults, cwd });",
+    {
+      code: 'const forwarded = ChildProcess.make(playwright, command.args, { ...command.options });',
+      name: 'the options of another command, spread as they are',
+    },
     "const command = ChildProcess.make('vp', ['dev'], { 'forceKillAfter': grace });",
     "const command = ChildProcess.make('vp', ['dev'], { ['forceKillAfter']: grace });",
     'const command = ChildProcess.make({ forceKillAfter: grace })`vp dev`;',

@@ -76,7 +76,7 @@ const lacksForceKill = (references: References, call: ESTree.CallExpression): bo
 /**
  * Requires `forceKillAfter` on every `ChildProcess.make` call and template (`` ChildProcess.make`…` ``). Without it,
  * closing the scope of a process that ignores `SIGTERM` waits for it with no time limit, so an interrupted or timed-out
- * run never ends. Options the rule cannot see into, a variable or a spread, are accepted.
+ * run never ends. Options the rule cannot see into, a variable or a spread, are accepted: a spread is not followed to its source, because the rule sees only the syntax tree, so `{ ...command.options }` passes and the options it copies have to come from a command that this rule checked.
  */
 export const requireChildProcessForceKill = defineRule({
   create: (context) => {

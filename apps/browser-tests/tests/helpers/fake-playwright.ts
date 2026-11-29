@@ -2,8 +2,6 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-
 /**
  * How the fake `playwright` answers `install --dry-run ffmpeg`: `hollow`, `installed` and `missing` print the install
  * location as the pinned Playwright does (`installed` leaves a build with its executable there, `hollow` an empty
@@ -40,7 +38,6 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
       return spawner.spawn(
         ChildProcess.make(playwright, command.args, {
           ...command.options,
-          forceKillAfter: TOOL_SHUTDOWN_GRACE,
         }),
       );
     }
