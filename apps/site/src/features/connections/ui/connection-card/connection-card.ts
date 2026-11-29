@@ -8,16 +8,26 @@ import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disco
 import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
 
 /**
+ * Options of {@link disconnectRowOf}: the message its row sends and the page whose state it shows, as its `props`.
+ */
+interface DisconnectRowOfOptions<Msg> {
+  readonly onDisconnect: Msg;
+  readonly props: ConnectionView;
+}
+
+/**
  * The row that removes the saved key, shown only while a key is saved.
  */
-const disconnectRowOf = <Msg>(h: Html.H<Msg>, view: ConnectionView, onDisconnect: Msg) => {
+const disconnectRowOf = <Msg>(h: Html.H<Msg>, options: DisconnectRowOfOptions<Msg>) => {
+  const view = options.props;
+
   if (!view.connected) {
     return [];
   }
 
   return [
     DisconnectRow(h, {
-      onSubmit: onDisconnect,
+      onSubmit: options.onDisconnect,
       props: {
         isBusy: view.busy,
       },
@@ -86,6 +96,9 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
         props: options.props,
       }),
       h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),
-      ...disconnectRowOf(h, view, options.onDisconnect),
+      ...disconnectRowOf(h, {
+        onDisconnect: options.onDisconnect,
+        props: view,
+      }),
     );
 };

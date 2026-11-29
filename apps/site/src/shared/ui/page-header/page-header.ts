@@ -45,9 +45,18 @@ export const PageHeaderBack = <Msg>(h: Html.H<Msg>, options: PageHeaderBackOptio
 };
 
 /**
+ * Options of {@link backOf}: the props of the head it leads back from.
+ */
+interface BackOfOptions {
+  readonly props: PageHeaderProps;
+}
+
+/**
  * The back button of a head whose props name where it leads, or nothing.
  */
-const backOf = <Msg>(h: Html.H<Msg>, back: string | undefined) => {
+const backOf = <Msg>(h: Html.H<Msg>, options: BackOfOptions) => {
+  const { back } = options.props;
+
   if (Predicate.isUndefined(back)) {
     return [];
   }
@@ -77,9 +86,9 @@ export interface PageHeaderOptions<Msg, Facts extends View.Children<Msg> = reado
  * it.
  */
 export const PageHeader = <Msg, const Facts extends View.Children<Msg> = readonly [], const Controls extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: PageHeaderOptions<Msg, Facts, Controls>) => {
-  const { back, sticky, title } = options.props;
+  const { sticky, title } = options.props;
 
   return h.header
     .class(styles.topbar, sticky === true && styles.sticky)
-    .children(...backOf(h, back), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(...(options.facts ?? []))), h.div.class(styles.controls).children(...(options.controls ?? [])));
+    .children(...backOf(h, options), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(...(options.facts ?? []))), h.div.class(styles.controls).children(...(options.controls ?? [])));
 };

@@ -42,8 +42,8 @@ interface GroupAdditionDialogPartOptions<Msg> extends GroupAdditionDialogOptions
 /**
  * The spinner of the confirm button while the addition is submitted; nothing otherwise.
  */
-const submittingSpinner = <Msg>(h: Html.H<Msg>, progress: MutationProgress) => {
-  if (!isBusy(progress)) {
+const submittingSpinner = <Msg>(h: Html.H<Msg>, options: GroupAdditionDialogOptions<Msg>) => {
+  if (!isBusy(options.props.progress)) {
     return [];
   }
 
@@ -82,7 +82,7 @@ const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
       },
     })
       .id('addition-confirm')
-      .children(...submittingSpinner(h, progress), choices.confirm),
+      .children(...submittingSpinner(h, options), choices.confirm),
   );
 };
 

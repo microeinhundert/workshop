@@ -9,6 +9,36 @@ const FILENAME = 'src/ui/connection-card/connection-card.ts';
 ruleTester.run('studio/view-function-options', viewFunctionOptions, {
   invalid: [
     {
+      code: 'const disconnectRowOf = (h, view: ConnectionView, onDisconnect: Msg) => { return []; };',
+      errors: [
+        {
+          data: {
+            name: 'disconnectRowOf',
+          },
+          messageId: 'notOptions',
+        },
+        {
+          data: {
+            name: 'disconnectRowOf',
+          },
+          messageId: 'positional',
+        },
+      ],
+      filename: FILENAME,
+    },
+    {
+      code: 'function imageActions(h, model: Model) { return { favorite: h.button }; }',
+      errors: [
+        {
+          data: {
+            name: 'imageActions',
+          },
+          messageId: 'notOptions',
+        },
+      ],
+      filename: FILENAME,
+    },
+    {
       code: 'export const ConnectionCard = (h, props: ConnectionCardProps, onPress: Msg) => { return h.div; };',
       errors: [
         {
@@ -65,6 +95,18 @@ ruleTester.run('studio/view-function-options', viewFunctionOptions, {
     },
   ],
   valid: [
+    {
+      code: 'interface DisconnectRowOfOptions { readonly onDisconnect: Msg; readonly props: ConnectionView; }\nconst disconnectRowOf = (h, options: DisconnectRowOfOptions) => { return []; };',
+      filename: FILENAME,
+    },
+    {
+      code: 'const chevron = (h) => { return [h.span]; };',
+      filename: FILENAME,
+    },
+    {
+      code: 'const shownAt = (index: number, label: string) => { return label; };',
+      filename: FILENAME,
+    },
     {
       code: 'export const ConnectionCard = (h) => { return h.div; };',
       filename: FILENAME,

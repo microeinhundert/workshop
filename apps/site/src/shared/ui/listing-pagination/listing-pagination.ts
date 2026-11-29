@@ -42,9 +42,18 @@ const ListingPaginationLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationLi
 };
 
 /**
+ * Options of {@link ListingPagination} and of its links: its `props`.
+ */
+export interface ListingPaginationOptions {
+  readonly props: ListingPaginationProps;
+}
+
+/**
  * The link back to the newest entries, on a page that starts later.
  */
-const newestLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
+const newestLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
+  const { props } = options;
+
   if (startsAtNewest(props.start)) {
     return [];
   }
@@ -61,7 +70,9 @@ const newestLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
 /**
  * The link on to older entries, when more follow.
  */
-const olderLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
+const olderLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
+  const { props } = options;
+
   return Option.match(props.next, {
     onNone: Function.constant([]),
     onSome: (cursor) => {
@@ -79,18 +90,9 @@ const olderLink = <Msg>(h: Html.H<Msg>, props: ListingPaginationProps) => {
 };
 
 /**
- * Options of {@link ListingPagination}: its `props`.
- */
-export interface ListingPaginationOptions {
-  readonly props: ListingPaginationProps;
-}
-
-/**
  * The paging links under a listing, as glass pills pointing the way they page: back to the newest entries when the page
  * starts later, and on to older entries when more follow.
  */
 export const ListingPagination = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
-  const { props } = options;
-
-  return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.pagination).children(...newestLink(h, props), ...olderLink(h, props)));
+  return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.pagination).children(...newestLink(h, options), ...olderLink(h, options)));
 };

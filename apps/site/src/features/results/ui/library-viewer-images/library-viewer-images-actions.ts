@@ -7,8 +7,10 @@ import { Option } from 'effect';
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
-import { imageGeneration, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { imageGeneration, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewerImagesMessage, type LibraryViewerImagesModel, type LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { actionsOf } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
+import { repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -128,4 +130,48 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
       isFavorite: shownFavorite(image, model),
     },
   });
+};
+
+/**
+ * Options of {@link imageActions} and of the images' view: the images' Model and props, as their `props`.
+ */
+export interface ImageActionsOptions {
+  readonly props: {
+    readonly model: typeof LibraryViewerImagesModel.Type;
+    readonly viewer: typeof LibraryViewerImagesProps.Type;
+  };
+}
+
+/**
+ * The actions of an image on screen: its star and Details sheet, which the images own, its repeat and the delete
+ * dialog, which the viewer owns.
+ */
+export const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: ImageActionsOptions) => {
+  const { model, viewer: props } = options.props;
+
+  return (image: ViewerImage) => {
+    return LibraryViewerImagesActions(h, {
+      props: {
+        ...actionsOf(model, imageKey(image)),
+        ...repeatOf(props.repeats, imageKey(image)),
+        deletion: props.deletion,
+        deletionProgress: props.deletionProgress,
+        image,
+        isDeleting: props.isDeleting,
+      },
+    });
+  };
+};
+
+/**
+ * The actions of an image once it loaded, and none for its stand-in, which has nothing to save or delete.
+ */
+export const loadedActions = <Actions>(isPlaceholder: boolean, actions: (image: ViewerImage) => Actions) => {
+  return (image: ViewerImage) => {
+    if (isPlaceholder) {
+      return [];
+    }
+
+    return actions(image);
+  };
 };

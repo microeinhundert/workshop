@@ -160,14 +160,19 @@ export interface ViewFunction {
 }
 
 /**
- * The top-level view function a declarator binds, when it binds one.
+ * Which top-level functions a collection keeps, by the name they are bound to and the function.
  */
-const boundViewFunction = (declarator: ESTree.VariableDeclarator): Option.Option<ViewFunction> => {
+type FunctionFilter = (name: string, fn: FunctionLike) => boolean;
+
+/**
+ * The top-level function a declarator binds, when it binds one the filter keeps.
+ */
+const boundViewFunction = (declarator: ESTree.VariableDeclarator, keeps: FunctionFilter): Option.Option<ViewFunction> => {
   return Option.flatMap(boundIdentifier(declarator), (binding) => {
     return pipe(
       boundFunction(declarator),
       Option.filter((fn) => {
-        return isComponentFunction(binding.name, fn);
+        return keeps(binding.name, fn);
       }),
       Option.map((fn) => {
         return {
@@ -180,13 +185,13 @@ const boundViewFunction = (declarator: ESTree.VariableDeclarator): Option.Option
 };
 
 /**
- * The view function a function declaration declares, when its name and parameters make it one.
+ * The function a function declaration declares, when the filter keeps it.
  */
-const functionViewFunction = (declaration: ESTree.Function): readonly ViewFunction[] => {
+const functionViewFunction = (declaration: ESTree.Function, keeps: FunctionFilter): readonly ViewFunction[] => {
   return pipe(
     Option.fromNullishOr(declaration.id),
     Option.filter((id) => {
-      return isComponentFunction(id.name, declaration);
+      return keeps(id.name, declaration);
     }),
     Option.map((binding) => {
       return {
@@ -199,40 +204,72 @@ const functionViewFunction = (declaration: ESTree.Function): readonly ViewFuncti
 };
 
 /**
- * The view function a function declaration is, when it is one.
+ * The function a function declaration is, when the filter keeps it.
  */
-const declaredViewFunction = (statement: ESTree.Node): readonly ViewFunction[] => {
+const declaredViewFunction = (statement: ESTree.Node, keeps: FunctionFilter): readonly ViewFunction[] => {
   return Match.value(statement).pipe(
     Match.when(
       {
         type: 'ExportNamedDeclaration',
       },
       (exported) => {
-        return pipe(Option.fromNullishOr(exported.declaration), Option.toArray, Array.flatMap(declaredViewFunction));
+        return pipe(
+          Option.fromNullishOr(exported.declaration),
+          Option.toArray,
+          Array.flatMap((declaration) => {
+            return declaredViewFunction(declaration, keeps);
+          }),
+        );
       },
     ),
     Match.when(
       {
         type: 'FunctionDeclaration',
       },
-      functionViewFunction,
+      (declaration) => {
+        return functionViewFunction(declaration, keeps);
+      },
     ),
     Match.orElse(Function.constant([])),
   );
 };
 
 /**
- * The view functions a module defines at its top level, exported or not, in source order.
+ * The functions a module defines at its top level that the filter keeps, exported or not, in source order.
  */
-export const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
+const topLevelFunctions = (program: ESTree.Program, keeps: FunctionFilter): readonly ViewFunction[] => {
   return Array.flatMap(program.body, (statement) => {
     return [
-      ...declaredViewFunction(statement),
+      ...declaredViewFunction(statement, keeps),
       ...Array.flatMap(declarators(statement), (declarator) => {
-        return Option.toArray(boundViewFunction(declarator));
+        return Option.toArray(boundViewFunction(declarator, keeps));
       }),
     ];
   });
+};
+
+/**
+ * The view functions a module defines at its top level, exported or not, in source order.
+ */
+export const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
+  return topLevelFunctions(program, isComponentFunction);
+};
+
+/**
+ * Whether a function takes the builders `h` first.
+ */
+const takesBuilders: FunctionFilter = (_name, fn) => {
+  const [first] = fn.params;
+
+  return isIdentifierNamed(first, BUILDERS);
+};
+
+/**
+ * The functions a module defines at its top level that take the builders `h` first, whatever they return: its view
+ * functions and the helpers that build a list of children, a function or anything else from `h`, in source order.
+ */
+export const builderFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
+  return topLevelFunctions(program, takesBuilders);
 };
 
 /**

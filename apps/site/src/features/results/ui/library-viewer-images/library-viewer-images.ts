@@ -6,10 +6,9 @@ import { isFavorite } from '#src/features/generations/model/favorite-display.ts'
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { generationKey, imageGeneration, type ImageKey, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
-import { LibraryViewerImagesActions, shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
+import { imageActions, type ImageActionsOptions, loadedActions, shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerImagesModel, LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { actionsOf, FRESH_ACTIONS, isSubject, restoredViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
-import { repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
@@ -91,41 +90,45 @@ const showedAt = (index: number) => {
 };
 
 /**
- * The actions of an image on screen: its star and Details sheet, which the images own, its repeat and the delete
- * dialog, which the viewer owns.
+ * The view of the viewer's images: the full-screen `ImageViewer`, open while its props say so, at the image they place
+ * on screen, with the actions of that image; or, with a `back` address, its stage as the page itself, led by the page's
+ * back link, whose actions wait for the image to load.
  */
-const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, model: typeof LibraryViewerImagesModel.Type, props: typeof LibraryViewerImagesProps.Type) => {
-  return (image: ViewerImage) => {
-    return LibraryViewerImagesActions(h, {
-      props: {
-        ...actionsOf(model, imageKey(image)),
-        ...repeatOf(props.repeats, imageKey(image)),
-        deletion: props.deletion,
-        deletionProgress: props.deletionProgress,
-        image,
-        isDeleting: props.isDeleting,
-      },
-    });
-  };
+const LibraryViewerImagesContent = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: ImageActionsOptions) => {
+  const { viewer } = options.props;
+  const actions = imageActions(h, options);
+  const stage = Struct.pick(viewer, ['images', 'isPlaceholder', 'isWaiting', 'shown']);
+
+  return Option.match(Option.fromUndefinedOr(viewer.back), {
+    onNone: () => {
+      return ImageViewer(h, {
+        actions,
+        onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
+        onShow: showedAt,
+        props: {
+          ...stage,
+          isOpen: viewer.open,
+        },
+      });
+    },
+    onSome: (href) => {
+      return ViewerStage(h, {
+        actions: loadedActions(stage.isPlaceholder, actions),
+        close: PageHeaderBack(h, {
+          props: {
+            href,
+          },
+        }),
+        onShow: showedAt,
+        props: stage,
+      });
+    },
+  });
 };
 
 /**
- * The actions of an image once it loaded, and none for its stand-in, which has nothing to save or delete.
- */
-const loadedActions = <Actions>(isPlaceholder: boolean, actions: (image: ViewerImage) => Actions) => {
-  return (image: ViewerImage) => {
-    if (isPlaceholder) {
-      return [];
-    }
-
-    return actions(image);
-  };
-};
-
-/**
- * The viewer's images without their command layers, mounted for as long as the viewer: the full-screen `ImageViewer`,
- * open while its props say so, at the image they place on screen, with the actions of that image; or, with a `back`
- * address, its stage as the page itself, led by the page's back link, whose actions wait for the image to load. They own the star
+ * The viewer's images without their command layers, mounted for as long as the viewer and drawn by
+ * {@link LibraryViewerImagesContent}. They own the star
  * and the Details sheet, so a favorite save outlives the slide and the sheet that asked for it: the star saves the
  * favorite state chosen. A repeat and a deletion they hand up to the viewer, which outlives them both.
  */
@@ -260,32 +263,10 @@ export const LibraryViewerImagesNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const actions = imageActions(h, model, h.props);
-    const stage = Struct.pick(h.props, ['images', 'isPlaceholder', 'isWaiting', 'shown']);
-
-    return Option.match(Option.fromUndefinedOr(h.props.back), {
-      onNone: () => {
-        return ImageViewer(h, {
-          actions,
-          onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
-          onShow: showedAt,
-          props: {
-            ...stage,
-            isOpen: h.props.open,
-          },
-        });
-      },
-      onSome: (href) => {
-        return ViewerStage(h, {
-          actions: loadedActions(stage.isPlaceholder, actions),
-          close: PageHeaderBack(h, {
-            props: {
-              href,
-            },
-          }),
-          onShow: showedAt,
-          props: stage,
-        });
+    return LibraryViewerImagesContent(h, {
+      props: {
+        model,
+        viewer: h.props,
       },
     });
   },

@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe, String, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { type ViewFunction, viewFunctions } from '../shared/component-files.ts';
+import { builderFunctions, type ViewFunction } from '../shared/component-files.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { isIdentifierNamed } from '../shared/identifier-named.ts';
 
@@ -240,9 +240,11 @@ const checkViewFunction = (context: Context, interfaces: HashMap.HashMap<string,
 };
 
 /**
- * Requires a view function to take its inputs the way the Effect UI kit's view functions do (`Button(h, { element,
- * props, onPress })`, `Input(h, { element, props, onUpdate })`): the builders `h`, then at most one parameter named
- * `options` and typed by an `…Options` interface. An options interface of the module holds only the kit's options
+ * Requires a function that takes the builders `h` first to take its inputs the way the Effect UI kit's view functions
+ * do (`Button(h, { element, props, onPress })`, `Input(h, { element, props, onUpdate })`): the builders `h`, then at
+ * most one parameter named `options` and typed by an `…Options` interface. It holds for a view function and for a
+ * helper that builds a list of children or anything else from `h` alike (`backOf(h, { props })` of `page-header.ts`),
+ * since a caller reads both the same way. An options interface of the module holds only the kit's options
  * (`props` for the data the view shows, `element`, `key`, `onEmit` and the `on…` messages it sends, and `parts` for the
  * parts of a headless kit component) and content, typed as a view (a type parameter, `View.Children`, or a function
  * returning one).
@@ -253,7 +255,7 @@ export const viewFunctionOptions = defineRule({
       Program: (node) => {
         const interfaces = moduleInterfaces(node);
 
-        Array.forEach(viewFunctions(node), (view) => {
+        Array.forEach(builderFunctions(node), (view) => {
           checkViewFunction(context, interfaces, view);
         });
       },
@@ -261,7 +263,7 @@ export const viewFunctionOptions = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require view functions to take `(h, options)`, as the Effect UI kit does.',
+      description: 'Require functions that take `h` first to take `(h, options)`, as the Effect UI kit does.',
     },
     messages: {
       foreignMember: '`{{name}}` of `{{type}}` is neither a kit option (`props`, `element`, `key`, `on…`, `parts`) nor content. Move it into the `props` the view shows.',
