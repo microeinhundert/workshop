@@ -9,6 +9,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Schema } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';
+import { FocusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
 import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
 /**
@@ -17,11 +18,13 @@ import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 
 /**
- * What the host under test hears: the last letter's cell kept in range, as the request of an id.
+ * What the host under test hears: the last letter's cell kept in range, as the request of an id, taking focus as it is
+ * drawn or not.
  */
 const HostMessage = UiSchema.TaggedEnum({
   KeptCell: {
     id: Schema.Int,
+    refocus: Schema.Boolean,
   },
 });
 
@@ -37,6 +40,7 @@ const Host = Html.component({
       Schema.Struct({
         id: Schema.Int,
         key: Schema.String,
+        refocus: Schema.Boolean,
       }),
     ),
   }),
@@ -48,11 +52,12 @@ const Host = Html.component({
     };
   },
   update: {
-    KeptCell: ($, { id }) => {
+    KeptCell: ($, { id, refocus }) => {
       return $.evolve({
         keep: Option.some({
           id,
           key: 'letter-j',
+          refocus,
         }),
       });
     },
@@ -62,6 +67,7 @@ const Host = Html.component({
       Button(h, {
         onPress: HostMessage.KeptCell({
           id: 1,
+          refocus: false,
         }),
         props: {
           variant: 'secondary',
@@ -70,11 +76,21 @@ const Host = Html.component({
       Button(h, {
         onPress: HostMessage.KeptCell({
           id: 2,
+          refocus: false,
         }),
         props: {
           variant: 'secondary',
         },
       }).children('Keep again'),
+      Button(h, {
+        onPress: HostMessage.KeptCell({
+          id: 3,
+          refocus: true,
+        }),
+        props: {
+          variant: 'secondary',
+        },
+      }).children('Keep and focus'),
       VirtualGrid(h, {
         cell: (letter: string, { isScrolling }) => {
           return h.span.attr('data-scrolling', String(isScrolling)).children(letter);
@@ -232,6 +248,24 @@ describe('Virtual grid scene', () => {
       const carried = yield* keptOnce;
 
       scene.givenChild(VirtualList, 'letters', carried).click(buttonNamed('Keep again'));
+
+      assert.include(cellAttrs(cellsOf(scene.get(GRID)), 'data-key'), 'letter-j');
+    });
+  });
+
+  it.effect('hands focus to the cell it keeps in range as the cell is drawn, when asked to', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Host, {});
+
+      scene.click(buttonNamed('Keep and focus')).expectMount(FocusCell());
+    });
+  });
+
+  it.effect('leaves focus alone while the cell it keeps in range is not asked to take it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Host, {});
+
+      scene.click(buttonNamed('Keep'));
 
       assert.include(cellAttrs(cellsOf(scene.get(GRID)), 'data-key'), 'letter-j');
     });

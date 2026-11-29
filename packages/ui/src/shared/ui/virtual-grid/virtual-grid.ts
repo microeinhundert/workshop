@@ -3,6 +3,8 @@ import { VirtualList, VirtualListScrollTarget, type VirtualListScrollTo } from '
 import type { Html } from '@effect/ui/html';
 import { Array, Function, Option } from 'effect';
 
+import { FocusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
+
 /**
  * The height in pixels each cell adds to the grid until the grid is measured, when the kit's `VirtualList` takes every
  * cell for a row of its own: about a square cell's side shared out across its row, which is near 40px at three cells
@@ -20,12 +22,13 @@ export interface VirtualGridCellState {
 }
 
 /**
- * The cell a grid keeps in range: its key, and the id of the request, which the grid scrolls to again whenever it
- * changes, since the kit drops a request equal to the last.
+ * The cell a grid keeps in range: its key, the id of the request, which the grid scrolls to again whenever it
+ * changes, since the kit drops a request equal to the last, and whether the cell takes focus as it is drawn (`refocus`).
  */
 export interface VirtualGridKeep {
   readonly id: number;
   readonly key: string;
+  readonly refocus: boolean;
 }
 
 /**
@@ -65,6 +68,43 @@ const scrollToKept = (keep: Option.Option<VirtualGridKeep>) => {
 };
 
 /**
+ * Whether the cell of a key is the cell to keep and takes focus as it is drawn.
+ */
+const isRefocused = (keep: Option.Option<VirtualGridKeep>, key: string) => {
+  return Option.exists(keep, (kept) => {
+    return kept.refocus && kept.key === key;
+  });
+};
+
+/**
+ * Props of {@link VirtualGridCell}: whether the cell takes focus as it is drawn.
+ */
+interface VirtualGridCellProps {
+  readonly refocus: boolean;
+}
+
+/**
+ * Options of {@link VirtualGridCell}: the cell's key and its props.
+ */
+interface VirtualGridCellOptions {
+  readonly key: string;
+  readonly props: VirtualGridCellProps;
+}
+
+/**
+ * The `<div>` of the cell of a key, which hands focus to its link as it is drawn when its props say so.
+ */
+const VirtualGridCell = <Msg>(h: Html.H<Msg>, options: VirtualGridCellOptions) => {
+  const cell = h.div.key(options.key);
+
+  if (options.props.refocus) {
+    return cell.onMount(FocusCell());
+  }
+
+  return cell;
+};
+
+/**
  * Props of {@link VirtualGrid}: the class of the CSS grid it lays its cells out in, its items, the key of each, how
  * many of the first it draws before it is measured, as on the server, and the cell it keeps in range, if any.
  */
@@ -75,6 +115,19 @@ export interface VirtualGridProps<Item> {
   readonly keep: Option.Option<VirtualGridKeep>;
   readonly keyOf: (item: Item) => string;
 }
+
+/**
+ * The kit's props for the list of a grid: its first cells, the room of an unmeasured cell, the key of each item and the
+ * scroll request that keeps a cell in range, if any.
+ */
+const listProps = <Item>({ initialCount, items, keep, keyOf }: VirtualGridProps<Item>) => {
+  return {
+    initialCount,
+    itemSize: UNMEASURED_CELL_SHARE,
+    keys: Array.map(items, keyOf),
+    ...scrollToKept(keep),
+  };
+};
 
 /**
  * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`),
@@ -97,34 +150,36 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * the cell drawn some other way, by naming it as `keep` while focus is out: the grid then scrolls to that cell, and
  * keeps it in range as the page resizes, until the page scrolls or the user wheels, touches, presses a key or a pointer
  * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again, and a grid mounted afresh scrolls to `keep` at
- * once, so a caller drops `keep` when the cell is no longer to be kept. Cells put before the visible ones leave those in
+ * once, so a caller drops `keep` when the cell is no longer to be kept. With `refocus`, the kept cell hands focus to its
+ * first link or button as it is drawn, for a modal that gave focus back before the cell was there. Cells put before the visible ones leave those in
  * place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
-  const { initialCount, items, keep, keyOf } = options.props;
+  const { items, keep, keyOf } = options.props;
 
   return VirtualList(h, {
     key: options.key,
-    props: {
-      initialCount,
-      itemSize: UNMEASURED_CELL_SHARE,
-      keys: Array.map(items, keyOf),
-      ...scrollToKept(keep),
-    },
+    props: listProps(options.props),
     view: (virtualList) => {
       return virtualList.list(h.div.class(options.props.class)).children(
-        Array.getSomes(
-          Array.map(virtualList.items, (index) => {
-            return Option.map(Array.get(items, index), (item) => {
+        Array.flatMap(virtualList.items, (index) => {
+          return Array.get(items, index).pipe(
+            Option.map((item) => {
               return virtualList
                 .item({
-                  element: h.div.key(keyOf(item)),
+                  element: VirtualGridCell(h, {
+                    key: keyOf(item),
+                    props: {
+                      refocus: isRefocused(keep, keyOf(item)),
+                    },
+                  }),
                   index,
                 })
                 .children(options.cell(item, cellState(virtualList)));
-            });
-          }),
-        ),
+            }),
+            Option.toArray,
+          );
+        }),
       );
     },
   });
