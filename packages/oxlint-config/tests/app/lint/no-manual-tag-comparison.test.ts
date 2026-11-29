@@ -148,6 +148,30 @@ ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
       ],
     },
     {
+      code: 'pipe(["Ready", "Done"], Array.contains(value._tag));',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'Array.contains(value._tag)(["Ready", "Done"]);',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
+      code: 'const TAGS = HashSet.make("Ready", "Done"); TAGS.pipe(HashSet.has(value._tag));',
+      errors: [
+        {
+          messageId: 'manualComparison',
+        },
+      ],
+    },
+    {
       code: 'HashSet.has(HashSet.make("Ready", "Done"), value._tag);',
       errors: [
         {
@@ -200,6 +224,9 @@ ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
     'const read = (tags) => tags.includes(value._tag);',
     'Array.contains(tags, value._tag);',
     'HashSet.has(tags, value._tag);',
+    'pipe(tags, Array.contains(value._tag));',
+    'Array.contains(value._tag)(tags);',
+    'pipe(["Ready", "Done"], Array.contains(value.status));',
     'HashSet.has(HashSet.make("Ready", "Done"), value.status);',
     "import { Array } from './local'; Array.contains(['Ready', 'Done'], value._tag);",
     'Effect.catch((error) => ["NotFound", "Gone"].includes(error._tag) ? recover : fail);',

@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { type GuardCall, guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The combinators of a list of predicates that Effect documents for a list known only at run time.

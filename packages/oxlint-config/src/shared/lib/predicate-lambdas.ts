@@ -3,7 +3,7 @@ import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
-import { unwrapParentheses } from './parentheses.ts';
+import { unwrapParentheses } from './typed-wrappers.ts';
 
 /**
  * A call of a guard on the parameter of the arrow function around it: the guard as written, and the parameter field

@@ -6,7 +6,7 @@ import { unwrapTypedExpression } from './typed-wrappers.ts';
 /**
  * Node types of expressions whose value is syntactically established where they are written.
  */
-const KNOWN_VALUE_EXPRESSIONS = HashSet.make('ArrayExpression', 'ArrowFunctionExpression', 'ClassExpression', 'FunctionExpression', 'Literal', 'NewExpression', 'ObjectExpression', 'TemplateLiteral', 'UnaryExpression');
+export const KNOWN_VALUE_EXPRESSIONS = HashSet.make('ArrayExpression', 'ArrowFunctionExpression', 'ClassExpression', 'FunctionExpression', 'Literal', 'NewExpression', 'ObjectExpression', 'TemplateLiteral', 'UnaryExpression');
 
 /**
  * Whether an expression, once unwrapped, is a literal, object, array, function, class, instantiation or unary expression.

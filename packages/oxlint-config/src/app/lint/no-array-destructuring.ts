@@ -1,7 +1,7 @@
 import { Array, Function, Match, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
+import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * Whether an expression is an empty array literal.

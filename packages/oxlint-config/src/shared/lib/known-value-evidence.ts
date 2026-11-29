@@ -2,17 +2,18 @@ import { Array, HashSet, Match, Option, pipe } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { broadTypeKind } from './broad-types.ts';
+import { KNOWN_VALUE_EXPRESSIONS } from './expression-evidence.ts';
 import { enclosingBoundary } from './function-boundary.ts';
 import { stableConstInitializer, variableDeclarator, variableTypeAnnotation } from './local-definitions.ts';
-import { unwrapParentheses } from './parentheses.ts';
 import { resolveVariable } from './scope.ts';
 import { isTypeAssertion } from './type-assertions.ts';
+import { unwrapParentheses } from './typed-wrappers.ts';
 import { isVisited } from './value-evidence.ts';
 
 /**
  * Expressions whose value is established by their own syntax.
  */
-const SELF_EVIDENT_EXPRESSION_TYPES = HashSet.make('ArrayExpression', 'ArrowFunctionExpression', 'ClassExpression', 'FunctionExpression', 'Literal', 'NewExpression', 'ObjectExpression', 'TemplateLiteral');
+const SELF_EVIDENT_EXPRESSION_TYPES = HashSet.remove(KNOWN_VALUE_EXPRESSIONS, 'UnaryExpression');
 
 /**
  * Proof that a value was known before it was widened, with its precise type when the code states one.

@@ -4,6 +4,7 @@ import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { comparedOperand, isInsideBroadEffectHandler, isStaticStringValue, isTagRead } from '../../shared/lib/tagged-values.ts';
@@ -90,11 +91,57 @@ const isStaticStringList = (search: ListSearch, node: ESTree.Node): boolean => {
 };
 
 /**
- * The membership test a call makes: `list.includes(value)`, `Array.contains(list, value)` or `HashSet.has(set, value)`;
+ * The list a data-last membership test is applied to: the argument of the call that applies it
+ * (`Array.contains(tag)(tags)`), or the value before it in the `pipe` that holds it (`pipe(tags, Array.contains(tag))`,
+ * `tags.pipe(Array.contains(tag))`).
+ */
+const appliedList = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  const parent = Option.liftPredicate(call.parent, isNodeOfType('CallExpression'));
+
+  const applied = Option.flatMap(
+    Option.filter(parent, ({ callee }) => {
+      return callee === call;
+    }),
+    ({ arguments: passed }) => {
+      return Array.head(passed);
+    },
+  );
+
+  const piped = Option.flatMap(
+    Option.flatMap(parent, (holder) => {
+      return pipeCall(references, holder);
+    }),
+    ({ steps, value }) => {
+      return Option.map(
+        Array.findFirstIndex(steps, (step) => {
+          return step === call;
+        }),
+        (index) => {
+          return Option.getOrElse(Array.get(steps, index - 1), Function.constant(value));
+        },
+      );
+    },
+  );
+
+  return Option.orElse(applied, Function.constant(piped));
+};
+
+/**
+ * The membership test a call makes: `list.includes(value)`, `Array.contains(list, value)` or `HashSet.has(set, value)`,
+ * also in the data-last form `Array.contains(value)(list)` and as a step of a `pipe` (`pipe(list, Array.contains(value))`);
  * none for any other call.
  */
 const membershipTest = (references: References, call: ESTree.CallExpression): Option.Option<MembershipTest> => {
   if (isReferenceTo(references, call.callee, MEMBERSHIP_FUNCTIONS)) {
+    if (Predicate.isTupleOf(call.arguments, 1)) {
+      return Option.zipWith(appliedList(references, call), Array.head(call.arguments), (list, tested) => {
+        return {
+          list,
+          tested,
+        };
+      });
+    }
+
     return Option.zipWith(Array.get(call.arguments, 0), Array.get(call.arguments, 1), (list, tested) => {
       return {
         list,

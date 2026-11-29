@@ -6,15 +6,16 @@ import { declarationPaths } from './module-imports.ts';
 import { isNodeOfType } from './node-types.ts';
 import { type IdentifierNode, resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
-import { unwrapSyntax } from './typed-wrappers.ts';
+import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * What a rule resolves references against: the scopes of the file it lints, the packages whose imports count
  * (`effect`, or `@effect/vitest`, `vitest` and `vite-plus/test` together), and whether a name no binding of the file
- * declares counts as the global of that name, and whether imports that bring only types (`import type`) count too. A package may be a subpath, so that its modules read without it: with
- * `effect/process`, `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it
- * reads as `process.ChildProcess`. Built once per file with `packageReferences`, `globalReferences` or
- * `packageAndGlobalReferences`.
+ * declares counts as the global of that name. Whether imports that bring only types (`import type`) count too is a
+ * further setting (`types`). A package may be a subpath, so that its modules read without it: with `effect/process`,
+ * `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it reads as
+ * `process.ChildProcess`. Built once per file with `packageReferences`, `globalReferences`,
+ * `packageAndGlobalReferences` or `typeReferences`.
  */
 export interface References {
   readonly globals: boolean;
@@ -299,7 +300,7 @@ const resolvePath = (references: References, node: ESTree.Node, depth: number): 
     Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
       return memberPath(resolveOwner, left, Option.some(right.name));
     }),
-    Match.discriminator('type')('ChainExpression', 'ParenthesizedExpression', 'TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', (wrapper) => {
+    Match.when(isSyntaxWrapper, (wrapper) => {
       return resolvePath(references, unwrapSyntax(wrapper), depth);
     }),
     Match.orElse(Option.none<readonly string[]>),

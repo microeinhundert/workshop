@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapParentheses } from './parentheses.ts';
 import { type Absence, absenceOf, callOf, type ObjectTypeof, objectTypeofOf } from './predicate-guards.ts';
+import { unwrapParentheses } from './typed-wrappers.ts';
 
 /**
  * The guards a loose or strict comparison with an absent value can stand for in a pair.

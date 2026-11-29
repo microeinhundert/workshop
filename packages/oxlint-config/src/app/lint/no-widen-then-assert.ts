@@ -5,11 +5,10 @@ import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDe
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { type KnownValueEvidence, knownValueEvidence, referencedVariable } from '../../shared/lib/known-value-evidence.ts';
 import { variableDeclarator } from '../../shared/lib/local-definitions.ts';
-import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
 import { isTypeAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
 import { typesHaveSameSyntax } from '../../shared/lib/type-syntax.ts';
-import { unwrapCheckedExpression } from '../../shared/lib/typed-wrappers.ts';
+import { unwrapCheckedExpression, unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The broad kind a declaration widens to, and the expression whose value it widens.
