@@ -96,7 +96,8 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
  * the cell drawn some other way, by naming it as `keep` while focus is out: the grid then scrolls to that cell, and
  * keeps it in range as the page resizes, until the page scrolls or the user wheels, touches, presses a key or a pointer
- * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again. Cells put before the visible ones leave those in
+ * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again, and a grid mounted afresh scrolls to `keep` at
+ * once, so a caller drops `keep` when the cell is no longer to be kept. Cells put before the visible ones leave those in
  * place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
