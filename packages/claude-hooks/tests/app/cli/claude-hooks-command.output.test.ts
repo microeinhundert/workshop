@@ -1,7 +1,7 @@
 /**
- * What the command prints, in a suite of its own: the cases of one `layer(…)` suite share a `TestConsole`, so a case
- * that reads the console lines would see what the cases before it printed. This file holds the cases that do, and
- * `claude-hooks-command.test.ts` runs the rest of the command tree.
+ * What the command prints, in a suite of its own: it builds the layer per test (`buildPerTest`) so that every case
+ * starts with an empty `TestConsole` and reads only the lines it printed itself. This file holds the cases that read
+ * the console, and `claude-hooks-command.test.ts` runs the rest of the command tree.
  */
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';

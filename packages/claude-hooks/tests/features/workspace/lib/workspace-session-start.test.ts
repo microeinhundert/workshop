@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Path } from 'effect';
-import { TestConsole } from 'effect/testing';
+import { Array, Duration, Effect, Fiber, FileSystem, Path } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { startWorkspaceSession } from '#src/features/workspace/lib/workspace-session-start.ts';
 import { installedCheckout, uninstalledCheckout, worktreeOfInstalledCheckout, writeCheckout } from '#tests/helpers/workspace-checkout.ts';
@@ -81,7 +81,21 @@ layer(NodeServices.layer, {
 
       const context = yield* printed;
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
-      assert.include(context, 'a workspace manifest has no name');
+      assert.include(context, 'a workspace manifest is not JSON with a name');
+    });
+  });
+
+  it.effect('says why when a workspace manifest is not JSON', () => {
+    return Effect.gen(function* () {
+      const root = yield* installedCheckout;
+      yield* writeCheckout(root, {
+        'packages/broken/package.json': '{ not json',
+      });
+
+      yield* startWorkspaceSession(root);
+
+      const context = yield* printed;
+      assert.include(context, 'a workspace manifest is not JSON with a name');
     });
   });
 
@@ -98,16 +112,63 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('says why when the workspaces cannot be listed', () => {
+  it.effect('skips a plain file in a workspace folder', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory({
-        packages: 'not a folder',
+      const root = yield* installedCheckout;
+      yield* writeCheckout(root, {
+        'apps/.DS_Store': 'junk',
+        'packages/README.md': '# Packages\n',
       });
 
       yield* startWorkspaceSession(root);
 
       const context = yield* printed;
+      assert.strictEqual(context, '');
+    });
+  });
+
+  it.effect('says why when the workspaces cannot be listed', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      yield* startWorkspaceSession(root).pipe(
+        Effect.provideService(
+          FileSystem.FileSystem,
+          FileSystem.makeNoop({
+            glob: () => {
+              return Effect.die('the glob crashed');
+            },
+          }),
+        ),
+      );
+
+      const context = yield* printed;
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
+      assert.include(context, 'the check crashed: the glob crashed');
+    });
+  });
+
+  it.effect('stops a check that takes too long and starts the session with the manual steps', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const session = yield* startWorkspaceSession(root).pipe(
+        Effect.provideService(
+          FileSystem.FileSystem,
+          FileSystem.makeNoop({
+            glob: () => {
+              return Effect.never;
+            },
+          }),
+        ),
+        Effect.forkScoped,
+      );
+
+      yield* TestClock.adjust(Duration.seconds(8));
+      yield* Fiber.join(session);
+
+      const context = yield* printed;
+      assert.include(context, 'the check took longer than 8s');
     });
   });
 });

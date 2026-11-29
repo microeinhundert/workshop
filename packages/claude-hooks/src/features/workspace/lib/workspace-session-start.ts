@@ -1,8 +1,14 @@
-import { Array, Console, Effect, FileSystem, Option } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option } from 'effect';
 
 import { resolvedPackageDirectory } from '#src/features/workspace/api/package-resolution.ts';
 import { type WorkspacePackage, workspacePackages } from '#src/features/workspace/api/workspace-packages.ts';
 import { misresolvedContext, type MisresolvedPackage, uncheckedContext } from '#src/features/workspace/model/workspace-context.ts';
+
+/**
+ * How long the check may take: Claude Code stops a `SessionStart` hook after 10 seconds, and a hook it stops adds
+ * nothing to the session.
+ */
+const CHECK_TIMEOUT = Duration.seconds(8);
 
 /**
  * The package as misresolved when Node, importing it from the checkout at `root`, finds a folder other than its own.
@@ -56,13 +62,20 @@ const resolutionContext = Effect.fnUntraced(function* (root: string) {
  */
 export const startWorkspaceSession = Effect.fn('startWorkspaceSession')(function* (root: string) {
   const context = yield* resolutionContext(root).pipe(
+    Effect.timeout(CHECK_TIMEOUT),
     Effect.catchTags({
       PlatformError: (cause) => {
         return Effect.succeedSome(uncheckedContext(root, cause.message));
       },
       SchemaError: (cause) => {
-        return Effect.succeedSome(uncheckedContext(root, `a workspace manifest has no name: ${cause.message}`));
+        return Effect.succeedSome(uncheckedContext(root, `a workspace manifest is not JSON with a name: ${cause.message}`));
       },
+      TimeoutError: () => {
+        return Effect.succeedSome(uncheckedContext(root, `the check took longer than ${Duration.format(CHECK_TIMEOUT)}`));
+      },
+    }),
+    Effect.catchDefect((defect) => {
+      return Effect.succeedSome(uncheckedContext(root, `the check crashed: ${globalThis.String(defect)}`));
     }),
   );
 

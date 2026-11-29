@@ -1,9 +1,10 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
 
 /**
- * The folders of the checkout whose subfolders are npm workspaces, as the root `package.json` lists them.
+ * The glob, relative to the checkout, of the manifests of its workspaces: the subfolders of the folders the root
+ * `package.json` lists. A folder that does not exist matches nothing, and a plain file in one is skipped.
  */
-const WORKSPACE_FOLDERS = ['apps', 'packages'];
+const MANIFEST_PATTERN = '{apps,packages}/*/package.json';
 
 /**
  * The scope of the repository's own packages.
@@ -31,44 +32,21 @@ export interface WorkspacePackage {
 }
 
 /**
- * The `@studio/*` package in a workspace folder, if the folder has a manifest with that scope.
+ * The `@studio/*` package whose manifest sits at the checkout-relative path `manifestPath`, if it has that scope.
  */
-const workspacePackage = Effect.fnUntraced(function* (directory: string) {
+const workspacePackage = Effect.fnUntraced(function* (root: string, manifestPath: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const manifest = path.join(directory, 'package.json');
 
-  if (!(yield* fileSystem.exists(manifest))) {
-    return Option.none<WorkspacePackage>();
-  }
-
-  const { name } = yield* Effect.flatMap(fileSystem.readFileString(manifest), decodeManifest);
+  const { name } = yield* Effect.flatMap(fileSystem.readFileString(path.join(root, manifestPath)), decodeManifest);
 
   if (!pipe(name, String.startsWith(STUDIO_SCOPE))) {
     return Option.none<WorkspacePackage>();
   }
 
   return Option.some<WorkspacePackage>({
-    directory,
+    directory: path.dirname(path.join(root, manifestPath)),
     name,
-  });
-});
-
-/**
- * The workspace folders below one of the checkout's workspace folders, none when it does not exist.
- */
-const workspaceDirectories = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  if (!(yield* fileSystem.exists(folder))) {
-    return Array.empty<string>();
-  }
-
-  const entries = yield* fileSystem.readDirectory(folder);
-
-  return Array.map(Array.sort(entries, String.Order), (entry) => {
-    return path.join(folder, entry);
   });
 });
 
@@ -76,21 +54,21 @@ const workspaceDirectories = Effect.fnUntraced(function* (folder: string) {
  * The checkout's own `@studio/*` packages, read from the manifests of its workspaces below `root`.
  */
 export const workspacePackages = Effect.fn('workspacePackages')(function* (root: string) {
-  const path = yield* Path.Path;
+  const fileSystem = yield* FileSystem.FileSystem;
 
-  const directories = yield* Effect.forEach(
-    WORKSPACE_FOLDERS,
-    (folder) => {
-      return workspaceDirectories(path.join(root, folder));
+  const manifests = yield* fileSystem.glob(MANIFEST_PATTERN, {
+    root,
+  });
+
+  const packages = yield* Effect.forEach(
+    manifests,
+    (manifestPath) => {
+      return workspacePackage(root, manifestPath);
     },
     {
       concurrency: 1,
     },
   );
-
-  const packages = yield* Effect.forEach(Array.flatten(directories), workspacePackage, {
-    concurrency: 1,
-  });
 
   return Array.getSomes(packages);
 });

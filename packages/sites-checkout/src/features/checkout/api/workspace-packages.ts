@@ -4,20 +4,19 @@ import type { Workspace, WorkspacePackage } from '#src/features/vendoring/model/
 import { readManifest } from '#src/shared/api/package-manifest.ts';
 
 /**
- * The workspace directory that holds the packages a Site checkout may vendor.
+ * The glob, relative to the repository, of the manifests of the packages a Site checkout may vendor.
  */
-const PACKAGES = 'packages';
+const MANIFEST_PATTERN = 'packages/*/package.json';
 
 /**
- * The workspace package in the given directory of `packages/`, read from its manifest.
+ * The workspace package whose manifest sits at the repository-relative path `manifestPath`, read from that manifest.
  */
-const workspacePackage = Effect.fnUntraced(function* (repository: string, entry: string) {
+const workspacePackage = Effect.fnUntraced(function* (repository: string, manifestPath: string) {
   const path = yield* Path.Path;
-  const directory = `${PACKAGES}/${entry}`;
-  const manifest = yield* readManifest(path.join(repository, directory, 'package.json'));
+  const manifest = yield* readManifest(path.join(repository, manifestPath));
 
   const found: WorkspacePackage = {
-    directory,
+    directory: path.dirname(manifestPath),
     manifest,
     name: manifest.fields.name,
   };
@@ -26,27 +25,20 @@ const workspacePackage = Effect.fnUntraced(function* (repository: string, entry:
 });
 
 /**
- * Every package in the repository's `packages/`, by name: each directory there that holds a `package.json`.
+ * Every package in the repository's `packages/`, by name: each directory there that holds a `package.json`; a plain
+ * file in `packages/` is skipped.
  */
 export const readWorkspacePackages = Effect.fn('readWorkspacePackages')(function* (repository: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectory(path.join(repository, PACKAGES));
 
-  const packageDirectories = yield* Effect.filter(
-    entries,
-    (entry) => {
-      return fileSystem.exists(path.join(repository, PACKAGES, entry, 'package.json'));
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
+  const manifestPaths = yield* fileSystem.glob(MANIFEST_PATTERN, {
+    root: repository,
+  });
 
   const found = yield* Effect.forEach(
-    packageDirectories,
-    (entry) => {
-      return workspacePackage(repository, entry);
+    manifestPaths,
+    (manifestPath) => {
+      return workspacePackage(repository, manifestPath);
     },
     {
       concurrency: 'unbounded',
