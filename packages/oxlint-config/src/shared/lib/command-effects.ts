@@ -22,7 +22,7 @@ const LOGGER_PREFIX = 'Effect.log';
  * The `Effect` functions that take the elements to go through and a callback, so a command in the elements is a value
  * and only what the callback returns is run.
  */
-const EFFECT_ITERABLE_FUNCTIONS = ['Effect.filter', 'Effect.findFirst', 'Effect.partition', 'Effect.reduce', 'Effect.validate'];
+const EFFECT_ITERABLE_FUNCTIONS = ['Effect.filter', 'Effect.findFirst', 'Effect.forEach', 'Effect.partition', 'Effect.reduce', 'Effect.validate'];
 
 /**
  * The `Effect` functions that read the effects of an object given to them (`Effect.all({ a: command })`).

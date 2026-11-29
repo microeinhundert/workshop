@@ -212,6 +212,10 @@ ruleTester.run('studio/no-raw-child-process-spawn effect functions', noRawChildP
       name: 'a command among the elements of Effect.filter',
     },
     {
+      code: withProcess("const run = Effect.forEach([ChildProcess.make('x', { stdin: 'ignore' })], (command) => runProcess(command));"),
+      name: 'a command among the elements of Effect.forEach',
+    },
+    {
       code: withProcess("const run = Effect.reduce(items, () => ChildProcess.make('x', { stdin: 'ignore' }), step);"),
       name: 'a command returned by the zero of Effect.reduce',
     },
