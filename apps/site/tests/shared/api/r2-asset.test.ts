@@ -160,7 +160,7 @@ describe('Native R2 image streams', () => {
 
       const exit = yield* Fiber.await(reading);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Exit.hasInterrupts(exit));
     });
   });
 });
