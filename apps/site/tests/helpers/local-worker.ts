@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Cause, Effect, Path, type Schema } from 'effect';
+import { Effect, Path, type Schema } from 'effect';
 import { createTestHarness } from 'wrangler';
 
 /**
@@ -40,17 +40,6 @@ const workerConfigIn = Effect.fnUntraced(function* (source: string) {
 });
 
 /**
- * Runs a call on the harness, which gets the fiber's abort signal. A rejection means the test Worker or its harness is
- * broken rather than the code under test, so it fails the test as a defect.
- */
-const harnessCall = <Value>(call: (signal: AbortSignal) => PromiseLike<Value>) => {
-  return Effect.tryPromise({
-    catch: Cause.die,
-    try: call,
-  }).pipe(Effect.catch(Effect.failCause));
-};
-
-/**
  * The test harness for the Worker at `configPath` with the given `vars`, closed with the calling scope; it is not
  * listening yet, so closing it is registered before anything can fail.
  */
@@ -67,7 +56,7 @@ const harnessOf = (configPath: string, vars: Readonly<Record<string, Schema.Json
       });
     }),
     (harness) => {
-      return harnessCall(() => {
+      return Effect.promise(() => {
         return harness.close();
       });
     },
@@ -82,13 +71,13 @@ export const localWorker = Effect.fnUntraced(function* ({ bindings = {}, source 
   const configPath = yield* workerConfigIn(source);
   const harness = yield* harnessOf(configPath, bindings);
 
-  yield* harnessCall(() => {
+  yield* Effect.promise(() => {
     return harness.listen();
   });
 
   return {
     fetchText: (url: string) => {
-      return harnessCall((signal) => {
+      return Effect.promise((signal) => {
         return harness
           .fetch(url, {
             signal,

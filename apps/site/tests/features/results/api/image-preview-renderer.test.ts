@@ -8,7 +8,6 @@ import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-re
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
-import { codecCall } from '#tests/helpers/codec-call.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -87,12 +86,12 @@ type SourceFormat = 'jpeg' | 'png' | 'webp';
 const encode = (format: SourceFormat, input: Image) => {
   return Match.value(format).pipe(
     Match.when('png', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input.png().toBuffer();
       });
     }),
     Match.when('jpeg', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input
           .jpeg({
             quality: 95,
@@ -101,7 +100,7 @@ const encode = (format: SourceFormat, input: Image) => {
       });
     }),
     Match.when('webp', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input
           .webp({
             lossless: true,
@@ -124,7 +123,7 @@ const rotatedJpeg = Effect.gen(function* () {
     }),
   );
 
-  const jpeg = yield* codecCall(() => {
+  const jpeg = yield* Effect.promise(() => {
     return image
       .jpeg({
         quality: 90,
