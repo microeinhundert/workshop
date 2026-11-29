@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Deferred, Effect, Fiber } from 'effect';
 
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
@@ -22,8 +23,8 @@ const pausedStart = (memberships: GroupMembershipRepository, reached: Deferred.D
     members: (group) => {
       return memberships.members(group);
     },
-    start: (original, group) => {
-      return Deferred.succeed(reached, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(memberships.start(original, group)));
+    start: (original, group, member) => {
+      return Deferred.succeed(reached, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(memberships.start(original, group, member)));
     },
   });
 };
@@ -31,7 +32,7 @@ const pausedStart = (memberships: GroupMembershipRepository, reached: Deferred.D
 layer(applicationLayer, {
   buildPerTest: true,
 })('Interrupting a repeat', (it) => {
-  it.effect('submits when asked again after an interruption while it joined its group', () => {
+  it.effect('keeps the repeat in the group it started when interrupted while it is claimed', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
       const { ports } = yield* ApplicationFixture;
@@ -55,7 +56,14 @@ layer(applicationLayer, {
 
       const again = yield* app.repeat(request);
 
-      assert.strictEqual(again.status, 'Pending');
+      const { generations } = yield* app.listGenerations({});
+      const card = yield* firstOf(generations);
+      assert.lengthOf(generations, 1);
+      assert.deepInclude(card, {
+        count: 2,
+        kind: 'group',
+      });
+      assert.strictEqual(card.requestId, again.groupId);
     });
   });
 });

@@ -29,8 +29,8 @@ const GroupColumnSchema = Schema.Struct({
 /**
  * Keeps the group memberships of one user's generations in the `group_id` column of the `generations` table, its one
  * stored place: reads the group of a generation and a group's members in the order they were created, and moves a
- * generation that is alone into a new group. A member claimed into its group names it from the start; a save never
- * changes the column.
+ * generation that is alone into a new group together with the member that joins it. A member claimed into its group
+ * names it from the start; a save never changes the column.
  */
 export class SqlGenerationGroups implements GroupMembershipRepository {
   readonly database: RecordDatabase;
@@ -95,24 +95,31 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
   readonly userId: UserId;
 
   /**
-   * Moves a live generation that belongs to no group into the new group and stores the group, in one atomic batch:
-   * the group is stored only when the generation moved into it, so a concurrent start leaves no empty group behind.
-   * Answers the group the generation belongs to afterwards, this one or the one a concurrent start moved it into,
-   * or none when it is deleted or unknown.
+   * Moves a live generation that belongs to no group into the new group, stores the group and claims the member that
+   * joins it beside the generation, in one atomic batch: the generation moves only while no record holds the member's
+   * key, and the group and the member are stored only when it moved, so neither a concurrent start nor a failed
+   * write leaves a group without its member behind. Answers the group the generation belongs to afterwards, this one
+   * or the one a concurrent start moved it into, or none when it stays alone, is deleted or is unknown.
    */
   readonly start = Effect.fn('SqlGenerationGroups.start')(
     {
       self: this,
     },
-    function* (original: GenerationRef, group: GenerationGroup) {
-      const row = yield* recordRow(this.userId, group);
+    function* (original: GenerationRef, group: GenerationGroup, member: Generation) {
+      const groupRow = yield* recordRow(this.userId, group);
+      const memberRow = yield* recordRow(this.userId, member);
+      const moved = this.sql`EXISTS (SELECT 1 FROM generations WHERE ${generationRowKey(this, original)} AND group_id = ${groupRow.requestId})`;
 
       yield* this.database.atomically([
-        this.sql`UPDATE generations SET group_id = ${row.requestId}, is_listed = 0
-          WHERE ${generationRowKey(this, original)} AND kind = 'generation' AND status <> 'Deleted' AND group_id IS NULL`,
+        this.sql`UPDATE generations SET group_id = ${groupRow.requestId}, is_listed = 0
+          WHERE ${generationRowKey(this, original)} AND kind = 'generation' AND status <> 'Deleted' AND group_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM generations WHERE ${generationRowKey(this, member)})`,
         this.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body)
-          SELECT ${row.userId}, ${row.draftId}, ${row.requestId}, ${row.kind}, ${row.status}, ${row.isListed}, ${row.created}, ${row.body}
-          WHERE EXISTS (SELECT 1 FROM generations WHERE ${generationRowKey(this, original)} AND group_id = ${row.requestId})`,
+          SELECT ${groupRow.userId}, ${groupRow.draftId}, ${groupRow.requestId}, ${groupRow.kind}, ${groupRow.status}, ${groupRow.isListed}, ${groupRow.created}, ${groupRow.body}
+          WHERE ${moved}`,
+        this.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, group_id, body)
+          SELECT ${memberRow.userId}, ${memberRow.draftId}, ${memberRow.requestId}, ${memberRow.kind}, ${memberRow.status}, ${memberRow.isListed}, ${memberRow.created}, ${groupRow.requestId}, ${memberRow.body}
+          WHERE ${moved}`,
       ]);
 
       return yield* this.groupOf(original);

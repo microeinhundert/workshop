@@ -4,11 +4,10 @@ import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { completed, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 
 /**
  * A storage failure a test injects.
@@ -120,26 +119,6 @@ layer(applicationLayer, {
       const card = yield* listedGroup(app);
       assert.deepNestedInclude(card, {
         'counts.deleted': 1,
-      });
-    });
-  });
-
-  it.effect('counts the original when a repeat cannot be claimed after its group started', () => {
-    return Effect.gen(function* () {
-      const { app, ref } = yield* completed;
-      const { ports } = yield* ApplicationFixture;
-      answerNext(ports.generations.claims, unavailable);
-
-      yield* Effect.flip(
-        app.repeat({
-          ...ref,
-          repeatRequestId: RequestIdSchema.make('repeat-1'),
-        }),
-      );
-
-      const card = yield* listedGroup(app);
-      assert.deepInclude(card, {
-        count: 1,
       });
     });
   });

@@ -1,11 +1,11 @@
 import { DateTime, Effect, Function, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
-import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
 import { keepingGroupOf, loadGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { claimIn, type MemberClaim } from '#src/features/generations/lib/member-claim.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -17,7 +17,7 @@ import type { GroupMembership } from '#src/features/generations/model/group-memb
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { NotFoundError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators a repeat uses: the record steps, secure randomness for the id of a new group and the member
@@ -59,14 +59,13 @@ const loadOriginal = Effect.fn('Generations.loadOriginal')(function* (ref: Gener
 });
 
 /**
- * Moves an original that belongs to no group into a new group generated from the composition, answering the group it
- * belongs to afterwards, the one a concurrent repeat started included.
+ * A new group generated from the composition for an original that belongs to no group, not stored yet.
  */
-const startGroup = Effect.fn('Generations.startGroup')(function* (random: SecureRandom.SecureRandom['Service'], original: Generation, composition: Composition) {
+const newGroup = Effect.fn('Generations.newGroup')(function* (random: SecureRandom.SecureRandom['Service'], original: Generation, composition: Composition) {
   const requestId = yield* newId(RequestIdSchema, random);
   const now = yield* DateTime.now;
 
-  const candidate = yield* domain(() => {
+  return yield* domain(() => {
     return GenerationGroup.create({
       composition,
       now,
@@ -76,53 +75,98 @@ const startGroup = Effect.fn('Generations.startGroup')(function* (random: Secure
       }),
     });
   });
-
-  const groupMemberships = yield* GroupMemberships;
-  const joined = yield* groupMemberships.start(original.ref, candidate);
-
-  return yield* domain(() => {
-    return Result.fromOption(joined, () => {
-      return NotFoundError.make({
-        message: 'Generation deleted',
-      });
-    });
-  });
 });
 
 /**
- * The group a repeat of the original joins: its group, or a new group the standalone original moves into.
+ * The place a repeat of the original takes in a group.
  */
-const groupOf = Effect.fn('Generations.groupOf')(function* (random: SecureRandom.SecureRandom['Service'], original: Generation, composition: Composition) {
-  const groupId = yield* Option.match(Option.fromUndefinedOr(original.groupId), {
-    onNone: () => {
-      return startGroup(random, original, composition);
-    },
-    onSome: Effect.succeed,
-  });
-
-  return GenerationRefSchema.make({
-    draftId: original.draftId,
-    requestId: groupId,
-  });
-});
-
-/**
- * Joins a repeat to its original's group, once the repeat is prepared and about to be claimed.
- */
-const joinRepeat = Effect.fnUntraced(function* <Failure, Requirements>(
-  services: RepeatServices<Failure, Requirements>,
-  original: Generation,
-  composition: Composition,
-): Effect.fn.Return<GroupMembership, StudioFailure, Compositions | Generations | GroupMemberships> {
-  const groupRef = yield* groupOf(services.random, original, composition);
-  const group = yield* loadGroup(services.draftAccess, groupRef);
-
+const repeatIn = (original: Generation, groupId: RequestId): GroupMembership => {
   return {
-    groupId: group.requestId,
+    groupId,
     origin: 'repeat',
     repeatOf: original.requestId,
   };
+};
+
+/**
+ * Joins a repeat to a group that stands, once the group is confirmed visible.
+ */
+const joinStanding = Effect.fn('Generations.joinStanding')(function* (draftAccess: RecordServices['draftAccess'], original: Generation, groupId: RequestId) {
+  const group = yield* loadGroup(
+    draftAccess,
+    GenerationRefSchema.make({
+      draftId: original.draftId,
+      requestId: groupId,
+    }),
+  );
+
+  return claimIn(repeatIn(original, group.requestId));
 });
+
+/**
+ * The claim of a repeat whose group start moved the original nowhere: lost to the record another request stored under
+ * the repeat's key, or refused because the original was deleted.
+ */
+const unstarted = Effect.fn('Generations.unstarted')(function* (generation: Generation) {
+  const generations = yield* Generations;
+  const stored = yield* generations.get(generation.ref);
+
+  if (Option.isNone(stored)) {
+    return yield* NotFoundError.make({
+      message: 'Generation deleted',
+    });
+  }
+
+  return {
+    generation,
+    isClaimed: false,
+  };
+});
+
+/**
+ * Claims a repeat together with the start of the new group the standalone original moves into, in one write, so the
+ * original never moves into a group its repeat was not claimed into. When a concurrent repeat moved the original into
+ * its group first, the repeat joins that group.
+ */
+const claimStarting = (draftAccess: RecordServices['draftAccess'], original: Generation, candidate: GenerationGroup): MemberClaim => {
+  return Effect.fnUntraced(function* (record) {
+    const generation = record(repeatIn(original, candidate.requestId));
+    const groupMemberships = yield* GroupMemberships;
+    const joined = yield* groupMemberships.start(original.ref, candidate, generation);
+
+    if (Option.isNone(joined)) {
+      return yield* unstarted(generation);
+    }
+
+    if (joined.value === candidate.requestId) {
+      return {
+        generation,
+        isClaimed: true,
+      };
+    }
+
+    const claim = yield* joinStanding(draftAccess, original, joined.value);
+
+    return yield* claim(record);
+  });
+};
+
+/**
+ * How a repeat of the original joins its group, found once the repeat is prepared: into the original's group, or
+ * together with a new group the standalone original moves into.
+ */
+const joinRepeat = <Failure, Requirements>(services: RepeatServices<Failure, Requirements>, original: Generation, composition: Composition) => {
+  return Option.match(Option.fromUndefinedOr(original.groupId), {
+    onNone: () => {
+      return Effect.map(newGroup(services.random, original, composition), (candidate) => {
+        return claimStarting(services.draftAccess, original, candidate);
+      });
+    },
+    onSome: (groupId) => {
+      return joinStanding(services.draftAccess, original, groupId);
+    },
+  });
+};
 
 /**
  * Submits a repeat under its own request ID from the original's saved input and refreshes the group it joined.

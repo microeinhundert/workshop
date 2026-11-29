@@ -35,3 +35,19 @@ export const emptyGroup = () => {
     status: 'Empty',
   });
 };
+
+/**
+ * A submitting repeat `repeat` of generation `request` that joins the given group of draft `draft`.
+ */
+export const repeatJoining = (group: GenerationGroup) => {
+  return Generation.make({
+    created: CREATED,
+    draftId: DraftIdSchema.make('draft'),
+    groupId: group.requestId,
+    origin: 'repeat',
+    repeatOf: RequestIdSchema.make('request'),
+    requestId: RequestIdSchema.make('repeat'),
+    resolution: '2k',
+    status: 'Submitting',
+  });
+};

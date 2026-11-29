@@ -9,7 +9,8 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, generation } from '#tests/helpers/generation-records.ts';
+import { failingLastWrite } from '#tests/helpers/failing-last-write.ts';
+import { CREATED, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -20,12 +21,13 @@ const LATER = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 
 /**
  * The owner's group memberships and the generation repository that stores the records they group, on a fresh
- * migrated database.
+ * migrated database, which they share.
  */
 const ownerRepositories = Effect.map(migratedDatabase, (database) => {
   const records = userRecords(database, OWNER);
 
   return {
+    database,
     generations: new SqlGenerations(records),
     groups: new SqlGenerationGroups(records),
   };
@@ -58,6 +60,15 @@ const repeatOf = (requestId: string, created: DateTime.Utc) => {
     resolution: '2k',
     status: 'Ready',
   });
+};
+
+/**
+ * Moves generation `request` into the group of the given request id, together with its repeat `repeat`.
+ */
+const startGroup = (groups: SqlGenerationGroups, requestId: string) => {
+  const group = groupNamed(requestId);
+
+  return groups.start(generation('Ready').ref, group, repeatJoining(group));
 };
 
 /**
@@ -108,18 +119,49 @@ describe('SQL generation groups', () => {
     });
   });
 
-  it.effect('moves a generation that is alone into a new group and stores the group', () => {
+  it.effect('moves a generation that is alone into a new group, storing the group and the member that joins it', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
 
-      const joined = yield* groups.start(generation('Ready').ref, groupNamed('group'));
+      const joined = yield* startGroup(groups, 'group');
 
       const members = yield* memberIds(groups, 'group');
       const group = yield* generations.get(generationRef('draft', 'group'));
       assertSome(joined, RequestIdSchema.make('group'));
-      assert.deepStrictEqual(members, ['request']);
+      assert.deepStrictEqual(members, ['request', 'repeat']);
       assert.isTrue(Option.isSome(group));
+    });
+  });
+
+  it.effect('leaves a generation alone, storing neither group nor member, when claiming the member fails', () => {
+    return Effect.gen(function* () {
+      const { database, generations } = yield* ownerRepositories;
+      const failing = new SqlGenerationGroups(userRecords(failingLastWrite(database), OWNER));
+      yield* generations.save(generation('Ready'));
+
+      yield* Effect.flip(startGroup(failing, 'group'));
+
+      const groupId = yield* storedGroupOf(generations, 'request');
+      const group = yield* generations.get(generationRef('draft', 'group'));
+      const member = yield* generations.get(generationRef('draft', 'repeat'));
+      assertNone(groupId);
+      assertNone(group);
+      assertNone(member);
+    });
+  });
+
+  it.effect('leaves a generation alone while a record holds the key of the member that would join it', () => {
+    return Effect.gen(function* () {
+      const { generations, groups } = yield* ownerRepositories;
+      yield* generations.save(generation('Ready'));
+      yield* generations.claim(repeatOf('repeat', LATER));
+
+      const joined = yield* startGroup(groups, 'other');
+
+      const group = yield* generations.get(generationRef('draft', 'other'));
+      assertNone(joined);
+      assertNone(group);
     });
   });
 
@@ -142,7 +184,7 @@ describe('SQL generation groups', () => {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
 
-      yield* groups.start(generation('Ready').ref, groupNamed('group'));
+      yield* startGroup(groups, 'group');
 
       const page = yield* generations.listAll({});
       assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), ['group']);
@@ -153,7 +195,7 @@ describe('SQL generation groups', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.save(generation('Pending'));
-      yield* groups.start(generation('Pending').ref, groupNamed('group'));
+      yield* startGroup(groups, 'group');
 
       yield* generations.save(generation('Ready'));
 
@@ -168,9 +210,9 @@ describe('SQL generation groups', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
-      yield* groups.start(generation('Ready').ref, groupNamed('first'));
+      yield* startGroup(groups, 'first');
 
-      const joined = yield* groups.start(generation('Ready').ref, groupNamed('second'));
+      const joined = yield* startGroup(groups, 'second');
 
       const loser = yield* generations.get(generationRef('draft', 'second'));
       assertSome(joined, RequestIdSchema.make('first'));
@@ -183,11 +225,13 @@ describe('SQL generation groups', () => {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.save(generation('Ready').delete(LATER));
 
-      const joined = yield* groups.start(generation('Ready').ref, groupNamed('group'));
+      const joined = yield* startGroup(groups, 'group');
 
       const group = yield* generations.get(generationRef('draft', 'group'));
+      const member = yield* generations.get(generationRef('draft', 'repeat'));
       assertNone(joined);
       assertNone(group);
+      assertNone(member);
     });
   });
 

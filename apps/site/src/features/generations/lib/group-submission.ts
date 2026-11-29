@@ -5,6 +5,7 @@ import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { keepingGroup, loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { claimIn } from '#src/features/generations/lib/member-claim.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -151,10 +152,12 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <
       yield* loadGroup(services.draftAccess, group.ref);
       yield* services.submitMember(ref, {
         composition,
-        join: Effect.succeed({
-          groupId: group.requestId,
-          origin: 'bulk',
-        }),
+        join: Effect.succeed(
+          claimIn({
+            groupId: group.requestId,
+            origin: 'bulk',
+          }),
+        ),
       });
     }),
     {
