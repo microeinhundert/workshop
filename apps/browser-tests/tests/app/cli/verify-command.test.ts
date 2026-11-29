@@ -6,22 +6,33 @@ import { Command } from 'effect/cli';
 import { captureCommand } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
+import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { capturedHome, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
  * The `capture` command line, run on the given arguments.
  */
-const capture = Command.runWith(captureCommand, {
-  version: '0.0.0',
-});
+const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
+  return withPlaywright(
+    ffmpeg,
+    Command.runWith(captureCommand, {
+      version: '0.0.0',
+    })(args),
+  );
+};
 
 /**
  * The `verify` command line, run on the given arguments.
  */
-const verify = Command.runWith(verifyCommand, {
-  version: '0.0.0',
-});
+const verify = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
+  return withPlaywright(
+    ffmpeg,
+    Command.runWith(verifyCommand, {
+      version: '0.0.0',
+    })(args),
+  );
+};
 
 /**
  * A capture folder with the baseline and budget of a capture whose pages passed every check.
@@ -67,6 +78,21 @@ layer(NodeServices.layer)('Verify command', (it) => {
       const message = yield* toolFailureMessage(verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       assert.include(message, 'verify could not finish');
+    });
+  });
+
+  it.effect('fails up front, before any spec runs, when the ffmpeg build is missing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.die('no spec should run');
+      });
+
+      const message = yield* toolFailureMessage(verify(['--baseline', folder], 'missing').pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'The ffmpeg build the pinned Playwright records video with is missing');
     });
   });
 });

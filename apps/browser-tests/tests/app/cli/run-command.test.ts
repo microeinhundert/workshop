@@ -8,6 +8,7 @@ import { Claude } from '#src/features/claude/api/claude.ts';
 import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
+import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { checkoutHead, claudeAnswering, documentationPullRequest, pullRequestsOf } from '#tests/helpers/pull-request-stubs.ts';
 import { failedFor, PASSED, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
@@ -15,9 +16,14 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 /**
  * The `run` command line, run on the given arguments.
  */
-const run = Command.runWith(runCommand, {
-  version: '0.0.0',
-});
+const run = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
+  return withPlaywright(
+    ffmpeg,
+    Command.runWith(runCommand, {
+      version: '0.0.0',
+    })(args),
+  );
+};
 
 /**
  * The `run` command line without a pull request: neither GitHub nor Claude is asked.
@@ -159,6 +165,23 @@ layer(NodeServices.layer)('Run command', (it) => {
       );
 
       assert.include(message, "not at pull request #7's head 0000000");
+    });
+  });
+
+  it.effect('fails up front, before any spec runs, when the ffmpeg build is missing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const results = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.die('no spec should run');
+      });
+
+      const message = yield* toolFailureMessage(
+        run(['--results', results], 'missing').pipe(Effect.provideService(SiteSpecs, siteSpecs), Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claudeAnswering({}))),
+      );
+
+      assert.include(message, 'The ffmpeg build the pinned Playwright records video with is missing');
     });
   });
 });

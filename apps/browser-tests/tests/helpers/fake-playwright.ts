@@ -90,3 +90,13 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
     provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(spawner, playwright)),
   };
 });
+
+/**
+ * Runs the effect, and the services it builds, with a `playwright` that answers as the behaviour says, so a command that
+ * checks the ffmpeg build first runs without the machine's own Playwright.
+ */
+export const withPlaywright = <Success, Failure, Requirements>(behaviour: PlaywrightBehaviour, effect: Effect.Effect<Success, Failure, Requirements>) => {
+  return Effect.flatMap(fakePlaywright(behaviour), (playwright) => {
+    return playwright.provide(effect);
+  });
+};
