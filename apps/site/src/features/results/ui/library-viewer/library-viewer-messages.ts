@@ -71,7 +71,7 @@ export const LibraryViewerRepeatModel = Schema.Struct({
 /**
  * The repeat of one image, as {@link LibraryViewerRepeatModel} reads it.
  */
-export type LibraryViewerRepeat = typeof LibraryViewerRepeatModel.Type;
+export type LibraryViewerRepeatModel = typeof LibraryViewerRepeatModel.Type;
 
 /**
  * The repeat of every image the viewer repeated, by its key.
@@ -99,7 +99,7 @@ export const LibraryViewerModel = Schema.Struct({
 /**
  * The viewer's Model, as {@link LibraryViewerModel} reads it.
  */
-export type LibraryViewerState = typeof LibraryViewerModel.Type;
+export type LibraryViewerModel = typeof LibraryViewerModel.Type;
 
 /**
  * Props of the viewer: the address its back link leads to when it is the page itself, as on a result's page, where

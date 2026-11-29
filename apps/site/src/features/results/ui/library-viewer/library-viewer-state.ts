@@ -2,13 +2,13 @@ import { BUSY, failedFor, IDLE } from '@studio/ui/lib/mutation-progress.ts';
 import { Function, Option, Record, Struct } from 'effect';
 
 import type { ImageKey } from '#src/features/results/model/viewer-image.ts';
-import type { LibraryViewerRepeat, LibraryViewerRepeats, LibraryViewerState } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import type { LibraryViewerModel, LibraryViewerRepeatModel, LibraryViewerRepeats } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
  * The repeat of an image the viewer never repeated.
  */
-const FRESH_REPEAT: LibraryViewerRepeat = {
+const FRESH_REPEAT: LibraryViewerRepeatModel = {
   repeated: Option.none<GenerationRef>(),
   requestId: Option.none(),
   submission: IDLE,
@@ -17,14 +17,14 @@ const FRESH_REPEAT: LibraryViewerRepeat = {
 /**
  * The repeat of the image `image`: the one the viewer holds of it, else a fresh one.
  */
-export const repeatOf = (repeats: LibraryViewerRepeats, image: ImageKey): LibraryViewerRepeat => {
+export const repeatOf = (repeats: LibraryViewerRepeats, image: ImageKey): LibraryViewerRepeatModel => {
   return Option.getOrElse(Record.get(repeats, image), Function.constant(FRESH_REPEAT));
 };
 
 /**
  * The Model with the repeat of the image `image` changed by `change`.
  */
-const withRepeat = (model: LibraryViewerState, image: ImageKey, change: (repeat: LibraryViewerRepeat) => LibraryViewerRepeat): LibraryViewerState => {
+const withRepeat = (model: LibraryViewerModel, image: ImageKey, change: (repeat: LibraryViewerRepeatModel) => LibraryViewerRepeatModel): LibraryViewerModel => {
   return Struct.assign(model, {
     repeats: Record.set(model.repeats, image, change(repeatOf(model.repeats, image))),
   });
@@ -33,7 +33,7 @@ const withRepeat = (model: LibraryViewerState, image: ImageKey, change: (repeat:
 /**
  * The Model with the repeat of the image `image` submitted and in flight.
  */
-export const submittedRepeat = (model: LibraryViewerState, image: ImageKey) => {
+export const submittedRepeat = (model: LibraryViewerModel, image: ImageKey) => {
   return withRepeat(model, image, (repeat) => {
     return Struct.assign(repeat, {
       submission: BUSY,
@@ -44,7 +44,7 @@ export const submittedRepeat = (model: LibraryViewerState, image: ImageKey) => {
 /**
  * The Model with the request ID `requestId` minted for the repeat of the image `image`, which a retry reuses.
  */
-export const mintedRepeat = (model: LibraryViewerState, image: ImageKey, requestId: RequestId) => {
+export const mintedRepeat = (model: LibraryViewerModel, image: ImageKey, requestId: RequestId) => {
   return withRepeat(model, image, (repeat) => {
     return Struct.assign(repeat, {
       requestId: Option.some(requestId),
@@ -55,7 +55,7 @@ export const mintedRepeat = (model: LibraryViewerState, image: ImageKey, request
 /**
  * The Model with the repeat of the image `image` failed for `message`.
  */
-export const failedRepeat = (model: LibraryViewerState, image: ImageKey, message: string) => {
+export const failedRepeat = (model: LibraryViewerModel, image: ImageKey, message: string) => {
   return withRepeat(model, image, (repeat) => {
     return Struct.assign(repeat, {
       submission: failedFor(message),
@@ -67,7 +67,7 @@ export const failedRepeat = (model: LibraryViewerState, image: ImageKey, message
  * The Model with the repeat of the image `image` accepted as the generation `repeated`, so the next repeat of the image
  * is a new intent.
  */
-export const acceptedRepeat = (model: LibraryViewerState, image: ImageKey, repeated: GenerationRef) => {
+export const acceptedRepeat = (model: LibraryViewerModel, image: ImageKey, repeated: GenerationRef) => {
   return withRepeat(model, image, () => {
     return {
       repeated: Option.some(repeated),
@@ -83,7 +83,7 @@ export const acceptedRepeat = (model: LibraryViewerState, image: ImageKey, repea
  * not yet accepted stays, so a retry still reuses it; the delete dialog reads closed, since the kit's `restore: false`
  * covers its own state but not the `open` the viewer passes it.
  */
-export const restoredViewer = (model: LibraryViewerState): LibraryViewerState => {
+export const restoredViewer = (model: LibraryViewerModel): LibraryViewerModel => {
   return {
     ...model,
     deletionProgress: IDLE,

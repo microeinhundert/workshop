@@ -14,12 +14,12 @@ const SubmissionHostMessage = UiSchema.TaggedEnum({
 /**
  * A message of the submission host.
  */
-type HostMessage = typeof SubmissionHostMessage.Type;
+type SubmissionHostMessage = typeof SubmissionHostMessage.Type;
 
 /**
  * A view that sends messages, drawn with the message the host makes for each named submission.
  */
-type SendingView = (h: Html.H<HostMessage>, sent: (name: string) => HostMessage) => View.Content<HostMessage>;
+type SendingView = (h: Html.H<SubmissionHostMessage>, sent: (name: string) => SubmissionHostMessage) => View.Content<SubmissionHostMessage>;
 
 /**
  * A component that renders one view that sends messages, and lists the names of the messages it was sent, in order,

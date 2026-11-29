@@ -82,6 +82,7 @@ import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-com
 import { requireServiceOf } from './rules/require-service-of.ts';
 import { testHostBeneathAppLayers } from './rules/test-host-beneath-app-layers.ts';
 import { uiDefinitionName } from './rules/ui-definition-name.ts';
+import { uiSchemaTypeName } from './rules/ui-schema-type-name.ts';
 import { viewFunctionCase } from './rules/view-function-case.ts';
 import { viewFunctionOptions } from './rules/view-function-options.ts';
 import { vitestEnvironmentFirst } from './rules/vitest-environment-first.ts';
@@ -177,6 +178,7 @@ export default definePlugin({
     'require-service-of': requireServiceOf,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,
     'ui-definition-name': uiDefinitionName,
+    'ui-schema-type-name': uiSchemaTypeName,
     'view-function-case': viewFunctionCase,
     'view-function-options': viewFunctionOptions,
     'vitest-environment-first': vitestEnvironmentFirst,

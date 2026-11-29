@@ -137,7 +137,7 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
  */
 export interface ImageActionsOptions {
   readonly props: {
-    readonly model: typeof LibraryViewerImagesModel.Type;
+    readonly model: LibraryViewerImagesModel;
     readonly viewer: typeof LibraryViewerImagesProps.Type;
   };
 }

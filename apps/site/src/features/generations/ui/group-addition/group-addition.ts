@@ -9,7 +9,7 @@ import { invalidatesGenerations } from '#src/features/generations/client/generat
 import { ADDITION_COPY, additionCount, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
-import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionProps, type GroupAdditionState } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionProps } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { changedEntry, closedAddition } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -68,7 +68,7 @@ export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/feat
  * The command that submits the next round of the addition: under its request ID once it was minted, else the one that
  * mints it first; none while its entry is not a valid count.
  */
-const submission = (group: typeof GenerationRefSchema.Type, model: GroupAdditionState) => {
+const submission = (group: typeof GenerationRefSchema.Type, model: GroupAdditionModel) => {
   return Option.map(additionCount(model.draft.entry), (count) => {
     return Option.match(model.requestId, {
       onNone: () => {

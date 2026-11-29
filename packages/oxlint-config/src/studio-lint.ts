@@ -96,6 +96,9 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'eslint/no-plusplus': 'off',
+    // TypeScript reports every redeclaration itself (TS2451); the rule also flags a Schema const and its type alias, which
+    // share a name on purpose (`ui-schema-type-name`) because a type and a value live in separate namespaces.
+    'eslint/no-redeclare': 'off',
     'eslint/no-restricted-imports': [
       'error',
       {

@@ -105,6 +105,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-service-of': 'error',
   'studio/test-host-beneath-app-layers': 'error',
   'studio/ui-definition-name': 'error',
+  'studio/ui-schema-type-name': 'error',
   'studio/view-function-case': 'error',
   'studio/view-function-options': 'error',
   'studio/vitest-environment-first': 'error',

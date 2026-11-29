@@ -8,7 +8,7 @@ import { RepeatRequestSchema } from '#src/features/generations/model/generation-
 import { generationKey } from '#src/features/results/model/viewer-image.ts';
 import type { LibraryViewerImagesEvents } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImages } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
-import { LibraryViewerEvents, LibraryViewerMessage, LibraryViewerModel, LibraryViewerProps, type LibraryViewerRepeat } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { LibraryViewerEvents, LibraryViewerMessage, LibraryViewerModel, LibraryViewerProps, type LibraryViewerRepeatModel } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { acceptedRepeat, failedRepeat, mintedRepeat, repeatOf, restoredViewer, submittedRepeat } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -113,7 +113,7 @@ export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@stud
  * The command that submits the repeat of `generation`: under the request ID of the intent once it was minted, which a
  * retry reuses, else the one that mints it first.
  */
-const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRepeat) => {
+const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRepeatModel) => {
   return Option.match(requestId, {
     onNone: () => {
       return MintRequestId.make(generation);

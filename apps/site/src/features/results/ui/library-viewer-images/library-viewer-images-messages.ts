@@ -70,7 +70,7 @@ export const LibraryViewerImagesModel = Schema.Struct({
 /**
  * The Model of the viewer's images, as {@link LibraryViewerImagesModel} reads it.
  */
-export type LibraryViewerImagesState = typeof LibraryViewerImagesModel.Type;
+export type LibraryViewerImagesModel = typeof LibraryViewerImagesModel.Type;
 
 /**
  * Props of the viewer's images: the viewer's own props, then the saves the viewer owns, which outlive the images'
