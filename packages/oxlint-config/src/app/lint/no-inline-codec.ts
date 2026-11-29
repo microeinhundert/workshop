@@ -1,5 +1,5 @@
 import { Match, Option, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
 
@@ -9,11 +9,11 @@ import { qualifiedMemberName } from '../../shared/lib/qualified-member.ts';
 const CODEC_CONSTRUCTOR = /^Schema\.(?:decode|encode)(?:Unknown)?(?:Effect|Exit|Option|Promise|Result|Sync)$/u;
 
 /**
- * The curried HTTP functions that build a codec from a schema and return the function that applies it, such as
- * `HttpServerResponse.schemaJson(schema)`.
+ * The HTTP functions that build a parser or encoder from a schema when called and return what applies it (a function or
+ * an Effect that closes over it), such as `HttpServerResponse.schemaJson(schema)` and `HttpServerRequest.schemaHeaders(schema)`.
  */
 const HTTP_CODEC_CONSTRUCTOR =
-  /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;
+  /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpRouter\.schema(?:Json|NoBody|Params|PathParams)|HttpServerRequest\.schema(?:BodyFormJson|BodyJson|BodyMultipart|BodyUrlParams|Cookies|Headers|SearchParams)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;
 
 /**
  * Whether a node sits inside a function, where the codec it builds is rebuilt on every call.
@@ -38,6 +38,18 @@ const httpCodecConstructor = (call: ESTree.CallExpression): Option.Option<string
 };
 
 /**
+ * Name of the HTTP codec constructor a function receives as an argument, as in `Schema.pipe(HttpServerRequest.schemaHeaders)`,
+ * inside a function.
+ */
+const httpCodecArgument = (member: ESTree.MemberExpression): Option.Option<string> => {
+  const { parent } = member;
+
+  return Option.filter(qualifiedMemberName(member), (name) => {
+    return HTTP_CODEC_CONSTRUCTOR.test(name) && parent?.type === 'CallExpression' && parent.callee !== member && insideFunction(member);
+  });
+};
+
+/**
  * Name of the codec constructor a call's callee calls, as in `Schema.decodeEffect(schema)(value)`.
  */
 const codecConstructor = (call: ESTree.CallExpression): Option.Option<string> => {
@@ -52,29 +64,42 @@ const codecConstructor = (call: ESTree.CallExpression): Option.Option<string> =>
 };
 
 /**
+ * Reports a node for the codec constructor it names, when it names one.
+ */
+const reportConstructor = (context: Context, messageId: 'inlineCodec' | 'inlineHttpCodec') => {
+  return (node: ESTree.Node, constructor: Option.Option<string>): void => {
+    if (Option.isNone(constructor)) {
+      return;
+    }
+
+    context.report({
+      data: {
+        constructor: constructor.value,
+      },
+      messageId,
+      node,
+    });
+  };
+};
+
+/**
  * Bans building a codec and applying it in one expression (`Schema.decodeEffect(schema)(value)`), which rebuilds
  * the codec on every call, and calling a curried HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a
- * function, which rebuilds it on every call too. The codec is built once, at module scope or in a factory that runs once per schema.
+ * function or handing it to `pipe`, which rebuilds it on every call too. A Schema codec is built once, at module scope
+ * or in a factory that runs once per schema; an HTTP schema codec is built at module scope.
  */
 export const noInlineCodec = defineRule({
   create: (context) => {
+    const reportCodec = reportConstructor(context, 'inlineCodec');
+    const reportHttpCodec = reportConstructor(context, 'inlineHttpCodec');
+
     return {
       CallExpression: (node) => {
-        const constructor = Option.orElse(codecConstructor(node), () => {
-          return httpCodecConstructor(node);
-        });
-
-        if (Option.isNone(constructor)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            constructor: constructor.value,
-          },
-          messageId: 'inlineCodec',
-          node: Option.isSome(codecConstructor(node)) ? node.callee : node,
-        });
+        reportCodec(node.callee, codecConstructor(node));
+        reportHttpCodec(node, httpCodecConstructor(node));
+      },
+      MemberExpression: (node) => {
+        reportHttpCodec(node, httpCodecArgument(node));
       },
     };
   },
@@ -84,6 +109,7 @@ export const noInlineCodec = defineRule({
     },
     messages: {
       inlineCodec: '`{{constructor}}(…)` rebuilds the codec on every call. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
+      inlineHttpCodec: '`{{constructor}}` builds its codec when it runs, so inside a function it rebuilds it on every call. Build it once as a module-scope constant and use that.',
     },
     type: 'problem',
   },

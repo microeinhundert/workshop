@@ -18,11 +18,16 @@ export const BflBehaviourSelectionSchema = Schema.Struct({
 });
 
 /**
+ * Reads the behaviour selection from the body of a request.
+ */
+const behaviourSelection = HttpServerRequest.schemaBodyJson(BflBehaviourSelectionSchema);
+
+/**
  * Selects the behaviour the request names for every generation submitted from now on.
  */
 const selectBehaviour = Effect.gen(function* () {
   const script = yield* BflScript;
-  const { behaviour } = yield* HttpServerRequest.schemaBodyJson(BflBehaviourSelectionSchema);
+  const { behaviour } = yield* behaviourSelection;
 
   yield* script.select(behaviour);
 
