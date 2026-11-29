@@ -28,18 +28,22 @@ const EFFECT_FUNCTIONS: readonly string[] = ['Effect.fn', 'Effect.fnUntraced', '
 const RESULT_TYPES: readonly string[] = ['Result', 'Result.Result'];
 
 /**
- * The exports of `effect`'s `Result` module that produce a `Result` (`Result.void`, `Result.failVoid`,
- * `Result.succeedNone` and `Result.Do` are values, the others functions), so that a function returning one returns a
- * `Result`. It is the list of `Result.ts` in the installed `effect`, less the guards, getters and matchers.
+ * The exports of `effect`'s `Result` module that are a `Result` themselves, so that a function returning one returns a
+ * `Result`.
+ */
+const RESULT_VALUES: readonly string[] = ['Result.Do', 'Result.failVoid', 'Result.succeedNone', 'Result.void'];
+
+/**
+ * The functions of `effect`'s `Result` module that produce a `Result`, so that a function returning a call of one
+ * returns a `Result`. With {@link RESULT_VALUES} it is the list of `Result.ts` in the installed `effect`, less the
+ * guards, getters and matchers.
  */
 const RESULT_CONSTRUCTORS: readonly string[] = [
   'Result.all',
   'Result.andThen',
   'Result.bind',
   'Result.bindTo',
-  'Result.Do',
   'Result.fail',
-  'Result.failVoid',
   'Result.filterOrFail',
   'Result.flatMap',
   'Result.flip',
@@ -53,13 +57,11 @@ const RESULT_CONSTRUCTORS: readonly string[] = [
   'Result.mapError',
   'Result.orElse',
   'Result.succeed',
-  'Result.succeedNone',
   'Result.succeedSome',
   'Result.tap',
   'Result.transposeMapOption',
   'Result.transposeOption',
   'Result.try',
-  'Result.void',
 ];
 
 /**
@@ -167,8 +169,9 @@ const isConstructorCall = (scope: Scope, call: ESTree.CallExpression): boolean =
 };
 
 /**
- * Whether an expression builds a `Result`: a call of a `Result` constructor (in its data-first form when it is dual), `Result.void`, or a call of a `require…`
- * function or method, which returns a `Result` itself.
+ * Whether an expression builds a `Result`: a call of a `Result` constructor (in its data-first form when it is dual), a
+ * `Result` value such as `Result.void`, or a call of a `require…` function or method, which returns a `Result` itself.
+ * A bare reference to a constructor (`return Result.map`) is a function, not a `Result`.
  */
 const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
   return Match.value(expression).pipe(
@@ -176,7 +179,7 @@ const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
       return isConstructorCall(scope, call) || isRequireCallee(call.callee);
     }),
     Match.orElse((node) => {
-      return isReferenceTo(scope.references, node, RESULT_CONSTRUCTORS);
+      return isReferenceTo(scope.references, node, RESULT_VALUES);
     }),
   );
 };
