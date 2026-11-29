@@ -65,9 +65,10 @@ const logCause = (log: Effect.Effect<void>, cause: Cause.Cause<unknown>) => {
 };
 
 /**
- * Drops every failure of an effect, defects and interruptions included, once `log` reported it with the tag of its
- * typed failure, whether it held a defect and whether it was only interrupted; a cause with a defect is also reported
- * to the error reporters.
+ * Drops every failure of an effect, defects and interruptions inside its cause included, once `log` reported it with the
+ * tag of its typed failure, whether it held a defect and whether it was only interrupted; a cause with a defect is also
+ * reported to the error reporters. The running fiber's own interruption in an interruptible region is neither logged nor
+ * dropped, as with `Effect.tapCause`.
  */
 export const ignoreCauseLogged = (log: Effect.Effect<void>) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {

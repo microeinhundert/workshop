@@ -98,4 +98,23 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
       assert.strictEqual(reportedCount(lines), before);
     });
   });
+
+  it.effect('drops an interrupt inside the cause once its event is logged as interrupted and nothing is reported', () => {
+    return Effect.gen(function* () {
+      const linesBefore = yield* TestConsole.logLines;
+      const before = reportedCount(linesBefore);
+
+      yield* Effect.interrupt.pipe(ignoreCauseLogged(Effect.logWarning('summary_unsaved')));
+
+      const lines = yield* TestConsole.logLines;
+      assertSome(Array.last(lines), {
+        annotations: {
+          defect: false,
+          interrupted: true,
+        },
+        message: 'summary_unsaved',
+      });
+      assert.strictEqual(reportedCount(lines), before);
+    });
+  });
 });
