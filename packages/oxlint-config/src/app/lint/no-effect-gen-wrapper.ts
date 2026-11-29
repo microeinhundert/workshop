@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isServiceCall } from '../../shared/lib/service-call-generator.ts';
 
@@ -22,8 +22,8 @@ const isEffectGen = (references: References, node: ESTree.Node | null): boolean 
  * Whether a pipe ends in running the effect (`Effect.runPromise`), which makes the function a boundary that returns the
  * run's result, not an effect.
  */
-const endsInRun = (references: References, piped: ESTree.CallExpression): boolean => {
-  return Option.exists(Array.last(piped.arguments), (last) => {
+const endsInRun = (references: References, steps: readonly ESTree.Node[]): boolean => {
+  return Option.exists(Array.last(steps), (last) => {
     return isReferenceStartingWith(references, last, 'Effect.run');
   });
 };
@@ -33,11 +33,19 @@ const endsInRun = (references: References, piped: ESTree.CallExpression): boolea
  * and the pipe does not end in running the effect.
  */
 const isPipedEffectGen = (references: References, node: ESTree.Node | null): boolean => {
-  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || !isMemberNamed(node.callee, 'pipe')) {
-    return false;
-  }
-
-  return isEffectGen(references, node.callee.object) && !endsInRun(references, node);
+  return Match.value(node).pipe(
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      (call) => {
+        return Option.exists(pipeCall(references, call), ({ steps, value }) => {
+          return isEffectGen(references, value) && !endsInRun(references, steps);
+        });
+      },
+    ),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

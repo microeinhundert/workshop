@@ -112,6 +112,15 @@ ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
       ],
       name: 'const bindings before a piped Effect.gen',
     },
+    {
+      code: 'const get = (ref) => pipe(Effect.gen(function* () { return yield* load(ref); }), Effect.mapError(failure));',
+      errors: [
+        {
+          messageId: 'effectGenWrapper',
+        },
+      ],
+      name: 'an Effect.gen in a pipe function',
+    },
   ],
   valid: [
     'function get(ref) { const found = findRow(ref); const now = clock(); return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }',

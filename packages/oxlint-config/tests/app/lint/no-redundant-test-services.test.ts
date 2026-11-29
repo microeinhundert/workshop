@@ -141,6 +141,11 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
       name: 'a returned scope followed by a span',
     },
     {
+      code: "import { it } from '@effect/vitest'; import { Function } from 'effect'; it.effect('opens', () => Function.pipe(body, Effect.scoped));",
+      errors: [SCOPE_ERROR],
+      name: 'a scope in a pipe called through the Function module',
+    },
+    {
       code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn(function* () { yield* open; }, Effect.scoped));",
       errors: [SCOPE_ERROR],
     },
@@ -237,6 +242,7 @@ ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
     "import { it, layer } from '@effect/vitest'; it.effect('releases', () => pipe(body, Effect.scoped, Effect.andThen(assertReleased), Effect.provide(TestLayer)));",
     "import { it, layer } from '@effect/vitest'; it.effect.each(cases)('releases', () => body.pipe(Effect.scoped, Effect.andThen(assertReleased)));",
     "import { it, layer } from '@effect/vitest'; it.skip('opens', () => open.pipe(Effect.scoped, Effect.runPromise));",
+    "import { it } from '@effect/vitest'; const pipe = (value, ...steps) => value; it.effect('opens', () => pipe(open, Effect.scoped));",
     "import { it } from '@effect/vitest'; it.effect('opens', () => open.pipe(Effect.scoped, Effect.asVoid, Effect.andThen(assertReleased)));",
     "import { it } from '@effect/vitest'; it.effect('opens', () => open.pipe(Effect.scoped, Effect.map(check), Effect.provide(TestLayer)));",
     "foo.live('opens', () => open.pipe(Effect.scoped));",

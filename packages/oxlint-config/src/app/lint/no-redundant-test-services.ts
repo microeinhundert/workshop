@@ -3,9 +3,9 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
+import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
@@ -30,39 +30,6 @@ const PROVIDED_SERVICES = ['TestClock.layer', 'TestConsole.layer'];
  */
 const isEffectScoped = (effect: References, node: ESTree.Node): boolean => {
   return isReferenceTo(effect, node, ['Effect.scoped']);
-};
-
-/**
- * Whether a call pipes a value through the function `pipe`: `pipe(value, …)`.
- */
-const isPipeFunctionCall = (node: ESTree.CallExpression): boolean => {
-  return isIdentifierNamed(node.callee, 'pipe');
-};
-
-/**
- * Whether a call is the `pipe` method of a value: `value.pipe(…)`.
- */
-const isPipeMethodCall = (node: ESTree.CallExpression): boolean => {
-  return node.callee.type === 'MemberExpression' && isMemberNamed(node.callee, 'pipe');
-};
-
-/**
- * Whether a call pipes a value: `value.pipe(…)` or `pipe(value, …)`.
- */
-const isPipeCall = (node: ESTree.CallExpression): boolean => {
-  return isPipeMethodCall(node) || isPipeFunctionCall(node);
-};
-
-/**
- * The steps a pipe call passes its value through: the arguments of `value.pipe(…)`, the arguments after the value of
- * `pipe(value, …)`.
- */
-const pipedSteps = (node: ESTree.CallExpression): readonly ESTree.Node[] => {
-  if (isPipeFunctionCall(node)) {
-    return Array.drop(node.arguments, 1);
-  }
-
-  return node.arguments;
 };
 
 /**
@@ -114,15 +81,28 @@ const trailingScope = (effect: References, steps: readonly ESTree.Node[]): Optio
  * the body's finalizers run while the layer's services are still open.
  */
 const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.Node[] => {
-  if (node.type === 'CallExpression' && isEffectScoped(effect, node.callee)) {
-    return [node.callee];
-  }
+  return Match.value(node).pipe(
+    Match.withReturnType<readonly ESTree.Node[]>(),
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      (call) => {
+        if (isEffectScoped(effect, call.callee)) {
+          return [call.callee];
+        }
 
-  if (node.type !== 'CallExpression' || !isPipeCall(node)) {
-    return [];
-  }
-
-  return Option.toArray(trailingScope(effect, pipedSteps(node)));
+        return pipe(
+          pipeCall(effect, call),
+          Option.flatMap(({ steps }) => {
+            return trailingScope(effect, steps);
+          }),
+          Option.toArray,
+        );
+      },
+    ),
+    Match.orElse(Function.constant([])),
+  );
 };
 
 /**
