@@ -28,9 +28,9 @@ const studioFailureTag = (cause: Cause.Cause<StreamFailure>): typeof LookupFailu
  * none while it waits for its first result or holds the record, even when a refetch of it failed.
  */
 export const lookupFailure = <Value>(result: AsyncResult.AsyncResult<Value, StreamFailure>): Option.Option<typeof LookupFailureSchema.Type> => {
-  if (!AsyncResult.isFailure(result) || Option.isSome(AsyncResult.value(result))) {
+  if (!AsyncResult.isFailure(result) || result.pipe(AsyncResult.value, Option.isSome)) {
     return Option.none();
   }
 
-  return Option.some(studioFailureTag(result.cause));
+  return result.cause.pipe(studioFailureTag, Option.some);
 };

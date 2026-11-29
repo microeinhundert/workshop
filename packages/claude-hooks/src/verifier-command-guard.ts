@@ -17,7 +17,7 @@ const UNREADABLE_INPUT = HookInputInvalid.make({
 const hookInput = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
 
-  return yield* Stream.mkString(Stream.decodeText(stdio.stdin));
+  return yield* stdio.stdin.pipe(Stream.decodeText, Stream.mkString);
 });
 
 /**

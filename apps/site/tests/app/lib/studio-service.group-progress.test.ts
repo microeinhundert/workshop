@@ -215,7 +215,7 @@ layer(applicationLayer, {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
 
-        yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
+        yield* app.groupProgress(ref).pipe(Stream.runDrain, Effect.forkScoped);
         yield* TestClock.adjust(Duration.seconds(1));
         const first = yield* statusChecks;
         yield* TestClock.adjust(Duration.seconds(1));
@@ -229,7 +229,7 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
 
-        yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
+        yield* app.groupProgress(ref).pipe(Stream.runDrain, Effect.forkScoped);
         yield* TestClock.adjust(Duration.seconds(2));
 
         const checked = yield* checkedUrlsAfter(3);
@@ -245,7 +245,7 @@ layer(applicationLayer, {
           count: 6,
         });
 
-        const following = yield* Effect.forkScoped(Stream.runCollect(app.groupProgress(ref)));
+        const following = yield* app.groupProgress(ref).pipe(Stream.runCollect, Effect.forkScoped);
         yield* TestClock.adjust(Duration.seconds(2));
         const states = yield* Fiber.join(following);
 
@@ -275,7 +275,7 @@ layer(applicationLayer, {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
 
-        const following = yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
+        const following = yield* app.groupProgress(ref).pipe(Stream.runDrain, Effect.forkScoped);
         yield* TestClock.adjust(Duration.seconds(1));
         yield* Fiber.interrupt(following);
         yield* TestClock.adjust(Duration.seconds(30));

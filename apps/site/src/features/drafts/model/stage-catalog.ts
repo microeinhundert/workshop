@@ -59,7 +59,7 @@ export const StageDefinitionSchema = Schema.TaggedUnion({
     guidance: Schema.String,
     id: ChoiceStageIdSchema,
     isOptional: Schema.Boolean,
-    options: Schema.optionalKey(Schema.Array(StageOptionSchema)),
+    options: StageOptionSchema.pipe(Schema.Array, Schema.optionalKey),
   },
   Final: {
     guidance: Schema.String,

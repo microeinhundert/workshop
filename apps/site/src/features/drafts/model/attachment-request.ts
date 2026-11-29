@@ -53,7 +53,7 @@ export const attachmentRequest = <File extends Schema.Constraint>(file: File) =>
  * An attach request as decoded: `file` stays loose and optional so the adapter can report a precise diagnostic for a
  * missing or malformed native file.
  */
-export const AttachmentRequestSchema = attachmentRequest(Schema.optionalKey(AttachmentFileInputSchema));
+export const AttachmentRequestSchema = AttachmentFileInputSchema.pipe(Schema.optionalKey, attachmentRequest);
 
 /**
  * An attach request: the draft, the chat file, the role it fills and, for an optional reference, its key and purpose.

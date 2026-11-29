@@ -15,7 +15,9 @@ const RPC_PATH = '/rpc';
  * Answers one HTTP request of Studio RPCs. Each request runs its own RPC server in the request's scope, with the
  * handlers built for it, so no fiber outlives the request; replies are NDJSON, streamed while a stream produces.
  */
-const serveStudioRpcs = Effect.flatten(RpcServer.toHttpEffect(StudioRpcs)).pipe(
+const serveStudioRpcs = StudioRpcs.pipe(
+  RpcServer.toHttpEffect,
+  Effect.flatten,
   Effect.provide([studioRpcHandlers, RpcSerialization.layerNdjson], {
     local: true,
   }),

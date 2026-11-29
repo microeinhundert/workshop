@@ -28,7 +28,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* submitted;
       yield* keepPending;
 
-      yield* Effect.forkScoped(Stream.runDrain(app.generationProgress(ref)));
+      yield* app.generationProgress(ref).pipe(Stream.runDrain, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(1));
       const first = yield* statusChecks;
       yield* TestClock.adjust(Duration.seconds(2));
@@ -42,7 +42,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* submitted;
       yield* keepPending;
-      const following = yield* Effect.forkScoped(Stream.runDrain(app.generationProgress(ref)));
+      const following = yield* app.generationProgress(ref).pipe(Stream.runDrain, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(1));
 
       yield* Fiber.interrupt(following);

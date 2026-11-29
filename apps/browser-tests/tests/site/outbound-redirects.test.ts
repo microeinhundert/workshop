@@ -46,7 +46,7 @@ const recordingFetch = () => {
  * The request the upstream received, failing when none arrived.
  */
 const receivedRequest = (received: MutableRef.MutableRef<Option.Option<Request>>) => {
-  return Effect.fromOption(MutableRef.get(received));
+  return received.pipe(MutableRef.get, Effect.fromOption);
 };
 
 describe('Outbound redirects', () => {
@@ -125,7 +125,7 @@ describe('Outbound redirects', () => {
       );
 
       assert.include(failure, 'blocked an outbound request to notbfl.ai.example');
-      assert.isTrue(Option.isNone(MutableRef.get(received)));
+      assert.isTrue(received.pipe(MutableRef.get, Option.isNone));
     });
   });
 });

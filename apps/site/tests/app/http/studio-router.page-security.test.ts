@@ -57,7 +57,8 @@ describe('Private page response security', () => {
 
       const page = yield* responseText(response);
       const nonce = scriptNonce(page);
-      assertTrue(Option.isSome(nonce));
+      const hasNonce = Option.isSome(nonce);
+      assertTrue(hasNonce);
       assert.include(response.headers.get('content-security-policy'), `script-src 'nonce-${nonce.value}'`);
     });
   });
@@ -92,7 +93,7 @@ describe('Private page response security', () => {
 
       const policy = response.headers.get('content-security-policy');
       const script = nonceOf(policy, 'script-src');
-      assertTrue(Option.isSome(script));
+      script.pipe(Option.isSome, assertTrue);
       assert.deepStrictEqual(nonceOf(policy, 'style-src'), script);
     });
   });

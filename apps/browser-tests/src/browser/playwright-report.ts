@@ -51,13 +51,9 @@ const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
       ),
     }),
   ),
-  suites: Schema.optionalKey(
-    Schema.Array(
-      Schema.suspend(() => {
-        return SuiteSchema;
-      }),
-    ),
-  ),
+  suites: Schema.suspend(() => {
+    return SuiteSchema;
+  }).pipe(Schema.Array, Schema.optionalKey),
 });
 
 /**
@@ -72,7 +68,7 @@ const ReportErrorSchema = Schema.Struct({
  */
 export const PlaywrightReportSchema = Schema.fromJsonString(
   Schema.Struct({
-    errors: Schema.optionalKey(Schema.Array(ReportErrorSchema)),
+    errors: ReportErrorSchema.pipe(Schema.Array, Schema.optionalKey),
     suites: Schema.Array(SuiteSchema),
   }),
 );

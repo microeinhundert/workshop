@@ -9,7 +9,7 @@ import { ConnectionRequiredError } from '#src/shared/model/studio-failures.ts';
  */
 export const requireBflConnection = (key: Option.Option<Redacted.Redacted>, message: string): Result.Result<Redacted.Redacted, ConnectionRequiredError> => {
   const connected = Option.filter(key, (saved) => {
-    return isPresentText(Redacted.value(saved));
+    return saved.pipe(Redacted.value, isPresentText);
   });
 
   return Result.fromOption(connected, () => {

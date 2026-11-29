@@ -4,7 +4,7 @@ import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { renderedView } from '@studio/test-kit/rendered-view.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Cause, Data, Effect, Option } from 'effect';
+import { Data, Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';
@@ -65,12 +65,10 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it('shows the failure only while the listing never held a page', () => {
     const failed = groupFoldersProps(
-      AsyncResult.failure(
-        Cause.fail(
-          OperationError.make({
-            message: 'Studio could not list the groups',
-          }),
-        ),
+      AsyncResult.fail(
+        OperationError.make({
+          message: 'Studio could not list the groups',
+        }),
       ),
       {},
       'none',

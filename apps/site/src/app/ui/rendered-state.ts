@@ -7,7 +7,7 @@ import { Schema } from 'effect';
  */
 export const RenderedStateSchema = Schema.StructWithRest(
   Schema.Struct({
-    '~deferred': Schema.optionalKey(Schema.Array(Schema.String)),
+    '~deferred': Schema.String.pipe(Schema.Array, Schema.optionalKey),
     '~key': Schema.optionalKey(Schema.String),
     '~props': Schema.optionalKey(Schema.Unknown),
     '~query': Schema.optionalKey(Schema.Unknown),

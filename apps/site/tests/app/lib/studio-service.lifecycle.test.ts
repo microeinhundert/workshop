@@ -224,7 +224,7 @@ layer(applicationLayer, {
 
         const submitting = yield* Effect.forkScoped(app.generate(ref));
         yield* Deferred.await(entered);
-        const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
+        const interrupting = yield* submitting.pipe(Fiber.interrupt, Effect.forkScoped);
         yield* Deferred.await(cancelled);
         yield* Fiber.join(interrupting);
 

@@ -44,7 +44,7 @@ const BROWSER_ENTRIES = {
 /**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
-const IS_VITEST = Option.isSome(Effect.runSync(Config.option(Config.String('VITEST'))));
+const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
 
 /**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`

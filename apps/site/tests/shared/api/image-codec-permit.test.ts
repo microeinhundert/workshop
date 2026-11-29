@@ -20,10 +20,10 @@ describe('Image codec permit', () => {
 
   it.effect('fails a request with its busy failure when other codec work holds the permit for ten seconds', () => {
     return Effect.gen(function* () {
-      yield* Effect.forkScoped(underPermit(Effect.never));
+      yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.forkScoped(Effect.flip(underPermit(Effect.succeed('decoded'))));
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.flip, Effect.forkScoped);
       yield* TestClock.adjust(Duration.seconds(10));
       const failure = yield* Fiber.join(waiting);
 
@@ -33,10 +33,10 @@ describe('Image codec permit', () => {
 
   it.effect('gives the permit to a waiting request when the work holding it ends', () => {
     return Effect.gen(function* () {
-      const holder = yield* Effect.forkScoped(underPermit(Effect.never));
+      const holder = yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      const waiting = yield* Effect.forkScoped(underPermit(Effect.succeed('decoded')));
+      const waiting = yield* Effect.succeed('decoded').pipe(underPermit, Effect.forkScoped);
       yield* Fiber.interrupt(holder);
       const result = yield* Fiber.join(waiting);
 

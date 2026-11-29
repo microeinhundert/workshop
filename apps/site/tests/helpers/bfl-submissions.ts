@@ -53,5 +53,5 @@ export const submission = Effect.fn('submission')(function* (
     Match.exhaustive,
   );
 
-  return yield* Effect.orDie(Effect.fromOption(selected));
+  return yield* selected.pipe(Effect.fromOption, Effect.orDie);
 });

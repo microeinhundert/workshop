@@ -57,7 +57,7 @@ type ViewerImageState = 'failed' | 'generating' | 'ready';
  */
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {
-    day: Option.some(creationDay(card.created)),
+    day: card.created.pipe(creationDay, Option.some),
     favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
       return isGenerationReady(card.status);

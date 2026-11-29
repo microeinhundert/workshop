@@ -3,7 +3,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Cause, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
@@ -91,12 +91,10 @@ layer(TestHost.layer())('Connection status card', (it) => {
     return Effect.gen(function* () {
       const card = yield* cardFor({
         ...LOADING,
-        status: AsyncResult.failure(
-          Cause.fail(
-            OperationError.make({
-              message: 'Studio could not read the connection',
-            }),
-          ),
+        status: AsyncResult.fail(
+          OperationError.make({
+            message: 'Studio could not read the connection',
+          }),
         ),
       });
 

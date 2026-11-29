@@ -94,7 +94,7 @@ const oxlint = (probe: Probe, flags: readonly string[]) => {
  * Everything a stream of Oxlint output carried, as text.
  */
 const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return Stream.mkString(Stream.decodeText(stream));
+  return stream.pipe(Stream.decodeText, Stream.mkString);
 };
 
 /**

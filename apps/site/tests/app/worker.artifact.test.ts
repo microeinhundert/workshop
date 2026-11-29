@@ -231,7 +231,7 @@ const crawlFrom = Effect.fnUntraced(function* (pending: readonly string[], visit
 const crawlBrowserModules = Effect.gen(function* () {
   const visited = yield* crawlFrom(ENTRY_MODULES, HashMap.empty());
 
-  return Array.fromIterable(HashMap.values(visited));
+  return visited.pipe(HashMap.values, Array.fromIterable);
 });
 
 /**
@@ -253,7 +253,7 @@ layer(Layer.provideMerge(builtWorkerLayer, NodeServices.layer), {
 
         const decoded = yield* Effect.result(decodeManifest(manifest));
 
-        assertTrue(Result.isSuccess(decoded));
+        decoded.pipe(Result.isSuccess, assertTrue);
       });
     });
 

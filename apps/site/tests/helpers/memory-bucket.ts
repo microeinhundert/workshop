@@ -162,9 +162,13 @@ export class MemoryBucket implements ObjectBucket {
    */
   readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ObjectListOptions) => {
     return Effect.sync(() => {
-      const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
-        return Predicate.and(String.startsWith(prefix), isListedAfter(cursor))(key);
-      });
+      const keys = this.objects.pipe(
+        MutableHashMap.keys,
+        Array.fromIterable,
+        Array.filter((key) => {
+          return Predicate.and(String.startsWith(prefix), isListedAfter(cursor))(key);
+        }),
+      );
 
       return listingPage(Array.sort(keys, String.Order), limit);
     });

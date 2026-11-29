@@ -11,16 +11,12 @@ const encodeBashCall = Schema.encodeEffect(Schema.fromJsonString(BashToolCallSch
  * The PreToolUse input of a Bash call of the given command, as Claude Code writes it to a hook's standard input.
  */
 export const bashCall = (command: string) => {
-  return Stream.fromEffect(
-    Effect.orDie(
-      encodeBashCall({
-        tool_input: {
-          command,
-        },
-        tool_name: 'Bash',
-      }),
-    ),
-  );
+  return encodeBashCall({
+    tool_input: {
+      command,
+    },
+    tool_name: 'Bash',
+  }).pipe(Effect.orDie, Stream.fromEffect);
 };
 
 /**

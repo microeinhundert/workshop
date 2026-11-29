@@ -7,7 +7,7 @@ import { Effect, Fiber } from 'effect';
  */
 export const watchPageLifecycle = (app: Fiber.Fiber<unknown, unknown>, reload: () => void) => {
   window.addEventListener('pagehide', () => {
-    Effect.runFork(Fiber.interrupt(app));
+    app.pipe(Fiber.interrupt, Effect.runFork);
   });
 
   window.addEventListener('pageshow', (event) => {

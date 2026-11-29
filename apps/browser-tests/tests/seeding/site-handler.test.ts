@@ -29,7 +29,7 @@ const recordingFetch = () => {
 
   return {
     received: () => {
-      return Option.getOrThrow(MutableRef.get(received));
+      return received.pipe(MutableRef.get, Option.getOrThrow);
     },
     send,
   };

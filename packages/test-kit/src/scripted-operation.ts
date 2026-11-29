@@ -23,7 +23,7 @@ export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(
     calls,
     nextAnswers,
     run: (...parameters) => {
-      const scripted = Array.head(MutableRef.get(nextAnswers));
+      const scripted = nextAnswers.pipe(MutableRef.get, Array.head);
       MutableRef.update(calls, Array.append(parameters));
       MutableRef.update(nextAnswers, Array.drop(1));
 

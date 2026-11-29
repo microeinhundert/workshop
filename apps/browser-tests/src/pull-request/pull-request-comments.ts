@@ -18,7 +18,7 @@ const CommentSchema = Schema.Struct({
 /**
  * The comments GitHub's CLI printed for a paginated listing: one JSON array per page, merged by `--slurp`.
  */
-const CommentPagesSchema = Schema.fromJsonString(Schema.Array(Schema.Array(CommentSchema)));
+const CommentPagesSchema = CommentSchema.pipe(Schema.Array, Schema.Array, Schema.fromJsonString);
 
 /**
  * Reads a comment listing GitHub's CLI printed.

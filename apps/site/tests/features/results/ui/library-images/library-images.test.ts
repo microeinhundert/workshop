@@ -6,7 +6,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
 import { Placeholder } from '@studio/ui/primitives/placeholder/placeholder.ts';
-import { Array, Cause, Data, Effect, Option, Schema } from 'effect';
+import { Array, Data, Effect, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { LibraryQuery } from '#src/features/generations/model/library-query.ts';
@@ -42,12 +42,10 @@ const NO_IMAGES: ListingPage = {
 /**
  * The failure of a listing that never held a page.
  */
-const UNLISTED: AsyncResult.AsyncResult<ListingPage, OperationError> = AsyncResult.failure(
-  Cause.fail(
-    OperationError.make({
-      message: 'Studio could not list the images',
-    }),
-  ),
+const UNLISTED: AsyncResult.AsyncResult<ListingPage, OperationError> = AsyncResult.fail(
+  OperationError.make({
+    message: 'Studio could not list the images',
+  }),
 );
 
 /**

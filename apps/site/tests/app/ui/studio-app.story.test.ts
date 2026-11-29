@@ -25,7 +25,7 @@ const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined)
 describe('Studio app story', () => {
   it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
     return Effect.gen(function* () {
-      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/library?filter=favorites')));
+      const resolution = yield* StudioRoute.resolve('/library?filter=favorites').pipe(Option.getOrUndefined, Effect.fromNullishOr);
       const { route } = resolution;
 
       const story = yield* Story.make(StudioAppNoDeps, {
@@ -49,7 +49,7 @@ describe('Studio app story', () => {
   });
   it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
     return Effect.gen(function* () {
-      const resolution = yield* Effect.fromNullishOr(Option.getOrUndefined(StudioRoute.resolve('/groups/draft/group')));
+      const resolution = yield* StudioRoute.resolve('/groups/draft/group').pipe(Option.getOrUndefined, Effect.fromNullishOr);
       const { route } = resolution;
 
       const story = yield* Story.make(StudioAppNoDeps, {

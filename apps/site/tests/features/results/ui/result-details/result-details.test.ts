@@ -20,7 +20,7 @@ import { IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';
 const detailsAnswering = (fetch: Effect.Effect<typeof ResultInfoSchema.Type, OperationError>) => {
   return ResultDetailsNoDeps.pipe(
     Component.provide([
-      ResultInfo.toLayer(Effect.succeed(Function.constant(fetch))),
+      ResultInfo.toLayer(fetch.pipe(Function.constant, Effect.succeed)),
       GenerationProgress.toLayer(
         Effect.succeed(() => {
           return Stream.never;

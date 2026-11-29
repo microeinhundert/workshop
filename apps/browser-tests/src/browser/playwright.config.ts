@@ -18,7 +18,7 @@ const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
 /**
  * Folder of the screenshots a capture spec compares its pages with, set by `verify` only.
  */
-const BASELINE_FOLDER = Effect.runSync(Config.option(Config.String(BASELINE_FOLDER_VARIABLE)));
+const BASELINE_FOLDER = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 
 /**
  * The options of where a run reads and writes the screenshots `toHaveScreenshot` compares with.

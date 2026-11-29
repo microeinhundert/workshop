@@ -90,7 +90,7 @@ export class EncryptedCredentialVault implements CredentialVault {
         return requireEncryptionKey(configured);
       });
 
-      const keyBytes = yield* Effect.fromResult(Hex.decode(Redacted.value(hexKey))).pipe(Effect.mapError(failure));
+      const keyBytes = yield* hexKey.pipe(Redacted.value, Hex.decode, Effect.fromResult, Effect.mapError(failure));
 
       return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
     },

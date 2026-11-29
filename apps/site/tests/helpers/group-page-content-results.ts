@@ -1,4 +1,4 @@
-import { Cause, Option, Schema } from 'effect';
+import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -42,12 +42,10 @@ export const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loadi
  */
 export const CONTENT_RESULTS: Readonly<Record<typeof ContentState.Type, AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError>>> = {
   empty: AsyncResult.success(EMPTY),
-  failed: AsyncResult.failure(
-    Cause.fail(
-      OperationError.make({
-        message: 'Studio could not load the group',
-      }),
-    ),
+  failed: AsyncResult.fail(
+    OperationError.make({
+      message: 'Studio could not load the group',
+    }),
   ),
   loaded: AsyncResult.success(LOADED),
   loading: AsyncResult.initial(),

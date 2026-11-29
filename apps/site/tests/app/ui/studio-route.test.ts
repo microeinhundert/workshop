@@ -11,7 +11,8 @@ import { StudioRoute } from '#src/app/ui/studio-route.ts';
  */
 const resolved = (url: string) => {
   const resolution = StudioRoute.resolve(url);
-  assertTrue(Option.isSome(resolution));
+  const isResolved = Option.isSome(resolution);
+  assertTrue(isResolved);
 
   return {
     invalid: resolution.value.invalid,

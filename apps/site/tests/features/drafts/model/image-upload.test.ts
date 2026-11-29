@@ -16,7 +16,7 @@ describe('Image uploads', () => {
         role: 'scene',
       });
 
-      const failure = yield* Effect.flip(Effect.fromResult(upload));
+      const failure = yield* upload.pipe(Effect.fromResult, Effect.flip);
 
       assert.instanceOf(failure, ValidationError);
     });

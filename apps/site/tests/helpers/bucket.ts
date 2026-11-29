@@ -30,7 +30,7 @@ export const isStored = (bucket: StoredBucket, key: string) => {
  * Every stored key, in insertion order.
  */
 export const storedKeys = (bucket: StoredBucket) => {
-  return Array.fromIterable(MutableHashMap.keys(bucket.objects));
+  return bucket.objects.pipe(MutableHashMap.keys, Array.fromIterable);
 };
 
 /**
@@ -62,7 +62,7 @@ export const storedJson = Effect.fn('storedJson')(function* <Type, Encoded>(buck
 export const storedEncoded = Effect.fn('storedEncoded')(function* <Type, Encoded>(bucket: StoredBucket, record: StoredRecord<Type, Encoded>) {
   const text = yield* storedJsonText(bucket, record.key);
 
-  return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.toEncoded(record.schema)))(text);
+  return yield* record.schema.pipe(Schema.toEncoded, Schema.fromJsonString, Schema.decodeEffect)(text);
 });
 
 /**
@@ -81,7 +81,7 @@ export const storedText = (bucket: StoredBucket, key: string) => {
  * Stores the persisted form of a record, as Studio stores its records.
  */
 export const storeJson = Effect.fn('storeJson')(function* <Type, Encoded>(bucket: StoredBucket, record: StoredRecord<Type, Encoded>, value: Encoded) {
-  const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.toEncoded(record.schema)))(value);
+  const text = yield* record.schema.pipe(Schema.toEncoded, Schema.fromJsonString, Schema.encodeEffect)(value);
 
   yield* Effect.promise(() => {
     return bucket.put(record.key, text);

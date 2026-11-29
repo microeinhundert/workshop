@@ -55,7 +55,7 @@ const encodeBody = (body: RequestBody) => {
   }
 
   if (UrlParams.isUrlParams(body)) {
-    return Effect.succeed<BodyInit>(UrlParams.toString(body));
+    return body.pipe(UrlParams.toString, Effect.succeed<BodyInit>);
   }
 
   return encodeJson(body);

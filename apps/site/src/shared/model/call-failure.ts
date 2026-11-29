@@ -65,7 +65,7 @@ export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, Stream
     });
   }
 
-  if (Option.isNone(AsyncResult.value(result))) {
+  if (result.pipe(AsyncResult.value, Option.isNone)) {
     return Option.some({
       failed: false,
       message: LOADING_MESSAGE,

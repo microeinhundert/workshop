@@ -38,7 +38,7 @@ const PAGE = {
  * never, and its commands issued through the Studio RPC client.
  */
 const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>, progress: Stream.Stream<typeof GroupStateSchema.Type> = Stream.never) => {
-  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.toLayer(Effect.succeed(Function.constant(fetch))), GroupProgress.toLayer(Effect.succeed(Function.constant(progress)))]));
+  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GroupProgress.toLayer(progress.pipe(Function.constant, Effect.succeed))]));
 };
 
 /**

@@ -12,7 +12,7 @@ describe('Studio RPCs', () => {
         cause: new Error('https://private.example/path?secret=key'),
       });
 
-      const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(RPC_DEFECT)))(defect);
+      const text = yield* RPC_DEFECT.pipe(Schema.toCodecJson, Schema.fromJsonString, Schema.encodeEffect)(defect);
 
       assert.notMatch(text, /private\.example|secret/u);
     });

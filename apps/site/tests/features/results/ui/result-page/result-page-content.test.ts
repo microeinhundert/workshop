@@ -4,7 +4,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Array, Cause, Effect, Function, Layer, pipe, Predicate, Schema } from 'effect';
+import { Array, Effect, Function, Layer, pipe, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -33,12 +33,10 @@ const BARE_RESULT = finishedResult(generationRef('draft', 'result'));
  */
 const CONTENT_RESULTS: Readonly<Record<typeof ContentState.Type, AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>>> = {
   empty: AsyncResult.success(BARE_RESULT),
-  failed: AsyncResult.failure(
-    Cause.fail(
-      NotFoundError.make({
-        message: 'Generation not found',
-      }),
-    ),
+  failed: AsyncResult.fail(
+    NotFoundError.make({
+      message: 'Generation not found',
+    }),
   ),
   loaded: AsyncResult.success(CITING_RESULT),
   loading: AsyncResult.initial(),

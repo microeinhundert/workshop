@@ -213,10 +213,12 @@ export const LibraryPageNoDeps = Html.component({
     };
   },
   subscriptions: ($) => {
-    return Option.toArray(
-      Option.flatMap(settledPage(shownListing($.props.query, $.queries)), (page) => {
+    return shownListing($.props.query, $.queries).pipe(
+      settledPage,
+      Option.flatMap((page) => {
         return replacedImage(placeOf($.props, $.model), pageImages(page), replacedWith);
       }),
+      Option.toArray,
     );
   },
   update: {

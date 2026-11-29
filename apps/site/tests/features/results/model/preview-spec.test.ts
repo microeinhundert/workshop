@@ -25,7 +25,7 @@ const decodeQuery = Schema.decodeResult(Schema.RecordFromUrlParams.pipe(Schema.d
  * The parameters of a preview URL with the given query text.
  */
 const queryParams = (query: string) => {
-  return Url.urlParams(Result.getOrThrow(Url.fromString(`https://studio.example/image?${query}`)));
+  return Url.fromString(`https://studio.example/image?${query}`).pipe(Result.getOrThrow, Url.urlParams);
 };
 
 /**
@@ -62,19 +62,16 @@ describe('Preview spec', () => {
       width: RequestedWidth,
     },
     ({ view, width }) => {
-      return Option.exists(
-        Result.getSuccess(
-          decodeQuery(
-            UrlParams.fromInput({
-              version: PREVIEW_VERSION,
-              view,
-              width: `${width}`,
-            }),
-          ),
-        ),
-        (request) => {
+      return UrlParams.fromInput({
+        version: PREVIEW_VERSION,
+        view,
+        width: `${width}`,
+      }).pipe(
+        decodeQuery,
+        Result.getSuccess,
+        Option.exists((request) => {
           return request.view === view && request.width === width;
-        },
+        }),
       );
     },
   );

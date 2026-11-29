@@ -6,7 +6,7 @@ import { TestClock } from 'effect/testing';
  * Waits a millisecond on the real clock, a turn of the event loop in which Promise work outside the test scheduler can
  * come back.
  */
-const realTurn = TestClock.withLive(Effect.sleep(Duration.millis(1)));
+const realTurn = Duration.millis(1).pipe(Effect.sleep, TestClock.withLive);
 
 /**
  * The most settles `settledRuns` takes before it fails the test.

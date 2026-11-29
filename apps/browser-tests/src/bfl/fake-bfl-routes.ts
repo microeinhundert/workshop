@@ -79,7 +79,7 @@ const refuse = (status: number, detail: string) => {
  * Runs a handler for a request with an accepted key; the designated invalid key and a missing key are refused.
  */
 const withAcceptedKey = Effect.fnUntraced(function* <Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Requirements>) {
-  const headers = yield* Effect.option(HttpServerRequest.schemaHeaders(KeyHeaderSchema));
+  const headers = yield* KeyHeaderSchema.pipe(HttpServerRequest.schemaHeaders, Effect.option);
 
   if (Option.isNone(headers) || headers.value['x-key'] === INVALID_BFL_KEY) {
     return yield* refuse(403, 'Not authenticated - Invalid Authentication');
@@ -91,13 +91,9 @@ const withAcceptedKey = Effect.fnUntraced(function* <Requirements>(handler: Effe
 /**
  * The credits read the Site verifies a key with.
  */
-const readCredits = withAcceptedKey(
-  Effect.orDie(
-    creditsAnswer({
-      credits: CREDITS,
-    }),
-  ),
-);
+const readCredits = creditsAnswer({
+  credits: CREDITS,
+}).pipe(Effect.orDie, withAcceptedKey);
 
 /**
  * Opens a new job for a submission, polled at BFL's API host.

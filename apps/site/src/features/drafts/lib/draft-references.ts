@@ -32,7 +32,7 @@ const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Resu
 export const loadStoredAsset = Effect.fnUntraced(function* (images: ImageStore, reference: ImageReference) {
   const found = yield* images.get(reference.id);
 
-  return yield* Effect.fromResult(requireStoredReference(found));
+  return yield* found.pipe(requireStoredReference, Effect.fromResult);
 });
 
 /**

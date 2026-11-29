@@ -30,7 +30,7 @@ export const hostingManifestPlugin = (): Plugin => {
   return {
     apply: 'build',
     closeBundle: () => {
-      return Effect.runPromise(copyHostingManifest(MutableRef.get(root)).pipe(Effect.provide(NodeServices.layer)));
+      return root.pipe(MutableRef.get, copyHostingManifest, Effect.provide(NodeServices.layer), Effect.runPromise);
     },
     configResolved: (config) => {
       MutableRef.set(root, config.root);

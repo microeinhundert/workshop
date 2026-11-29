@@ -81,7 +81,7 @@ export const errorResponse = (error: InboundFailure | StudioFailure) => {
  * The web response of a typed failure, for the Remix side of the Worker.
  */
 export const failureResponse = (error: InboundFailure | StudioFailure) => {
-  return HttpServerResponse.toWeb(errorResponse(error));
+  return error.pipe(errorResponse, HttpServerResponse.toWeb);
 };
 
 /**

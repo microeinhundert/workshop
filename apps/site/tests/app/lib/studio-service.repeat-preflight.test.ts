@@ -38,14 +38,12 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const failure = yield* Effect.flip(
-        withoutBflConnection(
-          app.repeat({
-            ...ref,
-            repeatRequestId: REPEAT,
-          }),
-        ),
-      );
+      const failure = yield* app
+        .repeat({
+          ...ref,
+          repeatRequestId: REPEAT,
+        })
+        .pipe(withoutBflConnection, Effect.flip);
 
       const { generations } = yield* app.listGenerations({});
       assert.strictEqual(failure._tag, 'ConnectionRequiredError');

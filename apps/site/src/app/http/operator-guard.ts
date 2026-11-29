@@ -43,7 +43,7 @@ const tokenDigest = Effect.fnUntraced(function* (token: string) {
  * lengths leak.
  */
 const isSameToken = Effect.fnUntraced(function* (expected: Redacted.Redacted, received: string) {
-  const expectedDigest = yield* tokenDigest(Redacted.value(expected));
+  const expectedDigest = yield* expected.pipe(Redacted.value, tokenDigest);
   const receivedDigest = yield* tokenDigest(received);
 
   return Mac.timingSafeEqual(expectedDigest, receivedDigest);

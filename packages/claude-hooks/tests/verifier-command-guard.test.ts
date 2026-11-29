@@ -18,7 +18,7 @@ describe('Verifier command guard', () => {
 
   it.effect('refuses another command with the command it refused', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(guardOn(bashCall('git push')));
+      const failure = yield* guardOn(bashCall('git push')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'CommandRefused');
       assert.include(failure.message, 'Blocked: git push');
@@ -31,7 +31,7 @@ describe('Verifier command guard', () => {
 
   it.effect('refuses input that is not a Bash call', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(guardOn(Stream.make('{"tool_input":{"file_path":"AGENTS.md"},"tool_name":"Read"}')));
+      const failure = yield* guardOn(Stream.make('{"tool_input":{"file_path":"AGENTS.md"},"tool_name":"Read"}')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'HookInputInvalid');
     });
@@ -39,7 +39,7 @@ describe('Verifier command guard', () => {
 
   it.effect('refuses input that is not JSON', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(guardOn(Stream.make('npm run check')));
+      const failure = yield* guardOn(Stream.make('npm run check')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'HookInputInvalid');
     });

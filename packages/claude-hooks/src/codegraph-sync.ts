@@ -17,7 +17,7 @@ const SHUTDOWN_GRACE = Duration.seconds(2);
  * Everything a stream of process output carried, as text.
  */
 const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return Stream.mkString(Stream.decodeText(stream));
+  return stream.pipe(Stream.decodeText, Stream.mkString);
 };
 
 /**

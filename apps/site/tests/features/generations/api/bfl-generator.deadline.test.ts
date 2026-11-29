@@ -98,18 +98,16 @@ layer(applicationLayer, {
       const client = yield* stubClient(stallingBody(reading, aborted));
       const provider = new BflImageGenerator(client);
 
-      const fiber = yield* Effect.forkScoped(
-        Effect.result(
-          provider.submit(
-            {
-              images: {},
-              prompt: 'mock',
-              resolution: '2k',
-            },
-            Redacted.make('mock'),
-          ),
-        ),
-      );
+      const fiber = yield* provider
+        .submit(
+          {
+            images: {},
+            prompt: 'mock',
+            resolution: '2k',
+          },
+          Redacted.make('mock'),
+        )
+        .pipe(Effect.result, Effect.forkScoped);
 
       yield* Deferred.await(reading);
       yield* TestClock.adjust(Duration.seconds(30));

@@ -121,7 +121,7 @@ describe('Case selection', () => {
       testPlanItems: ['Rejects a bad key'],
     });
 
-    assert.include(Result.getOrThrow(Result.flip(plan)).message, 'no case covers the test plan item "Rejects a bad key"');
+    assert.include(plan.pipe(Result.flip, Result.getOrThrow).message, 'no case covers the test plan item "Rejects a bad key"');
   });
 
   it('rejects a plan whose cases share an id', () => {
@@ -130,7 +130,7 @@ describe('Case selection', () => {
       testPlanItems: [],
     });
 
-    assert.include(Result.getOrThrow(Result.flip(plan)).message, 'two cases share the id "same"');
+    assert.include(plan.pipe(Result.flip, Result.getOrThrow).message, 'two cases share the id "same"');
   });
 
   it('accepts "nothing to test" for a pull request without a test plan', () => {
@@ -160,6 +160,6 @@ describe('Case selection', () => {
       },
     );
 
-    assert.include(Result.getOrThrow(Result.flip(plan)).message, 'finds nothing to test ("A pure refactor.")');
+    assert.include(plan.pipe(Result.flip, Result.getOrThrow).message, 'finds nothing to test ("A pure refactor.")');
   });
 });

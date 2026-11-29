@@ -50,7 +50,7 @@ const shownNotice = (props: ConnectionStatusCardProps): PageNotice => {
     return props.notice.value;
   }
 
-  if (AsyncResult.isFailure(props.status) && Option.isNone(AsyncResult.value(props.status))) {
+  if (AsyncResult.isFailure(props.status) && props.status.pipe(AsyncResult.value, Option.isNone)) {
     return {
       failed: true,
       message: causeFailureMessage(props.status.cause),

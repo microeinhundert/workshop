@@ -82,7 +82,7 @@ const settledChange = (confirmation: string) => {
  */
 export class SetConnection extends Command.Service<SetConnection>()('@studio/site/features/connections/ui/connection/connection/SetConnection', {
   args: {
-    key: Schema.optionalKey(Schema.Redacted(Schema.String)),
+    key: Schema.String.pipe(Schema.Redacted, Schema.optionalKey),
   },
   invalidates: () => {
     return [ConnectionStatus];
@@ -210,7 +210,7 @@ export const ConnectionPageNoDeps = Html.component({
         return $.model;
       }
 
-      if (String.isEmpty(Redacted.value(key))) {
+      if (key.pipe(Redacted.value, String.isEmpty)) {
         return $.evolve({
           notice: Option.some({
             failed: true,

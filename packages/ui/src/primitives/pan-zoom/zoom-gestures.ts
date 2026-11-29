@@ -116,7 +116,7 @@ const resetOffScreen = (zooming: Zooming, changes: Stream.Stream<TrackZoomGestur
   return changes.pipe(
     Stream.runForEach(({ isShown }) => {
       return Effect.sync(() => {
-        if (!isShown && isZoomed(MutableRef.get(zooming.view))) {
+        if (!isShown && zooming.view.pipe(MutableRef.get, isZoomed)) {
           MutableRef.set(zooming.view, UNZOOMED);
           draw(zooming.host, UNZOOMED);
         }

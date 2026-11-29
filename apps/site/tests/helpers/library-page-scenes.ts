@@ -55,7 +55,7 @@ export const newest = (filter?: LibraryFilter): typeof LibraryPageProps.Type => 
  * The library page with both listings answered by the given fetch, each page marked with the listing it came from.
  */
 export const libraryPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return LibraryPageNoDeps.pipe(Component.provide([ListImages.toLayer(Effect.succeed(Function.constant(fetch))), ListFavorites.toLayer(Effect.succeed(Function.constant(fetch)))]));
+  return LibraryPageNoDeps.pipe(Component.provide([ListImages.toLayer(fetch.pipe(Function.constant, Effect.succeed)), ListFavorites.toLayer(fetch.pipe(Function.constant, Effect.succeed))]));
 };
 
 /**
