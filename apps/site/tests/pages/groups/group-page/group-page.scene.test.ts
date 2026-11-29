@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
@@ -6,7 +7,7 @@ import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/pages/groups/group-page/group-page-messages.ts';
-import { GroupPageNoDeps } from '#src/pages/groups/group-page/group-page.ts';
+import { GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -28,6 +29,18 @@ const STATUS = HtmlLocator.role('status');
  * The page's region while it loads.
  */
 const BUSY = Locator.attr('aria-busy', 'true');
+
+/**
+ * The hero header of the group, which holds its controls.
+ */
+const HEADER = Locator.tag('header');
+
+/**
+ * The line that tells where the group stands.
+ */
+const PROGRESS = HtmlLocator.role('region', {
+  name: 'Group progress',
+});
 
 /**
  * The heading of the given name.
@@ -90,6 +103,51 @@ describe('Group page scenes', () => {
         .toExist()
         .expect(button('Refresh status'))
         .toExist();
+    });
+  });
+
+  it.effect('puts "Refresh status" in the header beside "Delete group", where pressing it loads the group again and turns it off until the progress opens', () => {
+    return Effect.gen(function* () {
+      const scene = yield* groupScene;
+
+      scene
+        .loaded('saved', finishedGroup(ADDRESS))
+        .expectMount(placedTile('none', 0))
+        .expect(Locator.inside(HEADER, button('Delete group')))
+        .toExist()
+        .expect(Locator.inside(HEADER, button('Refresh status')))
+        .toBeDisabled(false)
+        .click(button('Refresh status'))
+        .expectExact(RefreshGroup.make(ADDRESS))
+        .resolve(RefreshGroup, Component.noop)
+        .keepPending('progress')
+        .expect(Locator.inside(HEADER, button('Refresh status')))
+        .toBeDisabled();
+    });
+  });
+
+  it.effect('turns "Refresh status" off while the group generates, whose progress tells how many images are ready', () => {
+    return Effect.gen(function* () {
+      const scene = yield* groupScene;
+
+      scene
+        .loaded(
+          'saved',
+          group({
+            counts: counts({
+              ready: 1,
+            }),
+            polling: {
+              continuePolling: true,
+            },
+          }),
+        )
+        .expect(Locator.inside(HEADER, button('Refresh status')))
+        .toBeDisabled()
+        .expect(Locator.inside(PROGRESS, Locator.attr('id', 'notice')))
+        .toHaveText('1 of 4 ready')
+        .expect(Locator.inside(PROGRESS, HtmlLocator.role('progressbar')))
+        .toHaveAttribute('value', '1');
     });
   });
 

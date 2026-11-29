@@ -71,7 +71,7 @@ layer(TestHost.layer())('Group hero', (it) => {
     });
   });
 
-  it.effect('turns "Refresh status" off while the group is refreshing', () => {
+  it.effect('lays "Refresh status" right after "Delete group", turned off while the group is refreshing', () => {
     return Effect.gen(function* () {
       const view = yield* renderedHero({
         ...heroOf(LOADED_GROUP),
