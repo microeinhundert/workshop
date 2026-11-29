@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Array, Schema } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -36,23 +36,46 @@ export const CROWD = Array.map(Array.range(1, 30), (place) => {
 });
 
 /**
- * Whether the grid sections its images by day, and whether {@link CROWD} comes before {@link IMAGES}.
+ * Images listed out of the order of their days, as favorites are by when they were starred: one of Nov 20, one of
+ * Nov 5, then another of Nov 20, so Nov 20 runs twice.
+ */
+export const INTERLEAVED = Array.map(
+  [
+    imageCard('starred-last', {
+      created: '2026-11-20T18:00:00Z',
+    }),
+    imageCard('starred-between', {
+      created: '2026-11-05',
+    }),
+    imageCard('starred-first', {
+      created: '2026-11-20T09:00:00Z',
+    }),
+  ],
+  cardImage,
+);
+
+/**
+ * The listings a {@link GridHost} can draw: `few` is {@link IMAGES}, `crowded` is {@link CROWD} before them and
+ * `interleaved` is {@link INTERLEAVED}.
+ */
+const GridListingSchema = Schema.Literals(['few', 'crowded', 'interleaved']);
+
+/**
+ * The images of each listing a {@link GridHost} can draw.
+ */
+const LISTINGS: Readonly<Record<typeof GridListingSchema.Type, readonly ViewerImage[]>> = {
+  crowded: Array.appendAll(CROWD, IMAGES),
+  few: IMAGES,
+  interleaved: INTERLEAVED,
+};
+
+/**
+ * Whether the grid sections its images by day, and the listing it draws.
  */
 export const GridHostProps = Schema.Struct({
   byDay: Schema.Boolean,
-  isCrowded: Schema.Boolean,
+  listing: GridListingSchema,
 });
-
-/**
- * The images a {@link GridHost} draws: {@link IMAGES}, after {@link CROWD} when crowded.
- */
-const hostImages = (isCrowded: boolean) => {
-  if (isCrowded) {
-    return Array.appendAll(CROWD, IMAGES);
-  }
-
-  return IMAGES;
-};
 
 /**
  * The message the grid sends to open the image at a position.
@@ -64,7 +87,7 @@ export const GridHostMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * A component that draws the grid of {@link hostImages} and keeps the position it last opened.
+ * A component that draws the grid of one of the {@link LISTINGS} and keeps the position it last opened.
  */
 export const GridHost = Html.component({
   message: GridHostMessage,
@@ -98,7 +121,7 @@ export const GridHost = Html.component({
         props: {
           byDay: h.props.byDay,
           enter: 'none',
-          images: hostImages(h.props.isCrowded),
+          images: LISTINGS[h.props.listing],
           layout: 'images',
         },
       }),

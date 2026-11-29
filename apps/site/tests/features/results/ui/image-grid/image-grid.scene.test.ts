@@ -2,10 +2,11 @@
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
 import { imageKey } from '#src/features/results/model/viewer-image.ts';
-import { CROWD, GridHost, IMAGES } from '#tests/helpers/image-grid-fixtures.ts';
+import { CROWD, GridHost, type GridHostProps, IMAGES, INTERLEAVED } from '#tests/helpers/image-grid-fixtures.ts';
+import { placedTile } from '#tests/helpers/library-page-scenes.ts';
 
 /**
  * The cells a section of a scene draws.
@@ -31,45 +32,93 @@ const sectionAt = (sections: readonly Locator.Node[], index: number) => {
 };
 
 /**
- * The sections of the crowded grid, drawn as on the server: the mounts that measure the grid and move its tiles are
- * left running, unacknowledged, since they never run there.
+ * The sections a grid draws, with the motion of each tile it draws, at the given positions of the listing,
+ * acknowledged.
+ */
+const drawnSections = (props: typeof GridHostProps.Type, tiles: readonly number[]) => {
+  return Effect.map(HtmlScene.make(GridHost, props), (scene) => {
+    return Array.reduce(tiles, scene, (steps, index) => {
+      return steps.expectMount(placedTile('none', index));
+    }).all(Locator.tag('section'));
+  });
+};
+
+/**
+ * The sections of the crowded grid: by day, the first screen of the crowded day and both earlier days in full;
+ * otherwise the first screen of the one section.
  */
 const crowdedSections = (byDay: boolean) => {
-  return HtmlScene.start(GridHost, {
-    byDay,
-    isCrowded: true,
-  }).all(Locator.tag('section'));
+  const firstScreen = Array.range(0, 23);
+
+  return drawnSections(
+    {
+      byDay,
+      listing: 'crowded',
+    },
+    byDay ? Array.appendAll(firstScreen, [30, 31, 32]) : firstScreen,
+  );
 };
 
 describe('Image grid scene', () => {
-  it('draws the first screen of a section, each tile keyed by its image', () => {
-    const crowd = sectionAt(crowdedSections(true), 0);
+  it.effect('draws the first screen of a section, each tile keyed by its image', () => {
+    return Effect.gen(function* () {
+      const sections = yield* crowdedSections(true);
+      const crowd = sectionAt(sections, 0);
 
-    assert.deepStrictEqual(cellAttrs(cellsOf(crowd), 'data-key'), Array.map(Array.take(CROWD, 24), imageKey));
+      assert.deepStrictEqual(cellAttrs(cellsOf(crowd), 'data-key'), Array.map(Array.take(CROWD, 24), imageKey));
+    });
   });
 
-  it('places each tile drawn in its whole section', () => {
-    const cells = cellsOf(sectionAt(crowdedSections(true), 0));
+  it.effect('places each tile drawn in its whole section', () => {
+    return Effect.gen(function* () {
+      const sections = yield* crowdedSections(true);
+      const cells = cellsOf(sectionAt(sections, 0));
 
-    assert.deepStrictEqual(cellAttrs(cells, 'aria-posinset'), Array.map(Array.range(1, 24), String));
-    assert.deepStrictEqual(Array.dedupe(cellAttrs(cells, 'aria-setsize')), ['30']);
+      assert.deepStrictEqual(cellAttrs(cells, 'aria-posinset'), Array.map(Array.range(1, 24), String));
+      assert.deepStrictEqual(Array.dedupe(cellAttrs(cells, 'aria-setsize')), ['30']);
+    });
   });
 
-  it('sizes and numbers each day section on its own', () => {
-    const sections = crowdedSections(true);
+  it.effect('sizes and numbers each day section on its own', () => {
+    return Effect.gen(function* () {
+      const sections = yield* crowdedSections(true);
 
-    assert.deepStrictEqual(
-      Array.map([sectionAt(sections, 1), sectionAt(sections, 2)], (section) => {
-        return cellAttrs(cellsOf(section), 'aria-setsize');
-      }),
-      [['2', '2'], ['1']],
-    );
+      assert.deepStrictEqual(
+        Array.map([sectionAt(sections, 1), sectionAt(sections, 2)], (section) => {
+          return cellAttrs(cellsOf(section), 'aria-setsize');
+        }),
+        [['2', '2'], ['1']],
+      );
+    });
   });
 
-  it('draws the first screen of one section of every image when it does not section them by day', () => {
-    const sections = crowdedSections(false);
-    const cells = Array.flatMap(sections, cellsOf);
+  it.effect('draws the first screen of one section of every image when it does not section them by day', () => {
+    return Effect.gen(function* () {
+      const sections = yield* crowdedSections(false);
+      const cells = Array.flatMap(sections, cellsOf);
 
-    assert.deepStrictEqual([sections.length, cells.length, Array.dedupe(cellAttrs(cells, 'aria-setsize'))], [1, 24, [String(CROWD.length + IMAGES.length)]]);
+      assert.deepStrictEqual([sections.length, cells.length, Array.dedupe(cellAttrs(cells, 'aria-setsize'))], [1, 24, [String(CROWD.length + IMAGES.length)]]);
+    });
+  });
+
+  it.effect('draws a day that runs twice, as favorites starred out of order do, as two sections of their own', () => {
+    return Effect.gen(function* () {
+      const sections = yield* drawnSections(
+        {
+          byDay: true,
+          listing: 'interleaved',
+        },
+        [0, 1, 2],
+      );
+
+      assert.deepStrictEqual(
+        Array.map(sections, (section) => {
+          return cellAttrs(cellsOf(section), 'data-key');
+        }),
+        Array.map(INTERLEAVED, (image) => {
+          return [imageKey(image)];
+        }),
+      );
+    });
   });
 });

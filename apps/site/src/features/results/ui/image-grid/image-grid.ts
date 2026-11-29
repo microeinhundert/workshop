@@ -4,7 +4,7 @@ import { VirtualGrid } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
 import { FIRST_SCREEN_TILES, tilePriority } from '#src/features/results/model/image-priority.ts';
-import { type GridEntry, gridSections, type ImageSection } from '#src/features/results/model/image-sections.ts';
+import { type GridEntry, gridSections, type ImageSection, sectionKeys } from '#src/features/results/model/image-sections.ts';
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
 import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
@@ -44,9 +44,11 @@ interface ImageGridLabelOptions {
 }
 
 /**
- * Options of {@link ImageGridSection}: the grid's, with the section it draws among its `props`.
+ * Options of {@link ImageGridSection}: the grid's, the key telling the section apart from the grid's others, and the
+ * section it draws among its `props`.
  */
 interface ImageGridSectionOptions<Msg> {
+  readonly key: string;
   readonly onOpen: (index: number) => Msg;
   readonly props: ImageGridProps & {
     readonly section: ImageSection;
@@ -73,13 +75,6 @@ const entryKey = (entry: GridEntry) => {
 };
 
 /**
- * What tells a section apart from the grid's others: its day, or `all` for the one section of an unsectioned grid.
- */
-const sectionKey = (section: ImageSection) => {
-  return Option.getOrElse(section.label, Function.constant('all'));
-};
-
-/**
  * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
  * the visible part of the page and, on the server, the first screen of them, which load eagerly.
  */
@@ -99,7 +94,7 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
         },
       });
     },
-    key: sectionKey(props.section),
+    key: options.key,
     props: {
       class: tileGridClass(props.layout),
       initialCount: FIRST_SCREEN_TILES,
@@ -116,7 +111,7 @@ const ImageGridSection = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<
   const { section } = options.props;
 
   return h.section
-    .key(sectionKey(section))
+    .key(options.key)
     .class(styles.section)
     .children(
       ...ImageGridLabel(h, {
@@ -131,9 +126,12 @@ const ImageGridSection = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<
  * open; the viewer it opens belongs to the page.
  */
 export const ImageGrid = <Msg>(h: Html.H<Msg>, options: ImageGridOptions<Msg>) => {
+  const sections = gridSections(options.props.images, options.props.byDay);
+
   return h.div.class(styles.sections).children(
-    Array.map(gridSections(options.props.images, options.props.byDay), (section) => {
+    Array.map(Array.zip(sections, sectionKeys(sections)), ([section, key]) => {
       return ImageGridSection(h, {
+        key,
         onOpen: options.onOpen,
         props: {
           ...options.props,

@@ -38,8 +38,9 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * equal columns, whose columns the kit reads from the cells it draws, so the grid's breakpoints keep working. Each
  * cell is a `<div>` keyed by its item's key that holds `cell` of its item and says where it sits in the whole grid
  * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. The server, and
- * a host that runs no mounts, draws the first `initialCount` cells; the cell that holds focus stays drawn wherever the
- * page scrolls, and cells put before the visible ones leave those in place. It scrolls with the page.
+ * a host that runs no mounts, draws the first `initialCount` cells. The kit keeps the focused cell drawn wherever the
+ * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
+ * the cell drawn some other way. Cells put before the visible ones leave those in place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
   const { initialCount, items, keyOf } = options.props;

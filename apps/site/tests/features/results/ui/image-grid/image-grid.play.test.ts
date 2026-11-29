@@ -12,7 +12,7 @@ layer(TestHost.layer())('Image grid play', (it) => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(GridHost, {
         byDay: true,
-        isCrowded: false,
+        listing: 'few',
       });
 
       yield* play.click(

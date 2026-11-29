@@ -135,7 +135,9 @@ image, group members included, sectioned by day, in pages of 50 (`ListImages`).
 The grid, like a group page's, is virtualized: each day draws only the tiles near
 the visible part of the page and holds room for the rest (`VirtualGrid` of
 `@studio/ui`, on Effect UI kit's `VirtualList`); the server draws the first 24
-tiles of each day, the first screen, and the tile that holds focus stays drawn.
+tiles of each day, the first screen. The tile that opened the viewer stays drawn
+while the viewer is open, since the modal locks the page's scroll, so focus goes
+back to it as the viewer closes.
 Pressing a tile opens the viewer over the grid, where a swipe moves through the
 page's images. The image in view stays in view when a repeat adds an image or
 another image leaves the list; a deleted image gives way to the next one

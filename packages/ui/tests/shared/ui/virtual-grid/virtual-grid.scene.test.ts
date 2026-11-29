@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Schema } from 'effect';
+import { Array, Effect, Function, Schema } from 'effect';
 
 import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
@@ -45,46 +45,64 @@ const LettersHost = Html.component({
 });
 
 /**
- * The grid of the host, drawn as on the server: the mount that measures it is left running, unacknowledged, since it
- * never runs there.
+ * The grid of the host as a scene draws it.
  */
-const drawnGrid = () => {
-  return HtmlScene.start(LettersHost, {}).get(Locator.attr('role', 'list'));
+const drawnGrid = Effect.map(HtmlScene.make(LettersHost, {}), (scene) => {
+  return scene.get(Locator.attr('role', 'list'));
+});
+
+/**
+ * The cells a grid draws.
+ */
+const cellsOf = (grid: Locator.Node) => {
+  return Locator.all(grid, Locator.attr('role', 'listitem'));
 };
 
 /**
- * The value of one attribute on each cell the grid draws.
+ * The value of one attribute on each of the cells.
  */
-const cellAttrs = (name: string) => {
-  return Array.map(Locator.all(drawnGrid(), Locator.attr('role', 'listitem')), (cell) => {
+const cellAttrs = (cells: readonly Locator.Node[], name: string) => {
+  return Array.map(cells, (cell) => {
     return cell.attrs?.[name];
   });
 };
 
 describe('Virtual grid scene', () => {
-  it('draws the first cells, each keyed by its item and holding its content', () => {
-    const cells = Locator.all(drawnGrid(), Locator.attr('role', 'listitem'));
+  it.effect('draws the first cells, each keyed by its item and holding its content', () => {
+    return Effect.gen(function* () {
+      const grid = yield* drawnGrid;
+      const cells = cellsOf(grid);
 
-    assert.deepStrictEqual(
-      [cellAttrs('data-key'), Array.map(cells, Locator.textOf)],
-      [
-        ['letter-a', 'letter-b', 'letter-c', 'letter-d'],
-        ['a', 'b', 'c', 'd'],
-      ],
-    );
+      assert.deepStrictEqual(
+        [cellAttrs(cells, 'data-key'), Array.map(cells, Locator.textOf)],
+        [
+          ['letter-a', 'letter-b', 'letter-c', 'letter-d'],
+          ['a', 'b', 'c', 'd'],
+        ],
+      );
+    });
   });
 
-  it('places each cell drawn among all the items', () => {
-    assert.deepStrictEqual(
-      [cellAttrs('aria-posinset'), cellAttrs('aria-setsize')],
-      [
-        ['1', '2', '3', '4'],
-        ['10', '10', '10', '10'],
-      ],
-    );
+  it.effect('places each cell drawn among all the items', () => {
+    return Effect.gen(function* () {
+      const grid = yield* drawnGrid;
+      const cells = cellsOf(grid);
+
+      assert.deepStrictEqual(
+        [cellAttrs(cells, 'aria-posinset'), cellAttrs(cells, 'aria-setsize')],
+        [
+          ['1', '2', '3', '4'],
+          ['10', '10', '10', '10'],
+        ],
+      );
+    });
   });
 
-  it('lays the cells out in the caller’s grid', () => {
-    assert.strictEqual(drawnGrid().attrs?.class, 'letters');
+  it.effect('lays the cells out in the caller’s grid', () => {
+    return Effect.gen(function* () {
+      const grid = yield* drawnGrid;
+
+      assert.strictEqual(grid.attrs?.class, 'letters');
+    });
   });
 });

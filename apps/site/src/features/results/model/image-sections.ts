@@ -1,4 +1,4 @@
-import { Array, Equal, Option } from 'effect';
+import { Array, Equal, Function, Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 
@@ -75,4 +75,32 @@ export const gridSections = (images: readonly ViewerImage[], byDay: boolean): re
       label: Option.none(),
     },
   ];
+};
+
+/**
+ * The name of a section's day, or `all` for the one section of an unsectioned grid.
+ */
+const sectionName = (section: ImageSection) => {
+  return Option.getOrElse(section.label, Function.constant('all'));
+};
+
+/**
+ * What tells each section apart from the grid's others: its day, and for a later run of a day already shown, such as
+ * favorites listed by when they were starred, the run's place among that day's runs (`Nov 20, 2026 · 2`). A section
+ * keeps its key as images join or leave it, so its tiles stay in place.
+ */
+export const sectionKeys = (sections: readonly ImageSection[]): readonly string[] => {
+  return Array.map(sections, (section, index) => {
+    const name = sectionName(section);
+
+    const run = Array.countBy(Array.take(sections, index), (earlier) => {
+      return sectionName(earlier) === name;
+    });
+
+    if (run === 0) {
+      return name;
+    }
+
+    return `${name} · ${run + 1}`;
+  });
 };

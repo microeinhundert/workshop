@@ -17,7 +17,7 @@ import grids from '#src/shared/ui/tile-grid/tile-grid.module.css';
 const renderedSections = Effect.fn('renderedSections')(function* (byDay: boolean) {
   const { container } = yield* ssr(GridHost, {
     byDay,
-    isCrowded: false,
+    listing: 'few',
   });
 
   return Array.map(Array.fromIterable(container.querySelectorAll(`.${styles.sections} > .${styles.section}`)), (section) => {
@@ -49,7 +49,7 @@ layer(TestHost.layer())('Image grid', (it) => {
     return Effect.gen(function* () {
       const { container } = yield* ssr(GridHost, {
         byDay: true,
-        isCrowded: false,
+        listing: 'few',
       });
 
       const violations = yield* accessibilityViolations(container);
