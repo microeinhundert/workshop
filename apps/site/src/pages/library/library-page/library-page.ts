@@ -1,13 +1,13 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Match, Option, Predicate, Struct } from 'effect';
+import { Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { keyAt, openedViewer, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
@@ -15,7 +15,7 @@ import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, repla
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
 import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
-import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
+import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
@@ -113,12 +113,15 @@ export const LibraryPageNoDeps = Html.component({
         }),
       });
 
-      return Match.value($.model.listed).pipe(
-        Match.when('never', Function.constant(shown)),
-        Match.orElse(() => {
-          return shown.viewTransition(['library']);
-        }),
-      );
+      const viewer = openedViewer(place, {
+        images,
+      });
+
+      if (!isListingTransition($.model.listed, viewer.open)) {
+        return shown;
+      }
+
+      return shown.viewTransition(['library']);
     },
     OpenedImage: ($, { index }) => {
       const listing = shownListing(libraryQuery($.props), $.queries);

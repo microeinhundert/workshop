@@ -29,3 +29,12 @@ export const JOINED_ENTER: Readonly<Record<ListingAnswers, Enter>> = {
   never: 'none',
   once: 'none',
 };
+
+/**
+ * Whether a listing's change plays as a view transition: only once the listing settled on a page after the first, and
+ * never while something open covers it, since the transition draws its snapshot of the page above the top layer, so
+ * the listing would flash over a viewer open on it.
+ */
+export const isListingTransition = (listed: ListingAnswers, isCovered: boolean) => {
+  return listed !== 'never' && !isCovered;
+};

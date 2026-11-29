@@ -1,13 +1,13 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Match, Schema } from 'effect';
+import { Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
 import { GroupsPageMessage, GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
+import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -59,12 +59,11 @@ export const GroupsPageNoDeps = Html.component({
         listed: ANSWERS_AFTER[$.model.listed],
       });
 
-      return Match.value($.model.listed).pipe(
-        Match.when('never', Function.constant(next)),
-        Match.orElse(() => {
-          return next.viewTransition(['groups']);
-        }),
-      );
+      if (!isListingTransition($.model.listed, false)) {
+        return next;
+      }
+
+      return next.viewTransition(['groups']);
     },
   },
   view: (h, model) => {
