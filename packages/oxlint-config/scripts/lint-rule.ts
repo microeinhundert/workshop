@@ -132,7 +132,8 @@ const runFailed = (directory: string, errors: string, cause: unknown) => {
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. Both outputs
  * are read at once: the report comes on standard output, and a tool that cannot start or run says why on standard error,
  * which every failure after the read carries (a report that does not decode, with what the tool printed on standard
- * output after it, an exit code that cannot be read after a signal killed the tool). A non-zero exit code alone is no failure, since Oxlint exits with one when it reports errors.
+ * output after it, an exit code that cannot be read after a signal killed the tool). A non-zero exit code alone is no
+ * failure, since Oxlint exits with one when it reports errors.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -156,7 +157,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
   });
 
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
-    return runFailed(name, String.concat(errors, output), cause);
+    return runFailed(name, `standard error:\n${errors}\nstandard output:\n${output}`, cause);
   });
 
   return Array.filterMap(report.diagnostics, (diagnostic) => {
