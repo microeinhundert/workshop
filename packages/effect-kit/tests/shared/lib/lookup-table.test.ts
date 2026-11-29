@@ -26,6 +26,14 @@ interface Labelled extends Counted {
 }
 
 /**
+ * Entries with an optional key, which an object may lack.
+ */
+interface OptionalKeyed {
+  readonly label: string;
+  readonly maybe?: number;
+}
+
+/**
  * A table made of a record with a string index signature, which a `get` by key could not total.
  */
 const makeWide = (wide: { readonly [name: string]: number }) => {
@@ -94,6 +102,19 @@ describe('LookupTable', () => {
 
         assert.isDefined(failure);
       });
+    });
+
+    it.effect('rejects a string that is no key with an invalid-type issue naming the keys', () => {
+      return Effect.gen(function* () {
+        const failure = yield* Schema.decodeUnknownEffect(TONES.keys)('info').pipe(Effect.flip);
+
+        assert.strictEqual(failure.issue._tag, 'InvalidType');
+        assert.strictEqual(failure.message, 'Expected "error" | "weight"');
+      });
+    });
+
+    it('exports no JSON Schema constraint, since a declaration has none', () => {
+      assert.deepStrictEqual(Schema.toJsonSchemaDocument(TONES.keys).schema, {});
     });
   });
 
@@ -175,6 +196,15 @@ describe('LookupTable', () => {
 
       assert.isTrue(LookupTable.isKey(pairs)('a1'));
       assert.isTrue(LookupTable.isKey(entries)('a1'));
+    });
+
+    it('rejects an optional key, which an object may lack', () => {
+      // @ts-expect-error The key `maybe` is optional, so `get` of it may be undefined.
+      const table = LookupTable.make<OptionalKeyed>({
+        label: 'x',
+      });
+
+      assert.isFalse(LookupTable.isKey(table)('maybe'));
     });
 
     it('rejects a table with no key', () => {

@@ -1,4 +1,4 @@
-import { Function, Option, Pipeable, Predicate, Record, Schema } from 'effect';
+import { Array, Function, Option, pipe, Pipeable, Predicate, Record, Schema } from 'effect';
 
 /**
  * The keys of a table's entries, which are strings.
@@ -27,10 +27,10 @@ type PatternKeys<Key> = Key extends unknown ? (OpenRecord extends KeyedRecord<Ke
 
 /**
  * What entries must satisfy to hold a total `get`: a non-empty closed set of string literal keys. A string index
- * signature, a template-literal pattern key, which no key is missing from, no key at all, and a number or symbol key,
- * which `Object.keys` reads back as a string, make this `never`.
+ * signature, a template-literal pattern key, which no key is missing from, no key at all, an optional key, which an
+ * object may lack, and a number or symbol key, which `Object.keys` reads back as a string, make this `never`.
  */
-type ClosedKeys<Held> = keyof Held extends never ? never : keyof Held extends string ? (PatternKeys<keyof Held> extends never ? unknown : never) : never;
+type ClosedKeys<Held> = keyof Held extends never ? never : keyof Held extends string ? (PatternKeys<keyof Held> extends never ? (Held extends Required<Held> ? unknown : never) : never) : never;
 
 /**
  * The entries of a table made with type arguments: every key of `Key`, each with a `Value`.
@@ -43,7 +43,9 @@ type EntriesOf<Key extends string, Value> = {
  * A static table read by a key that is not a literal. It keeps the exact keys and the value type of each key of its
  * entries, and carries a schema of its keys for boundaries. The schema is built from the keys at runtime, so its type
  * is the union of the keys and not a tuple: use it to decode and to narrow (`Schema.is`), not to derive other schemas
- * that need the keys in order.
+ * that need the keys in order. A failed decoding reports the keys (`Expected "error" | "weight"`), but it has no JSON
+ * Schema: a `declare` exports as `{}`, since only a check carries `toJsonSchema` and a check does not apply to a
+ * declaration, so do not use `keys` in a schema that is exported as JSON Schema.
  */
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
@@ -85,9 +87,20 @@ function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<s
   // membership guard, typed as the `Codec` of the keys, which is all `keys` promises.
   return new Table(
     Object.freeze(entries),
-    Schema.declare((input): input is string => {
-      return Predicate.isString(input) && Record.has(entries, input);
-    }),
+    Schema.declare(
+      (input): input is string => {
+        return Predicate.isString(input) && Record.has(entries, input);
+      },
+      {
+        expected: pipe(
+          Record.keys(entries),
+          Array.map((key) => {
+            return `"${key}"`;
+          }),
+          Array.join(' | '),
+        ),
+      },
+    ),
   );
 }
 
