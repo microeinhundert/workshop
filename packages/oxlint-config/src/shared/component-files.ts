@@ -1,0 +1,223 @@
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import type { ESTree } from 'vite-plus/lint/plugins';
+
+import { componentDefinitions, declarators } from './effect-ui-components.ts';
+import { isIdentifierNamed } from './identifier-named.ts';
+import type { FunctionLike } from './local-definitions.ts';
+import { isRuntimeFunction } from './node-types.ts';
+import { BUILDERS, CAPITAL_CASE, isViewFunction } from './view-functions.ts';
+
+/**
+ * Where a module sits: the name of its file without the extension and the name of the directory that holds it.
+ */
+export interface ModulePlace {
+  readonly directory: string;
+  readonly stem: string;
+}
+
+/**
+ * A component a module defines at its top level: the identifier it is bound to.
+ */
+export type ComponentBinding = ESTree.BindingIdentifier;
+
+/**
+ * The extension of a TypeScript module.
+ */
+const TYPESCRIPT_EXTENSION = /\.ts$/u;
+
+/**
+ * The segments of a file's path, with either separator.
+ */
+const pathSegments = (filename: string): readonly string[] => {
+  return pipe(filename, String.replaceAll('\\', '/'), String.split('/'));
+};
+
+/**
+ * The file name and the directory of a module, from its path.
+ */
+export const modulePlace = (filename: string): ModulePlace => {
+  const segments = pathSegments(filename);
+  const file = pipe(Array.last(segments), Option.getOrElse(Function.constant('')));
+  const directory = pipe(Array.get(segments, segments.length - 2), Option.getOrElse(Function.constant('')));
+
+  return {
+    directory,
+    stem: pipe(file, String.replace(TYPESCRIPT_EXTENSION, '')),
+  };
+};
+
+/**
+ * The directories a module's path passes through, outermost first.
+ */
+export const moduleDirectories = (filename: string): readonly string[] => {
+  return Array.dropRight(pathSegments(filename), 1);
+};
+
+/**
+ * A kebab-case name in PascalCase: `GroupPageContent` of `group-page-content`.
+ */
+export const pascalCase = (name: string): string => {
+  return pipe(name, String.split('-'), Array.map(String.capitalize), Array.join(''));
+};
+
+/**
+ * Whether a module is a part of the component its directory names: `group-page-content.ts` in `group-page/`.
+ */
+export const isPartOfDirectory = (place: ModulePlace): boolean => {
+  return pipe(place.stem, String.startsWith(`${place.directory}-`));
+};
+
+/**
+ * The definition object an `Html.component(…)` chain starts from.
+ */
+const definitionObject = (expression: ESTree.Node): Option.Option<ESTree.ObjectExpression> => {
+  return Match.value(expression).pipe(
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      (call) => {
+        if (call.callee.type === 'MemberExpression' && isIdentifierNamed(call.callee.property, 'component')) {
+          return pipe(
+            Array.head(call.arguments),
+            Option.filter((argument): argument is ESTree.ObjectExpression => {
+              return argument.type === 'ObjectExpression';
+            }),
+          );
+        }
+
+        return definitionObject(call.callee);
+      },
+    ),
+    Match.when(
+      {
+        type: 'MemberExpression',
+      },
+      (member) => {
+        return definitionObject(member.object);
+      },
+    ),
+    Match.orElse(Option.none<ESTree.ObjectExpression>),
+  );
+};
+
+/**
+ * The string literal a definition object gives as its `name`.
+ */
+const nameLiteral = (definition: ESTree.ObjectExpression): Option.Option<ESTree.StringLiteral> => {
+  return Array.findFirst(definition.properties, (property) => {
+    if (property.type !== 'Property' || !isIdentifierNamed(property.key, 'name') || property.value.type !== 'Literal') {
+      return Option.none();
+    }
+
+    return Option.liftPredicate(property.value, (value): value is ESTree.StringLiteral => {
+      return Predicate.isString(value.value);
+    });
+  });
+};
+
+/**
+ * The string literal an `Html.component(…)` chain gives as its `name`, when it gives one.
+ */
+export const componentNameLiteral = (expression: ESTree.Node): Option.Option<ESTree.StringLiteral> => {
+  return Option.flatMap(definitionObject(expression), nameLiteral);
+};
+
+/**
+ * The function a declarator binds, when it binds one.
+ */
+const boundFunction = (declarator: ESTree.VariableDeclarator): Option.Option<FunctionLike> => {
+  return Option.filter(Option.fromNullishOr(declarator.init), (value): value is FunctionLike => {
+    return isRuntimeFunction(value);
+  });
+};
+
+/**
+ * The identifier a declarator binds, when it binds a plain name.
+ */
+const boundIdentifier = (declarator: ESTree.VariableDeclarator): Option.Option<ComponentBinding> => {
+  return Option.liftPredicate(declarator.id, (id): id is ComponentBinding => {
+    return id.type === 'Identifier';
+  });
+};
+
+/**
+ * Whether a function named as given draws a view: it returns one from every `return`, or it takes the builders `h`
+ * first and is named in CapitalCase, as a view function is when it returns a view through a helper (`Match`, a part).
+ */
+const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
+  const [first] = fn.params;
+
+  return isViewFunction(fn) || (CAPITAL_CASE.test(name) && isIdentifierNamed(first, BUILDERS));
+};
+
+/**
+ * The identifier of a top-level view function bound by a declarator.
+ */
+const viewFunctionBinding = (declarator: ESTree.VariableDeclarator): Option.Option<ComponentBinding> => {
+  return Option.flatMap(boundIdentifier(declarator), (binding) => {
+    return Option.as(
+      Option.filter(boundFunction(declarator), (fn) => {
+        return isComponentFunction(binding.name, fn);
+      }),
+      binding,
+    );
+  });
+};
+
+/**
+ * The identifier of a function declaration that is a view function.
+ */
+const declaredViewFunction = (statement: ESTree.Node): readonly ComponentBinding[] => {
+  return Match.value(statement).pipe(
+    Match.when(
+      {
+        type: 'ExportNamedDeclaration',
+      },
+      (exported) => {
+        return pipe(Option.fromNullishOr(exported.declaration), Option.toArray, Array.flatMap(declaredViewFunction));
+      },
+    ),
+    Match.when(
+      {
+        type: 'FunctionDeclaration',
+      },
+      (declaration) => {
+        return pipe(
+          Option.fromNullishOr(declaration.id),
+          Option.filter((id) => {
+            return isComponentFunction(id.name, declaration);
+          }),
+          Option.toArray,
+        );
+      },
+    ),
+    Match.orElse(Function.constant([])),
+  );
+};
+
+/**
+ * The view functions a module defines at its top level, exported or not, in source order.
+ */
+export const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+  return Array.flatMap(program.body, (statement) => {
+    return [
+      ...declaredViewFunction(statement),
+      ...Array.flatMap(declarators(statement), (declarator) => {
+        return Option.toArray(viewFunctionBinding(declarator));
+      }),
+    ];
+  });
+};
+
+/**
+ * The components a module defines at its top level: its `Html.component(…)` bindings and its view functions.
+ */
+export const componentBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+  return [
+    ...Array.flatMap(componentDefinitions(program), (declarator) => {
+      return Option.toArray(boundIdentifier(declarator));
+    }),
+    ...viewFunctionBindings(program),
+  ];
+};

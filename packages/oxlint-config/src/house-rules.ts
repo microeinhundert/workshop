@@ -6,6 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/child-named-messages': 'error',
   'studio/command-in-issuer-file': 'error',
+  'studio/component-name-prefix': 'error',
   'studio/consistent-service-definition': 'error',
   'studio/effect-fn-span-name': 'error',
   'studio/effect-ui-test-file-kind': 'error',
@@ -80,6 +81,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-widen-then-assert': 'error',
   'studio/one-component-per-file': 'error',
   'studio/package-layout': 'error',
+  'studio/page-placement': 'error',
   'studio/past-tense-messages': 'error',
   'studio/pick-captured-context': 'error',
   'studio/prefer-chai-assert': 'error',
@@ -124,6 +126,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Tests.
     files: ['tests/**'],
     rules: {
+      // A suite names its stand-in components for the part they play, not for the suite's module.
+      'studio/component-name-prefix': 'off',
       // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
       'studio/no-detached-effect-run': 'off',
       // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.

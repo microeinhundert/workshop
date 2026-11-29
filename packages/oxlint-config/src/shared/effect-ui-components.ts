@@ -35,7 +35,7 @@ const buildsComponent = (imports: PackageImports, expression: ESTree.Node): bool
 /**
  * The declarations of a top-level statement, exported or not.
  */
-const declarators = (statement: ESTree.Program['body'][number]): readonly ESTree.VariableDeclarator[] => {
+export const declarators = (statement: ESTree.Program['body'][number]): readonly ESTree.VariableDeclarator[] => {
   return Match.value(statement).pipe(
     Match.discriminator('type')('VariableDeclaration', (declaration) => {
       return declaration.declarations;

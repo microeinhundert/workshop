@@ -2,6 +2,7 @@ import { definePlugin } from 'vite-plus/lint/plugins';
 
 import { childNamedMessages } from './rules/child-named-messages.ts';
 import { commandInIssuerFile } from './rules/command-in-issuer-file.ts';
+import { componentNamePrefix } from './rules/component-name-prefix.ts';
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './rules/effect-ui-test-file-kind.ts';
@@ -57,6 +58,7 @@ import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { packageLayout } from './rules/package-layout.ts';
+import { pagePlacement } from './rules/page-placement.ts';
 import { pastTenseMessages } from './rules/past-tense-messages.ts';
 import { pickCapturedContext } from './rules/pick-captured-context.ts';
 import { preferChaiAssert } from './rules/prefer-chai-assert.ts';
@@ -93,6 +95,7 @@ export default definePlugin({
   rules: {
     'child-named-messages': childNamedMessages,
     'command-in-issuer-file': commandInIssuerFile,
+    'component-name-prefix': componentNamePrefix,
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
@@ -148,6 +151,7 @@ export default definePlugin({
     'no-widen-then-assert': noWidenThenAssert,
     'one-component-per-file': oneComponentPerFile,
     'package-layout': packageLayout,
+    'page-placement': pagePlacement,
     'past-tense-messages': pastTenseMessages,
     'pick-captured-context': pickCapturedContext,
     'prefer-chai-assert': preferChaiAssert,
