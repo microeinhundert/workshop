@@ -240,6 +240,29 @@ const isServiceCall = (context: Context, binding: ESTree.Node, returned: ESTree.
 };
 
 /**
+ * Whether a callee is `Effect.fn` itself or the `Effect.fn('name')` call that returns the builder.
+ */
+const isNamedFunctionBuilder = (callee: ESTree.Node): boolean => {
+  const builders: readonly ESTree.Node[] = Match.value(callee).pipe(
+    Match.when(
+      {
+        type: 'CallExpression',
+      },
+      (curried) => {
+        return [curried, curried.callee];
+      },
+    ),
+    Match.orElse((plain) => {
+      return [plain];
+    }),
+  );
+
+  return Array.some(builders, (builder) => {
+    return isQualifiedMember(builder, ['Effect.fn']);
+  });
+};
+
+/**
  * The diagnostic for a service-calling generator, chosen from the call that wraps it: `Effect.fn` (named or curried)
  * keeps its span and takes an arrow that returns `Service.use(…)`; `Effect.fnUntraced` opens no span, so its wrapper
  * is dropped, and the pipe arguments it also receives go onto the returned call; any other wrapper is dropped too.
@@ -252,13 +275,12 @@ const serviceUseMessageId = (node: ESTree.Function): 'serviceUse' | 'serviceUseF
   }
 
   const { callee } = parent;
-  const builder = callee.type === 'CallExpression' ? callee.callee : callee;
 
-  if (isQualifiedMember(builder, ['Effect.fn'])) {
+  if (isNamedFunctionBuilder(callee)) {
     return 'serviceUseFn';
   }
 
-  if (isQualifiedMember(builder, ['Effect.fnUntraced']) && parent.arguments.length > 1) {
+  if (isQualifiedMember(parent.callee, ['Effect.fnUntraced']) && parent.arguments.length > 1) {
     return 'serviceUsePiped';
   }
 
