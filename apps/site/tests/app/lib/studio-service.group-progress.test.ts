@@ -1,5 +1,6 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Duration, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -176,6 +177,34 @@ layer(applicationLayer, {
 
         const cover = yield* listedCover(app);
         assertSome(cover, member.requestId);
+      });
+    });
+
+    it.effect('shows a member’s result and a member’s deletion in the counts of the listed group', () => {
+      return Effect.gen(function* () {
+        const { app, group } = yield* startedGroup(2);
+        const polled = yield* memberRef(group, 0);
+        const deleted = yield* memberRef(group, 1);
+
+        yield* app.poll(polled);
+        yield* app.deleteGeneration(deleted);
+
+        const { generations } = yield* app.listGenerations({});
+        const card = yield* firstOf(generations);
+
+        assert.deepInclude(card, {
+          count: 2,
+          kind: 'group',
+        });
+        assert.deepInclude(card, {
+          counts: {
+            active: 0,
+            deleted: 1,
+            failed: 0,
+            ready: 1,
+            unknown: 0,
+          },
+        });
       });
     });
 
