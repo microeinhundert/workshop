@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { Component } from '@effect/ui';
+import { Component, Router } from '@effect/ui';
 import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
+import { Locator } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/accessibility.ts';
-import { Effect, Function, Layer, Stream } from 'effect';
+import { Effect, Function, Stream } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -12,13 +12,16 @@ import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
 import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { decodeRef, generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
-import { fixtureClientLayer, studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
+import { studioAppAt, studioAppOn, studioAppWith } from '#tests/helpers/studio-app-at.ts';
+import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -27,11 +30,26 @@ import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
 const ADDRESS = generationRef('draft', 'group');
 
 /**
+ * The page's props for the group at the given address, naming no image.
+ */
+const groupAt = (address: GenerationRef) => {
+  return {
+    route: StudioRoute.Group({
+      params: address,
+      search: {},
+    }),
+  };
+};
+
+/**
  * The page's props, addressing {@link ADDRESS}.
  */
-const PAGE = {
-  address: ADDRESS,
-};
+const PAGE = groupAt(ADDRESS);
+
+/**
+ * The history of the Router the address play's page writes its search into, at the group.
+ */
+const ADDRESS_HISTORY = Router.memoryHistory('/groups/draft/group');
 
 /**
  * The group's page with its saved group answered by the given fetch, its progress by the given stream, by default
@@ -72,14 +90,14 @@ const inDeleteDialog = (name: string) => {
 };
 
 /**
- * The test host, with the Studio RPC client the page's children and commands issue through.
+ * The test host and Router, with the Studio RPC client the page's children and commands issue through.
  */
-const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+const pageLayer = studioAppAt('/groups/draft/group');
 
 /**
- * The test host, with the Studio RPC client calling the fixture Worker over HTTP.
+ * The test host and Router, with the Studio RPC client calling the fixture Worker over HTTP.
  */
-const httpPageLayer = fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+const httpPageLayer = studioAppWith(Router.memoryHistory('/groups/draft/group-request'), fixtureClientLayer);
 
 layer(pageLayer)('Group page', (it) => {
   it.effect('titles itself Group and shows the group it loaded', () => {
@@ -95,9 +113,7 @@ layer(pageLayer)('Group page', (it) => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(2);
 
-      const play = yield* HtmlPlay.make(GroupPage, {
-        address,
-      });
+      const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
       yield* play.expect(heading('2 images')).toExist();
 
@@ -106,9 +122,7 @@ layer(pageLayer)('Group page', (it) => {
 
       yield* play.expect(DELETE_DIALOG).toBeAbsent();
 
-      const reloaded = yield* ssr(GroupPage, {
-        address,
-      });
+      const reloaded = yield* ssr(GroupPage, groupAt(address));
 
       assert.strictEqual(reloaded.container.querySelector('[role="alert"]')?.textContent, 'Generation deleted');
     });
@@ -176,6 +190,19 @@ layer(pageLayer)('Group page', (it) => {
   });
 });
 
+layer(studioAppOn(ADDRESS_HISTORY))('Group page address play', (it) => {
+  it.effect('writes the image the user opens into its address', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
+
+      yield* play.click(button('Open Image 1'));
+      yield* settledRuns(play.root.pending);
+
+      assert.deepStrictEqual(ADDRESS_HISTORY.entries(), ['/groups/draft/group?image=draft-member']);
+    });
+  });
+});
+
 /*
  * The addition submits over the Worker's HTTP endpoint here, as it does in the browser, whose handler's Promise-based
  * image work can outlast the macrotasks `TestHost.settle` grants, so the test settles until the command has answered
@@ -200,9 +227,7 @@ layer(httpPageLayer, {
       });
       const address = yield* decodeRef(created);
 
-      const play = yield* HtmlPlay.make(GroupPage, {
-        address,
-      });
+      const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
       yield* play.expect(heading('1 image')).toExist();
 

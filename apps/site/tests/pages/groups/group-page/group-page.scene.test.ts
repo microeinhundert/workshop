@@ -7,6 +7,7 @@ import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GroupPageNoDeps } from '#src/pages/groups/group-page/group-page.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
@@ -51,7 +52,10 @@ const button = (name: string) => {
  */
 const groupScene = Effect.map(
   HtmlScene.make(GroupPageNoDeps, {
-    address: ADDRESS,
+    route: StudioRoute.Group({
+      params: ADDRESS,
+      search: {},
+    }),
   }),
   (scene) => {
     return withStandInTiles(scene, 4);

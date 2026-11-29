@@ -1,8 +1,8 @@
-import { Route } from '@effect/ui';
+import { Command, Route, Router } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
@@ -50,3 +50,26 @@ export const StudioRoute = Route.union({
     params: GenerationRefSchema.fields,
   }),
 });
+
+/**
+ * A route whose page holds a viewer: the library routes and a group, each naming the image its viewer shows in its
+ * search (`?image=`).
+ */
+export type ViewerRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Group' | 'Home' | 'Library';
+  }
+>;
+
+/**
+ * The command a page with a viewer runs to name the given image in its address, or none once its viewer closes,
+ * keeping the rest of its search, so the address is the only copy of which image is open: it replaces the history
+ * entry, so moving through the viewer does not fill the back button, and the new route comes back to the page as its
+ * props, through the root, so the command sends nothing.
+ */
+export const namedImage = (route: ViewerRoute, image: ImageKey | undefined) => {
+  return Router.patchSearch(StudioRoute, route, {
+    image,
+  }).pipe(Command.asNoop);
+};

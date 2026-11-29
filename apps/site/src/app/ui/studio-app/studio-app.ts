@@ -3,11 +3,11 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/primitives/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/primitives/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/primitives/studio-toasts/studio-toasts.ts';
-import { Function, Match, Option } from 'effect';
+import { Function, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { groupPageProps, type GroupRoute, groupsPageProps, libraryPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
+import { type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
@@ -50,23 +50,6 @@ const rejectionProps = (rejection: string | undefined) => {
 };
 
 /**
- * A route whose page holds a viewer: the library routes and a group, each naming the image it shows in its search.
- */
-type ViewerRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Group' | 'Home' | 'Library';
-  }
->;
-
-/**
- * Whether a route is a viewer route.
- */
-const isViewerRoute = (route: typeof StudioRoute.Type): route is ViewerRoute => {
-  return Match.value(route).pipe(Match.tag('Group', 'Home', 'Library', Function.constTrue), Match.orElse(Function.constFalse));
-};
-
-/**
  * What an `update` of the Studio root is given; it must follow the component's queries and reads if those are added.
  */
 type StudioAppUpdate = Component.Update<typeof StudioAppModel.Type, typeof StudioAppMessage.Type, never, typeof StudioAppProps.Type>;
@@ -82,24 +65,6 @@ type StudioAppMessageOf<Tag extends (typeof StudioAppMessage.Type)['_tag']> = Ex
 >;
 
 /**
- * The root's answer to a page's request that its address name the given image, or none: it patches the search of a
- * viewer route and leaves any other route alone.
- */
-const requestedImage = ($: StudioAppUpdate, { image }: StudioAppMessageOf<'RequestedImageGroupPage' | 'RequestedImageLibraryPage'>) => {
-  const { route } = $.model;
-
-  if (!isViewerRoute(route)) {
-    return $.model;
-  }
-
-  return $.run(
-    Router.patchSearch(StudioRoute, route, {
-      image,
-    }).pipe(Command.asNoop),
-  );
-};
-
-/**
  * The root's answer to a page's report that the record its address names could not be loaded: it holds the failure
  * until the next navigation.
  */
@@ -111,27 +76,23 @@ const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'Faile
 
 /**
  * The view of the library page of a library route, keyed by its path, so a change of filter, cursor or open image
- * updates it in place; its requests for the image its address names come up as {@link StudioAppMessage}s.
+ * updates it in place; the page writes the image its address names itself.
  */
 const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
   return (library: LibraryRoute) => {
     return LibraryPage(h, {
       key: StudioRoute.printPath(library),
-      onEmit: {
-        RequestedImage: ({ image }) => {
-          return StudioAppMessage.RequestedImageLibraryPage({
-            image,
-          });
-        },
+      props: {
+        route: library,
       },
-      props: libraryPageProps(library),
     });
   };
 };
 
 /**
- * The view of the group page of a group route, keyed by its path, so a change of open image updates it in place; its
- * requests for the image its address names and to leave for the groups come up as {@link StudioAppMessage}s.
+ * The view of the group page of a group route, keyed by its path, so a change of open image updates it in place; the
+ * page writes the image its address names itself, and its request to leave for the groups and its report that the
+ * group could not be loaded come up as {@link StudioAppMessage}s.
  */
 const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
   return (group: GroupRoute) => {
@@ -146,13 +107,10 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
         RequestedGroups: () => {
           return StudioAppMessage.RequestedGroupsGroupPage();
         },
-        RequestedImage: ({ image }) => {
-          return StudioAppMessage.RequestedImageGroupPage({
-            image,
-          });
-        },
       },
-      props: groupPageProps(group),
+      props: {
+        route: group,
+      },
     });
   };
 };
@@ -274,8 +232,6 @@ export const StudioAppNoDeps = Html.component({
     RequestedGroupsGroupPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
     },
-    RequestedImageGroupPage: requestedImage,
-    RequestedImageLibraryPage: requestedImage,
     RequestedLibraryResultPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Library()).pipe(Command.asNoop));
     },

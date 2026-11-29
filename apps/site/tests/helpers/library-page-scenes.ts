@@ -1,14 +1,15 @@
 import { Component, type Mount } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Motion } from '@studio/ui/primitives/motion/motion.ts';
-import { Array, Effect, Function, Option } from 'effect';
+import { Array, Effect, Function, Option, Struct } from 'effect';
 
+import type { LibraryRoute } from '#src/app/ui/studio-page-props.ts';
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
-import type { LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import type { LibraryPageProps } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -38,19 +39,39 @@ export const NO_IMAGES: ListingPage = {
 };
 
 /**
- * The page's props for the newest images of the given filter.
+ * The page's props at `/library` with the given search.
  */
-export const newest = (filter?: LibraryFilter): typeof LibraryPageProps.Type => {
+export const libraryAt = (search: LibraryRoute['search']): typeof LibraryPageProps.Type => {
   return {
-    query: Option.match(Option.fromUndefinedOr(filter), {
-      onNone: Function.constant<LibraryQuery>({}),
-      onSome: (shown) => {
-        return {
-          filter: shown,
-        };
-      },
+    route: StudioRoute.Library({
+      search,
     }),
   };
+};
+
+/**
+ * The page's props for the newest images of the given filter, its address naming the given image, if any.
+ */
+export const newest = (filter?: LibraryFilter, image?: string): typeof LibraryPageProps.Type => {
+  const filtered = Option.match(Option.fromUndefinedOr(filter), {
+    onNone: Function.constant({}),
+    onSome: (shown) => {
+      return {
+        filter: shown,
+      };
+    },
+  });
+
+  const named = Option.match(Option.fromUndefinedOr(image), {
+    onNone: Function.constant({}),
+    onSome: (key) => {
+      return {
+        image: ImageKeySchema.make(key),
+      };
+    },
+  });
+
+  return libraryAt(Struct.assign(filtered, named));
 };
 
 /**
@@ -93,19 +114,7 @@ export const withStandInTiles = <
  * with the motion of its 24 stand-in tiles acknowledged.
  */
 export const libraryScene = (filter?: LibraryFilter, image?: string) => {
-  const props = Option.match(Option.fromUndefinedOr(image), {
-    onNone: () => {
-      return newest(filter);
-    },
-    onSome: (named) => {
-      return {
-        ...newest(filter),
-        image: ImageKeySchema.make(named),
-      };
-    },
-  });
-
-  return Effect.map(HtmlScene.make(LibraryPageNoDeps, props), (scene) => {
+  return Effect.map(HtmlScene.make(LibraryPageNoDeps, newest(filter, image)), (scene) => {
     return withStandInTiles(scene, 24);
   });
 };

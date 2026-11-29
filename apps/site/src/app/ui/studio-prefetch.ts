@@ -2,7 +2,7 @@ import { Router } from '@effect/ui';
 import { Function } from 'effect';
 
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
-import { groupPageProps, groupsPageProps, libraryPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
+import { groupsPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -31,16 +31,28 @@ export const studioPrefetch = Router.prefetch(STUDIO_CLIENT_ROUTES, {
   },
   ConnectionAnswer: Function.constant([]),
   Group: (group) => {
-    return [Router.page(GroupPage, groupPageProps(group))];
+    return [
+      Router.page(GroupPage, {
+        route: group,
+      }),
+    ];
   },
   Groups: (groups) => {
     return [Router.page(GroupsPage, groupsPageProps(groups))];
   },
   Home: (library) => {
-    return [Router.page(LibraryPage, libraryPageProps(library))];
+    return [
+      Router.page(LibraryPage, {
+        route: library,
+      }),
+    ];
   },
   Library: (library) => {
-    return [Router.page(LibraryPage, libraryPageProps(library))];
+    return [
+      Router.page(LibraryPage, {
+        route: library,
+      }),
+    ];
   },
   Result: (result) => {
     return [Router.page(ResultPage, resultPageProps(result))];

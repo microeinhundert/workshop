@@ -3,7 +3,7 @@ import { MutationProgressSchema } from '@studio/ui/lib/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
@@ -41,26 +41,29 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the group's page asks of the page that holds its address: to name the image the viewer shows (`?image=`), or
- * none once the viewer closes, and to leave for the groups once the group is gone; and what it tells it: that the group
- * could not be loaded, with the failure, so the page that holds it answers with its status.
+ * What the group's page asks of the page that holds it: to leave for the groups once the group is gone; and what it
+ * tells it: that the group could not be loaded, with the failure, so the page that holds it answers with its status.
  */
 export const GroupPageEvents = UiSchema.TaggedEnum({
   FailedLookup: {
     failure: LookupFailureSchema,
   },
   RequestedGroups: {},
-  RequestedImage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
 });
 
 /**
- * Props of the group's page: the group its URL addresses, and the image its address opens in the viewer, if any.
+ * The route of the group's page: a group by its generation address, with the image its viewer shows, if one is open,
+ * in its search.
+ */
+export const GroupPageRoute = StudioRoute.subset(['Group']);
+
+/**
+ * Props of the group's page: its whole route, whose params address the group and whose search names the image its
+ * viewer shows, if any, which the page writes itself with `Router.patchSearch` (`namedImage`), so the address is the
+ * only copy of it.
  */
 export const GroupPageProps = Schema.Struct({
-  address: GenerationRefSchema,
-  image: Schema.optionalKey(ImageKeySchema),
+  route: GroupPageRoute,
 });
 
 /**
@@ -74,15 +77,6 @@ export const GroupPageModel = Schema.Struct({
   isFollowing: Schema.Boolean,
   shownAt: Schema.Option(Schema.Int),
 });
-
-/**
- * The request that the page's address name the given image, or none.
- */
-export const requestedImage = (image: ImageKey | undefined) => {
-  return GroupPageEvents.RequestedImage({
-    image,
-  });
-};
 
 /**
  * The request that the address name the image that took the place of the one it names.

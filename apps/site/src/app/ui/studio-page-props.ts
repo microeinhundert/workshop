@@ -1,5 +1,3 @@
-import { Struct } from 'effect';
-
 import type { StudioRoute } from '#src/routes/studio-route.ts';
 
 /**
@@ -41,26 +39,6 @@ type GroupsRoute = Extract<
     readonly _tag: 'Groups';
   }
 >;
-
-/**
- * The props of the library page at a library route: the image its viewer shows and the library query.
- */
-export const libraryPageProps = (library: LibraryRoute) => {
-  return {
-    ...Struct.pick(library.search, ['image']),
-    query: Struct.omit(library.search, ['image']),
-  };
-};
-
-/**
- * The props of the group page at a group route: the image its viewer shows and the generation address of the group.
- */
-export const groupPageProps = (group: GroupRoute) => {
-  return {
-    ...group.search,
-    address: group.params,
-  };
-};
 
 /**
  * The props of the groups page at the groups route: the start of the page of groups it shows.

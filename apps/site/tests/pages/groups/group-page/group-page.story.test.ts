@@ -8,8 +8,10 @@ import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
+import { patchedImage } from '#tests/helpers/patched-image.ts';
 
 /**
  * The group the page addresses.
@@ -20,7 +22,10 @@ const ADDRESS = generationRef('draft', 'group');
  * The page's props, addressing {@link ADDRESS}.
  */
 const PAGE = {
-  address: ADDRESS,
+  route: StudioRoute.Group({
+    params: ADDRESS,
+    search: {},
+  }),
 };
 
 /**
@@ -131,11 +136,17 @@ describe('Group page', () => {
     });
   });
 
-  it.effect('asks its address to name the image that took the place of the one it names, and none once the viewer closes', () => {
+  it.effect('names in its address the image that took the place of the one it names, and none once the viewer closes', () => {
     return Effect.gen(function* () {
+      const route = StudioRoute.Group({
+        params: ADDRESS,
+        search: {
+          image: ImageKeySchema.make('draft-first'),
+        },
+      });
+
       const story = yield* Story.make(GroupPageNoDeps, {
-        ...PAGE,
-        image: ImageKeySchema.make('draft-first'),
+        route,
       });
 
       story
@@ -145,17 +156,9 @@ describe('Group page', () => {
             image: ImageKeySchema.make('draft-newer'),
           }),
         )
-        .emitted(
-          GroupPageEvents.RequestedImage({
-            image: ImageKeySchema.make('draft-newer'),
-          }),
-        )
+        .resolve(patchedImage(route, ImageKeySchema.make('draft-newer')), 'navigated')
         .send(GroupPageMessage.RequestedCloseViewer())
-        .emitted(
-          GroupPageEvents.RequestedImage({
-            image: undefined,
-          }),
-        );
+        .resolve(patchedImage(route, undefined), 'navigated');
     });
   });
 

@@ -6,13 +6,14 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
 import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
-import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { FACTS, heading, link, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
-import { libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { libraryAt, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { patchedImage } from '#tests/helpers/patched-image.ts';
 
 /**
  * The cursor of the page after the shown one.
@@ -48,7 +49,9 @@ describe('Library page scene', () => {
         Story.head(
           LibraryPageNoDeps,
           LibraryPageModel.make({
-            heldQuery: newest('favorites').query,
+            heldQuery: {
+              filter: 'favorites',
+            },
             listed: 'once',
             shownAt: Option.none(),
           }),
@@ -97,11 +100,11 @@ describe('Library page scene', () => {
       scene
         .loaded('images', ONE_IMAGE)
         .expectMount(placedTile('none', 0))
-        .props({
-          query: {
+        .props(
+          libraryAt({
             cursor: OLDER,
-          },
-        })
+          }),
+        )
         .keepPending('images')
         .expect(BUSY)
         .toExist()
@@ -148,7 +151,7 @@ describe('Library page scene', () => {
       const saved = yield* Schema.decodeUnknownEffect(LibraryPageModel)(
         save(
           {
-            heldQuery: newest().query,
+            heldQuery: {},
             listed: 'again',
             shownAt: Option.some(0),
           },
@@ -173,7 +176,7 @@ describe('Library page scene', () => {
 });
 
 describe('Library page viewer scene', () => {
-  it.effect('asks for the image of the tile pressed in its address', () => {
+  it.effect('names the image of the tile pressed in its address', () => {
     return Effect.gen(function* () {
       const scene = yield* libraryScene();
 
@@ -182,11 +185,7 @@ describe('Library page viewer scene', () => {
         .expectMount(placedTile('none', 0))
         .expectMount(placedTile('none', 1))
         .click(Locator.attr('href', '/results/draft/first'))
-        .emitted(
-          LibraryPageEvents.RequestedImage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        );
+        .resolve(patchedImage(newest().route, ImageKeySchema.make('draft-first')), 'navigated');
     });
   });
 
@@ -203,26 +202,22 @@ describe('Library page viewer scene', () => {
           waiting: true,
         })
         .click(FIRST_TILE)
-        .emitted(
-          LibraryPageEvents.RequestedImage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        );
+        .resolve(patchedImage(newest().route, ImageKeySchema.make('draft-first')), 'navigated');
       older
         .loaded('images', TWO_IMAGES)
         .expectMount(placedTile('none', 0))
         .expectMount(placedTile('none', 1))
-        .props({
-          query: {
-            cursor: ListingCursorSchema.make('older'),
-          },
-        })
+        .props(
+          libraryAt({
+            cursor: OLDER,
+          }),
+        )
         .keepPending('images')
         .click(FIRST_TILE);
     });
   });
 
-  it.effect('asks its address to name no image when it names one the listing does not hold', () => {
+  it.effect('names no image in its address when it names one the listing does not hold', () => {
     return Effect.gen(function* () {
       const unlisted = yield* libraryScene(undefined, 'draft-gone');
 
@@ -236,11 +231,7 @@ describe('Library page viewer scene', () => {
             image: undefined,
           }),
         )
-        .emitted(
-          LibraryPageEvents.RequestedImage({
-            image: undefined,
-          }),
-        );
+        .resolve(patchedImage(newest(undefined, 'draft-gone').route, undefined), 'navigated');
     });
   });
 });

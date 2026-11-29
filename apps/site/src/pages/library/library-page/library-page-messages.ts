@@ -3,6 +3,7 @@ import { Schema } from 'effect';
 
 import { LibraryQuerySchema } from '#src/features/generations/model/library-query.ts';
 import { type ImageKey, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { StudioRoute } from '#src/routes/studio-route.ts';
 import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 
 /**
@@ -26,22 +27,18 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the library page asks of the page that holds its address: to name the image the viewer shows (`?image=`), or
- * none once the viewer closes, so the address is the only copy of which image is open.
+ * The routes of the library page: the root and `/library`, both with the library query and the image its viewer
+ * shows, if one is open, in their search.
  */
-export const LibraryPageEvents = UiSchema.TaggedEnum({
-  RequestedImage: {
-    image: Schema.UndefinedOr(ImageKeySchema),
-  },
-});
+export const LibraryPageRoute = StudioRoute.subset(['Home', 'Library']);
 
 /**
- * Props of the library page: the library query its URL names, where its page starts and the filter of the images it
- * shows, if any, and the image its address opens in the viewer, if any.
+ * Props of the library page: its whole route, whose search names the library query, where its page starts and the
+ * filter of the images it shows, if any, and the image its viewer shows, if any, which the page writes itself with
+ * `Router.patchSearch` (`namedImage`), so the address is the only copy of it.
  */
 export const LibraryPageProps = Schema.Struct({
-  image: Schema.optionalKey(ImageKeySchema),
-  query: LibraryQuerySchema,
+  route: LibraryPageRoute,
 });
 
 /**
@@ -57,15 +54,6 @@ export const LibraryPageModel = Schema.Struct({
   listed: ListingAnswersSchema,
   shownAt: Schema.Option(Schema.Int),
 });
-
-/**
- * The request that the page's address name the given image, or none.
- */
-export const requestedImage = (image: ImageKey | undefined) => {
-  return LibraryPageEvents.RequestedImage({
-    image,
-  });
-};
 
 /**
  * The request that the address name the image that took the place of the one it names.

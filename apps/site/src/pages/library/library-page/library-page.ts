@@ -1,28 +1,36 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Match, Option, Predicate } from 'effect';
+import { Function, Match, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
-import { isSameLibraryQuery } from '#src/features/generations/model/library-query.ts';
+import { isSameLibraryQuery, type LibraryQuery } from '#src/features/generations/model/library-query.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
-import { LibraryPageEvents, LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, requestedImage } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
+import { namedImage } from '#src/routes/studio-route.ts';
 import { ANSWERS_AFTER, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * The library query the page's route names: its search but the image its viewer shows.
+ */
+const libraryQuery = (props: typeof LibraryPageProps.Type): LibraryQuery => {
+  return Struct.omit(props.route.search, ['image']);
+};
 
 /**
  * Whether the listing shown is the page held from another library query while that query's page loads, as after
  * "Older": its images are not the page the address names, so a press on one is not taken as opening it.
  */
 const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPageProps.Type, model: typeof LibraryPageModel.Type) => {
-  return listing.waiting && !isSameLibraryQuery(model.heldQuery, props.query);
+  return listing.waiting && !isSameLibraryQuery(model.heldQuery, libraryQuery(props));
 };
 
 /**
@@ -31,12 +39,11 @@ const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPage
  * its filter at the start its props name and derives the listing's props from the query's result on every render, so
  * its Model holds no copy of fetched data. Pressing an image opens it in the full-screen `ImageViewer` over the page,
  * which follows the image as the listing changes and closes once none of its images is left. Which image is open is
- * the address's `?image=`, never the Model's: the page asks the page that holds the address to name it
- * (`RequestedImage`). A history entry saves it as never listed, so after Back the page it restores is simply there
+ * the address's `?image=`, never the Model's: the page writes it into its route's search itself
+ * (`namedImage`, a `Router.patchSearch`). A history entry saves it as never listed, so after Back the page it restores is simply there
  * again, with the viewer open at the image its address names.
  */
 export const LibraryPageNoDeps = Html.component({
-  events: LibraryPageEvents,
   message: LibraryPageMessage,
   model: LibraryPageModel,
   name: 'LibraryPage',
@@ -44,7 +51,7 @@ export const LibraryPageNoDeps = Html.component({
   queries: {
     favorites: {
       args: ({ props }) => {
-        return startUnder('favorites', props.query);
+        return startUnder('favorites', libraryQuery(props));
       },
       onChange: () => {
         return LibraryPageMessage.ChangedImages();
@@ -53,7 +60,7 @@ export const LibraryPageNoDeps = Html.component({
     },
     images: {
       args: ({ props }) => {
-        return startUnder(undefined, props.query);
+        return startUnder(undefined, libraryQuery(props));
       },
       onChange: () => {
         return LibraryPageMessage.ChangedImages();
@@ -69,37 +76,37 @@ export const LibraryPageNoDeps = Html.component({
   },
 }).make({
   head: ($) => {
-    return [Head.title(libraryLabel($.props.query.filter))];
+    return [Head.title(libraryLabel(libraryQuery($.props).filter))];
   },
   init: ($) => {
     return {
-      heldQuery: $.props.query,
+      heldQuery: libraryQuery($.props),
       listed: 'never',
       shownAt: Option.none(),
     };
   },
   subscriptions: ($) => {
-    return shownListing($.props.query, $.queries).pipe(
+    return shownListing(libraryQuery($.props), $.queries).pipe(
       settledPage,
       Option.flatMap((page) => {
-        return replacedImage(viewerPlace($.props, $.model), pageImages(page), replacedWith);
+        return replacedImage(viewerPlace($.props.route.search, $.model), pageImages(page), replacedWith);
       }),
       Option.toArray,
     );
   },
   update: {
     ChangedImages: ($) => {
-      const listing = shownListing($.props.query, $.queries);
+      const listing = shownListing(libraryQuery($.props), $.queries);
 
       if (!AsyncResult.isSuccess(listing) || listing.waiting) {
         return $.model;
       }
 
-      const place = viewerPlace($.props, $.model);
+      const place = viewerPlace($.props.route.search, $.model);
       const images = pageImages(listing.value);
 
       const shown = $.evolve({
-        heldQuery: $.props.query,
+        heldQuery: libraryQuery($.props),
         listed: ANSWERS_AFTER[$.model.listed],
         shownAt: Option.orElse(viewerPosition(place, images), () => {
           return $.model.shownAt;
@@ -114,7 +121,7 @@ export const LibraryPageNoDeps = Html.component({
       );
     },
     OpenedImage: ($, { index }) => {
-      const listing = shownListing($.props.query, $.queries);
+      const listing = shownListing(libraryQuery($.props), $.queries);
 
       if (isHeldFromOtherQuery(listing, $.props, $.model)) {
         return $.model;
@@ -127,30 +134,30 @@ export const LibraryPageNoDeps = Html.component({
         onSome: (image) => {
           return $.evolve({
             shownAt: Option.some(index),
-          }).emit(requestedImage(image));
+          }).run(namedImage($.props.route, image));
         },
       });
     },
     ReplacedImage: ($, { image }) => {
-      return $.emit(requestedImage(image));
+      return $.run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.emit(requestedImage(undefined));
+      return $.run(namedImage($.props.route, undefined));
     },
     ShowedViewer: ($, { index }) => {
-      const key = keyAt(listedImages(shownListing($.props.query, $.queries)), index);
+      const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries)), index);
 
-      if (Predicate.isUndefined($.props.image) || Option.isNone(key)) {
+      if (Predicate.isUndefined($.props.route.search.image) || Option.isNone(key)) {
         return $.model;
       }
 
       return $.evolve({
         shownAt: Option.some(index),
-      }).emit(requestedImage(key.value));
+      }).run(namedImage($.props.route, key.value));
     },
   },
   view: (h, model) => {
-    const { query } = h.props;
+    const query = libraryQuery(h.props);
 
     const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, JOINED_ENTER[model.listed]);
 
@@ -163,7 +170,7 @@ export const LibraryPageNoDeps = Html.component({
         LibraryPageViewer(h, {
           props: {
             libraryImages,
-            place: viewerPlace(h.props, model),
+            place: viewerPlace(h.props.route.search, model),
           },
         }),
       ],

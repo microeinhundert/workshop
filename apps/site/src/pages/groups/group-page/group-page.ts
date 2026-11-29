@@ -10,9 +10,10 @@ import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageContent, groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageDeletion } from '#src/pages/groups/group-page/group-page-deletion.ts';
-import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith, requestedImage } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, openedAt, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { GroupPageViewer } from '#src/pages/groups/group-page/group-page-viewer.ts';
+import { namedImage } from '#src/routes/studio-route.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcClient } from '#src/shared/rpc/client/studio-rpc-client.ts';
@@ -75,7 +76,8 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@studio/site/
  * composition they share. It reads the saved group and, after a refresh or an addition and once the browser found the
  * group generating, follows its progress, deriving what it shows from the two queries on every render, so its Model
  * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer,
- * whose image is the address's `?image=` (`RequestedImage`); "Delete group" asks in an alert dialog before it deletes
+ * whose image is the address's `?image=`, which the page writes into its route's search itself (`namedImage`, a
+ * `Router.patchSearch`); "Delete group" asks in an alert dialog before it deletes
  * the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
  * cannot load reports its failure (`FailedLookup`), which the server answers with.
  */
@@ -89,7 +91,7 @@ export const GroupPageNoDeps = Html.component({
     progress: {
       args: ({ model, props }) => {
         return Option.getOrUndefined(
-          Option.liftPredicate(props.address, () => {
+          Option.liftPredicate(props.route.params, () => {
             return model.isFollowing;
           }),
         );
@@ -101,7 +103,7 @@ export const GroupPageNoDeps = Html.component({
     },
     saved: {
       args: ({ props }) => {
-        return props.address;
+        return props.route.params;
       },
       onChange: () => {
         return GroupPageMessage.ChangedGroup();
@@ -130,7 +132,7 @@ export const GroupPageNoDeps = Html.component({
   },
   subscriptions: ($) => {
     const replaced = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
-      return replacedImage(viewerPlace($.props, $.model), images, replacedWith);
+      return replacedImage(viewerPlace($.props.route.search, $.model), images, replacedWith);
     });
 
     return [...Option.toArray(replaced), ...generatingGroup($.model, $.queries.saved, GroupPageMessage.FoundGroupGenerating())];
@@ -139,7 +141,7 @@ export const GroupPageNoDeps = Html.component({
     AddedImages: ($) => {
       return $.evolve({
         isFollowing: true,
-      }).run(RefreshGroup.make($.props.address));
+      }).run(RefreshGroup.make($.props.route.params));
     },
     ChangedGroup: ($) => {
       const failed = failedLookup($.queries);
@@ -149,7 +151,7 @@ export const GroupPageNoDeps = Html.component({
       }
 
       const position = Option.flatMap(settledImages(contentOf($.queries)), (images) => {
-        return viewerPosition(viewerPlace($.props, $.model), images);
+        return viewerPosition(viewerPlace($.props.route.search, $.model), images);
       });
 
       return $.evolve({
@@ -165,7 +167,7 @@ export const GroupPageNoDeps = Html.component({
 
       return $.evolve({
         deletionProgress: BUSY,
-      }).run(DeleteGroup.make($.props.address));
+      }).run(DeleteGroup.make($.props.route.params));
     },
     ClickedDeleteGroup: ($) => {
       return $.evolve({
@@ -180,7 +182,7 @@ export const GroupPageNoDeps = Html.component({
 
       return $.evolve({
         isFollowing: true,
-      }).run(RefreshGroup.make($.props.address));
+      }).run(RefreshGroup.make($.props.route.params));
     },
     DeletedImageViewer: ($, { emptiedGroup }) => {
       if (!emptiedGroup) {
@@ -220,27 +222,27 @@ export const GroupPageNoDeps = Html.component({
           onSome: (image) => {
             return $.evolve({
               shownAt: Option.some(index),
-            }).emit(requestedImage(image));
+            }).run(namedImage($.props.route, image));
           },
         },
       );
     },
     ReplacedImage: ($, { image }) => {
-      return $.emit(requestedImage(image));
+      return $.run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.emit(requestedImage(undefined));
+      return $.run(namedImage($.props.route, undefined));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(groupViewerImages(contentOf($.queries)).images, index);
 
-      if (Predicate.isUndefined($.props.image) || Option.isNone(key)) {
+      if (Predicate.isUndefined($.props.route.search.image) || Option.isNone(key)) {
         return $.model;
       }
 
       return $.evolve({
         shownAt: Option.some(index),
-      }).emit(requestedImage(key.value));
+      }).run(namedImage($.props.route, key.value));
     },
     SucceededDeleteGroup: ($) => {
       return $.evolve({
@@ -264,7 +266,7 @@ export const GroupPageNoDeps = Html.component({
         GroupPageViewer(h, {
           props: {
             content,
-            place: viewerPlace(h.props, model),
+            place: viewerPlace(h.props.route.search, model),
           },
         }),
         ...GroupPageDeletion(h, {

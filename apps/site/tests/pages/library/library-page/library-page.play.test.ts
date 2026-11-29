@@ -1,13 +1,16 @@
 // @vitest-environment happy-dom
+import { Router } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { cardImage, ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
+import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { FACTS, heading, link, pageLayer, READY_TILE, STATUS } from '#tests/helpers/library-page-fixtures.ts';
 import { libraryPageAnswering, newest, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { settledRuns } from '#tests/helpers/settled-runs.ts';
+import { studioAppOn } from '#tests/helpers/studio-app-at.ts';
 
 /**
  * The arrow named `name`, a link.
@@ -29,6 +32,11 @@ const VIEWER = HtmlLocator.role('dialog', {
  * The viewer's slide of the first image, the second of {@link TWO_IMAGES}.
  */
 const FIRST_SLIDE = Locator.attr('id', 'slide-draft-first');
+
+/**
+ * The history of the Router the address play's page writes its search into, at the favorites.
+ */
+const ADDRESS_HISTORY = Router.memoryHistory('/library?filter=favorites');
 
 /**
  * The tiles of the ready images.
@@ -53,10 +61,7 @@ layer(pageLayer)('Library page play', (it) => {
 layer(pageLayer)('Library page viewer play', (it) => {
   it.effect('opens the viewer at the image its address names', () => {
     return Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
-        ...newest(),
-        image: ImageKeySchema.make('draft-first'),
-      });
+      const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), newest(undefined, 'draft-first'));
 
       yield* play.expect(VIEWER).toExist();
       yield* play.expect(FIRST_SLIDE).toHaveAttribute('aria-label', `${cardImage(imageCard('first')).label}, 2 of 2`);
@@ -66,19 +71,26 @@ layer(pageLayer)('Library page viewer play', (it) => {
 
   it.effect('opens the viewer at the image its address names as the page mounts, and leaves it closed for an image not listed', () => {
     return Effect.gen(function* () {
-      const opened = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
-        ...newest(),
-        image: ImageKeySchema.make('draft-first'),
-      });
+      const opened = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), newest(undefined, 'draft-first'));
 
-      const unlistedPlay = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), {
-        ...newest(),
-        image: ImageKeySchema.make('draft-gone'),
-      });
+      const unlistedPlay = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), newest(undefined, 'draft-gone'));
 
       yield* opened.expect(VIEWER).toExist();
       yield* unlistedPlay.expect(READY_TILES).toHaveCount(2);
       yield* unlistedPlay.expect(VIEWER).toBeAbsent();
+    });
+  });
+});
+
+layer(studioAppOn(ADDRESS_HISTORY))('Library page address play', (it) => {
+  it.effect('writes the image of the tile pressed into its address, keeping the rest of its search', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(TWO_IMAGES)), newest('favorites'));
+
+      yield* play.click(Locator.attr('href', '/results/draft/first'));
+      yield* settledRuns(play.root.pending);
+
+      assert.deepStrictEqual(ADDRESS_HISTORY.entries(), ['/library?filter=favorites&image=draft-first']);
     });
   });
 });

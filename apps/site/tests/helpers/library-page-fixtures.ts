@@ -1,9 +1,8 @@
 import { Subscription } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
-import { Locator, TestHost } from '@effect/ui/testing';
-import { Layer } from 'effect';
+import { Locator } from '@effect/ui/testing';
 
-import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
+import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
 
 import topbar from '#src/shared/ui/page-header/page-header.module.css';
 
@@ -41,9 +40,10 @@ export const FACTS = Locator.attr('class', topbar.facts);
 export const READY_TILE = Locator.attr('data-state', 'ready');
 
 /**
- * The test host, with the Studio RPC client the viewer's commands issue through.
+ * The test host, with the Studio RPC client the viewer's commands issue through and a Router at `/library`, whose
+ * search the page writes.
  */
-export const pageLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+export const pageLayer = studioAppAt('/library');
 
 /**
  * The key of the Subscription that replaces the image `named` in the address by `follower`, or by none.

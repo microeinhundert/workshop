@@ -5,72 +5,25 @@ import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { ImageKeySchema } from '#src/features/results/model/viewer-image.ts';
 import { StudioRoute } from '#src/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
-/**
- * The patch of the search of `route` that names `image` in place of the image it names, if any.
- */
-const patchedImage = (route: typeof StudioRoute.Type, image: string | undefined) => {
-  return Router.PatchSearch.make({
-    history: 'replace',
-    patch: {
-      image,
-    },
-    route,
-    scroll: false,
-  });
-};
-
 describe('Studio app story', () => {
-  it.effect('names the image the library asks for in its address, keeping the rest of its search, and none once asked', () => {
+  it.effect('leaves a group for the groups once asked', () => {
     return Effect.gen(function* () {
-      const resolution = yield* StudioRoute.resolve('/library?filter=favorites').pipe(Option.getOrUndefined, Effect.fromNullishOr);
-      const { route } = resolution;
-
       const story = yield* Story.make(StudioAppNoDeps, {
-        route,
+        route: StudioRoute.Group({
+          params: generationRef('draft', 'group'),
+          search: {},
+        }),
       });
 
-      story
-        .send(
-          StudioAppMessage.RequestedImageLibraryPage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        )
-        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
-        .send(
-          StudioAppMessage.RequestedImageLibraryPage({
-            image: undefined,
-          }),
-        )
-        .resolve(patchedImage(route, undefined), 'navigated');
-    });
-  });
-  it.effect('names the image the group asks for in its address, and leaves for the groups once asked', () => {
-    return Effect.gen(function* () {
-      const resolution = yield* StudioRoute.resolve('/groups/draft/group').pipe(Option.getOrUndefined, Effect.fromNullishOr);
-      const { route } = resolution;
-
-      const story = yield* Story.make(StudioAppNoDeps, {
-        route,
-      });
-
-      story
-        .send(
-          StudioAppMessage.RequestedImageGroupPage({
-            image: ImageKeySchema.make('draft-first'),
-          }),
-        )
-        .resolve(patchedImage(route, ImageKeySchema.make('draft-first')), 'navigated')
-        .send(StudioAppMessage.RequestedGroupsGroupPage())
-        .resolve(
-          Router.Push.make({
-            route: StudioRoute.Groups(),
-          }),
-          'navigated',
-        );
+      story.send(StudioAppMessage.RequestedGroupsGroupPage()).resolve(
+        Router.Push.make({
+          route: StudioRoute.Groups(),
+        }),
+        'navigated',
+      );
     });
   });
 
