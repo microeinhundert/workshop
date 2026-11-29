@@ -55,6 +55,18 @@ export const ImageIdSchema = IdentifierBase.pipe(Schema.brand('ImageId'));
 export type ImageId = typeof ImageIdSchema.Type;
 
 /**
+ * The id an unexpected failure is reported under, which its error response carries in the body and the
+ * `x-request-id` header.
+ */
+export const FailureReportIdSchema = IdentifierBase.pipe(Schema.brand('FailureReportId'));
+
+/**
+ * The id an unexpected failure is reported under, which its error response carries in the body and the
+ * `x-request-id` header.
+ */
+export type FailureReportId = typeof FailureReportIdSchema.Type;
+
+/**
  * The id schema a fresh id is made by: any id kind's schema.
  */
 interface IdMaker<Id> {

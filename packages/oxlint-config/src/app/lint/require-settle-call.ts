@@ -41,8 +41,43 @@ const isCommandMake = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a node lies inside a command: a `Command.Service` class or a `Command.make` call.
+ */
+const isInsideCommand = (references: References, node: ESTree.Node): boolean => {
+  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
+    return isCommandServiceClass(references, ancestor) || isCommandMake(references, ancestor);
+  });
+};
+
+/**
+ * Whether a node lies in the initializer of a variable that a command reads, as the handler
+ * `const mint = save.pipe(Effect.match(cases))` that `Command.make('notes/MintId', mint)` is given.
+ */
+const isInHandlerOfCommand = (references: References, node: ESTree.Node): boolean => {
+  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
+    return (
+      ancestor.type === 'VariableDeclarator' &&
+      Array.some(references.sourceCode.getDeclaredVariables(ancestor), (variable) => {
+        return Array.some(variable.references, (reference) => {
+          return isInsideCommand(references, reference.identifier);
+        });
+      })
+    );
+  });
+};
+
+/**
+ * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
+ * call (`match(cases)`, `effect.pipe(matchEffect(cases))`).
+ */
+const isRead = (node: ESTree.Node): boolean => {
+  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
+};
+
+/**
  * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): any `Effect.match` variant
- * (`match`, `matchEager`, `matchEffect`, `matchCause`, `matchCauseEager`, `matchCauseEffect`, `matchCauseEffectEager`) in a `Command.Service` class or a `Command.make` call is reported, since
+ * (`match`, `matchEager`, `matchEffect`, `matchCause`, `matchCauseEager`, `matchCauseEffect`, `matchCauseEffectEager`) in a `Command.Service` class or a `Command.make` call, or in a variable either one reads, is
+ * reported, under any import or destructured name, since
  * `settleCall` maps the failure to the component's failure message with the text a page shows for it
  * (`callFailureMessage`) and a hand-written match skips that text. `settleCall` lives in the Site, so only the Site
  * enables the rule (`apps/site/tooling/lint/oxlint.ts`).
@@ -52,21 +87,27 @@ export const requireSettleCall = defineRule({
     const effectImports = packageReferences(context.sourceCode, 'effect');
     const uiImports = packageReferences(context.sourceCode, EFFECT_UI);
 
+    /**
+     * Reports a hand-written settle that a command runs.
+     */
+    const check = (node: ESTree.Node) => {
+      if (!isRead(node) || !isReferenceTo(effectImports, node, HAND_WRITTEN_SETTLES)) {
+        return;
+      }
+
+      if (!isInsideCommand(uiImports, node) && !isInHandlerOfCommand(uiImports, node)) {
+        return;
+      }
+
+      context.report({
+        messageId: 'handWrittenSettle',
+        node,
+      });
+    };
+
     return {
-      MemberExpression: (node) => {
-        const isInCommand = Array.some(ancestorsBelowProgram(node), (ancestor) => {
-          return isCommandServiceClass(uiImports, ancestor) || isCommandMake(uiImports, ancestor);
-        });
-
-        if (!isInCommand || !isReferenceTo(effectImports, node, HAND_WRITTEN_SETTLES)) {
-          return;
-        }
-
-        context.report({
-          messageId: 'handWrittenSettle',
-          node,
-        });
-      },
+      Identifier: check,
+      MemberExpression: check,
     };
   },
   meta: {

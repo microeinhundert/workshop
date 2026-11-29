@@ -43,6 +43,26 @@ ruleTester.run('studio/require-service-of', requireServiceOf, {
       code: 'const layer = Layer.sync(Viewer, () => { return { origin, userId }; });',
       errors: [ERROR],
     },
+    {
+      code: 'const layer = Layer.effect(UserData, Effect.gen(function* () { const ports = yield* Effect.context<UserPorts>(); return { open: () => Effect.succeed(ports) }; }));',
+      errors: [ERROR],
+      name: 'a generator of Layer.effect that returns a literal',
+    },
+    {
+      code: 'const layer = Layer.succeed(DraftAccess)({ composition });',
+      errors: [ERROR],
+      name: 'a curried constructor',
+    },
+    {
+      code: 'const layer = Layer.succeed(DraftAccess, { composition } satisfies DraftAccessShape);',
+      errors: [ERROR],
+      name: 'a literal inside satisfies',
+    },
+    {
+      code: 'const layer = Layer.sync(Viewer, () => { const origin = read(); return { origin, userId }; });',
+      errors: [ERROR],
+      name: 'a thunk that returns a literal after other statements',
+    },
   ],
   valid: [
     'const layer = Layer.succeed(DraftAccess, DraftAccess.of({ composition }));',
@@ -51,6 +71,9 @@ ruleTester.run('studio/require-service-of', requireServiceOf, {
     'const layer = Layer.succeed(Clock.Clock, clock);',
     'const layer = Layer.sync(PreviewImages, () => { return new ImagePreviewRenderer(); });',
     'const layer = Layer.sync(Viewer, () => { return Viewer.of({ origin, userId }); });',
+    'const layer = Layer.effect(UserData, Effect.gen(function* () { const ports = yield* Effect.context<UserPorts>(); return UserData.of({ open: () => Effect.succeed(ports) }); }));',
+    'const layer = Layer.effect(UserData, Effect.succeed(user));',
+    'const layer = Layer.succeed(DraftAccess)(DraftAccess.of({ composition }));',
     'const merged = Layer.mergeAll(first, second);',
     'const provided = Effect.provide(effect, { layer });',
   ],

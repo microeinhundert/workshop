@@ -3,6 +3,7 @@ import { Schema, Struct } from 'effect';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Compact listing entry of a draft, with the questionnaire stage it asks next and what the draft waits for.
@@ -19,7 +20,7 @@ const DraftSummarySchema = Schema.Struct({
  * The draft a Studio overview is asked about, if any.
  */
 export const StudioFocusSchema = Schema.Struct({
-  draftId: Schema.optionalKey(Schema.String),
+  draftId: Schema.optionalKey(DraftIdSchema),
 });
 
 /**

@@ -4,6 +4,7 @@ import { HttpServerResponse } from 'effect/http';
 import { UNCACHED } from '#src/app/http/cache-policies.ts';
 import type { InboundFailure } from '#src/app/http/inbound-failures.ts';
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
+import { FailureReportIdSchema } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -54,7 +55,7 @@ export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => 
  */
 export const ErrorBodySchema = Schema.Struct({
   error: FAILURE_FIELDS.message,
-  requestId: Schema.optionalKey(Schema.String),
+  requestId: Schema.optionalKey(FailureReportIdSchema),
 });
 
 /**

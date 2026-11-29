@@ -46,7 +46,7 @@ export const staticName = (node: ESTree.Node): Option.Option<string> => {
  * A key as a member access or an object property writes it: the key node, and whether it is computed (`owner[key]`,
  * `{ [key]: value }`).
  */
-interface Keyed {
+export interface Keyed {
   readonly computed: boolean;
   readonly key: ESTree.Node;
 }
