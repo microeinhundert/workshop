@@ -338,7 +338,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 
 **Rationale.**
 
-- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. This needs the `enable_request_signal` compatibility flag.
+- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. This needs the `enable_request_signal` compatibility flag at `compatibility_date` 2026-11-01: the installed workerd (2026-11-17) lists `enable_request_signal` and `disable_request_signal` with the date 2026-11-17 in its binary, which reads as the date the flag turns on by default; no documentation page was available offline to confirm it. Studio's `WORKER` in `apps/site/vite.config.ts` sets no `compatibility_flags`, so the abort path may not fire until the flag is added.
 - **Streaming.** For streamed bodies, `HttpEffect.scopeTransferToStream(response)` ✅ keeps the scope open while the body is sent.
 
 **Fit for Studio?** Nice-to-have. Image downloads that stream from R2 should use `scopeTransferToStream`. This only matters if a scope-bound resource feeds the stream.
