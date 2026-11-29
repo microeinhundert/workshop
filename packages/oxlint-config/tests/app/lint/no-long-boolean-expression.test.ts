@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('studio/no-long-boolean-expression', noLongBooleanExpression, {
   invalid: [
     {
+      code: 'const ok = a && b === c && d;',
+      errors: [
+        {
+          message:
+            'This boolean expression has three or more operands. Every leaf of the `&&`/`||`/`!` tree counts as one operand, a comparison (`a === b`) or a call included, and the limit is three. Name each check as a small `Predicate.Predicate<A>` and join them with `pipe(first, Predicate.and(second), Predicate.and(third))` or `Predicate.or` from `effect`.',
+        },
+      ],
+      name: 'a comparison counts as one operand, and the message states the counting and the limit',
+    },
+    {
       code: 'const isOk = (a: boolean) => { return a && b && c; };',
       errors: [ERROR],
     },
@@ -56,6 +66,10 @@ ruleTester.run('studio/no-long-boolean-expression', noLongBooleanExpression, {
     },
   ],
   valid: [
+    {
+      code: 'const ok = a && b === c;',
+      name: 'a comparison is one operand, so a guard of two stays',
+    },
     'const check = () => { const { ready } = a || b; return ready && c; };',
     'export const both = a && b; export const check = () => both && c;',
     'if (x) { const both = a && b; const f = () => both && c; }',
