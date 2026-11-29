@@ -253,7 +253,8 @@ export const noReduceAccumulatorCopy = defineRule({
       description: 'Disallow copying growing reducer accumulators with Object.assign, Array.from, array copy methods, or the Effect Array and Record copiers.',
     },
     messages: {
-      accumulatorCopy: 'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Mutate a fresh, locally owned accumulator and return it, or use an iterator pipeline/flatMap.',
+      accumulatorCopy:
+        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `studio/no-mutation` bans it.',
     },
     type: 'problem',
   },
