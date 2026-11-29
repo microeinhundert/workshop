@@ -51,6 +51,8 @@ The agent harness lives here, at the repository root, for agents started anywher
 
 - **CodeGraph** ([`@colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph), a pinned root devDependency) indexes every package's symbols, calls and imports into `.codegraph/`, which stays local and updates itself on every file change while its MCP server runs. A `SessionStart` hook in `.claude/settings.json` syncs the index at every session start and tells the agent to ask CodeGraph first; a CLI query without the MCP server reads the index as it is, so sync with `npx codegraph sync` after editing files. Build it once per checkout with `npx codegraph init --yes` from the repository root. For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping and reading files: the `codegraph_explore` MCP tool, or `npx codegraph explore "<question>"` where the MCP tool is not available. `npx codegraph callers`, `impact` and `affected` answer narrower questions; `npx codegraph help` lists them all.
 
+- **everystate** ([`everystate`](https://github.com/mattzcarey/everystate), a pinned root devDependency) is a TLA+ model checker with TLC's command line, output and exit codes, and needs no Java. Use it through the `formal-verification` skill to model-check a design (races, retries, leases, queues, state machines) before or alongside its code: `npx everystate Spec.tla` reads `Spec.cfg` next to the spec, and `-json` prints one result object for scripts.
+
 - **Claude Code** settings are in [`.claude/settings.json`](.claude/settings.json). The `/goal` grader reads only the transcript, which is why the verifier pastes real output.
 
   Run long tasks with `claude -p '/goal <criteria>, or stop after 20 turns'`.

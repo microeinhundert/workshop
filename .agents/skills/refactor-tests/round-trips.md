@@ -43,14 +43,14 @@ Read only the `describe` and `it` lines: they should tell you what is covered, a
 ## Shape
 
 ```ts
-describe('OrderRepository', () => {
-  describe('order round trip', () => {
-    it('a new order', async () => {
+describe("OrderRepository", () => {
+  describe("order round trip", () => {
+    it("a new order", async () => {
       await repository.save(NEW_ORDER);
       expect(await repository.order(NEW_ORDER.id)).toEqual(NEW_ORDER);
     });
 
-    it('a paid order with every item', async () => {
+    it("a paid order with every item", async () => {
       await repository.save(PAID_ORDER);
       expect(await repository.order(PAID_ORDER.id)).toEqual(PAID_ORDER);
     });

@@ -8,13 +8,13 @@ disable-model-invocation: true
 
 Each **test type** has its own file next to this one: what the type checks, its rules, the cases it must cover, how its tests are named, and the shape of one. Find the type of each test in scope, read its file, and apply every rule in it.
 
-| Test type                                     | File                |
-| --------------------------------------------- | ------------------- |
-| Browser tests (a real browser, the whole app) | `browser.md`        |
-| Database round trips (a repository's tests)   | `round-trips.md`    |
-| Pure functions                                | `pure-functions.md` |
-| Route handlers                                | `route-handlers.md` |
-| Services                                      | `services.md`       |
+| Test type                                   | File                |
+| ------------------------------------------- | ------------------- |
+| Browser tests (a real browser, the whole app) | `browser.md`      |
+| Database round trips (a repository's tests) | `round-trips.md`    |
+| Pure functions                              | `pure-functions.md` |
+| Route handlers                              | `route-handlers.md` |
+| Services                                    | `services.md`       |
 
 Web component tests have no file here. **Push down** and the speed table apply to them, and those that stay are left as written.
 
@@ -37,13 +37,13 @@ Work in this order: the baseline from **Speed**, **Push down**, the type's rules
 
 Be aggressive: a test stays at a slow level only for what the table below says only that level can prove. The ladder, fastest first, is pure function, service, route handler or web component, browser. For each test in scope that isn't a pure-function test, try the fastest rung first and stop at the first that can prove what the test checks. Write a one-line **verdict** for it in your working notes: _stays_ (what only this level proves), _moves_ (to which level) or _removed_ (the faster test that covers it).
 
-| Level         | Stays at this level                                                         | Moves down                                        |
-| ------------- | --------------------------------------------------------------------------- | ------------------------------------------------- |
-| Browser       | One journey per critical flow, and what needs a real browser                | Edge cases and logic, to route or component tests |
-| Route handler | Each status code once, each outside service's wiring, each follow-up effect | Every further reason for a status                 |
-| Service       | Each outcome once, and what lands in the fakes                              | Decisions, to pure functions                      |
-| Round trip    | SQL behaviour, filter edges and locks                                       | Row mapping written in TypeScript                 |
-| Web component | Rendering and interaction                                                   | Formatting and state logic                        |
+| Level         | Stays at this level                                                 | Moves down                                        |
+| ------------- | ------------------------------------------------------------------- | ------------------------------------------------- |
+| Browser       | One journey per critical flow, and what needs a real browser        | Edge cases and logic, to route or component tests |
+| Route handler | Each status code once, each outside service's wiring, each follow-up effect | Every further reason for a status          |
+| Service       | Each outcome once, and what lands in the fakes                      | Decisions, to pure functions                      |
+| Round trip    | SQL behaviour, filter edges and locks                               | Row mapping written in TypeScript                 |
+| Web component | Rendering and interaction                                           | Formatting and state logic                        |
 
 **Extract to test.** Pull out a small pure function when the code holds a real decision (a branch, a calculation, a parse) and the function gets a name from the domain. Move the code unchanged, under **Refactoring**, and keep it reachable through its module's real interface: a pass-through or a private helper made public only for a test stays where it is. When a test can only move by changing logic, its verdict is _stays_.
 
@@ -67,7 +67,7 @@ expect(await response.json()).toEqual({
   id: expect.stringMatching(UUID),
   total: 1200,
 });
-expect(payments.charges).toEqual([{ amount: 1200, currency: 'gbp' }]);
+expect(payments.charges).toEqual([{ amount: 1200, currency: "gbp" }]);
 ```
 
 Write out every value the test can know: an error message, a URL built from an ID it has, a time it set. Match a value it can't know (a generated ID, a token, a session URL) by its **shape**: `expect.stringMatching(/^[0-9a-f]{64}$/)` for a 32-byte hex token, a UUID pattern for an ID. A shape fails on an empty string, a wrong format or a value in the wrong field, where `expect.any(String)` passes them all.
@@ -85,12 +85,12 @@ Work in **rounds**: one change at a time, then `pnpm lint` and `pnpm test`, gree
 A change of behaviour (a bug found, a case handled differently) is outside the refactor: report it, and leave the code as it behaves today, with a test that pins today's behaviour. Next to it, write the test for the right behaviour, red, and skip it (`it.skip`, Vitest's `xit`), named for the bug, so the fix only has to unskip it and delete the pin:
 
 ```ts
-it('a negative amount (today: £-5)', () => {
-  expect(formatPounds(-500)).toEqual('£-5');
+it("a negative amount (today: £-5)", () => {
+  expect(formatPounds(-500)).toEqual("£-5");
 });
 
-it.skip('a negative amount (bug: should read -£5)', () => {
-  expect(formatPounds(-500)).toEqual('-£5');
+it.skip("a negative amount (bug: should read -£5)", () => {
+  expect(formatPounds(-500)).toEqual("-£5");
 });
 ```
 
@@ -102,11 +102,11 @@ One example per test with fresh state multiplies whatever each test's setup cost
 
 A cost belongs at the highest level that can carry it.
 
-| Level    | Paid                               | Budget                                                                                                 | What belongs here                                                                                                  |
-| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Run**  | Once per `vitest run`              | Seconds are fine                                                                                       | Compiling the app, running migrations once and saving a snapshot, building fixture templates, all in `globalSetup` |
-| **File** | Once per test file                 | 100 ms, from the first import to the end of `beforeAll`                                                | Importing the app, starting it, starting its database from the snapshot                                            |
-| **Test** | Every test, its own setup included | Its type's file; 100 ms for a test that needs fresh real state (a database or a subprocess of its own) | One request, one round trip, one call                                                                              |
+| Level    | Paid                               | Budget                                                  | What belongs here                                                                       |
+| -------- | ---------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Run**  | Once per `vitest run`              | Seconds are fine                                        | Compiling the app, running migrations once and saving a snapshot, building fixture templates, all in `globalSetup` |
+| **File** | Once per test file                 | 100 ms, from the first import to the end of `beforeAll` | Importing the app, starting it, starting its database from the snapshot                 |
+| **Test** | Every test, its own setup included | Its type's file; 100 ms for a test that needs fresh real state (a database or a subprocess of its own) | One request, one round trip, one call                 |
 
 Vitest gives each test file a new process by default, so something kept in memory is gone by the next file: the run level hands its results on as files on disk.
 

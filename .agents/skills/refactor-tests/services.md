@@ -43,8 +43,8 @@ Read only the `describe` and `it` lines: they should list every method, and ever
 ## Shape
 
 ```ts
-const NOW = new Date('2026-10-30T12:00:00Z');
-const ORDER_ID = '0f8e2d3c-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const NOW = new Date("2026-10-30T12:00:00Z");
+const ORDER_ID = "0f8e2d3c-4b5a-4c6d-8e7f-9a0b1c2d3e4f";
 
 function setup() {
   const orders = new FakeOrderRepository();
@@ -58,39 +58,41 @@ function setup() {
   return { service, orders, payments };
 }
 
-describe('OrderService', () => {
-  describe('placeOrder', () => {
-    it('an order with one item', async () => {
+describe("OrderService", () => {
+  describe("placeOrder", () => {
+    it("an order with one item", async () => {
       const { service, orders, payments } = setup();
 
       const result = await service.placeOrder({
-        customerId: 'customer-1',
-        items: [{ sku: 'mug', quantity: 1 }],
+        customerId: "customer-1",
+        items: [{ sku: "mug", quantity: 1 }],
       });
 
       expect(result).toEqual({ id: ORDER_ID, total: 1200 });
       expect(orders.rows).toEqual([
         {
           id: ORDER_ID,
-          customerId: 'customer-1',
+          customerId: "customer-1",
           total: 1200,
-          state: 'pending',
+          state: "pending",
           placedAt: NOW,
         },
       ]);
-      expect(payments.charges).toEqual([{ orderId: ORDER_ID, amount: 1200, currency: 'gbp' }]);
+      expect(payments.charges).toEqual([
+        { orderId: ORDER_ID, amount: 1200, currency: "gbp" },
+      ]);
     });
 
-    it('payments down', async () => {
+    it("payments down", async () => {
       const { service, orders, payments } = setup();
-      payments.failNext(new Error('503'));
+      payments.failNext(new Error("503"));
 
       await expect(
         service.placeOrder({
-          customerId: 'customer-1',
-          items: [{ sku: 'mug', quantity: 1 }],
+          customerId: "customer-1",
+          items: [{ sku: "mug", quantity: 1 }],
         }),
-      ).rejects.toEqual(new Error('503'));
+      ).rejects.toEqual(new Error("503"));
       expect(orders.rows).toEqual([]);
     });
   });

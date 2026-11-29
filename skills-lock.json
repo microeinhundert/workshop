@@ -26,6 +26,14 @@
       "skillPath": "skills/effect-ts/SKILL.md",
       "computedHash": "0e5d926566561f7fe206f5f60c1c53e21d1519fd6de8408a7e3c9934d55ad04f"
     },
+    "formal-verification": {
+      "source": "mattzcarey/everystate",
+      "ref": "v0.4.2",
+      "commit": "ea78954e73115d1023e4a0321f6c84de7da81f89",
+      "sourceType": "github",
+      "skillPath": "skills/formal-verification/SKILL.md",
+      "computedHash": "4ac7cf74f82aa01ff106a0ddbaf4e26d63a64e47dc98f455be1fb80e8b2d045b"
+    },
     "grilling": {
       "source": "mattpocock/skills",
       "sourceType": "github",

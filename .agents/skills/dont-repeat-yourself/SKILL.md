@@ -1,7 +1,7 @@
 ---
 name: dont-repeat-yourself
 description: Find every concept implemented more than once in a scope (a repository, a PR, a directory, a concept) and give it one well-tested implementation. Identical copies are extracted automatically; behaviour differences and high-stakes code are brought to you for a decision at the end.
-argument-hint: '[repository | pr <number|url|branch> | path | concept]'
+argument-hint: "[repository | pr <number|url|branch> | path | concept]"
 disable-model-invocation: true
 ---
 

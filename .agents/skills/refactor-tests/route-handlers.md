@@ -55,34 +55,36 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
-describe('POST /api/orders', () => {
-  it('201: an order with one item', async () => {
+describe("POST /api/orders", () => {
+  it("201: an order with one item", async () => {
     const customer = addCustomer(app);
 
     const response = await fetch(`${app.url}/api/orders`, {
-      method: 'POST',
+      method: "POST",
       headers: { authorization: `Bearer ${customer.token}` },
-      body: JSON.stringify({ items: [{ sku: 'mug', quantity: 1 }] }),
+      body: JSON.stringify({ items: [{ sku: "mug", quantity: 1 }] }),
     });
 
     expect(response.status).toBe(201);
     const order = await response.json();
     expect(order).toEqual({ id: expect.stringMatching(UUID), total: 1200 });
-    expect(app.payments.chargesFor(customer.id)).toEqual([{ amount: 1200, currency: 'gbp' }]);
+    expect(app.payments.chargesFor(customer.id)).toEqual([
+      { amount: 1200, currency: "gbp" },
+    ]);
     const read = await fetch(`${app.url}/api/orders/${order.id}`, {
       headers: { authorization: `Bearer ${customer.token}` },
     });
-    expect(await read.json()).toEqual({ ...order, state: 'paid' });
+    expect(await read.json()).toEqual({ ...order, state: "paid" });
   });
 
-  it('401: no bearer token', async () => {
+  it("401: no bearer token", async () => {
     const response = await fetch(`${app.url}/api/orders`, {
-      method: 'POST',
-      body: JSON.stringify({ items: [{ sku: 'mug', quantity: 1 }] }),
+      method: "POST",
+      body: JSON.stringify({ items: [{ sku: "mug", quantity: 1 }] }),
     });
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'unauthorized' });
+    expect(await response.json()).toEqual({ error: "unauthorized" });
   });
 });
 ```

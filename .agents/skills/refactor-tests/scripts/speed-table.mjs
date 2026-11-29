@@ -7,22 +7,22 @@
 // The table's times come from the pass. A test found in the reruns is judged
 // against its budget by its median there, so one noisy pass can't flag it.
 // --over prints the test files to re-run, one per line.
-import { readFileSync } from 'node:fs';
+import { readFileSync } from "node:fs";
 
-const NO_VALUE = '—';
-const UNCLASSIFIED = 'Unclassified';
+const NO_VALUE = "—";
+const UNCLASSIFIED = "Unclassified";
 
 function parseArguments(argv) {
   const logs = [];
   let mapPath;
   let listOverBudgetFiles = false;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--map') mapPath = argv[++i];
-    else if (argv[i] === '--over') listOverBudgetFiles = true;
+    if (argv[i] === "--map") mapPath = argv[++i];
+    else if (argv[i] === "--over") listOverBudgetFiles = true;
     else logs.push(argv[i]);
   }
   if (!mapPath || logs.length === 0) {
-    throw new Error('Usage: speed-table.mjs --map <map.json> [--over] <pass.log> [<rerun.log>...]');
+    throw new Error("Usage: speed-table.mjs --map <map.json> [--over] <pass.log> [<rerun.log>...]");
   }
   return { mapPath, listOverBudgetFiles, passPath: logs[0], rerunPaths: logs.slice(1) };
 }
@@ -31,7 +31,7 @@ function parseLog(path) {
   const setupMsByFile = new Map();
   const tests = [];
   const occurrencesOfName = new Map();
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
+  for (const line of readFileSync(path, "utf8").split("\n")) {
     const fileLine = line.match(/^file_ms (\S+) (.+)$/);
     const testLine = line.match(/^test_ms (\S+) (.+?) > (.*)$/);
     if (fileLine) {
@@ -107,7 +107,7 @@ function rowsByCategory(pass, map, medians) {
 }
 
 function allCategoriesRow(rows) {
-  const all = emptyRow('All');
+  const all = emptyRow("All");
   for (const row of rows) {
     all.totalMs += row.totalMs;
     all.setupMs += row.setupMs;
@@ -119,12 +119,12 @@ function allCategoriesRow(rows) {
 }
 
 function tableLine(cells) {
-  return `| ${cells.join(' | ')} |`;
+  return `| ${cells.join(" | ")} |`;
 }
 
 function rowCells(row, suiteMs, testsWithABudget) {
   const hasBudget = row.budgetMs !== undefined;
-  const isAll = row.name === 'All';
+  const isAll = row.name === "All";
   return [
     row.name,
     formatDuration(row.totalMs),
@@ -141,8 +141,12 @@ function rowCells(row, suiteMs, testsWithABudget) {
 function markdownTable(rows) {
   const all = allCategoriesRow(rows);
   const testsWithABudget = rows.reduce((sum, row) => sum + (row.budgetMs === undefined ? 0 : row.tests), 0);
-  const header = ['Category', 'Total', 'Setup', 'Time share', 'Tests', 'Avg per test', 'Budget', 'Over budget', '% over budget'];
-  return [tableLine(header), tableLine(header.map(() => '---')), ...[...rows, all].map((row) => tableLine(rowCells(row, all.totalMs, testsWithABudget)))].join('\n');
+  const header = ["Category", "Total", "Setup", "Time share", "Tests", "Avg per test", "Budget", "Over budget", "% over budget"];
+  return [
+    tableLine(header),
+    tableLine(header.map(() => "---")),
+    ...[...rows, all].map((row) => tableLine(rowCells(row, all.totalMs, testsWithABudget))),
+  ].join("\n");
 }
 
 function filesToRerun(pass, map) {
@@ -160,11 +164,11 @@ function filesToRerun(pass, map) {
 }
 
 const { mapPath, listOverBudgetFiles, passPath, rerunPaths } = parseArguments(process.argv.slice(2));
-const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+const map = JSON.parse(readFileSync(mapPath, "utf8"));
 const pass = parseLog(passPath);
 
 if (listOverBudgetFiles) {
-  console.log(filesToRerun(pass, map).join('\n'));
+  console.log(filesToRerun(pass, map).join("\n"));
 } else {
   console.log(markdownTable(rowsByCategory(pass, map, medianMsByTest(rerunPaths.map(parseLog)))));
 }
