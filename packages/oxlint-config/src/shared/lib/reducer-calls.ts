@@ -39,17 +39,15 @@ const EFFECT_REDUCER_ARITIES = [2, 3];
  * Nearest function expression around a node; a function declaration, or no function at all, ends the search.
  */
 const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunction> => {
-  const { parent } = node;
-
-  if (Predicate.isNull(parent) || parent.type === 'FunctionDeclaration') {
-    return Option.none();
-  }
-
-  if (parent.type === 'ArrowFunctionExpression' || parent.type === 'FunctionExpression') {
-    return Option.some(parent);
-  }
-
-  return enclosingReducerFunction(parent);
+  return Match.value(node.parent).pipe(
+    Match.withReturnType<Option.Option<ReducerFunction>>(),
+    Match.when(Predicate.isNull, Option.none<ReducerFunction>),
+    Match.discriminator('type')('FunctionDeclaration', Option.none<ReducerFunction>),
+    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (parent) => {
+      return Option.some(parent);
+    }),
+    Match.orElse(enclosingReducerFunction),
+  );
 };
 
 /**

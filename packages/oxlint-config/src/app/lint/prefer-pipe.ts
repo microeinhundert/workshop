@@ -6,7 +6,7 @@ import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { unwrapParentheses } from '../../shared/lib/parentheses.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a

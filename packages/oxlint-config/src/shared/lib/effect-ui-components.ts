@@ -4,6 +4,7 @@ import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
 import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, packageReferences, type References } from './references.ts';
+import { declaredNode } from './type-environment.ts';
 
 /**
  * The package that defines Effect UI components, Commands and mounts.
@@ -56,22 +57,7 @@ export const declarators = (statement: ESTree.Program['body'][number]): readonly
  * The classes a top-level statement declares, exported or not.
  */
 export const topLevelClasses = (statement: ESTree.Program['body'][number]): readonly ESTree.Class[] => {
-  if (statement.type === 'ExportDefaultDeclaration' || statement.type === 'ExportNamedDeclaration') {
-    return Match.value(statement.declaration).pipe(
-      Match.withReturnType<readonly ESTree.Class[]>(),
-      Match.when(
-        {
-          type: 'ClassDeclaration',
-        },
-        (declaration) => {
-          return [declaration];
-        },
-      ),
-      Match.orElse(Function.constant([])),
-    );
-  }
-
-  return Array.filter([statement], isNodeOfType('ClassDeclaration'));
+  return Array.filter(Option.toArray(declaredNode(statement)), isNodeOfType('ClassDeclaration'));
 };
 
 /**

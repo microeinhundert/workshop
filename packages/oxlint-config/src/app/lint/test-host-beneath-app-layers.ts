@@ -1,5 +1,5 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, pipe, Result } from 'effect';
+import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
@@ -61,6 +61,22 @@ const bindingDeclarator = (host: ESTree.Node): Option.Option<ESTree.VariableDecl
 };
 
 /**
+ * The node a read of a binding sits in, outside the type assertions and `satisfies` clauses around it; a failure for a
+ * reference that is no read.
+ */
+const readOutermostWrapper = (reference: Reference): Result.Result<ESTree.Node, void> => {
+  return pipe(
+    Option.liftPredicate(reference, (read) => {
+      return read.isRead();
+    }),
+    Option.map(({ identifier }) => {
+      return outermostTypedWrapper(identifier);
+    }),
+    Result.fromOption(Function.constVoid),
+  );
+};
+
+/**
  * The places a host layer is used: the host itself, or each read of the const it is bound to, each outside the type
  * assertions and `satisfies` clauses around it.
  */
@@ -80,12 +96,7 @@ const hostUses = (sourceCode: SourceCode, host: ESTree.Node): readonly ESTree.No
         Array.flatMap((variable) => {
           return variable.references;
         }),
-        Array.filter((reference) => {
-          return reference.isRead();
-        }),
-        Array.map((reference) => {
-          return outermostTypedWrapper(reference.identifier);
-        }),
+        Array.filterMap(readOutermostWrapper),
       );
     },
   });

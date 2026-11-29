@@ -7,6 +7,7 @@ import type { FunctionLike } from './local-definitions.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName, staticString } from './static-name.ts';
+import { declaredNode } from './type-environment.ts';
 import { unwrapTypedExpression } from './typed-wrappers.ts';
 import { constInitializer } from './variable-bindings.ts';
 import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functions.ts';
@@ -254,30 +255,13 @@ const functionViewFunction = (declaration: ESTree.Function, keeps: FunctionFilte
  * The function a function declaration is, when the filter keeps it.
  */
 const declaredViewFunction = (statement: ESTree.Node, keeps: FunctionFilter): readonly ViewFunction[] => {
-  return Match.value(statement).pipe(
-    Match.when(
-      {
-        type: 'ExportNamedDeclaration',
-      },
-      (exported) => {
-        return pipe(
-          Option.fromNullishOr(exported.declaration),
-          Option.toArray,
-          Array.flatMap((declaration) => {
-            return declaredViewFunction(declaration, keeps);
-          }),
-        );
-      },
-    ),
-    Match.when(
-      {
-        type: 'FunctionDeclaration',
-      },
-      (declaration) => {
-        return functionViewFunction(declaration, keeps);
-      },
-    ),
-    Match.orElse(Function.constant([])),
+  return pipe(
+    declaredNode(statement),
+    Option.filter(isNodeOfType('FunctionDeclaration')),
+    Option.toArray,
+    Array.flatMap((declaration) => {
+      return functionViewFunction(declaration, keeps);
+    }),
   );
 };
 

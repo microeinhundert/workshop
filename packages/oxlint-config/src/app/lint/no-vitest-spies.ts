@@ -38,7 +38,7 @@ const isViSpyMember = (references: References, node: ESTree.MemberExpression): b
   const startsFromVitest = isReferenceTo(references, node.object, VITEST_OBJECTS);
 
   return (
-    isReferenceTo(references, node.object, VITEST_OBJECTS) &&
+    startsFromVitest &&
     Option.exists(memberName(node), (name) => {
       return HashSet.has(VITEST_SPY_MEMBERS, name);
     })
