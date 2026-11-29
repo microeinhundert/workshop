@@ -30,6 +30,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-effect-promise': 'error',
   'studio/no-effect-run-in-components': 'error',
   'studio/no-encoded-failure-cause': 'error',
+  // Enabled for tests below; source code wraps only a Promise that cannot reject in `Effect.promise`.
+  'studio/no-expected-promise-defect': 'off',
   'studio/no-fork-in-layer': 'error',
   'studio/no-immediate-data-last-call': 'error',
   'studio/no-import-in-page-function': 'error',
@@ -167,6 +169,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-dom-outside-primitives': 'off',
       // An unexpected rejection becomes a defect that fails the test; one the test expects goes through `tryPromise`.
       'studio/no-effect-promise': 'off',
+      'studio/no-expected-promise-defect': 'error',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
       'studio/no-module-scope-run': 'error',

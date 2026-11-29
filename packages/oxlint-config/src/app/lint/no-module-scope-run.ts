@@ -4,6 +4,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { importedPath, packageImports, type PackageImports } from '../../shared/lib/module-imports.ts';
+import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
+import { type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The package whose `Effect.run*` functions run an effect.
@@ -35,24 +37,43 @@ const isRunning = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node runs an `Effect.run*` function outside every function, where it runs as the module loads.
+ * Whether a function is the body of a suite (`describe('Drafts', () => { … })`, `layer(TestLayer)('Drafts', …)`), which
+ * Vitest calls while it collects the cases, before any of them runs.
  */
-const isModuleScopeRun = (imports: PackageImports, node: ESTree.Node): boolean => {
-  return Option.exists(importedPath(imports, node), String.startsWith(RUN_PREFIX)) && isRunning(node) && enclosingBoundary(node).type === 'Program';
+const isSuiteBody = (references: VitestReferences, boundary: ESTree.Node): boolean => {
+  const { parent } = boundary;
+
+  return parent?.type === 'CallExpression' && parent.callee !== boundary && isSuiteCallee(references, parent.callee);
 };
 
 /**
- * Bans `Effect.run*` at the module scope of a test file: a fixture built as the module loads runs outside every test,
+ * Whether a node runs an `Effect.run*` function as the module loads: outside every function, or directly in the body
+ * of a suite.
+ */
+const isLoadTimeRun = (references: VitestReferences, imports: PackageImports, node: ESTree.Node): boolean => {
+  if (!Option.exists(importedPath(imports, node), String.startsWith(RUN_PREFIX)) || !isRunning(node)) {
+    return false;
+  }
+
+  const boundary = enclosingBoundary(node);
+
+  return boundary.type === 'Program' || isSuiteBody(references, boundary);
+};
+
+/**
+ * Bans `Effect.run*` at the module scope of a test file and directly in the body of a suite, which Vitest runs while it
+ * collects the cases: a fixture built as the module loads runs outside every test,
  * so its failure is no test's failure, and with `isolate: false` it runs once for every file that shares the module.
  * A test builds the fixture inside its case (`it.effect`) or provides it as a layer.
  */
 export const noModuleScopeRun = defineRule({
   create: (context) => {
+    const references = vitestReferences(context.sourceCode);
     const imports = packageImports(context.sourceCode.ast, EFFECT);
 
     return {
       Identifier: (node) => {
-        if (node.parent.type === 'MemberExpression' || node.parent.type === 'ImportSpecifier' || !isModuleScopeRun(imports, node)) {
+        if (node.parent.type === 'MemberExpression' || node.parent.type === 'ImportSpecifier' || !isLoadTimeRun(references, imports, node)) {
           return;
         }
 
@@ -62,7 +83,7 @@ export const noModuleScopeRun = defineRule({
         });
       },
       MemberExpression: (node) => {
-        if (!isModuleScopeRun(imports, node)) {
+        if (!isLoadTimeRun(references, imports, node)) {
           return;
         }
 
@@ -75,10 +96,11 @@ export const noModuleScopeRun = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow `Effect.run*` at the module scope of a test file.',
+      description: 'Disallow `Effect.run*` at the module scope of a test file or directly in a suite body.',
     },
     messages: {
-      moduleScopeRun: 'This runs as the module loads, outside every test, so its failure fails no test and it runs again for each file that shares the module. Build the value inside the case (`it.effect` and `yield*`) or provide it as a layer.',
+      moduleScopeRun:
+        'This runs as the module loads or Vitest collects the suite, outside every test, so its failure fails no test and it runs again for each file that shares the module. Build the value inside the case (`it.effect` and `yield*`) or provide it as a layer.',
     },
     type: 'problem',
   },

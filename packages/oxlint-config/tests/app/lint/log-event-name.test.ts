@@ -9,6 +9,13 @@ const EVENT_NAME_ERROR = {
 };
 
 /**
+ * The diagnostic each `log` option of `Effect.ignore` reports.
+ */
+const IGNORE_LOG_ERROR = {
+  messageId: 'ignoreLog',
+};
+
+/**
  * The diagnostic each payload argument reports.
  */
 const PAYLOAD_ERROR = {
@@ -45,11 +52,42 @@ ruleTester.run('studio/log-event-name', logEventName, {
       code: "import * as Fx from 'effect/Effect'; const logged = Fx.logDebug('draft_saved', { draftId });",
       errors: [PAYLOAD_ERROR],
     },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logInfo(event._tag).pipe(Effect.annotateLogs(fields));",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logInfo(describe(event));",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; let event = 'draft_saved'; const logged = Effect.logInfo(event);",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const ignored = Effect.ignore({ log: 'Warn', message: 'reload_mark_unavailable' });",
+      errors: [IGNORE_LOG_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const ignored = Effect.ignoreCause(access, { log: true });",
+      errors: [IGNORE_LOG_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Warn')('Studio could not read its reload mark');",
+      errors: [EVENT_NAME_ERROR],
+    },
+    {
+      code: "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Info')('draft_saved', draft);",
+      errors: [PAYLOAD_ERROR],
+    },
   ],
   valid: [
     "import { Effect } from 'effect'; const logged = Effect.logInfo('studio_request').pipe(Effect.annotateLogs({ requestId }));",
     "import { Effect } from 'effect'; const logged = Effect.logWarning(`preview_preparation_failed`);",
-    "import { Effect } from 'effect'; const logged = Effect.logInfo(event._tag).pipe(Effect.annotateLogs(fields));",
+    "import { Effect } from 'effect'; const EVENT = 'reload_mark_unavailable'; const logged = Effect.logWarning(EVENT);",
+    "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Warn')('reload_mark_unavailable');",
+    "import { Effect } from 'effect'; const ignored = access.pipe(Effect.tapError(logUnavailable), Effect.ignore);",
+    "import { Effect } from 'effect'; const ignored = Effect.ignore(access, { message: 'unused' });",
     "import { Console } from 'effect'; const printed = Console.log('Wrote the report to', file);",
     'const logged = logger.log("Saved draft", draftId);',
   ],

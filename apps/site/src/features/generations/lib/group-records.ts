@@ -10,6 +10,7 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -125,10 +126,7 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
  * saved then is left to the next status read.
  */
 const salvage = <Failure, Requirements>(refresh: Effect.Effect<unknown, Failure, Requirements>) => {
-  return Effect.ignoreCause(refresh, {
-    log: 'Warn',
-    message: 'A group summary could not be saved after a failed change',
-  });
+  return refresh.pipe(ignoreCauseLogged(Effect.logWarning('group_summary_salvage_failed')));
 };
 
 /**

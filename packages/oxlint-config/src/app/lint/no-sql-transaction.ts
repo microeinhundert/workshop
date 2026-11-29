@@ -3,9 +3,10 @@ import { defineRule } from 'vite-plus/lint/plugins';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 
 /**
- * Bans `withTransaction` of an `SqlClient` in application source: D1 does not run SQL transactions, so the
- * transaction a SQLite test database would honour gives no atomicity on the Worker. A write to one row that must be
- * atomic is one statement, and a write that changes several rows together is one D1 batch.
+ * Bans `withTransaction` of an `SqlClient` in application source: the D1 client supports no transactions, so on the
+ * Worker `withTransaction` dies with the defect "transactions are not supported in D1" (`@effect/sql-d1`'s
+ * `transactionAcquirer`), while the SQLite test database runs the same code inside a real transaction and passes. A
+ * write to one row that must be atomic is one statement, and a write that changes several rows together is one D1 batch.
  */
 export const noSqlTransaction = defineRule({
   create: (context) => {
@@ -24,10 +25,11 @@ export const noSqlTransaction = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow SQL transactions, which D1 does not run.',
+      description: 'Disallow SQL transactions, which die on D1.',
     },
     messages: {
-      transaction: 'D1 does not run SQL transactions, so this gives no atomicity on the Worker. Write one row atomically in one statement, and several rows together as one batch (`RecordDatabase.atomically`).',
+      transaction:
+        'The D1 client supports no transactions: on the Worker `withTransaction` dies with a defect, though the SQLite test database runs it. Write one row atomically in one statement, and several rows together as one batch (`RecordDatabase.atomically`).',
     },
     type: 'problem',
   },

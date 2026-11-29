@@ -43,9 +43,10 @@ const isEffectFn = (imports: PackageImports, node: ESTree.Expression): boolean =
 };
 
 /**
- * Bans `.pipe` on a function built by `Effect.fn`: `Effect.fn` takes its combinators as extra arguments after the
- * body (`Effect.fn('Mailer.send')(function* …, Effect.mapError(toMailerError))`), which apply to every call's effect
- * inside its span, while `.pipe` on the function pipes the function itself.
+ * Bans `.pipe` on a function built by `Effect.fn`: that function has no `.pipe`, so the call is a type error and throws
+ * at runtime. `Effect.fn` takes its combinators as extra arguments after the body
+ * (`Effect.fn('Mailer.send')(function* …, Effect.mapError(toMailerError))`), and they apply to each call's effect
+ * inside its span.
  */
 export const noEffectFnPipe = defineRule({
   create: (context) => {
@@ -69,7 +70,8 @@ export const noEffectFnPipe = defineRule({
       description: 'Disallow `.pipe` on an `Effect.fn` function; pass its combinators as extra arguments.',
     },
     messages: {
-      fnPipe: "Pass these combinators to `Effect.fn` as extra arguments after the body (`Effect.fn('Owner.name')(function* …, Effect.mapError(toFailure))`), so they apply to each call's effect inside its span; `.pipe` here pipes the function, not its effect.",
+      fnPipe:
+        "Pass these combinators to `Effect.fn` as extra arguments after the body (`Effect.fn('Owner.name')(function* …, Effect.mapError(toFailure))`), so they apply to each call's effect inside its span. The function `Effect.fn` returns has no `.pipe`: calling it is a type error and throws at runtime.",
     },
     type: 'problem',
   },

@@ -30,6 +30,22 @@ ruleTester.run('studio/redacted-secret-config', redactedSecretConfig, {
       code: "import * as effect from 'effect'; const token = effect.Config.String('token');",
       errors: [ERROR],
     },
+    {
+      code: "import { Config } from 'effect'; const key = Config.String('apiKey');",
+      errors: [ERROR],
+    },
+    {
+      code: "import { Config } from 'effect'; const token = Config.String('githubAccessToken');",
+      errors: [ERROR],
+    },
+    {
+      code: "import { Config, Schema } from 'effect'; const token = Config.schema(Schema.NonEmptyString, 'MIGRATION_TOKEN');",
+      errors: [ERROR],
+    },
+    {
+      code: "import { Config, Schema } from 'effect'; const TokenSchema = Schema.String; const token = Config.option(Config.schema(TokenSchema, 'sessionSecret'));",
+      errors: [ERROR],
+    },
   ],
   valid: [
     "import { Config } from 'effect'; const key = Config.Redacted('ANTHROPIC_API_KEY');",
@@ -37,5 +53,9 @@ ruleTester.run('studio/redacted-secret-config', redactedSecretConfig, {
     "import { Config } from 'effect'; const keyboard = Config.String('KEYBOARD_LAYOUT');",
     "import { Config } from 'effect'; const name = Config.String(variableName);",
     "const key = Config.String('ANTHROPIC_API_KEY');",
+    "import { Config, Schema } from 'effect'; const token = Config.option(Config.schema(Schema.Redacted(MigrationTokenSchema), 'MIGRATION_TOKEN'));",
+    "import { Config, Schema } from 'effect'; const KeySchema = Schema.Redacted(EncryptionKeySchema); const key = Config.schema(KeySchema, 'CREDENTIAL_ENCRYPTION_KEY');",
+    "import { Config, Schema } from 'effect'; const origin = Config.schema(Schema.URL, 'SITE_ORIGIN');",
+    "import { Config } from 'effect'; const monkey = Config.String('monkeyName');",
   ],
 });

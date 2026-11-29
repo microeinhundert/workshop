@@ -25,6 +25,7 @@ import { noEffectGenWrapper } from './lint/no-effect-gen-wrapper.ts';
 import { noEffectPromise } from './lint/no-effect-promise.ts';
 import { noEffectRunInComponents } from './lint/no-effect-run-in-components.ts';
 import { noEncodedFailureCause } from './lint/no-encoded-failure-cause.ts';
+import { noExpectedPromiseDefect } from './lint/no-expected-promise-defect.ts';
 import { noForkInLayer } from './lint/no-fork-in-layer.ts';
 import { noImmediateDataLastCall } from './lint/no-immediate-data-last-call.ts';
 import { noImportInPageFunction } from './lint/no-import-in-page-function.ts';
@@ -135,6 +136,7 @@ export default definePlugin({
     'no-effect-promise': noEffectPromise,
     'no-effect-run-in-components': noEffectRunInComponents,
     'no-encoded-failure-cause': noEncodedFailureCause,
+    'no-expected-promise-defect': noExpectedPromiseDefect,
     'no-fork-in-layer': noForkInLayer,
     'no-immediate-data-last-call': noImmediateDataLastCall,
     'no-import-in-page-function': noImportInPageFunction,
