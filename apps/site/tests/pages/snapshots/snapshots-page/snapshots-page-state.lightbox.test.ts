@@ -3,6 +3,7 @@ import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { SnapshotsPageModel } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { lightboxProps, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -60,7 +61,55 @@ const keyOf = (route: Parameters<typeof lightboxProps>[0]['route']) => {
   ).path;
 };
 
+/**
+ * The saved defaults of a person who chose the given licence mode, as the page's query holds them.
+ */
+const savedWith = (licenceMode: SnapshotPreferences['licenceMode']): SnapshotsPageResults['preferences'] => {
+  return AsyncResult.success({
+    ...DEFAULT_SNAPSHOT_PREFERENCES,
+    licenceMode,
+  });
+};
+
+/**
+ * The licence mode the lightbox is given for a route, while the page's saved defaults are as `preferences` holds them.
+ */
+const licenceModeOf = (route: Parameters<typeof lightboxProps>[0]['route'], preferences: SnapshotsPageResults['preferences']) => {
+  return lightboxProps(
+    {
+      route,
+    },
+    modelWith({}),
+    {
+      ...LOADING,
+      preferences,
+    },
+  ).licenceMode;
+};
+
 describe('Snapshots page lightbox props', () => {
+  it('give the lightbox the saved licence mode when the address names no filter', () => {
+    const saved = savedWith('noncommercial');
+
+    assert.strictEqual(licenceModeOf(StudioRoute.Snapshots(), saved), 'noncommercial');
+  });
+
+  it('give the lightbox the commercial licence mode while the saved defaults load', () => {
+    assert.strictEqual(licenceModeOf(StudioRoute.Snapshots(), AsyncResult.initial()), 'commercial');
+  });
+
+  it('give the lightbox the licence mode the address names, whatever the saved defaults say', () => {
+    const saved = savedWith('commercial');
+
+    const route = StudioRoute.Snapshots({
+      search: {
+        licenceMode: 'noncommercial',
+      },
+    });
+
+    assert.strictEqual(licenceModeOf(route, saved), 'noncommercial');
+  });
+
   it('give the lightbox the saving of the snapshot it shows', () => {
     const { assessment } = lightboxShowing(ADA.id, startedRun({}, ADA.id));
 
