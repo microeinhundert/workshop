@@ -3,7 +3,8 @@ import { Array, Duration, Effect, Option, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * How long a git command gets to stop once its call is interrupted, before it is killed.
+ * How long a git command gets to stop once its call is interrupted, before it is killed. An interruption waits for that
+ * kill, so this time (and about a second more for the kill itself) comes on top of the command's deadline.
  */
 const SHUTDOWN_GRACE = Duration.seconds(1);
 

@@ -1,0 +1,56 @@
+import { Effect, Function, PlatformError, Sink, Stream } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+
+/**
+ * A spawner whose every process has the given standard output and standard error and whose exit is the given effect.
+ */
+const spawnerOf = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, PlatformError.PlatformError>, output: Stream.Stream<Uint8Array, PlatformError.PlatformError>) => {
+  return ChildProcessSpawner.make(() => {
+    return Effect.succeed(
+      ChildProcessSpawner.makeHandle({
+        all: output,
+        exitCode,
+        getInputFd: () => {
+          return Sink.drain;
+        },
+        getOutputFd: Function.constant(output),
+        isRunning: Effect.succeed(true),
+        kill: () => {
+          return Effect.void;
+        },
+        pid: ChildProcessSpawner.ProcessId(1),
+        stderr: output,
+        stdin: Sink.drain,
+        stdout: output,
+        unref: Effect.succeed(Effect.void),
+      }),
+    );
+  });
+};
+
+/**
+ * A spawner whose processes never write and never exit, as a hung `git` or `du` does.
+ */
+export const hangingSpawner = spawnerOf(Effect.never, Stream.never);
+
+/**
+ * What the spawner says of a process that a signal ended.
+ */
+const SIGNAL_TEXT = "Process interrupted due to receipt of signal: 'SIGKILL'";
+
+/**
+ * A failure of the exit of a process, of the given kind, with the given cause.
+ */
+const exitFailure = (tag: PlatformError.SystemErrorTag, cause: unknown) => {
+  return PlatformError.systemError({
+    _tag: tag,
+    cause,
+    method: 'exitCode',
+    module: 'ChildProcess',
+  });
+};
+
+/**
+ * A spawner whose processes write nothing and are ended by `SIGKILL`.
+ */
+export const signalledSpawner = spawnerOf(Effect.fail(exitFailure('Unknown', new Error(SIGNAL_TEXT))), Stream.empty);

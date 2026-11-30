@@ -3,13 +3,15 @@ import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 
 import { ChildProcess } from 'effect/process';
 
 /**
- * How long a command gets to stop once its call is interrupted, before it is killed.
+ * How long a command gets to stop once its call is interrupted, before it is killed. An interruption waits for that
+ * kill, so this time (and about a second more for the kill itself) comes on top of the command's deadline.
  */
 const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * How long measuring the installs may take, since `du` over several gigabytes of small files is the slow step; the
- * installs are then listed without sizes.
+ * installs are then listed without sizes. It runs inside the command's deadline, which ends the whole check, sizes
+ * or not, when the checks before it took long.
  */
 const MEASURE_TIMEOUT = Duration.seconds(4);
 

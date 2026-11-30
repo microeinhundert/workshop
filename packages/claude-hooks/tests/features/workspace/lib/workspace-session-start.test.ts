@@ -6,6 +6,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Path } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { startWorkspaceSession } from '#src/features/workspace/lib/workspace-session-start.ts';
+import { SESSION_START_DEADLINE } from '#src/shared/model/session-start-deadline.ts';
 import { installedCheckout, uninstalledCheckout, worktreeOfInstalledCheckout, writeCheckout } from '#tests/helpers/workspace-checkout.ts';
 
 /**
@@ -174,11 +175,11 @@ layer(NodeServices.layer, {
 
       const session = yield* startWorkspaceSession(root).pipe(Effect.provideService(FileSystem.FileSystem, hangingFileSystem('glob')), Effect.forkScoped);
 
-      yield* TestClock.adjust(Duration.seconds(8));
+      yield* TestClock.adjust(SESSION_START_DEADLINE);
       yield* Fiber.join(session);
 
       const context = yield* printed;
-      assert.include(context, 'the check took longer than 8s');
+      assert.include(context, `the check took longer than ${Duration.format(SESSION_START_DEADLINE)}`);
     });
   });
 });

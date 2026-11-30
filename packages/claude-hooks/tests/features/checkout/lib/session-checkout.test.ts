@@ -1,12 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Fiber, Path, PlatformError, Stdio, Stream } from 'effect';
+import { Duration, Effect, Fiber, Function, Path, PlatformError, Stdio, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { sessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
+import { sessionCheckout, withSessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
+import { SESSION_START_DEADLINE } from '#src/shared/model/session-start-deadline.ts';
 import { hookStdio, sessionStartInput } from '#tests/helpers/hook-input.ts';
 import { worktreeOfInstalledCheckout } from '#tests/helpers/workspace-checkout.ts';
+
+/**
+ * How long a slow input takes to arrive.
+ */
+const READING = Duration.seconds(2);
 
 /**
  * The failure of the session checkout for a session whose standard input is the given stream.
@@ -76,11 +82,31 @@ layer(NodeServices.layer)('Session checkout', (it) => {
     return Effect.gen(function* () {
       const session = yield* failureOf(Stream.never).pipe(Effect.forkScoped);
 
-      yield* TestClock.adjust(Duration.seconds(5));
+      yield* TestClock.adjust(SESSION_START_DEADLINE);
       const failure = yield* Fiber.join(session);
 
       assert.strictEqual(failure._tag, 'CheckoutSearchFailed');
-      assert.include(failure.message, 'it took longer than 5s');
+      assert.include(failure.message, `it took longer than ${Duration.format(SESSION_START_DEADLINE)}`);
+    });
+  });
+
+  it.effect('hands its check what is left of the deadline after reading the input', () => {
+    return Effect.gen(function* () {
+      const directory = yield* temporaryDirectory();
+      const slowInput = Effect.sleep(READING).pipe(Stream.fromEffect, Stream.flatMap(Function.constant(sessionStartInput(directory))));
+
+      const session = yield* withSessionCheckout((root, remaining) => {
+        return Effect.succeed({
+          remaining,
+          root,
+        });
+      }).pipe(Effect.provideService(Stdio.Stdio, hookStdio(slowInput)), Effect.forkScoped);
+
+      yield* TestClock.adjust(READING);
+      const handed = yield* Fiber.join(session);
+
+      assert.strictEqual(handed.root, directory);
+      assert.isTrue(Duration.equals(handed.remaining, Duration.subtract(SESSION_START_DEADLINE, READING)));
     });
   });
 });

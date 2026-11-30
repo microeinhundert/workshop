@@ -1,7 +1,6 @@
-import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { sessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
+import { withSessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
 import { startWorktreeSession } from '#src/features/worktree/lib/worktree-session-start.ts';
 import { LOW_DISK_KILOBYTES } from '#src/features/worktree/model/worktree-context.ts';
 
@@ -11,7 +10,7 @@ import { LOW_DISK_KILOBYTES } from '#src/features/worktree/model/worktree-contex
  * many worktree installs.
  */
 export const worktreeSessionStartCommand = Command.make('worktree-session-start', {}, () => {
-  return Effect.flatMap(sessionCheckout, (root) => {
-    return startWorktreeSession(root, LOW_DISK_KILOBYTES);
+  return withSessionCheckout((root, remaining) => {
+    return startWorktreeSession(root, LOW_DISK_KILOBYTES, remaining);
   });
 }).pipe(Command.withDescription("Warn at session start when a worktree is behind the main checkout's HEAD or the disk is nearly full"));

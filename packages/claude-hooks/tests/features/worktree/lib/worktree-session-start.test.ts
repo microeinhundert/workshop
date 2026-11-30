@@ -2,11 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, pipe, String } from 'effect';
-import { TestConsole } from 'effect/testing';
+import { Array, Duration, Effect, Fiber, FileSystem, pipe, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { startWorktreeSession } from '#src/features/worktree/lib/worktree-session-start.ts';
 import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * What the hook printed, where Claude Code reads the session context.
@@ -138,6 +140,37 @@ layer(NodeServices.layer, {
       const context = yield* printed;
       assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
       assert.include(context, 'the check crashed: the folder crashed');
+    });
+  });
+
+  it.effect('stops a check whose command never exits at the deadline and prints why', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const session = yield* startWorktreeSession(root, NO_LIMIT, Duration.seconds(6)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner), Effect.forkScoped);
+
+      yield* TestClock.adjust(Duration.seconds(5));
+      const early = yield* printed;
+      assert.strictEqual(early, '');
+
+      yield* TestClock.adjust(Duration.seconds(1));
+      yield* Fiber.join(session);
+
+      const context = yield* printed;
+      assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
+      assert.include(context, 'the check took longer than 6s');
+    });
+  });
+
+  it.effect('says which signal stopped a command of the check', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      yield* startWorktreeSession(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
+
+      const context = yield* printed;
+      assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
+      assert.include(context, 'a command was stopped by SIGKILL');
     });
   });
 });

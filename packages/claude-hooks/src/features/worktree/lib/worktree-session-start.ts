@@ -3,12 +3,7 @@ import { Array, Console, Duration, Effect, Function, Option } from 'effect';
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { lowDiskContext, staleBaseContext, uncheckedWorktreeContext } from '#src/features/worktree/model/worktree-context.ts';
-
-/**
- * How long the check may take: Claude Code stops a `SessionStart` hook after 10 seconds, and a hook it stops adds
- * nothing to the session.
- */
-const CHECK_TIMEOUT = Duration.seconds(8);
+import { SESSION_START_DEADLINE } from '#src/shared/model/session-start-deadline.ts';
 
 /**
  * The context when the disk holding `root` has less than `lowKilobytes` free: none while it has enough. The installs are looked for below
@@ -57,10 +52,12 @@ const worktreeContexts = Effect.fnUntraced(function* (root: string, lowKilobytes
  * Checks that a worktree at `root` is based on the main checkout's HEAD and that the disk has room for an install, and
  * prints a context for each problem; Claude Code adds what a `SessionStart` hook prints to the session. A healthy checkout
  * prints nothing, the disk counts as low below `lowKilobytes` free, and a check that cannot finish never stops the session: it prints why instead.
+ * The check gets `deadline` (the command's {@link SESSION_START_DEADLINE} less what reading its input took) to finish;
+ * after that it is interrupted, which waits for any command it started to be killed.
  */
-export const startWorktreeSession = Effect.fn('startWorktreeSession')(function* (root: string, lowKilobytes: number) {
+export const startWorktreeSession = Effect.fn('startWorktreeSession')(function* (root: string, lowKilobytes: number, deadline: Duration.Duration = SESSION_START_DEADLINE) {
   const contexts = yield* worktreeContexts(root, lowKilobytes).pipe(
-    Effect.timeout(CHECK_TIMEOUT),
+    Effect.timeout(deadline),
     Effect.catchTags({
       PlatformError: (cause) => {
         return Effect.succeed([uncheckedWorktreeContext(root, cause.message)]);
@@ -69,7 +66,7 @@ export const startWorktreeSession = Effect.fn('startWorktreeSession')(function* 
         return Effect.succeed([uncheckedWorktreeContext(root, `a command was stopped by ${cause.signal}`)]);
       },
       TimeoutError: () => {
-        return Effect.succeed([uncheckedWorktreeContext(root, `the check took longer than ${Duration.format(CHECK_TIMEOUT)}`)]);
+        return Effect.succeed([uncheckedWorktreeContext(root, `the check took longer than ${Duration.format(deadline)}`)]);
       },
     }),
     Effect.catchDefect((defect) => {
