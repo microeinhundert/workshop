@@ -6,6 +6,7 @@ import { LineageRelationSchema } from '#src/features/generations/model/generatio
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
 import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -58,5 +59,6 @@ export const ResultInfoSchema = Schema.Struct({
   previewUrl: Schema.String,
   prompt: PromptDetailsSchema,
   references: Schema.Array(ResultReferenceSchema),
+  sceneCredit: Schema.optionalKey(SceneCreditSchema),
   width: Schema.Int,
 });

@@ -9,6 +9,7 @@ import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
+import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
@@ -95,13 +96,17 @@ const makeResultOperations = Effect.gen(function* () {
 });
 
 /**
- * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest.
+ * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
+ * and attaching a snapshot as a draft's scene. The attach calls the provider and downloads first and protects only its
+ * write steps, so it is not wrapped.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
   const snapshot = yield* SnapshotService;
   const snapshotDownload = yield* SnapshotDownloadService;
+  const snapshotScene = yield* SnapshotSceneService;
 
   return {
+    attachSnapshotScene: snapshotScene.attach,
     searchSnapshots: snapshot.search,
     snapshotAttribution: snapshotDownload.attribution,
     snapshotDetail: snapshot.detail,

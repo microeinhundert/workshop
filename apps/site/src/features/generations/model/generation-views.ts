@@ -4,6 +4,7 @@ import { EditPurposeSchema } from '#src/features/drafts/model/correction.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { PollWaitSecondsSchema } from '#src/features/generations/model/poll-wait.ts';
 import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -67,6 +68,7 @@ const StoredImageSchema = Schema.Struct({
 const STORED_RESULT_FIELDS = {
   ...Struct.pick(Generation.fields, ['draftId', 'requestId', 'resolution', 'resultSourceUrl']),
   result: StoredImageSchema,
+  sceneCredit: Schema.optionalKey(SceneCreditSchema),
   status: Schema.Literal('Ready'),
 };
 
