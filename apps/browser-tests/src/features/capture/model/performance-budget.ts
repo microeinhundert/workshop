@@ -74,11 +74,9 @@ export const assetSizes = (captured: readonly CapturedPage[]) => {
 const byName = <Entry>(entries: { readonly [key: string]: Entry }) => {
   return pipe(
     Record.toEntries(entries),
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, Entry]) => {
-        return name;
-      }),
-    ),
+    Array.sortWith(([name]: readonly [string, Entry]) => {
+      return name;
+    }, Order.String),
     Record.fromEntries,
   );
 };

@@ -114,6 +114,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/page-placement': 'error',
   'studio/past-tense-messages': 'error',
   'studio/pick-captured-context': 'error',
+  'studio/prefer-array-sort-with': 'error',
   'studio/prefer-chai-assert': 'error',
   'studio/prefer-controlled-form-value': 'error',
   'studio/prefer-effect-match': 'error',

@@ -40,6 +40,7 @@ import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
+import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
@@ -104,6 +105,7 @@ export const effectRules = {
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
+  'prefer-array-sort-with': preferArraySortWith,
   'prefer-effect-match': preferEffectMatch,
   'prefer-lookup-table': preferLookupTable,
   'prefer-match-status': preferMatchStatus,

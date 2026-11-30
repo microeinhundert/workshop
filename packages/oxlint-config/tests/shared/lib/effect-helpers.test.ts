@@ -54,11 +54,9 @@ const OVERLOADED_ONLY: readonly string[] = ['Schema.Class', 'Schema.Error', 'Sch
 const sortedEntries = (table: HashMap.HashMap<string, number>): Numbered => {
   return pipe(
     HashMap.toEntries(table),
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
-        return name;
-      }),
-    ),
+    Array.sortWith(([name]: readonly [string, number]) => {
+      return name;
+    }, Order.String),
   );
 };
 
@@ -75,11 +73,9 @@ const numbersWhere = (helpers: ClassificationsByName, pick: (helper: Classificat
         }),
       );
     }),
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
-        return name;
-      }),
-    ),
+    Array.sortWith(([name]: readonly [string, number]) => {
+      return name;
+    }, Order.String),
   );
 };
 
