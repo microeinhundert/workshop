@@ -1,4 +1,5 @@
-import { Array, Effect, pipe, Result, Schema, String } from 'effect';
+import { unindent } from '@studio/effect-kit';
+import { Effect, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import type { Plugin } from 'vite';
 
@@ -65,7 +66,10 @@ const installerSource = Effect.fnUntraced(function* (standInOrigin: string) {
     standInOrigin,
   });
 
-  return Array.join([`import { redirectedFetch } from ${module};`, `globalThis.fetch = redirectedFetch(globalThis.fetch, ${redirects});`], '\n');
+  return unindent`
+    import { redirectedFetch } from ${module};
+    globalThis.fetch = redirectedFetch(globalThis.fetch, ${redirects});
+  `;
 });
 
 /**
