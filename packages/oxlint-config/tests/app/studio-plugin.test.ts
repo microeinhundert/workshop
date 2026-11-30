@@ -33,7 +33,8 @@ const AREAS: readonly (readonly [string, readonly Rule[]])[] = [
 ];
 
 /**
- * Whether an export is a rule: an object with a `create`, which no table of names a rule module also exports has.
+ * Whether an export is a rule: an object with a `create` or a `createOnce`, which no table of names a rule module also
+ * exports has.
  */
 const isRule = (value: Exported): value is Rule => {
   return Predicate.hasProperty(value, 'create') || Predicate.hasProperty(value, 'createOnce');
@@ -55,8 +56,8 @@ const registrationsOf = (rule: Rule) => {
 };
 
 /**
- * What is wrong with the registration of each rule a module of `src/app/lint/` exports: none or several area modules
- * list it.
+ * What is wrong with a module of `src/app/lint/`: it exports no rule, or none or several area modules list a rule it
+ * exports.
  */
 const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
   const specifier = `#src/app/lint/${file}`;
@@ -65,8 +66,15 @@ const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
     return import(specifier);
   });
 
-  const rules = Array.filter(Record.toEntries(exported), ([, value]) => {
-    return isRule(value);
+  const rules = Array.filterMap(Record.toEntries(exported), ([name, value]) => {
+    if (!isRule(value)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
+      name,
+      rule: value,
+    });
   });
 
   // A module that exports no rule is a helper in the rules' directory, or a rule this test no longer recognises: a test that checks nothing must not pass.
@@ -74,8 +82,8 @@ const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
     return [`${file} exports no rule`];
   }
 
-  return Array.filterMap(rules, ([name, value]) => {
-    const areas = isRule(value) ? registrationsOf(value) : [];
+  return Array.filterMap(rules, ({ name, rule }) => {
+    const areas = registrationsOf(rule);
 
     if (areas.length === 1) {
       return Result.failVoid;

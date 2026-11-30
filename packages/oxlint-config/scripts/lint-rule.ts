@@ -122,19 +122,19 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * The failure of a lint run of a package, with what the tool printed in its message: its standard error, or both of its
- * outputs labelled when the report did not decode. `runMain` prints the message, and a field of the failure would stay
- * out of the report.
+ * The failure of a lint run of a package, with what went wrong in its message: `runMain` prints the message, and a
+ * field of the failure would stay out of the report. The tool's standard error is printed before any failure, so the
+ * message points to it rather than repeating it.
  */
-const runFailed = (name: string, printed: string, cause: unknown) => {
+const runFailed = (name: string, detail: string, cause: unknown) => {
   return LintRunFailed.make({
     cause,
-    message: `The lint run of ${name} printed no readable report:\n${printed}`,
+    message: `The lint run of ${name} failed: ${detail}`,
   });
 };
 
 /**
- * Runs the lint of one package, named in its failure, and returns both outputs it wrote. The process is scoped to this call, which stops it when
+ * Runs the lint of one package, named in its failure, prints its standard error and returns its standard output and exit code. The process is scoped to this call, which stops it when
  * the call is interrupted, and both outputs are read to their end at once, so a tool that writes more than a pipe holds to
  * either is never blocked, and the exit code is read after them. A command that cannot be run, or whose exit cannot be
  * observed (a signal ended it), fails with the lint run's failure.
@@ -155,23 +155,23 @@ const runLint = Effect.fn('runLint')(
       concurrency: 'unbounded',
     });
 
-    const exitCode = yield* handle.exitCode;
-
-    // Printed whole in one call, so the runs that overlap never mix their lines.
+    // Printed whole in one call, so the runs that overlap never mix their lines, and before the exit is read, so a run a
+    // signal ended still shows what it wrote.
     if (stderr !== '') {
       yield* Console.error(`--- standard error of ${name} ---\n${stderr}`);
     }
 
+    const exitCode = yield* handle.exitCode;
+
     return {
       exitCode,
-      stderr,
       stdout,
     };
   },
   Effect.scoped,
   (effect, _directory, name) => {
     return Effect.mapError(effect, (cause) => {
-      return runFailed(name, 'the tool failed to run or to report', cause);
+      return runFailed(name, 'the tool did not run to its end (its standard error, if any, is above)', cause);
     });
   },
 );
@@ -183,7 +183,7 @@ const runLint = Effect.fn('runLint')(
  * writes much to either is never blocked, and standard error is printed whole, under a header naming the package, when
  * the run ends, so the runs that overlap never mix their lines.
  * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
- * fails the run with the tool's standard error.
+ * fails the run, after the tool's standard error is printed.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
   const path = yield* Path.Path;
@@ -191,14 +191,14 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
   yield* Console.error(`linting ${name}...`);
 
-  const { exitCode, stderr, stdout: output } = yield* runLint(directory, name);
+  const { exitCode, stdout: output } = yield* runLint(directory, name);
 
   if (exitCode !== 0 && exitCode !== 1) {
-    return yield* runFailed(name, stderr, `the tool exited with code ${exitCode}`);
+    return yield* runFailed(name, `the tool exited with code ${exitCode} (its standard error is above)`, `exit code ${exitCode}`);
   }
 
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
-    return runFailed(name, `standard output:\n${output}`, cause);
+    return runFailed(name, `its report did not decode; standard output:\n${output}`, cause);
   });
 
   const lines = Array.filterMap(report.diagnostics, (diagnostic) => {
