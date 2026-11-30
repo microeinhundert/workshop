@@ -138,7 +138,7 @@ export const EMPTY_MACHINE = scriptedMachine(Option.none);
  * (`SESSION_STATE_LAYER`).
  */
 export const screen = Effect.fnUntraced(function* (options: Schema.Json, command: string, setup: ScreeningSetup = {}) {
-  const rule = yield* Effect.fromResult(COMMAND_POLICY_CONSTRUCTOR.requireRule(options, undefined, setup.override));
+  const rule = yield* Effect.fromResult(COMMAND_POLICY_CONSTRUCTOR.requireRule(options, setup));
 
   const input = HookInputSchema.cases.PreToolUse.make({
     ...preToolUse(command),

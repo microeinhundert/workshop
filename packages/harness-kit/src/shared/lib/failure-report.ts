@@ -1,4 +1,8 @@
-import { Cause, Console, Effect, Predicate, References, Runtime } from 'effect';
+import { Cause, Console, Effect, Option, pipe, Predicate, References, Runtime } from 'effect';
+import { CliError } from 'effect/cli';
+
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
+import type { UserFailure } from '#src/shared/lib/user-message-report.ts';
 
 /**
  * Whether a cause ended in something other than an interruption.
@@ -19,16 +23,53 @@ const isUnreported = (cause: Cause.Cause<unknown>) => {
 const isUnreportedFailure = Predicate.and(isNotInterruptionOnly, isUnreported);
 
 /**
- * Writes a cause that ended the program and that nothing has reported yet to standard error, the cause that
- * `Runtime.makeRunMain` would log to standard output. A hook's report is what the agent reads to fix the call, so it
- * keeps the whole cause, unlike a log line, which names only its event.
+ * The user message the failure (not a defect) of a cause carries through `CliError.userMessage`, with the failure, if it has one.
+ */
+const causeUserFailure = (cause: Cause.Cause<unknown>): Option.Option<UserFailure> => {
+  return pipe(
+    Cause.findErrorOption(cause),
+    Option.filter(Predicate.isObjectKeyword),
+    Option.flatMap((failure) => {
+      return Option.map(Option.fromUndefinedOr(CliError.getUserMessage(failure)), (message): UserFailure => {
+        return {
+          failure,
+          message,
+        };
+      });
+    }),
+  );
+};
+
+/**
+ * Writes a failure with a user message as `Command.run` writes it, for a program that answered without the command
+ * line, such as a hook call (`src/app/cli/harness-kit-program.ts`). The writer is loaded on demand, since a hook call
+ * that is let through never needs it.
+ */
+const reportUserFailure = Effect.fnUntraced(function* (userFailure: UserFailure) {
+  const report = yield* loadChunk(() => {
+    return import('#src/shared/lib/user-message-report.ts');
+  });
+
+  yield* report.reportUserFailure(userFailure);
+});
+
+/**
+ * Writes a cause that ended the program and that nothing has reported yet to standard error: a failure with a user
+ * message as the command line writes it, else the cause that `Runtime.makeRunMain` would log to standard output. A
+ * hook's report is what the agent reads to fix the call, so it keeps the whole cause, unlike a log line, which names
+ * only its event.
  */
 const reportFailure = (cause: Cause.Cause<unknown>) => {
-  if (isUnreportedFailure(cause)) {
-    return cause.pipe(Cause.pretty, Console.error);
+  if (!isUnreportedFailure(cause)) {
+    return Effect.void;
   }
 
-  return Effect.void;
+  return Option.match(causeUserFailure(cause), {
+    onNone: () => {
+      return cause.pipe(Cause.pretty, Console.error);
+    },
+    onSome: reportUserFailure,
+  });
 };
 
 /**

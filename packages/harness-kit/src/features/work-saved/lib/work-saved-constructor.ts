@@ -1,8 +1,7 @@
 import { Duration } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import type { PolicyId } from '#src/features/hook/model/policy.ts';
+import { type ConstructedEntry, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { judgeWorkSaved } from '#src/features/work-saved/lib/work-saved.ts';
 import { type WorkSavedOptions, WorkSavedOptionsSchema } from '#src/features/work-saved/model/work-saved.ts';
@@ -15,7 +14,7 @@ const WORK_SAVED_TIMEOUT = Duration.seconds(30);
 /**
  * The work-saved Policy's rule: a stop check of the main agent's stops, keyed by the entry's id.
  */
-const workSavedRule = (options: WorkSavedOptions, id: PolicyId): PolicyRule => {
+const workSavedRule = (options: WorkSavedOptions, { id }: ConstructedEntry): PolicyRule => {
   return {
     events: ['Stop'],
     run: stopCheck({

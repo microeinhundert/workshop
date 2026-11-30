@@ -54,6 +54,25 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      case: 'a refusal of a payload sent for another event',
+      input: hookPayload('Stop'),
+    },
+    {
+      case: 'an allowed call',
+      input: hookPayload('PreToolUse'),
+    },
+  ])('answers $case the same without its command line as through it', ({ input }) => {
+    return Effect.gen(function* () {
+      // `--log-level` is a flag only the command line reads, so it answers this call itself.
+      const direct = yield* runBundledBin(['hook', 'PreToolUse'], input);
+      const throughCommandLine = yield* runBundledBin(['hook', 'PreToolUse', '--log-level', 'info'], input);
+
+      assert.deepStrictEqual([direct.exitCode, direct.stdout, direct.stderr], [throughCommandLine.exitCode, throughCommandLine.stdout, throughCommandLine.stderr]);
+    });
+  });
+
   it.effect('reports a defect on standard error and blocks', () => {
     return Effect.gen(function* () {
       const run = yield* runBundledBinWithBrokenStdin(['hook', 'PreToolUse'], hookPayload('PreToolUse'));

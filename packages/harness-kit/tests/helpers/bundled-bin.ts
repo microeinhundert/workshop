@@ -1,6 +1,8 @@
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, Option, Path, Stream, Struct } from 'effect';
+import { Duration, Effect, FileSystem, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
+
+import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 
 /**
  * How long a bin that ignores its interruption may run on before it is killed.
@@ -11,6 +13,17 @@ const SHUTDOWN_GRACE = Duration.seconds(1);
  * A Node option that loads, before the bin, a module that makes reading `process.stdin` throw.
  */
 const BROKEN_STDIN = `--import=data:text/javascript,Object.defineProperty(process,'stdin',{get(){throw new Error('stdin unavailable')}})`;
+
+/**
+ * The variable that names the file {@link CPU_REPORT} writes to.
+ */
+const CPU_FILE_VARIABLE = 'HARNESS_KIT_TEST_CPU_FILE';
+
+/**
+ * A Node option that loads, before the bin, a module that writes the CPU time the process has used, user and system
+ * together in microseconds (`process.cpuUsage()`), to the file {@link CPU_FILE_VARIABLE} names when the process exits.
+ */
+const CPU_REPORT = `--import=data:text/javascript,import{writeFileSync}from'node:fs';process.on('exit',()=>{const u=process.cpuUsage();writeFileSync(process.env.${CPU_FILE_VARIABLE},String(u.user+u.system))})`;
 
 /**
  * The bundled bin `npm run build` writes, from this file's folder.
@@ -64,8 +77,9 @@ const projectOptions = (run: BinRun) => {
 };
 
 /**
- * Runs the bundled bin with Node as the given run says, on the given arguments with the given text on its standard
- * input; returns its exit code and what it wrote. Build the package first (`npm run build`; turbo builds it before the
+ * Runs the bundled bin with Node as the given run says, with the Node options a hook configuration passes
+ * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
+ * what it wrote. Build the package first (`npm run build`; turbo builds it before the
  * tests).
  */
 const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
@@ -73,7 +87,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
   const text = yield* input;
 
   return yield* runProcess(
-    ChildProcess.make('node', [...run.nodeOptions, path.join(import.meta.dirname, ...BUNDLED_BIN), ...args], {
+    ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, path.join(import.meta.dirname, ...BUNDLED_BIN), ...args], {
       ...projectOptions(run),
       forceKillAfter: SHUTDOWN_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),
@@ -145,3 +159,33 @@ export const runBundledBinDebugIn = (project: string, args: readonly string[], i
     input,
   );
 };
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
+ * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
+ * loads the machine.
+ */
+export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const cpuFile = path.join(project, '.cpu-usage');
+
+  const run = yield* runNode(
+    {
+      env: {
+        [CPU_FILE_VARIABLE]: cpuFile,
+      },
+      nodeOptions: [CPU_REPORT],
+      project: Option.some(project),
+    },
+    args,
+    input,
+  );
+
+  const micros = yield* fileSystem.readFileString(cpuFile);
+
+  return {
+    cpu: Duration.micros(BigInt(micros)),
+    run,
+  };
+});

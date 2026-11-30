@@ -4,6 +4,7 @@ import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-ses
 import { COMMAND_POLICY_CONSTRUCTOR } from '#src/features/command/lib/command-policy-constructor.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { FORGE_GUARD_CONSTRUCTOR } from '#src/features/forge/lib/forge-guard-policy.ts';
+import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit.ts';
 import { BRANCH_NAME_CONSTRUCTOR } from '#src/features/git/lib/branch-name-policy.ts';
 import { COMMIT_SUBJECT_CONSTRUCTOR } from '#src/features/git/lib/commit-subject-policy.ts';
 import { MERGE_METHOD_CONSTRUCTOR } from '#src/features/git/lib/merge-method-policy.ts';
@@ -48,4 +49,5 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,
   COMMAND_POLICY_CONSTRUCTOR,
+  FORMAT_ON_EDIT,
 ];

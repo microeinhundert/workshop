@@ -4,13 +4,12 @@ import { COMMAND_POLICY_TIMEOUT, commandRule } from '#src/features/command/lib/c
 import { optionsTables } from '#src/features/command/model/command-presets.ts';
 import { type CommandPolicyOptions, CommandPolicyOptionsSchema } from '#src/features/command/model/command-table.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { type ConstructedEntry, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 
 /**
  * The command Policy's rule for its options: the tables they give, for the agent types they name.
  */
-const commandPolicyRule = (options: CommandPolicyOptions, override: Option.Option<PolicyOverride>): PolicyRule => {
+const commandPolicyRule = (options: CommandPolicyOptions, { override }: ConstructedEntry): PolicyRule => {
   return commandRule(optionsTables(options), Option.fromUndefinedOr(options.agentTypes), override);
 };
 
@@ -22,9 +21,7 @@ const commandPolicyRule = (options: CommandPolicyOptions, override: Option.Optio
  */
 export const COMMAND_POLICY_CONSTRUCTOR = policyConstructor({
   failMode: 'closed',
-  make: (options, _id, override) => {
-    return commandPolicyRule(options, override);
-  },
+  make: commandPolicyRule,
   name: PolicyConstructorNameSchema.make('command-policy'),
   options: CommandPolicyOptionsSchema,
   timeout: COMMAND_POLICY_TIMEOUT,

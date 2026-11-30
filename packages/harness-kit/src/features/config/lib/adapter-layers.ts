@@ -1,18 +1,13 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Effect, Layer, Match, Option, Record, Schema } from 'effect';
-import { FetchHttpClient, HttpClient } from 'effect/http';
+import { Array, Effect, Layer, Match, Option, Record } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { type BuiltInAdapter, ConfigAdapters, type ConfiguredAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 import { externalForge } from '#src/features/forge/api/external-forge.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import { gitHubForge } from '#src/features/github/api/github-forge.ts';
-import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts';
-import { gitHubForgeConfig, GitHubForgeOptionsSchema, gitHubIssuesConfig, GitHubIssuesOptionsSchema } from '#src/features/github/model/github-options.ts';
-import { decodedJiraTrackerLayer } from '#src/features/jira/lib/jira-tracker.ts';
-import { JiraConfigSchema } from '#src/features/jira/model/jira-config.ts';
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { callFailureFields, ExternalSetupFailed, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -101,45 +96,20 @@ const adapterNamed = (adapters: readonly ConfiguredAdapter[], name: string) => {
 };
 
 /**
- * Reads the options of the GitHub forge, which the configuration's loading has checked already.
+ * The kit's own adapters (GitHub, Jira and the HTTP client they run on), loaded on demand only when the configuration
+ * names one, so a hook call of a configuration without them never loads them.
  */
-const decodeGitHubForgeOptions = Schema.decodeUnknownEffect(GitHubForgeOptionsSchema);
-
-/**
- * Reads the options of the GitHub Issues tracker, which the configuration's loading has checked already.
- */
-const decodeGitHubIssuesOptions = Schema.decodeUnknownEffect(GitHubIssuesOptionsSchema);
-
-/**
- * Reads the options of the Jira tracker, which the configuration's loading has checked already.
- */
-const decodeJiraOptions = Schema.decodeUnknownEffect(JiraConfigSchema);
-
-/**
- * The HTTP client of the context, else one on `fetch`, as a layer.
- */
-const httpClientLayer = HttpClient.HttpClient.pipe(
-  Effect.serviceOption,
-  Effect.map((client) => {
-    return Option.match(client, {
-      onNone: () => {
-        return FetchHttpClient.layer;
-      },
-      onSome: (found) => {
-        return Layer.succeed(HttpClient.HttpClient, found);
-      },
-    });
-  }),
-  Layer.unwrap,
-);
+const builtInAdapters = loadChunk(() => {
+  return import('#src/features/config/lib/built-in-adapters.ts');
+});
 
 /**
  * The kit's GitHub forge for the given options.
  */
 const builtInForge = (adapter: BuiltInAdapter) => {
   return Layer.unwrap(
-    Effect.map(decodeGitHubForgeOptions(adapter.options), (options) => {
-      return gitHubForge(gitHubForgeConfig(options));
+    Effect.map(builtInAdapters, (adapters) => {
+      return adapters.builtInForge(adapter);
     }),
   );
 };
@@ -148,18 +118,10 @@ const builtInForge = (adapter: BuiltInAdapter) => {
  * The kit's GitHub Issues tracker or its Jira tracker, on the HTTP client of the context, else on `fetch`.
  */
 const builtInTracker = (adapter: BuiltInAdapter) => {
-  return Match.value(adapter.use).pipe(
-    Match.when('github', () => {
-      return Layer.unwrap(
-        Effect.map(decodeGitHubIssuesOptions(adapter.options), (options) => {
-          return gitHubIssues(gitHubIssuesConfig(options));
-        }),
-      );
+  return Layer.unwrap(
+    Effect.map(builtInAdapters, (adapters) => {
+      return adapters.builtInTracker(adapter);
     }),
-    Match.when('jira', () => {
-      return Layer.unwrap(Effect.map(decodeJiraOptions(adapter.options), decodedJiraTrackerLayer)).pipe(Layer.provide(httpClientLayer));
-    }),
-    Match.exhaustive,
   );
 };
 

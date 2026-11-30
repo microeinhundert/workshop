@@ -88,14 +88,10 @@ const make = Effect.gen(function* () {
  * Where `harness-kit tracker` gets its tracker and settings: the adapter named `tracker` (an executable, or the kit's
  * GitHub Issues or Jira tracker, built by `trackerLayer` as `configuredAdapterLayer` builds it) and the `tracker`
  * settings of the configuration `--config` names, or the one at the repository root. A configuration that cannot be
- * used, or names no tracker, fails with exit 2 before anything runs. The command line provides it at its composition
- * root; a test gives a fake tracker with `TrackerSource.of`.
+ * used, or names no tracker, fails with exit 2 before anything runs. The command line builds it from
+ * `TrackerSource.make` once it is loaded (`runCommandLine`, `src/app/cli/command-line.ts`), since a hook call never
+ * needs it; a test gives a fake tracker with `TrackerSource.of`.
  */
 export class TrackerSource extends Context.Service<TrackerSource>()('@studio/harness-kit/features/tracker/lib/tracker-source/TrackerSource', {
   make,
-}) {
-  /**
-   * The configured tracker.
-   */
-  static readonly layerNoDeps = Layer.effect(this, this.make);
-}
+}) {}
