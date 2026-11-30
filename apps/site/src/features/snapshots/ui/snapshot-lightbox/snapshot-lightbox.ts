@@ -11,8 +11,8 @@ import { LIGHTBOX_ID, SnapshotLightboxEvents, SnapshotLightboxMessage, SnapshotL
  * The lightbox of one snapshot, a modal dialog over the gallery (the kit `Dialog` of `Modal`): the photograph fitted to
  * the window with pan and zoom, and beside it a details panel, a sheet on a phone. It fetches the snapshot's detail
  * lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it arrives. The arrow keys
- * ask for the previous and the next snapshot, Escape and its close button for its close; the keys are off while a text
- * field has focus. It tells its page what it asks (`RequestedClose`, `RequestedNext`, `RequestedPrevious`) and when its
+ * ask for the previous and the next snapshot, Escape and its close button for its close, C and its Copy ID button for the copy of its snapshot's ID; the keys are off while a text
+ * field has focus. It tells its page what it asks (`RequestedClose`, `RequestedCopyId`, `RequestedNext`, `RequestedPrevious`) and when its
  * close played out (`Closed`), and keeps the snapshot it shows in props until then.
  */
 export const SnapshotLightboxNoDeps = Html.component({
@@ -50,6 +50,11 @@ export const SnapshotLightboxNoDeps = Html.component({
             whileModal: true,
           },
           {
+            key: 'c',
+            message: SnapshotLightboxMessage.RequestedCopyId(),
+            whileModal: true,
+          },
+          {
             key: 'ArrowRight',
             message: SnapshotLightboxMessage.RequestedNext(),
             whileModal: true,
@@ -71,6 +76,9 @@ export const SnapshotLightboxNoDeps = Html.component({
     RequestedCloseSnapshot: ($) => {
       return $.emit(SnapshotLightboxEvents.RequestedClose());
     },
+    RequestedCopyId: ($) => {
+      return $.emit(SnapshotLightboxEvents.RequestedCopyId());
+    },
     RequestedNext: ($) => {
       if (!$.props.hasNext) {
         return $.model;
@@ -90,7 +98,7 @@ export const SnapshotLightboxNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const { card, hasNext, hasPrevious, isOpen } = h.props;
+    const { card, hasNext, hasPrevious, id, isOpen } = h.props;
 
     return Modal(h, {
       onClose: SnapshotLightboxMessage.RequestedCloseSnapshot(),
@@ -106,6 +114,7 @@ export const SnapshotLightboxNoDeps = Html.component({
             card,
             hasNext,
             hasPrevious,
+            id,
             isOpen: model.isPanelOpen,
             result: h.queries.detail,
           },

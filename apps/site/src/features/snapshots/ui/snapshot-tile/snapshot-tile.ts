@@ -1,5 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { Array, Option } from 'effect';
@@ -16,9 +17,11 @@ import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.modul
 const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
 
 /**
- * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`, and the message a press sends (`onOpen`).
+ * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`, the message a press on it sends (`onOpen`)
+ * and the message a press on its Copy ID button sends (`onCopyId`).
  */
 export interface SnapshotTileOptions<Msg> {
+  readonly onCopyId: Msg;
   readonly onOpen: Msg;
   readonly props: Snapshot;
 }
@@ -51,12 +54,9 @@ const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOption
 };
 
 /**
- * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
- * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
- * asks of a reuser, and its authenticity status. It is a button named "Open" and its title, which opens the snapshot's
- * lightbox; the grid loads only the thumbnail.
+ * The button that opens the snapshot's lightbox: it covers the tile with the preview and the facts.
  */
-export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   const snapshot = options.props;
 
   return h.button
@@ -65,7 +65,7 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
       type: 'button',
     })
     .on('click', options.onOpen)
-    .class(styles.tile, IMAGE_SHEEN)
+    .class(styles.open)
     .children(
       PreviewImage(h, {
         key: `snapshot-${snapshot.id}`,
@@ -80,4 +80,31 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
       }),
       SnapshotTileFacts(h, options),
     );
+};
+
+/**
+ * The button over the tile's corner that copies the snapshot's ID.
+ */
+const SnapshotTileCopyId = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+  return Button(h, {
+    onPress: options.onCopyId,
+    props: {
+      type: 'button',
+      variant: 'secondary',
+    },
+  })
+    .attr('aria-label', `Copy ID of ${options.props.title}`)
+    .class(styles.copyId)
+    .children('Copy ID');
+};
+
+/**
+ * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
+ * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
+ * asks of a reuser, and its authenticity status. It holds two sibling buttons, never one in the other: one named "Open"
+ * and its title, which fills the tile and opens the snapshot's lightbox, and "Copy ID", which copies the snapshot's ID
+ * and shows over the tile's corner; the grid loads only the thumbnail.
+ */
+export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+  return h.div.class(styles.tile, IMAGE_SHEEN).children(SnapshotTileOpen(h, options), SnapshotTileCopyId(h, options));
 };

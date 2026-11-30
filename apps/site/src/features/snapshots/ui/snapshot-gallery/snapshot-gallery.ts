@@ -73,10 +73,11 @@ const ROW_HEIGHT = 240;
 const ESTIMATED_WIDTH = 1200;
 
 /**
- * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), the message that asks for the next page (`onRequestMore`), and the address's
+ * Options of {@link SnapshotGallery}: the messages a press on a snapshot and on its Copy ID button send (`onOpen`, `onCopyId`), the message that asks for the next page (`onRequestMore`), and the address's
  * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: {
@@ -89,6 +90,7 @@ export interface SnapshotGalleryOptions<Msg> {
  * Options of the gallery's parts once the search has pages: the message that asks for more and the pages.
  */
 interface SnapshotGalleryPartOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: GalleryData & {
@@ -173,6 +175,7 @@ const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
   return JustifiedVirtualGrid(h, {
     cell: (snapshot: GalleryData['items'][number]) => {
       return SnapshotTile(h, {
+        onCopyId: options.onCopyId(snapshot.id),
         onOpen: options.onOpen(snapshot.id),
         props: snapshot,
       });
@@ -242,6 +245,7 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
         AsyncResult.value,
         Option.map((data) => {
           return SnapshotGalleryRows(h, {
+            onCopyId: options.onCopyId,
             onOpen: options.onOpen,
             onRequestMore: options.onRequestMore,
             props: {

@@ -12,7 +12,7 @@ const SnapshotsPageRoute = StudioRoute.subset(['Snapshots']);
 
 /**
  * Props of the Snapshot Finder's page: its whole route, whose search holds the filters and the snapshot its lightbox
- * shows (`?snapshot=`), which the page writes itself with `Router.patchSearch` (`filteredSnapshots`, `namedSnapshot`), so
+ * shows (`?snapshot=`), which the page writes itself (as text, which `snapshotAddress` reads) with `Router.patchSearch` (`filteredSnapshots`, `namedSnapshot`), so
  * the address is the only copy of them.
  */
 export const SnapshotsPageProps = Schema.Struct({
@@ -23,7 +23,8 @@ export const SnapshotsPageProps = Schema.Struct({
  * What the Snapshot Finder's page hears: its gallery asked for the next page, as the page scrolled to its end or as
  * "Show more" or "Try again" was pressed; the person changed one of its filters, named as its address carries it; or
  * the person opened a snapshot's lightbox, the lightbox asked to close, to show the next or the previous snapshot, or
- * finished closing.
+ * finished closing; or a snapshot's ID was asked to be copied (from a tile, or from the open lightbox), and its copy
+ * succeeded or failed.
  */
 export const SnapshotsPageMessage = UiSchema.TaggedEnum({
   ChangedSnapshotFilter: {
@@ -31,13 +32,19 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     value: Schema.String,
   },
   ClosedSnapshot: {},
+  FailedCopySnapshotId: {},
   OpenedSnapshot: {
     id: SnapshotIdSchema,
   },
   RequestedCloseSnapshot: {},
+  RequestedCopyIdSnapshotLightbox: {},
+  RequestedCopySnapshotId: {
+    id: SnapshotIdSchema,
+  },
   RequestedMoreSnapshots: {},
   RequestedNextSnapshot: {},
   RequestedPreviousSnapshot: {},
+  SucceededCopySnapshotId: {},
 });
 
 /**

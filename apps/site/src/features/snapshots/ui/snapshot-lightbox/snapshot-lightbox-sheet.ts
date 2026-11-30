@@ -45,6 +45,7 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
           },
           view: [
             SnapshotLightboxPanel(h, {
+              onCopy: SnapshotLightboxMessage.RequestedCopyId(),
               props: panel,
             }),
           ],
