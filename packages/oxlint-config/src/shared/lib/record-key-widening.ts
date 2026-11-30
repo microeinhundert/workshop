@@ -1,7 +1,9 @@
 import { Array, Option } from 'effect';
 import type { Context, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { packageReferences, referencePath } from './references.ts';
+import { listContainsNode, parentOfType } from './node-types.ts';
+import { pipeCall } from './pipe-calls.ts';
+import { packageReferences, referencePath, type References } from './references.ts';
 import type { TypeEnvironment } from './type-environment.ts';
 import { hasKnownEvidence } from './value-evidence.ts';
 import { isBroadKeyType } from './widening-target.ts';
@@ -23,12 +25,49 @@ const firstTypeArgument = (call: ESTree.CallExpression): Option.Option<ESTree.TS
 };
 
 /**
- * Whether the first argument of a call is a table of known keys.
+ * The table a keyed call is applied to when it is written data-last: the argument of the call that calls it
+ * (`Record.get<string, V>(key)(TABLE)`) or the value of the `pipe` that has it as a step
+ * (`pipe(TABLE, Record.get<string, V>(key))`); none for a call that is not applied that way.
+ */
+const appliedTable = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return Option.flatMap(parentOfType(call, 'CallExpression'), (parent) => {
+    if (parent.callee === call) {
+      return Array.head(parent.arguments);
+    }
+
+    return pipeCall(references, parent).pipe(
+      Option.filter(({ steps }) => {
+        return listContainsNode(steps, call);
+      }),
+      Option.map(({ value }) => {
+        return value;
+      }),
+    );
+  });
+};
+
+/**
+ * The table a keyed call reads, written data-last or data-first (`Record.get<string, V>(TABLE, key)`): the first
+ * argument of a call that nothing applies.
+ */
+const tableOf = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return Option.orElse(appliedTable(references, call), () => {
+    return Array.head(call.arguments);
+  });
+};
+
+/**
+ * Whether the table a call reads is a table of known keys.
  */
 const hasKnownRecordArgument = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
-  return Option.exists(Array.head(call.arguments), (record) => {
-    return record.type !== 'SpreadElement' && hasKnownEvidence(sourceCode, record);
-  });
+  return Option.exists(
+    Option.filter(tableOf(packageReferences(sourceCode, 'effect'), call), (table): table is ESTree.Expression => {
+      return table.type !== 'SpreadElement';
+    }),
+    (table) => {
+      return hasKnownEvidence(sourceCode, table);
+    },
+  );
 };
 
 /**
@@ -41,8 +80,8 @@ const hasBroadKeyArgument = (call: ESTree.CallExpression, environment: TypeEnvir
 };
 
 /**
- * The path of the keyed Effect `Record` function a call widens by a broad key type argument, when its record argument is
- * a table of known keys; none for a call without a broad key type argument, a call of any other function and a record
+ * The path of the keyed Effect `Record` function a call widens by a broad key type argument, when the table it reads, as
+ * its first argument or data-last, is a table of known keys; none for a call without a broad key type argument, a call of any other function and a record
  * built at runtime.
  */
 const widenedRecordCall = (sourceCode: SourceCode, environment: TypeEnvironment, call: ESTree.CallExpression): Option.Option<string> => {

@@ -40,6 +40,16 @@ ruleTester.run('studio/no-known-value-widening (calls)', noKnownValueWidening, {
       name: 'explicit type arguments on Record.modify of a known table',
     },
     {
+      code: `import { Record } from 'effect'; const TABLE = { png: 1 } as const; Record.get<string, number>(key)(TABLE);`,
+      errors: [RECORD_ERROR],
+      name: 'explicit type arguments on a data-last Record.get of a known table',
+    },
+    {
+      code: `import { pipe, Record } from 'effect'; const TABLE = { png: 1 } as const; pipe(TABLE, Record.get<string, number>(key));`,
+      errors: [RECORD_ERROR],
+      name: 'explicit type arguments on Record.get piped a known table',
+    },
+    {
       code: `import { Record } from 'effect'; Record.get<string, number>({ png: 1 }, key);`,
       errors: [RECORD_ERROR],
       name: 'explicit type arguments on an inline table',
@@ -61,6 +71,9 @@ ruleTester.run('studio/no-known-value-widening (calls)', noKnownValueWidening, {
     },
   ],
   valid: [
+    `import { Record } from 'effect'; declare const names: { readonly [key: string]: number }; Record.get<string, number>(key)(names);`,
+    `import { pipe, Record } from 'effect'; declare const names: { readonly [key: string]: number }; pipe(names, Record.get<string, number>(key));`,
+    `import { Record } from 'effect'; const TABLE = { png: 1 } as const; Record.get<'png', number>(key)(TABLE);`,
     "import { Schema } from 'effect'; const Id = Schema.Literals(['a', 'b']);",
     "import { Schema } from 'effect'; const Id = Schema.Literals(Failure.discriminants);",
     "import { Schema } from 'effect'; const Id = Schema.Literals(Other.literals);",
