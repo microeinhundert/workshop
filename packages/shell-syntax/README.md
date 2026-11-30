@@ -1,11 +1,18 @@
 # @studio/shell-syntax
 
-A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. It is a library with no entry point; import its modules by path, such as `@studio/shell-syntax/features/parser/model/parse.ts`.
+A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export:
 
-- `parse(source, { backticks })` (`src/features/parser/model/parse.ts`) gives the syntax tree of `Schema.TaggedClass` nodes (`src/features/syntax/model/syntax-tree.ts`, `word-parts.ts`), each with the `Span` of its text.
-- `invocations(script, { cwd, environment })` (`src/features/invocation/model/invocations.ts`) gives the commands the text would run, as `effect/process` `ChildProcess` commands.
-- `liveText(result)` (`src/features/invocation/model/live-text.ts`) gives the text a line runs as code, for scans that read text rather than commands.
-- `requireCommandLine` (`src/features/invocation/model/command-rendering.ts`) writes a command back as a command line that runs it, through `CommandLine.join`: its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error as a redirection onto the pipe; what no command line can say fails. `displayCommand` writes its words for a message, through `CommandLine.display`, without folder or environment.
+```ts
+import { invocations, parse } from '@studio/shell-syntax';
+
+const result = parse('sudo git push');
+const commands = invocations(result.script, { cwd: process.cwd(), environment: {} });
+```
+
+- `parse(source, { backticks })` gives the syntax tree of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest, with `ParseResult`: `Parsed` or `Partial` with its `SyntaxFailure`s), each with the `Span` of its text.
+- `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands.
+- `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.
+- `requireCommandLine` writes a command back as a command line that runs it, through `CommandLine.join`: its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error as a redirection onto the pipe; what no command line can say fails. `displayCommand` writes its words for a message, through `CommandLine.display`, without folder or environment.
 - The tree is a codec: `Schema.fromJsonString(ParseResult)` encodes and decodes a result with no services.
 
 ## Unreadable text gives a partial result, never a throw
