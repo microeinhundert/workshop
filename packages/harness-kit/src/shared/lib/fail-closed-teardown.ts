@@ -1,4 +1,4 @@
-import { Cause, Exit, Predicate, Runtime } from 'effect';
+import { Array, Cause, Context, Exit, Function, Number, Option, pipe, Predicate, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
@@ -19,10 +19,29 @@ const hasExitCode = Predicate.hasProperty(Runtime.errorExitCode);
 const namesExitCode = Predicate.and(hasExitCode, Predicate.not(CliError.isCliError));
 
 /**
+ * The exit code an interruption names with Effect's `Runtime.InterruptExitCode` annotation, the largest when several
+ * do, as a stopped `gate run` ends (`interruptWith`); {@link BLOCK} when none does.
+ */
+const interruptExitCode = (cause: Cause.Cause<unknown>) => {
+  const codes = Array.getSomes(
+    Array.map(cause.reasons, (reason) => {
+      return Option.fromUndefinedOr(Context.getOrUndefined(Cause.reasonAnnotations(reason), Runtime.InterruptExitCode));
+    }),
+  );
+
+  return pipe(codes, Option.liftPredicate(Array.isArrayNonEmpty), Option.map(Array.max(Number.Order)), Option.getOrElse(Function.constant(BLOCK)));
+};
+
+/**
  * The exit code of a failed outcome: the one its failure names with the `Runtime.errorExitCode` marker, such as a
- * command's `CommandFailed`, else {@link BLOCK}; a usage error of the command line blocks whatever its marker says.
+ * command's `CommandFailed` or `CommandExited`, or its interruption with the `Runtime.InterruptExitCode` annotation,
+ * else {@link BLOCK}; a usage error of the command line blocks whatever its marker says.
  */
 const failureExitCode = (cause: Cause.Cause<unknown>): number => {
+  if (Cause.hasInterruptsOnly(cause)) {
+    return interruptExitCode(cause);
+  }
+
   const failure = Cause.squash(cause);
 
   if (namesExitCode(failure)) {
@@ -39,7 +58,7 @@ const failureExitCode = (cause: Cause.Cause<unknown>): number => {
  * defect there. A subcommand whose run must never block recovers its own failures, down to defects, so it ends with 0.
  * The one exception is a failure that names its exit code with Effect's `Runtime.errorExitCode` marker, which only a
  * command that is not a hook raises (`tracker`'s `CommandFailed`, 1 when the remote refused, as the scripts it replaces
- * exit).
+ * exit; `gate`'s `CommandExited`), or an interruption annotated with `Runtime.InterruptExitCode` (a stopped `gate run`).
  */
 export const failClosedTeardown: Runtime.Teardown = (exit, onExit) => {
   if (Exit.isSuccess(exit)) {

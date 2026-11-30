@@ -40,5 +40,12 @@ ruleTester.run('studio/no-as-const', noAsConst, {
       name: 'a call argument',
     },
   ],
-  valid: ['const pair = Tuple.make(key, value);', "const STAGE = 'review';", 'const user = input as User;', 'const user = <User>input;', 'type Pair = readonly [string, number];'],
+  valid: [
+    'const FIELDS = { name: NameSchema } as const satisfies { readonly [Key in Field]: Schema.Top };',
+    'const pair = Tuple.make(key, value);',
+    "const STAGE = 'review';",
+    'const user = input as User;',
+    'const user = <User>input;',
+    'type Pair = readonly [string, number];',
+  ],
 });

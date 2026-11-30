@@ -31,3 +31,32 @@ export class CommandFailed extends Schema.TaggedError<
     return this.exitCode;
   }
 }
+
+/**
+ * A command other than a hook ended with an exit code of its own, as `gate run` and `gate await` do (the command's own
+ * code, 124 for a timeout, 75 for a run still going): it names the code with Effect's `Runtime.errorExitCode` marker,
+ * as `CommandFailed` does, and carries `Runtime.errorReported`, since the command prints its message itself
+ * (`exitWith`) before anything can interrupt it, where `Command.run`'s printing of a `CommandFailed` could be
+ * interrupted by a stop signal and lose the code. A hook never fails with it.
+ */
+export class CommandExited extends Schema.TaggedError<
+  CommandExited,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CommandExited', {
+  exitCode: Schema.Int,
+  message: Schema.String,
+}) {
+  /**
+   * Whether the runtime should still report the failure: no, the command printed its message.
+   */
+  override readonly [Runtime.errorReported] = false;
+
+  /**
+   * The exit code the process ends with.
+   */
+  override get [Runtime.errorExitCode]() {
+    return this.exitCode;
+  }
+}

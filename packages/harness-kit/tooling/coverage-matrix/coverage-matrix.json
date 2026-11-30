@@ -2018,63 +2018,84 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "ec7633f059cb",
       "coverage": {
-        "planned": 661
+        "tests": [
+          "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
+          "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-work-saved/1",
           "fingerprint": "35073f79099f",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/session/lib/touches.test.ts > an edit outside a repository records nothing", "tests/features/session/lib/touches.test.ts > a read-only command records nothing, nor does a commit only quoted in another command"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/2",
           "fingerprint": "8c81572f5789",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/session/lib/touches.test.ts > an edit in a repository records the branch",
+              "tests/features/session/lib/touches.test.ts > a commit through Bash records the branch",
+              "tests/features/session/lib/touches.test.ts > a commit records the working copy it runs in, after `cd` or through `git -C` and global options"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/3",
           "fingerprint": "2e14b620088c",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/4",
           "fingerprint": "e0df52b2b778",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a clean, pushed branch owes nothing",
+              "tests/features/session/lib/stop-check.test.ts > a session with no Touch is never blocked at Stop, and its check never runs"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/5",
           "fingerprint": "616f17793693",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
+              "tests/features/session/lib/stop-check.test.ts > blocks once per state: the same state blocks once, a new state blocks again"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/6",
           "fingerprint": "7878615b0087",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a commit past the upstream gives \"Push: git push\"; a pushed branch owes nothing"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/7",
           "fingerprint": "f2bff2d8dde8",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a branch never pushed gives `git push -u origin HEAD`",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a touched branch that is no longer checked out is judged by its unpushed commits"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/8",
           "fingerprint": "8a862d40e2c6",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a merge, rebase, cherry-pick or revert in progress owes nothing",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a working copy git cannot read fails the check, which fails open",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"
+            ]
           }
         }
       ]
@@ -2412,168 +2433,172 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "ad1a5de7e503",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
       },
       "cases": [
         {
           "id": "core-scripts/gates-resolve/1",
           "fingerprint": "26092797e587",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/2",
           "fingerprint": "41cca231cb5d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a project of another kind gets that kind’s defaults, with their name, lock and time limit"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/3",
           "fingerprint": "19e4b4cd2f78",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a kind without defaults fails loud and names the kind"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/4",
           "fingerprint": "c30205bf14fc",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repo with its own gates gets only those"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/5",
           "fingerprint": "fc1e664e6f37",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/6",
           "fingerprint": "6508b13ac643",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a deprecated repository fails loud and has no gates"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/7",
           "fingerprint": "1412dcdfcbf5",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/8",
           "fingerprint": "9e33715c4df5",
           "coverage": {
-            "planned": 663
+            "waived": "The `origin-basename` identity takes the last segment of any origin URL without `.git` (#652, `projectName`), the rule case 7 proves; a local bare path is one more URL to it."
           }
         },
         {
           "id": "core-scripts/gates-resolve/9",
           "fingerprint": "9994fbec1e3a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its folder, by its remote URL, or by an explicit name, and by its folder without an origin"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/10",
           "fingerprint": "0e62fd257c99",
           "coverage": {
-            "planned": 663
+            "waived": "`harness-kit gates resolve` takes no folder: it resolves the repository the session works in (`CLAUDE_PROJECT_DIR`, else the working directory), so there is no folder argument to get wrong."
           }
         },
         {
           "id": "core-scripts/gates-resolve/11",
           "fingerprint": "795f72c3e5a4",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > takes the configuration --config names before the one at the repository root"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/12",
           "fingerprint": "d654ed184106",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > reports a --config path that does not exist, naming it as the file to create"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/13",
           "fingerprint": "17449a9d0b52",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > reports a repository root without a configuration, naming both files it looked for", "tests/app/cli/gates-command.test.ts > a repository without a configuration is named and exits 2"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/14",
           "fingerprint": "83fa5b67a2ae",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit has no marketplace fallback for its configuration: it reads `--config` or the configuration at the repository root, and a plugin passes `--config ${CLAUDE_PLUGIN_ROOT}/harness.config.ts` (#648)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/15",
           "fingerprint": "7696bd368f22",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit has no marketplace fallback for its configuration: it reads `--config` or the configuration at the repository root, and a plugin passes `--config ${CLAUDE_PLUGIN_ROOT}/harness.config.ts` (#648)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/16",
           "fingerprint": "9228a0f3aefa",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit reads the catalog and the derived gates in process, in TypeScript; it needs no Ruby, jq or other tool to resolve gates."
           }
         },
         {
           "id": "core-scripts/gates-resolve/17",
           "fingerprint": "d9f58177fd54",
           "coverage": {
-            "planned": 663
+            "waived": "`gates resolve` has no `--repo`: a repository is named by the configuration's `projects.identity`, `{ explicit: <name> }` included (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/18",
           "fingerprint": "5a57b5602f46",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an unknown option is a usage error"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/19",
           "fingerprint": "9a186dc5942d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a package.json with the script adds the gate last"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/20",
           "fingerprint": "d976364515a9",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a derived gate is not added without the script, without the file or when the file is not JSON"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/21",
           "fingerprint": "3d64afdb8008",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/22",
           "fingerprint": "351575c52927",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a gate the catalog already lists is not added twice"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/23",
           "fingerprint": "4b3c086e72cb",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/app/cli/gates-command.test.ts > an app gets the app defaults",
+              "tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1",
+              "tests/app/cli/gate-command.test.ts > gate run runs the command after -- in the working folder and records it"
+            ]
           }
         }
       ]
@@ -2583,35 +2608,35 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "dcbe73ad4b1c",
       "coverage": {
-        "planned": 663
+        "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
       },
       "cases": [
         {
           "id": "core-scripts/gates-resolve-review-check/1",
           "fingerprint": "e875f7b65d68",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/2",
           "fingerprint": "c517ca550993",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/3",
           "fingerprint": "71ca5dec588f",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/4",
           "fingerprint": "3d75c778c837",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         }
       ]
@@ -2621,147 +2646,153 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "85ecf98e440f",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/features/gate/lib/gate-run.test.ts > a passing command exits 0, records exited 0 and leaves its output in the log"]
       },
       "cases": [
         {
           "id": "core-scripts/gate-run/1",
           "fingerprint": "d02510a90a2e",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a passing command exits 0, records exited 0 and leaves its output in the log"]
           }
         },
         {
           "id": "core-scripts/gate-run/2",
           "fingerprint": "8d6c2d91e15f",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that exits 3 exits 3 and records exited 3"]
           }
         },
         {
           "id": "core-scripts/gate-run/3",
           "fingerprint": "fe02fb7f8411",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command a signal kills exits 128+N and records died (signal N)"]
           }
         },
         {
           "id": "core-scripts/gate-run/4",
           "fingerprint": "2f0000e5747a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that does not exist is a failed run, not a hang"]
           }
         },
         {
           "id": "core-scripts/gate-run/5",
           "fingerprint": "73788d2730a2",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that outlasts its time limit exits 124, records timeout, and it and its children are stopped"]
           }
         },
         {
           "id": "core-scripts/gate-run/6",
           "fingerprint": "06b5e3841ecb",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > two runs of the same gate get distinct records and logs"]
           }
         },
         {
           "id": "core-scripts/gate-run/7",
           "fingerprint": "365e09a15c12",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a second exclusive run queues behind the first and starts once it ended; the lock is released after"]
           }
         },
         {
           "id": "core-scripts/gate-run/8",
           "fingerprint": "683ab4112ed2",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/features/gate/lib/gate-run.test.ts > a run names its log and record before it starts",
+              "tests/features/gate/lib/gate-run.exclusive.test.ts > a second exclusive run queues behind the first and starts once it ended; the lock is released after"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run/9",
           "fingerprint": "f637e9bac223",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a queued run that never gets the lock exits 124 and records timeout (queued)"]
           }
         },
         {
           "id": "core-scripts/gate-run/10",
           "fingerprint": "c591512b6d62",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli.gate.test.ts > a holder stopped by a TERM exits 143, records stopped (signal 15) and its command ends", "tests/features/gate/lib/gate-run.test.ts > a stopped run stops its command and records stopped (signal 15)"]
           }
         },
         {
           "id": "core-scripts/gate-run/11",
           "fingerprint": "afe97b0a8f54",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > an exclusive run in another working copy does not wait"]
           }
         },
         {
           "id": "core-scripts/gate-run/12",
           "fingerprint": "b5adce66adcf",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a run in a subfolder queues behind its repository's run"]
           }
         },
         {
           "id": "core-scripts/gate-run/13",
           "fingerprint": "8d8adc1671dc",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/app/cli.gate.test.ts > a killed holder whose command still runs keeps the lock, its await reports the group with 125, and the lock clears once the group ends",
+              "tests/features/gate/lib/gate-lock.test.ts > a lock whose runner is dead but whose command group still runs is kept"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run/14",
           "fingerprint": "6244ac1d2d64",
           "coverage": {
-            "planned": 663
+            "waived": "By design the runner owns its command's process group and stops a child the command left running when the command ends, so no leftover holds the lock (tests/features/gate/lib/gate-run.exclusive.test.ts, \"a child the command left running is stopped with its group when the command ends, so the lock is free\"); a group it could not stop still keeps the lock, as case 13 proves."
           }
         },
         {
           "id": "core-scripts/gate-run/15",
           "fingerprint": "95560ad07fe7",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > without --exclusive no lock is taken"]
           }
         },
         {
           "id": "core-scripts/gate-run/16",
           "fingerprint": "5beccf7e5e0b",
           "coverage": {
-            "planned": 663
+            "waived": "`effect/cli` reads the words after the name as the command with or without `--`, which only keeps the command's own options from being read as the kit's; a call with no command at all is refused (tests/app/cli/gate-command.test.ts, \"a run without a command is refused\")."
           }
         },
         {
           "id": "core-scripts/gate-run/17",
           "fingerprint": "92919d92e4be",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a name with a space is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/18",
           "fingerprint": "6c8f642244b6",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a time limit that is not a whole number of seconds is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/19",
           "fingerprint": "8515de0937dc",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a time limit that is not a whole number of seconds is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/20",
           "fingerprint": "e047f197a49c",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > an await of an unknown record is refused with no run started"]
           }
         }
       ]
@@ -2771,49 +2802,52 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "a6354f586d8d",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/features/gate/lib/gate-await.test.ts > an await exits as the run did"]
       },
       "cases": [
         {
           "id": "core-scripts/gate-run-await/1",
           "fingerprint": "1961c4c37003",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await that ends first says the run still runs and exits 75"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/2",
           "fingerprint": "2153d6b49898",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await exits as the run did"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/3",
           "fingerprint": "6bce613beb9b",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await takes the run id a queued line names"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/4",
           "fingerprint": "8fd311d4bc5a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await notices a run that ended without a record"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/5",
           "fingerprint": "e8f0c62f62c9",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/features/gate/lib/gate-await.test.ts > an await names the process group a run without a record left running",
+              "tests/app/cli.gate.test.ts > a killed holder whose command still runs keeps the lock, its await reports the group with 125, and the lock clears once the group ends"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run-await/6",
           "fingerprint": "1b5939d43082",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await of a run that was never started exits 2"]
           }
         }
       ]
@@ -6244,28 +6278,54 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "4608d730985d",
       "coverage": {
-        "planned": 660
+        "tests": [
+          "tests/features/format/lib/format-on-edit.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
+          "tests/features/format/lib/format-on-edit.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
+          "tests/features/format/lib/format-on-edit.test.ts > the first formatter that takes the file runs and no other",
+          "tests/features/format/lib/format-on-edit.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
+          "tests/features/format/lib/format-on-edit.process.test.ts > a formatter that outlasts its deadline is stopped and noted",
+          "tests/features/format/lib/format-on-edit.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
+          "tests/features/format/lib/format-on-edit.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file"
+        ]
       },
       "cases": [
         {
           "id": "stacks/format-file/1",
           "fingerprint": "815d45c66b63",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a RuboCop repository without a lockfile runs rubocop --autocorrect, and standardrb never runs",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a repository with neither formatter configured runs nothing and writes nothing",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a file no formatter glob takes, such as README.md in a Ruby repository, is left alone",
+              "tests/features/format/lib/format-on-edit.test.ts > a file outside the repository is left alone without a word",
+              "tests/features/format/lib/format-on-edit.test.ts > an absent path, an empty one or a folder is left alone without a word",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a Gemfile.lock without bundle on PATH notes that bundle is not on PATH and runs nothing",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > no lockfile and no standardrb on PATH notes that standardrb is not on PATH"
+            ]
           }
         },
         {
           "id": "stacks/format-file/2",
           "fingerprint": "b7766023742c",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
+              "tests/features/format/lib/format-on-edit.test.ts > a file outside the repository is left alone without a word",
+              "tests/features/format/lib/format-on-edit.test.ts > a link inside the repository to a file outside it is left alone",
+              "tests/features/format/lib/format-on-edit.test.ts > an absent path, an empty one or a folder is left alone without a word",
+              "tests/features/format/lib/format-on-edit.node.test.ts > a repository without node_modules notes that Prettier is missing and names the install command, and leaves the file"
+            ]
           }
         },
         {
           "id": "stacks/format-file/3",
           "fingerprint": "07167fca293a",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.node.test.ts > a Prettier entry scoped to the node stack stays silent in a Rails repository, and notes a missing Prettier in a Node one",
+              "tests/features/format/lib/format-on-edit.node.test.ts > a stack-scoped entry of a session in a package formats in the package folder, the program and the whenFile read from there"
+            ]
           }
         }
       ]
@@ -6275,35 +6335,35 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "b0fd222edb73",
       "coverage": {
-        "planned": 654
+        "tests": ["tests/features/command/lib/command-policy.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
       },
       "cases": [
         {
           "id": "stacks/deny-db-drop/1",
           "fingerprint": "4de8358a367e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
           }
         },
         {
           "id": "stacks/deny-db-drop/2",
           "fingerprint": "668faa091afd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > allow other tasks, mentions and a task whose name only starts like a denied one"]
           }
         },
         {
           "id": "stacks/deny-db-drop/3",
           "fingerprint": "096df7d1130f",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "stacks/deny-db-drop/4",
           "fingerprint": "044ee457e370",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > see through wrappers: sh -c, zsh -ic, a group, nohup … & and exec"]
           }
         }
       ]
@@ -6379,77 +6439,83 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "f519de8f9980",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.package-manager.test.ts > takes the repository’s own manager and refuses the install commands of every other one",
+          "tests/features/command/lib/command-policy.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"
+        ]
       },
       "cases": [
         {
           "id": "stacks/guard-npm/1",
           "fingerprint": "8dd4e5e17a21",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > denies npm install, nvm use && npm install, and npx shadcn add button with an npx entry"]
           }
         },
         {
           "id": "stacks/guard-npm/2",
           "fingerprint": "6cf3e31dfb78",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes in a sibling checkout: npm ci with the cwd there, cd sibling && npm ci, npm --prefix sibling ci"]
           }
         },
         {
           "id": "stacks/guard-npm/3",
           "fingerprint": "83c48b59b6a9",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > denies npm ci in the repository, cd into it from the sibling, and a cd that comes after npm"]
           }
         },
         {
           "id": "stacks/guard-npm/4",
           "fingerprint": "0651ec1c93cd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"]
           }
         },
         {
           "id": "stacks/guard-npm/5",
           "fingerprint": "a11aefbfb49a",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > keeps spoofed cds blocked: multibyte prose, a subshell, a cd after false &&, after ||, in a pipe, in the background, a quoted --prefix"]
           }
         },
         {
           "id": "stacks/guard-npm/6",
           "fingerprint": "e7b468151e66",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > keeps multi forms blocked when one npm runs in the repository"]
           }
         },
         {
           "id": "stacks/guard-npm/7",
           "fingerprint": "3da0ab5aa89b",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes cd sibling && npm install && npm ci, git status and pnpm install"]
           }
         },
         {
           "id": "stacks/guard-npm/8",
           "fingerprint": "437a0d94bb63",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "stacks/guard-npm/9",
           "fingerprint": "0dd7ccacd4ed",
           "coverage": {
-            "planned": 654
+            "waived": "There is no lib.sh to fail to load: a command Policy that fails, dies or times out is answered by its entry's fail mode (closed by default; an entry may set it open, as the reference's pnpm-only guard failed open), which the dispatcher tests prove."
           }
         },
         {
           "id": "stacks/guard-npm/10",
           "fingerprint": "3a4e1f109630",
           "coverage": {
-            "planned": 654
+            "tests": [
+              "tests/features/command/lib/command-policy.config.test.ts > is inert in a Rails copy and blocks in a pnpm copy, the session folder deciding",
+              "tests/features/command/lib/command-policy.config.test.ts > lets the payload’s cwd decide without CLAUDE_PROJECT_DIR"
+            ]
           }
         }
       ]
@@ -6588,98 +6654,123 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "e95d1e30bf02",
       "coverage": {
-        "planned": 661
+        "tests": [
+          "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+          "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > is a built-in constructor"
+        ]
       },
       "cases": [
         {
           "id": "stacks/run-lint/1",
           "fingerprint": "bed3391613cf",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > loop guard: the same failing state blocks once",
+              "tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/2",
           "fingerprint": "f35f4cd8ef0e",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
           "id": "stacks/run-lint/3",
           "fingerprint": "2dce3d00d119",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > scope: a change outside `whenChanged` passes without running anything",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/4",
           "fingerprint": "6699367ea1aa",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"]
           }
         },
         {
           "id": "stacks/run-lint/5",
           "fingerprint": "eb7ec45d6d27",
           "coverage": {
-            "planned": 661
+            "waived": "The note naming a Node version skew between the hook and the version file is not built: it is stack-specific, and a stop command that runs `nvm use` in `envSetup` removes the skew it explains. The retry on interruption itself is proven by the stop-command run tests."
           }
         },
         {
           "id": "stacks/run-lint/6",
           "fingerprint": "92b0a61ce57a",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > without a diff base the fallback command runs on the whole tree"]
           }
         },
         {
           "id": "stacks/run-lint/7",
           "fingerprint": "5de3e6f39c9e",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch sitting on its merge base while main moved on passes, with and without a dated transcript"]
           }
         },
         {
           "id": "stacks/run-lint/8",
           "fingerprint": "e793231d46bb",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a commit inherited before the session start is not checked; a commit during the session is",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an unparseable start date falls back to the merge base, and the check fires",
+              "tests/features/stop-command/model/session-start.test.ts > an unparseable first date gives none, so the base falls back"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/9",
           "fingerprint": "532586905baa",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch cut from another parent is scoped to its own fork point"]
           }
         },
         {
           "id": "stacks/run-lint/10",
           "fingerprint": "09ca2cbd96bc",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/session/lib/stop-check.test.ts > waits while a background agent runs, without marking the state, and checks again at the next stop"]
           }
         },
         {
           "id": "stacks/run-lint/11",
           "fingerprint": "fdeeb02d3052",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/model/output-bound.test.ts > a 5000-character diagnostic repeated 9 times is cut and listed once",
+              "tests/features/stop-command/model/output-bound.test.ts > distinct diagnostics all survive",
+              "tests/features/stop-command/model/output-bound.test.ts > 17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines",
+              "tests/features/stop-command/model/output-bound.test.ts > 200 distinct lines give 119 lines and the count of the hidden ones",
+              "tests/features/stop-command/model/output-bound.test.ts > identical stylish lines under different headings all survive",
+              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > the output is bounded by the options and says it is shortened",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/12",
           "fingerprint": "ec9b8600633f",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
           "id": "stacks/run-lint/13",
           "fingerprint": "d5d55a60c19b",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+            ]
           }
         }
       ]
@@ -6986,168 +7077,171 @@
       "inventory": "05-ops.md",
       "fingerprint": "32a20e59393d",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context",
+          "tests/features/command/lib/command-policy.test.ts > applies deny before local, local before the production context, and allow before the default"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl/1",
           "fingerprint": "c258529bb228",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context"]
           }
         },
         {
           "id": "ops/guard-kubectl/2",
           "fingerprint": "9f609bacde03",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies an unknown verb and names the override file in the fix"]
           }
         },
         {
           "id": "ops/guard-kubectl/3",
           "fingerprint": "a4a9f29addc3",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > reads k as kubectl: k get passes and k delete is denied"]
           }
         },
         {
           "id": "ops/guard-kubectl/4",
           "fingerprint": "05649f2060b0",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > skips global flags and their values before the verb"]
           }
         },
         {
           "id": "ops/guard-kubectl/5",
           "fingerprint": "7ecdf401b09d",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > allows rollout status and denies rollout restart"]
           }
         },
         {
           "id": "ops/guard-kubectl/6",
           "fingerprint": "c2cfae3f02d1",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > finds the exec in get | grep && exec"]
           }
         },
         {
           "id": "ops/guard-kubectl/7",
           "fingerprint": "4fea2bb885c8",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies CI=1 sudo kubectl delete"]
           }
         },
         {
           "id": "ops/guard-kubectl/8",
           "fingerprint": "3a412b0bf31e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > lets a quoted mention of kubectl pass"]
           }
         },
         {
           "id": "ops/guard-kubectl/9",
           "fingerprint": "9b10f6e4132e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies a production context given by --context, also with = and after the verb"]
           }
         },
         {
           "id": "ops/guard-kubectl/10",
           "fingerprint": "959b3e3b11dd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > matches the production pattern prod anywhere in a context name"]
           }
         },
         {
           "id": "ops/guard-kubectl/11",
           "fingerprint": "edd954f60c6e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/12",
           "fingerprint": "4c778f6384bf",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > a production current context denies reads of kubectl and of a second CLI that reads it"]
           }
         },
         {
           "id": "ops/guard-kubectl/13",
           "fingerprint": "a6547d61cb74",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes kustomize and config current-context in a production context"]
           }
         },
         {
           "id": "ops/guard-kubectl/14",
           "fingerprint": "6787f1d33ccd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies config use-context"]
           }
         },
         {
           "id": "ops/guard-kubectl/15",
           "fingerprint": "22bb1a742603",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs kubectl config current-context exactly once per line, passing --kubeconfig through"]
           }
         },
         {
           "id": "ops/guard-kubectl/16",
           "fingerprint": "7b0103572872",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs nothing for a line without kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/17",
           "fingerprint": "ac1291ad1aaa",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies when the current context cannot be told: kubectl fails or is missing"]
           }
         },
         {
           "id": "ops/guard-kubectl/18",
           "fingerprint": "d1e4807ca78f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit context even where detection would fail"]
           }
         },
         {
           "id": "ops/guard-kubectl/19",
           "fingerprint": "69c0b84253bc",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "ops/guard-kubectl/20",
           "fingerprint": "cc7ccbf503cd",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "ops/guard-kubectl/21",
           "fingerprint": "b4211b7bcf9f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/22",
           "fingerprint": "11bd4e2442ee",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs nothing for a line without kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/23",
           "fingerprint": "e7f8275da5ce",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > reads the deny verb on the second line of a command"]
           }
         }
       ]
@@ -7157,70 +7251,70 @@
       "inventory": "05-ops.md",
       "fingerprint": "811036650cea",
       "coverage": {
-        "planned": 654
+        "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s", "tests/features/command/lib/command-policy.second-cli.test.ts > expands an alias: opsctl kl passes"]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-second-cli/1",
           "fingerprint": "b4d9c28ad954",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/2",
           "fingerprint": "93d9dbaacc19",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > expands an alias: opsctl kl passes"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/3",
           "fingerprint": "47f1e2201728",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies opsctl kr and opsctl ksh"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/4",
           "fingerprint": "49d73d8a9db7",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > skips a global flag before k8s: opsctl -v k8s pod logs passes"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/5",
           "fingerprint": "6b7dbc1464d6",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies a bare opsctl k8s pod as unknown"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/6",
           "fingerprint": "6053afa3d9c5",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > ignores an opsctl command outside k8s, without looking the context up"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/7",
           "fingerprint": "ee744f95e447",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies reads in a production context"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/8",
           "fingerprint": "e4da6b4eaee4",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > an override of opsctl namespace list allows opsctl kn list, while kn switch stays denied"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/9",
           "fingerprint": "6d0dd83eeff4",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > an override that lists opsctl restart leaves it denied"]
           }
         }
       ]
@@ -7230,98 +7324,101 @@
       "inventory": "05-ops.md",
       "fingerprint": "754b7e248c82",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context",
+          "tests/features/command/lib/command-policy.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-deny-tokens/1",
           "fingerprint": "0e37f9acf568",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/2",
           "fingerprint": "8fb4215ac434",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside sh -c"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/3",
           "fingerprint": "d3e5db01799e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply behind xargs with flags and values before it"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/4",
           "fingerprint": "d7f9536b6dcf",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply after an explicit context"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/5",
           "fingerprint": "4d723889c69f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside a command substitution"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/6",
           "fingerprint": "c68d5add5d9c",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply in a heredoc a shell reads: bash <<EOF, cat <<EOF | /bin/sh and /bin/bash <<EOF"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/7",
           "fingerprint": "c839e66703e9",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies a heredoc line that starts with k apply"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/8",
           "fingerprint": "def21d56b96b",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside bash -c $'…'"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/9",
           "fingerprint": "fcf304691330",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply behind ssh, watch, | sh, | sudo /bin/bash, bash <(…) and bash <<<"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/10",
           "fingerprint": "04c99d360fec",
           "coverage": {
-            "planned": 654
+            "waived": "Deliberate divergence: `timeout 5 \"k apply\"` makes the shell run a program named \"k apply\", which is not kubectl, so @studio/shell-syntax reads no kubectl command in it; the reference treats a wrapper's quoted first argument as live text."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/11",
           "fingerprint": "aa95b1b54695",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > does not mistake an awk program, a quoted mention or a quoted heredoc for apply"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/12",
           "fingerprint": "628d38941b93",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/13",
           "fingerprint": "a77cb92e5976",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > allows paths and names that hold argocd: argocd-apps, argocd/apps/x.yaml, argocd/, argocd/overlays"]
           }
         }
       ]
@@ -7342,21 +7439,24 @@
           "id": "ops/guard-kubectl-user-override/1",
           "fingerprint": "49b330922b29",
           "coverage": {
-            "planned": 654
+            "tests": [
+              "tests/features/command/lib/command-policy.override.test.ts > allows kubectl frobnicate through the override",
+              "tests/features/command/lib/command-policy.config.test.ts > gives the entry’s override allow file to the table, whose tool lines add allow entries"
+            ]
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/2",
           "fingerprint": "9f63724161fa",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.override.test.ts > keeps a production context blocked for an override verb"]
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/3",
           "fingerprint": "cb0c0fb6ec3f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.override.test.ts > keeps a deny verb denied, saying an override only adds allow entries"]
           }
         },
         {
@@ -9607,49 +9707,49 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "f517ed74c0af",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
       },
       "cases": [
         {
           "id": "bin-tooling/gates/1",
           "fingerprint": "0e689c847556",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1"]
           }
         },
         {
           "id": "bin-tooling/gates/2",
           "fingerprint": "9df6d998d6a7",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a deprecated repository fails loud and has no gates"]
           }
         },
         {
           "id": "bin-tooling/gates/3",
           "fingerprint": "e28f63f14a4a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository without a configuration is named and exits 2", "tests/features/config/lib/config-discovery.test.ts > reports a repository root without a configuration, naming both files it looked for"]
           }
         },
         {
           "id": "bin-tooling/gates/4",
           "fingerprint": "2f740af4e2de",
           "coverage": {
-            "planned": 663
+            "waived": "`harness-kit gates resolve` takes no folder: it resolves the repository the session works in (`CLAUDE_PROJECT_DIR`, else the working directory), so there is no folder argument to get wrong."
           }
         },
         {
           "id": "bin-tooling/gates/5",
           "fingerprint": "d03fb9ee8513",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit reads the catalog and the derived gates in process, in TypeScript; it needs no Ruby, jq or other tool to resolve gates."
           }
         },
         {
           "id": "bin-tooling/gates/6",
           "fingerprint": "af49d36a947d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an unknown option is a usage error"]
           }
         }
       ]

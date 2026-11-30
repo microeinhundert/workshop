@@ -37,11 +37,13 @@ export const memoryDatabase = Effect.gen(function* () {
     sql,
   });
 
-  return {
+  const database: StudioDatabase = {
     atomically,
     migrator,
     sql,
-  } satisfies StudioDatabase;
+  };
+
+  return database;
 }).pipe(Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make));
 
 /**

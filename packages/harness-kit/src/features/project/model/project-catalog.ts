@@ -1,14 +1,22 @@
 import { Schema } from 'effect';
 
+import { GateEntrySchema } from '#src/features/gate/model/gate.ts';
+
 /**
- * A text with something besides whitespace in it: a name, a gate's command, a branch pattern.
+ * A text with something besides whitespace in it: a name, a branch pattern.
  */
 const NonBlankSchema = Schema.String.check(Schema.isPattern(/\S/u));
 
 /**
- * A list that, where it is written, must hold at least one non-blank text: a gates or deploy branches list.
+ * A list that, where it is written, must hold at least one non-blank text: a deploy branches list.
  */
 const NonEmptyListSchema = Schema.NonEmptyArray(NonBlankSchema);
+
+/**
+ * A gates list, which must hold at least one gate where it is written: command lines or `{ name, run, exclusive?,
+ * timeout? }`.
+ */
+const GatesListSchema = Schema.NonEmptyArray(GateEntrySchema);
 
 /**
  * A group of projects and what its projects share: the tracker projects their issues live in (`tracker.projects`), the
@@ -49,7 +57,7 @@ export type ProjectGroup = typeof ProjectGroupSchema.Type;
  */
 export const ProjectKindSchema = Schema.Struct({
   deployBranches: Schema.optionalKey(NonEmptyListSchema),
-  gates: Schema.optionalKey(NonEmptyListSchema),
+  gates: Schema.optionalKey(GatesListSchema),
   stack: Schema.optionalKey(NonBlankSchema),
   stackless: Schema.optionalKey(Schema.Boolean),
 }).pipe(
@@ -70,7 +78,7 @@ export type ProjectKind = typeof ProjectKindSchema.Type;
 export const ProjectEntrySchema = Schema.Struct({
   deployBranches: Schema.optionalKey(NonEmptyListSchema),
   deprecated: Schema.optionalKey(Schema.Boolean),
-  gates: Schema.optionalKey(NonEmptyListSchema),
+  gates: Schema.optionalKey(GatesListSchema),
   group: NonBlankSchema,
   kind: NonBlankSchema,
   name: NonBlankSchema,
@@ -132,7 +140,7 @@ export const ProjectSchema = Schema.Struct({
   errors: Schema.Struct({
     project: Schema.OptionFromOptionalNullOr(Schema.String),
   }),
-  gates: Schema.Array(Schema.String),
+  gates: Schema.Array(GateEntrySchema),
   group: Schema.String,
   kind: Schema.String,
   name: Schema.String,

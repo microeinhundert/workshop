@@ -122,7 +122,7 @@ layer(SESSION_STATE_LAYER, {
         {
           hooks: [
             {
-              command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+              command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
               type: 'command',
             },
           ],
@@ -176,7 +176,7 @@ layer(SESSION_STATE_LAYER, {
               {
                 hooks: [
                   {
-                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+                    command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
                     type: 'command',
                   },
                 ],
@@ -186,7 +186,7 @@ layer(SESSION_STATE_LAYER, {
               {
                 hooks: [
                   {
-                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
+                    command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
                     type: 'command',
                   },
                 ],
@@ -204,6 +204,33 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
+  it.effect('names an entry of harness-kit written without the Node options as one that differs', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        '.claude/settings.json': {
+          hooks: {
+            PreToolUse: [
+              {
+                hooks: [
+                  {
+                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+                    type: 'command',
+                  },
+                ],
+                matcher: 'Bash|Edit|MultiEdit|NotebookEdit|Write',
+              },
+            ],
+          },
+        },
+        'harness.config.ts': GUARD_CONFIG,
+      });
+
+      const message = yield* failureMessage(harnessKitIn(root, ['settings', 'check']));
+
+      assert.include(message, 'PreToolUse has an entry of harness-kit that differs from the one the configuration needs');
+    });
+  });
+
   it.effect('passes a configuration away from the project root with --config', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -215,7 +242,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync', '--config', path.join(root, 'harness', 'harness.config.ts')]);
 
       const settings = yield* settingsIn(root, '.claude/settings.json');
-      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "$CLAUDE_PROJECT_DIR/harness/harness.config.ts" || exit 2');
+      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "$CLAUDE_PROJECT_DIR/harness/harness.config.ts" || exit 2');
     });
   });
 
@@ -230,8 +257,8 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync', '--plugin', path.join(root, 'plugins', 'guard')]);
 
       const settings = yield* settingsIn(root, 'plugins/guard/hooks/hooks.json');
-      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', `node "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`);
-      assert.deepNestedPropertyVal(settings, 'hooks.PostToolUse[0].matcher', 'Edit|MultiEdit|NotebookEdit|Write');
+      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', `node --min-semi-space-size=16 "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`);
+      assert.deepNestedPropertyVal(settings, 'hooks.PostToolUse[0].matcher', 'Bash|Edit|MultiEdit|NotebookEdit|Write');
     });
   });
 

@@ -1,0 +1,103 @@
+import { type ProcessSignalled, runProcess } from '@studio/effect-kit';
+import { Array, Duration, Effect, Option, type PlatformError, String } from 'effect';
+import { ChildProcess } from 'effect/process';
+
+import type { CommandOutcome } from '#src/features/stop-command/model/check-report.ts';
+import { StopCommandFailed } from '#src/features/stop-command/model/stop-command-failures.ts';
+
+/**
+ * How long a stop command may take to stop once the Policy's timeout interrupts it.
+ */
+const SHUTDOWN_GRACE = Duration.seconds(2);
+
+/**
+ * The name `bash` gives a stop command's script as `$0`.
+ */
+const SCRIPT_NAME = 'harness-kit-stop-command';
+
+/**
+ * The script `bash` runs for a stop command: standard error joined to standard output, then the environment setup,
+ * whose failure does not stop the command, then the command, whose exit code is the script's.
+ */
+const scriptOf = (command: string, envSetup: Option.Option<string>) => {
+  return Array.join(['exec 2>&1', ...Option.toArray(envSetup), command], '\n');
+};
+
+/**
+ * How a run of `bash` in the given folder that could not run or was stopped by a signal fails: `StopCommandFailed`.
+ */
+const runFailures = (root: string) => {
+  return {
+    PlatformError: (error: PlatformError.PlatformError) => {
+      return Effect.fail(
+        StopCommandFailed.make({
+          message: `bash could not run the stop command in ${root}: ${error.message}`,
+        }),
+      );
+    },
+    ProcessSignalled: (error: ProcessSignalled) => {
+      return Effect.fail(
+        StopCommandFailed.make({
+          message: `The stop command in ${root} was stopped by ${error.signal}`,
+        }),
+      );
+    },
+  };
+};
+
+/**
+ * Runs a stop command once with `bash` in the given folder.
+ */
+const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
+  const run = yield* runProcess(
+    ChildProcess.make('bash', ['-c', script, SCRIPT_NAME], {
+      cwd: root,
+      forceKillAfter: SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  ).pipe(Effect.catchTags(runFailures(root)));
+
+  const outcome: CommandOutcome = {
+    exitCode: run.exitCode,
+    output: String.concat(run.stdout, run.stderr),
+  };
+
+  return outcome;
+});
+
+/**
+ * A stop command to run: the `command`, the `envSetup` run before it in the same shell, and the exit codes after which
+ * it runs once more (`retryOn`).
+ */
+export interface CheckCommand {
+  readonly command: string;
+  readonly envSetup: Option.Option<string>;
+  readonly retryOn: readonly number[];
+}
+
+/**
+ * How a stop command ended: its last run's `outcome`, and whether it ran twice (`retried`).
+ */
+export interface CheckResult {
+  readonly outcome: CommandOutcome;
+  readonly retried: boolean;
+}
+
+/**
+ * Runs a stop command with `bash` in the given folder, after its environment setup in the same shell, and once more
+ * when it exits with one of its retry codes (an interruption, say); gives how its last run ended and whether it ran
+ * twice. Fails with `StopCommandFailed` when `bash` cannot run or is stopped by a signal.
+ */
+export const runCheckCommand = Effect.fn('runCheckCommand')(function* (root: string, check: CheckCommand) {
+  const script = scriptOf(check.command, check.envSetup);
+  const first = yield* runOnce(root, script);
+
+  const retried = Array.contains(check.retryOn, first.exitCode);
+
+  const result: CheckResult = {
+    outcome: retried ? yield* runOnce(root, script) : first,
+    retried,
+  };
+
+  return result;
+});

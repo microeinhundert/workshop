@@ -128,13 +128,15 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
 
     const value = wordValue(redirection.target, lookup);
 
-    return Result.succeed({
+    const recorded: FileRedirection = {
       path: redirectedFile(redirection, folder, value),
       redirection,
       target: Option.getOrElse(value, () => {
         return wordText(redirection.target);
       }),
-    } satisfies FileRedirection);
+    };
+
+    return Result.succeed(recorded);
   });
 
   MutableRef.update(walk.redirected, Array.appendAll(found));
