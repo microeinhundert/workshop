@@ -21,6 +21,14 @@ const ORIGINAL = {
 };
 
 /**
+ * A photograph without evidence of its setting.
+ */
+const NO_SETTING: Snapshot['setting'] = {
+  reasons: [],
+  status: 'unknown',
+};
+
+/**
  * A Commons snapshot that passes every strict rule on 28 November 2026: taken on 1 June 2024 with a camera, a
  * commercial licence and a 4000 by 3000 original; `overrides` replace its fields.
  */
@@ -42,6 +50,7 @@ export const snapshotWith = (pageId: number, overrides: Partial<Snapshot> = {}):
     },
     original: ORIGINAL,
     provider: 'commons',
+    setting: NO_SETTING,
     sourceUrl: `https://commons.wikimedia.org/wiki/File:${pageId}.jpg`,
     thumbnail: {
       height: 480,

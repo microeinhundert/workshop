@@ -7,6 +7,7 @@ import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hos
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage, CommonsSearchResponse } from '#src/features/commons/model/commons-responses.ts';
+import { commonsSetting } from '#src/features/commons/model/commons-setting.ts';
 import { optionalField } from '#src/features/commons/model/optional-field.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
@@ -97,6 +98,7 @@ const snapshotOf = (page: CommonsPage, info: CommonsImageInfo): Option.Option<Sn
           width: info.width,
         },
         provider: 'commons',
+        setting: commonsSetting(info),
         sourceUrl: info.descriptionurl,
         thumbnail,
         title: titleOf(page, info),
