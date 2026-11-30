@@ -21,7 +21,43 @@ export { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.t
 
 export { countIssues } from '#src/features/tracker/lib/issue-count.ts';
 
-export { COUNT_OPERATION, SEARCH_OPERATION, TrackerIssueSchema } from '#src/features/tracker/model/tracker-operations.ts';
+export {
+  AddLinkSchema,
+  COUNT_OPERATION,
+  CREATE_ISSUE_OPERATION,
+  GET_ISSUE_OPERATION,
+  LINK_OPERATION,
+  RemoveLinkSchema,
+  SEARCH_OPERATION,
+  TRACKER_CAPABILITIES_OPERATION,
+  TrackerIssueSchema,
+  TRANSITION_OPERATION,
+  UPDATE_OPERATION,
+} from '#src/features/tracker/model/tracker-operations.ts';
+
+export {
+  type AccountId,
+  AccountIdSchema,
+  type IssueDetails,
+  IssueDetailsSchema,
+  type IssueFields,
+  IssueFieldsSchema,
+  type IssueLink,
+  IssueLinkSchema,
+  type IssueStatus,
+  IssueStatusSchema,
+  IssueTypeSchema,
+  type LinkId,
+  LinkIdSchema,
+  type Person,
+  PersonSchema,
+  type StatusCategory,
+  StatusCategorySchema,
+  type TrackerCapabilities,
+  TrackerCapabilitiesSchema,
+} from '#src/features/tracker/model/tracker-records.ts';
+
+export { Tracker, type TrackerCall, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
 
 export { callExternal } from '#src/shared/api/external-call.ts';
 
