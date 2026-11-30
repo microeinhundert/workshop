@@ -1,20 +1,23 @@
-import { Array, Function, MutableRef, Option } from 'effect';
+import { Array, Function, MutableRef, Option, Result, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import type { Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
-import type { Shell } from '#src/features/invocation/model/shell-state.ts';
+import type { FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
+import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
-import type { Script } from '#src/features/syntax/model/syntax-tree.ts';
+import { type AnyRedirection, Redirection, type Script } from '#src/features/syntax/model/syntax-tree.ts';
+import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
  * The state of a walk through a command line that stays the same as it goes: where the line started, the invocations
- * found so far, how to walk a nested script, and, inside a script a wrapper runs, the wrappers around it, the segment
+ * and file redirections found so far, how to walk a nested script, and, inside a script a wrapper runs, the wrappers around it, the segment
  * of the original line it comes from and whether it runs on a remote host, where no folder of this one applies.
  */
 export interface Walk {
   readonly found: MutableRef.MutableRef<readonly Invocation[]>;
   readonly location: Location;
+  readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
   readonly walkScript: (script: Script, shell: Shell, walk: Walk) => Shell;
@@ -85,4 +88,54 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     }),
     wrappers: [...walk.wrappers, ...wrappers],
   });
+};
+
+/**
+ * The operators that duplicate or close a file descriptor when their target is one.
+ */
+const DUPLICATING_OPERATORS = ['<&', '>&'];
+
+/**
+ * A file descriptor a `>&` or `<&` redirection duplicates or closes (`2>&1`, `>&-`), instead of a file.
+ */
+const DESCRIPTOR_TARGET = /^(?:\d+|-)$/u;
+
+/**
+ * The file a redirection opens from the given folder, when the walk can tell: none onto a descriptor or a target whose
+ * value it does not know.
+ */
+const redirectedFile = (redirection: Redirection, folder: Option.Option<string>, value: Option.Option<string>) => {
+  return Option.flatMap(value, (target) => {
+    if (Array.contains(DUPLICATING_OPERATORS, redirection.operator) && DESCRIPTOR_TARGET.test(target)) {
+      return Option.none();
+    }
+
+    return resolveFrom(folder, target);
+  });
+};
+
+/**
+ * Records the file redirections of a command (heredocs and here-strings open no file), each with the file it names
+ * from the shell's folder; on a remote host none names a file here.
+ */
+export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirection[], { lookup, shell }: { readonly lookup: VariableLookup; readonly shell: Shell }) => {
+  const folder = walk.remote ? Option.none<string>() : shell.cwd;
+
+  const found = Array.filterMap(redirections, (redirection) => {
+    if (!Schema.is(Redirection)(redirection)) {
+      return Result.failVoid;
+    }
+
+    const value = wordValue(redirection.target, lookup);
+
+    return Result.succeed({
+      path: redirectedFile(redirection, folder, value),
+      redirection,
+      target: Option.getOrElse(value, () => {
+        return wordText(redirection.target);
+      }),
+    } satisfies FileRedirection);
+  });
+
+  MutableRef.update(walk.redirected, Array.appendAll(found));
 };

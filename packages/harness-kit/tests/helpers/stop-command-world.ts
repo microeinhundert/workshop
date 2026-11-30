@@ -1,3 +1,4 @@
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, pipe, type Schema, String } from 'effect';
 
@@ -17,19 +18,16 @@ export const DATED_TRANSCRIPT = '{"type":"user","timestamp":"2026-02-01T00:00:00
  * The stand-in check script: it appends its arguments to `calls`, prints its run number, `LINT_MODE` and the text of
  * `extra`, and exits with the code on the line of `codes` for its run (0 when there is none).
  */
-const CHECK_SCRIPT = Array.join(
-  [
-    'tools=$(dirname "$0")',
-    'echo "$*" >> "$tools/calls"',
-    'run=$(wc -l < "$tools/calls" | tr -d " ")',
-    'code=$(sed -n "$run,$run p" "$tools/codes" 2>/dev/null)',
-    '[ -n "$code" ] || code=0',
-    'echo "lint run $run mode=$LINT_MODE"',
-    'cat "$tools/extra" 2>/dev/null',
-    'exit "$code"',
-  ],
-  '\n',
-);
+const CHECK_SCRIPT = unindent`
+  tools=$(dirname "$0")
+  echo "$*" >> "$tools/calls"
+  run=$(wc -l < "$tools/calls" | tr -d " ")
+  code=$(sed -n "$run,$run p" "$tools/codes" 2>/dev/null)
+  [ -n "$code" ] || code=0
+  echo "lint run $run mode=$LINT_MODE"
+  cat "$tools/extra" 2>/dev/null
+  exit "$code"
+`;
 
 /**
  * A folder outside the repository with the check script, the exit codes of its runs, one per line, and the session's

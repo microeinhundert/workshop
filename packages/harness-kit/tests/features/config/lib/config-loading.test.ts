@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Path } from 'effect';
 
@@ -24,9 +25,10 @@ const GUARD_CONFIG = {
 /**
  * A TypeScript configuration, with types Node strips, holding one stand-in notice.
  */
-const TYPED_CONFIG = `type Entry = { readonly id: string; readonly options: { readonly text: string }; readonly use: string };
-const notice: Entry = { id: 'notice', options: { text: 'Hello' }, use: 'notice' };
-export default { policies: [notice] };
+const TYPED_CONFIG = unindent`
+  type Entry = { readonly id: string; readonly options: { readonly text: string }; readonly use: string };
+  const notice: Entry = { id: 'notice', options: { text: 'Hello' }, use: 'notice' };
+  export default { policies: [notice] };
 `;
 
 /**
