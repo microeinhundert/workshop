@@ -1,0 +1,80 @@
+import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { defineConfig } from 'vite-plus';
+import type { OxlintConfig } from 'vite-plus/lint';
+
+import { PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
+
+/**
+ * Where a house rule does not apply in this package, with its reason.
+ */
+const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+  {
+    // Vite takes its configuration as a default export.
+    files: ['vite.config.ts'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+  {
+    // Each published entry names the modules of its subpath once, so that a consumer imports them from
+    // `@studio/harness-kit`, `@studio/harness-kit/testing` or `@studio/harness-kit/effect` (and its subpaths) instead of from deep paths;
+    // the same exemption as the entry of `@studio/effect-kit`.
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/harness-kit.ts', 'src/app/testing.ts'],
+    rules: {
+      'studio/no-re-export': 'off',
+    },
+  },
+  {
+    // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the copy the
+    // bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing loads the
+    // barrel's modules one by one.
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
+    rules: {
+      'oxc/no-barrel-file': 'off',
+    },
+  },
+];
+
+/**
+ * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, with
+ * this package's import alias and exemptions.
+ */
+const PACKAGE_LINT: OxlintConfig = {
+  ...STUDIO_LINT,
+  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+};
+
+export default defineConfig({
+  lint: PACKAGE_LINT,
+  pack: {
+    // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
+    // `@studio/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since loading
+    // Effect unbundled from node_modules alone takes longer than a hook's startup budget.
+    deps: {
+      alwaysBundle: [/.*/u],
+      onlyBundle: false,
+    },
+    // Types come from the source, through the `types` condition of each export.
+    dts: false,
+    entry: PACKAGE_ENTRIES,
+    format: 'esm',
+    // Node parses less: a warm hook runs in about 130 ms minified against about 170 ms without.
+    minify: true,
+    platform: 'node',
+  },
+  test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+});

@@ -1,0 +1,73 @@
+{
+  "name": "@studio/harness-kit",
+  "private": true,
+  "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
+  "bin": {
+    "harness-kit": "./dist/cli.mjs"
+  },
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/app/harness-kit.ts",
+      "default": "./dist/harness-kit.mjs"
+    },
+    "./effect": {
+      "types": "./src/app/effect.ts",
+      "default": "./dist/effect.mjs"
+    },
+    "./effect/cli": {
+      "types": "./src/app/effect-cli.ts",
+      "default": "./dist/effect/cli.mjs"
+    },
+    "./effect/platform-node": {
+      "types": "./src/app/effect-platform-node.ts",
+      "default": "./dist/effect/platform-node.mjs"
+    },
+    "./effect/process": {
+      "types": "./src/app/effect-process.ts",
+      "default": "./dist/effect/process.mjs"
+    },
+    "./effect/testing": {
+      "types": "./src/app/effect-testing.ts",
+      "default": "./dist/effect/testing.mjs"
+    },
+    "./testing": {
+      "types": "./src/app/testing.ts",
+      "default": "./dist/testing.mjs"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "test": "vp test",
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.6",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@studio/effect-kit": "*",
+    "@studio/oxlint-config": "*",
+    "@studio/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}
