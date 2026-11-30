@@ -47,3 +47,22 @@ test('gives focus back to the tile that opened the viewer, not to the tile of th
 
   await expect(page.locator(':focus'), 'focus after input in the viewer and a resize').toHaveAttribute('href', opener);
 });
+
+test('gives focus back to the tile that opened the viewer when Escape closes it after a resize moved the tile out of range', async ({ page }) => {
+  await page.setViewportSize(WIDE_WINDOW);
+
+  const opener = await test.step('open the viewer from the last tile', () => {
+    return openViewerFrom(page, lastImage);
+  });
+
+  await test.step('resize the window to a narrow one', async () => {
+    await page.setViewportSize(NARROW_WINDOW);
+    await expect(viewerImages(page)).toBeVisible();
+  });
+  await test.step('close the viewer with Escape', async () => {
+    await page.keyboard.press('Escape');
+    await expect(viewerImages(page)).toBeHidden();
+  });
+
+  await expect(page.locator(':focus'), 'focus after Escape closed the viewer following a resize').toHaveAttribute('href', opener);
+});
