@@ -1,5 +1,5 @@
 import { Command, Route, Router } from '@effect/ui';
-import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Record, Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -19,11 +19,13 @@ const LIBRARY_SEARCH = {
 
 /**
  * The search of the Snapshot Finder's URL: its filters, and the snapshot its lightbox shows, if one is open
- * (`?snapshot=`), which the page writes as the lightbox moves without leaving the page.
+ * (`?snapshot=`), which the page writes as the lightbox moves without leaving the page. It is text, not a
+ * `SnapshotIdSchema`: a pasted address whose ID is malformed still renders the page, which tells the person
+ * (`snapshotAddress`), instead of the server dropping the key.
  */
 const SNAPSHOTS_SEARCH = {
   ...SnapshotQuerySchema.fields,
-  snapshot: Schema.optionalKey(SnapshotIdSchema),
+  snapshot: Schema.optionalKey(Schema.String),
 };
 
 /**
