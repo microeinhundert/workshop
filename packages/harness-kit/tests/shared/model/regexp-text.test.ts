@@ -1,8 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Result, Schema } from 'effect';
 
-import { BRANCH_NAME_CONSTRUCTOR } from '#src/features/git/lib/branch-name-policy.ts';
-import { PUSH_TARGET_CONSTRUCTOR } from '#src/features/git/lib/push-target-policy.ts';
+import { BRANCH_NAME_CONSTRUCTOR, PUSH_TARGET_CONSTRUCTOR } from '#src/features/git/lib/guard-constructors.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**

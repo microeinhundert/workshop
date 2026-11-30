@@ -2,7 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { ReadonlyAgentOptionsSchema, readonlyAgentRule } from '#src/features/agents/lib/readonly-agent-policy.ts';
+import { readonlyAgentRule } from '#src/features/agents/lib/readonly-agent-policy.ts';
+import { ReadonlyAgentOptionsSchema } from '#src/features/agents/model/readonly-agents.ts';
 import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';

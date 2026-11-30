@@ -1,34 +1,13 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Match, Option, Schema } from 'effect';
+import { Array, Effect, Match, Option } from 'effect';
 
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { classifyWords } from '#src/features/forge/lib/command-classification.ts';
-import { type CommandKind, CommandKindSchema } from '#src/features/forge/model/forge-records.ts';
+import type { ForgeGuardOptions } from '#src/features/forge/model/forge-guard.ts';
+import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
-
-/**
- * The kinds of `CommandKindSchema` that give a verdict on a pull request: `approve` and `merge`.
- */
-const VerdictKindSchema = CommandKindSchema.pick(['approve', 'merge']);
-
-/**
- * The options of `forge-guard`: `refuse`, the verdicts no agent may give (`merge` and `approve` unless a configuration
- * names fewer), and `unreadable`: `refuse` (the default) refuses a forge command whose effect cannot be read, `allow`
- * lets it run. Scope it to a stack with the entry's `stack`.
- */
-export const ForgeGuardOptionsSchema = Schema.Struct({
-  refuse: Schema.Array(VerdictKindSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(VerdictKindSchema.literals))),
-  unreadable: Schema.Literals(['allow', 'refuse']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
-});
-
-/**
- * The decoded options of `forge-guard`.
- */
-type ForgeGuardOptions = typeof ForgeGuardOptionsSchema.Type;
 
 /**
  * What a refused command would do, by its kind.
@@ -90,15 +69,3 @@ const forgeGuardDecision = (options: ForgeGuardOptions) => {
 export const forgeGuardRule = (options: ForgeGuardOptions) => {
   return bashRule(['PreToolUse'], forgeGuardDecision(options));
 };
-
-/**
- * `forge-guard` (P8): refuses a command that merges or approves a pull request, as the forge's `classify_command`
- * reads it, and one whose effect it cannot read; an entry's `stack` keeps it to one stack, such as a GitOps repository.
- */
-export const FORGE_GUARD_CONSTRUCTOR = policyConstructor({
-  failMode: 'closed',
-  make: forgeGuardRule,
-  name: PolicyConstructorNameSchema.make('forge-guard'),
-  options: ForgeGuardOptionsSchema,
-  timeout: Duration.seconds(5),
-});

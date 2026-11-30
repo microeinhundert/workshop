@@ -1,15 +1,13 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Match, Option } from 'effect';
+import { Array, Effect, Function, Match, Option } from 'effect';
 
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
-import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
+import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
 import { commitsSince, currentBranch, firstCommit, hasRemote, namesCommit, toplevel } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
-import { type BranchNameOptions, BranchNameOptionsSchema, exemptBranch, nameFault } from '#src/features/git/model/branch-name.ts';
+import { type BranchNameOptions, exemptBranch, nameFault } from '#src/features/git/model/branch-name.ts';
 import { chainedBefore } from '#src/features/git/model/command-chain.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
@@ -200,17 +198,3 @@ const branchNameDecision = (options: BranchNameOptions) => {
 export const branchNameRule = (options: BranchNameOptions) => {
   return bashRule(['PreToolUse'], branchNameDecision(options));
 };
-
-/**
- * `branch-name` (P5): refuses a commit on a shared branch (`protectedBranches`) unless a merge is in progress or the
- * same line opened a branch first, and the first commit on a branch whose name is not `<task type>/<issue key>-<slug>`.
- */
-export const BRANCH_NAME_CONSTRUCTOR = policyConstructor({
-  failMode: 'closed',
-  make: (options) => {
-    return onLiveGit(branchNameRule(options));
-  },
-  name: PolicyConstructorNameSchema.make('branch-name'),
-  options: BranchNameOptionsSchema,
-  timeout: Duration.seconds(5),
-});

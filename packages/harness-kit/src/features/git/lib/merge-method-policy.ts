@@ -1,15 +1,13 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Option, pipe, Result } from 'effect';
+import { Array, Effect, Function, Option, pipe, Result } from 'effect';
 
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
+import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { currentBranch } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
-import { firstPositional, forbidsAnywhere, forbidsOnto, ghPullRequestMerge, ghVerbArgs, gitMerge, type MergeMethod, type MergeMethodOptions, MergeMethodOptionsSchema, pullRequestNumber, type RequestedMerge } from '#src/features/git/model/merge-method.ts';
+import { firstPositional, forbidsAnywhere, forbidsOnto, ghPullRequestMerge, ghVerbArgs, gitMerge, type MergeMethod, type MergeMethodOptions, pullRequestNumber, type RequestedMerge } from '#src/features/git/model/merge-method.ts';
 import { type GitCommand, gitCommands } from '#src/shared/model/git-commands.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
@@ -261,17 +259,3 @@ const mergeMethodDecision = (options: MergeMethodOptions) => {
 export const mergeMethodRule = (options: MergeMethodOptions) => {
   return bashRule(['PreToolUse'], mergeMethodDecision(options));
 };
-
-/**
- * `merge-method` (P5): refuses a `git merge` or `gh pr merge` whose method a rule forbids onto its target, such as a
- * squash onto `staging`; a `gh pr merge` whose base the forge cannot tell is refused too.
- */
-export const MERGE_METHOD_CONSTRUCTOR = policyConstructor({
-  failMode: 'closed',
-  make: (options) => {
-    return onLiveGit(mergeMethodRule(options));
-  },
-  name: PolicyConstructorNameSchema.make('merge-method'),
-  options: MergeMethodOptionsSchema,
-  timeout: Duration.seconds(10),
-});

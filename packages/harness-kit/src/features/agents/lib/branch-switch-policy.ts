@@ -1,10 +1,8 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Match, Option } from 'effect';
+import { Array, Effect, Function, Match, Option } from 'effect';
 
-import { type BranchSwitchOptions, BranchSwitchOptionsSchema, readCheckout } from '#src/features/agents/model/branch-switch.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
-import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
+import { type BranchSwitchOptions, readCheckout } from '#src/features/agents/model/branch-switch.ts';
+import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { namesCommit, readLines } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
@@ -91,17 +89,3 @@ const branchSwitchDecision = (options: BranchSwitchOptions) => {
 export const branchSwitchRule = (options: BranchSwitchOptions) => {
   return bashRule(['PreToolUse'], branchSwitchDecision(options));
 };
-
-/**
- * `branch-switch` (P6): refuses `git switch` and a `git checkout` of a branch, tag or commit from subagents (`forbid`:
- * `subagents`, `all` or `none`), which would switch the checkout every agent of the session shares.
- */
-export const BRANCH_SWITCH_CONSTRUCTOR = policyConstructor({
-  failMode: 'closed',
-  make: (options) => {
-    return onLiveGit(branchSwitchRule(options));
-  },
-  name: PolicyConstructorNameSchema.make('branch-switch'),
-  options: BranchSwitchOptionsSchema,
-  timeout: Duration.seconds(5),
-});

@@ -2,7 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { ForgeGuardOptionsSchema, forgeGuardRule } from '#src/features/forge/lib/forge-guard-policy.ts';
+import { forgeGuardRule } from '#src/features/forge/lib/forge-guard-policy.ts';
+import { ForgeGuardOptionsSchema } from '#src/features/forge/model/forge-guard.ts';
 import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf } from '#tests/helpers/command-guards.ts';
 
 /**

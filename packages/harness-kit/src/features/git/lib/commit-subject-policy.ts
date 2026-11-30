@@ -1,14 +1,12 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Option } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
+import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { currentBranch, firstCommit, namesCommit, readLines } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
-import { type CommitSubjectOptions, CommitSubjectOptionsSchema, skippedSubject, subjectProblems } from '#src/features/git/model/commit-subject.ts';
+import { type CommitSubjectOptions, skippedSubject, subjectProblems } from '#src/features/git/model/commit-subject.ts';
 import { gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -97,17 +95,3 @@ const commitSubjectDecision = (options: CommitSubjectOptions) => {
 export const commitSubjectRule = (options: CommitSubjectOptions) => {
   return bashRule(['PostToolUse'], commitSubjectDecision(options));
 };
-
-/**
- * `commit-subject` (P5): after a Bash call commits, objects to a subject that repeats an earlier commit of the branch
- * or only restates the branch's issue identifier, asking for `git commit --amend`. Fix-ups and merge commits pass.
- */
-export const COMMIT_SUBJECT_CONSTRUCTOR = policyConstructor({
-  failMode: 'open',
-  make: (options) => {
-    return onLiveGit(commitSubjectRule(options));
-  },
-  name: PolicyConstructorNameSchema.make('commit-subject'),
-  options: CommitSubjectOptionsSchema,
-  timeout: Duration.seconds(5),
-});

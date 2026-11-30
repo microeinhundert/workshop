@@ -1,12 +1,10 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Option, Result } from 'effect';
+import { Array, Effect, Function, Option, Result } from 'effect';
 
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
-import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
+import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { isLinkedWorktree, isRepository, readLines, toplevel } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
-import { namesTarget, stashFix, stashReason, type StashSafetyOptions, StashSafetyOptionsSchema, stashSubcommand } from '#src/features/git/model/stash-safety.ts';
+import { namesTarget, stashFix, stashReason, type StashSafetyOptions, stashSubcommand } from '#src/features/git/model/stash-safety.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -92,17 +90,3 @@ const stashDecision = (options: StashSafetyOptions) => {
 export const stashSafetyRule = (options: StashSafetyOptions) => {
   return bashRule(['PreToolUse'], stashDecision(options));
 };
-
-/**
- * `stash-safety` (P5): refuses the stash subcommands that drop entries (`pop`, `drop`, `clear`, `branch`), naming the
- * first written, the entries the shared stack holds and who shares it, and prescribing `git stash apply`.
- */
-export const STASH_SAFETY_CONSTRUCTOR = policyConstructor({
-  failMode: 'closed',
-  make: (options) => {
-    return onLiveGit(stashSafetyRule(options));
-  },
-  name: PolicyConstructorNameSchema.make('stash-safety'),
-  options: StashSafetyOptionsSchema,
-  timeout: Duration.seconds(5),
-});
