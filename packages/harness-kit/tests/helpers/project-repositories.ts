@@ -2,7 +2,9 @@ import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/t
 import { Effect, Function, Option, Record, Schema } from 'effect';
 
 import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { NotListed, type ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
+import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { DEFAULT_PROJECT_SETTINGS, type ProjectIdentity, type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
 
 /**
@@ -153,5 +155,24 @@ export const unlistedName = (failure: NotListed | ProjectUnresolved) => {
     onSome: (found) => {
       return found.repository;
     },
+  });
+};
+
+/**
+ * Runs part of a configured Policy as the kit does, working in the given folder, with a resolver of no catalog.
+ */
+export const placedAt = (root: string) => {
+  return Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) {
+    const resolver = yield* projectResolverFor(DEFAULT_PROJECT_SETTINGS);
+
+    return yield* effect.pipe(
+      Effect.provideService(
+        PolicyRoot,
+        PolicyRoot.of({
+          root,
+        }),
+      ),
+      Effect.provideService(ProjectResolver, resolver),
+    );
   });
 };

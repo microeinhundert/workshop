@@ -1,14 +1,23 @@
-import { Array, type Duration, Predicate, Result, Schema } from 'effect';
+import { Array, type Duration, type FileSystem, type Path, Predicate, Result, Schema } from 'effect';
+import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
 import type { FailMode, Policy } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
+import type { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
- * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself. Its `run`
- * may read the folder it works in (`PolicyRoot`) and the repository's project (`ProjectResolver`).
+ * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths and the session
+ * state. `PolicySource` provides them where the configured Policies are listed, so a rule only names what it uses.
  */
-export type PolicyRule = Omit<Policy<PolicyServices>, 'failMode' | 'id' | 'timeout'>;
+export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | SessionState;
+
+/**
+ * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself, which may
+ * use the {@link ConstructorServices}, the folder it works in (`PolicyRoot`) and the repository's project
+ * (`ProjectResolver`).
+ */
+export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'timeout'>;
 
 /**
  * Configuration options as they are written: JSON, which the constructor decodes.

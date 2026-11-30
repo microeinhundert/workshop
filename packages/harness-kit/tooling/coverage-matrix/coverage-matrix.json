@@ -3710,14 +3710,14 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "10fa99ebd5bb",
       "coverage": {
-        "planned": 658
+        "waived": "A byte-identical copy of the core lib.sh (core-hooks/lib-sh); its one Jira part, twg_json, is replaced by the Jira adapter's HTTP client."
       },
       "cases": [
         {
           "id": "tracker-jira/lib-sh/1",
           "fingerprint": "d140af279d67",
           "coverage": {
-            "planned": 658
+            "waived": "A byte-identical copy of the core lib.sh (core-hooks/lib-sh); its one Jira part, twg_json, is replaced by the Jira adapter's HTTP client."
           }
         }
       ]
@@ -4643,56 +4643,63 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "5f85b12d729e",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/model/adf-markdown.test.ts > a heading in the body renders as Markdown",
+          "tests/features/jira/model/adf-markdown.test.ts > a bullet list renders, a nested one indented",
+          "tests/features/jira/model/adf-markdown.test.ts > a code block keeps its language",
+          "tests/features/jira/model/adf-markdown.test.ts > a table renders with the pipe escaped",
+          "tests/features/jira/model/adf-markdown.test.ts > strong, code, and link marks render",
+          "tests/features/jira/model/adf-markdown.test.ts > an unknown node type still shows its text"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/adf-jq/1",
           "fingerprint": "c2f695832ecc",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > a heading in the body renders as Markdown"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/2",
           "fingerprint": "f2ea0afafc62",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > a bullet list renders, a nested one indented"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/3",
           "fingerprint": "63b2918eafb4",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > a code block keeps its language"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/4",
           "fingerprint": "80e2df3fc6a2",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > a table renders with the pipe escaped"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/5",
           "fingerprint": "c1f4f493ecb7",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > strong, code, and link marks render"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/6",
           "fingerprint": "9783c2c3b768",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/model/adf-markdown.test.ts > an unknown node type still shows its text"]
           }
         },
         {
           "id": "tracker-jira/adf-jq/7",
           "fingerprint": "6f0455d71e2a",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction"]
           }
         }
       ]
@@ -4702,98 +4709,103 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "720a3b0089f5",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/lib/jira-reads.count.test.ts > the count adds up every page, and three pages cost three calls",
+          "tests/features/jira/lib/jira-reads.count.test.ts > a key Jira sends on two pages counts once, and a query that matches nothing counts 0",
+          "tests/features/jira/lib/jira-reads.count.test.ts > a cursor Jira sends twice, or a next page with no cursor, stops the count",
+          "tests/features/jira/lib/jira-reads.count.test.ts > a server that never ends stops at the page cap, after as many calls as the cap"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/count/1",
           "fingerprint": "6ba4fc74f12e",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > the count adds up every page, and three pages cost three calls"]
           }
         },
         {
           "id": "tracker-jira/count/2",
           "fingerprint": "6f4fccf852e8",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a key Jira sends on two pages counts once, and a query that matches nothing counts 0"]
           }
         },
         {
           "id": "tracker-jira/count/3",
           "fingerprint": "30b4f4af9634",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > the count adds up every page, and three pages cost three calls"]
           }
         },
         {
           "id": "tracker-jira/count/4",
           "fingerprint": "dcfa662871a3",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > the count asks for keys alone and carries the cursor the page named"]
           }
         },
         {
           "id": "tracker-jira/count/5",
           "fingerprint": "413d87178819",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a key Jira sends on two pages counts once, and a query that matches nothing counts 0"]
           }
         },
         {
           "id": "tracker-jira/count/6",
           "fingerprint": "48747fd5529d",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a cursor Jira sends twice, or a next page with no cursor, stops the count"]
           }
         },
         {
           "id": "tracker-jira/count/7",
           "fingerprint": "6849008fe959",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a cursor Jira sends twice, or a next page with no cursor, stops the count"]
           }
         },
         {
           "id": "tracker-jira/count/8",
           "fingerprint": "f442f6d84ec8",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a server that never ends stops at the page cap, after as many calls as the cap"]
           }
         },
         {
           "id": "tracker-jira/count/9",
           "fingerprint": "b47ba9d171dd",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a server that never ends stops at the page cap, after as many calls as the cap"]
           }
         },
         {
           "id": "tracker-jira/count/10",
           "fingerprint": "3ad4710bdd88",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a query Jira rejects is refused as invalid with the reason Jira gave about the JQL"]
           }
         },
         {
           "id": "tracker-jira/count/11",
           "fingerprint": "b0db1082c3a0",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a request that does not reach Jira is refused as network"]
           }
         },
         {
           "id": "tracker-jira/count/12",
           "fingerprint": "8d69aa57f852",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/count/13",
           "fingerprint": "24cd51ed3596",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         }
       ]
@@ -4803,112 +4815,116 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "40e5b13e9207",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/lib/jira-writes.link.test.ts > the first issue goes in as the inward issue, so it blocks the second, the type by its configured name",
+          "tests/features/jira/lib/jira-writes.link.test.ts > a type or an issue Jira does not know is refused with the reason Jira gave",
+          "tests/features/jira/lib/jira-writes.link.test.ts > an expired session is refused as auth and names the repair"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/link/1",
           "fingerprint": "48fc06d9707b",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > the first issue goes in as the inward issue, so it blocks the second, the type by its configured name"]
           }
         },
         {
           "id": "tracker-jira/link/2",
           "fingerprint": "ccb3ca43e11e",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > the first issue goes in as the inward issue, so it blocks the second, the type by its configured name"]
           }
         },
         {
           "id": "tracker-jira/link/3",
           "fingerprint": "9e2d93638882",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > the first issue goes in as the inward issue, so it blocks the second, the type by its configured name"]
           }
         },
         {
           "id": "tracker-jira/link/4",
           "fingerprint": "e6c02bb4ce57",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-tracker.test.ts > the token reaches Jira in the Authorization header alone, never the URL or the body"]
           }
         },
         {
           "id": "tracker-jira/link/5",
           "fingerprint": "55030dee3a23",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-tracker.test.ts > a token missing from the environment fails every call as a setup failure, and sends no request"]
           }
         },
         {
           "id": "tracker-jira/link/6",
           "fingerprint": "59090d37e675",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > an expired session is refused as auth and names the repair"]
           }
         },
         {
           "id": "tracker-jira/link/7",
           "fingerprint": "86f159c84826",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > a type or an issue Jira does not know is refused with the reason Jira gave"]
           }
         },
         {
           "id": "tracker-jira/link/8",
           "fingerprint": "dd4cacc143d2",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > a type or an issue Jira does not know is refused with the reason Jira gave"]
           }
         },
         {
           "id": "tracker-jira/link/9",
           "fingerprint": "40b9b60fc542",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a request that does not reach Jira is refused as network"]
           }
         },
         {
           "id": "tracker-jira/link/10",
           "fingerprint": "0f4bbae9316f",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/link/11",
           "fingerprint": "0e3a840441fa",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/link/12",
           "fingerprint": "74060ecb99fb",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > a malformed key is refused as invalid before any request"]
           }
         },
         {
           "id": "tracker-jira/link/13",
           "fingerprint": "ecefeae57891",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/link/14",
           "fingerprint": "56a8c1d85769",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/link/15",
           "fingerprint": "2bf282b446c3",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         }
       ]
@@ -4918,112 +4934,116 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "cee07a6421c7",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/lib/jira-rank.test.ts > the first key is the anchor, and the other keys follow it in order, in one request to the rank endpoint of the Jira Software API",
+          "tests/features/jira/lib/jira-rank.test.ts > more than 50 keys go out in batches of 50, each after the last key of the batch before",
+          "tests/features/jira/lib/jira-rank.test.ts > a partial answer is refused with the issue that failed"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/rank/1",
           "fingerprint": "76216cfa6a42",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > the first key is the anchor, and the other keys follow it in order, in one request to the rank endpoint of the Jira Software API"]
           }
         },
         {
           "id": "tracker-jira/rank/2",
           "fingerprint": "1d96e67d8ea5",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > the first key is the anchor, and the other keys follow it in order, in one request to the rank endpoint of the Jira Software API"]
           }
         },
         {
           "id": "tracker-jira/rank/3",
           "fingerprint": "f997f5fa621d",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > the first key is the anchor, and the other keys follow it in order, in one request to the rank endpoint of the Jira Software API"]
           }
         },
         {
           "id": "tracker-jira/rank/4",
           "fingerprint": "01e5f275b40e",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > more than 50 keys go out in batches of 50, each after the last key of the batch before"]
           }
         },
         {
           "id": "tracker-jira/rank/5",
           "fingerprint": "6b470093669a",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > more than 50 keys go out in batches of 50, each after the last key of the batch before"]
           }
         },
         {
           "id": "tracker-jira/rank/6",
           "fingerprint": "23a211e995b4",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-tracker.test.ts > the token reaches Jira in the Authorization header alone, never the URL or the body"]
           }
         },
         {
           "id": "tracker-jira/rank/7",
           "fingerprint": "266c74920a6f",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > a partial answer is refused with the issue that failed"]
           }
         },
         {
           "id": "tracker-jira/rank/8",
           "fingerprint": "72e799cc81a0",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-rank.test.ts > a refused order is refused with the reason Jira gave"]
           }
         },
         {
           "id": "tracker-jira/rank/9",
           "fingerprint": "59090d37e675",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.link.test.ts > an expired session is refused as auth and names the repair"]
           }
         },
         {
           "id": "tracker-jira/rank/10",
           "fingerprint": "40b9b60fc542",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.count.test.ts > a request that does not reach Jira is refused as network"]
           }
         },
         {
           "id": "tracker-jira/rank/11",
           "fingerprint": "0f4bbae9316f",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/rank/12",
           "fingerprint": "55030dee3a23",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-tracker.test.ts > a token missing from the environment fails every call as a setup failure, and sends no request"]
           }
         },
         {
           "id": "tracker-jira/rank/13",
           "fingerprint": "ae2bb9b28c23",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/rank/14",
           "fingerprint": "74060ecb99fb",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > a malformed key is refused as invalid before any request"]
           }
         },
         {
           "id": "tracker-jira/rank/15",
           "fingerprint": "5f1b7ebb1b99",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         }
       ]
@@ -5033,91 +5053,91 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "83e6287dc57f",
       "coverage": {
-        "planned": 658
+        "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
       },
       "cases": [
         {
           "id": "tracker-jira/route/1",
           "fingerprint": "bcb3c35ac337",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/2",
           "fingerprint": "5789a6bb4612",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/3",
           "fingerprint": "a7e709679b00",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/4",
           "fingerprint": "755361879385",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/5",
           "fingerprint": "81f244b1f4ab",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/6",
           "fingerprint": "a1a7cfe5fa6b",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/7",
           "fingerprint": "1ead3716659a",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/8",
           "fingerprint": "7e0c2456ce6b",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/9",
           "fingerprint": "1235033a8146",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/10",
           "fingerprint": "fec738d0c9cd",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/11",
           "fingerprint": "aebde612bf36",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         },
         {
           "id": "tracker-jira/route/12",
           "fingerprint": "13746ec966e0",
           "coverage": {
-            "planned": 658
+            "waived": "A §5 recipe: `route` becomes project resolution (`project.resolve`, #652), not part of the tracker adapter."
           }
         }
       ]
@@ -5127,140 +5147,151 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "dce57c915a48",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction",
+          "tests/features/jira/lib/jira-reads.test.ts > get_issue asks for the fields it reads and the ones the caller names",
+          "tests/features/jira/lib/jira-reads.test.ts > a missing issue is refused as not found, with the reason Jira gave"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/ticket/1",
           "fingerprint": "7ebd0e600a73",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction"]
           }
         },
         {
           "id": "tracker-jira/ticket/2",
           "fingerprint": "404225007d5c",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-tracker.test.ts > capabilities report the operations, the key pattern, the issue URL and what counts as a write, from the configuration"]
           }
         },
         {
           "id": "tracker-jira/ticket/3",
           "fingerprint": "0b58c8213c06",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction"]
           }
         },
         {
           "id": "tracker-jira/ticket/4",
           "fingerprint": "a4212f213f3e",
           "coverage": {
-            "planned": 658
+            "planned": 662
           }
         },
         {
           "id": "tracker-jira/ticket/5",
           "fingerprint": "1303c3de4a54",
           "coverage": {
-            "planned": 658
+            "planned": 662
           }
         },
         {
           "id": "tracker-jira/ticket/6",
           "fingerprint": "da8c150b9b2e",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction"]
           }
         },
         {
           "id": "tracker-jira/ticket/7",
           "fingerprint": "a67c52023b7d",
           "coverage": {
-            "planned": 658
+            "planned": 662
           }
         },
         {
           "id": "tracker-jira/ticket/8",
           "fingerprint": "bb8bfe03c4de",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue reads the issue with its description converted to Markdown and its links with their direction"]
           }
         },
         {
           "id": "tracker-jira/ticket/9",
           "fingerprint": "e4ce54786d21",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue asks for the fields it reads and the ones the caller names"]
           }
         },
         {
           "id": "tracker-jira/ticket/10",
           "fingerprint": "56351baa6d80",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > get_issue asks for the fields it reads and the ones the caller names"]
           }
         },
         {
           "id": "tracker-jira/ticket/11",
           "fingerprint": "68c02cd940d5",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket/12",
           "fingerprint": "f9a4d74bbeef",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket/13",
           "fingerprint": "fb2c686a35ac",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/ticket/14",
           "fingerprint": "85469a345e00",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > a malformed key is refused as invalid before any request"]
           }
         },
         {
           "id": "tracker-jira/ticket/15",
           "fingerprint": "ee30bf7c67cc",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket/16",
           "fingerprint": "4e9b6783639b",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > a missing issue is refused as not found, with the reason Jira gave"]
           }
         },
         {
           "id": "tracker-jira/ticket/17",
           "fingerprint": "8e59f031f0c7",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/ticket/18",
           "fingerprint": "2961e55de408",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/ticket/19",
           "fingerprint": "4008b3fa95d7",
           "coverage": {
-            "planned": 658
+            "tests": [
+              "tests/features/jira/model/adf-markdown.test.ts > a heading in the body renders as Markdown",
+              "tests/features/jira/model/adf-markdown.test.ts > a bullet list renders, a nested one indented",
+              "tests/features/jira/model/adf-markdown.test.ts > a code block keeps its language",
+              "tests/features/jira/model/adf-markdown.test.ts > a table renders with the pipe escaped",
+              "tests/features/jira/model/adf-markdown.test.ts > strong, code, and link marks render",
+              "tests/features/jira/model/adf-markdown.test.ts > an unknown node type still shows its text"
+            ]
           }
         }
       ]
@@ -5270,196 +5301,201 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "33babb1c9da3",
       "coverage": {
-        "planned": 658
+        "tests": [
+          "tests/features/jira/lib/jira-writes.test.ts > create_issue answers the key Jira gave the issue, with its link",
+          "tests/features/jira/lib/jira-writes.test.ts > the create carries the project, the type, the summary, the description as rich text, the parent and the fields as given",
+          "tests/features/jira/lib/jira-reads.test.ts > find_recent asks for the summary on the project within the time given, escaping a quote and a backslash",
+          "tests/features/jira/lib/jira-reads.test.ts > find_recent returns the issue with exactly the title, with its link, and not one that only contains it"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/ticket-create/1",
           "fingerprint": "b2e2d83c9adc",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.test.ts > create_issue answers the key Jira gave the issue, with its link"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/2",
           "fingerprint": "8f62cb74d05f",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.test.ts > the create carries the project, the type, the summary, the description as rich text, the parent and the fields as given"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/3",
           "fingerprint": "5b37f257292c",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/4",
           "fingerprint": "f20490608f94",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.test.ts > create_issue answers the key Jira gave the issue, with its link"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/5",
           "fingerprint": "417280c16be7",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > find_recent returns the issue with exactly the title, with its link, and not one that only contains it"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/6",
           "fingerprint": "58affd399626",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > find_recent returns the issue with exactly the title, with its link, and not one that only contains it"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/7",
           "fingerprint": "061683a4253d",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/8",
           "fingerprint": "252e01157a1f",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/9",
           "fingerprint": "1d0c28365da4",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > find_recent asks for the summary on the project within the time given, escaping a quote and a backslash"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/10",
           "fingerprint": "55ca95c2768f",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > find_recent asks for the summary on the project within the time given, escaping a quote and a backslash"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/11",
           "fingerprint": "5e625a720f1a",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-reads.test.ts > find_recent returns the issue with exactly the title, with its link, and not one that only contains it"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/12",
           "fingerprint": "44f2285084d0",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/13",
           "fingerprint": "628675710b0a",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/14",
           "fingerprint": "b76038c66ee4",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/15",
           "fingerprint": "aa071affb7da",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/16",
           "fingerprint": "390dc9aec828",
           "coverage": {
-            "planned": 658
+            "tests": ["tests/features/jira/lib/jira-writes.test.ts > a refused create is refused with the reason Jira gave"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/17",
           "fingerprint": "3fde04b7be65",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/18",
           "fingerprint": "e6e226a87c5c",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/19",
           "fingerprint": "9df1528c63c3",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/20",
           "fingerprint": "f561b63febb5",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/21",
           "fingerprint": "7876c48c0fa2",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/22",
           "fingerprint": "f7a8321f694c",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/23",
           "fingerprint": "813965af4dbb",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/24",
           "fingerprint": "b6339b035e3f",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/25",
           "fingerprint": "ac1dca68174b",
           "coverage": {
-            "planned": 658
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/26",
           "fingerprint": "56a8c1d85769",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         },
         {
           "id": "tracker-jira/ticket-create/27",
           "fingerprint": "2bf282b446c3",
           "coverage": {
-            "planned": 658
+            "waived": "The Jira adapter reaches Jira through Effect's HttpClient: there is no twg, jq or curl to miss, to fail outright or to spill its answer to a file."
           }
         }
       ]
@@ -6567,28 +6603,50 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "171ab2db73a6",
       "coverage": {
-        "planned": 664
+        "tests": [
+          "tests/app/cli.keep-awake.test.ts > a configured keep-awake entry starts its command at a prompt and stops it at the stop, printing nothing",
+          "tests/features/power/lib/keep-awake.model.test.ts > every reachable state of the kit’s design keeps the keep-awake promises",
+          "tests/features/power/lib/keep-awake.test.ts > a stop that a stop check blocks re-arms the keep-awake process for the turn that goes on"
+        ]
       },
       "cases": [
         {
           "id": "stacks/prevent-sleep/1",
           "fingerprint": "79578b771a62",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/features/power/lib/keep-awake.test.ts > a prompt on a machine without the keep-awake command starts nothing, writes no PID file and prints nothing",
+              "tests/features/power/lib/keep-awake.test.ts > a prompt starts the keep-awake command and records its PID in the session’s PID file",
+              "tests/features/power/model/keep-awake.test.ts > every default keep-awake command ends by itself within an hour",
+              "tests/features/power/lib/keep-awake.test.ts > a second prompt replaces the keep-awake process rather than stacking",
+              "tests/features/power/lib/keep-awake.release.test.ts > a recorded PID that another session’s keep-awake process got later is left alive",
+              "tests/features/power/lib/keep-awake.release.test.ts > a symbolic link planted at the PID file is refused, never written through, and nothing is started",
+              "tests/features/power/lib/keep-awake.release.test.ts > a concurrent session’s keep-awake process survives this session’s release"
+            ]
           }
         },
         {
           "id": "stacks/prevent-sleep/2",
           "fingerprint": "f0b1ac661015",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/features/power/lib/keep-awake.release.test.ts > a stop of a session that holds no keep-awake process is silent",
+              "tests/features/power/lib/keep-awake.release.test.ts > a stop releases the keep-awake process and removes the PID file, and prints nothing",
+              "tests/features/power/lib/keep-awake.release.test.ts > a concurrent session’s keep-awake process survives this session’s release",
+              "tests/features/power/lib/keep-awake.release.test.ts > a PID file whose process is gone is removed",
+              "tests/features/power/lib/keep-awake.release.test.ts > a recorded PID that another program now has is left alive, and the PID file is cleaned",
+              "tests/features/power/lib/keep-awake.release.test.ts > a PID file that is no record is removed without stopping anything"
+            ]
           }
         },
         {
           "id": "stacks/prevent-sleep/3",
           "fingerprint": "b33b4306dc10",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/app/cli.keep-awake.test.ts > a configured keep-awake entry starts its command at a prompt and stops it at the stop, printing nothing",
+              "tests/features/power/lib/keep-awake.test.ts > a prompt on a machine without the keep-awake command starts nothing, writes no PID file and prints nothing"
+            ]
           }
         }
       ]

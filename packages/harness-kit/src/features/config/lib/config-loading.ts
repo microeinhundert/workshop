@@ -5,7 +5,7 @@ import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/confi
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
@@ -116,7 +116,7 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
  * built with.
  */
 export interface UsableConfig {
-  readonly policies: readonly ConfiguredPolicy[];
+  readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
 }
 

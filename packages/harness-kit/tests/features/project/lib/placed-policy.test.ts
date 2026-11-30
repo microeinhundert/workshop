@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Function, Option, type Schema } from 'effect';
@@ -7,6 +6,7 @@ import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
 /**
@@ -43,7 +43,7 @@ const answerIn = Effect.fnUntraced(function* (root: string, sessionFolder: strin
   return Option.getOrElse(Option.orElse(verdict.denial, Function.constant(verdict.context)), Function.constant('nothing'));
 });
 
-layer(NodeServices.layer)('Placed Policies', (it) => {
+layer(SESSION_STATE_LAYER)('Placed Policies', (it) => {
   it.effect('a scoped Policy runs from a subfolder with the scope’s root as the folder it works in', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

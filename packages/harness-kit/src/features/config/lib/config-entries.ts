@@ -4,7 +4,7 @@ import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds,
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { requireScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
@@ -140,7 +140,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     return {
       ...policy,
       scope,
-    } satisfies ConfiguredPolicy;
+    } satisfies ConfiguredPolicy<ConstructorServices>;
   }
 
   const constructor = yield* entryConstructor(constructors, file, entry);
@@ -156,7 +156,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     ...entrySettings(constructor, entry),
     id: entry.id,
     scope,
-  } satisfies ConfiguredPolicy;
+  } satisfies ConfiguredPolicy<ConstructorServices>;
 });
 
 /**

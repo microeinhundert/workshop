@@ -1,7 +1,8 @@
-import { Array, type Duration, type Effect, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, type Context, type Duration, Effect, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
+import type { Verdict } from '#src/features/hook/model/verdict.ts';
 
 /**
  * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
@@ -37,10 +38,14 @@ export type FailMode = typeof FailModeSchema.Type;
  * - `failMode` and `timeout`: a failure, a defect or a run longer than `timeout` allows the call when `open` and
  *   denies it when `closed`. At the timeout `run` is interrupted and its finalizers run before the call is answered, so
  *   a process it starts carries `forceKillAfter`.
+ * - `afterVerdict`: what it does once every Policy of the call has decided, with their merged Verdict, such as keeping
+ *   the machine awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a
+ *   failure, a defect or a timeout of it is logged as `policy_after_verdict_failed`.
  *
  * Its requirements are the services its `run` needs, provided where the Policies are listed.
  */
 export interface Policy<Requirements = never> {
+  readonly afterVerdict?: (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, Requirements>;
   readonly agentTypes?: readonly string[];
   readonly events: readonly HookEvent[];
   readonly failMode: FailMode;
@@ -129,4 +134,30 @@ const runsForAgent = (input: HookInput) => {
  */
 export const appliesTo = <Requirements>(policy: Policy<Requirements>, input: HookInput) => {
   return Predicate.and(runsForEvent(input), Predicate.and(runsForTool(input), runsForAgent(input)))(policy);
+};
+
+/**
+ * The Policy with the given services provided to its `run` and its `afterVerdict`, as the list of Policies a hook runs
+ * holds it: where the Policies are listed, each gets the services it needs.
+ */
+export const providePolicy = <Requirements>(policy: Policy<Requirements>, services: Context.Context<Requirements>): Policy => {
+  const { afterVerdict, run, ...rest } = policy;
+
+  const provided: Policy = {
+    ...rest,
+    run: (input) => {
+      return Effect.provideContext(run(input), services);
+    },
+  };
+
+  if (Predicate.isUndefined(afterVerdict)) {
+    return provided;
+  }
+
+  return {
+    ...provided,
+    afterVerdict: (input, verdict) => {
+      return Effect.provideContext(afterVerdict(input, verdict), services);
+    },
+  };
 };

@@ -24,9 +24,10 @@ export class PolicyRoot extends Context.Service<PolicyRoot, PolicyRootValue>()('
 export type PolicyServices = PolicyRoot | ProjectResolver;
 
 /**
- * A Policy as a configuration lists it, before it is placed: its `run` reads {@link PolicyServices}, and `scope` is
- * where it runs, from its entry's `stack` or `whenFile` (none: the whole repository).
+ * A Policy as a configuration lists it, before it is placed: its `run` and `afterVerdict` read {@link PolicyServices}
+ * beside the given services, and `scope` is where it runs, from its entry's `stack` or `whenFile` (none: the whole
+ * repository).
  */
-export interface ConfiguredPolicy extends Policy<PolicyServices> {
+export interface ConfiguredPolicy<Requirements = never> extends Policy<PolicyServices | Requirements> {
   readonly scope: Option.Option<PolicyScope>;
 }
