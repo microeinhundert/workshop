@@ -61,7 +61,26 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepStrictEqual(Record.keys(schemas.operations), ['capabilities', 'decide', 'count', 'search', 'get_issue', 'create_issue', 'update', 'transition', 'link']);
+      assert.deepStrictEqual(Record.keys(schemas.operations), [
+        'capabilities',
+        'decide',
+        'count',
+        'search',
+        'get_issue',
+        'create_issue',
+        'update',
+        'transition',
+        'link',
+        'pr_get',
+        'pr_list',
+        'pr_threads',
+        'pr_files',
+        'compare',
+        'pr_commits',
+        'repo_get',
+        'whoami',
+        'classify_command',
+      ]);
     });
   });
 

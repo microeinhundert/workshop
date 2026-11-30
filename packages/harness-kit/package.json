@@ -41,6 +41,10 @@
       "types": "./src/app/effect-testing.ts",
       "default": "./dist/effect/testing.mjs"
     },
+    "./github": {
+      "types": "./src/app/github-adapter.ts",
+      "default": "./dist/github.mjs"
+    },
     "./testing": {
       "types": "./src/app/testing.ts",
       "default": "./dist/testing.mjs"
