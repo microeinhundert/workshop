@@ -3,7 +3,7 @@ import { Array, Effect, Predicate, Record, Schema, String } from 'effect';
 
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
-import type { ToolName } from '#tests/helpers/tool-success.ts';
+import { TOOL_NAMES, type ToolName } from '#tests/helpers/tool-success.ts';
 
 /**
  * Decodes the published JSON schema of a property that only accepts listed strings.
@@ -46,40 +46,6 @@ const decodeOptionalProperties = Schema.decodeUnknownEffect(
  * Encodes a published JSON schema as its JSON text.
  */
 const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-
-/**
- * Names of the tools the Studio publishes, in alphabetical order.
- */
-const STUDIO_TOOLS = [
-  'compose_attach_image',
-  'compose_attach_image_url',
-  'compose_attach_snapshot',
-  'compose_create',
-  'compose_delete_generation',
-  'compose_delete_group',
-  'compose_draft_state',
-  'compose_edit',
-  'compose_generate',
-  'compose_generate_group',
-  'compose_generations',
-  'compose_group_status',
-  'compose_history',
-  'compose_inspect_image',
-  'compose_open',
-  'compose_poll',
-  'compose_poll_group',
-  'compose_read',
-  'compose_remove_reference',
-  'compose_repeat',
-  'compose_result',
-  'compose_result_chunk',
-  'compose_stage_catalog',
-  'compose_status',
-  'compose_update',
-  'snapshot_inspect',
-  'snapshot_saved',
-  'snapshot_search',
-];
 
 /**
  * Published contract of the named tool; a tool the Studio does not publish fails the test.
@@ -251,7 +217,7 @@ describe('Public tool contracts', () => {
         return tool.name;
       });
 
-      assert.deepStrictEqual(Array.sort(names, String.Order), STUDIO_TOOLS);
+      assert.deepStrictEqual(Array.sort(names, String.Order), TOOL_NAMES);
     });
   });
 

@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { type Effect, Schema } from 'effect';
+import { type Effect, Record, Schema } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
 import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
@@ -63,6 +63,11 @@ const TOOLS = {
   snapshot_saved: SnapshotSaved,
   snapshot_search: SnapshotSearch,
 };
+
+/**
+ * The names of every public tool, in alphabetical order: the keys of the one registry above.
+ */
+export const TOOL_NAMES: readonly string[] = Record.keys(TOOLS);
 
 /**
  * The name of a public tool.
