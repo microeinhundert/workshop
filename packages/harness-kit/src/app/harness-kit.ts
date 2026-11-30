@@ -27,7 +27,7 @@ export { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 
 export { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 
-export { appliesTo, type FailMode, FailModeSchema, type Policy, type PolicyId, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+export { appliesTo, type FailMode, FailModeSchema, type Policy, type PolicyId, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
 
 export { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
 

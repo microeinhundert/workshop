@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Deferred, Duration, Effect, Fiber, Function, Option, Schema } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Function, Option, Ref, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { preToolUse } from '#tests/helpers/hook-inputs.ts';
 
 /**
@@ -65,6 +67,15 @@ class ForgeUnreachable extends Schema.TaggedError<
 >()('ForgeUnreachable', {
   message: Schema.String,
 }) {}
+
+/**
+ * What a Policy does after the Verdict when it records the Verdict's denial in the given reference.
+ */
+const recordingDenials = (seen: Ref.Ref<readonly Option.Option<string>[]>) => {
+  return (_input: HookInput, verdict: Verdict) => {
+    return Ref.update(seen, Array.append(verdict.denial));
+  };
+};
 
 describe('Hook dispatch', () => {
   it.effect('runs only the Policies that apply to the call', () => {
@@ -205,6 +216,68 @@ describe('Hook dispatch', () => {
       const verdict = yield* dispatchUnreadHook([policy('lenient', 'open', Function.constant(Effect.succeed(ALLOW)))], 'PreToolUse', 'tool_name is missing');
 
       assert.deepStrictEqual(verdict.denial, Option.none());
+    });
+  });
+
+  it.effect('hands every Policy that ran the merged Verdict once all have decided', () => {
+    return Effect.gen(function* () {
+      const seen = yield* Ref.make<readonly Option.Option<string>[]>([]);
+      const record = recordingDenials(seen);
+
+      yield* dispatchHook(
+        [
+          {
+            ...policy('recorder', 'open', Function.constant(Effect.succeed(ALLOW))),
+            afterVerdict: record,
+          },
+          policy('denier', 'closed', Function.constant(Effect.succeed(deny('Not now.')))),
+          {
+            ...policy('elsewhere', 'open', Function.constant(Effect.succeed(ALLOW))),
+            afterVerdict: record,
+            events: ['Stop'],
+          },
+        ],
+        CALL,
+      );
+
+      const denials = yield* Ref.get(seen);
+
+      assert.deepStrictEqual(denials, [Option.some('Not now.\nFix: Do something else.')]);
+    });
+  });
+
+  it.effect('keeps the Verdict when what a Policy does after it fails, dies or runs out of time', () => {
+    return Effect.gen(function* () {
+      const dispatched = yield* Effect.forkChild(
+        dispatchHook(
+          [
+            {
+              ...policy('failing', 'closed', Function.constant(Effect.succeed(deny('Not now.')))),
+              afterVerdict: Function.constant(
+                Effect.fail(
+                  ForgeUnreachable.make({
+                    message: 'The forge is down.',
+                  }),
+                ),
+              ),
+            },
+            {
+              ...policy('dying', 'closed', Function.constant(Effect.succeed(ALLOW))),
+              afterVerdict: Function.constant(Effect.die(new Error('a bug'))),
+            },
+            {
+              ...policy('hanging', 'closed', Function.constant(Effect.succeed(ALLOW))),
+              afterVerdict: Function.constant(Effect.never),
+            },
+          ],
+          CALL,
+        ),
+      );
+
+      yield* TestClock.adjust(TIMEOUT);
+      const verdict = yield* Fiber.join(dispatched);
+
+      assert.deepStrictEqual(verdict.denial, Option.some('Not now.\nFix: Do something else.'));
     });
   });
 });

@@ -7,9 +7,8 @@ import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-const
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
-import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import type { Policy } from '#src/features/hook/model/policy.ts';
+import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
 
@@ -79,17 +78,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
  * `touchPolicy` records the working copy and branch of every edit, for stop checks to judge.
  */
 const builtInPolicies = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const sessionState = yield* SessionState;
+  const services = yield* Effect.map(Effect.context<Path.Path | SessionState>(), Context.pick(Path.Path, SessionState));
 
-  return [
-    {
-      ...touchPolicy,
-      run: (input: HookInput) => {
-        return touchPolicy.run(input).pipe(Effect.provideService(Path.Path, path), Effect.provideService(SessionState, sessionState));
-      },
-    },
-  ] satisfies readonly Policy[];
+  return [providePolicy(touchPolicy, services)] satisfies readonly Policy[];
 });
 
 /**

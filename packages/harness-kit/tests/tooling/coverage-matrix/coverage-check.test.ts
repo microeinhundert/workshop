@@ -44,9 +44,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Coverage check', 
 
   it.effect('fail on rows still planned on an issue that has closed', () => {
     return Effect.gen(function* () {
-      const problems = yield* problemsWithClosed([664]);
+      const problems = yield* problemsWithClosed([660]);
 
-      assert.deepStrictEqual(problems, ['Issue #664 is closed, but these ids are still planned on it: stacks/prevent-sleep, stacks/prevent-sleep/1, stacks/prevent-sleep/2, stacks/prevent-sleep/3.']);
+      assert.deepStrictEqual(problems, ['Issue #660 is closed, but these ids are still planned on it: stacks/format-file, stacks/format-file/1, stacks/format-file/2, stacks/format-file/3.']);
     });
   });
 });

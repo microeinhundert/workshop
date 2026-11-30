@@ -6550,28 +6550,50 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "171ab2db73a6",
       "coverage": {
-        "planned": 664
+        "tests": [
+          "tests/app/cli.keep-awake.test.ts > a configured keep-awake entry starts its command at a prompt and stops it at the stop, printing nothing",
+          "tests/features/power/lib/keep-awake.model.test.ts > every reachable state of the kit’s design keeps the keep-awake promises",
+          "tests/features/power/lib/keep-awake.test.ts > a stop that a stop check blocks re-arms the keep-awake process for the turn that goes on"
+        ]
       },
       "cases": [
         {
           "id": "stacks/prevent-sleep/1",
           "fingerprint": "79578b771a62",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/features/power/lib/keep-awake.test.ts > a prompt on a machine without the keep-awake command starts nothing, writes no PID file and prints nothing",
+              "tests/features/power/lib/keep-awake.test.ts > a prompt starts the keep-awake command and records its PID in the session’s PID file",
+              "tests/features/power/model/keep-awake.test.ts > every default keep-awake command ends by itself within an hour",
+              "tests/features/power/lib/keep-awake.test.ts > a second prompt replaces the keep-awake process rather than stacking",
+              "tests/features/power/lib/keep-awake.release.test.ts > a recorded PID that another session’s keep-awake process got later is left alive",
+              "tests/features/power/lib/keep-awake.release.test.ts > a symbolic link planted at the PID file is refused, never written through, and nothing is started",
+              "tests/features/power/lib/keep-awake.release.test.ts > a concurrent session’s keep-awake process survives this session’s release"
+            ]
           }
         },
         {
           "id": "stacks/prevent-sleep/2",
           "fingerprint": "f0b1ac661015",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/features/power/lib/keep-awake.release.test.ts > a stop of a session that holds no keep-awake process is silent",
+              "tests/features/power/lib/keep-awake.release.test.ts > a stop releases the keep-awake process and removes the PID file, and prints nothing",
+              "tests/features/power/lib/keep-awake.release.test.ts > a concurrent session’s keep-awake process survives this session’s release",
+              "tests/features/power/lib/keep-awake.release.test.ts > a PID file whose process is gone is removed",
+              "tests/features/power/lib/keep-awake.release.test.ts > a recorded PID that another program now has is left alive, and the PID file is cleaned",
+              "tests/features/power/lib/keep-awake.release.test.ts > a PID file that is no record is removed without stopping anything"
+            ]
           }
         },
         {
           "id": "stacks/prevent-sleep/3",
           "fingerprint": "b33b4306dc10",
           "coverage": {
-            "planned": 664
+            "tests": [
+              "tests/app/cli.keep-awake.test.ts > a configured keep-awake entry starts its command at a prompt and stops it at the stop, printing nothing",
+              "tests/features/power/lib/keep-awake.test.ts > a prompt on a machine without the keep-awake command starts nothing, writes no PID file and prints nothing"
+            ]
           }
         }
       ]
