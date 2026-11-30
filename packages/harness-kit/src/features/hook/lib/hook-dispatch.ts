@@ -1,10 +1,10 @@
-import { Array, Duration, Effect, Match } from 'effect';
+import { Array, Duration, Effect, Match, Predicate } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy } from '#src/features/hook/model/policy.ts';
-import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
+import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
 
 /**
  * A Policy's consent.
@@ -98,14 +98,58 @@ const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput) =>
 };
 
 /**
+ * Logs why what a Policy does after the Verdict did not finish.
+ */
+const afterVerdictFailed = (policy: Pick<Policy, 'id'>, problem: string) => {
+  return Effect.logWarning('policy_after_verdict_failed').pipe(
+    Effect.annotateLogs({
+      policy: policy.id,
+      problem,
+    }),
+  );
+};
+
+/**
+ * Runs what a Policy does after the Verdict, if anything, under its timeout; a failure, a defect or a timeout is logged
+ * and changes nothing.
+ */
+const settle = <Requirements>(policy: Policy<Requirements>, input: HookInput, verdict: Verdict) => {
+  const { afterVerdict } = policy;
+
+  if (Predicate.isUndefined(afterVerdict)) {
+    return Effect.void;
+  }
+
+  return Effect.suspend(() => {
+    return afterVerdict(input, verdict);
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: policy.timeout,
+      orElse: () => {
+        return afterVerdictFailed(policy, `it did not finish within ${Duration.format(policy.timeout)}`);
+      },
+    }),
+    Effect.catch((error) => {
+      return afterVerdictFailed(policy, causeProblem(error));
+    }),
+    Effect.catchDefect((defect) => {
+      return afterVerdictFailed(policy, causeProblem(defect));
+    }),
+  );
+};
+
+/**
  * Answers a hook call: runs every Policy that applies to it concurrently, each under its own timeout, and merges their
- * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed.
+ * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed. Then each of
+ * them that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered.
  */
 export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
+  const applying = Array.filter(policies, (policy) => {
+    return appliesTo(policy, input);
+  });
+
   const decisions = yield* Effect.forEach(
-    Array.filter(policies, (policy) => {
-      return appliesTo(policy, input);
-    }),
+    applying,
     (policy) => {
       return decide(policy, input);
     },
@@ -114,7 +158,20 @@ export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(p
     },
   );
 
-  return mergeDecisions(decisions);
+  const verdict = mergeDecisions(decisions);
+
+  yield* Effect.forEach(
+    applying,
+    (policy) => {
+      return settle(policy, input, verdict);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
+
+  return verdict;
 });
 
 /**

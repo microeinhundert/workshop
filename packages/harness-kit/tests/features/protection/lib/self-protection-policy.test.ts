@@ -1,15 +1,15 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Path } from 'effect';
 
 import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The project folder's variable as `${…}` writes it.
  */
 const BRACED_PROJECT_DIR = Array.join(['$', '{CLAUDE_PROJECT_DIR}'], '');
 
-layer(NodeServices.layer)('self-protection', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection', (it) => {
   it.effect('refuses a redirect onto the settings: >, >>, >|, &> and 1>', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

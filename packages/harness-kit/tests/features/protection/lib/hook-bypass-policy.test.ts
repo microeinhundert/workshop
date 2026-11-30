@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect } from 'effect';
 
 import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses, type SessionVariables } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The marker of a husky repository.
@@ -25,7 +25,7 @@ const policiesOf = Effect.fnUntraced(function* (files: FileTree = {}, variables:
   };
 });
 
-layer(NodeServices.layer)('hook-bypass', (it) => {
+layer(SESSION_STATE_LAYER)('hook-bypass', (it) => {
   it.effect('refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&', () => {
     return Effect.gen(function* () {
       const { list, root } = yield* policiesOf();

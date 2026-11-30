@@ -1,17 +1,17 @@
 import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { configPolicies } from '#src/features/config/lib/config-loading.ts';
 import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { ConfigChain, type PolicyServices } from '#src/features/config/model/config-chain.ts';
+import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
-import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import type { Policy } from '#src/features/hook/model/policy.ts';
+import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
 
@@ -54,14 +54,19 @@ const loadedPolicies = (constructors: readonly PolicyConstructor[], configFile: 
  */
 interface LoadedPolicies {
   readonly files: readonly string[];
-  readonly policies: readonly Policy<PolicyServices>[];
+  readonly policies: readonly Policy<ConstructorServices>[];
 }
 
 /**
- * The services the Policy source gives a loaded configuration's Policies: the configuration's files and the allow files
- * of its overrides, the file system, paths and the environment the hook started with.
+ * The services a constructor's Policy may use, from the context.
  */
-const policyServices = Effect.fnUntraced(function* (loaded: LoadedPolicies) {
+const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
+
+/**
+ * The services the configured Policies get: the shared ones, the loaded configuration's files with the allow files
+ * of its overrides, and the environment the hook started with.
+ */
+const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
   const allowFiles = yield* Effect.forEach(
     Array.flatMap(loaded.policies, (policy) => {
       return Option.toArray(Option.fromUndefinedOr(policy.override?.allowFile));
@@ -73,58 +78,53 @@ const policyServices = Effect.fnUntraced(function* (loaded: LoadedPolicies) {
   );
 
   const configProvider = yield* ConfigProvider.ConfigProvider;
-  const fileServices = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
+
+  const chain: ConfigChainFiles = {
+    allowFiles: Array.dedupe(allowFiles),
+    files: loaded.files,
+  };
 
   return pipe(
-    fileServices,
-    Context.add(
-      ConfigChain,
-      ConfigChain.of({
-        allowFiles: Array.dedupe(allowFiles),
-        files: loaded.files,
-      }),
-    ),
+    services,
+    Context.add(ConfigChain, chain),
     Context.add(ConfigProvider.ConfigProvider, configProvider),
   );
 });
 
 /**
- * The configured Policies ready to run: each with its override applied, and with the services the Policy source
- * provides.
+ * The configured Policies ready to run: each with its override applied and the services it may use provided.
  */
-const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies) {
-  const services = yield* policyServices(loaded);
+const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
+  const context = yield* loadedServices(loaded, services);
 
-  return Array.map(loaded.policies, (policy): Policy => {
-    const overridden = withOverride(policy);
-
-    return {
-      ...overridden,
-      run: (input) => {
-        return Effect.provideContext(overridden.run(input), services);
-      },
-    };
+  return Array.map(loaded.policies, (policy) => {
+    return providePolicy<ConstructorServices>(withOverride(policy), context);
   });
 });
 
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
- * its fix. It never fails.
+ * its fix, each with the {@link ConstructorServices} its rule may use. It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>) {
   const path = yield* Path.Path;
+  const services = yield* constructorServices;
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
     const loaded = yield* loadedPolicies(constructors, configFile);
 
-    return yield* readyPolicies(loaded);
+    return yield* readyPolicies(loaded, services);
   }).pipe(
     Effect.catch((error) => {
+      const broken = brokenConfigPolicies(error, (cwd, file) => {
+        return path.resolve(cwd, file);
+      });
+
       return Effect.succeed(
-        brokenConfigPolicies(error, (cwd, file) => {
-          return path.resolve(cwd, file);
+        Array.map(broken, (policy) => {
+          return providePolicy(policy, services);
         }),
       );
     }),
@@ -140,17 +140,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
  * `touchPolicy` records the working copy and branch of every edit, for stop checks to judge.
  */
 const builtInPolicies = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const sessionState = yield* SessionState;
+  const services = yield* Effect.map(Effect.context<Path.Path | SessionState>(), Context.pick(Path.Path, SessionState));
 
-  return [
-    {
-      ...touchPolicy,
-      run: (input: HookInput) => {
-        return touchPolicy.run(input).pipe(Effect.provideService(Path.Path, path), Effect.provideService(SessionState, sessionState));
-      },
-    },
-  ] satisfies readonly Policy[];
+  return [providePolicy(touchPolicy, services)] satisfies readonly Policy[];
 });
 
 /**
@@ -158,8 +150,7 @@ const builtInPolicies = Effect.gen(function* () {
  * with, followed by the kit's own Policies.
  */
 const make = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const services = yield* constructorServices;
   const builtIn = yield* builtInPolicies;
 
   return {
@@ -170,8 +161,7 @@ const make = Effect.gen(function* () {
             policies: [...configured.policies, ...builtIn],
           });
         }),
-        Effect.provideService(FileSystem.FileSystem, fileSystem),
-        Effect.provideService(Path.Path, path),
+        Effect.provideContext(services),
       );
     },
   };

@@ -1,4 +1,4 @@
-import { Context, type FileSystem, type Path } from 'effect';
+import { Context } from 'effect';
 
 /**
  * The files a loaded configuration consists of, as absolute paths:
@@ -12,13 +12,14 @@ export interface ConfigChainFiles {
 }
 
 /**
- * The files of the configuration a hook loaded, which self-protection guards; the Policy source provides it to the
- * Policies a configuration's constructors build.
+ * The files of the configuration a hook loaded, which self-protection guards; the Policy source provides them to the
+ * configured Policies. Where none is provided (a Policy run on its own, a broken configuration) it holds no files.
  */
-export class ConfigChain extends Context.Service<ConfigChain, ConfigChainFiles>()('@studio/harness-kit/features/config/model/config-chain/ConfigChain') {}
-
-/**
- * The services a Policy built by a constructor may need, which the Policy source provides: the loaded configuration's
- * files, the file system and paths.
- */
-export type PolicyServices = ConfigChain | FileSystem.FileSystem | Path.Path;
+export const ConfigChain = Context.Reference<ConfigChainFiles>('@studio/harness-kit/features/config/model/config-chain/ConfigChain', {
+  defaultValue: () => {
+    return {
+      allowFiles: [],
+      files: [],
+    };
+  },
+});

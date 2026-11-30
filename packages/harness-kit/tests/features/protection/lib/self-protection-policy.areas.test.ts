@@ -1,10 +1,10 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Path } from 'effect';
 
 import { bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
-layer(NodeServices.layer)('self-protection of every area', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
   it.effect('is on by default in every configuration, with hook-bypass', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

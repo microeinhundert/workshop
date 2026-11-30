@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
 import { withOverride } from '#src/features/config/lib/policy-override.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { type Policy, PolicyIdSchema, type PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { type Policy, PolicyIdSchema, type PolicyOverride, providePolicy } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#tests/helpers/hook-inputs.ts';
 import type { SessionVariables } from '#tests/helpers/protected-project.ts';
 
@@ -49,15 +49,10 @@ const environment = (home: string, variables: SessionVariables = {}) => {
 const answer = Effect.fn('answer')(function* (policies: readonly Policy[], command: string, provider: ConfigProvider.ConfigProvider) {
   const services = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
 
-  const overridden = Array.map(policies, (policy): Policy => {
-    const loosened = withOverride(policy);
+  const context = pipe(services, Context.add(ConfigProvider.ConfigProvider, provider));
 
-    return {
-      ...loosened,
-      run: (input) => {
-        return loosened.run(input).pipe(Effect.provideContext(services), Effect.provideService(ConfigProvider.ConfigProvider, provider));
-      },
-    };
+  const overridden = Array.map(policies, (policy) => {
+    return providePolicy<FileSystem.FileSystem | Path.Path>(withOverride(policy), context);
   });
 
   const verdict = yield* dispatchHook(overridden, preToolUse(command));

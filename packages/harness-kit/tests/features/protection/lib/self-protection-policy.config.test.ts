@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Option, Path } from 'effect';
@@ -7,8 +6,9 @@ import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { answerTo, bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
-layer(NodeServices.layer)('self-protection in a configuration', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
   it.effect('a configuration switches an area off with its option', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject({
