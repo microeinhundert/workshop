@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { Array, Option } from 'effect';
 
 import { constraintsOf, relaxationsOf } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
@@ -22,15 +23,38 @@ export interface SnapshotCoverageOptions {
 }
 
 /**
+ * Options of {@link SnapshotCoverageNotice}: the notice's words, as its `props`.
+ */
+interface SnapshotCoverageNoticeOptions {
+  readonly props: {
+    readonly text: string;
+  };
+}
+
+/**
+ * One notice about the search as a compact row: an info icon beside a short text.
+ */
+const SnapshotCoverageNotice = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageNoticeOptions) => {
+  return h.li.key(options.props.text).class(styles.notice).children(InfoIcon(h), h.span.children(options.props.text));
+};
+
+/**
  * The warning that the request budget, not the provider, ended the scan, so more snapshots may match further on.
  */
 const SnapshotCoverageBudget = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOptions) => {
   const { coverage } = options.props;
 
   return Option.toArray(
-    Option.liftPredicate(h.p.children(`Filters may limit coverage: ${coverage.candidates} candidates checked in ${coverage.requests} requests, and more may match further on.`), () => {
-      return coverage.isBudgetSpent;
-    }),
+    Option.liftPredicate(
+      SnapshotCoverageNotice(h, {
+        props: {
+          text: `Filters may limit coverage: ${coverage.candidates} candidates checked in ${coverage.requests} requests, and more may match further on.`,
+        },
+      }),
+      () => {
+        return coverage.isBudgetSpent;
+      },
+    ),
   );
 };
 
@@ -45,10 +69,14 @@ const SnapshotCoverageIssues = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOp
     Option.liftPredicate(
       h.ul
         .attr('aria-label', 'Providers that could not answer')
-        .class(styles.drops)
+        .class(styles.notices)
         .children(
           ...Array.map(issues, (issue) => {
-            return h.li.key(issue.provider).children(issueLabel(issue));
+            return SnapshotCoverageNotice(h, {
+              props: {
+                text: issueLabel(issue),
+              },
+            });
           }),
         ),
       () => {
@@ -59,12 +87,32 @@ const SnapshotCoverageIssues = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOp
 };
 
 /**
- * A note for each provider of the last page that states no capture date.
+ * What the search has to say about itself, each a notice row: a note for each provider of the last page that states no capture date, and
+ * the warning that the request budget ended the scan; nothing while there is none.
  */
-const SnapshotCoverageNotes = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOptions) => {
-  return Array.map(captureDateNotes(options.props.coverage.providers), (note) => {
-    return h.p.key(note).children(note);
-  });
+const SnapshotCoverageAbout = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOptions) => {
+  const notices = [
+    ...Array.map(captureDateNotes(options.props.coverage.providers), (note) => {
+      return SnapshotCoverageNotice(h, {
+        props: {
+          text: note,
+        },
+      });
+    }),
+    ...SnapshotCoverageBudget(h, options),
+  ];
+
+  return Option.toArray(
+    Option.liftPredicate(
+      h.ul
+        .attr('aria-label', 'About this search')
+        .class(styles.notices)
+        .children(...notices),
+      () => {
+        return Array.isReadonlyArrayNonEmpty(notices);
+      },
+    ),
+  );
 };
 
 /**
@@ -128,5 +176,5 @@ const SnapshotCoverageRelaxations = <Msg>(h: Html.H<Msg>, options: SnapshotCover
 export const SnapshotCoverage = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOptions) => {
   const empty = options.props.isEmpty ? [h.p.attr('role', 'status').children('No snapshot passed the filters yet.'), SnapshotCoverageConstraints(h, options), SnapshotCoverageDrops(h, options), SnapshotCoverageRelaxations(h, options)] : [];
 
-  return h.div.class(styles.coverage).children(...SnapshotCoverageIssues(h, options), ...SnapshotCoverageNotes(h, options), ...empty, ...SnapshotCoverageBudget(h, options));
+  return h.div.class(styles.coverage).children(...SnapshotCoverageIssues(h, options), ...SnapshotCoverageAbout(h, options), ...empty);
 };

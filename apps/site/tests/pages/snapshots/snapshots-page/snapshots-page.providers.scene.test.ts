@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 
 import { HtmlLocator } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
@@ -127,8 +126,12 @@ describe('Snapshots page scene with several providers', () => {
             snapshots: [],
           },
         ])
-        .expect(Locator.text('Openverse states no capture date, so its photographs pass the capture date filter only when the provider they come from gives one.'))
-        .toExist();
+        .expect(
+          HtmlLocator.role('list', {
+            name: 'About this search',
+          }),
+        )
+        .toHaveText('Openverse states no capture date: its photographs pass the capture date filter only when their source gives one.');
     });
   });
 });

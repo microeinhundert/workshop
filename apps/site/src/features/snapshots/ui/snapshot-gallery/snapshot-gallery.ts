@@ -166,11 +166,11 @@ const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
         ];
       },
       End: () => {
-        return [h.p.children('That is every snapshot for this search.')];
+        return [h.p.class(styles.status).children('That is every snapshot for this search.')];
       },
       Failed: ({ error }) => {
         return [
-          h.p.attr('role', 'alert').children(callFailureMessage(error)),
+          h.p.attr('role', 'alert').class(styles.status).children(callFailureMessage(error)),
           SnapshotGalleryMoreButton(h, {
             onRequestMore: options.onRequestMore,
             props: RETRY,
@@ -178,7 +178,7 @@ const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
         ];
       },
       Loading: () => {
-        return [h.p.children('Loading more snapshots…')];
+        return [h.p.class(styles.status).children('Loading more snapshots…')];
       },
     }),
   );
