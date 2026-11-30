@@ -16,7 +16,7 @@
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "test": "vp test",
     "test:coverage": "vp test --coverage",
-    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
     "effect": "4.1.6"
