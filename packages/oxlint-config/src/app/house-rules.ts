@@ -57,6 +57,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-module-scope-run': 'off',
   'studio/no-mutation': 'error',
   'studio/no-object-parameters': 'error',
+  'studio/no-option-filter-callback': 'error',
   'studio/no-optional-undefined': 'error',
   'studio/no-pipe-flat-map': 'error',
   'studio/no-raw-child-process-spawn': 'error',
