@@ -1,12 +1,30 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 
+import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { runBundledBin, runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#tests/helpers/hook-inputs.ts';
+
+/**
+ * A `PostToolUse` call of `Edit` on the given file, from the given folder.
+ */
+const editIn = (cwd: string, file: string) => {
+  return HookInputSchema.cases.PostToolUse.make({
+    ...preToolUse(''),
+    cwd,
+    event: 'PostToolUse',
+    toolInput: {
+      command: Option.none(),
+      filePath: Option.some(file),
+      notebookPath: Option.none(),
+    },
+    toolName: 'Edit',
+  });
+};
 
 layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
   it.effect('runs the Policies of the harness.config.ts at the project root, written in code on the kit and its Effect', () => {
@@ -79,6 +97,27 @@ layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
       const run = yield* runBundledBinIn(root, ['hook', 'Stop'], hookPayload('Stop'));
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [0, '']);
+    });
+  });
+
+  it.effect("records a Touch of an edit in a git repository under the session's state in .git", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        '.git/HEAD': 'ref: refs/heads/feature\n',
+        'harness.config.json': {
+          policies: [],
+        },
+        'src/main.ts': '',
+      });
+
+      const run = yield* runBundledBinIn(root, ['hook', 'PostToolUse'], hookPayloadOf(editIn(root, 'src/main.ts')));
+
+      const touches = yield* fileSystem.readDirectory(path.join(root, '.git', 'harness-kit', 'session-1', 'touches'));
+
+      assert.deepStrictEqual([run.exitCode, touches.length], [0, 1]);
     });
   });
 });

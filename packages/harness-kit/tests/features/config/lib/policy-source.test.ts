@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Fiber, Function, Option } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, Layer, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CONFIG_LOAD_DEADLINE, configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
@@ -9,6 +9,7 @@ import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
 /**
@@ -123,8 +124,8 @@ layer(NodeServices.layer)('Policy source', (it) => {
     });
   });
 
-  it.layer(PolicySource.layerNoDeps)((withSource) => {
-    withSource.effect('reads the configuration through its layer', () => {
+  it.layer(PolicySource.layerNoDeps.pipe(Layer.provide(SESSION_STATE_LAYER)))((withSource) => {
+    withSource.effect("reads the configuration through its layer, followed by the kit's own Policies", () => {
       return Effect.gen(function* () {
         const root = yield* temporaryDirectory({
           'harness.config.json': {
@@ -136,7 +137,7 @@ layer(NodeServices.layer)('Policy source', (it) => {
 
         const list = yield* policySource.policiesFor(Option.none()).pipe(inProject(root));
 
-        assert.deepStrictEqual(idsOf(list), []);
+        assert.deepStrictEqual(idsOf(list), ['touches']);
       });
     });
   });

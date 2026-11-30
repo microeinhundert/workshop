@@ -1,5 +1,3 @@
-import { getuid } from 'node:process';
-
 import { Array, Config, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -49,7 +47,7 @@ const ROOT_HASH_LENGTH = 16;
 /**
  * The user the kit runs as, who must own every state entry; none where the platform has no user ids.
  */
-const OWNER = Option.fromNullishOr(getuid?.());
+const OWNER = Option.fromNullishOr(globalThis.process.getuid?.());
 
 /**
  * The kit's folder in the temporary folder, which every user shares: one per user (`harness-kit-<uid>`), so a folder

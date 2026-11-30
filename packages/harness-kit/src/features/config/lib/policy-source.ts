@@ -7,7 +7,11 @@ import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-const
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import { touchPolicy } from '#src/features/session/lib/touches.ts';
 
 /**
  * How long loading the configuration may take, its modules and the configurations it extends included.
@@ -71,22 +75,50 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 });
 
 /**
+ * The Policies every hook runs after the configured ones, whatever the configuration, with the services they need:
+ * `touchPolicy` records the working copy and branch of every edit, for stop checks to judge.
+ */
+const builtInPolicies = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const sessionState = yield* SessionState;
+
+  return [
+    {
+      ...touchPolicy,
+      run: (input: HookInput) => {
+        return touchPolicy.run(input).pipe(Effect.provideService(Path.Path, path), Effect.provideService(SessionState, sessionState));
+      },
+    },
+  ] satisfies readonly Policy[];
+});
+
+/**
  * Loads the Policies of the built-in constructors' configurations on the file system and paths the layer is built
- * with.
+ * with, followed by the kit's own Policies.
  */
 const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const builtIn = yield* builtInPolicies;
 
   return {
     policiesFor: (flag: Option.Option<string>) => {
-      return configuredPolicies(BUILT_IN_CONSTRUCTORS, flag).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.provideService(Path.Path, path));
+      return configuredPolicies(BUILT_IN_CONSTRUCTORS, flag).pipe(
+        Effect.map((configured) => {
+          return HookPolicies.of({
+            policies: [...configured.policies, ...builtIn],
+          });
+        }),
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
     },
   };
 });
 
 /**
- * Where a hook gets its Policies: from the configuration the `--config` flag names, or the one at the repository root.
+ * Where a hook gets its Policies: from the configuration the `--config` flag names, or the one at the repository root,
+ * followed by the kit's own (`touchPolicy`).
  * The command line provides it at its composition root; a test gives fixed Policies with `PolicySource.of`.
  */
 export class PolicySource extends Context.Service<PolicySource>()('@studio/harness-kit/features/config/lib/policy-source/PolicySource', {
