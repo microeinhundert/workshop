@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { ReadonlyAgentOptionsSchema, readonlyAgentRule } from '#src/features/agents/lib/readonly-agent-policy.ts';
 import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
-import { ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+import { ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import { allRefused, bashFromAgentSession, bashFromSubagent, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch } from '#tests/helpers/scripted-git.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
@@ -220,22 +220,66 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
 
       const answer = yield* judge(RULE, REPOSITORIES, bashFromSubagent('tea pulls merge 3', 'Explore')).pipe(Effect.provideService(Forge, merging));
 
-      const unreachable = standInForge({
+      const timingOut = standInForge({
         classifyCommand: () => {
           return Effect.fail(
-            ExternalSetupFailed.make({
+            ExternalTimedOut.make({
               executable: './forge',
-              message: './forge classify_command: not signed in',
+              message: './forge classify_command: no answer within 10 seconds',
               operation: 'classify_command',
             }),
           );
         },
       });
 
-      const failing = yield* judge(RULE, REPOSITORIES, bashFromSubagent('ls', 'Explore')).pipe(Effect.provideService(Forge, unreachable));
+      const failing = yield* judge(RULE, REPOSITORIES, bashFromSubagent('ls', 'Explore')).pipe(Effect.provideService(Forge, timingOut));
 
       assert.isTrue(allRefused([answer]));
       assert.strictEqual(reasonOf(failing), 'Blocked: ls from the Explore agent, which only reads.');
+    });
+  });
+
+  it.effect('reads commands as GitHub’s CLI does when no forge adapter is configured or the forge does not classify', () => {
+    return Effect.gen(function* () {
+      const unconfigured = standInForge({
+        classifyCommand: () => {
+          return Effect.fail(
+            ExternalSetupFailed.make({
+              executable: 'forge',
+              message: 'forge classify_command: no forge adapter is configured',
+              operation: 'classify_command',
+            }),
+          );
+        },
+      });
+
+      const unsupported = standInForge({
+        classifyCommand: () => {
+          return Effect.fail(
+            ExternalUnsupported.make({
+              executable: './forge',
+              message: './forge classify_command: unsupported',
+              operation: 'classify_command',
+            }),
+          );
+        },
+      });
+
+      const answers = yield* inOrder([unconfigured, unsupported], (forge) => {
+        return Effect.provideService(asAgent('Explore', ['ls', 'gh pr view 3', 'gh pr ready 3']), Forge, forge);
+      });
+
+      assert.deepStrictEqual(
+        Array.map(answers, (forForge) => {
+          return Array.map(forForge, (answer) => {
+            return answer === 'allow';
+          });
+        }),
+        [
+          [true, true, false],
+          [true, true, false],
+        ],
+      );
     });
   });
 });

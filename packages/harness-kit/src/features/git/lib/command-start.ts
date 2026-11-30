@@ -12,7 +12,7 @@ import { type GitLocation, resolvedPath } from '#src/shared/model/git-commands.t
 export const commandStart = Effect.fn('commandStart')(function* (cwd: string) {
   const home = yield* sessionVariable('HOME');
 
-  return {
+  const start: Location = {
     cwd: resolvedPath('/', cwd),
     environment: Option.match(home, {
       onNone: Function.constant({}),
@@ -22,7 +22,9 @@ export const commandStart = Effect.fn('commandStart')(function* (cwd: string) {
         };
       },
     }),
-  } satisfies Location;
+  };
+
+  return start;
 });
 
 /**

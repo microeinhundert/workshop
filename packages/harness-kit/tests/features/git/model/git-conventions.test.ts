@@ -7,7 +7,7 @@ import { Array, Effect, Layer, Path, Tuple } from 'effect';
 import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
 import { inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
-import { bashIn, inOrder } from '#tests/helpers/command-guards.ts';
+import { bashFromSubagent, bashIn, inOrder } from '#tests/helpers/command-guards.ts';
 import { configProject, inProject } from '#tests/helpers/config-files.ts';
 
 /**
@@ -62,6 +62,22 @@ const answerIn = Effect.fnUntraced(function* (files: FileTree, command: string, 
   const run = yield* runHook(config, bashIn(command, folder)).pipe(inProject(folder));
 
   return Tuple.make(run.exitCode, run.stderr);
+});
+
+/**
+ * The exit codes of the hook for Bash commands of the `Explore` agent in a project.
+ */
+const exploreCodes = Effect.fnUntraced(function* (files: FileTree, commands: readonly string[]) {
+  const { config, folder } = yield* projectWith(files);
+
+  return yield* inOrder(commands, (command) => {
+    return runHook(config, bashFromSubagent(command, 'Explore', folder)).pipe(
+      inProject(folder),
+      Effect.map(({ exitCode }) => {
+        return exitCode;
+      }),
+    );
+  });
 });
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([])), {
@@ -147,6 +163,14 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([])), {
 
       assert.deepStrictEqual([railsCode, pnpmCode], [0, 2]);
       assert.include(pnpmError, 'Blocked: a squash merge of pull request 12 is refused until its base branch is known.');
+    });
+  });
+
+  it.effect('reads an agent’s commands as GitHub’s CLI does when the configuration names no forge adapter', () => {
+    return Effect.gen(function* () {
+      const codes = yield* exploreCodes(GIT_FILES, ['ls', 'gh pr view 12', 'gh pr ready 12', 'git push']);
+
+      assert.deepStrictEqual(codes, [0, 0, 2, 2]);
     });
   });
 });

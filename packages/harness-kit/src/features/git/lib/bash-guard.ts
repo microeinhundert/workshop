@@ -67,7 +67,7 @@ export interface BashRule<Requirements> {
  * the judge's Decision, or is allowed when the judge has none. A line the parser reads only in part is judged on the
  * commands it recovered, and a refusal of it says so.
  */
-export const bashRule = <Requirements>(events: readonly HookEvent[], judge: BashJudge<Requirements>) => {
+export const bashRule = <Requirements>(events: readonly HookEvent[], judge: BashJudge<Requirements>): BashRule<Requirements> => {
   return {
     events,
     run: (input) => {
@@ -84,7 +84,7 @@ export const bashRule = <Requirements>(events: readonly HookEvent[], judge: Bash
       });
     },
     tools: ['Bash'],
-  } satisfies BashRule<Requirements>;
+  };
 };
 
 /**

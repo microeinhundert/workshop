@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '#src/features/config/model/harness-config.ts';
+import type { PolicyEntrySchema } from '#src/features/config/model/harness-config.ts';
 
 /**
  * The git-conventions preset: the git and agent guards with their default options, as configuration entries a
@@ -14,7 +14,7 @@ import type { HarnessConfigInput } from '#src/features/config/model/harness-conf
  *
  * `merge-method` and `forge-guard` depend on a team's branches and stacks, so the preset leaves them out.
  */
-export const GIT_CONVENTIONS = [
+export const GIT_CONVENTIONS: readonly (typeof PolicyEntrySchema.Encoded)[] = [
   {
     id: 'branch-name',
     use: 'branch-name',
@@ -39,4 +39,4 @@ export const GIT_CONVENTIONS = [
     id: 'branch-switch',
     use: 'branch-switch',
   },
-] satisfies HarnessConfigInput['policies'];
+];

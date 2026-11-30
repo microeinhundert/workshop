@@ -49,5 +49,5 @@ export const onBranch = (branch: string, root = '/work/repository') => {
     'rev-parse --git-dir': '.git',
     'rev-parse --show-toplevel': root,
     'symbolic-ref --quiet --short HEAD': branch,
-  } satisfies ScriptedRepository;
+  };
 };
