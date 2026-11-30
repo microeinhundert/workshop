@@ -1,73 +1,17 @@
 import { assert, layer } from '@effect/vitest';
 import { SnapshotManifestSchema } from '@studio/image-search/shared/model/snapshot-manifest.ts';
-import { createRequests, type FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, pipe, Schema, String } from 'effect';
+import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { Effect, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { commonsDetailAnswer, ORIGINAL_ADDRESS } from '#tests/helpers/commons-detail-answer.ts';
+import { FREE_FILE, jpegOf, ORIGINAL_PATH, serveCommons, snapshotStudio } from '#tests/helpers/commons-serving.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * The download of the original of Commons page 1, under the commercial licence mode every address defaults to.
- */
-const ORIGINAL_PATH = '/snapshots/commons%3A1/original';
 
 /**
  * The attribution manifest beside it.
  */
 const ATTRIBUTION_PATH = '/snapshots/commons%3A1/attribution';
-
-/**
- * A Commons file under CC BY-SA 4.0 whose original is on the upload host.
- */
-const FREE_FILE = {
-  licenceCode: 'cc-by-sa-4.0',
-  licenceName: 'CC BY-SA 4.0',
-  originalUrl: ORIGINAL_ADDRESS,
-};
-
-/**
- * Scripts what the network of the test answers: Commons answers with the file's detail, and every other host answers as
- * the given function says.
- */
-const serveCommons = Effect.fnUntraced(function* (fetch: FetchStub, file: typeof FREE_FILE, original: (url: string) => Response) {
-  const detail = yield* commonsDetailAnswer(file);
-
-  answerAlways(fetch, (input) => {
-    const url = new Request(input).url;
-
-    if (pipe(url, String.startsWith('https://commons.wikimedia.org/'))) {
-      return Promise.resolve(new Response(detail));
-    }
-
-    return Promise.resolve(original(url));
-  });
-});
-
-/**
- * A JPEG response of the given bytes.
- */
-const jpegOf = (bytes: Uint8Array<ArrayBuffer>) => {
-  return () => {
-    return new Response(bytes, {
-      headers: {
-        'content-type': 'image/jpeg',
-      },
-    });
-  };
-};
-
-/**
- * The fixture whose Commons requests carry a user agent, as the deployed Worker's settings give them.
- */
-const snapshotStudio = studio({
-  bindings: {
-    WIKIMEDIA_USER_AGENT: 'studio-tests/1.0',
-  },
-});
 
 layer(Digest.layerWebCrypto)('Snapshot downloads', (it) => {
   it.effect('saves the original through the Worker byte for byte, as an attachment named after its title', () => {

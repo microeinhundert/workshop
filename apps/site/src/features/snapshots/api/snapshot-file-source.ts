@@ -1,6 +1,6 @@
 import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import { fileMediaTypeOf, type SnapshotFileMediaType } from '@studio/image-search/shared/model/snapshot-file-format.ts';
-import { Duration, Effect, flow, Layer, Option, pipe, Predicate, Result, type Scope } from 'effect';
+import { Duration, Effect, flow, Layer, Option, pipe, Predicate, Result, type Scope, Stream } from 'effect';
 import { HttpClient, HttpClientError } from 'effect/http';
 
 import { identifiedRequest } from '#src/features/snapshots/api/snapshot-file-identity.ts';
@@ -8,7 +8,7 @@ import { SNAPSHOT_FILE_LIMIT } from '#src/features/snapshots/api/snapshot-file-l
 import { redirectsFor } from '#src/features/snapshots/api/snapshot-file-redirects.ts';
 import { fileHttpFailure, fileNotDelivered, mediaTypeRefused, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import { SnapshotFiles, type SnapshotFilesPort } from '#src/features/snapshots/model/snapshot-files.ts';
-import { checkDownload, streamDownload } from '#src/shared/api/bounded-download.ts';
+import { checkDownload, declaredLength, streamDownload } from '#src/shared/api/bounded-download.ts';
 import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { requestVetted } from '#src/shared/api/vetted-redirects.ts';
@@ -20,6 +20,13 @@ import type { SnapshotDownloadConfigurationError, SnapshotDownloadFailedError } 
  * delivered.
  */
 const DOWNLOAD_TIMEOUT = Duration.seconds(30);
+
+/**
+ * Longest the body of a snapshot file may stall between two chunks before the download counts as not delivered. An idle
+ * deadline, not a total one: a large file over a slow link keeps streaming for as long as bytes arrive, while a provider
+ * that stops sending, or trickles a byte now and then to hold the request, is cut off.
+ */
+const BODY_IDLE_TIMEOUT = Duration.seconds(15);
 
 /**
  * Whether a provider answered with the file or a redirect toward it, which the download vets and follows.
@@ -79,8 +86,16 @@ export class SnapshotFileSource implements SnapshotFilesPort {
       });
 
       return {
-        body: streamDownload(response, SNAPSHOT_FILE_LIMIT),
+        body: streamDownload(response, SNAPSHOT_FILE_LIMIT).pipe(
+          Stream.timeoutOrElse({
+            duration: BODY_IDLE_TIMEOUT,
+            orElse: () => {
+              return Stream.fail(fileNotDelivered());
+            },
+          }),
+        ),
         mediaType,
+        size: declaredLength(response),
       };
     },
     // The response stays in the caller's scope, which the streamed body holds open and the request closes.

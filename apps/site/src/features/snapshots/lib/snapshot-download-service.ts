@@ -64,6 +64,7 @@ const make = Effect.gen(function* () {
       body: fetched.body,
       fileName: snapshotFileName(detail, target.variant, fetched.mediaType),
       mediaType: fetched.mediaType,
+      size: fetched.size,
     };
   });
 

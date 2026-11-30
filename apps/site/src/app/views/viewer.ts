@@ -1,4 +1,4 @@
-import { Context, type Effect, Stream } from 'effect';
+import { Context, type Effect, type Scope, Stream } from 'effect';
 
 import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
 import { asUser, streamAsUser } from '#src/app/lib/user-data.ts';
@@ -29,7 +29,17 @@ export const viewerLinks = Viewer.useSync((viewer) => {
 /**
  * Runs a Studio program as the viewer's user, on that user's repositories in the current request's storage.
  */
-export const asViewer = <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements | StudioRequirements | Viewer>) => {
+export const asViewer = <Value, Failure>(program: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => {
+  return Viewer.use((viewer) => {
+    return asUser(viewer.userId, program);
+  });
+};
+
+/**
+ * Runs a Studio program as the viewer's user like {@link asViewer}, for a program that also needs the request's scope,
+ * which a streamed response body holds open.
+ */
+export const asViewerInScope = <Value, Failure>(program: Effect.Effect<Value, Failure, Scope.Scope | StudioRequirements | Viewer>) => {
   return Viewer.use((viewer) => {
     return asUser(viewer.userId, program);
   });

@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { neverAnswering, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { neverAnswering, respondWith, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { Duration, Effect, Exit, Fiber, MutableRef, Option, Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { DownloadTransportFailed, SnapshotDownloadFailedError } from '#src/shared/model/snapshot-download-failures.ts';
-import { ORIGINAL_URL } from '#tests/helpers/snapshot-file-fetching.ts';
+import { bytesOf, fetchOriginal, ORIGINAL_URL } from '#tests/helpers/snapshot-file-fetching.ts';
 import { fileSourceOver } from '#tests/helpers/snapshot-file-source.ts';
 
 /**
@@ -38,6 +38,36 @@ describe('Snapshot file lifecycle', () => {
 
       yield* TestClock.adjust(Duration.seconds(30));
       const failure = yield* Fiber.join(download);
+
+      assert.instanceOf(failure, SnapshotDownloadFailedError);
+      assert.deepStrictEqual(failure.reason, DownloadTransportFailed.make());
+    });
+  });
+
+  it.effect('cuts off a body that stalls for 15 seconds between two chunks as not delivered', () => {
+    return Effect.gen(function* () {
+      const fetch = respondWith(() => {
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start: (controller) => {
+              controller.enqueue(new Uint8Array(16));
+            },
+          }),
+          {
+            headers: {
+              'content-type': 'image/jpeg',
+            },
+          },
+        );
+      });
+
+      const file = yield* fetchOriginal(fetch);
+      const reading = yield* bytesOf(file).pipe(Effect.flip, Effect.forkChild);
+
+      // The chunk arrives through the real event loop, after which the idle deadline starts on the test clock.
+      yield* Duration.millis(20).pipe(Effect.sleep, TestClock.withLive);
+      yield* TestClock.adjust(Duration.seconds(15));
+      const failure = yield* Fiber.join(reading);
 
       assert.instanceOf(failure, SnapshotDownloadFailedError);
       assert.deepStrictEqual(failure.reason, DownloadTransportFailed.make());

@@ -3,7 +3,7 @@ import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-
 import { LicenceUnknown, OriginalUnavailable, ProviderRestricted } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Stream, Struct } from 'effect';
+import { Effect, Option, Stream, Struct } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
@@ -46,6 +46,7 @@ const providerHolds = Effect.fnUntraced(function* (detail: SnapshotDetail, bytes
     return Effect.succeed({
       body: Stream.make(bytes),
       mediaType: 'image/jpeg',
+      size: Option.some(bytes.byteLength),
     });
   });
 

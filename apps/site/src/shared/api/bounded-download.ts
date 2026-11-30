@@ -1,5 +1,5 @@
-import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
-import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { Effect, Function, Number, Option, Predicate, Result, Schema } from 'effect';
+import { Headers, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { boundedStream, readBounded } from '#src/shared/api/byte-stream.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -84,6 +84,18 @@ export const checkDownload = Effect.fnUntraced(function* <Failure extends Studio
 
   return headers['content-type'];
 });
+
+/**
+ * The length the response declares for the body it sends, when it declares one the body will have: a response with a
+ * content coding, whose length counts the coded bytes, declares none.
+ */
+export const declaredLength = (response: HttpClientResponse.HttpClientResponse) => {
+  if (Headers.has(response.headers, 'content-encoding')) {
+    return Option.none<number>();
+  }
+
+  return Headers.get(response.headers, 'content-length').pipe(Option.flatMap(Number.parse));
+};
 
 /**
  * A checked download's body as a stream that is cut off with the limit's failure as soon as the streamed size exceeds the

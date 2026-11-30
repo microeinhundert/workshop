@@ -1,6 +1,6 @@
 import { SnapshotManifestSchema } from '@studio/image-search/shared/model/snapshot-manifest.ts';
-import { Effect, Layer } from 'effect';
-import { HttpEffect, HttpServerResponse } from 'effect/http';
+import { Effect, Layer, Option } from 'effect';
+import { HttpServerResponse } from 'effect/http';
 
 import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { contentTypeOf } from '#src/app/http/content-types.ts';
@@ -35,12 +35,11 @@ const snapshotFile = Effect.fnUntraced(function* (page: PageRequest, params: Rou
   const studio = yield* StudioService;
   const download = yield* studio.snapshotFile(request);
 
-  const response = HttpServerResponse.stream(download.body, {
+  return HttpServerResponse.stream(download.body, {
+    contentLength: Option.getOrUndefined(download.size),
     contentType: contentTypeOf(download.mediaType),
     headers: attachmentHeaders(download.fileName),
   });
-
-  return HttpEffect.scopeTransferToStream(response);
 });
 
 /**
