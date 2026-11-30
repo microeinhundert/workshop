@@ -2,8 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
-import { type PreviewRequest, PreviewRequestSchema, PreviewViewSchema, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
+import { type PreviewRequest, PreviewRequestSchema, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { PreviewViewSchema } from '#src/shared/model/preview-view.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
 /**

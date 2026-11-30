@@ -49,8 +49,20 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
       code: 'const width = view === "tile" || "cover" === view || view === "folder" ? small : large;',
       errors: [TERNARY],
     },
+    {
+      code: 'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting) { return true; } return false; }',
+      errors: [STATEMENT],
+      name: 'an || of a literal test and an equality test of the same value',
+    },
+    {
+      code: 'function pick(filters, status) { if (filters.setting === "any" && status === filters.setting) { return small; } return large; }',
+      errors: [STATEMENT],
+      name: 'an && of a literal test and an equality test of the same value',
+    },
   ],
   valid: [
+    'function pick(filters, status) { if (filters.setting === "any" || other === status) { return small; } return large; }',
+    'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting || ready) { return small; } return large; }',
     'function pick(card) { if (card.kind !== "group") return single(card); return group(card); }',
     'function pick(card) { if (card.kind != "group") { return single(card); } return group(card); }',
     'function pick(card) { if ("group" !== card.kind) { return single(card); } else { return group(card); } }',

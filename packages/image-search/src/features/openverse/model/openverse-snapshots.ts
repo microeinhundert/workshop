@@ -62,7 +62,7 @@ const mediaTypeOf = (image: OpenverseImage) => {
     Option.fromNullishOr(image.filetype),
     Option.map(String.toLowerCase),
     Option.flatMap((extension) => {
-      return LookupTable.lookup(MEDIA_TYPES, extension);
+      return MEDIA_TYPES.lookup(extension);
     }),
   );
 };

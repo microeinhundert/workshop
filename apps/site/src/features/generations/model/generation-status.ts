@@ -72,7 +72,7 @@ export const standingStatus = ({ created, status }: DatedStatus, now: DateTime.U
  * The phase a status belongs to.
  */
 export const generationPhase = (status: typeof GenerationStatusSchema.Type): GenerationPhase => {
-  return LookupTable.get(PHASES, status);
+  return PHASES.get(status);
 };
 
 /**

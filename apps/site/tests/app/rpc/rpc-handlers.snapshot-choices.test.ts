@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, DateTime, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
-import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
@@ -72,6 +72,36 @@ layer(handlersLayer, {
         .pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'NotFoundError');
+    });
+  });
+
+  it.effect('refuses a new favorite once the person keeps the most there may be, and still refreshes a saved one', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_FAVORITES),
+        (pageId) => {
+          return client.FavoriteSnapshot({
+            snapshot: commonsSnapshotTakenOn(pageId, '2026-05-01'),
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const refused = yield* client
+        .FavoriteSnapshot({
+          snapshot: commonsSnapshotTakenOn(MAX_FAVORITES + 1, '2026-05-01'),
+        })
+        .pipe(Effect.flip);
+
+      const refreshed = yield* client.FavoriteSnapshot({
+        snapshot: ADA,
+      });
+
+      assert.deepStrictEqual([refused._tag, refused.message, refreshed.id], ['ValidationError', `You can keep at most ${MAX_FAVORITES} favorites: take one back to save another`, ADA.id]);
     });
   });
 

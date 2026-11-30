@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { Sheet, SheetPanel } from '@studio/ui/shared/ui/sheet/sheet.ts';
 
-import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
+import { LIGHTBOX_SHEET_KEY, SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxPanel, type SnapshotLightboxPanelProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-panel.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
@@ -57,6 +57,7 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
   const { isOpen, ...panel } = options.props;
 
   return Sheet(h, {
+    key: LIGHTBOX_SHEET_KEY,
     onClose: SnapshotLightboxMessage.RequestedClosePanel(),
     onOpen: SnapshotLightboxMessage.OpenedPanel(),
     props: {

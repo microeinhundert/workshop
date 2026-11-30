@@ -131,7 +131,7 @@ describe('Snapshot choice saves', () => {
     assert.deepStrictEqual(tags, [[SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_REJECTIONS_TAG], [SNAPSHOT_COLLECTIONS_TAG], [SNAPSHOT_PREFERENCES_TAG], [SNAPSHOT_FAVORITES_TAG]]);
   });
 
-  it('take a removed favorite out of the favorites from the moment the run is issued, and leave a new one to the refetch', () => {
+  it('take a removed favorite out of the favorites from the moment the run is issued', () => {
     const shown = Query.applyPatches(
       CHOICE_SAVE.optimistic({
         choice: ADA_UNFAVORITE,
@@ -149,11 +149,28 @@ describe('Snapshot choice saves', () => {
       }),
       [BEN.id],
     );
-    assert.deepStrictEqual(
+  });
+
+  it('show a new favorite first, once, with the epoch for the times the Worker sets, from the moment the run is issued', () => {
+    const shown = Query.applyPatches(
       CHOICE_SAVE.optimistic({
         choice: ADA_FAVORITE,
       }),
-      [],
+      ListSnapshotFavorites,
+      {},
+      {
+        favorites: [BEN_SAVED, ADA_SAVED],
+      },
+    );
+
+    assert.deepStrictEqual(
+      Array.map(shown.favorites, (favorite) => {
+        return [favorite.snapshot.id, DateTime.toEpochMillis(favorite.savedAt)];
+      }),
+      [
+        [ADA.id, 0],
+        [BEN.id, DateTime.toEpochMillis(BEN_SAVED.savedAt)],
+      ],
     );
   });
 

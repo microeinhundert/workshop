@@ -127,7 +127,7 @@ const lightboxPropsOf = (place: SnapshotsPageLightboxOptions['props']) => {
     card: place.shown,
     collections: place.collections,
     favorite: place.favorite,
-    hasNext: Option.isSome(place.next),
+    hasNext: Option.isSome(place.next) || place.loadsNext,
     hasPrevious: Option.isSome(place.previous),
     id: place.id,
     isOpen: place.isOpen,

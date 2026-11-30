@@ -77,10 +77,19 @@ describe('Snapshot query', () => {
     assert.strictEqual(StudioRoute.print(route), '/snapshots?scene=events&text=K%C3%B6ln');
   });
 
-  it('leaves out free text longer than the search takes', () => {
+  it('cuts free text longer than the search takes at its limit', () => {
     const route = routeOf(`/snapshots?text=${pipe('a', String.repeat(MAX_TEXT_LENGTH + 1))}`);
 
-    assert.deepStrictEqual(route, Option.some(StudioRoute.Snapshots()));
+    assert.deepStrictEqual(
+      route,
+      Option.some(
+        StudioRoute.Snapshots({
+          search: {
+            text: pipe('a', String.repeat(MAX_TEXT_LENGTH)),
+          },
+        }),
+      ),
+    );
   });
 
   it('prints the default search as the plain address', () => {

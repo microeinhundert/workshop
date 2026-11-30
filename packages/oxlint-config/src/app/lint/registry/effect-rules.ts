@@ -32,7 +32,9 @@ import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
 import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
+import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
@@ -44,11 +46,13 @@ import { preferMatchStatus } from '../prefer-match-status.ts';
 import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
+import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireServiceOf } from '../require-service-of.ts';
 import { requireSettleCall } from '../require-settle-call.ts';
+import { requireUserScopedSql } from '../require-user-scoped-sql.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
 import { singleServiceModule } from '../single-service-module.ts';
@@ -92,7 +96,9 @@ export const effectRules = {
   'no-schema-optional': noSchemaOptional,
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
+  'no-silent-command-failure': noSilentCommandFailure,
   'no-sql-transaction': noSqlTransaction,
+  'no-swallowed-config-error': noSwallowedConfigError,
   'no-unbound-failure-make': noUnboundFailureMake,
   'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
@@ -104,11 +110,13 @@ export const effectRules = {
   'prefer-mutable-ref-step': preferMutableRefStep,
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
+  'prefer-record-is-empty': preferRecordIsEmpty,
   'redacted-secret-config': redactedSecretConfig,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
   'require-service-of': requireServiceOf,
   'require-settle-call': requireSettleCall,
+  'require-user-scoped-sql': requireUserScopedSql,
   'result-function-name': resultFunctionName,
   'service-binding-name': serviceBindingName,
   'single-service-module': singleServiceModule,

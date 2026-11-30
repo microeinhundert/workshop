@@ -3,6 +3,7 @@ import { String } from 'effect';
 
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
+import type { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import { type CitationDetails, CitedText } from '#src/features/results/ui/cited-text.ts';
 import { PromptCardSection } from '#src/shared/ui/prompt-card/prompt-card.ts';
 
@@ -17,7 +18,7 @@ export interface ResultPromptProps {
   };
   readonly isPlaceholder: boolean;
   readonly label: string;
-  readonly notes: { readonly [Key in PromptDetails['source']]: string };
+  readonly notes: typeof PROMPT_NOTES;
   readonly scope: string | undefined;
 }
 
@@ -42,7 +43,7 @@ export const ResultPrompt = <Msg>(h: Html.H<Msg>, options: ResultPromptOptions) 
     isPlaceholder,
     label,
     labelledBy: scopedId(scope, 'prompt-title'),
-    note: notes[prompt.source],
+    note: notes.get(prompt.source),
     text: prompt.text,
   };
 

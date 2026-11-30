@@ -1,5 +1,7 @@
 import type { Command } from '@effect/ui';
+import { LookupTable } from '@studio/effect-kit';
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
@@ -14,6 +16,7 @@ import {
   type SnapshotRejectionChoiceSchema,
   type SnapshotRejectionStateSchema,
 } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { pendingFavorite } from '#src/features/snapshots/model/snapshot-pending-favorite.ts';
 import { SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 
@@ -86,13 +89,29 @@ const QUEUE: Command.Mode = 'queue';
  * The query tags a choice refreshes once its run ends: the favorites for a favorite and a rating, the rejections for a
  * rejection and the saved defaults for the defaults.
  */
-const invalidatedBy = Match.type<SnapshotChoice>().pipe(
-  Match.tag('Assessment', 'Favorite', Function.constant([SNAPSHOT_FAVORITES_TAG])),
-  Match.tag('Collection', Function.constant([SNAPSHOT_COLLECTIONS_TAG])),
-  Match.tag('Defaults', Function.constant([SNAPSHOT_PREFERENCES_TAG])),
-  Match.tag('Rejection', Function.constant([SNAPSHOT_REJECTIONS_TAG])),
-  Match.exhaustive,
-);
+const INVALIDATED_BY = LookupTable.make<SnapshotChoice['_tag'], readonly (typeof SNAPSHOT_FAVORITES_TAG)[]>({
+  Assessment: [SNAPSHOT_FAVORITES_TAG],
+  Collection: [SNAPSHOT_COLLECTIONS_TAG],
+  Defaults: [SNAPSHOT_PREFERENCES_TAG],
+  Favorite: [SNAPSHOT_FAVORITES_TAG],
+  Rejection: [SNAPSHOT_REJECTIONS_TAG],
+});
+
+/**
+ * The favorites with a snapshot first, as its pending favorite, and without any earlier favorite of it.
+ */
+const withFavorite = (snapshot: Snapshot) => {
+  return ListSnapshotFavorites.patch({}, ({ favorites }) => {
+    return {
+      favorites: [
+        pendingFavorite(snapshot),
+        ...Array.filter(favorites, (favorite) => {
+          return favorite.snapshot.id !== snapshot.id;
+        }),
+      ],
+    };
+  });
+};
 
 /**
  * The favorites without the snapshot of an id.
@@ -129,9 +148,10 @@ const withRejection = (id: SnapshotId, isRejected: boolean) => {
 };
 
 /**
- * What a choice shows from the moment its run is issued: a removed favorite leaves the favorites, a rejection joins the
- * rejections or leaves them, and the saved defaults show at once. A new favorite and a rating show once the refetch the
- * run's end starts brings what the Worker saved, as every choice does.
+ * What a choice shows from the moment its run is issued: a new favorite joins the favorites first, with the epoch for the
+ * times the Worker sets, a removed favorite leaves them, a rejection joins the rejections or leaves them, and the saved
+ * defaults show at once. A rating shows once the refetch the run's end starts brings what the Worker saved, as every
+ * choice does, and the refetch replaces a pending favorite.
  */
 const patchesOf = Match.type<SnapshotChoice>().pipe(
   Match.tag('Assessment', Function.constant([])),
@@ -143,7 +163,7 @@ const patchesOf = Match.type<SnapshotChoice>().pipe(
   }),
   Match.tag('Favorite', ({ id, snapshot }) => {
     if (Predicate.isNotUndefined(snapshot)) {
-      return [];
+      return [withFavorite(snapshot)];
     }
 
     return [withoutFavorite(id)];
@@ -174,7 +194,7 @@ export const CHOICE_SAVE = {
     choice: SnapshotChoiceSchema,
   },
   invalidates: ({ choice }: ChoiceArgs) => {
-    return invalidatedBy(choice);
+    return INVALIDATED_BY.get(choice._tag);
   },
   mode: QUEUE,
   optimistic: ({ choice }: ChoiceArgs) => {

@@ -79,7 +79,7 @@ const ContentHost = Html.component({
         },
         onRefresh: ContentHostMessage.ClickedRefresh(),
         props: {
-          content: groupPageContentProps(CONTENT_RESULTS[h.props.state], false),
+          content: groupPageContentProps(CONTENT_RESULTS.get(h.props.state), false),
           state: {
             enter: 'none',
             opener: Option.none(),
@@ -209,7 +209,7 @@ layer(contentLayer, {
 
   it('offers the delete dialog and the followed images only for a loaded group', () => {
     const states = Array.map(ContentState.literals, (state) => {
-      const props = groupPageContentProps(CONTENT_RESULTS[state], false);
+      const props = groupPageContentProps(CONTENT_RESULTS.get(state), false);
 
       return [state, Option.isSome(shownGroup(props)), Option.isSome(settledImages(props)), isStatusRefreshing(props)];
     });

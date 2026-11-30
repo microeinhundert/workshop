@@ -64,7 +64,7 @@ describe('Measured image provider', () => {
     ),
   )('counts a failed $operation call under its operation', ({ operation }) => {
     return Effect.gen(function* () {
-      yield* Effect.flip(LookupTable.get(CALLS, operation));
+      yield* Effect.flip(CALLS.get(operation));
 
       const failed = yield* counted('studio_provider_calls', {
         operation,

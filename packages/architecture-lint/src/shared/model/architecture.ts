@@ -1,3 +1,4 @@
+import type { LookupTable } from '@studio/effect-kit';
 import type { HashMap } from 'effect';
 
 /**
@@ -17,7 +18,7 @@ export interface RoleRule<Role extends string> {
 /**
  * What each role may depend on.
  */
-export type RoleRules<Role extends string> = { readonly [Name in Role]: RoleRule<Role> };
+export type RoleRules<Role extends string> = LookupTable<{ readonly [Name in Role]: RoleRule<Role> }>;
 
 /**
  * The layered hexagonal architecture of one package: where its source modules sit and what each may import.

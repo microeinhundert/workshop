@@ -2,26 +2,27 @@ import type { Component } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import type { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
-import { Array, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Boolean, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { saveChoice, type SnapshotChoice, type SnapshotChoiceClient } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
-import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
-import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { awaitedNext, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { favoritesOf, rejectedIdsOf } from '#src/features/snapshots/model/snapshot-query-values.ts';
 import { isSameQuery, searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
 import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import type { SnapshotFilterChange } from '#src/features/snapshots/ui/snapshot-filters/snapshot-filters.ts';
-import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { galleryItems, hasMoreToLoad, isLoadingMore, moreFailure } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
-import { adoptedSnapshots, filteredSnapshots, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { adoptedSnapshots, filteredSnapshots, namedSnapshot, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -69,26 +70,6 @@ export const preferencesOf = (result: SnapshotsPageResults['preferences']): Opti
   }
 
   return AsyncResult.value(result);
-};
-
-/**
- * The favorites saved so far, newest first; none while they load or when they could not be read.
- */
-export const favoritesOf = (result: SnapshotsPageResults['favorites']): readonly SnapshotFavorite[] => {
-  return Option.match(AsyncResult.value(result), {
-    onNone: Function.constant([]),
-    onSome: Struct.get('favorites'),
-  });
-};
-
-/**
- * The ids of the snapshots the person rejected; none while they load or when they could not be read.
- */
-export const rejectedIdsOf = (result: SnapshotsPageResults['rejections']): readonly SnapshotId[] => {
-  return Option.match(AsyncResult.value(result), {
-    onNone: Function.constant([]),
-    onSome: Struct.get('ids'),
-  });
 };
 
 /**
@@ -211,6 +192,7 @@ const placeSnapshots = (route: typeof SnapshotsPageProps.Type.route, model: type
 export const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
   return lightboxPlace({
     address: namedSnapshotId(snapshotAddress(props.route.search.snapshot)),
+    hasMoreToLoad: hasMoreToLoad(results.snapshots),
     remembered: model.shown,
     snapshots: placeSnapshots(props.route, model, results),
   });
@@ -245,6 +227,7 @@ export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPa
     card: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
+    loadingAfter: Option.none(),
     path: StudioRoute.printPath(route),
     shown: Option.none(),
   };
@@ -264,6 +247,7 @@ export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string):
     card: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
+    loadingAfter: Option.none(),
     path,
     shown: Option.none(),
   };
@@ -278,6 +262,7 @@ export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type
     ...model,
     assessments: {},
     card: Option.none(),
+    loadingAfter: Option.none(),
   };
 };
 
@@ -351,14 +336,37 @@ export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id:
 };
 
 /**
- * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one
- * it showed.
+ * Why the next page could not be loaded, while the lightbox that waited for it is released without a snapshot to move to.
  */
-export const shownAfterReject = (shown: Option.Option<SnapshotId>, moved: Option.Option<Option.Option<SnapshotId>>) => {
-  return Option.match(moved, {
-    onNone: Function.constant(shown),
-    onSome: Function.identity,
-  });
+export const failedAfterLoad = (page: SnapshotsPageUpdate, moves: Option.Option<readonly unknown[]>) => {
+  const isReleased = Boolean.every([Option.isSome(page.model.loadingAfter), Option.exists(moves, Array.isReadonlyArrayEmpty)]);
+
+  return Option.filter(moreFailure(page.queries.snapshots), Function.constant(isReleased));
+};
+
+/**
+ * The commands the gallery's changed pages call for while the lightbox waits for the next page: none while it is still on
+ * its way, else the move to the first snapshot of the page, if it brought one.
+ */
+export const movedAfterLoad = (page: SnapshotsPageUpdate) => {
+  const place = placeOf(page.props, page.model, page.queries);
+
+  return Option.flatMap(page.model.loadingAfter, awaitedNext(place, isLoadingMore(page.queries.snapshots))).pipe(
+    Option.map((next) => {
+      return Array.map(Option.toArray(next), ({ id }) => {
+        return namedSnapshot(page.props.route, id);
+      });
+    }),
+  );
+};
+
+/**
+ * The save of a choice through the Studio RPC client, answered with the page's message.
+ */
+export const savingChoice = (client: SnapshotChoiceClient) => {
+  return ({ choice }: { readonly choice: SnapshotChoice }) => {
+    return saveChoice(client, choice).pipe(settledChoice(choice));
+  };
 };
 
 /**

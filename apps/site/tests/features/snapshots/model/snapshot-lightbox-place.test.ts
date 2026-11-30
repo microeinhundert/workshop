@@ -21,6 +21,7 @@ const GALLERY = [ADA, commonsSnapshotTakenOn(2, '2025-01-02')];
 const openAt = (id: string) => {
   return lightboxPlace({
     address: Option.some(SnapshotIdSchema.make(id)),
+    hasMoreToLoad: false,
     remembered: Option.none(),
     snapshots: GALLERY,
   });
@@ -30,6 +31,7 @@ describe('Snapshot lightbox place', () => {
   it('is open at the snapshot the address names, with the gallery’s neighbours of it', () => {
     const place = lightboxPlace({
       address: Option.some(SnapshotIdSchema.make('commons:1')),
+      hasMoreToLoad: false,
       remembered: Option.none(),
       snapshots: GALLERY,
     });
@@ -40,6 +42,7 @@ describe('Snapshot lightbox place', () => {
   it('stays on the snapshot it showed, closed, while its close plays out', () => {
     const place = lightboxPlace({
       address: Option.none(),
+      hasMoreToLoad: false,
       remembered: Option.some(SnapshotIdSchema.make('commons:2')),
       snapshots: GALLERY,
     });
@@ -50,6 +53,7 @@ describe('Snapshot lightbox place', () => {
   it('is open on a linked snapshot the gallery does not hold, without neighbours', () => {
     const place = lightboxPlace({
       address: Option.some(SnapshotIdSchema.make('commons:99')),
+      hasMoreToLoad: false,
       remembered: Option.none(),
       snapshots: GALLERY,
     });
@@ -57,9 +61,32 @@ describe('Snapshot lightbox place', () => {
     assert.deepStrictEqual([place.isOpen, Option.isNone(place.shown), Option.isNone(place.next), Option.isNone(place.previous)], [true, true, true, true]);
   });
 
+  it('has a next snapshot to load at the last one of a gallery with a next page', () => {
+    const place = lightboxPlace({
+      address: Option.some(SnapshotIdSchema.make('commons:2')),
+      hasMoreToLoad: true,
+      remembered: Option.none(),
+      snapshots: GALLERY,
+    });
+
+    assert.deepStrictEqual([place.loadsNext, openAt('commons:2').loadsNext, openAt('commons:1').loadsNext], [true, false, false]);
+  });
+
+  it('has no next snapshot to load for a snapshot the gallery does not hold', () => {
+    const place = lightboxPlace({
+      address: Option.some(SnapshotIdSchema.make('commons:99')),
+      hasMoreToLoad: true,
+      remembered: Option.none(),
+      snapshots: GALLERY,
+    });
+
+    assert.isFalse(place.loadsNext);
+  });
+
   it('shows nothing, closed, once its close has played out', () => {
     const place = lightboxPlace({
       address: Option.none(),
+      hasMoreToLoad: false,
       remembered: Option.none(),
       snapshots: GALLERY,
     });
@@ -82,6 +109,7 @@ describe('Snapshot lightbox place', () => {
   it('closes when the rejected snapshot was the only one', () => {
     const only = lightboxPlace({
       address: Option.some(SnapshotIdSchema.make('commons:1')),
+      hasMoreToLoad: false,
       remembered: Option.none(),
       snapshots: [ADA],
     });

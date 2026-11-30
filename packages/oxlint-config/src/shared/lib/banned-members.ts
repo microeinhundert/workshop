@@ -1,4 +1,4 @@
-import type { Predicate } from 'effect';
+import { Array, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
@@ -6,7 +6,7 @@ import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } 
 /**
  * What a rule that bans members of imported modules reports: the qualified members (`Effect.runPromise`), the
  * diagnostic and its id, the rule's description and, when some modules may read the members, which (`allowsFile`, by
- * file name).
+ * file name). The members are those of `effect` and its entry points unless `packages` names others (`@effect/ui`).
  */
 interface BannedMembers {
   readonly allowsFile?: Predicate.Predicate<string>;
@@ -14,18 +14,56 @@ interface BannedMembers {
   readonly members: readonly string[];
   readonly message: string;
   readonly messageId: string;
+  readonly packages?: readonly string[];
 }
 
 /**
- * The package the banned members are exported from, whose imports a rule resolves.
+ * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`): `import { HttpEffect } from 'effect/http'` reads as
+ * `HttpEffect.x`, so a rule lists each member once, as `Owner.member`, whichever entry point the code imports it from.
  */
-const PACKAGE = 'effect';
+const SUBMODULES = [
+  'ai',
+  'chat',
+  'cli',
+  'cluster',
+  'crypto',
+  'devtools',
+  'encoding',
+  'eventlog',
+  'graphql',
+  'http',
+  'http-api',
+  'jose',
+  'net',
+  'observability',
+  'persistence',
+  'process',
+  'protobuf',
+  'reactivity',
+  'rpc',
+  'schema',
+  'socket',
+  'sql',
+  'testing',
+  'workers',
+  'workflow',
+];
+
+/**
+ * The package and its submodule entry points, as the references resolve imports against them.
+ */
+const PACKAGES = [
+  'effect',
+  ...Array.map(SUBMODULES, (name) => {
+    return `effect/${name}`;
+  }),
+];
 
 /**
  * The rule's visitors: each import of a banned member by name, each destructuring of one, and each read of one.
  */
-const bannedReads = (context: Context, { members, messageId }: BannedMembers) => {
-  const references = packageAndGlobalReferences(context.sourceCode, PACKAGE);
+const bannedReads = (context: Context, { members, messageId, packages = PACKAGES }: BannedMembers) => {
+  const references = packageAndGlobalReferences(context.sourceCode, ...packages);
 
   /**
    * Reports a node when it holds.

@@ -150,7 +150,7 @@ const VARIANT_LOCATORS = LookupTable.make<SnapshotDownloadVariant, (detail: Snap
 export const requireDownloadTarget = (detail: SnapshotDetail, mode: LicenceMode, variant: SnapshotDownloadVariant): Result.Result<SnapshotDownloadTarget, SnapshotDownloadRefusal> => {
   return Result.gen(function* () {
     yield* requireDownloadRights(detail, mode);
-    const url = yield* LookupTable.get(VARIANT_LOCATORS, variant)(detail);
+    const url = yield* VARIANT_LOCATORS.get(variant)(detail);
 
     return {
       url,

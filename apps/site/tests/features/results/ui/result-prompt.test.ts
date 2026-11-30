@@ -35,7 +35,7 @@ layer(TestHost.layer())('Result prompt', (it) => {
       const view = yield* renderedPrompt(CITING_RESULT, false);
 
       assert.strictEqual(view.querySelector('section')?.getAttribute('aria-labelledby'), 'prompt-title');
-      assert.strictEqual(view.querySelector('p')?.textContent, PROMPT_NOTES.submitted);
+      assert.strictEqual(view.querySelector('p')?.textContent, PROMPT_NOTES.get('submitted'));
       assert.strictEqual(view.querySelector('pre')?.textContent, 'Edit Scene so Person wears outfit. Place 1jacket_1 on <hair_1>.');
     });
   });

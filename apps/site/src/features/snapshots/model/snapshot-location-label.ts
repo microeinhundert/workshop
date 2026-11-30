@@ -19,8 +19,8 @@ const LOCATION_EVIDENCE_LABELS = LookupTable.make<LocationEvidence, string>({
  * The names of the places a location says, the shortcut place before its country.
  */
 const placeNamesOf = (location: SnapshotLocation) => {
-  const place = Option.flatMap(Option.fromUndefinedOr(location.place), placeOf);
-  const country = Option.flatMap(Option.fromUndefinedOr(location.country), boundaryOf);
+  const place = Option.map(Option.fromUndefinedOr(location.place), placeOf);
+  const country = Option.map(Option.fromUndefinedOr(location.country), boundaryOf);
 
   return Array.getSomes([
     Option.map(place, (found) => {
@@ -37,7 +37,7 @@ const placeNamesOf = (location: SnapshotLocation) => {
  * what categories and tags suggest, or nothing.
  */
 export const locationEvidenceLabel = (evidence: LocationEvidence) => {
-  return LookupTable.get(LOCATION_EVIDENCE_LABELS, evidence);
+  return LOCATION_EVIDENCE_LABELS.get(evidence);
 };
 
 /**

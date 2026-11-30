@@ -15,6 +15,11 @@ import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 export const LIGHTBOX_ID = ModalIdSchema.make('snapshot-lightbox');
 
 /**
+ * The key of the lightbox's details sheet. The lightbox keys its dialog ({@link LIGHTBOX_ID}) and its sheet so tests can address them by name; a scene needs a key only where a parent holds two dialogs of one kind.
+ */
+export const LIGHTBOX_SHEET_KEY = 'snapshot-lightbox-details';
+
+/**
  * Props of the lightbox: the snapshot it shows (`id`), kept while its close plays out, the gallery's own record of it
  * when the gallery holds it (`card`), whose title and thumbnail show while the detail loads, the favorite saved under it
  * (`favorite`), none while it is none, how the last save of its rating and notes stands (`assessment`), the collections

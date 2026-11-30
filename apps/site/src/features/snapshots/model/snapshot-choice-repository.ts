@@ -16,7 +16,8 @@ export interface NewestFavorites {
 /**
  * Port that keeps what the signed-in user chose of the Snapshot Finder's snapshots, never their bytes:
  * - a favorite is saved with the finder's record of the snapshot and the time its licence was checked; saving it again
- *   refreshes the record and the check, and keeps its first save time, its rating and its notes;
+ *   refreshes the record and the check, and keeps its first save time, its rating and its notes; a new one is not saved
+ *   while the user keeps `MAX_FAVORITES`, which the save answers with `false`;
  * - the newest favorites are read up to a limit, with the count of all of them;
  * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
  * - a rejection and its undo are one choice with the time of its press, by which the later press wins in whatever order
@@ -26,7 +27,7 @@ export interface NewestFavorites {
  */
 export interface SnapshotChoiceRepository {
   readonly assess: (assessment: SnapshotAssessment) => Operation<Option.Option<SnapshotFavorite>>;
-  readonly favorite: (snapshot: Snapshot, now: DateTime.Utc) => Operation<void>;
+  readonly favorite: (snapshot: Snapshot, now: DateTime.Utc) => Operation<boolean>;
   readonly listFavorites: Operation<readonly SnapshotFavorite[]>;
   readonly listRejections: Operation<readonly SnapshotId[]>;
   readonly newestFavorites: (limit: number) => Operation<NewestFavorites>;

@@ -11,7 +11,7 @@ import { CAPITAL_CASE } from '../../shared/lib/view-functions.ts';
  * the directory's name: its schemas and message constructors, its pure Model transitions, the props it maps for its
  * children, its query entries, and the stand-ins of its placeholder.
  */
-const KINDS: readonly string[] = ['messages', 'props', 'queries', 'stand-in', 'state'];
+const KINDS: readonly string[] = ['commands', 'messages', 'props', 'queries', 'stand-in', 'state'];
 
 /**
  * The kind of module that holds a component's schemas.
@@ -205,7 +205,7 @@ const maySchema = (sourceCode: SourceCode, suffix: Option.Option<string>): boole
  * Keeps a stateful component's directory (a directory below `ui/` or `pages/`) to its file kinds. An `Html.component` is defined only in the module named for
  * its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and Mounts. The modules beside it are named
  * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
- * (pure Model transitions), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
+ * (pure Model transitions), `-commands` (the Commands it issues, when its module outgrows the size limits; `command-in-issuer-file` accepts them there), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
  * and `-stand-in` (the stand-ins of its placeholder) hold no view; any other `<c>-<part>.ts` draws one part of its view.
  * Its schemas (every top-level chain that starts from a `Schema.*` or `UiSchema.*` constructor, as a value or as the
  * superclass of a class such as `Schema.Class` or `Schema.TaggedClass`: the
@@ -250,7 +250,7 @@ export const componentFileKind = defineRule({
     },
     messages: {
       misplacedComponent: 'An `Html.component` is defined in the module named for its directory: `<c>/<c>.ts`. Move it into a directory of its own.',
-      partWithoutView: 'A `<c>-<part>.ts` module draws a part of its component. Move what it holds into the kind it is (`-messages`, `-state`, `-props`, `-queries`, `-stand-in`), or out of the directory.',
+      partWithoutView: 'A `<c>-<part>.ts` module draws a part of its component. Move what it holds into the kind it is (`-commands`, `-messages`, `-state`, `-props`, `-queries`, `-stand-in`), or out of the directory.',
       schemaOutsideMessages: "A component's schemas live in its `<c>-messages.ts` module. Move this schema there.",
       viewInKind: '`{{name}}` is a view in a `-{{kind}}` module, which holds no view. Move it into the component or a `<c>-<part>.ts` module.',
     },

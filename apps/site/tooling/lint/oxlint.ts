@@ -34,8 +34,15 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
-    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
-    files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read, as the pending favorite
+    // does for the times the Worker sets.
+    files: [
+      'src/features/generations/lib/generation-wait.ts',
+      'src/features/snapshots/model/snapshot-pending-favorite.ts',
+      'src/features/generations/ui/group-folders/group-folders-stand-in.ts',
+      'src/features/results/ui/library-images/library-images-stand-in.ts',
+      'src/pages/groups/group-page/group-page-stand-in.ts',
+    ],
     rules: {
       'studio/no-unsafe-effect-apis': [
         'error',
@@ -230,6 +237,14 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The root component holds the route in its Model and feeds route changes into its `update` with `Router.subscription`;
+    // a page keys a `Subscription.make` on the prop that carries the route.
+    files: ['src/app/ui/studio-app/studio-app.ts'],
+    rules: {
+      'studio/router-subscription-in-root': 'off',
+    },
+  },
+  {
     // The response headers of a download are a foreign shape that Studio only reads, and the built Worker's module is
     // a foreign shape that a test loads: both are absent or present as the other side sends them, so they may be
     // `undefined`.
@@ -268,11 +283,15 @@ export const SITE_LINT: OxlintConfig = {
     ],
     // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
     'studio/no-effect-from-result': 'error',
+    // A command settles its call with `settleCall` (`src/shared/model/call-failure.ts`), never with `Effect.ignore`.
+    'studio/no-silent-command-failure': 'error',
     // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
     'studio/no-unbounded-byte-buffer': 'error',
     'studio/no-worker-environment-import': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
     'studio/require-settle-call': 'error',
+    // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
+    'studio/require-user-scoped-sql': 'error',
     // A use case's `lib/*-service.ts` module exports exactly one service.
     'studio/single-service-module': 'error',
   },

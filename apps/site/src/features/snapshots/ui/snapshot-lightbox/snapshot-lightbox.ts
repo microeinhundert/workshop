@@ -166,6 +166,7 @@ export const SnapshotLightboxNoDeps = Html.component({
     const { assessment, card, collections, favorite, hasNext, hasPrevious, id, isOpen, licenceMode } = h.props;
 
     return Modal(h, {
+      key: LIGHTBOX_ID,
       onClose: SnapshotLightboxMessage.RequestedCloseSnapshot(),
       onClosed: SnapshotLightboxMessage.SettledClose(),
       props: {

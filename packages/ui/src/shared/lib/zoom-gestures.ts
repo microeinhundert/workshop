@@ -245,7 +245,7 @@ export const keyed = (gesture: Gesture, key: string): Option.Option<ZoomView> =>
       return Option.as(Option.liftPredicate(gesture.view, isZoomed), UNZOOMED);
     }),
     Match.orElse(() => {
-      return Option.flatMap(LookupTable.lookup(PAN_KEYS, key), (movement) => {
+      return Option.flatMap(PAN_KEYS.lookup(key), (movement) => {
         return pannedBy(gesture, movement);
       });
     }),

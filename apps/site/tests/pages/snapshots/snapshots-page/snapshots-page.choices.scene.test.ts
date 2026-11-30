@@ -89,6 +89,29 @@ describe('Snapshots page choices', () => {
       });
     });
 
+    it.effect('tells that a favorite past the most a person keeps was refused, in a toast, and refetches the favorites', () => {
+      return Effect.gen(function* () {
+        const refusal = 'You can keep at most 500 favorites: take one back to save another';
+
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots(),
+        });
+
+        scene
+          .loaded('snapshots', [PAGE])
+          .keydown(tileOf('Photo 1'), 'f')
+          .resolve(saving(ADA_FAVORITE), failedSaving(ADA_FAVORITE, refusal))
+          .sent(
+            ToastProvider,
+            Toasts.show({
+              id: ToastIdSchema.make('snapshot-choice-failure'),
+              message: refusal,
+              tone: 'failure',
+            }),
+          );
+      });
+    });
+
     it.effect('offers no undo for a rejection that could not be saved', () => {
       return Effect.gen(function* () {
         const scene = yield* snapshotsPageScene({

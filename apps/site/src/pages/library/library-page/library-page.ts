@@ -111,7 +111,7 @@ export const LibraryPageNoDeps = Html.component({
 
       const shown = $.evolve({
         heldQuery: libraryQuery($.props),
-        listed: ANSWERS_AFTER[$.model.listed],
+        listed: ANSWERS_AFTER.get($.model.listed),
         shownAt: Option.orElse(viewerPosition(place, images), () => {
           return $.model.shownAt;
         }),
@@ -189,7 +189,7 @@ export const LibraryPageNoDeps = Html.component({
           onOpen: openedAt,
           props: {
             listing: libraryImages,
-            state: imageGridState(JOINED_ENTER[model.listed], openerOf(model)),
+            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model)),
           },
         }),
         LibraryPageViewer(h, {

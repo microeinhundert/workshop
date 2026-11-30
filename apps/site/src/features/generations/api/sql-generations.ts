@@ -56,6 +56,7 @@ export class SqlGenerations implements GenerationRepository {
     },
     function* (generation: GenerationRecord) {
       const row = yield* recordRow(this.userId, generation);
+      // studio-allow-unscoped-sql: `recordRow` builds the row with the signed-in user id.
       const inserted = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)} ON CONFLICT DO NOTHING RETURNING request_id`;
 
       return Array.isReadonlyArrayNonEmpty(inserted);

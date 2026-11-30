@@ -46,7 +46,7 @@ export const refusalNote = (refusal: SnapshotDownloadRefusal): string => {
       return RIGHTS_NOTES.licenceUnknown;
     },
     OriginalUnavailable: ({ why }) => {
-      return LookupTable.get(ORIGINAL_NOTES, why);
+      return ORIGINAL_NOTES.get(why);
     },
     ProviderRestricted: ({ restrictions }) => {
       return restrictedNote(restrictions);

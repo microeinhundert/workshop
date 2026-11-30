@@ -88,7 +88,7 @@ const GroupFolderCard = <Msg>(h: Html.H<Msg>, options: GroupFolderCardOptions) =
             alt: '',
             class: styles.cover,
             fallback: 'icon',
-            sizes: TILE_GRID_SIZES.folders,
+            sizes: TILE_GRID_SIZES.get('folders'),
             src,
             srcset: previewSourceSet(src, 'tile'),
           },

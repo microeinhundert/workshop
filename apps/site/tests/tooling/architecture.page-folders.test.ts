@@ -53,7 +53,7 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !LookupTable.isKey(SHARED_PAGES)(route);
+  return !SHARED_PAGES.isKey(route);
 });
 
 /**

@@ -51,6 +51,14 @@ describe('PreviewImage scene', () => {
     });
   });
 
+  it.effect('marks its image loaded once it has loaded, which ends the loading sweep of its frame', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(PreviewImage, summer('labelled'));
+
+      scene.expect(Locator.attr('data-loaded')).toBeAbsent().fire(IMAGE, 'load').expect(Locator.attr('data-loaded')).toHaveCount(1);
+    });
+  });
+
   it.effect('fetches the main picture first', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(PreviewImage, {

@@ -4,17 +4,22 @@ import { DateTime, Effect, Struct } from 'effect';
 
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import type { SnapshotAssessment, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { requireFavoriteSnapshot } from '#src/features/snapshots/model/snapshot-favorite-rule.ts';
+import { requireFavoriteSnapshot, requireRoomForFavorite } from '#src/features/snapshots/model/snapshot-favorite-rule.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * Saves a snapshot as a favorite with the time its licence was checked: now, since the finder's record of it comes from
- * the search the person is looking at. Saving it again refreshes the record and keeps its rating and notes.
+ * the search the person is looking at. Saving it again refreshes the record and keeps its rating and notes. A new one
+ * is refused with a validation failure while the person keeps the most there may be.
  */
 const favoriteSnapshot = Effect.fn('Snapshots.favoriteSnapshot')(function* (snapshot: Snapshot) {
   const snapshotChoices = yield* SnapshotChoices;
   const now = yield* DateTime.now;
-  yield* snapshotChoices.favorite(snapshot, now);
+  const isSaved = yield* snapshotChoices.favorite(snapshot, now);
+
+  yield* domain(() => {
+    return requireRoomForFavorite(isSaved);
+  });
 
   return {
     id: snapshot.id,

@@ -144,6 +144,38 @@ const reportMutatingMethod = (lookups: Lookups, call: ESTree.CallExpression, met
 };
 
 /**
+ * The browser objects a test cannot replace by writing to them.
+ */
+const BROWSER_GLOBALS = HashSet.make('document', 'globalThis', 'location', 'navigator', 'self', 'window');
+
+/**
+ * Whether a node is a browser global or a member read from one (`navigator`, `navigator.clipboard`).
+ */
+const isBrowserGlobal = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('MemberExpression', ({ object }) => {
+      return isBrowserGlobal(object);
+    }),
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return HashSet.has(BROWSER_GLOBALS, name);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * The diagnostic of a write through a global function: the layer seam to take a browser global through when the target
+ * is one, the plain advice otherwise.
+ */
+const mutatingFunctionMessage = (target: Option.Option<ESTree.Node>): 'browserGlobal' | 'mutatingFunction' => {
+  if (Option.exists(target, isBrowserGlobal)) {
+    return 'browserGlobal';
+  }
+
+  return 'mutatingFunction';
+};
+
+/**
  * Reports a call through `.call` or `.apply` of a mutating function (`Object.assign.call(null, target, source)`) or
  * of an in-place array method (`Array.prototype.push.call(items, 1)`).
  */
@@ -159,7 +191,7 @@ const checkInvocation = (lookups: Lookups, call: ESTree.CallExpression, callee: 
   if (isMutatingFunction(lookups, callee.object)) {
     if (isSharedTarget(invokedTarget(call, invoker.value))) {
       lookups.context.report({
-        messageId: 'mutatingFunction',
+        messageId: mutatingFunctionMessage(invokedTarget(call, invoker.value)),
         node: call,
       });
     }
@@ -253,7 +285,7 @@ const checkWrite = (context: Context, target: ESTree.Node) => {
 const checkCall = (lookups: Lookups, call: ESTree.CallExpression) => {
   if (isMutatingFunction(lookups, call.callee) && isSharedTarget(Array.head(call.arguments))) {
     lookups.context.report({
-      messageId: 'mutatingFunction',
+      messageId: mutatingFunctionMessage(Array.head(call.arguments)),
       node: call,
     });
   }
@@ -329,6 +361,7 @@ export const noMutation = defineRule({
   },
   meta: {
     messages: {
+      browserGlobal: 'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (CONVENTIONS.md, Browser globals).',
       delete: 'Do not delete properties; derive a new object without the key (`Struct.omit`, `Record.remove`).',
       memberWrite: 'Do not write to object members; derive a new value, or keep changing state in an Effect `Ref` or `MutableRef`.',
       mutatingFunction: 'Do not write to an existing object through a global function; build a new object instead (`{ ...source, key }`).',

@@ -49,10 +49,12 @@ const LOADING = LookupTable.make<PreviewPriority, { readonly [Property in 'fetch
 const NOTHING = View.text('');
 
 /**
- * Props of {@link PreviewImagePicture}: the preview's props and how many times its image has been tried again.
+ * Props of {@link PreviewImagePicture}: the preview's props, whether its image has loaded and how many times it has
+ * been tried again.
  */
 interface PreviewImagePictureProps {
   readonly image: typeof PreviewImageProps.Type;
+  readonly isLoaded: boolean;
   readonly retries: number;
 }
 
@@ -65,21 +67,23 @@ interface PreviewImagePictureOptions {
 
 /**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
- * again fades in.
+ * again fades in. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
+ * (`IMAGE_SHEEN`).
  */
 const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOptions) => {
-  const { image: props, retries } = options.props;
+  const { image: props, isLoaded, retries } = options.props;
 
   const image = h.img
     .key(`${retries}`)
     .attrs({
       alt: props.alt,
+      'data-loaded': isLoaded ? '' : undefined,
       decoding: 'async',
       draggable: 'false',
       sizes: props.sizes,
       src: props.src,
       srcset: props.srcset,
-      ...LookupTable.get(LOADING, props.priority ?? 'deferred'),
+      ...LOADING.get(props.priority ?? 'deferred'),
     })
     .class(props.class);
 
@@ -159,18 +163,26 @@ export const PreviewImage = Html.component({
         },
       });
     },
+    LoadedImage: ($) => {
+      return $.evolve({
+        phase: 'loaded',
+      });
+    },
   },
   view: (h, model) => {
     const { props } = h;
 
     return Match.value(model.phase).pipe(
-      Match.when('loading', () => {
+      Match.whenOr('loaded', 'loading', (phase) => {
         return PreviewImagePicture(h, {
           props: {
             image: props,
+            isLoaded: phase === 'loaded',
             retries: model.retries,
           },
-        }).on('error', PreviewImageMessage.ErroredImage());
+        })
+          .on('error', PreviewImageMessage.ErroredImage())
+          .on('load', PreviewImageMessage.LoadedImage());
       }),
       Match.when('retrying', Function.constant(NOTHING)),
       Match.orElse(() => {

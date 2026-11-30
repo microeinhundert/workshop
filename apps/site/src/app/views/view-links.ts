@@ -7,11 +7,11 @@ import { isGenerationReady } from '#src/features/generations/model/generation-st
 import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import type { GroupCardSchema, HistoryPageSchema, ListingPage, SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
-import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import type { ResultReference, UnlinkedResultReference } from '#src/features/results/model/result-references.ts';
 import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { DETAIL_PREVIEW_WIDTH, previewImageUrl, TILE_PREVIEW_WIDTH } from '#src/shared/lib/preview-images.ts';
+import { DETAIL_PREVIEW_WIDTH, PREVIEW_VIEW_WIDTHS, previewImageUrl, TILE_PREVIEW_WIDTH } from '#src/shared/lib/preview-images.ts';
 import { type DraftId, GENERATION_REF_KEYS, type GenerationRef, type RequestId } from '#src/shared/model/identifiers.ts';
+import type { PreviewViewSchema } from '#src/shared/model/preview-view.ts';
 
 /**
  * A view as a facade operation returns it: its wire shape without the links this module adds to it.
@@ -58,7 +58,7 @@ interface PreviewContext {
  * The preview image link of a generation in a view, when it has an image.
  */
 const previewLink = (coverId: Option.Option<RequestId>, { draftId, links, view }: PreviewContext) => {
-  const width = Match.value(view).pipe(Match.when('detail', Function.constant(DETAIL_PREVIEW_WIDTH)), Match.when('tile', Function.constant(TILE_PREVIEW_WIDTH)), Match.exhaustive);
+  const { defaultWidth: width } = PREVIEW_VIEW_WIDTHS.get(view);
 
   return Option.match(coverId, {
     onNone: Function.constant({}),

@@ -4,9 +4,10 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { type CollectionMark, collectionMarks } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
+import { favoritesOf } from '#src/features/snapshots/model/snapshot-query-values.ts';
 import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
 import type { SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { favoritesOf, isSavedAsDefaults, placeOf, shownQuery, type SnapshotsPageResults, type SnapshotsPageUpdate } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { isSavedAsDefaults, placeOf, shownQuery, type SnapshotsPageResults, type SnapshotsPageUpdate } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 

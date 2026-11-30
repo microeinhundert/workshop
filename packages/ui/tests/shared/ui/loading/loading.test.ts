@@ -5,11 +5,11 @@ import { assert, layer } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Effect } from 'effect';
 
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
-import { stylesheetCss } from '#tests/helpers/stylesheet-css.ts';
 
 import styles from '#src/shared/ui/loading/loading.module.css';
 
@@ -161,7 +161,16 @@ layer(TestHost.layer())('Loading region', (it) => {
     return Effect.gen(function* () {
       yield* renderedAlbum(true);
 
-      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img))::before { content: ''; position: absolute; inset: 0; pointer-events: none;`);
+      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img[data-loaded], [data-fallback]))::before { content: ''; position: absolute; inset: 0; pointer-events: none;`);
+    });
+  });
+
+  it.effect('sweeps a frame until its image has loaded or its fallback is drawn, not merely until an image is inside it', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.notInclude(stylesheetCss(), `.${styles.sheen}:not(:has(img))`);
+      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img[data-loaded], [data-fallback]))::before`);
     });
   });
 

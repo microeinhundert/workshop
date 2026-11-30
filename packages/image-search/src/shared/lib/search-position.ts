@@ -1,4 +1,3 @@
-import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Function, Option, Record, Schema, Tuple } from 'effect';
 
 import { CursorPositionSchema, PROVIDER_PAGE_SIZES, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
@@ -61,7 +60,7 @@ export const positionAfterPage = (page: ProviderPage): ProviderPosition => {
  * invalid response of that provider, so the round it joins never outgrows what a cursor holds.
  */
 export const requireContinuationFits = (provider: SnapshotProviderPort, page: ProviderPage) => {
-  if (page.candidates.length > LookupTable.get(PROVIDER_PAGE_SIZES, provider.name)) {
+  if (page.candidates.length > PROVIDER_PAGE_SIZES.get(provider.name)) {
     return SnapshotProviderError.make({
       message: `${provider.name} answered with more candidates than the page size the finder asked for`,
       provider: provider.name,

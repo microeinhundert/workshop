@@ -71,7 +71,7 @@ const SCENE_PRESETS = LookupTable.make<Scene, ScenePreset>({
  * The preset of a scene: its label and its German and English synonyms.
  */
 export const scenePresetOf = (scene: Scene): ScenePreset => {
-  return LookupTable.get(SCENE_PRESETS, scene);
+  return SCENE_PRESETS.get(scene);
 };
 
 /**

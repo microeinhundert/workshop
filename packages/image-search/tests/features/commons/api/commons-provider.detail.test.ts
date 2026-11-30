@@ -7,6 +7,7 @@ import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotDetailSchema } from '#src/shared/model/snapshot-detail.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import { capturedDetail, CONFIGURED, detailFetch, detailThrough, USER_AGENT } from '#tests/helpers/commons-search.ts';
+import { failureLabel } from '#tests/helpers/failure-label.ts';
 
 layer(NodeServices.layer)('Commons provider detail', (it) => {
   it.effect('normalizes the file to a detail with its EXIF, its upload date and its download variant', () => {
@@ -145,13 +146,13 @@ layer(NodeServices.layer)('Commons provider detail', (it) => {
     });
   });
 
-  it.effect('fails as not found for a page that does not exist', () => {
+  it.effect('fails not found, naming the id, for a page that does not exist', () => {
     return Effect.gen(function* () {
       const fetch = yield* detailFetch(Function.constant('{"batchcomplete":true,"query":{"pages":[{"pageid":1,"missing":true}]}}'));
 
       const failure = yield* detailThrough(fetch, CONFIGURED).pipe(Effect.flip);
 
-      assert.strictEqual(failure._tag, 'SnapshotNotFoundError');
+      assert.strictEqual(failureLabel(failure), 'SnapshotNotFoundError: Wikimedia Commons holds no photograph commons:1');
     });
   });
 

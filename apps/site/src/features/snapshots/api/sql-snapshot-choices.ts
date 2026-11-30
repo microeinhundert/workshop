@@ -8,7 +8,7 @@ import { favoriteOf, FavoriteRowSchema } from '#src/features/snapshots/api/snaps
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import {
   DEFAULT_SNAPSHOT_PREFERENCES,
-  MAX_LISTED_FAVORITES,
+  MAX_FAVORITES,
   type SnapshotAssessment,
   SnapshotNotesSchema,
   type SnapshotPreferences,
@@ -118,30 +118,41 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Saves a snapshot as a favorite, or refreshes the record and the licence check of one already saved.
+   * Saves a snapshot as a favorite while the user keeps fewer than {@link MAX_FAVORITES}, or refreshes the record and the
+   * licence check of one already saved, which the cap never refuses. The count, the insert and the answer are one statement:
+   * it returns the id of the favorite it saved, or no row when the cap refused it.
    */
-  readonly saveFavorite = run({
+  readonly saveFavorite = findOneOption({
     execute: ({ checkedAt, id, snapshot }: typeof FavoriteWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_favorites (user_id, snapshot_id, snapshot, licence_checked_at, saved_at)
-        VALUES (${this.userId}, ${id}, ${snapshot}, ${checkedAt}, ${checkedAt})
-        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at`;
+        SELECT ${this.userId}, ${id}, ${snapshot}, ${checkedAt}, ${checkedAt}
+        WHERE (SELECT COUNT(*) FROM snapshot_favorites WHERE user_id = ${this.userId}) < ${MAX_FAVORITES}
+          OR EXISTS (SELECT 1 FROM snapshot_favorites WHERE user_id = ${this.userId} AND snapshot_id = ${id})
+        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at
+        RETURNING snapshot_id`;
     },
     Request: FavoriteWriteSchema,
+    Result: Schema.Struct({
+      snapshotId: SnapshotIdSchema,
+    }),
   });
 
   /**
-   * Saves a snapshot as a favorite; one already saved keeps its first save time, its rating and its notes.
+   * Saves a snapshot as a favorite and answers whether it is saved: one already saved keeps its first save time, its
+   * rating and its notes, and a new one is not saved while the user keeps the most there may be.
    */
   readonly favorite = Effect.fn('SqlSnapshotChoices.favorite')(
     {
       self: this,
     },
     function* (snapshot: Snapshot, now: DateTime.Utc) {
-      yield* this.saveFavorite({
+      const saved = yield* this.saveFavorite({
         checkedAt: now,
         id: snapshot.id,
         snapshot,
       });
+
+      return Option.isSome(saved);
     },
     Effect.mapError(failure),
   );
@@ -293,7 +304,7 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
    * Lists the user's saved snapshots, newest first.
    */
   get listFavorites() {
-    return this.favoriteRows(MAX_LISTED_FAVORITES).pipe(
+    return this.favoriteRows(MAX_FAVORITES).pipe(
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: Array.map(favoriteOf),

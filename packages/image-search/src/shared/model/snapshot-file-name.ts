@@ -37,12 +37,12 @@ const slugOf = (detail: SnapshotDetail) => {
  * extension of the file's own media type.
  */
 export const snapshotFileName = (detail: SnapshotDetail, variant: SnapshotDownloadVariant, mediaType: SnapshotFileMediaType) => {
-  return `${slugOf(detail)}${LookupTable.get(VARIANT_SUFFIXES, variant)}.${fileExtensionOf(mediaType)}`;
+  return `${slugOf(detail)}${VARIANT_SUFFIXES.get(variant)}.${fileExtensionOf(mediaType)}`;
 };
 
 /**
  * The name the attribution manifest of a download is saved under, beside the file.
  */
 export const manifestFileName = (detail: SnapshotDetail, variant: SnapshotDownloadVariant) => {
-  return `${slugOf(detail)}${LookupTable.get(VARIANT_SUFFIXES, variant)}-attribution.json`;
+  return `${slugOf(detail)}${VARIANT_SUFFIXES.get(variant)}-attribution.json`;
 };

@@ -130,7 +130,7 @@ const captureEvidenceRow = (evidence: CaptureDateEvidence) => {
   return CaptureDateEvidence.match(evidence, {
     Conflicting: Function.constant(row('Capture evidence', 'The description and the camera state different dates')),
     Known: ({ source }) => {
-      return row('Capture evidence', LookupTable.get(CAPTURE_SOURCES, source));
+      return row('Capture evidence', CAPTURE_SOURCES.get(source));
     },
     Unknown: Function.constant(row('Capture evidence', UNKNOWN)),
   });

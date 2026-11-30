@@ -1,4 +1,5 @@
-import { Function, Match, Option, Predicate, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Function, Option, Predicate, Schema } from 'effect';
 
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 import { isPointInBox } from '#src/shared/model/geography/geo-point.ts';
@@ -54,17 +55,12 @@ const isInPlace = (filter: LocationTarget, location: SnapshotLocation) => {
 
   const { place } = filter;
 
-  return Option.match(placeOf(place), {
-    onNone: Function.constFalse,
-    onSome: (found) => {
-      return Option.match(Option.fromUndefinedOr(location.point), {
-        onNone: () => {
-          return location.place === place;
-        },
-        onSome: (point) => {
-          return isPointInBox(found.box, point);
-        },
-      });
+  return Option.match(Option.fromUndefinedOr(location.point), {
+    onNone: () => {
+      return location.place === place;
+    },
+    onSome: (point) => {
+      return isPointInBox(placeOf(place).box, point);
     },
   });
 };
@@ -73,24 +69,20 @@ const isInPlace = (filter: LocationTarget, location: SnapshotLocation) => {
  * What each evidence class holds the filter to: the camera's coordinates and capture-location metadata always count, an
  * inferred location only when the filter includes them, an unknown one never.
  */
-const evidenceHolds: (evidence: LocationEvidence) => Predicate.Predicate<LocationFilter> = Match.type<LocationEvidence>().pipe(
-  Match.when('gps', Function.constant(Function.constTrue)),
-  Match.when('metadata', Function.constant(Function.constTrue)),
-  Match.when(
-    'inferred',
-    Function.constant((filter: LocationFilter) => {
-      return filter.locationEvidence === 'with-inferred';
-    }),
-  ),
-  Match.when('unknown', Function.constant(Function.constFalse)),
-  Match.exhaustive,
-);
+const EVIDENCE_HOLDS = LookupTable.make<LocationEvidence, Predicate.Predicate<LocationFilter>>({
+  gps: Function.constTrue,
+  inferred: (filter) => {
+    return filter.locationEvidence === 'with-inferred';
+  },
+  metadata: Function.constTrue,
+  unknown: Function.constFalse,
+});
 
 /**
  * Whether a location's evidence is strong enough for the filter.
  */
 const isEvidenceEnough = (filter: LocationFilter, location: SnapshotLocation) => {
-  return evidenceHolds(location.evidence)(filter);
+  return EVIDENCE_HOLDS.get(location.evidence)(filter);
 };
 
 /**

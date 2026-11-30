@@ -61,7 +61,7 @@ export const redirectsFor = (variant: SnapshotDownloadVariant): RedirectPolicy<S
     httpFailure: fileHttpFailure,
     maxRedirects: MAX_REDIRECTS,
     vet: (url, base) => {
-      return requireUrlWith(FILE_URL_FAILURES, LookupTable.get(VARIANT_POLICIES, variant))(url, base);
+      return requireUrlWith(FILE_URL_FAILURES, VARIANT_POLICIES.get(variant))(url, base);
     },
   };
 };

@@ -1,8 +1,11 @@
 /**
  * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
- * (`IMAGE_SHEEN` of `@studio/ui`) while the preview loads, and its facts sit on a strip of glass along its foot.
+ * (`IMAGE_SHEEN` of `@studio/ui`) while the preview loads, and its facts sit on a strip of glass along its foot. The tile
+ * is a size container, so its facts and buttons give way on the short tiles the grid lays out (see the container rules
+ * below).
  */
 .tile {
+  container-type: size;
   position: relative;
   display: block;
   height: 100%;
@@ -45,12 +48,14 @@
 }
 
 /**
- * Where a pointer hovers, the Copy ID and Collections buttons show over the tile that is hovered or holds focus.
+ * Where a pointer hovers, the Copy ID and Collections buttons show over the tile that is hovered or holds focus; until
+ * then they take no press, so a click on the tile reaches its Open button.
  */
 @media (hover: hover) {
   .copyId:not(:focus-visible),
   .collect:not(:focus-visible) {
     opacity: 0;
+    pointer-events: none;
   }
 
   .tile:hover .copyId,
@@ -58,6 +63,7 @@
   .tile:focus-within .copyId,
   .tile:focus-within .collect {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -120,4 +126,26 @@
   width: var(--size-icon-small);
   height: var(--size-icon-small);
   fill: currentColor;
+}
+
+/**
+ * On a short tile the facts strip would cover most of the preview, hiding the crossed-out picture of a thumbnail that
+ * could not be loaded: it keeps its first two lines, its source and its capture date with the original's size, and the
+ * Collections button, which only opens the lightbox as the tile's Open button does, would lie over the tile's centre, so
+ * it gives way. On the shortest tiles the facts give way altogether, and the lightbox shows them.
+ */
+@container (max-height: 12rem) {
+  .facts > :nth-child(n + 3) {
+    display: none;
+  }
+
+  .collect {
+    display: none;
+  }
+}
+
+@container (max-height: 7rem) {
+  .facts {
+    display: none;
+  }
 }

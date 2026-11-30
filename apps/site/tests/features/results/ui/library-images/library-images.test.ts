@@ -116,7 +116,7 @@ const ListingHost = Html.component({
     },
   },
   view: (h, model) => {
-    const props = LookupTable.get(LISTINGS, h.props.listing);
+    const props = LISTINGS.get(h.props.listing);
 
     return h.main.children(
       h.p.children(
@@ -159,7 +159,7 @@ layer(TestHost.layer())('Library images', (it) => {
   });
 
   it('gives the viewer the images of the page it lists, stand-ins while it loads and busy while it fetches one', () => {
-    const viewed = Array.map([LookupTable.get(LISTINGS, 'loaded'), LookupTable.get(LISTINGS, 'loading'), LookupTable.get(LISTINGS, 'waiting'), LookupTable.get(LISTINGS, 'empty'), LookupTable.get(LISTINGS, 'failed')], (props) => {
+    const viewed = Array.map([LISTINGS.get('loaded'), LISTINGS.get('loading'), LISTINGS.get('waiting'), LISTINGS.get('empty'), LISTINGS.get('failed')], (props) => {
       const { images, isPlaceholder, isWaiting } = libraryViewerImages(props);
 
       return [images.length, isPlaceholder, isWaiting];

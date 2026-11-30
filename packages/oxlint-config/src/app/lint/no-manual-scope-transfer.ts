@@ -9,7 +9,7 @@ import { bannedMembersRule } from '../../shared/lib/banned-members.ts';
  */
 export const noManualScopeTransfer = bannedMembersRule({
   description: 'Disallow HttpEffect.scopeTransferToStream and HttpEffect.scopeDisableClose, which the web handler applies to the bodies it sends.',
-  members: ['HttpEffect.scopeDisableClose', 'HttpEffect.scopeTransferToStream', 'http.HttpEffect.scopeDisableClose', 'http.HttpEffect.scopeTransferToStream'],
+  members: ['HttpEffect.scopeDisableClose', 'HttpEffect.scopeTransferToStream'],
   message:
     'The web handler transfers the request scope to every stream body it sends and skips the bodies it omits, such as a `HEAD` answer; a manual transfer leaves the scope open when the body is never started. Return the `HttpServerResponse.stream` as it is.',
   messageId: 'manualScopeTransfer',

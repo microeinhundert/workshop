@@ -1,4 +1,5 @@
-import { Array, Function, Match, Option, Order, pipe, Struct } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Option, Order, pipe, Struct } from 'effect';
 
 import type { SnapshotId, SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot, SnapshotOrigin } from '#src/shared/model/snapshot.ts';
@@ -8,8 +9,17 @@ import type { Snapshot, SnapshotOrigin } from '#src/shared/model/snapshot.ts';
  * date, the camera and the authenticity from the file's own metadata, which an aggregator never does, so a lower rank
  * wins.
  */
+const RANKS = LookupTable.make<SnapshotProviderName, number>({
+  commons: 0,
+  flickr: 2,
+  openverse: 1,
+});
+
+/**
+ * The rank of a provider's record, a lower rank winning.
+ */
 const rankOf = (provider: SnapshotProviderName) => {
-  return Match.value(provider).pipe(Match.when('commons', Function.constant(0)), Match.when('openverse', Function.constant(1)), Match.when('flickr', Function.constant(2)), Match.exhaustive);
+  return RANKS.get(provider);
 };
 
 /**

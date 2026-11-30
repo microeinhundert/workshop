@@ -7,6 +7,7 @@ import { eachObjectRows } from '../each-object-rows.ts';
 import { noChangedAfterLoaded } from '../no-changed-after-loaded.ts';
 import { noDomOutsidePrimitives } from '../no-dom-outside-primitives.ts';
 import { noEffectRunInComponents } from '../no-effect-run-in-components.ts';
+import { noPropCopyInInit } from '../no-prop-copy-in-init.ts';
 import { noSceneStart } from '../no-scene-start.ts';
 import { noSkeletonComponents } from '../no-skeleton-components.ts';
 import { oneComponentPerFile } from '../one-component-per-file.ts';
@@ -14,6 +15,7 @@ import { pastTenseMessages } from '../past-tense-messages.ts';
 import { pickCapturedContext } from '../pick-captured-context.ts';
 import { preferControlledFormValue } from '../prefer-controlled-form-value.ts';
 import { preferKitForm } from '../prefer-kit-form.ts';
+import { routerSubscriptionInRoot } from '../router-subscription-in-root.ts';
 import { uiDefinitionName } from '../ui-definition-name.ts';
 import { uiSchemaTypeName } from '../ui-schema-type-name.ts';
 import { viewFunctionCase } from '../view-function-case.ts';
@@ -32,6 +34,7 @@ export const uiRules = {
   'no-changed-after-loaded': noChangedAfterLoaded,
   'no-dom-outside-primitives': noDomOutsidePrimitives,
   'no-effect-run-in-components': noEffectRunInComponents,
+  'no-prop-copy-in-init': noPropCopyInInit,
   'no-scene-start': noSceneStart,
   'no-skeleton-components': noSkeletonComponents,
   'one-component-per-file': oneComponentPerFile,
@@ -39,6 +42,7 @@ export const uiRules = {
   'pick-captured-context': pickCapturedContext,
   'prefer-controlled-form-value': preferControlledFormValue,
   'prefer-kit-form': preferKitForm,
+  'router-subscription-in-root': routerSubscriptionInRoot,
   'ui-definition-name': uiDefinitionName,
   'ui-schema-type-name': uiSchemaTypeName,
   'view-function-case': viewFunctionCase,

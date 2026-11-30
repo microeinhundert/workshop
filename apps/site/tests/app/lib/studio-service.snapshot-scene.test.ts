@@ -109,6 +109,7 @@ layer(applicationLayer, {
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
       assert.deepStrictEqual(failure.reason, LicenceNotPermitted.make());
+      assert.include(failure.message, 'commons:1 cannot be used');
       assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });
   });

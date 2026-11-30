@@ -12,13 +12,16 @@ import { SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-downloa
 import type { SnapshotDownloadRequest } from '#src/shared/model/snapshot-download-request.ts';
 
 /**
- * A download the rights or the original's availability refuse, as the refusal that says why in words.
+ * A download the rights or the original's availability refuse of a photograph, as the refusal that names the photograph
+ * and says why in words.
  */
-const refused = (reason: SnapshotDownloadRefusal) => {
-  return SnapshotDownloadRefusedError.make({
-    message: refusalNote(reason),
-    reason,
-  });
+const refused = (detail: SnapshotDetail) => {
+  return (reason: SnapshotDownloadRefusal) => {
+    return SnapshotDownloadRefusedError.make({
+      message: `${detail.id} cannot be used: ${refusalNote(reason)}`,
+      reason,
+    });
+  };
 };
 
 /**
@@ -28,7 +31,7 @@ const refused = (reason: SnapshotDownloadRefusal) => {
 export const requireRights = (detail: SnapshotDetail, mode: LicenceMode) => {
   return domain(() => {
     return requireDownloadRights(detail, mode);
-  }).pipe(Effect.mapError(refused));
+  }).pipe(Effect.mapError(refused(detail)));
 };
 
 /**
@@ -38,7 +41,7 @@ export const requireRights = (detail: SnapshotDetail, mode: LicenceMode) => {
 export const downloadTarget = (detail: SnapshotDetail, mode: LicenceMode, variant: SnapshotDownloadVariant) => {
   return domain(() => {
     return requireDownloadTarget(detail, mode, variant);
-  }).pipe(Effect.mapError(refused));
+  }).pipe(Effect.mapError(refused(detail)));
 };
 
 /**

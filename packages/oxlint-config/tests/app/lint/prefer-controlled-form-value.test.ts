@@ -11,12 +11,12 @@ const ERROR = {
 ruleTester.run('studio/prefer-controlled-form-value', preferControlledFormValue, {
   invalid: [
     {
-      code: "const view = (h, field) => field.control(h.input).attr('value', draft);",
+      code: "const view = (h, field) => field.control(h.input).attr('value', draft).on('input', typed);",
       errors: [ERROR],
       name: 'a value attribute on a control drawn through a part',
     },
     {
-      code: "const view = (h) => h.input.attr('value', query).class(styles.control);",
+      code: "const view = (h) => h.input.attr('value', query).on('input', typed).class(styles.control);",
       errors: [ERROR],
       name: 'a value attribute on an input',
     },
@@ -26,7 +26,7 @@ ruleTester.run('studio/prefer-controlled-form-value', preferControlledFormValue,
       name: 'a checked attribute after other builder steps',
     },
     {
-      code: 'const view = (h) => h.textarea.attrs({ name: field, value: text });',
+      code: "const view = (h) => h.textarea.attrs({ name: field, value: text }).on('input', typed);",
       errors: [ERROR],
       name: 'a value property of attrs on a textarea',
     },
@@ -41,12 +41,20 @@ ruleTester.run('studio/prefer-controlled-form-value', preferControlledFormValue,
       name: 'a selected attribute on an option',
     },
     {
-      code: 'const view = (h) => h.label.children(h.input.attr(`value`, query));',
+      code: "const view = (h) => h.label.children(h.input.attr(`value`, query).on('input', typed));",
       errors: [ERROR],
       name: 'a control nested in another element',
     },
   ],
   valid: [
+    {
+      code: "const view = (h) => h.input.attr('value', initialName).attr('name', 'name');",
+      name: 'an input without an input handler, whose value attribute is the initial value the form reads on submit',
+    },
+    {
+      code: 'const view = (h) => h.textarea.attrs({ name: field, value: initialText });',
+      name: 'a textarea without an input handler',
+    },
     {
       code: 'const view = (h) => h.input.value(query).checked(on).class(styles.control);',
       name: 'the controlled methods',

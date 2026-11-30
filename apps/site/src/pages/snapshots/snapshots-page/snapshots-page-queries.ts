@@ -96,6 +96,7 @@ export const SNAPSHOTS_PAGE_QUERIES = {
     },
     debounce: SEARCH_PAUSE,
     dropPrevious: true,
+    onChange: Function.constant(SnapshotsPageMessage.LoadedSnapshots()),
     query: SearchSnapshots,
   },
 };

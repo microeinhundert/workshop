@@ -16,9 +16,10 @@ A static table read by a key that is not a literal. `Record.get` infers its key 
 const Tone = LookupTable.make({ error: 'red', info: 'blue' }); // keys and values inferred as literals
 const Weight = LookupTable.make<Level, number>({ low: 1, high: 3 }); // exhaustive over `Level`, no `satisfies`
 
-LookupTable.get(Tone, 'info'); // 'blue', total for a key of the table
-LookupTable.lookup(Tone, input); // Option of the value, for any string
-LookupTable.isKey(Tone)(input); // a refinement of the string to the table's keys (Schema.is)
+Tone.get('info'); // 'blue', total for a key of the table
+Tone.lookup(input); // Option of the value, for any string
+Tone.isKey(input); // a refinement of the input to the table's keys (Schema.is)
+Weight.toEntries(); // [['low', 1], ['high', 3]], every entry in the order it was made
 Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 ```
 
@@ -26,8 +27,8 @@ Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 - `make<Key, Value>(entries)` types the table: the entries must have exactly the keys of `Key`, each a `Value`. A missing key, an extra key and a wrong value are type errors for inline entries (a variable skips the excess-key check), and `get` returns `Value`. Use it for a table that has to cover a union; never write `satisfies` or `as` on the entries.
 - `make<Entries>(entries)` takes an entries type instead, for an exhaustive table whose value type differs by key (`make<{ readonly count: number; readonly label: string }>({ … })`, or a mapped type over a union): a missing key, an extra key and a wrong value are type errors, and `get` returns the value type of that key.
 - An empty table, a string index signature, a template-literal key, an optional key, a number key and a symbol key are rejected at the type level: `get` would not be total, and `Object.keys` reads a number key back as a string.
-- `get` and `lookup` are data-first and data-last (`pipe(Tone, LookupTable.lookup(input))`). The table is pipeable (`Tone.pipe(LookupTable.get('info'))`).
-- `isKey(table)` is `Schema.is(table.keys)`, and `lookup` narrows through it before it reads the entries. `keys` is built from the keys at run time, so it is typed as their union and not as a tuple: decode and narrow with it, do not derive schemas from it that need the keys in order. A failed decoding says `Expected "error" | "weight"`, but `keys` has no JSON Schema (Effect exports an opaque declaration without a structural codec as an unconstrained schema, `{}`; its `toCodecJson` annotation would give it one, but the target would be `Schema.Literals` of the run-time keys, a widened array, which Effect documents as unsupported): do not put it in a schema that is exported as JSON Schema, such as an MCP tool's input or output; use `Schema.Literals([…])` there.
+- A table reads its own entries: `get`, `lookup`, `isKey` and `toEntries` are methods of the table, never functions that take it. They are bound to the table, so each can be passed as a callback (`Array.filter(names, Tone.isKey)`). The table is pipeable (`Tone.pipe(fn)`).
+- `isKey` is `Schema.is(table.keys)`, and `lookup` narrows through it before it reads the entries. `keys` is built from the keys at run time, so it is typed as their union and not as a tuple: decode and narrow with it, do not derive schemas from it that need the keys in order. A failed decoding says `Expected "error" | "weight"`, but `keys` has no JSON Schema (Effect exports an opaque declaration without a structural codec as an unconstrained schema, `{}`; its `toCodecJson` annotation would give it one, but the target would be `Schema.Literals` of the run-time keys, a widened array, which Effect documents as unsupported): do not put it in a schema that is exported as JSON Schema, such as an MCP tool's input or output; use `Schema.Literals([…])` there.
 
 `studio/prefer-lookup-table` reports a `const` object literal that is read by a computed key, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`; an object read only by property name stays a plain object. It also reports a `satisfies` or `as` on the entries passed to `LookupTable.make` (also `as const`, and a wrapper on a `const` passed to it), which takes type arguments instead, and entries that are not an object literal: a variable skips the excess-property check, so an extra key compiles and `isKey` narrows to it; pass the entries inline.
 
