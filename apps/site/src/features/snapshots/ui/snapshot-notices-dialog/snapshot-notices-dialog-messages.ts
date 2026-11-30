@@ -12,6 +12,6 @@ export const SnapshotNoticesDialogModel = Schema.Struct({
  * What happens in the dialog: the person opened it or closed it.
  */
 export const SnapshotNoticesDialogMessage = UiSchema.TaggedEnum({
-  ClickedOpen: {},
   RequestedCloseNotices: {},
+  RequestedOpenNotices: {},
 });

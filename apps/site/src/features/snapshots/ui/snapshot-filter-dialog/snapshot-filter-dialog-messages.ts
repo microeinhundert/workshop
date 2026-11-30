@@ -30,7 +30,6 @@ export const SnapshotFilterDialogMessage = UiSchema.TaggedEnum({
     name: SnapshotFilterNameSchema,
     value: Schema.String,
   },
-  ClickedOpen: {},
   ClickedSaveDefaults: {},
   ClosedChoice: {
     name: SnapshotFilterNameSchema,
@@ -39,6 +38,7 @@ export const SnapshotFilterDialogMessage = UiSchema.TaggedEnum({
     name: SnapshotFilterNameSchema,
   },
   RequestedCloseFilters: {},
+  RequestedOpenFilters: {},
 });
 
 /**

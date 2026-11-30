@@ -189,11 +189,6 @@ export const SnapshotFilterDialog = Html.component({
         }),
       );
     },
-    ClickedOpen: ($) => {
-      return $.evolve({
-        isOpen: true,
-      });
-    },
     ClickedSaveDefaults: ($) => {
       return $.emit(SnapshotFilterDialogEvents.RequestedSaveDefaults());
     },
@@ -217,12 +212,17 @@ export const SnapshotFilterDialog = Html.component({
         openChoice: Option.none(),
       });
     },
+    RequestedOpenFilters: ($) => {
+      return $.evolve({
+        isOpen: true,
+      });
+    },
   },
   view: (h, model) => {
     return h.div.class(styles.root).children(
       Modal(h, {
         onClose: SnapshotFilterDialogMessage.RequestedCloseFilters(),
-        onOpen: SnapshotFilterDialogMessage.ClickedOpen(),
+        onOpen: SnapshotFilterDialogMessage.RequestedOpenFilters(),
         props: {
           id: DIALOG_ID,
           open: model.isOpen,

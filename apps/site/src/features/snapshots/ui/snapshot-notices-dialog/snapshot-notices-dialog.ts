@@ -110,7 +110,7 @@ const SnapshotNoticesDialogOpen = (h: Html.H<typeof SnapshotNoticesDialogMessage
  * The search notices dialog of the Snapshot Finder (`#snapshot-notices-dialog`): an orange warning button in the page's
  * header, there while the search has anything to say about itself, opens a modal dialog "About this search" that lists
  * the providers that could not answer and the notes about the search, each a quiet row. Escape and the close button
- * close it, and focus goes back to the button (the dialog's trigger part). With no notices it stays closed. A restored page shows the dialog closed.
+ * close it, and focus goes back to the button (the dialog's trigger part). With no notices it ignores a request to open, and the page does not draw it. A restored page shows the dialog closed.
  */
 export const SnapshotNoticesDialog = Html.component({
   message: SnapshotNoticesDialogMessage,
@@ -129,14 +129,18 @@ export const SnapshotNoticesDialog = Html.component({
     };
   },
   update: {
-    ClickedOpen: ($) => {
-      return $.evolve({
-        isOpen: true,
-      });
-    },
     RequestedCloseNotices: ($) => {
       return $.evolve({
         isOpen: false,
+      });
+    },
+    RequestedOpenNotices: ($) => {
+      if (noticeCountOf($.props) === 0) {
+        return $.model;
+      }
+
+      return $.evolve({
+        isOpen: true,
       });
     },
   },
@@ -144,10 +148,10 @@ export const SnapshotNoticesDialog = Html.component({
     return h.div.class(styles.root).children(
       Modal(h, {
         onClose: SnapshotNoticesDialogMessage.RequestedCloseNotices(),
-        onOpen: SnapshotNoticesDialogMessage.ClickedOpen(),
+        onOpen: SnapshotNoticesDialogMessage.RequestedOpenNotices(),
         props: {
           id: DIALOG_ID,
-          open: model.isOpen && noticeCountOf(h.props) > 0,
+          open: model.isOpen,
         },
         view: (dialog) => {
           return h.div.children(

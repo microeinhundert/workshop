@@ -2,11 +2,11 @@ import type { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { IconButtonLink } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { Function, Option, Predicate } from 'effect';
+import { Array, Function, Number, Option, pipe, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
-import type { SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
+import { noticeCountOf, type SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { SnapshotActiveFilters } from '#src/features/snapshots/ui/snapshot-active-filters/snapshot-active-filters.ts';
 import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
 import { SnapshotNoticesDialog } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.ts';
@@ -133,14 +133,31 @@ const SnapshotsPageActiveFilters = (h: Html.H<typeof SnapshotsPageMessage.Type>,
 };
 
 /**
+ * The search notices dialog, drawn only while the search has notices, so it starts closed each time they come back;
+ * nothing while there are none.
+ */
+const SnapshotsPageNotices = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
+  return pipe(
+    options.props.notices,
+    Option.liftPredicate((notices) => {
+      return Number.isGreaterThan(noticeCountOf(notices), 0);
+    }),
+    Option.toArray,
+    Array.map((notices) => {
+      return SnapshotNoticesDialog(h, {
+        props: notices,
+      });
+    }),
+  );
+};
+
+/**
  * The search's controls: the button that opens the search and filter dialog, and the buttons to the collections and the
  * favorites.
  */
 const SnapshotsPageSearchControls = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   return [
-    SnapshotNoticesDialog(h, {
-      props: options.props.notices,
-    }),
+    ...SnapshotsPageNotices(h, options),
     SnapshotsPageFilters(h, options),
     ButtonLink(h, {
       props: {
