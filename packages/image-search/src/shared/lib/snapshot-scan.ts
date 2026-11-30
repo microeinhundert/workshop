@@ -30,9 +30,8 @@ export interface Track {
 /**
  * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
  * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again (`round`, the providers
- * whose pages formed it, none when the scan starts a new one) with the origin keys of the photographs of it already shown (`shown`),
- * whether that round could not be asked as it was (`stalled`: a provider of it did not answer, so nothing of it is taken) and
- * every provider's track.
+ * whose pages formed it, none when the scan starts a new one) with the origin keys of the photographs of it already shown
+ * (`shown`) and every provider's track.
  */
 export interface Scan {
   readonly candidates: number;
@@ -43,7 +42,6 @@ export interface Scan {
   readonly round: readonly SnapshotProviderName[];
   readonly rounds: number;
   readonly shown: readonly SnapshotId[];
-  readonly stalled: boolean;
   readonly tracks: readonly Track[];
 }
 
@@ -94,14 +92,6 @@ const isOutOfBudget = (scan: Scan) => {
 };
 
 /**
- * Whether the scan could not take a round, because a provider that formed it was unavailable or rate-limited, so the scan
- * ends with the snapshots of the rounds it finished before.
- */
-const isStalled = (scan: Scan) => {
-  return scan.stalled;
-};
-
-/**
  * Whether a failure passes with time: the provider is unavailable or asked to slow down (a provider held to an earlier
  * wait is rate-limited too). Any other, such as a provider turned off or one whose answer cannot be read, does not.
  */
@@ -135,10 +125,9 @@ export const isAsked = (scan: Scan, track: Track) => {
 };
 
 /**
- * Whether the scan stops after a round: it holds a page's worth, no provider is left to ask, the budget is spent or the
- * round stalled.
+ * Whether the scan stops after a round: it holds a page's worth, no provider is left to ask or the budget is spent.
  */
-const isStopping = pipe(isFull, Predicate.or(isExhausted), Predicate.or(isOutOfBudget), Predicate.or(isStalled));
+const isStopping = pipe(isFull, Predicate.or(isExhausted), Predicate.or(isOutOfBudget));
 
 /**
  * Whether the scan stopped on the budget while a provider has more: not full and not exhausted, yet out of budget.
@@ -271,7 +260,6 @@ export const firstScan = (providers: readonly SnapshotProviderPort[], position: 
     round: sizes.resumed.providers,
     rounds: 0,
     shown: sizes.resumed.shown,
-    stalled: false,
     tracks: Array.map(providers, (port) => {
       return {
         failure: Option.none(),

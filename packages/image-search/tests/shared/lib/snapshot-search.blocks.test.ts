@@ -54,7 +54,7 @@ const statusOf = (
 };
 
 describe('Snapshot search of providers that asked to wait', () => {
-  it.effect('does not ask a provider again until its Retry-After wait ends, and lists it as rate-limited while the page stalls on it', () => {
+  it.effect('does not ask a provider again until its Retry-After wait ends, and lists it as rate-limited meanwhile', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const blocks = yield* memoryProviderBlocks;
@@ -79,7 +79,7 @@ describe('Snapshot search of providers that asked to wait', () => {
           }),
         ),
       );
-      assert.deepStrictEqual([page.snapshots.length, page.scan.stalled], [0, true]);
+      assert.strictEqual(page.snapshots.length, 1);
     });
   });
 

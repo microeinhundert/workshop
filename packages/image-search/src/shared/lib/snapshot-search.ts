@@ -82,7 +82,6 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
       isBudgetSpent: isBudgetSpent(scan),
       providers: Array.map(scan.tracks, providerScanOf),
       requests: scan.requests,
-      stalled: scan.stalled,
     },
     snapshots: rankSnapshots(scan.kept),
   });
@@ -124,10 +123,10 @@ const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart,
  * once with every origin known, what the scan judged and dropped, how each provider answered, and one cursor with the
  * position of each provider's results. A page that ends inside a round leaves the providers at the positions that round
  * asked, and the cursor names them and the photographs of the round shown, so the next page continues right after the
- * last snapshot. A round in which a provider is unavailable or rate-limited (or held to an earlier wait, which is
- * rate-limited too) is not taken: the page keeps the snapshots of the rounds it finished before, lists the provider as
- * failed and is `stalled`, and its cursor stands where those rounds left it, so a later page asks the round again. A
- * provider that fails for another reason (`ProviderNotConfigured`, `ProviderResponseInvalid`) is left out of the round and
+ * last snapshot. A provider that is unavailable or rate-limited (or held to an earlier wait, which is rate-limited too) is left
+ * out of the round it fails in and listed as failed; it keeps its position and a later round asks it again, so a photograph
+ * it shares with another provider may come back under its own ID, with the same origin key. A provider that fails for another
+ * reason (`ProviderNotConfigured`, `ProviderResponseInvalid`) is left out of the round and
  * counts as ended in the cursor, so the search can reach its end without it. A provider that asked to wait (`Retry-After`)
  * is not asked again until its wait ends, in this search or any later one (`ProviderBlocks`); the search fails only when
  * every provider failed. The capture date always passes the strict rule for the rolling five-year window on today's date

@@ -210,7 +210,6 @@ describe('Snapshot search paging', () => {
           },
         ],
         requests: 1,
-        stalled: false,
       });
     });
   });

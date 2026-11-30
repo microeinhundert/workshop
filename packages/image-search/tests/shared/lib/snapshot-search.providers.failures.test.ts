@@ -3,11 +3,11 @@ import { Array, Effect, Option, Predicate, Ref } from 'effect';
 
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { ProviderRateLimited, ProviderUnavailable } from '#src/shared/model/snapshot-failures.ts';
-import { ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
+import { PAGE_TARGET, ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
 import { AFTER_FIRST_PAGE, eligible, FIRST_PAGE, onTestDay, providerAnswering, providerFailingOnce, providerFailure, providerPaging, providerScripted, takenOn, withProviders } from '#tests/helpers/snapshot-providers.ts';
 
 describe('Snapshot search over several providers that fail', () => {
-  it.effect('stalls the page, taking nothing, and names the failure of the provider that is rate-limited, asking it no more', () => {
+  it.effect('keeps the other provider results and names the failure of the provider that is rate-limited, asking it no more', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const commons = yield* providerPaging([eligible(1, 25), eligible(100, 25), eligible(200, 25)]);
@@ -30,7 +30,8 @@ describe('Snapshot search over several providers that fail', () => {
         return scan.provider === 'openverse';
       });
 
-      assert.deepStrictEqual([page.snapshots.length, page.scan.stalled, asked.length], [0, true, 1]);
+      assert.strictEqual(page.snapshots.length, PAGE_TARGET);
+      assert.strictEqual(asked.length, 1);
 
       assert.deepStrictEqual(
         Option.map(status, (scan) => {

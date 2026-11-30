@@ -1,7 +1,7 @@
 ---- MODULE SnapshotPaging ----
 \* The snapshot search paging protocol of @studio/image-search (the files are under packages/image-search/src/shared/):
 \*   lib/snapshot-search.ts   (searchSnapshots, scanProviders, pageOf)
-\*   lib/snapshot-round.ts    (takeAnswers: isStalling, takeRound, shownAfter, finishRound)
+\*   lib/snapshot-round.ts    (takeAnswers, takeRound, shownAfter, finishRound)
 \*   lib/snapshot-scan.ts     (firstScan, isAsked, isScanDone, takeInto, isTransientFailure, cursorPositionOf)
 \*   lib/search-position.ts   (nextCursorField, resumedEntries)
 \*   model/snapshot-cursor.ts (ResumedRound)
@@ -10,11 +10,10 @@
 \* every photograph is eligible; a photograph's identity is its origin key; "blocked" (ProviderBlocks) is
 \* modelled as a transient failure of that request; a permanent failure (not configured) is sticky.
 \*
-\* The code is the model with all four flags TRUE (the Fixed*.cfg configurations). The flags stay so that the earlier
+\* The code is the model with both flags TRUE (the Fixed*.cfg configurations). A transient failure (unavailable, rate
+\* limited, blocked) never stalls a round: the round is taken from the providers that answered, the failed provider keeps its
+\* position and rejoins a later round, and only the providers that answered advance. The flags stay so that the earlier
 \* designs can be checked again and their counterexamples read:
-\*   StallFresh   - a transient failure stalls a fresh round too, not only a resumed one
-\*   PermFinishes - a permanent failure finishes a resumed round from the providers that answered
-\*                  (otherwise any provider of a resumed round that does not answer stalls it, permanent included)
 \*   PermEnds     - a permanently failed provider counts as ended in the cursor (cursorPositionOf)
 \*   SkipByIds    - the cursor's resumed round names the origin keys it showed (`shown`), not a count
 EXTENDS Naturals, Sequences, FiniteSets
@@ -26,7 +25,7 @@ CONSTANTS
   Budget,        \* REQUEST_BUDGET (rounds per search)
   MaxTrans,      \* total transient failures (unavailable, rate limited, blocked) over the whole run
   MaxPerm,       \* how many providers may break permanently
-  StallFresh, PermFinishes, PermEnds, SkipByIds
+  PermEnds, SkipByIds
 
 Order == IF Layout = "three" THEN <<"commons", "openverse", "flickr">>   \* track order = answer order = merge order
          ELSE <<"commons", "openverse">>
@@ -52,12 +51,12 @@ Shared == {id \in Ids : Cardinality({p \in P : id \in IdsOf(p)}) > 1}
 VARIABLES
   cursor,     \* the cursor the client holds: positions, resumed round, skipped (or skipped keys), more
   phase,      \* "idle" (client between pages) | "scan" (a searchSnapshots call is running)
-  sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds, sStalled,   \* the Scan
+  sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds,   \* the Scan
   broken,     \* providers that fail permanently from now on
   transLeft,  \* transient failures still possible
   shownOn     \* per photograph, on how many pages it was shown (capped at 2)
 
-vars == <<cursor, phase, sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds, sStalled, broken, transLeft, shownOn>>
+vars == <<cursor, phase, sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds, broken, transLeft, shownOn>>
 Outcomes == {"ok", "trans", "perm"}
 
 TypeOK ==
@@ -70,7 +69,7 @@ Init ==
   /\ cursor = [pos |-> [p \in P |-> 1], round |-> {}, skip |-> 0, skipIds |-> {}, more |-> TRUE]
   /\ phase = "idle"
   /\ sPos = [p \in P |-> 1] /\ sFail = [p \in P |-> "none"] /\ sRound = {} /\ sSkip = 0
-  /\ sSkipIds = {} /\ sKept = {} /\ sRounds = 0 /\ sStalled = FALSE
+  /\ sSkipIds = {} /\ sKept = {} /\ sRounds = 0
   /\ broken = {} /\ transLeft = MaxTrans /\ shownOn = [i \in Ids |-> 0]
 
 Done == ~cursor.more
@@ -84,7 +83,6 @@ ScanDone ==
   /\ \/ Cardinality(sKept) >= PageSize
      \/ ~\E p \in P : IsActive(p)
      \/ sRounds >= Budget
-     \/ sStalled
 
 \* dedupeSnapshots: first occurrence keeps its place
 RECURSIVE Dedupe(_, _)
@@ -106,7 +104,7 @@ Request ==
   /\ phase = "idle" /\ cursor.more
   /\ phase' = "scan"
   /\ sPos' = cursor.pos /\ sFail' = [p \in P |-> "none"] /\ sRound' = cursor.round
-  /\ sSkip' = cursor.skip /\ sSkipIds' = cursor.skipIds /\ sKept' = {} /\ sRounds' = 0 /\ sStalled' = FALSE
+  /\ sSkip' = cursor.skip /\ sSkipIds' = cursor.skipIds /\ sKept' = {} /\ sRounds' = 0
   /\ UNCHANGED <<cursor, broken, transLeft, shownOn>>
 
 \* scanProviders + askProvider + takeAnswers: one round, each asked provider answers or fails
@@ -118,10 +116,6 @@ Round ==
          Answered == {p \in Asked : out[p] = "ok"}
          AnsSeq == SelectSeq(Order, LAMBDA p : p \in Answered)
          Merged == Dedupe(Concat([i \in 1..Len(AnsSeq) |-> Pages[AnsSeq[i]][sPos[AnsSeq[i]]]], 1), <<>>)
-         Stall ==
-           \/ /\ sRound # {}
-              /\ IF PermFinishes THEN TransIn # {} ELSE ~(sRound \subseteq Answered)
-           \/ StallFresh /\ sRound = {} /\ TransIn # {}
          Cands == IF SkipByIds THEN SelectSeq(Merged, LAMBDA id : id \notin sSkipIds) ELSE SeqDrop(Merged, sSkip)
          R == Take(sKept, Cands, 0)
          taken == R[2]
@@ -132,20 +126,16 @@ Round ==
         /\ transLeft' = transLeft - Cardinality(TransIn)
         /\ sFail' = [p \in P |-> IF p \in Asked /\ out[p] # "ok" THEN out[p] ELSE sFail[p]]
         /\ sRounds' = sRounds + 1
-        /\ IF Stall
-           THEN /\ sStalled' = TRUE
-                /\ UNCHANGED <<sPos, sRound, sSkip, sSkipIds, sKept>>
-           ELSE /\ sStalled' = FALSE
-                /\ sKept' = R[1]
-                /\ IF taken < Len(Cands)
-                   THEN \* the page ends inside the round: providers stay, the cursor counts what was taken
-                        /\ sRound' = Answered
-                        /\ sSkip' = sSkip + taken
-                        /\ sSkipIds' = sSkipIds \cup Range(SubSeq(Cands, 1, taken))
-                        /\ UNCHANGED sPos
-                   ELSE \* finishRound: answering providers move on to their continuation
-                        /\ sPos' = [p \in P |-> IF p \in Answered THEN sPos[p] + 1 ELSE sPos[p]]
-                        /\ sRound' = {} /\ sSkip' = 0 /\ sSkipIds' = {}
+        /\ sKept' = R[1]
+        /\ IF taken < Len(Cands)
+           THEN \* the page ends inside the round: the providers that answered stay, the cursor names what was shown
+                /\ sRound' = Answered
+                /\ sSkip' = sSkip + taken
+                /\ sSkipIds' = (sSkipIds \cup Range(SubSeq(Cands, 1, taken))) \cap Range(Merged)
+                /\ UNCHANGED sPos
+           ELSE \* finishRound: the providers that answered move on to their continuation, a failed one stays
+                /\ sPos' = [p \in P |-> IF p \in Answered THEN sPos[p] + 1 ELSE sPos[p]]
+                /\ sRound' = {} /\ sSkip' = 0 /\ sSkipIds' = {}
   /\ UNCHANGED <<cursor, phase, shownOn>>
 
 \* searchSnapshots ends: fails when every provider failed, else pageOf / nextCursorField
@@ -162,7 +152,7 @@ Finish ==
                            skip |-> IF resumed THEN sSkip ELSE 0,
                            skipIds |-> IF resumed THEN sSkipIds ELSE {},
                            more |-> ~\A p \in P : pos[p] = Ended(p)]
-  /\ UNCHANGED <<sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds, sStalled, broken, transLeft>>
+  /\ UNCHANGED <<sPos, sFail, sRound, sSkip, sSkipIds, sKept, sRounds, broken, transLeft>>
 
 Next == Request \/ Round \/ Finish
 

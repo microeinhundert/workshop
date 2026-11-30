@@ -9,7 +9,7 @@ import { choiceToast, copyToast } from '#src/features/snapshots/client/snapshot-
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
-import { askedForMore } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
@@ -219,7 +219,11 @@ export const SnapshotsPageNoDeps = Html.component({
       );
     },
     RequestedMoreSnapshots: ($) => {
-      return askedForMore($.queries.snapshots, $);
+      if (!hasMoreToLoad($.queries.snapshots)) {
+        return $.model;
+      }
+
+      return $.loadMore('snapshots');
     },
     RequestedMoveSnapshot: ($, { direction }) => {
       return Option.match(placeOf($.props, $.model, $.queries)[direction], {

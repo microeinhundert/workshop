@@ -140,5 +140,4 @@ export const CLEAN_SCAN: SnapshotScan = {
     },
   ],
   requests: 1,
-  stalled: false,
 };
