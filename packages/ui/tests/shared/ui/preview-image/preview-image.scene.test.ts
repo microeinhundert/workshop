@@ -9,6 +9,7 @@ import { Motion } from '#src/shared/ui/motion/motion.ts';
 import { PreviewImageMessage } from '#src/shared/ui/preview-image/preview-image-messages.ts';
 import { PreviewImage, SettleCompleteImage, WaitBeforeRetry } from '#src/shared/ui/preview-image/preview-image.ts';
 import { summer } from '#tests/helpers/preview-image-fixtures.ts';
+import { expectSharedMounts } from '#tests/helpers/shared-mounts.ts';
 
 /**
  * The preview's image.
@@ -35,7 +36,7 @@ const SETTLE = SettleCompleteImage();
  * Fails the preview's image to load, then lets the pause before it is tried again run out, `times` times.
  */
 const failAndRetry = (scene: HtmlScene.Steps<typeof PreviewImage>, times: number) => {
-  return Array.reduce(Array.range(1, times), scene.expectMount(SETTLE), (steps) => {
+  return Array.reduce(Array.range(1, times), expectSharedMounts(scene), (steps) => {
     return steps.fire(IMAGE, 'error').expect(IMAGE).toBeAbsent().resolve(WaitBeforeRetry, PreviewImageMessage.CompletedWaitBeforeRetry()).expectMount(FADE_IN).expect(IMAGE).toExist();
   });
 };
@@ -45,7 +46,7 @@ describe('PreviewImage scene', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(PreviewImage, summer('labelled'));
 
-      scene.expectMount(SETTLE).expect(IMAGE).toHaveAttributes({
+      expectSharedMounts(scene).expect(IMAGE).toHaveAttributes({
         decoding: 'async',
         draggable: 'false',
         fetchpriority: 'auto',
@@ -60,7 +61,7 @@ describe('PreviewImage scene', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(PreviewImage, summer('labelled'));
 
-      scene.expect(Locator.attr('data-loaded')).toBeAbsent().expectMount(SETTLE).fire(IMAGE, 'load').expect(Locator.attr('data-loaded')).toHaveCount(1);
+      expectSharedMounts(scene).expect(Locator.attr('data-loaded')).toBeAbsent().fire(IMAGE, 'load').expect(Locator.attr('data-loaded')).toHaveCount(1);
     });
   });
 
@@ -79,7 +80,7 @@ describe('PreviewImage scene', () => {
         priority: 'main',
       });
 
-      scene.expectMount(SETTLE).expect(IMAGE).toHaveAttributes({
+      expectSharedMounts(scene).expect(IMAGE).toHaveAttributes({
         fetchpriority: 'high',
         loading: 'eager',
       });
@@ -90,8 +91,7 @@ describe('PreviewImage scene', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(PreviewImage, summer('labelled'));
 
-      scene
-        .expectMount(SETTLE)
+      expectSharedMounts(scene)
         .fire(IMAGE, 'error')
         .expectHas(
           WaitBeforeRetry.make({
