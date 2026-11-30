@@ -2,8 +2,9 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Duration, Effect, FileSystem, Option, Path, pipe, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { decodeReport, hitsOf, parseErrorsOf } from '../src/shared/lib/lint-report.ts';
-import { LintRunFailed, RuleNotNamed } from './lint-rule-failures.ts';
+import { LintRunFailed } from '../src/shared/lib/lint-report-failures.ts';
+import { readHits } from '../src/shared/lib/lint-report.ts';
+import { RuleNotNamed } from './lint-rule-failures.ts';
 
 /**
  * How long a lint run gets to stop when this script is interrupted before it is killed.
@@ -127,25 +128,6 @@ const runLint = Effect.fn('runLint')(
     });
   },
 );
-
-/**
- * The lines the rule reported in the report a lint run printed. A report that does not decode fails the run, and so
- * does one with a parse error, which Oxlint reports without a rule and which leaves its file's reports of the rule
- * missing; the failure names the file and the message of each.
- */
-const readHits = Effect.fn('readHits')(function* (name: string, output: string, code: string) {
-  const report = yield* Effect.mapError(decodeReport(output), (cause) => {
-    return runFailed(name, `its report did not decode; standard output:\n${output}`, cause);
-  });
-
-  const parseErrors = parseErrorsOf(name, report.diagnostics);
-
-  if (!Array.isReadonlyArrayEmpty(parseErrors)) {
-    return yield* runFailed(name, `Oxlint could not parse a file, so the reports of the rule are incomplete:\n${Array.join(parseErrors, '\n')}`, parseErrors);
-  }
-
-  return hitsOf(name, report.diagnostics, code);
-});
 
 /**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's

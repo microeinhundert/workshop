@@ -1,4 +1,6 @@
-import { Array, Function, Option, pipe, Predicate, Result, Schema } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+
+import { LintRunFailed } from './lint-report-failures.ts';
 
 /**
  * Where a diagnostic points.
@@ -16,8 +18,8 @@ const LabelSchema = Schema.Struct({
 });
 
 /**
- * One diagnostic of Oxlint's JSON report: its file, message and positions, and the rule that reported it. A parse
- * error has no `code`, since no rule raised it.
+ * One diagnostic of Oxlint's JSON report: its file, message and positions, and the rule that reported it. A diagnostic
+ * no rule raised, a parse error, has no `code` (the key is absent from the report, not `null`).
  */
 const DiagnosticSchema = Schema.Struct({
   code: Schema.optionalKey(Schema.String),
@@ -59,10 +61,11 @@ const positionOf = (labels: Diagnostic['labels']): string => {
 };
 
 /**
- * A diagnostic as one line: `<package>/<file>:<line>:<column> <message>`.
+ * A diagnostic as one line: `<package>/<file>:<line>:<column> <message>`. The file reads with `/` on every platform,
+ * since a report written on Windows separates with `\`.
  */
 const lineOf = (name: string, diagnostic: Diagnostic): string => {
-  return `${name}/${diagnostic.filename}:${positionOf(diagnostic.labels)} ${diagnostic.message}`;
+  return `${name}/${pipe(diagnostic.filename, String.replaceAll('\\', '/'))}:${positionOf(diagnostic.labels)} ${diagnostic.message}`;
 };
 
 /**
@@ -80,15 +83,47 @@ export const hitsOf = (name: string, diagnostics: readonly Diagnostic[], code: s
 };
 
 /**
- * The lines of the parse errors: Oxlint reports a file it cannot parse as a diagnostic with no rule, whatever rule the
- * run asked for, and the file's reports of any rule are missing.
+ * The diagnostics with no rule. Oxlint reports a file it cannot parse this way (`oxlint --format json` on a syntax
+ * error writes the diagnostic with no `code` and nothing else that marks it), whatever rule the run asked for, and the
+ * file's reports of any rule are missing.
  */
-export const parseErrorsOf = (name: string, diagnostics: readonly Diagnostic[]): readonly string[] => {
-  return Array.filterMap(diagnostics, (diagnostic) => {
-    if (Predicate.isNotUndefined(diagnostic.code)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(lineOf(name, diagnostic));
+const withoutRule = (diagnostics: readonly Diagnostic[]): readonly Diagnostic[] => {
+  return Array.filter(diagnostics, (diagnostic) => {
+    return Predicate.isUndefined(diagnostic.code);
   });
 };
+
+/**
+ * The lines of the diagnostics with no rule, usually parse errors.
+ */
+export const parseErrorsOf = (name: string, diagnostics: readonly Diagnostic[]): readonly string[] => {
+  return Array.map(withoutRule(diagnostics), (diagnostic) => {
+    return lineOf(name, diagnostic);
+  });
+};
+
+/**
+ * The lines the rule reported in the report a lint run printed. A report that does not decode fails the run with the
+ * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
+ * its file's reports of the rule missing; the failure's message names the file and the message of each, and its cause
+ * is the diagnostics themselves.
+ */
+export const readHits = Effect.fn('readHits')(function* (name: string, output: string, code: string) {
+  const report = yield* Effect.mapError(decodeReport(output), (cause) => {
+    return LintRunFailed.make({
+      cause,
+      message: `The lint run of ${name} failed: its report did not decode; standard output:\n${output}`,
+    });
+  });
+
+  const unruled = withoutRule(report.diagnostics);
+
+  if (Array.isReadonlyArrayNonEmpty(unruled)) {
+    return yield* LintRunFailed.make({
+      cause: unruled,
+      message: `The lint run of ${name} failed: Oxlint reported a diagnostic without a rule (usually a parse error), so the reports of the rule are incomplete:\n${Array.join(parseErrorsOf(name, unruled), '\n')}`,
+    });
+  }
+
+  return hitsOf(name, report.diagnostics, code);
+});

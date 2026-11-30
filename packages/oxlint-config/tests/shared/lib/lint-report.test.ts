@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 
-import { decodeReport, hitsOf, parseErrorsOf } from '#src/shared/lib/lint-report.ts';
+import { LintRunFailed } from '#src/shared/lib/lint-report-failures.ts';
+import { decodeReport, hitsOf, parseErrorsOf, readHits } from '#src/shared/lib/lint-report.ts';
 
 /**
  * Oxlint's report of a file it could not parse (`oxlint --format json` on `const = ;`): one diagnostic with no `code`,
@@ -45,6 +46,57 @@ describe('the report of a lint run', () => {
       const report = yield* decodeReport(REPORT);
 
       assert.deepStrictEqual(parseErrorsOf('site', report.diagnostics), ['site/src/bad.ts:1:7 Unexpected token']);
+    });
+  });
+
+  it.effect('reads a file of a Windows report with forward slashes', () => {
+    return Effect.gen(function* () {
+      const report = yield* decodeReport(String.raw`{"diagnostics":[{"message":"M","code":"studio(r)","filename":"src\\lib\\a.ts","labels":[]}]}`);
+
+      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'studio(r)'), ['site/src/lib/a.ts:1:1 M']);
+    });
+  });
+
+  it.effect('fails with the decoding error when the report does not decode', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(readHits('site', 'not json', 'studio(no-throw)'));
+
+      assert.instanceOf(failure, LintRunFailed);
+      assert.include(failure.message, 'The lint run of site failed: its report did not decode');
+      assert.include(failure.message, 'not json');
+      assert.instanceOf(failure.cause, Schema.SchemaError);
+    });
+  });
+
+  it.effect('fails with the diagnostics without a rule when the report holds a parse error', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(readHits('site', REPORT, 'studio(no-throw)'));
+
+      assert.instanceOf(failure, LintRunFailed);
+      assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
+      assert.include(failure.message, 'site/src/bad.ts:1:7 Unexpected token');
+      assert.deepStrictEqual(failure.cause, [
+        {
+          filename: 'src/bad.ts',
+          labels: [
+            {
+              span: {
+                column: 7,
+                line: 1,
+              },
+            },
+          ],
+          message: 'Unexpected token',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reads the hits of a report without a parse error', () => {
+    return Effect.gen(function* () {
+      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]}]}', 'studio(r)');
+
+      assert.deepStrictEqual(hits, ['site/a.ts:1:1 M']);
     });
   });
 
