@@ -1,6 +1,7 @@
 import { Array, Function, HashMap, Match, Option, Predicate, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { chainCalls, chainEnd, isInputHandler } from '../../shared/lib/builder-chain-calls.ts';
 import { chainTag } from '../../shared/lib/builder-chain-tag.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
@@ -106,6 +107,21 @@ const writtenAttributes = (node: ESTree.CallExpression, names: readonly string[]
 };
 
 /**
+ * Whether a written attribute only seeds a field the form reads on submit: `value` on an `input` or `textarea` whose
+ * chain has no `.on('input', …)` handler, so that the Model never holds the typed text and `.value(…)` would need one.
+ */
+const isInitialOnlyValue = (call: ESTree.CallExpression, name: string): boolean => {
+  return name === 'value' && Option.exists(chainTag(call.callee), isTypedTag) && !Array.some(chainCalls(chainEnd(call)), isInputHandler);
+};
+
+/**
+ * Whether a builder tag is a text box, whose typed text a form reads on submit.
+ */
+const isTypedTag = (tag: string): boolean => {
+  return tag === 'input' || tag === 'textarea';
+};
+
+/**
  * Reports a form control's live state written as an HTML attribute in view code: `value` or `checked` through
  * `.attr(…)` or `.attrs({ … })` on a builder chain that starts at `h.input`, `h.textarea` or `h.select`, and `selected`
  * on `h.option`. An attribute is only the initial value, which a dirty control ignores; the controlled `.value(…)`,
@@ -116,6 +132,10 @@ export const preferControlledFormValue = defineRule({
     return {
       CallExpression: (node) => {
         Array.forEach(writtenAttributes(node, controlledNames(node.callee)), ([written, name]) => {
+          if (isInitialOnlyValue(node, name)) {
+            return;
+          }
+
           context.report({
             data: {
               name,

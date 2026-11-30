@@ -39,6 +39,31 @@ const INLINE_ERROR = {
 ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
+      code: "export const LABELS: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",
+      errors: [ERROR],
+      name: 'an exported table annotated with a mapped type, never read in its own file',
+    },
+    {
+      code: "export const LABELS = { a: 'A', b: 'B' } satisfies { readonly [key: string]: string };",
+      errors: [ERROR],
+      name: 'an exported table checked with an index signature',
+    },
+    {
+      code: "import { Record } from 'effect'; const REASONS = { a: 'A', b: 'B' }; const all = Record.toEntries(REASONS);",
+      errors: [ERROR],
+      name: 'a table iterated with Record.toEntries',
+    },
+    {
+      code: "import { Record } from 'effect'; const REASONS = { a: 'A' }; const all = pipe(REASONS, Record.keys);",
+      errors: [ERROR],
+      name: 'a table listed as a pipe step',
+    },
+    {
+      code: "const REASONS = { a: 'A' }; const all = Object.values(REASONS);",
+      errors: [ERROR],
+      name: 'a table listed with Object.values',
+    },
+    {
       code: "import { Array } from 'effect'; const PRESETS = [{ scene: 'a', label: 'A' }]; const find = (scene) => Array.findFirst(PRESETS, (entry) => entry.scene === scene);",
       errors: [ARRAY_ERROR],
       name: 'an array constant searched by a key, data-first',
@@ -150,6 +175,9 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     },
   ],
   valid: [
+    "export const labels: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",
+    "export const SETTINGS = { a: 'A', b: 'B' } satisfies Settings;",
+    "const OPTIONS = { a: 'A' }; const all = Record.toEntries(other);",
     "import { Array } from 'effect'; const PRESETS = [{ scene: 'a' }]; const find = (rows) => Array.findFirst(rows, (entry) => entry.scene === 'a');",
     "import { Array } from 'effect'; const find = (scene) => { const rows = [{ scene: 'a' }]; return Array.findFirst(rows, (entry) => entry.scene === scene); };",
     "import { Array } from 'effect'; const PRESETS = [{ scene: 'a' }]; const find = () => Array.findFirst(PRESETS, (entry) => entry.scene === 'a');",
@@ -169,7 +197,6 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     'let tones = { error: 1 }; const read = (key) => tones[key];',
     'const TONES = makeTable(); const read = (key) => TONES[key];',
     "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => LookupTable.lookup(TONES, key);",
-    'const TONES = { error: 1 }; const names = Object.keys(TONES);',
     'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
     'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
   ],

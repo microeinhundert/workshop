@@ -96,9 +96,9 @@ const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.
 /**
  * The equality tests an `||` and `&&` chain joins, in order; none when an operand is no equality test.
  */
-const chainedEqualities = (test: ESTree.Expression): Option.Option<readonly ESTree.BinaryExpression[]> => {
+const chainedEqualities = (test: ESTree.Expression): Option.Option<readonly (ESTree.BinaryExpression | ESTree.PrivateInExpression)[]> => {
   return Match.value(test).pipe(
-    Match.withReturnType<Option.Option<readonly ESTree.BinaryExpression[]>>(),
+    Match.withReturnType<Option.Option<readonly (ESTree.BinaryExpression | ESTree.PrivateInExpression)[]>>(),
     Match.discriminator('type')('LogicalExpression', (logical) => {
       return Option.liftPredicate(logical, ({ operator }) => {
         return operator === '||' || operator === '&&';

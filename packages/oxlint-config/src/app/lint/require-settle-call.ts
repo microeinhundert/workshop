@@ -58,7 +58,8 @@ export const requireSettleCall = defineRule({
       description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match` or any of its variants.',
     },
     messages: {
-      handWrittenSettle: 'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match` or any of its variants. A browser-only command whose failure is not a Studio call failure (`ClipboardRefused` of `copyToClipboard`) cannot use `settleCall`: end it with `Effect.as(success)` and `Effect.catchTag(tag, toFailureMessage)`.',
+      handWrittenSettle:
+        'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match` or any of its variants. A browser-only command whose failure is not a Studio call failure (`ClipboardRefused` of `copyToClipboard`) cannot use `settleCall`: end it with `Effect.as(success)` and `Effect.catchTag(tag, toFailureMessage)`.',
     },
     type: 'suggestion',
   },

@@ -17,6 +17,12 @@ import { staticKeyName, staticString } from './static-name.ts';
 const KEYED_READERS = ['Object.hasOwn', 'Predicate.hasProperty', 'Record.get', 'Record.has', 'Struct.get'];
 
 /**
+ * The functions that list the keys, values or entries of an object, which a table is read through when it is iterated
+ * and not read by key.
+ */
+const ITERATORS = ['Object.entries', 'Object.keys', 'Object.values', 'Record.keys', 'Record.toEntries', 'Record.values', 'Struct.keys'];
+
+/**
  * Whether a node is a call of a keyed reader.
  */
 const isKeyedReaderCall = (references: References, node: ESTree.Node): boolean => {
@@ -167,12 +173,34 @@ const isKeyedReaderArgument = (references: References, use: ESTree.Node): boolea
 };
 
 /**
+ * Whether a use of a value is listed: the argument of an iterator (`Record.toEntries(TABLE)`, `Object.keys(TABLE)`) or
+ * the value a `pipe` passes to one (`pipe(TABLE, Record.keys)`).
+ */
+const isIteratedUse = (references: References, use: ESTree.Node): boolean => {
+  return Option.exists(parentOfType(use, 'CallExpression'), (call) => {
+    const isArgument = call.arguments[0] === use && isReferenceTo(references, call.callee, ITERATORS);
+
+    const isPiped = Option.exists(pipeCall(references, call), ({ steps, value }) => {
+      return (
+        value === use &&
+        Array.some(steps, (step) => {
+          return isReferenceTo(references, step, ITERATORS);
+        })
+      );
+    });
+
+    return isArgument || isPiped;
+  });
+};
+
+/**
  * Whether a use of a value reads it by a key that is not a literal: a computed member (`TABLE[key]`), a keyed reader
  * (`Record.get(TABLE, key)`, `pipe(TABLE, Record.get(key))`), an `in` test (`key in TABLE`) or a computed destructuring
- * (`const { [key]: value } = TABLE`).
+ * (`const { [key]: value } = TABLE`), or lists it (`Record.toEntries(TABLE)`, `Record.keys`, `Record.values`,
+ * `Struct.keys`, `Object.keys`, `Object.values`, `Object.entries`).
  */
 export const isKeyedUse = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
   const references = packageAndGlobalReferences(sourceCode, 'effect');
 
-  return Boolean.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use)]);
+  return Boolean.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use), isIteratedUse(references, use)]);
 };

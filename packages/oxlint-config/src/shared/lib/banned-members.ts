@@ -24,7 +24,33 @@ interface BannedMembers {
  */
 const PACKAGES = [
   'effect',
-  ...['ai', 'chat', 'cli', 'cluster', 'crypto', 'devtools', 'encoding', 'eventlog', 'graphql', 'http', 'http-api', 'jose', 'net', 'observability', 'persistence', 'process', 'protobuf', 'reactivity', 'rpc', 'schema', 'socket', 'sql', 'testing', 'workers', 'workflow'].map((name) => `effect/${name}`),
+  ...[
+    'ai',
+    'chat',
+    'cli',
+    'cluster',
+    'crypto',
+    'devtools',
+    'encoding',
+    'eventlog',
+    'graphql',
+    'http',
+    'http-api',
+    'jose',
+    'net',
+    'observability',
+    'persistence',
+    'process',
+    'protobuf',
+    'reactivity',
+    'rpc',
+    'schema',
+    'socket',
+    'sql',
+    'testing',
+    'workers',
+    'workflow',
+  ].map((name) => `effect/${name}`),
 ];
 
 /**

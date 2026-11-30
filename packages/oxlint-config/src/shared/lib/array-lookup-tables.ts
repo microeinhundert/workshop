@@ -24,11 +24,13 @@ const returnedValue = (predicate: ESTree.ArrowFunctionExpression): Option.Option
         Option.flatMap(Array.head),
         Option.filter(isNodeOfType('ReturnStatement')),
         Option.flatMap(({ argument }) => {
-          return Option.fromNullishOr(argument);
+          return Option.fromNullishOr<ESTree.Node | null>(argument);
         }),
       );
     }),
-    Match.orElse(Option.some),
+    Match.orElse((expression) => {
+      return Option.some<ESTree.Node>(expression);
+    }),
   );
 };
 
@@ -142,11 +144,7 @@ const isKeyedSearchStep = (references: References, step: ESTree.Node): boolean =
  */
 export const isKeyedArraySearch = (references: References, call: ESTree.CallExpression): boolean => {
   if (isReferenceTo(references, call.callee, ARRAY_SEARCHES)) {
-    return (
-      Predicate.isTupleOf(call.arguments, 2) &&
-      isModuleArray(references.sourceCode, call.arguments[0]) &&
-      isKeyedPredicate(call.arguments[1])
-    );
+    return Predicate.isTupleOf(call.arguments, 2) && isModuleArray(references.sourceCode, call.arguments[0]) && isKeyedPredicate(call.arguments[1]);
   }
 
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {

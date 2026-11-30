@@ -104,6 +104,49 @@ const wrapperMessageId = (wrapper: ESTree.TSAsExpression | ESTree.TSSatisfiesExp
 };
 
 /**
+ * A SCREAMING_CASE name: a constant that names a table.
+ */
+const SCREAMING_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$|^[A-Z]{2,}$/u;
+
+/**
+ * Whether a type is a table's: a mapped type (`{ readonly [Key in Scene]: Label }`) or an object type with an index
+ * signature (`{ readonly [key: string]: Label }`).
+ */
+const isTableType = (type: ESTree.Node): boolean => {
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSMappedType', Function.constTrue),
+    Match.discriminator('type')('TSTypeLiteral', ({ members }) => {
+      return Array.some(members, (member) => {
+        return member.type === 'TSIndexSignature';
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a declarator names an object literal a table by its declaration, wherever it is used: a SCREAMING_CASE `const`
+ * whose type annotation, `satisfies` or `as` is a mapped type or an index signature.
+ */
+const isTypedTable = (declarator: ESTree.VariableDeclarator): boolean => {
+  const { id, init } = declarator;
+
+  if (id.type !== 'Identifier' || !SCREAMING_CASE.test(id.name) || !isConstObjectTable(declarator)) {
+    return false;
+  }
+
+  const annotated = Option.exists(Option.fromNullishOr(id.typeAnnotation), ({ typeAnnotation }) => {
+    return isTableType(typeAnnotation);
+  });
+
+  const asserted = Option.exists(Option.fromNullishOr(init), (initializer) => {
+    return isTypeCheckedArgument(initializer) && isTableType(initializer.typeAnnotation);
+  });
+
+  return annotated || asserted;
+};
+
+/**
  * Reports the `satisfies` or `as` on the entries of a `LookupTable.make` call, directly or on the `const` they are read
  * from, and entries that are not an object literal: a variable skips the excess-property check of the type arguments
  * and widens what `isKey` narrows to.
@@ -145,7 +188,10 @@ const reportMakeEntries = (context: Context, effectKit: References, call: ESTree
 };
 
 /**
- * Requires a static lookup table to be a `LookupTable`: a `const` object literal that is read by a computed key that is
+ * Requires a static lookup table to be a `LookupTable`: a SCREAMING_CASE `const` object literal typed by a mapped type or an
+ * index signature (annotation, `satisfies` or `as`), which is a table wherever it is used, and a `const` object literal
+ * that is listed (`Record.toEntries`, `Record.keys`, `Record.values`, `Struct.keys`, `Object.keys`, `Object.values`,
+ * `Object.entries`) or read by a computed key that is
  * not a literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`,
  * `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is
  * not a read. An object read only by property name stays a plain object. It also rejects a `satisfies` or `as` on the
@@ -175,9 +221,10 @@ export const preferLookupTable = defineRule({
 
         const isKeyed =
           isConstObjectTable(declarator) &&
-          Option.exists(Array.head(variables), (variable) => {
-            return isKeyedTable(context.sourceCode, variable);
-          });
+          (isTypedTable(declarator) ||
+            Option.exists(Array.head(variables), (variable) => {
+              return isKeyedTable(context.sourceCode, variable);
+            }));
 
         if (!isKeyed) {
           return;
@@ -198,7 +245,7 @@ export const preferLookupTable = defineRule({
       arrayLookupTable:
         'A module-scope array searched by a key (`Array.findFirst(TABLE, (entry) => entry.key === key)`) does not have to cover the union of its keys. Make it a `LookupTable` with `LookupTable.make<Key, Value>({ … })`, keyed by the field, and read it with `LookupTable.get(table, key)`, from `@studio/effect-kit`.',
       lookupTable:
-        'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`. Its keys are string literals: key a numeric code by its string (`\'0\' | \'4\'`, read with `String(code)`).',
+        "A table read by a key that is not a literal, listed with `Record.toEntries`, `Record.keys` or `Object.keys`, or typed as a mapped type or an index signature (a SCREAMING_CASE constant used from other modules) is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`. Its keys are string literals: key a numeric code by its string (`'0' | '4'`, read with `String(code)`).",
       makeAsConst: 'Drop `as const` on the entries of `LookupTable.make`: its `const` type parameter already infers literal keys and values.',
       makeInline: 'Pass the entries of `LookupTable.make` inline, as an object literal: an argument that is not one skips the excess-property check, so an extra key compiles and `isKey` narrows to it.',
       makeTypeArguments:

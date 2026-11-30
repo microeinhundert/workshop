@@ -7,6 +7,7 @@ import { eachObjectRows } from '../each-object-rows.ts';
 import { noChangedAfterLoaded } from '../no-changed-after-loaded.ts';
 import { noDomOutsidePrimitives } from '../no-dom-outside-primitives.ts';
 import { noEffectRunInComponents } from '../no-effect-run-in-components.ts';
+import { noPropCopyInInit } from '../no-prop-copy-in-init.ts';
 import { noSceneStart } from '../no-scene-start.ts';
 import { noSkeletonComponents } from '../no-skeleton-components.ts';
 import { oneComponentPerFile } from '../one-component-per-file.ts';
@@ -33,6 +34,7 @@ export const uiRules = {
   'no-changed-after-loaded': noChangedAfterLoaded,
   'no-dom-outside-primitives': noDomOutsidePrimitives,
   'no-effect-run-in-components': noEffectRunInComponents,
+  'no-prop-copy-in-init': noPropCopyInInit,
   'no-scene-start': noSceneStart,
   'no-skeleton-components': noSkeletonComponents,
   'one-component-per-file': oneComponentPerFile,

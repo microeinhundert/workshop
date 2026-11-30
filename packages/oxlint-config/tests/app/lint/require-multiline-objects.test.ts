@@ -11,6 +11,12 @@ const ERROR = {
 ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
   invalid: [
     {
+      code: 'const rows = [{ name: label, size: 1 }];',
+      errors: [ERROR],
+      output: 'const rows = [{\n  name: label, size: 1 }];',
+      name: 'a row of an array with a value that is no literal',
+    },
+    {
       code: 'const a = { b: 1, c: 2 };',
       errors: [ERROR],
       output: 'const a = {\n  b: 1, c: 2 };',
@@ -57,6 +63,8 @@ ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
     },
   ],
   valid: [
+    'const ring = [{ lat: 48.1, lon: 11.6 }, { lat: 48.2, lon: 11.7 }];',
+    "const rows = [{ name: 'a', size: 1, ready: true }];",
     'const a = {};',
     'type A = {};',
     'const a = {\n  b: 1,\n  c: 2,\n};',
