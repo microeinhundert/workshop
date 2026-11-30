@@ -1,26 +1,9 @@
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, FileSystem, String } from 'effect';
+import { Effect, FileSystem, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
-
-/**
- * The failure with the given message.
- */
-const syncFailed = (message: string) => {
-  return CodeGraphSyncFailed.make({
-    message,
-  });
-};
-
-/**
- * How a sync ended: its exit code and everything it printed.
- */
-interface SyncRun {
-  readonly exitCode: ChildProcessSpawner.ExitCode;
-  readonly output: string;
-}
 
 /**
  * How a sync ended without failing: the index was brought up to date, or there was no `codegraph` to sync it with.
@@ -28,18 +11,34 @@ interface SyncRun {
 export type SyncOutcome = 'skipped' | 'synced';
 
 /**
- * What a sync runs: the `codegraph` command at `bin`, on the repository at `root`, within `timeout`.
+ * The outcome of a sync whose command is not installed.
  */
-export interface SyncRequest {
-  readonly bin: string;
-  readonly root: string;
-  readonly timeout: Duration.Duration;
-}
+const SKIPPED: SyncOutcome = 'skipped';
 
 /**
- * Runs `codegraph sync` on the root to its end.
+ * The outcome of a sync that brought the index up to date.
  */
-const runSync = Effect.fnUntraced(function* ({ bin, root }: SyncRequest) {
+const SYNCED: SyncOutcome = 'synced';
+
+/**
+ * Fails with what a sync printed when it exited with an error.
+ */
+const checkSynced = (exitCode: ChildProcessSpawner.ExitCode, output: string) => {
+  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    return Effect.fail(
+      CodeGraphSyncFailed.make({
+        message: `codegraph sync exited with code ${exitCode}: ${output}`,
+      }),
+    );
+  }
+
+  return Effect.void;
+};
+
+/**
+ * Runs `codegraph sync` on the root to its end; fails with what it printed when it exits with an error.
+ */
+const runSync = Effect.fnUntraced(function* (bin: string, root: string) {
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(bin, ['sync', root], {
       cwd: root,
@@ -48,65 +47,24 @@ const runSync = Effect.fnUntraced(function* ({ bin, root }: SyncRequest) {
     }),
   );
 
-  const run: SyncRun = {
-    exitCode,
-    output: String.trim(String.concat(stdout, stderr)),
-  };
-
-  return run;
+  yield* checkSynced(exitCode, String.trim(String.concat(stdout, stderr)));
 });
 
 /**
- * Fails with what the sync printed when it exited with an error.
+ * Brings the CodeGraph index of the repository at `root` up to date with its working tree, with the `codegraph`
+ * command at `bin`, absorbing every edit made while no CodeGraph MCP server watched it; a checkout without that command
+ * (a git worktree without `node_modules`) is skipped. A sync that exits with an error fails with `CodeGraphSyncFailed`;
+ * one that cannot be run or that a signal ends fails as its process does.
  */
-const checkSynced = ({ exitCode, output }: SyncRun) => {
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return Effect.fail(syncFailed(`codegraph sync exited with code ${exitCode}: ${output}`));
-  }
-
-  return Effect.void;
-};
-
-/**
- * Runs the sync when its `codegraph` is installed; a checkout without it (a git worktree without `node_modules`) is
- * skipped.
- */
-const syncIfInstalled = Effect.fnUntraced(function* (request: SyncRequest) {
+export const syncCodeGraph = Effect.fn('syncCodeGraph')(function* (bin: string, root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const installed = yield* fileSystem.exists(request.bin);
+  const installed = yield* fileSystem.exists(bin);
 
   if (!installed) {
-    return 'skipped' satisfies SyncOutcome;
+    return SKIPPED;
   }
 
-  yield* Effect.flatMap(runSync(request), checkSynced);
+  yield* runSync(bin, root);
 
-  return 'synced' satisfies SyncOutcome;
-});
-
-/**
- * Brings the CodeGraph index of the repository at `root` up to date with its working tree, absorbing every edit made
- * while no CodeGraph MCP server watched it; a checkout without the `codegraph` command is skipped. Every way the sync
- * can go wrong, a crash, a signal that stopped it and its timeout included, becomes a `CodeGraphSyncFailed`, so the
- * session start always gets its context. At the timeout the sync is interrupted, which waits for the command to be
- * killed.
- */
-export const syncCodeGraph = Effect.fn('syncCodeGraph')(function* (request: SyncRequest) {
-  return yield* syncIfInstalled(request).pipe(
-    Effect.timeout(request.timeout),
-    Effect.catchTags({
-      PlatformError: (cause) => {
-        return Effect.fail(syncFailed(`Could not run codegraph sync: ${cause.message}`));
-      },
-      ProcessSignalled: (cause) => {
-        return Effect.fail(syncFailed(`codegraph sync was stopped by ${cause.signal} before it finished: ${String.trim(String.concat(cause.stdout, cause.stderr))}`));
-      },
-      TimeoutError: () => {
-        return Effect.fail(syncFailed(`codegraph sync took longer than ${Duration.format(request.timeout)}`));
-      },
-    }),
-    Effect.catchDefect(() => {
-      return Effect.fail(syncFailed('codegraph sync crashed'));
-    }),
-  );
+  return SYNCED;
 });

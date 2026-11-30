@@ -1,4 +1,6 @@
-import { Array, Duration, Option, Schema } from 'effect';
+import { Array, type Duration, Option, Schema } from 'effect';
+
+import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The options of the workspace-links Policy, as a configuration writes them; each is optional:
@@ -43,16 +45,11 @@ const DEFAULT_MANIFESTS = '{apps,packages}/*/package.json';
 const DEFAULT_INSTALL_COMMAND = 'npm ci';
 
 /**
- * How long the check may take when the options name no time.
- */
-const DEFAULT_DEADLINE_MILLIS = 6000;
-
-/**
  * The settings for the given options, defaults filled in.
  */
 export const workspaceLinksSettings = (options: WorkspaceLinksOptions): WorkspaceLinksSettings => {
   return {
-    deadline: Duration.millis(options.deadlineMillis ?? DEFAULT_DEADLINE_MILLIS),
+    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     installCommand: options.installCommand ?? DEFAULT_INSTALL_COMMAND,
     manifests: options.manifests ?? DEFAULT_MANIFESTS,
     scope: Option.fromUndefinedOr(options.scope),

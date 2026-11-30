@@ -1,5 +1,5 @@
 import type { ProcessSignalled } from '@studio/effect-kit';
-import { Duration, Effect, Function, Option, type PlatformError } from 'effect';
+import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -28,6 +28,21 @@ export const sessionCheckoutRoot = Effect.fn('sessionCheckoutRoot')(function* (i
     },
   });
 });
+
+/**
+ * The reason a check could not finish when a signal ended one of its commands: the signal and what the command printed
+ * before it, if anything.
+ */
+const signalledReason = (cause: ProcessSignalled) => {
+  const printed = String.trim(String.concat(cause.stdout, cause.stderr));
+  const stopped = `a command was stopped by ${cause.signal} before it finished`;
+
+  if (String.isEmpty(printed)) {
+    return stopped;
+  }
+
+  return `${stopped}: ${printed}`;
+};
 
 /**
  * A session-start check, as {@link sessionStartRule} runs it:
@@ -74,7 +89,7 @@ export const sessionStartRule = <Requirements>({ check, unchecked }: SessionStar
           return Effect.succeed([unchecked(root, cause.message)]);
         },
         ProcessSignalled: (cause) => {
-          return Effect.succeed([unchecked(root, `a command was stopped by ${cause.signal}`)]);
+          return Effect.succeed([unchecked(root, signalledReason(cause))]);
         },
         TimeoutError: () => {
           return Effect.succeed([unchecked(root, `the check took longer than ${Duration.format(deadline)}`)]);

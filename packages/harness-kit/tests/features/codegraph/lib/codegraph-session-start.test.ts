@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -152,7 +153,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
         deadlineMillis: 300,
       }).pipe(TestClock.withLive);
 
-      assert.include(context, 'codegraph sync took longer than 300ms');
+      assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the check took longer than 300ms)`);
       assert.include(context, `Run \`npx codegraph sync\` in ${root}`);
     });
   });
@@ -163,7 +164,19 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
 
       const context = yield* startIn(root);
 
-      assert.include(context, 'codegraph sync was stopped by SIGKILL before it finished: Indexing');
+      assert.include(context, 'a command was stopped by SIGKILL before it finished: Indexing');
+    });
+  });
+
+  it.effect('says the sync crashed, with the reason, when it dies', () => {
+    return Effect.gen(function* () {
+      const root = yield* syncingRoot;
+
+      const context = yield* startIn(root).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('exists', 'the disk vanished')));
+
+      assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the check crashed`);
+      assert.include(context, 'the disk vanished');
+      assert.include(context, '`npx codegraph init --yes`');
     });
   });
 

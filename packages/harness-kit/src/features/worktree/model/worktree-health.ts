@@ -1,5 +1,6 @@
 import { Array, Duration, Function, Option, pipe, Schema, String } from 'effect';
 
+import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.ts';
 
@@ -58,11 +59,6 @@ const DEFAULT_LOW_DISK_GIBIBYTES = 10;
 const DEFAULT_MEASURE_MILLIS = 4000;
 
 /**
- * How long the whole check may take when the options name no time.
- */
-const DEFAULT_DEADLINE_MILLIS = 6000;
-
-/**
  * Where worktrees are made when the options name no folder: Claude Code's folder for agents' worktrees.
  */
 const DEFAULT_WORKTREES_FOLDER = '.claude/worktrees';
@@ -72,7 +68,7 @@ const DEFAULT_WORKTREES_FOLDER = '.claude/worktrees';
  */
 export const worktreeHealthSettings = (options: WorktreeHealthOptions): WorktreeHealthSettings => {
   return {
-    deadline: Duration.millis(options.deadlineMillis ?? DEFAULT_DEADLINE_MILLIS),
+    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     lowKilobytes: (options.lowDiskGibibytes ?? DEFAULT_LOW_DISK_GIBIBYTES) * KILOBYTES_PER_GIBIBYTE,
     measureTimeout: Duration.millis(options.measureMillis ?? DEFAULT_MEASURE_MILLIS),
     worktreesFolder: options.worktreesFolder ?? DEFAULT_WORKTREES_FOLDER,

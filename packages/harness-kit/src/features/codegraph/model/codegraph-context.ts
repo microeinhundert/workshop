@@ -1,6 +1,6 @@
-import { Array, Duration, Schema } from 'effect';
+import { Array, type Duration, Option, Schema } from 'effect';
 
-import type { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
+import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The options of the codegraph Policy, as a configuration writes them; each is optional:
@@ -40,11 +40,6 @@ export interface CodeGraphSettings {
 const DEFAULT_BIN = 'node_modules/.bin/codegraph';
 
 /**
- * How long the sync may take when the options name no time.
- */
-const DEFAULT_DEADLINE_MILLIS = 6000;
-
-/**
  * The install command when the options name none.
  */
 const DEFAULT_INSTALL_COMMAND = 'npm ci';
@@ -56,7 +51,7 @@ export const codeGraphSettings = (options: CodeGraphOptions): CodeGraphSettings 
   return {
     bin: options.bin ?? DEFAULT_BIN,
     context: options.context ?? true,
-    deadline: Duration.millis(options.deadlineMillis ?? DEFAULT_DEADLINE_MILLIS),
+    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     installCommand: options.installCommand ?? DEFAULT_INSTALL_COMMAND,
   };
 };
@@ -83,11 +78,11 @@ export const syncedContext = (root: string) => {
 };
 
 /**
- * The session context when the index of the repository at `root` could not be synced; with `ask`, also how to ask
- * CodeGraph.
+ * The session context when the index of the repository at `root` could not be synced, for the given reason; with
+ * `ask`, also how to ask CodeGraph.
  */
-export const unsyncedContext = (root: string, failure: CodeGraphSyncFailed, ask: boolean) => {
-  const steps = [`CodeGraph could not sync its index of ${root} at session start (${failure.message}).`, `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`];
+export const unsyncedContext = (root: string, reason: string, ask: boolean) => {
+  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`];
 
   return Array.join(ask ? [...steps, howToAsk(root)] : steps, ' ');
 };

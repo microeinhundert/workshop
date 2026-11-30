@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
-import { SESSION_START_TIMEOUT } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { resolvedPackageDirectory } from '#src/features/workspace/api/package-resolution.ts';
 import { type WorkspacePackage, workspacePackages } from '#src/features/workspace/api/workspace-packages.ts';
 import { misresolvedContext, type MisresolvedPackage, uncheckedContext, type WorkspaceLinksOptions, WorkspaceLinksOptionsSchema, type WorkspaceLinksSettings, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
@@ -131,4 +131,7 @@ export const WORKSPACE_LINKS_CONSTRUCTOR = policyConstructor({
   name: PolicyConstructorNameSchema.make('workspace-links'),
   options: WorkspaceLinksOptionsSchema,
   timeout: SESSION_START_TIMEOUT,
+  timeoutOf: (options) => {
+    return sessionStartTimeout(workspaceLinksSettings(options).deadline);
+  },
 });

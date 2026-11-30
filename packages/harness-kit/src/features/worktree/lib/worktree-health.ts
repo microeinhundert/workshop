@@ -3,7 +3,7 @@ import { Array, Effect, Function, Option } from 'effect';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
-import { SESSION_START_TIMEOUT } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { lowDiskContext, staleBaseContext, uncheckedWorktreeContext, type WorktreeHealthOptions, WorktreeHealthOptionsSchema, type WorktreeHealthSettings, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
@@ -97,4 +97,7 @@ export const WORKTREE_HEALTH_CONSTRUCTOR = policyConstructor({
   name: PolicyConstructorNameSchema.make('worktree-health'),
   options: WorktreeHealthOptionsSchema,
   timeout: SESSION_START_TIMEOUT,
+  timeoutOf: (options) => {
+    return sessionStartTimeout(worktreeHealthSettings(options).deadline);
+  },
 });
