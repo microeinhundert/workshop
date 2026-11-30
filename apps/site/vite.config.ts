@@ -1,11 +1,13 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
+import { NodeFileSystem } from '@effect/platform-node';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
 import { studioClock } from '@studio/vite-plugins/studio-clock';
 import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
-import { Config, Effect, Option, Schema } from 'effect';
+import { Config, Effect, FileSystem, Option, Schema } from 'effect';
 import { defineConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
@@ -49,6 +51,36 @@ const BROWSER_ENTRIES = {
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
+
+/**
+ * The suite that loads the built Worker from `dist/server/index.js`.
+ */
+const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
+
+/**
+ * The suites a run leaves out. Without a build the artifact suite would fail on a fresh checkout or worktree, which
+ * reads as a regression, so Vitest skips it and says how to run it; `npx turbo run test` and `test:artifact` build first.
+ */
+const UNBUILT_SUITES = IS_VITEST
+  ? await Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const built = yield* fileSystem.exists(`${import.meta.dirname}/dist/server/index.js`);
+
+      if (built) {
+        return [];
+      }
+
+      yield* Effect.logWarning('artifact_suite_skipped').pipe(
+        Effect.annotateLogs({
+          reason: 'dist/server/index.js is not built',
+          run: 'npx turbo run build, or npx turbo run test:artifact to build and run the suite',
+          suite: ARTIFACT_SUITE,
+        }),
+      );
+
+      return [ARTIFACT_SUITE];
+    }).pipe(Effect.provide(NodeFileSystem.layer), Effect.runPromise)
+  : [];
 
 /**
  * Whether `vp dev` runs the Effect UI DevTools (its overlay in the page and its MCP server for agents), as the
@@ -131,6 +163,8 @@ export default defineConfig({
       },
     },
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
+    // The artifact suite is the only one that needs a build; see UNBUILT_SUITES.
+    exclude: [...configDefaults.exclude, ...UNBUILT_SUITES],
     globals: true,
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
