@@ -1,0 +1,131 @@
+import { Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
+
+import { configPath } from '#src/features/config/lib/config-discovery.ts';
+import { configPolicies } from '#src/features/config/lib/config-loading.ts';
+import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
+import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import { touchPolicy } from '#src/features/session/lib/touches.ts';
+
+/**
+ * How long loading the configuration may take, its modules and the configurations it extends included.
+ */
+export const CONFIG_LOAD_DEADLINE = Duration.seconds(5);
+
+/**
+ * The failure for a configuration whose loading died or did not finish, with the given problem.
+ */
+const unfinished = (configFile: string, problem: string) => {
+  return ConfigUnloadable.make({
+    files: [configFile],
+    fix: `Make ${configFile} and the modules it imports load without throwing or waiting, then run \`harness-kit config check\` until it passes.`,
+    message: `The harness configuration ${configFile} could not be loaded: ${problem}.`,
+  });
+};
+
+/**
+ * The Policies of the configured file, built with the given constructors; a loading that dies or outlasts
+ * {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
+ */
+const loadedPolicies = (constructors: readonly PolicyConstructor[], configFile: string) => {
+  return configPolicies(constructors, configFile).pipe(
+    Effect.timeoutOrElse({
+      duration: CONFIG_LOAD_DEADLINE,
+      orElse: () => {
+        return Effect.fail(unfinished(configFile, `it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}`));
+      },
+    }),
+    Effect.catchDefect((defect) => {
+      return Effect.fail(unfinished(configFile, causeProblem(defect)));
+    }),
+  );
+};
+
+/**
+ * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
+ * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
+ * its fix. It never fails.
+ */
+export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>) {
+  const path = yield* Path.Path;
+
+  const policies = yield* Effect.gen(function* () {
+    const configFile = yield* configPath(flag);
+
+    return yield* loadedPolicies(constructors, configFile);
+  }).pipe(
+    Effect.catch((error) => {
+      return Effect.succeed(
+        brokenConfigPolicies(error, (cwd, file) => {
+          return path.resolve(cwd, file);
+        }),
+      );
+    }),
+  );
+
+  return HookPolicies.of({
+    policies,
+  }) satisfies HookPolicyList;
+});
+
+/**
+ * The Policies every hook runs after the configured ones, whatever the configuration, with the services they need:
+ * `touchPolicy` records the working copy and branch of every edit, for stop checks to judge.
+ */
+const builtInPolicies = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const sessionState = yield* SessionState;
+
+  return [
+    {
+      ...touchPolicy,
+      run: (input: HookInput) => {
+        return touchPolicy.run(input).pipe(Effect.provideService(Path.Path, path), Effect.provideService(SessionState, sessionState));
+      },
+    },
+  ] satisfies readonly Policy[];
+});
+
+/**
+ * Loads the Policies of the built-in constructors' configurations on the file system and paths the layer is built
+ * with, followed by the kit's own Policies.
+ */
+const make = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const builtIn = yield* builtInPolicies;
+
+  return {
+    policiesFor: (flag: Option.Option<string>) => {
+      return configuredPolicies(BUILT_IN_CONSTRUCTORS, flag).pipe(
+        Effect.map((configured) => {
+          return HookPolicies.of({
+            policies: [...configured.policies, ...builtIn],
+          });
+        }),
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+    },
+  };
+});
+
+/**
+ * Where a hook gets its Policies: from the configuration the `--config` flag names, or the one at the repository root,
+ * followed by the kit's own (`touchPolicy`).
+ * The command line provides it at its composition root; a test gives fixed Policies with `PolicySource.of`.
+ */
+export class PolicySource extends Context.Service<PolicySource>()('@studio/harness-kit/features/config/lib/policy-source/PolicySource', {
+  make,
+}) {
+  /**
+   * The configured Policies, read from the file system.
+   */
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}

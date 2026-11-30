@@ -13,7 +13,7 @@ type PackageEntries = {
  * and its export to `package.json`, under the adapter's name.
  */
 export const PACKAGE_ENTRIES = {
-  cli: 'src/app/cli.ts',
+  cli: 'src/app/bin.ts',
   effect: 'src/app/effect.ts',
   'effect/cli': 'src/app/effect-cli.ts',
   'effect/platform-node': 'src/app/effect-platform-node.ts',

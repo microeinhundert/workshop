@@ -1,7 +1,8 @@
-import { Effect, Stdio } from 'effect';
+import { Effect, Function, Stdio } from 'effect';
 import { Command } from 'effect/cli';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
+import { PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
@@ -14,21 +15,39 @@ const harnessKit = Command.runWith(harnessKitCommand, {
 });
 
 /**
- * Runs the command line on the given arguments with the given text on its standard input and the given Policies.
+ * Where a test's command line gets its Policies.
  */
-export const runHarnessKitWith = Effect.fn('runHarnessKitWith')(function* (policies: readonly Policy[], args: readonly string[], input: Effect.Effect<string>) {
+type TestPolicySource = Parameters<typeof PolicySource.of>[0];
+
+/**
+ * Runs the command line on the given arguments with the given text on its standard input, getting its Policies from
+ * the given source.
+ */
+export const runHarnessKitFrom = Effect.fn('runHarnessKitFrom')(function* (source: TestPolicySource, args: readonly string[], input: Effect.Effect<string>) {
   const text = yield* input;
 
-  return yield* harnessKit(args).pipe(
-    Effect.provideService(Stdio.Stdio, hookStdio(text)),
-    Effect.provideService(
-      HookPolicies,
-      HookPolicies.of({
-        policies,
-      }),
-    ),
-  );
+  return yield* harnessKit(args).pipe(Effect.provideService(Stdio.Stdio, hookStdio(text)), Effect.provideService(PolicySource, PolicySource.of(source)));
 });
+
+/**
+ * Runs the command line on the given arguments with the given text on its standard input and the given Policies,
+ * whatever configuration it is given.
+ */
+export const runHarnessKitWith = (policies: readonly Policy[], args: readonly string[], input: Effect.Effect<string>) => {
+  return runHarnessKitFrom(
+    {
+      policiesFor: Function.constant(
+        Effect.succeed(
+          HookPolicies.of({
+            policies,
+          }),
+        ),
+      ),
+    },
+    args,
+    input,
+  );
+};
 
 /**
  * Runs the command line on the given arguments with the given text on its standard input and no Policies.
