@@ -28,9 +28,9 @@ describe('Hook input codec', () => {
     });
   });
 
-  it.effect('reads the file of an Edit call after it ran', () => {
+  it.effect('reads the file of an Edit call after it ran, with what the tool answered', () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{}}');
+      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true}}');
 
       assert.deepStrictEqual(
         input,
@@ -46,9 +46,22 @@ describe('Hook input codec', () => {
             notebookPath: Option.none(),
           },
           toolName: 'Edit',
+          toolResponse: {
+            success: true,
+          },
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
+    });
+  });
+
+  it.effect('reads the issue an MCP tracker tool names in its input', () => {
+    return Effect.gen(function* () {
+      const input = yield* decodeHookInput(
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"mcp__atlassian__transitionJiraIssue","tool_input":{"issueIdOrKey":"T-12","transition":{"id":"31"}},"tool_response":"done"}',
+      );
+
+      assert.deepStrictEqual(HookInputSchema.guards.PostToolUse(input) ? [input.toolInput.issueIdOrKey, input.toolResponse] : [], ['T-12', 'done']);
     });
   });
 

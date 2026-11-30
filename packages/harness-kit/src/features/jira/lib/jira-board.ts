@@ -1,8 +1,9 @@
-import { Array, Effect, Function, Option, pipe, Record, Result, Schema, Struct } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record, Result, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { type JiraConnection, jiraRefusal, readJira, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { JIRA_PAGE_SIZE, jqlString, searchAll, searchPage } from '#src/features/jira/lib/jira-search.ts';
+import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import { type JiraFoundIssue, JiraMyselfSchema, ParentFieldsSchema, SprintFieldSchema } from '#src/features/jira/model/jira-records.ts';
 import type { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, TRACKER_WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { Sprint } from '#src/features/tracker/model/tracker-records.ts';
@@ -75,7 +76,7 @@ export const children = (jira: JiraConnection): TrackerCall<typeof CHILDREN_OPER
  * The field ids of a project: the configured ones, with the project's own overrides.
  */
 export const projectFields = (jira: JiraConnection, project: string) => {
-  return Struct.assign(jira.config.fields, Option.getOrElse(Record.get(jira.config.projectFields, project), Function.constant({})));
+  return projectFieldIds(jira.config, project);
 };
 
 /**

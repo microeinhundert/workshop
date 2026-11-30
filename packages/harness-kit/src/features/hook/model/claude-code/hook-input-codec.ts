@@ -28,11 +28,13 @@ export const SessionIdSchema = Schema.String.pipe(Schema.brand('SessionId'));
 export const AgentIdSchema = Schema.String.pipe(Schema.brand('AgentId'));
 
 /**
- * The fields of a tool call's input that Policies read; the others are ignored.
+ * The fields of a tool call's input that Policies read; the others are ignored. `issueIdOrKey` is the issue an
+ * Atlassian MCP tool names (`editJiraIssue`, `transitionJiraIssue`), which the tracker-fields check reads.
  */
 const ToolInputSchema = Schema.Struct({
   command: Schema.OptionFromOptionalKey(Schema.String),
   filePath: Schema.OptionFromOptionalKey(Schema.String),
+  issueIdOrKey: Schema.optionalKey(Schema.String),
   notebookPath: Schema.OptionFromOptionalKey(Schema.String),
 }).pipe(
   Schema.encodeKeys({
@@ -65,12 +67,14 @@ const CALL_KEYS = {
 };
 
 /**
- * The fields of a tool call, sent with `PreToolUse` and `PostToolUse`.
+ * The fields of a tool call, sent with `PreToolUse` and `PostToolUse`; `toolResponse`, what the tool answered, only
+ * with `PostToolUse`.
  */
 const TOOL_FIELDS = {
   ...CALL_FIELDS,
   toolInput: ToolInputSchema,
   toolName: Schema.String,
+  toolResponse: Schema.optionalKey(Schema.Json),
 };
 
 /**
@@ -80,6 +84,7 @@ const TOOL_KEYS = {
   ...CALL_KEYS,
   toolInput: 'tool_input',
   toolName: 'tool_name',
+  toolResponse: 'tool_response',
 };
 
 /**

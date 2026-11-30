@@ -69,10 +69,11 @@ const JiraIssueFieldsSchema = Schema.Struct({
 });
 
 /**
- * A Jira issue as `GET /rest/api/3/issue/{key}` answers it.
+ * A Jira issue as `GET /rest/api/3/issue/{key}` answers it: the fields the adapter reads, and every other field it was
+ * asked for as Jira sends it, by its id.
  */
 export const JiraIssueSchema = Schema.Struct({
-  fields: JiraIssueFieldsSchema,
+  fields: Schema.StructWithRest(JiraIssueFieldsSchema, [Schema.Record(Schema.String, Schema.Unknown)]),
   key: Schema.String,
 });
 

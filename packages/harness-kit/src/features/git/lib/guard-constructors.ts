@@ -3,7 +3,7 @@ import { Duration, Effect } from 'effect';
 import { BranchSwitchOptionsSchema } from '#src/features/agents/model/branch-switch.ts';
 import { ReadonlyAgentOptionsSchema } from '#src/features/agents/model/readonly-agents.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { type ConstructorServices, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { type ConstructedEntry, type ConstructorServices, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { ForgeGuardOptionsSchema } from '#src/features/forge/model/forge-guard.ts';
 import type { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type BashRule, onLiveGit } from '#src/features/git/lib/bash-guard.ts';
@@ -25,20 +25,21 @@ const guardRules = loadChunk(() => {
 });
 
 /**
- * A guard's rule for the given events whose command reading loads with its first call: the events and the `Bash` tool
- * are known when the configuration loads, the rule's code only once a call needs it. Its git reads run on the
- * constructor's process spawner.
+ * A guard's rule for the given events whose code loads with its first call: the events and the tools (`Bash` unless
+ * given) are known when the configuration loads, the rule's code only once a call needs it, built from the options and
+ * the entry (whose id a stop check keys its marker by). Its git reads run on the constructor's process spawner. The
+ * hand-off checks (`hand-off-constructors.ts`) are built on it too, so their rules load in the same chunk.
  */
-const lazyGuard = <Options>(events: readonly HookEvent[], build: (rules: GuardRules, options: Options) => BashRule<ConstructorServices | GitReads | PolicyServices>) => {
-  return (options: Options): PolicyRule => {
+export const lazyGuard = <Options>(events: readonly HookEvent[], build: (rules: GuardRules, options: Options, entry: ConstructedEntry) => Pick<BashRule<ConstructorServices | GitReads | PolicyServices>, 'run'>, tools: readonly string[] = ['Bash']) => {
+  return (options: Options, entry: ConstructedEntry): PolicyRule => {
     return onLiveGit({
       events,
       run: (input) => {
         return Effect.flatMap(guardRules, ({ GUARD_RULES }) => {
-          return build(GUARD_RULES, options).run(input);
+          return build(GUARD_RULES, options, entry).run(input);
         });
       },
-      tools: ['Bash'],
+      tools,
     });
   };
 };

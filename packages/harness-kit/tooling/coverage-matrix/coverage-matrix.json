@@ -1766,91 +1766,94 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "1baf5fc428af",
       "coverage": {
-        "planned": 662
+        "tests": [
+          "tests/features/pull-request/lib/pull-request-body.test.ts > a bare link on the first line passes",
+          "tests/features/pull-request/lib/pull-request-body.test.ts > blocks a Markdown-wrapped link, prose around the link, the link on a later line and an empty body"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-pr-tracker-link/1",
           "fingerprint": "d30b46312eb5",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > a bare link on the first line passes"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/2",
           "fingerprint": "0bcca0da70c2",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > blocks a Markdown-wrapped link, prose around the link, the link on a later line and an empty body"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/3",
           "fingerprint": "8d60fdd83d06",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > leading blank lines are fine, and so are carriage returns either way"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/4",
           "fingerprint": "2a075b859a1c",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > the refusal names the key guessed from the title, or says it could not guess one"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/5",
           "fingerprint": "f2f593f08557",
           "coverage": {
-            "planned": 662
+            "waived": "Deliberate divergence: the forge adapter is configured for one repository (`forge.repository`), so `pr_get {number}` reads the pull request there; there is no `--repo` to take from the answer or to pass on."
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/6",
           "fingerprint": "e2bff1d0d105",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > an edit without --body still re-checks; an env-prefixed create and a zsh -ic wrapper are matched"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/7",
           "fingerprint": "3ced1702f046",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > an edit without --body still re-checks; an env-prefixed create and a zsh -ic wrapper are matched"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/8",
           "fingerprint": "79d7dc2f97cb",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > a read (gh pr view) is never blocked, and prose about the commands is inert: a commit message, an echo, a grep, a heredoc commit"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/9",
           "fingerprint": "f35820ce5368",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > a read (gh pr view) is never blocked, and prose about the commands is inert: a commit message, an echo, a grep, a heredoc commit"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/10",
           "fingerprint": "a2dbfedbbba4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > a read (gh pr view) is never blocked, and prose about the commands is inert: a commit message, an echo, a grep, a heredoc commit"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/11",
           "fingerprint": "3af4c8d07071",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > a backticked create in prose is inert, but a write after that documentation is still checked"]
           }
         },
         {
           "id": "core-hooks/check-pr-tracker-link/12",
           "fingerprint": "8e216b3e5460",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-body.test.ts > fails open: an answer without a pull request URL and another tool are allowed"]
           }
         }
       ]
@@ -1860,112 +1863,118 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "c24ccf86717d",
       "coverage": {
-        "planned": 662
+        "tests": [
+          "tests/features/pull-request/lib/pull-request-current.test.ts > an unpushed commit blocks with how many and the push to the pull request’s head",
+          "tests/features/pull-request/lib/pull-request-current.test.ts > a stale body blocks, and is silent on the repeat"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-pr-current/1",
           "fingerprint": "fe2df01ecbe1",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > a push records a claim and a second command on the same branch adds none; recording asks the forge nothing"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/2",
           "fingerprint": "2b090c997a70",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > git log and a backticked mention record nothing; a merge records"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/3",
           "fingerprint": "25e9177329fc",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > a push records a claim and a second command on the same branch adds none; recording asks the forge nothing"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/4",
           "fingerprint": "118c834f44a9",
           "coverage": {
-            "planned": 662
+            "tests": [
+              "tests/features/pull-request/lib/pull-request-current.test.ts > silent: no claim asks nothing; a fresh body, a thread answered open, a resolved thread and a merged request owe nothing",
+              "tests/features/pull-request/lib/pull-request-current.test.ts > a forge that cannot be asked fails the check, which fails open"
+            ]
           }
         },
         {
           "id": "core-hooks/check-pr-current/5",
           "fingerprint": "6a32a5a75c1a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > a stale body blocks, and is silent on the repeat"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/6",
           "fingerprint": "4ec208665947",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > an unanswered thread is listed as unanswered with its place and URL; a fixed but unresolved one as unresolved"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/7",
           "fingerprint": "dad7bb875195",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > an unanswered thread is listed as unanswered with its place and URL; a fixed but unresolved one as unresolved"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/8",
           "fingerprint": "b11607d0838e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > an unpushed commit blocks with how many and the push to the pull request’s head"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/9",
           "fingerprint": "21c71e855a50",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > hostile data: a fork’s pull request is ignored; a control character in a path is stripped and a URL off the forge dropped"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/10",
           "fingerprint": "bed9f53c3a9a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > a finished draft whose ready verdict names its head blocks with gh pr ready and first review, once"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/11",
           "fingerprint": "5f02bb127cd9",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > silent finished drafts: a 🚧 verdict, a moved head, a request that is no draft, another author, a verdict off the line after the marker"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/12",
           "fingerprint": "77462b53c134",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > a -2 worktree branch is told to push HEAD to the pull request’s head, as a worktree copy of it"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/13",
           "fingerprint": "5ba25d952b07",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > an -onto-release-3-2 branch does not read another copy’s request"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/14",
           "fingerprint": "ab7d400680df",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > a branch whose upstream is develop is measured against its pull request’s head"]
           }
         },
         {
           "id": "core-hooks/check-pr-current/15",
           "fingerprint": "9098c1ecef08",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-current.shapes.test.ts > a turn that ends on develop still owes the request of the branch it left"]
           }
         }
       ]
@@ -2124,168 +2133,168 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "5908d6c56e2b",
       "coverage": {
-        "planned": 662
+        "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a work branch with commits blocks, naming the branch, the push, the create command and the base it was cut from"]
       },
       "cases": [
         {
           "id": "core-hooks/check-pr-exists/1",
           "fingerprint": "41ea55d42f12",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a work branch with commits blocks, naming the branch, the push, the create command and the base it was cut from"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/2",
           "fingerprint": "bce16fa75161",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > an existing pull request passes, open or closed"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/3",
           "fingerprint": "79718b125bd0",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a second turn asks the forge nothing, a record is never read for another branch, and an expired one is asked again"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/4",
           "fingerprint": "46422121e64a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a second turn asks the forge nothing, a record is never read for another branch, and an expired one is asked again"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/5",
           "fingerprint": "a4f7cd13e7a3",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a second turn asks the forge nothing, a record is never read for another branch, and an expired one is asked again"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/6",
           "fingerprint": "d4430cbd9d51",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/7",
           "fingerprint": "a5253a0b3446",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/8",
           "fingerprint": "74189b3aee69",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > blocks once per state: the same state blocks once, a new state blocks again"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/9",
           "fingerprint": "d89c2bba1cfb",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > a planted symlink at the marker is no marker: the check fails by its fail mode and writes nothing through it"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/10",
           "fingerprint": "1a3774af1997",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/api/session-state.test.ts > writes atomically, leaving no temporary file behind, and lists a folder’s files"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/11",
           "fingerprint": "fff49f7467a6",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > protected branches and the deploy branches of the repository’s project are skipped; another branch is still asked"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/12",
           "fingerprint": "45947bd0c220",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > no fetched base passes, and a detached HEAD records nothing to judge"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/13",
           "fingerprint": "7558c8e77ddb",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a branch ahead of staging targets staging; own commits already pushed still ask against develop"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/14",
           "fingerprint": "adc46c321edd",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > an epic child targets the epic"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/15",
           "fingerprint": "d049005ba335",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > an unmerged dependency is detected, and a later commit targets the dependency"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/16",
           "fingerprint": "507762e0fb43",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > an epic merged by staging still targets the epic", "tests/features/pull-request/lib/pull-request-exists.bases.test.ts > the epic itself is still asked"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/17",
           "fingerprint": "6b334d21e5d1",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a branch ahead of staging targets staging; own commits already pushed still ask against develop"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/18",
           "fingerprint": "e596b07db48b",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > a -2 or -12 worktree copy on its original’s commits passes"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/19",
           "fingerprint": "1d0a80636f9c",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > a diverged copy is told to push to its sibling, a behind copy to merge first; a commit after an earlier pass still blocks"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/20",
           "fingerprint": "250665f5efeb",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > a copy whose sibling has no pull request, or a merged or closed one, asks its own; so does an -onto- copy"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/21",
           "fingerprint": "7d3db35234d1",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > a diverged copy is told to push to its sibling, a behind copy to merge first; a commit after an earlier pass still blocks"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/22",
           "fingerprint": "71290bcccb86",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.bases.test.ts > a copy whose sibling has no pull request, or a merged or closed one, asks its own; so does an -onto- copy"]
           }
         },
         {
           "id": "core-hooks/check-pr-exists/23",
           "fingerprint": "71408b33dc8e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a forge that cannot be asked fails the check, which fails open"]
           }
         }
       ]
@@ -2295,154 +2304,157 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "c659ad152ad7",
       "coverage": {
-        "planned": 662
+        "tests": ["tests/features/references/model/bare-references.test.ts > blocks a bare #32 and a bare RS-1836", "tests/features/references/lib/references-check.test.ts > reads every text block of the last message"]
       },
       "cases": [
         {
           "id": "core-hooks/check-references/1",
           "fingerprint": "8904acdf130a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > passes a Markdown link whose text holds the reference, and a title followed by a bare tracker, pull request or issue URL"]
           }
         },
         {
           "id": "core-hooks/check-references/2",
           "fingerprint": "db7af32d29a2",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > skips fenced code, inline code and a branch name written without inline code"]
           }
         },
         {
           "id": "core-hooks/check-references/3",
           "fingerprint": "86e0268c600a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > leaves a key-shaped word whose prefix is no tracker project (UTF-8), a hex colour, an HTML entity and a URL fragment alone"]
           }
         },
         {
           "id": "core-hooks/check-references/4",
           "fingerprint": "3dca0cd83580",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > passes a bare mention after the same reference was linked, and a blockquote"]
           }
         },
         {
           "id": "core-hooks/check-references/5",
           "fingerprint": "e9ef777c9b00",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > passes a cross-repository reference with its URL, a PR number with its URL, and a sprint name"]
           }
         },
         {
           "id": "core-hooks/check-references/6",
           "fingerprint": "4b2172ffeeda",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > blocks a bare #32 and a bare RS-1836"]
           }
         },
         {
           "id": "core-hooks/check-references/7",
           "fingerprint": "e9c38a5b7aa9",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > blocks a key beside a sprint name, and a key before a hyphenated word"]
           }
         },
         {
           "id": "core-hooks/check-references/8",
           "fingerprint": "d305fb208fc7",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > reads a URL to another number as no link (#33)"]
           }
         },
         {
           "id": "core-hooks/check-references/9",
           "fingerprint": "72526080e1fc",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > names each reference once, in the order they appear"]
           }
         },
         {
           "id": "core-hooks/check-references/10",
           "fingerprint": "1dce1e85b0b4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > blocks a bare team/gitops#12, and one linked to another repository"]
           }
         },
         {
           "id": "core-hooks/check-references/11",
           "fingerprint": "7285997e07b4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/model/bare-references.test.ts > blocks PR 12, PR 13 and pull request 14 written without #"]
           }
         },
         {
           "id": "core-hooks/check-references/12",
           "fingerprint": "31fb1b3d5fc6",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/lib/references-check.test.ts > the reason names each bare reference and the rule document, and asks for the link alone, not a title"]
           }
         },
         {
           "id": "core-hooks/check-references/13",
           "fingerprint": "b5bffce843c2",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/lib/references-check.test.ts > reads only the last assistant message of the transcript: an earlier #99 passes"]
           }
         },
         {
           "id": "core-hooks/check-references/14",
           "fingerprint": "dee231bec6b4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/lib/references-check.test.ts > reads every text block of the last message"]
           }
         },
         {
           "id": "core-hooks/check-references/15",
           "fingerprint": "3e7cd68db47b",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/lib/references-check.test.ts > prefers last_assistant_message over the transcript"]
           }
         },
         {
           "id": "core-hooks/check-references/16",
           "fingerprint": "44e9c72dd4a5",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"]
           }
         },
         {
           "id": "core-hooks/check-references/17",
           "fingerprint": "1087df3be98c",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"]
           }
         },
         {
           "id": "core-hooks/check-references/18",
           "fingerprint": "821fab418a7e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/session/lib/stop-check.test.ts > a planted symlink at the marker is no marker: the check fails by its fail mode and writes nothing through it"]
           }
         },
         {
           "id": "core-hooks/check-references/19",
           "fingerprint": "942fde90f2b8",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/references/lib/references-check.test.ts > a missing transcript passes"]
           }
         },
         {
           "id": "core-hooks/check-references/20",
           "fingerprint": "6bd81eadf008",
           "coverage": {
-            "planned": 662
+            "tests": [
+              "tests/features/references/model/bare-references.test.ts > without tracker projects, numbers still block and keys are left alone",
+              "tests/features/references/lib/references-check.test.ts > takes the tracker key prefixes from the repository’s project and the key pattern from the tracker"
+            ]
           }
         },
         {
           "id": "core-hooks/check-references/21",
           "fingerprint": "b44b1db1dc80",
           "coverage": {
-            "planned": 662
+            "waived": "Known gap (spec.md §8.4): the reference harness copies lib.sh into five plugins and checks the copies; one dispatcher has no copies, and a references check that fails or dies is answered by its fail mode (open)."
           }
         }
       ]
@@ -4050,56 +4062,56 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "2497bb2fe968",
       "coverage": {
-        "planned": 662
+        "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > gh pr ready records the branch, and recording makes no forge or tracker call"]
       },
       "cases": [
         {
           "id": "tracker-jira/check-issue-status-record/1",
           "fingerprint": "8db6dec8406e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > gh pr ready records the branch, and recording makes no forge or tracker call"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/2",
           "fingerprint": "8596c111d640",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > a push records the branch; a read such as git log records nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/3",
           "fingerprint": "5fe2dd6c5804",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > a push records the branch; a read such as git log records nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/4",
           "fingerprint": "04505b9f49f7",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > gh pr ready records the branch, and recording makes no forge or tracker call"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/5",
           "fingerprint": "36745255eaf5",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > a merge records the branch before it runs, since --delete-branch switches it away; before it runs, a push records nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/6",
           "fingerprint": "00757dd1bdd9",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > a merge records the branch before it runs, since --delete-branch switches it away; before it runs, a push records nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-record/7",
           "fingerprint": "0dec398d70fc",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.recording.test.ts > an epic branch records nothing"]
           }
         }
       ]
@@ -4109,161 +4121,161 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "c048fe026730",
       "coverage": {
-        "planned": 662
+        "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a draft request and an issue still in pre-work blocks with the in-flight status, and the same state never blocks twice"]
       },
       "cases": [
         {
           "id": "tracker-jira/check-issue-status-stop/1",
           "fingerprint": "2a7784a0eb6f",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > no claim: nothing is read"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/2",
           "fingerprint": "f6e2dd3c0ef6",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a draft request and an issue in flight, a ready one in first review, a merged one with a closed issue owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/3",
           "fingerprint": "59409c16b926",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a draft request and an issue in flight, a ready one in first review, a merged one with a closed issue owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/4",
           "fingerprint": "5eca5629445b",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > an issue ahead of the request is left alone"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/5",
           "fingerprint": "142a06325544",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a draft request and an issue in flight, a ready one in first review, a merged one with a closed issue owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/6",
           "fingerprint": "e13160043f3e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a merge into an epic branch, a closed request and no request owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/7",
           "fingerprint": "81395ed1d818",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a merge into an epic branch, a closed request and no request owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/8",
           "fingerprint": "66fec113e053",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a merge into an epic branch, a closed request and no request owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/9",
           "fingerprint": "1f32063ca14d",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > an epic is skipped, and a status no role names, in flight, is left alone"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/10",
           "fingerprint": "69c00066123b",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > an epic is skipped, and a status no role names, in flight, is left alone"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/11",
           "fingerprint": "3d20fdc49de0",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.test.ts > a tracker that cannot be read fails the check, which fails open"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/12",
           "fingerprint": "94ae32b87e81",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a draft request and an issue still in pre-work blocks with the in-flight status, and the same state never blocks twice"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/13",
           "fingerprint": "47c71483f6b4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a draft request and an issue still in pre-work blocks with the in-flight status, and the same state never blocks twice"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/14",
           "fingerprint": "90f772617c91",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a ready request and an issue in flight belongs in first review; a request back in draft takes the issue back in flight"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/15",
           "fingerprint": "6498733ce64a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a ready request and an issue in flight belongs in first review; a request back in draft takes the issue back in flight"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/16",
           "fingerprint": "b6cabad0334e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a merged request and an issue in first review belongs in the deploy queue; a status no role names, not started, is behind"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/17",
           "fingerprint": "6103fff48a83",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a merged request and an issue in first review belongs in the deploy queue; a status no role names, not started, is behind"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/18",
           "fingerprint": "e83168142493",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a turn that merged and ended on develop still owes the deploy-queue move"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/19",
           "fingerprint": "3c739d20dc8e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a -2 worktree branch answers for the request on the name without the suffix"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/20",
           "fingerprint": "8f4f740a8c7e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > two worktrees of one issue answer once"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/21",
           "fingerprint": "30596d42fe9e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a board whose roles read none, and a board with no roles, owe nothing"]
           }
         },
         {
           "id": "tracker-jira/check-issue-status-stop/22",
           "fingerprint": "1c0bd752b64d",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/status-sync/lib/status-sync.blocking.test.ts > a board whose roles read none, and a board with no roles, owe nothing"]
           }
         }
       ]
@@ -4273,224 +4285,227 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "a4a3b67e700c",
       "coverage": {
-        "planned": 662
+        "tests": [
+          "tests/features/tracker-fields/lib/tracker-fields.test.ts > a missing estimate, owner or sprint gives one fix each; all three give three",
+          "tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > an MCP transition is matched by the issue its input names; an MCP create through the key it answered"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/check-jira-fields/1",
           "fingerprint": "c33522ad48f9",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > a complete issue is silent"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/2",
           "fingerprint": "0f7cc318bd61",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > a missing estimate, owner or sprint gives one fix each; all three give three"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/3",
           "fingerprint": "a867748f6145",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > an issue only in a future or closed sprint still blocks"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/4",
           "fingerprint": "58c104507f94",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > a missing estimate, owner or sprint gives one fix each; all three give three"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/5",
           "fingerprint": "786e771f31b9",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > a missing description blocks; a one-word body satisfies"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/6",
           "fingerprint": "ea1cbcadbd7b",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > an epic or a sub-task without a body blocks, and neither is ever blocked for a sprint"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/7",
           "fingerprint": "8bdda9cb320d",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > a project with no open sprint gets the \"no open sprint\" line"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/8",
           "fingerprint": "544932760736",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > sub-tasks, or children linked by parent, exempt the estimate; an ordinary issue with a child still needs a sprint"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/9",
           "fingerprint": "23ece5aa890d",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > sub-tasks, or children linked by parent, exempt the estimate; an ordinary issue with a child still needs a sprint"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/10",
           "fingerprint": "19e74abb7d95",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > an epic or a sub-task without a body blocks, and neither is ever blocked for a sprint"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/11",
           "fingerprint": "80b44ce8c563",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > issues not started or done are never checked, and the check reads the status category, never a status name"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/12",
           "fingerprint": "e599cb6fbab4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: LEG without estimate or sprint passes and blocks on the owner alone; HAPI passes; WH gets the same demands as HAP"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/13",
           "fingerprint": "2dae627da73a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: LEG without estimate or sprint passes and blocks on the owner alone; HAPI passes; WH gets the same demands as HAP"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/14",
           "fingerprint": "0e9ea8b4aaaf",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: LEG without estimate or sprint passes and blocks on the owner alone; HAPI passes; WH gets the same demands as HAP"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/15",
           "fingerprint": "45c567a7abb2",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: an RS epic without an owner passes, without a body blocks on the body alone; an RS task gets three fixes; a HAP epic without an owner blocks"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/16",
           "fingerprint": "2beef4764c55",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: an RS epic without an owner passes, without a body blocks on the body alone; an RS task gets three fixes; a HAP epic without an owner blocks"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/17",
           "fingerprint": "b17ef3486c73",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > per project: FB is held to nothing"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/18",
           "fingerprint": "eb45ce434cf6",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.projects.test.ts > the user override file is deep-merged on top: it turns the HAP estimate off and the description off"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/19",
           "fingerprint": "b117cea796ae",
           "coverage": {
-            "planned": 662
+            "waived": "Deliberate divergence: field ids belong to the Jira adapter’s configuration (`fields`, `projectFields` of the tracker), not to a user file, so the override file deep-merges which fields are required (case 18) and never renames a field."
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/20",
           "fingerprint": "90b63b2674e4",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > an MCP transition is matched by the issue its input names; an MCP create through the key it answered"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/21",
           "fingerprint": "c95bb2ad3221",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > a shell create is matched on the key it printed"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/22",
           "fingerprint": "e366e8cf9629",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > twg with global options is matched, an update and a create alike"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/23",
           "fingerprint": "053cf492cfb6",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > also matched: --description-file, a curl POST to an issue’s transitions, CI=1 sudo, a for-loop body, jira issue move and $(twg …)"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/24",
           "fingerprint": "b2853d75527f",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/25",
           "fingerprint": "1026342967fe",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/26",
           "fingerprint": "1a23a9be9d77",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/27",
           "fingerprint": "506339eb7e2f",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/28",
           "fingerprint": "c7e443dad66a",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/29",
           "fingerprint": "efe03574e7a0",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > never matched: a read, a commit naming a write, a quoted echo, a commit \"HAP-1 - move it\", a search with a write in its query, a backticked mention"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/30",
           "fingerprint": "4cff909537be",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.writes.test.ts > a tracker that cannot be reached fails the check, which fails open"]
           }
         },
         {
           "id": "tracker-jira/check-jira-fields/31",
           "fingerprint": "ed3d1fbe1e70",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/tracker-fields/lib/tracker-fields.test.ts > issues not started or done are never checked, and the check reads the status category, never a status name"]
           }
         }
       ]
@@ -5259,14 +5274,14 @@
           "id": "tracker-jira/ticket/4",
           "fingerprint": "a4212f213f3e",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/jira/lib/jira-reads.fields.test.ts > get_issue reads the estimate and the sprints from the board’s fields and the sub-tasks as keys, by the names the caller used"]
           }
         },
         {
           "id": "tracker-jira/ticket/5",
           "fingerprint": "1303c3de4a54",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/jira/lib/jira-reads.fields.test.ts > get_issue reads the estimate and the sprints from the board’s fields and the sub-tasks as keys, by the names the caller used"]
           }
         },
         {
@@ -5280,7 +5295,7 @@
           "id": "tracker-jira/ticket/7",
           "fingerprint": "a67c52023b7d",
           "coverage": {
-            "planned": 662
+            "tests": ["tests/features/jira/lib/jira-reads.fields.test.ts > get_issue reads the estimate and the sprints from the board’s fields and the sub-tasks as keys, by the names the caller used"]
           }
         },
         {

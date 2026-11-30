@@ -12,6 +12,7 @@ import {
   READONLY_AGENTS_CONSTRUCTOR,
   STASH_SAFETY_CONSTRUCTOR,
 } from '#src/features/git/lib/guard-constructors.ts';
+import { HAND_OFF_CONSTRUCTORS } from '#src/features/hand-off/lib/hand-off-constructors.ts';
 import { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
 import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-policy.ts';
 import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-policy.ts';
@@ -50,6 +51,7 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   NEW_FILE,
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,
+  ...HAND_OFF_CONSTRUCTORS,
   COMMAND_POLICY_CONSTRUCTOR,
   FORMAT_ON_EDIT,
 ];
