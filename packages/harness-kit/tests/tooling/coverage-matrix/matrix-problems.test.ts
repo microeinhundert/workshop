@@ -182,7 +182,7 @@ describe('Matrix problems', () => {
 
       const problems = yield* problemsOf(INVENTORY, onTheSpec, [PROVEN_CASE, WAIVED_CASE, twice]);
 
-      assert.deepStrictEqual(problems, ['The id stand-in/guard-one/2 is used by more than one row.', 'The id stand-in/guard-one is planned on #643, which is no ticket of spec #643 (#645–#666, #706).']);
+      assert.deepStrictEqual(problems, ['The id stand-in/guard-one/2 is used by more than one row.', 'The id stand-in/guard-one is planned on #643, which is no ticket of spec #643 (#645–#666, #706, #729).']);
     });
   });
 

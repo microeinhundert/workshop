@@ -5,6 +5,7 @@ import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } fro
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
 import { StacksSchema } from '#src/features/project/model/stacks.ts';
+import { TrackerSettingsSchema } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
  * The name a Policy constructor is known by in a configuration entry's `use`, such as `command`.
@@ -156,6 +157,8 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  *   configuration that sets it replaces the one of the configuration it extends.
  * - `stacks`: the stacks by name and the markers that detect them, in detection order, in place of the defaults; a
  *   configuration that sets them replaces those of the configuration it extends.
+ * - `tracker`: what `harness-kit tracker` reads beside the tracker itself (`TrackerSettingsSchema`: `titleRule`,
+ *   `dedupeWindowMinutes`); a configuration that sets it replaces the one of the configuration it extends.
  *
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
@@ -165,6 +168,7 @@ export const HarnessConfigSchema = Schema.Struct({
   policies: Schema.Array(ConfigEntrySchema),
   projects: Schema.optionalKey(ProjectsConfigSchema),
   stacks: Schema.optionalKey(StacksSchema),
+  tracker: Schema.optionalKey(TrackerSettingsSchema),
 });
 
 /**

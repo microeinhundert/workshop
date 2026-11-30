@@ -6,12 +6,13 @@ import { explainCommand } from '#src/app/cli/explain-command.ts';
 import { hookCommand } from '#src/app/cli/hook-command.ts';
 import { protocolCommand } from '#src/app/cli/protocol-command.ts';
 import { settingsCommand } from '#src/app/cli/settings-command.ts';
+import { trackerCommand } from '#src/app/cli/tracker-command.ts';
 
 /**
  * The kit's command line, one subcommand per task; a subcommand lives in its own `src/app/cli/<name>-command.ts`.
  */
 export const harnessKitCommand = Command.make('harness-kit').pipe(
   Command.withDescription('Agent-harness guardrails for Claude Code; a hook configuration runs `harness-kit hook <event>`'),
-  Command.withSubcommands([hookCommand, configCommand, explainCommand, protocolCommand, settingsCommand]),
+  Command.withSubcommands([hookCommand, configCommand, explainCommand, protocolCommand, settingsCommand, trackerCommand]),
   Command.withGlobalFlags([ConfigFlag]),
 );

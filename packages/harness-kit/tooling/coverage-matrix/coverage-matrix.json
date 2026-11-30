@@ -4810,7 +4810,7 @@
           "id": "tracker-jira/count/12",
           "fingerprint": "8d69aa57f852",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.test.ts > a missing query or an extra argument exits 2 with usage, asking the tracker nothing"]
           }
         },
         {
@@ -4908,7 +4908,7 @@
           "id": "tracker-jira/link/11",
           "fingerprint": "0e3a840441fa",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.writes.test.ts > a missing type or an empty key exits 2 with usage, asking the tracker nothing"]
           }
         },
         {
@@ -5041,7 +5041,7 @@
           "id": "tracker-jira/rank/13",
           "fingerprint": "ae2bb9b28c23",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.writes.test.ts > one key exits 2 with usage, asking the tracker nothing"]
           }
         },
         {
@@ -5240,14 +5240,14 @@
           "id": "tracker-jira/ticket/11",
           "fingerprint": "68c02cd940d5",
           "coverage": {
-            "planned": 706
+            "planned": 729
           }
         },
         {
           "id": "tracker-jira/ticket/12",
           "fingerprint": "f9a4d74bbeef",
           "coverage": {
-            "planned": 706
+            "planned": 729
           }
         },
         {
@@ -5268,7 +5268,7 @@
           "id": "tracker-jira/ticket/15",
           "fingerprint": "ee30bf7c67cc",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.test.ts > a missing issue exits 1 and names the key and the repair"]
           }
         },
         {
@@ -5339,7 +5339,7 @@
           "id": "tracker-jira/ticket-create/3",
           "fingerprint": "5b37f257292c",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > the report names the creation and carries the issue link"]
           }
         },
         {
@@ -5367,14 +5367,14 @@
           "id": "tracker-jira/ticket-create/7",
           "fingerprint": "061683a4253d",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > an issue with the same title is printed, not created again, and the report names it and says nothing was created"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/8",
           "fingerprint": "252e01157a1f",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > an issue with the same title is printed, not created again, and the report names it and says nothing was created"]
           }
         },
         {
@@ -5402,28 +5402,28 @@
           "id": "tracker-jira/ticket-create/12",
           "fingerprint": "44f2285084d0",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > a search that fails stops the run with exit 1 and creates nothing"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/13",
           "fingerprint": "628675710b0a",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > a create answer that cannot be read ends in a search that finds the issue, not a failure"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/14",
           "fingerprint": "b76038c66ee4",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > a failed create that the tracker holds anyway prints the issue"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/15",
           "fingerprint": "aa071affb7da",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create.test.ts > a failed create with no issue to find exits 1 with the reason and tells the agent to search before it creates again"]
           }
         },
         {
@@ -5437,63 +5437,66 @@
           "id": "tracker-jira/ticket-create/17",
           "fingerprint": "3fde04b7be65",
           "coverage": {
-            "planned": 706
+            "tests": [
+              "tests/app/cli/tracker-command.create.test.ts > a failed create with no issue to find exits 1 with the reason and tells the agent to search before it creates again",
+              "tests/app/cli/tracker-command.create.test.ts > a search after a failed create that fails too exits 1 and says the outcome is unknown"
+            ]
           }
         },
         {
           "id": "tracker-jira/ticket-create/18",
           "fingerprint": "e6e226a87c5c",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a title led by an emoji over the word limit exits 2 naming the count, before any call"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/19",
           "fingerprint": "9df1528c63c3",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a title led by an emoji of exactly the word limit is created"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/20",
           "fingerprint": "f561b63febb5",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a title with no leading emoji is not counted"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/21",
           "fingerprint": "7876c48c0fa2",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a title led by an emoji over the word limit exits 2 naming the count, before any call"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/22",
           "fingerprint": "f7a8321f694c",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > an option the command does not have, such as --space or --summary, exits 2 with usage"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/23",
           "fingerprint": "813965af4dbb",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > an option the command does not have, such as --space or --summary, exits 2 with usage"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/24",
           "fingerprint": "b6339b035e3f",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a missing project or title exits 2 with usage"]
           }
         },
         {
           "id": "tracker-jira/ticket-create/25",
           "fingerprint": "ac1dca68174b",
           "coverage": {
-            "planned": 706
+            "tests": ["tests/app/cli/tracker-command.create-rules.test.ts > a missing project or title exits 2 with usage"]
           }
         },
         {

@@ -11,10 +11,11 @@ import type { ConstructorServices, PolicyConstructor } from '#src/features/confi
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
+import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
  * A loaded configuration: its adapters and entries once every `extend` is applied, the files of its `extend` chain, and
- * the project lookup and stacks of the nearest file of the chain that sets them.
+ * the project lookup, stacks and tracker settings of the nearest file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
@@ -22,6 +23,7 @@ interface LoadedConfig {
   readonly files: readonly string[];
   readonly lookup: Option.Option<ProjectLookup>;
   readonly stacks: Option.Option<Stacks>;
+  readonly tracker: Option.Option<TrackerSettings>;
 }
 
 /**
@@ -57,6 +59,7 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
           });
         }),
         stacks: Option.fromUndefinedOr(written.stacks),
+        tracker: Option.fromUndefinedOr(written.tracker),
       };
     },
   );
@@ -91,6 +94,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     files: central.files,
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
+    tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
   };
 });
 
@@ -157,6 +161,7 @@ export interface UsableConfig {
   readonly files: readonly string[];
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
+  readonly tracker: TrackerSettings;
 }
 
 /**
@@ -182,6 +187,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     files: loaded.files,
     policies,
     projects,
+    tracker: Option.getOrElse(loaded.tracker, Function.constant({})),
   } satisfies UsableConfig;
 });
 
