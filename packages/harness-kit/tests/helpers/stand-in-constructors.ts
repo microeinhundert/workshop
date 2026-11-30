@@ -108,8 +108,8 @@ export const THROWING = policyConstructor({
 });
 
 /**
- * A stand-in that names where it works, `working-folder`: gives `works in <root>` as context on every Bash call, from
- * the `PolicyRoot` the kit gives it.
+ * A stand-in that names where it works, `working-folder`: gives `works in <root>` as context on every Bash call and
+ * every `Write`, from the `PolicyRoot` the kit gives it.
  */
 export const WORKING_FOLDER = policyConstructor({
   failMode: 'open',
@@ -123,7 +123,7 @@ export const WORKING_FOLDER = policyConstructor({
           text: `works in ${root}`,
         });
       }),
-      tools: ['Bash'],
+      tools: ['Bash', 'Write'],
     };
   },
   name: PolicyConstructorNameSchema.make('working-folder'),

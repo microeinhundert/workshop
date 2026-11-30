@@ -9,9 +9,10 @@ import type { PolicyScope } from '#src/features/project/model/stacks.ts';
  *
  * - `repositoryRoot(cwd)`: the git toplevel of `CLAUDE_PROJECT_DIR`, else of the payload's `cwd` (given), else of the
  *   process's working directory; that folder itself outside a repository or in one rooted at `$HOME`.
- * - `scopeRoot(cwd, scope)`: the root of a Policy's `stack` or `whenFile` for a call: the nearest folder from the
- *   session's folder up to the repository root that holds one of its markers; none when no folder does. Each scope is
- *   looked up once per session folder.
+ * - `scopeRoot(cwd, scope, file?)`: the root of a Policy's `stack` or `whenFile` for a call: the nearest folder from
+ *   the folder of the given file (an absolute path the call touches), else from the session's folder, up to the
+ *   repository root that holds one of its markers; none for a file outside the repository or when no folder does. Each
+ *   scope is looked up once per starting folder.
  * - `resolve(root)`: the project of the repository at a root, named by the configured identity and looked up in the
  *   configured source; fails with `NotListed` (with the stack detected at the root) for a repository the source does not
  *   list, and with `ProjectCatalogInvalid` or `ProjectSourceFailed` when the source cannot tell. Each root is resolved
@@ -20,7 +21,7 @@ import type { PolicyScope } from '#src/features/project/model/stacks.ts';
 export interface ProjectResolverApi {
   readonly repositoryRoot: (cwd: Option.Option<string>) => Effect.Effect<string>;
   readonly resolve: (root: string) => Effect.Effect<Project, NotListed | ProjectUnresolved>;
-  readonly scopeRoot: (cwd: Option.Option<string>, scope: PolicyScope) => Effect.Effect<Option.Option<string>>;
+  readonly scopeRoot: (cwd: Option.Option<string>, scope: PolicyScope, file?: string) => Effect.Effect<Option.Option<string>>;
 }
 
 /**

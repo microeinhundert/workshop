@@ -135,6 +135,37 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
     });
   });
 
+  it.effect('a node-stack entry judges a shell write into two packages of a monorepo in each package, and refuses it when either refuses', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(
+        {
+          policies: [
+            {
+              id: 'sources-only',
+              options: {
+                allowOnly: ['src/**'],
+              },
+              stack: 'node',
+              use: 'allowed-paths',
+            },
+          ],
+        },
+        {
+          'admin/package.json': '{}\n',
+          'web/package.json': '{}\n',
+        },
+      );
+
+      const list = yield* projectPolicies(project);
+
+      const sources = yield* answerTo(list, bashIn(project.root, 'echo x | tee web/src/a.ts admin/src/b.ts'));
+      const notes = yield* answerTo(list, bashIn(project.root, 'echo x | tee web/src/a.ts admin/notes.md'));
+
+      assert.strictEqual(sources, 'allowed');
+      assert.include(notes, `tee would write notes.md, outside the paths this configuration allows in ${project.root}/admin (src/**).`);
+    });
+  });
+
   it.effect('refuses a configuration without allowed paths, so a missing list never lets everything through', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(
