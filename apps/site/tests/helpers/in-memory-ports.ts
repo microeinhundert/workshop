@@ -28,7 +28,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
-import { type ScriptedSnapshotDetail, scriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotFile, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
+import { type ScriptedSnapshotDetail, scriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotFiles, type ScriptedSnapshotRead, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
@@ -134,6 +134,7 @@ export interface Ports {
   readonly snapshotCollections: SqlSnapshotCollections;
   readonly snapshotDetail: ScriptedSnapshotDetail;
   readonly snapshotFile: ScriptedSnapshotFile;
+  readonly snapshotRead: ScriptedSnapshotRead;
   readonly snapshotSearch: ScriptedSnapshotSearch;
 }
 
@@ -272,7 +273,6 @@ const createCredentials = (): CredentialVault => {
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
   const storage = new UserStorage(bucket, OWNER);
-
   const records = userRecords(database, OWNER);
 
   return {
@@ -296,7 +296,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     snapshotChoices: new SqlSnapshotChoices(records),
     snapshotCollections: new SqlSnapshotCollections(records),
     snapshotDetail: scriptedSnapshotDetail(),
-    snapshotFile: scriptedSnapshotFile(),
+    ...scriptedSnapshotFiles(),
     snapshotSearch: scriptedSnapshotSearch(),
   };
 };
