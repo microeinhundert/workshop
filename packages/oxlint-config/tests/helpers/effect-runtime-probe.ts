@@ -90,7 +90,8 @@ export const returnsFunction = (helper: Callable | undefined, count: number): Op
 };
 
 /**
- * The most sentinels a configured helper takes as its configuration: `Effect.provideService(tag, service)` takes two.
+ * The most sentinels a configured helper may take as its configuration. Every member of the table takes one today
+ * (`Effect.provideService(key)` returns its dual from the key alone); two leaves room for a configuration of two arguments.
  */
 const MAX_CONFIGURATION = 2;
 

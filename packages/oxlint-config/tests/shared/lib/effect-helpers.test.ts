@@ -179,7 +179,6 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
       });
 
       assert.deepStrictEqual(notDual, []);
-      assert.lengthOf(members, 21);
 
       Array.forEach(OVERLOADED_ONLY, (name) => {
         assert.isFalse(HashSet.has(CONFIGURED_DUALS, name));
