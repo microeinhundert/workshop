@@ -8,6 +8,7 @@ import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { decodeKeepAwakeRecord, type ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { promptIn, stopIn } from '#tests/helpers/keep-awake-world.ts';
+import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -57,7 +58,7 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
 
       const afterVerdict = rule.afterVerdict ?? Function.constant(Effect.void);
 
-      yield* afterVerdict(promptIn(root, 'session-1'), ALLOWED);
+      yield* afterVerdict(promptIn(root, 'session-1'), ALLOWED).pipe(placedAt(root));
       const text = yield* fileSystem.readFileString(`${root}/.git/harness-kit/session-1/keep-awake`);
       const record = yield* decodeKeepAwakeRecord(text);
 
@@ -65,7 +66,7 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
         return Effect.ignore(keepAwakeProcesses.stop(record.pid));
       });
       const running = yield* keepAwakeProcesses.inspect(record.pid);
-      yield* afterVerdict(stopIn(root, 'session-1'), ALLOWED);
+      yield* afterVerdict(stopIn(root, 'session-1'), ALLOWED).pipe(placedAt(root));
       const afterStop = yield* keepAwakeProcesses.inspect(record.pid);
 
       assert.deepStrictEqual([runsStandIn(running), runsStandIn(afterStop)], [true, false]);

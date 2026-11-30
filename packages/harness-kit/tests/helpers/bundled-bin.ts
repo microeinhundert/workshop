@@ -1,5 +1,5 @@
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, Option, Path, Stream } from 'effect';
+import { Duration, Effect, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -18,9 +18,11 @@ const BROKEN_STDIN = `--import=data:text/javascript,Object.defineProperty(proces
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 
 /**
- * Where the bundled bin runs: its Node options, and the project Claude Code runs the hook in, if any.
+ * Where the bundled bin runs: the environment it gets beside the test's own, its Node options, and the project Claude
+ * Code runs the hook in, if any.
  */
 interface BinRun {
+  readonly env: { readonly [Name in string]: string };
   readonly nodeOptions: readonly string[];
   readonly project: Option.Option<string>;
 }
@@ -39,11 +41,11 @@ const HOOK_ENVIRONMENT = {
  * The working directory and environment of a hook run in the given project, if any: Claude Code runs a hook in the
  * project's folder and names it in `CLAUDE_PROJECT_DIR`.
  */
-const projectOptions = (project: Option.Option<string>) => {
-  return Option.match(project, {
+const projectOptions = (run: BinRun) => {
+  return Option.match(run.project, {
     onNone: () => {
       return {
-        env: HOOK_ENVIRONMENT,
+        env: Struct.assign(HOOK_ENVIRONMENT, run.env),
         extendEnv: true,
       };
     },
@@ -52,6 +54,7 @@ const projectOptions = (project: Option.Option<string>) => {
         cwd: root,
         env: {
           ...HOOK_ENVIRONMENT,
+          ...run.env,
           CLAUDE_PROJECT_DIR: root,
         },
         extendEnv: true,
@@ -71,7 +74,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
 
   return yield* runProcess(
     ChildProcess.make('node', [...run.nodeOptions, path.join(import.meta.dirname, ...BUNDLED_BIN), ...args], {
-      ...projectOptions(run.project),
+      ...projectOptions(run),
       forceKillAfter: SHUTDOWN_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),
     }),
@@ -85,6 +88,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
 export const runBundledBin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      env: {},
       nodeOptions: [],
       project: Option.none(),
     },
@@ -100,6 +104,7 @@ export const runBundledBin = (args: readonly string[], input: Effect.Effect<stri
 export const runBundledBinIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      env: {},
       nodeOptions: [],
       project: Option.some(project),
     },
@@ -115,8 +120,26 @@ export const runBundledBinIn = (project: string, args: readonly string[], input:
 export const runBundledBinWithBrokenStdin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      env: {},
       nodeOptions: [BROKEN_STDIN],
       project: Option.none(),
+    },
+    args,
+    input,
+  );
+};
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does, with its debug log on (`HARNESS_KIT_DEBUG=1`).
+ */
+export const runBundledBinDebugIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
+  return runNode(
+    {
+      env: {
+        HARNESS_KIT_DEBUG: '1',
+      },
+      nodeOptions: [],
+      project: Option.some(project),
     },
     args,
     input,

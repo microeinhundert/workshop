@@ -50,6 +50,22 @@ export const preToolUse = (command: string) => {
 };
 
 /**
+ * A `PostToolUse` call of `Edit` on the given file.
+ */
+export const postToolUseEdit = (file: string) => {
+  return HookInputSchema.cases.PostToolUse.make({
+    ...SESSION,
+    event: 'PostToolUse',
+    toolInput: {
+      command: Option.none(),
+      filePath: Option.some(file),
+      notebookPath: Option.none(),
+    },
+    toolName: 'Edit',
+  });
+};
+
+/**
  * A `Stop` call, after a stop hook blocked the last stop or not.
  */
 export const stop = (stopHookActive: boolean) => {

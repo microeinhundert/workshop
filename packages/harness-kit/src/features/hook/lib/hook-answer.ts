@@ -1,5 +1,6 @@
 import { Console, Duration, Effect, Match, Option } from 'effect';
 
+import { withDebugLog } from '#src/features/hook/lib/debug-log.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
@@ -11,7 +12,7 @@ import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 /**
  * The failure with the given message: the hook's payload is unusable.
  */
-const invalidInput = (message: string) => {
+export const invalidInput = (message: string) => {
   return HookInputInvalid.make({
     message: `The hook could not read its Claude Code payload: ${message}`,
   });
@@ -21,7 +22,7 @@ const invalidInput = (message: string) => {
  * The text on standard input; each way it can fail has its own message, and each failure is built when it happens,
  * since `Command.run` marks the failure it prints.
  */
-const payloadText = hookInput.pipe(
+export const payloadText = hookInput.pipe(
   Effect.catchTags({
     PlatformError: (cause) => {
       return Effect.fail(invalidInput(`its standard input could not be read (${cause.message})`));
@@ -33,13 +34,21 @@ const payloadText = hookInput.pipe(
 );
 
 /**
- * Fails unless the text is JSON with a `hook_event_name` that names the given event.
+ * The event the text is a payload of; fails unless it is JSON with a known `hook_event_name`.
  */
-const checkEvent = (text: string, event: HookEvent) => {
+export const payloadEnvelope = (text: string) => {
   return decodeHookEnvelope(text).pipe(
     Effect.catchTag('SchemaError', () => {
       return Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'));
     }),
+  );
+};
+
+/**
+ * Fails unless the text is JSON with a `hook_event_name` that names the given event.
+ */
+const checkEvent = (text: string, event: HookEvent) => {
+  return payloadEnvelope(text).pipe(
     Effect.filterOrFail(
       (envelope) => {
         return envelope.hook_event_name === event;
@@ -66,7 +75,7 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
         return dispatchUnreadHook(policies, event, failure.message);
       },
       onSuccess: (input) => {
-        return dispatchHook(policies, input);
+        return dispatchHook(policies, input).pipe(withDebugLog(input));
       },
     }),
   );

@@ -7,7 +7,7 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * How long each stand-in Policy may take.
