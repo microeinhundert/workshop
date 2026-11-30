@@ -12,7 +12,7 @@ import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
- * How long the filters must hold still before the page searches, so a camera model typed key by key searches once.
+ * How long the filters must hold still before the page searches, so search words or a camera model typed key by key search once.
  */
 const SEARCH_PAUSE = Duration.millis(300);
 

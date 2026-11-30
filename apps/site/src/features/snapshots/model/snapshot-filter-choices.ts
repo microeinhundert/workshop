@@ -103,7 +103,7 @@ const modelRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] =>
       return [
         {
           label: `Drop the camera model “${cameraModel}”`,
-          relaxed: withChoice(query, 'cameraModel', ''),
+          relaxed: Struct.omit(query, ['cameraModel']),
         },
       ];
     },

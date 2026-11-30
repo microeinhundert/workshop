@@ -5,6 +5,21 @@ import { SceneSchema } from '#src/shared/model/scene.ts';
 import { SettingFilterSchema, SettingModeSchema } from '#src/shared/model/setting.ts';
 
 /**
+ * The most characters of free text a search takes.
+ */
+export const MAX_TEXT_LENGTH = 200;
+
+/**
+ * The free text of a search, at most {@link MAX_TEXT_LENGTH} characters. It passes to the provider as typed, so a
+ * provider's search operators (CirrusSearch's quotes, `OR`, `-` and `incategory:`) work in it.
+ */
+export const SearchTextSchema = Schema.NonEmptyString.check(
+  Schema.isMaxLength(MAX_TEXT_LENGTH, {
+    message: `Search words are at most ${MAX_TEXT_LENGTH} characters`,
+  }),
+);
+
+/**
  * The shape of the original: any, wider than tall, taller than wide, or square (a ratio within 5% of one).
  */
 export const OrientationFilterSchema = Schema.Literals(['any', 'landscape', 'portrait', 'square']);
@@ -60,7 +75,7 @@ export const SnapshotFiltersSchema = Schema.Struct({
   scene: Schema.optionalKey(SceneSchema),
   setting: SettingFilterSchema,
   settingMode: SettingModeSchema,
-  text: Schema.optionalKey(Schema.NonEmptyString),
+  text: Schema.optionalKey(SearchTextSchema),
 });
 
 /**

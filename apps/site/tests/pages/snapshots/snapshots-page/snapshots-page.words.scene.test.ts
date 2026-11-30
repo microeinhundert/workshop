@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { Router } from '@effect/ui';
+import { RadioGroup, RadioGroupEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import type { SnapshotPageSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
@@ -30,7 +31,7 @@ const OUTDOOR_PAGE: typeof SnapshotPageSchema.Type = {
  * The chip of a scene.
  */
 const chipOf = (name: string) => {
-  return HtmlLocator.role('button', {
+  return HtmlLocator.role('radio', {
     name,
   });
 };
@@ -72,7 +73,12 @@ describe('Snapshots page words', () => {
 
       scene
         .keepPending('snapshots')
-        .click(chipOf('Gastronomy'))
+        .childEmit(
+          RadioGroup,
+          RadioGroupEvents.cases.Picked.make({
+            value: 'gastronomy',
+          }),
+        )
         .resolve(
           Router.PatchSearch.make({
             history: 'replace',
@@ -87,7 +93,7 @@ describe('Snapshots page words', () => {
     });
   });
 
-  it.effect('shows the chip of the address pressed, and clears the scene when it is pressed again', () => {
+  it.effect('shows the chip of the address chosen, and clears the scene with its button', () => {
     return Effect.gen(function* () {
       const route = StudioRoute.Snapshots({
         search: {
@@ -103,10 +109,14 @@ describe('Snapshots page words', () => {
       scene
         .keepPending('snapshots')
         .expect(chipOf('Events'))
-        .toHaveAttribute('aria-pressed', 'true')
+        .toHaveAttribute('aria-checked', 'true')
         .expect(chipOf('Gastronomy'))
-        .toHaveAttribute('aria-pressed', 'false')
-        .click(chipOf('Events'))
+        .toHaveAttribute('aria-checked', 'false')
+        .click(
+          HtmlLocator.role('button', {
+            name: 'Clear scene',
+          }),
+        )
         .resolve(
           Router.PatchSearch.make({
             history: 'replace',

@@ -4,6 +4,7 @@ import type { AuthenticityStatus } from '#src/shared/model/authenticity.ts';
 import type { CameraKind } from '#src/shared/model/camera.ts';
 import { type CaptureWindow, requireCaptureInWindow } from '#src/shared/model/capture-window.ts';
 import { isLicenceAllowed } from '#src/shared/model/licence.ts';
+import type { SettingFilter, SettingMode, SettingStatus } from '#src/shared/model/setting.ts';
 import type { AspectFilter, AuthenticityFilter, CameraFilter, OrientationFilter, SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
 import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
 
@@ -102,17 +103,33 @@ const cameraKindsOf: (camera: CameraFilter) => readonly CameraKind[] = Match.typ
 );
 
 /**
- * Whether the evidence of the setting satisfies the filter: any setting always does, a named one needs its own
- * evidence, and no evidence satisfies it only in the lenient mode, which keeps what it cannot tell.
+ * The statuses with no evidence that a setting filter keeps in the lenient mode, and drops in the strict one.
+ */
+const untoldStatusesOf: (mode: SettingMode) => readonly SettingStatus[] = Match.type<SettingMode>().pipe(
+  Match.when('lenient', Function.constant<readonly SettingStatus[]>(['unknown'])),
+  Match.when('strict', Function.constant<readonly SettingStatus[]>([])),
+  Match.exhaustive,
+);
+
+/**
+ * The statuses each setting filter accepts: any status, or the wanted one with the statuses the mode keeps untold.
+ */
+const settingStatusesOf = (setting: SettingFilter, mode: SettingMode): readonly SettingStatus[] => {
+  const untold = untoldStatusesOf(mode);
+
+  return Match.value(setting).pipe(
+    Match.when('any', Function.constant<readonly SettingStatus[]>(['indoor', 'outdoor', 'unknown'])),
+    Match.when('indoor', Function.constant<readonly SettingStatus[]>(['indoor', ...untold])),
+    Match.when('outdoor', Function.constant<readonly SettingStatus[]>(['outdoor', ...untold])),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Whether the evidence of the setting satisfies the filter.
  */
 const hasSetting = ({ filters, snapshot }: Judgement) => {
-  const { status } = snapshot.setting;
-
-  if (filters.setting === 'any' || status === filters.setting) {
-    return true;
-  }
-
-  return status === 'unknown' && filters.settingMode === 'lenient';
+  return Array.contains(settingStatusesOf(filters.setting, filters.settingMode), snapshot.setting.status);
 };
 
 /**

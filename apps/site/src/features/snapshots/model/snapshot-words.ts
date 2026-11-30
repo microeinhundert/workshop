@@ -1,5 +1,5 @@
-import { type Scene, SCENE_PRESETS } from '@studio/image-search/shared/model/scene.ts';
-import { Array, Function, Option, pipe, Struct } from 'effect';
+import { type Scene, scenePresetOf } from '@studio/image-search/shared/model/scene.ts';
+import { Option, pipe, Struct } from 'effect';
 
 import type { SnapshotRelaxation } from '#src/features/snapshots/model/snapshot-relaxation.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
@@ -8,15 +8,7 @@ import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
  * How a scene chip reads.
  */
 export const sceneLabel = (scene: Scene) => {
-  return pipe(
-    Array.findFirst(SCENE_PRESETS, (preset) => {
-      return preset.scene === scene;
-    }),
-    Option.map((preset) => {
-      return preset.label;
-    }),
-    Option.getOrElse(Function.constant<string>(scene)),
-  );
+  return scenePresetOf(scene).label;
 };
 
 /**
