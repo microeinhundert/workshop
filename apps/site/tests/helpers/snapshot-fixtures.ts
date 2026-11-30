@@ -1,5 +1,6 @@
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { DateTime } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -63,7 +64,7 @@ export const onSnapshotTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pip
 /**
  * The scan of a gallery page that judged its candidates in one request and dropped none.
  */
-export const CLEAN_SCAN = {
+export const CLEAN_SCAN: SnapshotScan = {
   candidates: 1,
   dropped: {
     aspect: 0,
@@ -76,5 +77,11 @@ export const CLEAN_SCAN = {
     unreadable: 0,
   },
   isBudgetSpent: false,
+  providers: [
+    {
+      provider: 'commons',
+      status: ProviderStatusSchema.cases.Ok.make({}),
+    },
+  ],
   requests: 1,
 };

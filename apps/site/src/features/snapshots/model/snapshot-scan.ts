@@ -1,6 +1,8 @@
 import type { FilterRule } from '@studio/image-search/shared/model/eligibility.ts';
+import type { SnapshotProviderFailureReason } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { SnapshotPage, SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Array, Function, Number, Order, pipe, Record, Result } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, Predicate, Record, Result } from 'effect';
 
 /**
  * Why each rule dropped a candidate, as the gallery explains it.
@@ -25,13 +27,26 @@ export interface SnapshotDrop {
 }
 
 /**
+ * A provider that could not answer the last page the gallery loaded: its name, the message that names it and how many
+ * seconds it asked to wait, when it asked.
+ */
+export interface ProviderIssue {
+  readonly message: string;
+  readonly provider: SnapshotProviderName;
+  readonly retryAfter: Option.Option<number>;
+}
+
+/**
  * What the gallery's search has scanned so far, over every page it loaded: how many candidates it judged, in how many
- * requests, whether it stopped at its request budget, and what each rule dropped.
+ * requests, whether it stopped at its request budget, and what each rule dropped; and of the last page, which providers
+ * answered and which could not.
  */
 export interface SnapshotCoverage {
   readonly candidates: number;
   readonly drops: readonly SnapshotDrop[];
   readonly isBudgetSpent: boolean;
+  readonly issues: readonly ProviderIssue[];
+  readonly providers: readonly SnapshotProviderName[];
   readonly requests: number;
 }
 
@@ -79,8 +94,45 @@ const totalOf = (scans: readonly SnapshotScan[], count: (scan: SnapshotScan) => 
 };
 
 /**
+ * The seconds a provider asked to wait, when its failure is a rate limit that says so.
+ */
+const retryAfterOf = (reason: SnapshotProviderFailureReason) => {
+  if (!Predicate.isTagged(reason, 'ProviderRateLimited')) {
+    return Option.none();
+  }
+
+  return Option.fromUndefinedOr(reason.retryAfter);
+};
+
+/**
+ * The providers of a scan that could not answer, with what they said.
+ */
+const issuesOf = (scan: SnapshotScan): readonly ProviderIssue[] => {
+  return Array.filterMap(scan.providers, (entry) => {
+    if (!Predicate.isTagged(entry.status, 'Failed')) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
+      message: entry.status.message,
+      provider: entry.provider,
+      retryAfter: retryAfterOf(entry.status.reason),
+    });
+  });
+};
+
+/**
+ * The providers of a scan, in the order they lead.
+ */
+const providersOf = (scan: SnapshotScan) => {
+  return Array.map(scan.providers, (entry) => {
+    return entry.provider;
+  });
+};
+
+/**
  * The scans of the loaded pages, summed: how many candidates were judged in how many requests, whether the budget ended
- * any page's scan, and what each rule dropped.
+ * any page's scan, and what each rule dropped; and how the providers answered the last page.
  */
 export const coverageOf = (pages: readonly Pick<SnapshotPage, 'scan'>[]): SnapshotCoverage => {
   const scans = Array.map(pages, (page) => {
@@ -94,6 +146,14 @@ export const coverageOf = (pages: readonly Pick<SnapshotPage, 'scan'>[]): Snapsh
     drops: dropsOf(scans),
     isBudgetSpent: Array.some(scans, (scan) => {
       return scan.isBudgetSpent;
+    }),
+    issues: Option.match(Array.last(scans), {
+      onNone: Function.constant(Array.empty<ProviderIssue>()),
+      onSome: issuesOf,
+    }),
+    providers: Option.match(Array.last(scans), {
+      onNone: Function.constant(Array.empty<SnapshotProviderName>()),
+      onSome: providersOf,
     }),
     requests: totalOf(scans, (scan) => {
       return scan.requests;

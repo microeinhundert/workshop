@@ -1,4 +1,5 @@
 import { COMMONS_IMAGE_HOSTS } from '@studio/image-search/features/commons/model/commons-image-hosts.ts';
+import { OPENVERSE_IMAGE_HOSTS } from '@studio/image-search/features/openverse/model/openverse-image-hosts.ts';
 import { Array, Effect, Function, Option, pipe, String, Tuple } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
@@ -66,7 +67,7 @@ const devToolsImages = (devTools: Option.Option<string>) => {
 /**
  * The image hosts of the snapshot providers, allowed by exact host, so the Snapshot Finder's previews load from them.
  */
-const SNAPSHOT_IMAGE_SOURCES = Array.map(COMMONS_IMAGE_HOSTS, (host) => {
+const SNAPSHOT_IMAGE_SOURCES = Array.map([...COMMONS_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS], (host) => {
   return `https://${host}`;
 });
 

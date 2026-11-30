@@ -1,4 +1,4 @@
-import { SnapshotProvider } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
@@ -107,10 +107,14 @@ const imageAdapters = (ports: Ports) => {
  */
 const snapshotProvider = (ports: Ports) => {
   return Layer.succeed(
-    SnapshotProvider,
-    SnapshotProvider.of({
-      name: 'commons',
-      search: ports.snapshotSearch.run,
+    SnapshotProviders,
+    SnapshotProviders.of({
+      providers: [
+        {
+          name: 'commons',
+          search: ports.snapshotSearch.run,
+        },
+      ],
     }),
   );
 };

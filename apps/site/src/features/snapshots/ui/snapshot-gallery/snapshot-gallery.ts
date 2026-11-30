@@ -1,5 +1,6 @@
 import type { Component } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
@@ -168,7 +169,7 @@ const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
       items: options.props.items,
       keepKey: Option.none(),
       keyOf: (snapshot) => {
-        return snapshot.id;
+        return originKeyOf(snapshot);
       },
       ratioOf: (snapshot) => {
         return snapshot.thumbnail.width / snapshot.thumbnail.height;

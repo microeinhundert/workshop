@@ -18,8 +18,9 @@ const SEARCH_PAUSE = Duration.millis(300);
 
 /**
  * The Snapshot Finder's page without its query layer: recent photographs from Germany, taken in the last five years,
- * from Wikimedia Commons, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
- * that live in the address. A changed filter writes the address, and the new filters start a list of their own.
+ * from Wikimedia Commons and Openverse, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
+ * that live in the address. A changed filter writes the address, and the new filters start a list of their own: the old
+ * filters' fetch is interrupted and their results are dropped, so they never fill the gallery of the new ones.
  */
 export const SnapshotsPageNoDeps = Html.component({
   message: SnapshotsPageMessage,
@@ -32,6 +33,7 @@ export const SnapshotsPageNoDeps = Html.component({
         return props.route.search;
       },
       debounce: SEARCH_PAUSE,
+      dropPrevious: true,
       query: SearchSnapshots,
     },
   },
@@ -70,7 +72,7 @@ export const SnapshotsPageNoDeps = Html.component({
       ],
       heading: [
         PageHeader(h, {
-          facts: [h.span.children('Recent photographs from Germany, taken in the last five years, from Wikimedia Commons')],
+          facts: [h.span.children('Recent photographs from Germany, taken in the last five years, from Wikimedia Commons and Openverse')],
           props: {
             title: 'Snapshots',
           },
