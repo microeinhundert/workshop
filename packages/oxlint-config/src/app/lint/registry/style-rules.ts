@@ -10,6 +10,7 @@ import { noReflectApply } from '../no-reflect-apply.ts';
 import { noReflectGet } from '../no-reflect-get.ts';
 import { noReturnTernary } from '../no-return-ternary.ts';
 import { noThrow } from '../no-throw.ts';
+import { noVariadicCallback } from '../no-variadic-callback.ts';
 import { preferFunctionConstant } from '../prefer-function-constant.ts';
 import { preferNonEmptyElement } from '../prefer-non-empty-element.ts';
 import { preferNullishPredicate } from '../prefer-nullish-predicate.ts';
@@ -39,6 +40,7 @@ export const styleRules = {
   'no-reflect-get': noReflectGet,
   'no-return-ternary': noReturnTernary,
   'no-throw': noThrow,
+  'no-variadic-callback': noVariadicCallback,
   'prefer-function-constant': preferFunctionConstant,
   'prefer-non-empty-element': preferNonEmptyElement,
   'prefer-nullish-predicate': preferNullishPredicate,
