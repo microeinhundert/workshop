@@ -1,8 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Function } from 'effect';
 
-import { focusOn } from '#src/shared/api/specs/page-dom.ts';
-
 /**
  * The button that opens the lightbox of the snapshot with the title: its tile in the gallery.
  */
@@ -63,19 +61,26 @@ export const expectLightboxClosed = async (page: Page) => {
 };
 
 /**
+ * How long one click on a tile gets to find the tile uncovered and press it, in milliseconds.
+ */
+const CLICK_TIME = 3000;
+
+/**
  * How long the presses on a tile get to open the lightbox, in milliseconds: a press that lands before the page is
  * hydrated does nothing, so it is made again until the lightbox shows.
  */
 const OPEN_TIME = 15_000;
 
 /**
- * Opens the lightbox of the numbered photograph from its tile (focused and activated with Enter, since a click on a tile
- * under the page's fixed heading never lands), pressing the tile again until the lightbox shows it, since a press before the page is hydrated does nothing.
+ * Opens the lightbox of the numbered photograph with a click on its tile, which the page's heading never covers however
+ * far the gallery is scrolled, pressing the tile again until the lightbox shows it, since a press before the page is
+ * hydrated does nothing.
  */
 export const openLightbox = async (page: Page, number: number) => {
   await expect(async () => {
-    await focusOn(snapshotTile(page, `Biergarten ${number}`));
-    await page.keyboard.press('Enter');
+    await snapshotTile(page, `Biergarten ${number}`).click({
+      timeout: CLICK_TIME,
+    });
     await expectLightboxOn(page, number);
   }).toPass({
     timeout: OPEN_TIME,
@@ -125,19 +130,9 @@ export const tabTo = async (page: Page, control: Locator, presses: number = MAX_
 };
 
 /**
- * How long the presses of Escape get to close the lightbox, in milliseconds: a press while the lightbox is still opening
- * does nothing, so it is made again until the lightbox is closed.
- */
-const CLOSE_TIME = 10_000;
-
-/**
- * Closes the lightbox with the Escape key, pressed again until the lightbox is gone.
+ * Closes the lightbox with one press of the Escape key.
  */
 export const closeLightboxWithEscape = async (page: Page) => {
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expectLightboxClosed(page);
-  }).toPass({
-    timeout: CLOSE_TIME,
-  });
+  await page.keyboard.press('Escape');
+  await expectLightboxClosed(page);
 };
