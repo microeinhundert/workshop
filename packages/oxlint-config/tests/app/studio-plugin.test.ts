@@ -36,7 +36,7 @@ const AREAS: readonly (readonly [string, readonly Rule[]])[] = [
  * Whether an export is a rule: an object with a `create`, which no table of names a rule module also exports has.
  */
 const isRule = (value: Exported): value is Rule => {
-  return Predicate.hasProperty(value, 'create');
+  return Predicate.hasProperty(value, 'create') || Predicate.hasProperty(value, 'createOnce');
 };
 
 /**
@@ -65,12 +65,17 @@ const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
     return import(specifier);
   });
 
-  return Array.filterMap(Record.toEntries(exported), ([name, value]) => {
-    if (!isRule(value)) {
-      return Result.failVoid;
-    }
+  const rules = Array.filter(Record.toEntries(exported), ([, value]) => {
+    return isRule(value);
+  });
 
-    const areas = registrationsOf(value);
+  // A module that exports no rule is a helper in the rules' directory, or a rule this test no longer recognises: a test that checks nothing must not pass.
+  if (Array.isReadonlyArrayEmpty(rules)) {
+    return [`${file} exports no rule`];
+  }
+
+  return Array.filterMap(rules, ([name, value]) => {
+    const areas = isRule(value) ? registrationsOf(value) : [];
 
     if (areas.length === 1) {
       return Result.failVoid;
