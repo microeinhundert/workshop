@@ -254,10 +254,14 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 
 The community is split between two runtime strategies. Know both before choosing.
 
-| Strategy                                        | Who                                                                                                       | Pro                                                  | Con                                                                                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Isolate-cached** (build at module scope once) | Effect 4.1 `HttpRouter.toWebHandler` JSDoc ✅, surveybeat research, alchemy, effect-cf `makeFetchHandler` | Cold-start cost paid once; matches official guidance | Nothing request-bound (I/O objects, `ctx`, request) may live in the cached graph; cached finalizers never run                          |
-| **Per-event build**                             | peterpme `effect-v4` skill, bunli, liminal, Mattrax (Cloudflare path), effect-cf `Worker.make`            | No cross-request leakage; per-request finalizers run | Rebuild cost (~40 µs for six cheap layers, per peterpme); must `dispose` or use `Effect.provide` (Mattrax leaks finalizers without it) |
+- **Isolate-cached** (build at module scope once)
+  - Who: Effect 4.1 `HttpRouter.toWebHandler` JSDoc ✅, surveybeat research, alchemy, effect-cf `makeFetchHandler`
+  - Pro: Cold-start cost paid once; matches official guidance
+  - Con: Nothing request-bound (I/O objects, `ctx`, request) may live in the cached graph; cached finalizers never run
+- **Per-event build**
+  - Who: peterpme `effect-v4` skill, bunli, liminal, Mattrax (Cloudflare path), effect-cf `Worker.make`
+  - Pro: No cross-request leakage; per-request finalizers run
+  - Con: Rebuild cost (~40 µs for six cheap layers, per peterpme); must `dispose` or use `Effect.provide` (Mattrax leaks finalizers without it)
 
 The two camps agree on these rules:
 
