@@ -2,6 +2,16 @@ import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-ses
 import { COMMAND_POLICY_CONSTRUCTOR } from '#src/features/command/lib/command-policy-constructor.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit.ts';
+import {
+  BRANCH_NAME_CONSTRUCTOR,
+  BRANCH_SWITCH_CONSTRUCTOR,
+  COMMIT_SUBJECT_CONSTRUCTOR,
+  FORGE_GUARD_CONSTRUCTOR,
+  MERGE_METHOD_CONSTRUCTOR,
+  PUSH_TARGET_CONSTRUCTOR,
+  READONLY_AGENTS_CONSTRUCTOR,
+  STASH_SAFETY_CONSTRUCTOR,
+} from '#src/features/git/lib/guard-constructors.ts';
 import { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
 import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-policy.ts';
 import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-policy.ts';
@@ -26,6 +36,14 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   CODEGRAPH_CONSTRUCTOR,
   WORKSPACE_LINKS_CONSTRUCTOR,
   WORKTREE_HEALTH_CONSTRUCTOR,
+  BRANCH_NAME_CONSTRUCTOR,
+  PUSH_TARGET_CONSTRUCTOR,
+  STASH_SAFETY_CONSTRUCTOR,
+  COMMIT_SUBJECT_CONSTRUCTOR,
+  MERGE_METHOD_CONSTRUCTOR,
+  READONLY_AGENTS_CONSTRUCTOR,
+  BRANCH_SWITCH_CONSTRUCTOR,
+  FORGE_GUARD_CONSTRUCTOR,
   PROTECTED_PATHS,
   GENERATED_PATHS,
   ALLOWED_PATHS,

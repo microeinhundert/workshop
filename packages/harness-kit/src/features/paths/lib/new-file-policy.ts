@@ -1,4 +1,4 @@
-import { Array, DateTime, Duration, Effect, FileSystem, Option, Path, pipe, Result, Schema } from 'effect';
+import { Array, DateTime, Duration, Effect, FileSystem, Option, Path, pipe, Schema } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
@@ -10,19 +10,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { GlobSchema, matchesGlob } from '#src/shared/model/glob-match.ts';
-
-/**
- * A regular expression as a configuration writes it; one that does not compile is refused.
- */
-const RegExpTextSchema = Schema.NonEmptyString.check(
-  Schema.makeFilter((text) => {
-    const compiled = Result.try(() => {
-      return new RegExp(text, 'u');
-    });
-
-    return Result.isSuccess(compiled) || `is not a regular expression: ${text}`;
-  }),
-);
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The options of `new-file`:

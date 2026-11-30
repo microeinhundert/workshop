@@ -76,6 +76,8 @@ export {
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 
+export { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
+
 export { EXTERNAL_POLICY_CONSTRUCTOR, type ExternalPolicyOptions, ExternalPolicyOptionsSchema } from '#src/features/hook/lib/external-policy-constructor.ts';
 
 export { externalDecision, externalPolicy, type ExternalPolicyDefinition, externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
