@@ -10,8 +10,8 @@ import { BROAD_EFFECT_CATCH_METHODS, isStringLiteral } from '../../shared/lib/ta
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The functions whose callback receives the failure and returns the new failure (`mapError`) or an effect that fails
- * with it (`catch`, `catchIf`, `catchFilter`, `catchTag`).
+ * The functions whose callback receives the failure and returns the new failure (`mapError`, and the `onError` argument
+ * of `Stream.fromAsyncIterable`) or an effect that fails with it (`catch`, `catchIf`, `catchFilter`, `catchTag`).
  */
 const FAILURE_HANDLERS = [...BROAD_EFFECT_CATCH_METHODS, 'Effect.catchTag', 'Effect.mapError', 'Effect.mapErrorEager', 'Stream.fromAsyncIterable', 'Stream.mapError'];
 

@@ -24,7 +24,9 @@ export class Clipboard extends Context.Service<Clipboard, ClipboardPort>()('@stu
       this,
       this.of({
         writeText: Effect.fnUntraced(function* (text: string) {
-          const browserClipboard = yield* Effect.fromNullishOr(read()).pipe(
+          const browserClipboard = yield* Effect.suspend(() => {
+            return Effect.fromNullishOr(read());
+          }).pipe(
             Effect.mapError((cause) => {
               return ClipboardRefused.make({
                 cause,
