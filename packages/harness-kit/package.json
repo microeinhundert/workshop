@@ -20,6 +20,22 @@
       "types": "./src/app/effect.ts",
       "default": "./dist/effect.mjs"
     },
+    "./effect/cli": {
+      "types": "./src/app/effect-cli.ts",
+      "default": "./dist/effect/cli.mjs"
+    },
+    "./effect/platform-node": {
+      "types": "./src/app/effect-platform-node.ts",
+      "default": "./dist/effect/platform-node.mjs"
+    },
+    "./effect/process": {
+      "types": "./src/app/effect-process.ts",
+      "default": "./dist/effect/process.mjs"
+    },
+    "./effect/testing": {
+      "types": "./src/app/effect-testing.ts",
+      "default": "./dist/effect/testing.mjs"
+    },
     "./testing": {
       "types": "./src/app/testing.ts",
       "default": "./dist/testing.mjs"

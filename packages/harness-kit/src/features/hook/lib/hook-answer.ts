@@ -1,7 +1,7 @@
-import { Effect, Function } from 'effect';
+import { Duration, Effect } from 'effect';
 
 import { decodeHookPayload, type HookEvent } from '#src/features/hook/model/hook-payload.ts';
-import { hookInput } from '#src/shared/lib/hook-input.ts';
+import { HOOK_INPUT_DEADLINE, hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
 /**
@@ -14,14 +14,20 @@ const invalidInput = (message: string) => {
 };
 
 /**
- * The payload on standard input; each way it can fail has its own message.
+ * The payload on standard input; each way it can fail has its own message, and each failure is built when it happens,
+ * since `Command.run` marks the failure it prints.
  */
 const hookPayload = Effect.flatMap(hookInput, decodeHookPayload).pipe(
   Effect.catchTags({
     PlatformError: (cause) => {
       return Effect.fail(invalidInput(`its standard input could not be read (${cause.message})`));
     },
-    SchemaError: Function.constant(Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'))),
+    SchemaError: () => {
+      return Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'));
+    },
+    TimeoutError: () => {
+      return Effect.fail(invalidInput(`its standard input was still open after ${Duration.format(HOOK_INPUT_DEADLINE)}`));
+    },
   }),
 );
 

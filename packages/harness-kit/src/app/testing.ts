@@ -1,4 +1,5 @@
 /**
- * `@studio/harness-kit/testing`: what a test of a hook or a policy needs to run it as Claude Code would.
+ * `@studio/harness-kit/testing`: helpers for a test of a hook or a policy, starting with a standard input that carries a
+ * Claude Code payload.
  */
 export { hookStdio } from '#src/shared/lib/hook-stdio.ts';

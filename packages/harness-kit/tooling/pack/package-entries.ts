@@ -1,5 +1,6 @@
 /**
- * The modules of the package, each by the name of the file `vp pack` writes for it to `dist/` (`<name>.mjs`).
+ * The modules of the package, each by its name: the path of the file `vp pack` writes for it below `dist/`
+ * (`<name>.mjs`) and, but for the bin and the core library, the subpath it is published at (`./<name>`).
  */
 type PackageEntries = {
   readonly [Name in string]: string;
@@ -7,13 +8,17 @@ type PackageEntries = {
 
 /**
  * Every module the package runs or publishes, built by one `vp pack` run so they share chunks and load one copy of
- * Effect: the bin (`cli`), the core library (`harness-kit`, the package's `.` export), the pinned Effect (`effect`) and
- * the testing helpers (`testing`). An adapter adds its entry here and its export to `package.json`, under the adapter's
- * name.
+ * Effect: the bin (`cli`), the core library (`harness-kit`, the package's `.` export), the pinned Effect (`effect`, with
+ * the subpaths a policy needs beside the root module) and the testing helpers (`testing`). An adapter adds its entry here
+ * and its export to `package.json`, under the adapter's name.
  */
 export const PACKAGE_ENTRIES = {
   cli: 'src/app/cli.ts',
   effect: 'src/app/effect.ts',
+  'effect/cli': 'src/app/effect-cli.ts',
+  'effect/platform-node': 'src/app/effect-platform-node.ts',
+  'effect/process': 'src/app/effect-process.ts',
+  'effect/testing': 'src/app/effect-testing.ts',
   'harness-kit': 'src/app/harness-kit.ts',
   testing: 'src/app/testing.ts',
 } satisfies PackageEntries;

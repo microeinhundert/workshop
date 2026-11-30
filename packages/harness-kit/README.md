@@ -6,22 +6,23 @@ A configurable kit for agent-harness guardrails on Effect: Claude Code hooks ans
 
 `npm run build` (`vp pack`, configured in `vite.config.ts`) bundles every entry of `tooling/pack/package-entries.ts` into `dist/` in one run, dependencies included, and turbo builds it before the package's tests. The bin and the subpath exports point at that output; their types come from the source, through the `types` condition of each export, so type checks need no build.
 
-| Entry         | Source                   | Published as                                    |
-| ------------- | ------------------------ | ----------------------------------------------- |
-| `cli`         | `src/app/cli.ts`         | bin `harness-kit`                               |
-| `harness-kit` | `src/app/harness-kit.ts` | `@studio/harness-kit`                           |
-| `effect`      | `src/app/effect.ts`      | `@studio/harness-kit/effect`, the pinned Effect |
-| `testing`     | `src/app/testing.ts`     | `@studio/harness-kit/testing`                   |
+| Entry             | Source                       | Published as                                                                                                        |
+| ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `cli`             | `src/app/cli.ts`             | bin `harness-kit`                                                                                                   |
+| `harness-kit`     | `src/app/harness-kit.ts`     | `@studio/harness-kit`                                                                                               |
+| `effect`          | `src/app/effect.ts`          | `@studio/harness-kit/effect`, the pinned Effect                                                                     |
+| `effect/<module>` | `src/app/effect-<module>.ts` | `@studio/harness-kit/effect/<module>` for `cli`, `process`, `testing` and `platform-node` (`@effect/platform-node`) |
+| `testing`         | `src/app/testing.ts`         | `@studio/harness-kit/testing`                                                                                       |
 
-Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@studio/harness-kit/effect` runs on the copy the bin has already loaded, never a second one (`tests/app/effect.test.ts`). The entries re-export, which `studio/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@studio/effect-kit` is, and `src/app/effect.ts` is exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
+Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@studio/harness-kit/effect` or one of its subpaths, instead of `effect` itself, runs on the copy the bin has already loaded, never a second one (`tests/app/effect.test.ts`). A policy that needs another Effect subpath gets it as one more `effect/<module>` entry. The entries re-export, which `studio/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@studio/effect-kit` is, and the `effect` entries are exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
 
 ## A warm hook answers within 200 ms
 
-Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130 ms. `tests/app/cli.startup.test.ts` runs the bundled bin once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
+Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130–150 ms. `tests/app/cli.startup.test.ts` runs the bundled bin once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
 
 ## A hook fails closed
 
-Claude Code lets a tool call run after any exit code other than 0 and 2, so the process never ends with another code: `failClosedTeardown` turns every failure, defect and interruption into 2, and the hook command appends `|| exit 2` for a crash before the program starts, such as a missing `dist/`. A missing or unknown subcommand or event fails with the command's help, so it blocks too; only the built-in `--help`, `--version` and `--wizard` succeed without answering a hook. A failure the agent should read exposes `[CliError.userMessage]`, which the command line prints once to standard error (`HookInputInvalid` in `src/shared/model/hook-failures.ts`).
+Claude Code lets a tool call run after any exit code other than 0 and 2, so the process never ends with another code: `failClosedTeardown` turns every failure, defect and interruption into 2, and the hook command appends `|| exit 2` for a crash before the program starts, such as a missing `dist/`. A missing or unknown subcommand or event fails with the command's help, so it blocks too; only the built-in `--help`, `--version` and `--wizard` succeed without answering a hook. A failure the agent should read exposes `[CliError.userMessage]`, which the command line prints once to standard error (`HookInputInvalid` in `src/shared/model/hook-failures.ts`). Every other failure and every defect is written to standard error by `withFailureReport` (`src/shared/lib/failure-report.ts`), since `runMain`'s own report goes to standard output, which Claude Code does not show for a hook that blocks. A standard input still open after 5 seconds fails too, so a stuck hook blocks instead of waiting for Claude Code to kill it, which would let the call through.
 
 ## Extending the kit
 
