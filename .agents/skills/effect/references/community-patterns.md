@@ -151,7 +151,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 }) {}
 ```
 
-- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`).
+- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`, which also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`).
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
   - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.

@@ -25,7 +25,7 @@ Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.t
 - `class User extends Schema.Class<User>('Studio/User')({ id: UserId, name: Schema.NonEmptyString }) {}`: decoded values are `User` instances; add getters/methods in the body. Statics (probed): `make`, `makeOption`, `makeEffect`, `extend`, `mapFields`, `fields`, `annotate`, `check`.
 - `Schema.TaggedClass<Self>()('Tag', fields)`: class with automatic `_tag`.
 - `Schema.Opaque<Self>()(Schema.Struct({ … }))`: nominal type without class instances (plain objects at runtime).
-- `Schema.TaggedError<Self>()('Tag', fields)` / `Schema.Error<Self>('Id')(fields)`: yieldable error classes (probed: instances are `Error`s with `_tag`; `Schema.is(E)` works). A Studio failure carries a foreign cause by spreading `FAILURE_FIELDS`, not with `cause: Schema.Defect()` (`studio/no-encoded-failure-cause`).
+- `Schema.TaggedError<Self>()('Tag', fields)` / `Schema.Error<Self>('Id')(fields)`: yieldable error classes (probed: instances are `Error`s with `_tag`; `Schema.is(E)` works). A Studio failure carries a foreign cause by spreading `FAILURE_FIELDS`, not with `cause: Schema.Defect()` (`studio/no-encoded-failure-cause`, which also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`).
 
 ## Tagged unions
 
