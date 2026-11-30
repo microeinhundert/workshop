@@ -4,6 +4,7 @@ import { Component, type MessageLog } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { inertHtmlHost } from '@studio/test-kit/features/views/lib/inert-html-host.ts';
 import { Array, Effect, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
@@ -13,7 +14,6 @@ import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#s
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { KEY_FORM, submitted } from '#tests/helpers/connection-harness.ts';
-import { INERT_HTML_HOST } from '#tests/helpers/inert-html-host.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
@@ -83,7 +83,7 @@ const fetchesOf = (log: readonly MessageLog.Entry[]) => {
  * The page calls the fixture Worker over HTTP, Promise work outside the test scheduler, so a case settles until every
  * load and command has answered (`settledRuns`) before it checks the page.
  */
-layer(fixtureClientLayer.pipe(Layer.provideMerge(INERT_HTML_HOST), Layer.provideMerge(TestHost.layer())), {
+layer(fixtureClientLayer.pipe(Layer.provideMerge(inertHtmlHost), Layer.provideMerge(TestHost.layer())), {
   buildPerTest: true,
 })('Connection page play', (it) => {
   it.effect('announces the loading connection over the stand-in card', () => {

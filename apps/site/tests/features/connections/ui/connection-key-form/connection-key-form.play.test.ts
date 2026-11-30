@@ -3,15 +3,15 @@
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { inertHtmlHost } from '@studio/test-kit/features/views/lib/inert-html-host.ts';
 import { Array, Effect, Layer, Predicate, Schema } from 'effect';
 
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { IDLE_FORM, KEY_FIELD } from '#tests/helpers/connection-key-form-fixtures.ts';
-import { INERT_HTML_HOST } from '#tests/helpers/inert-html-host.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
-layer(INERT_HTML_HOST.pipe(Layer.provideMerge(TestHost.layer())))('Connection key form play', (it) => {
+layer(inertHtmlHost.pipe(Layer.provideMerge(TestHost.layer())))('Connection key form play', (it) => {
   it.effect('clears a valid key as it submits it', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionKeyForm, IDLE_FORM);
