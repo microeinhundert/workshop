@@ -25,8 +25,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The coverage check runs as a local script, and its failure never crosses a wire, so its cause may encode.
-    files: ['tooling/coverage-matrix/issue-states.ts'],
+    // The coverage check runs as a local script, and an external call's failure goes back to the hook or command that
+    // made the call in the same process; neither crosses a wire, so their causes may encode.
+    files: ['src/shared/model/protocol-failures.ts', 'tooling/coverage-matrix/issue-states.ts'],
     rules: {
       'studio/no-encoded-failure-cause': 'off',
     },
