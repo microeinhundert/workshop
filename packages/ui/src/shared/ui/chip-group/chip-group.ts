@@ -1,5 +1,7 @@
+import type { Component } from '@effect/ui';
 import { RadioGroup } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
+import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
 import { Array, Struct } from 'effect';
 
 import { Chip } from '#src/shared/ui/chip/chip.ts';
@@ -34,21 +36,41 @@ export interface ChipGroupOptions<Msg> {
 }
 
 /**
- * Options of {@link ChipGroupChip}: the item it draws, as its `props`.
+ * `root`, `radio` and `indicator`.
+ */
+export type ChipGroupParts = Component.Headless.Parts<typeof RadioGroup>;
+
+/**
+ * Options of {@link ChipGroupChip}: the kit's parts of the group and the item it draws, as its `props`.
  */
 interface ChipGroupChipOptions {
+  readonly parts: ChipGroupParts;
   readonly props: ChipGroupItem;
 }
 
 /**
- * The chip of an item: its words, with a tick that shows while it is chosen.
+ * The radio of an item, a chip: its words, with the kit's indicator before them, which holds a tick while the chip is chosen and
+ * through its exit, and is none otherwise.
  */
 const ChipGroupChip = <Msg>(h: Html.H<Msg>, options: ChipGroupChipOptions) => {
-  return Chip(h, {
-    props: {
-      label: options.props.label,
-      mark: 'check',
-    },
+  const { parts, props } = options;
+
+  return parts.radio({
+    element: Chip(h, {
+      leading: [
+        parts
+          .indicator({
+            element: h.span.class(styles.indicator),
+            value: props.value,
+          })
+          ?.children(CheckIcon(h)),
+      ],
+      props: {
+        label: props.label,
+        removable: false,
+      },
+    }),
+    value: props.value,
   });
 };
 
@@ -78,11 +100,9 @@ export const ChipGroup = <Msg>(h: Html.H<Msg>, options: ChipGroupOptions<Msg>) =
         .class(styles.chips)
         .children(
           ...Array.map(items, (item) => {
-            return radioGroup.radio({
-              element: ChipGroupChip(h, {
-                props: item,
-              }),
-              value: item.value,
+            return ChipGroupChip(h, {
+              parts: radioGroup,
+              props: item,
             });
           }),
         );

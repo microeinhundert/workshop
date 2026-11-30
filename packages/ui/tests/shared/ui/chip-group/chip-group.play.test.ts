@@ -70,6 +70,13 @@ const chipOf = (name: string) => {
   });
 };
 
+/**
+ * The tick inside the chip of a label.
+ */
+const tickOf = (name: string) => {
+  return Locator.inside(chipOf(name), Locator.tag('svg'));
+};
+
 layer(TestHost.layer())('Chip group play', (it) => {
   it.effect('names the group and marks the chosen chip', () => {
     return Effect.gen(function* () {
@@ -84,6 +91,20 @@ layer(TestHost.layer())('Chip group play', (it) => {
         .toExist();
       yield* play.expect(chipOf('Beta')).toHaveAttribute('aria-checked', 'true');
       yield* play.expect(chipOf('Alpha')).toHaveAttribute('aria-checked', 'false');
+    });
+  });
+
+  it.effect('shows the tick on the chosen chip only, and moves it with the choice', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Page, {});
+
+      yield* play.expect(tickOf('Beta')).toExist();
+      yield* play.expect(tickOf('Alpha')).toBeAbsent();
+
+      yield* play.click(chipOf('Alpha'));
+
+      yield* play.expect(tickOf('Alpha')).toExist();
+      yield* play.expect(tickOf('Beta')).toBeAbsent();
     });
   });
 

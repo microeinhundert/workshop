@@ -35,7 +35,7 @@
 }
 
 /**
- * A chosen chip is filled with the accent, in the dark ink of the light surfaces, and shows its tick.
+ * A chosen chip is filled with the accent, in the dark ink of the light surfaces.
  */
 .chip[data-checked] {
   border-color: transparent;
@@ -55,24 +55,14 @@
   white-space: nowrap;
 }
 
-.check,
 .remove {
   display: grid;
   flex: none;
 }
 
-.check svg,
 .remove svg {
   width: var(--size-icon-small);
   height: var(--size-icon-small);
-}
-
-.check {
-  display: none;
-}
-
-.chip[data-checked] .check {
-  display: grid;
 }
 
 .remove {
