@@ -268,11 +268,16 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const dist = yield* bundleFolder;
-      const bundle = Array.filter(yield* fileSystem.readDirectory(dist), String.endsWith('.mjs'));
+      const files = yield* fileSystem.readDirectory(dist);
+      const bundle = Array.filter(files, String.endsWith('.mjs'));
       const texts = yield* bundleTexts(bundle);
 
       const parserChunks = Array.filterMap(Array.zip(bundle, texts), ([file, text]) => {
-        return String.includes(SHELL_PARSER_TEXT)(text) ? Result.succeed(file) : Result.failVoid;
+        if (!pipe(text, String.includes(SHELL_PARSER_TEXT))) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(file);
       });
 
       assert.deepStrictEqual(Array.map(parserChunks, String.replace(/-[\w-]{8}\.mjs$/u, '')), ['shell-syntax']);
