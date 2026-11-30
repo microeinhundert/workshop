@@ -1,14 +1,15 @@
 import { DateTime, Effect, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, FLICKR, FLICKR_TIMEOUT, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
+import { answerTo, FLICKR_TIMEOUT, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
 import { detailWith } from '#src/features/flickr/api/flickr-detail.ts';
 import { cachedLicences } from '#src/features/flickr/api/flickr-licences.ts';
 import { flickrSearchRequest } from '#src/features/flickr/api/flickr-requests.ts';
-import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { type FlickrLicences, searchableLicenceIds } from '#src/features/flickr/model/flickr-licence.ts';
 import { FlickrFailureSchema, FlickrSearchResponseSchema } from '#src/features/flickr/model/flickr-responses.ts';
+import { flickrKey } from '#src/features/flickr/model/flickr-settings.ts';
 import { flickrPage } from '#src/features/flickr/model/flickr-snapshots.ts';
+import { FLICKR } from '#src/features/flickr/model/flickr-voice.ts';
 import { flickrWordsOf } from '#src/features/flickr/model/flickr-words.ts';
 import { providerTimedOut, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';

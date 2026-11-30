@@ -1,6 +1,7 @@
 import { COMMONS_IMAGE_HOSTS } from '@studio/image-search/features/commons/model/commons-image-hosts.ts';
+import { FLICKR_IMAGE_HOSTS } from '@studio/image-search/features/flickr/model/flickr-image-hosts.ts';
 import { OPENVERSE_IMAGE_HOSTS } from '@studio/image-search/features/openverse/model/openverse-image-hosts.ts';
-import { Array, Effect, Function, Option, pipe, String, Tuple } from 'effect';
+import { Array, Boolean, Effect, Function, Option, pipe, String, Tuple } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 import { HttpServerResponse } from 'effect/http';
@@ -65,25 +66,42 @@ const devToolsImages = (devTools: Option.Option<string>) => {
 };
 
 /**
- * The image hosts of the snapshot providers, allowed by exact host, so the Snapshot Finder's previews load from them.
+ * The image hosts of the snapshot providers that are always on, and of Flickr while its adapter is on, allowed by exact
+ * host, so the Snapshot Finder's previews load from them.
  */
-const SNAPSHOT_IMAGE_SOURCES = Array.map([...COMMONS_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS], (host) => {
-  return `https://${host}`;
-});
+const snapshotImageSources = (flickr: boolean) => {
+  const flickrHosts = Boolean.match(flickr, {
+    onFalse: Function.constant(Array.empty<string>()),
+    onTrue: Function.constant(FLICKR_IMAGE_HOSTS),
+  });
+
+  return Array.map([...COMMONS_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS, ...flickrHosts], (host) => {
+    return `https://${host}`;
+  });
+};
+
+/**
+ * What varies the page policy besides its nonce: the DevTools server under `vp dev` with the DevTools on, and whether the
+ * Flickr adapter is on, whose image host the policy then allows.
+ */
+export interface PolicySources {
+  readonly devTools: Option.Option<string>;
+  readonly flickr: boolean;
+}
 
 /**
  * The page policy's directives in the order they are sent: only same-origin resources plus this request's nonce-tagged
- * scripts and styles and the snapshot providers' image hosts; under `vp dev` with the DevTools on, the DevTools
- * server, inline styles and `data:` images as well.
+ * scripts and styles and the snapshot providers' image hosts (Flickr's only while its adapter is on); under `vp dev`
+ * with the DevTools on, the DevTools server, inline styles and `data:` images as well.
  */
-const pageDirectives = (nonce: string, devTools: Option.Option<string>) => {
+const pageDirectives = (nonce: string, { devTools, flickr }: PolicySources) => {
   return [
     Tuple.make('base-uri', ["'none'"]),
     Tuple.make('connect-src', ["'self'", ...devToolsSources(devTools)]),
     Tuple.make('default-src', ["'none'"]),
     Tuple.make('form-action', ["'self'"]),
     Tuple.make('frame-ancestors', ["'self'"]),
-    Tuple.make('img-src', ["'self'", ...SNAPSHOT_IMAGE_SOURCES, ...devToolsImages(devTools)]),
+    Tuple.make('img-src', ["'self'", ...snapshotImageSources(flickr), ...devToolsImages(devTools)]),
     Tuple.make('script-src', [`'nonce-${nonce}'`, "'self'"]),
     Tuple.make('style-src', styleSources(nonce, devTools)),
     Tuple.make('style-src-attr', ["'unsafe-inline'"]),
@@ -91,11 +109,11 @@ const pageDirectives = (nonce: string, devTools: Option.Option<string>) => {
 };
 
 /**
- * The page policy as its `Content-Security-Policy` header value, for the given DevTools server.
+ * The page policy as its `Content-Security-Policy` header value, for the given sources.
  */
-export const pagePolicy = (nonce: string, devTools: Option.Option<string>) => {
+export const pagePolicy = (nonce: string, sources: PolicySources) => {
   return pipe(
-    pageDirectives(nonce, devTools),
+    pageDirectives(nonce, sources),
     Array.map(([name, values]) => {
       return Array.join([name, ...values], ' ');
     }),
@@ -113,13 +131,21 @@ const isHtmlDocument = (response: HttpServerResponse.HttpServerResponse) => {
 };
 
 /**
- * Protects an HTML document with the page policy of its request's nonce; any other response, and a 304 that reuses a
- * cached document whose nonce this one would not match, is left as it is.
+ * Protects an HTML document with the page policy of its request's nonce, which allows Flickr's image host only when the
+ * Flickr adapter is on; any other response, and a 304 that reuses a cached document whose nonce this one would not
+ * match, is left as it is.
  */
-export const withPagePolicy = (response: HttpServerResponse.HttpServerResponse, nonce: string) => {
+export const withPagePolicy = (response: HttpServerResponse.HttpServerResponse, nonce: string, flickr: boolean) => {
   if (!isHtmlDocument(response) || response.status === 304) {
     return response;
   }
 
-  return HttpServerResponse.appendHeader(response, 'content-security-policy', pagePolicy(nonce, DEVTOOLS_SERVER));
+  return HttpServerResponse.appendHeader(
+    response,
+    'content-security-policy',
+    pagePolicy(nonce, {
+      devTools: DEVTOOLS_SERVER,
+      flickr,
+    }),
+  );
 };

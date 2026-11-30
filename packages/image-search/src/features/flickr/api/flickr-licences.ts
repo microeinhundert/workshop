@@ -1,11 +1,12 @@
 import { Duration, Effect, Exit, Function, Option, pipe, Schema } from 'effect';
 import { HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, flickrFailure, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
+import { answerTo, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
 import { flickrLicencesRequest } from '#src/features/flickr/api/flickr-requests.ts';
-import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { type FlickrLicences, flickrLicencesOf, searchableLicenceIds } from '#src/features/flickr/model/flickr-licence.ts';
 import { FlickrFailureSchema, FlickrLicencesResponseSchema } from '#src/features/flickr/model/flickr-responses.ts';
+import { flickrKey } from '#src/features/flickr/model/flickr-settings.ts';
+import { flickrFailure } from '#src/features/flickr/model/flickr-voice.ts';
 import type { ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
 import { ProviderResponseInvalid } from '#src/shared/model/snapshot-failures.ts';
 

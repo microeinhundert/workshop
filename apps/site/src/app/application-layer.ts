@@ -1,4 +1,5 @@
 import { CommonsProvider } from '@studio/image-search/features/commons/api/commons-provider.ts';
+import { FlickrProvider } from '@studio/image-search/features/flickr/api/flickr-provider.ts';
 import { OpenverseProvider } from '@studio/image-search/features/openverse/api/openverse-provider.ts';
 import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
 import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
@@ -60,16 +61,19 @@ const PROVIDER_CLIENT = Layer.effect(
 ).pipe(Layer.provide(WorkersResponseCache.layer));
 
 /**
- * The Snapshot Finder's providers, Wikimedia Commons and Openverse, on the provider client.
+ * The Snapshot Finder's providers, Wikimedia Commons, Openverse and Flickr, on the provider client. Flickr is in the list
+ * always and searches only while its key is set and its permitted use confirmed; otherwise it reports its configuration
+ * issue without a request.
  */
 const SNAPSHOT_PROVIDERS = Layer.effect(
   SnapshotProviders,
   Effect.gen(function* () {
     const commons = yield* CommonsProvider.make;
     const openverse = yield* OpenverseProvider.make;
+    const flickr = yield* FlickrProvider.make;
 
     return SnapshotProviders.of({
-      providers: [commons, openverse],
+      providers: [commons, openverse, flickr],
     });
   }),
 ).pipe(Layer.provide(PROVIDER_CLIENT));

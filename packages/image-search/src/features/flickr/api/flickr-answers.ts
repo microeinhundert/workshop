@@ -2,16 +2,9 @@ import { Array, Duration, Effect, Schema } from 'effect';
 import { type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { type FlickrFailure, FlickrFailureSchema } from '#src/features/flickr/model/flickr-responses.ts';
-import { providerFailure, providerRateLimited, providerRefused, type ProviderVoice, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
-import { ProviderNotConfigured, ProviderResponseInvalid, ProviderUnavailable, type SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
-
-/**
- * Who the Flickr failures are reported for.
- */
-export const FLICKR: ProviderVoice = {
-  label: 'Flickr',
-  provider: 'flickr',
-};
+import { FLICKR, flickrFailure } from '#src/features/flickr/model/flickr-voice.ts';
+import { providerRateLimited, providerRefused, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
+import { ProviderNotConfigured, ProviderResponseInvalid, ProviderUnavailable, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 
 /**
  * The longest one Flickr search or detail may take, from the first request to decoding the last answer.
@@ -29,17 +22,6 @@ const KEY_REFUSED_CODES: readonly number[] = [95, 96, 97, 98, 99, 100];
  * Whether an answer's JSON is Flickr's failure object.
  */
 const isFailure = Schema.is(FlickrFailureSchema);
-
-/**
- * The failure of a Flickr answer of one kind, with its message and, when there is one, the cause it keeps for the server.
- */
-export const flickrFailure = (reason: SnapshotProviderFailureReason, message: string, cause?: unknown) => {
-  return providerFailure(FLICKR, {
-    cause,
-    message,
-    reason,
-  });
-};
 
 /**
  * What Flickr's failure code says: the key is refused (`not-configured`, whose message names the setting), or the

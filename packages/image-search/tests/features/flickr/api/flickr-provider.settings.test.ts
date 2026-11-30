@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { ConfigProvider, Effect, pipe, String } from 'effect';
 
-import { isFlickrOn } from '#src/features/flickr/api/flickr-settings.ts';
+import { isFlickrOn } from '#src/features/flickr/model/flickr-settings.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import { FLICKR_ON, flickrAnswers, flickrFetch, flickrProviderOn, flickrSearchThrough, NO_KEY, REFUSED, UNCONFIRMED } from '#tests/helpers/flickr-search.ts';
 

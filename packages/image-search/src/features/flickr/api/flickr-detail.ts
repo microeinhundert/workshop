@@ -1,9 +1,8 @@
 import { Effect, pipe, type Redacted, Schema, String } from 'effect';
 import { HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, failedAnswer, FLICKR, FLICKR_TIMEOUT, readerHandling } from '#src/features/flickr/api/flickr-answers.ts';
+import { answerTo, failedAnswer, FLICKR_TIMEOUT, readerHandling } from '#src/features/flickr/api/flickr-answers.ts';
 import { flickrPhotoRequest } from '#src/features/flickr/api/flickr-requests.ts';
-import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { flickrDetail } from '#src/features/flickr/model/flickr-details.ts';
 import { type FlickrExif, flickrExifOf, NO_EXIF } from '#src/features/flickr/model/flickr-exif.ts';
 import type { FlickrLicences } from '#src/features/flickr/model/flickr-licence.ts';
@@ -18,6 +17,8 @@ import {
   type FlickrSizesResponse,
   FlickrSizesResponseSchema,
 } from '#src/features/flickr/model/flickr-responses.ts';
+import { flickrKey } from '#src/features/flickr/model/flickr-settings.ts';
+import { FLICKR } from '#src/features/flickr/model/flickr-voice.ts';
 import { providerTimedOut, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
 import { SnapshotNotFoundError, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
