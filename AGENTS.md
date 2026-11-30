@@ -53,7 +53,7 @@ The agent harness lives here, at the repository root, for agents started anywher
 
 - **everystate** ([`everystate`](https://github.com/mattzcarey/everystate), a pinned root devDependency) is a TLA+ model checker with TLC's command line, output and exit codes, and needs no Java. Use it through the `formal-verification` skill to model-check a design (races, retries, leases, queues, state machines) before or alongside its code: `npx everystate Spec.tla` reads `Spec.cfg` next to the spec, and `-json` prints one result object for scripts.
 
-- **Claude Code** settings are in [`.claude/settings.json`](.claude/settings.json). The `/goal` grader reads only the transcript, which is why the verifier pastes real output.
+- **Claude Code** settings are in [`.claude/settings.json`](.claude/settings.json). Its hooks run [`@studio/harness-kit`](packages/harness-kit/README.md) with the Policies of [`harness.config.ts`](harness.config.ts) (the session-start checks, the verifier's command allow-list and the kit's own guards); the kit's `self-protection` refuses an agent's writes to both files, so a person changes the configuration, runs `node packages/harness-kit/dist/cli.mjs settings sync` and commits both, since CI runs `settings check`. The root `prepare` script builds the kit on every `npm ci`; the verifier's own hook in `.agents/agents/verifier.md` is kept in step by hand. The `/goal` grader reads only the transcript, which is why the verifier pastes real output.
 
   Run long tasks with `claude -p '/goal <criteria>, or stop after 20 turns'`.
 

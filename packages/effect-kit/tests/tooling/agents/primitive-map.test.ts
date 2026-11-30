@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
-import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/model/primitive-map.ts';
+import { unindent } from '#src/shared/lib/unindent.ts';
+import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#tooling/agents/primitive-map.ts';
 
 /**
- * The repository root, six folders above this file's folder.
+ * The repository root, five folders above this file's folder.
  */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..', '..'];
+const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
 
 /**
  * The map's path relative to the repository root.

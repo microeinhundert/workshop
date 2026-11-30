@@ -5,12 +5,13 @@ import { type ParsedLine, withExemptions } from '#src/features/command/lib/comma
 import { screenCalls } from '#src/features/command/lib/context-screening.ts';
 import { screeningOf } from '#src/features/command/lib/screening-table.ts';
 import { type CommandCall, parsedCalls, rawCalls, rawSegments } from '#src/features/command/model/command-call.ts';
-import { anywhereRefusal, lineDecision, lineWords } from '#src/features/command/model/command-judgement.ts';
+import { anywhereRefusal, lineDecision, lineWords, writeRefusal } from '#src/features/command/model/command-judgement.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
 import type { PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { shellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -142,15 +143,41 @@ const commandDecisions = Effect.fnUntraced(function* (screening: TableScreening,
 });
 
 /**
- * The Decision of a Bash command line under a command table: a token the table refuses anywhere, then each command of
- * the tool the parser reads, and in a line it cannot read completely the commands its raw text holds as well.
+ * The refusal of a line that writes a file, when the table denies writes: the files it writes are read from the
+ * session's folder, as self-protection reads them.
+ */
+const lineWriteRefusal = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
+  if (screening.table.denyWrites !== true) {
+    return Option.none<Decision>();
+  }
+
+  const environment = yield* lineEnvironment;
+
+  return writeRefusal(
+    screening.table,
+    command,
+    shellWrites(command, {
+      cwd: screening.input.cwd,
+      environment,
+    }),
+  );
+});
+
+/**
+ * The Decision of a Bash command line under a command table: a file the line writes when the table denies writes, a
+ * token the table refuses anywhere, then each command of the tool the parser reads, and in a line it cannot read
+ * completely the commands its raw text holds as well.
  */
 const screenLine = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
   const line = yield* readLine(screening.input, command);
-  const anywhere = anywhereRefusal(screening.table, lineWords(lineArgvs(line)));
+  const written = yield* lineWriteRefusal(screening, command);
 
-  if (Option.isSome(anywhere)) {
-    return lineDecision([anywhere.value], line.unread);
+  const refused = Option.orElse(written, () => {
+    return anywhereRefusal(screening.table, lineWords(lineArgvs(line)));
+  });
+
+  if (Option.isSome(refused)) {
+    return lineDecision([refused.value], line.unread);
   }
 
   const decisions = yield* commandDecisions(screening, line);

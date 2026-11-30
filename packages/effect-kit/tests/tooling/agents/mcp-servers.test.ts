@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import { claudeServers, codexServers } from '#src/features/mcp/model/mcp-servers.ts';
+import { unindent } from '#src/shared/lib/unindent.ts';
+import { claudeServers, codexServers } from '#tooling/agents/mcp-servers.ts';
 
 /**
- * The repository root, six folders above this file.
+ * The repository root, five folders above this file's folder.
  */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..', '..'];
+const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
 
 /**
  * A Codex configuration with a remote and a local server, comments and blank lines.

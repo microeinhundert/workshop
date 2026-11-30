@@ -99,9 +99,17 @@ const BIN_MARKER = 'harness-kit/dist/cli.mjs';
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
+ * What a hook prints, and then allows the call, when the bundled bin is not there: a checkout installed without its
+ * build (the kit's `dist/` is built on install), where failing closed would block every tool call, the install that
+ * builds the bin included. Claude Code adds it to the context at a session start and a prompt.
+ */
+const NOT_BUILT_NOTE = 'harness-kit is not built, so its hooks do not run: install the dependencies, such as with npm ci.';
+
+/**
  * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, with
- * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start. `settings check` reads an entry
- * written in any other form, such as one without the options, as one that differs.
+ * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the bin is missing, it
+ * prints {@link NOT_BUILT_NOTE} and allows the call instead. `settings check` reads an entry written in any other form,
+ * such as one without the options, as one that differs.
  */
 export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
@@ -111,7 +119,9 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
     },
   });
 
-  return `node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} "${target.root}/node_modules/@studio/${BIN_MARKER}" hook ${event}${config} || exit 2`;
+  const bin = `"${target.root}/node_modules/@studio/${BIN_MARKER}"`;
+
+  return `[ -f ${bin} ] || { echo "${NOT_BUILT_NOTE}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**
