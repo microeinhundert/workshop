@@ -54,7 +54,7 @@ const isSynchronous: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ as
  * Whether an arrow function declares no return type.
  */
 const hasNoReturnType: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ returnType }) => {
-  return Predicate.isNull(returnType);
+  return Predicate.isNullish(returnType);
 };
 
 /**
@@ -67,7 +67,7 @@ const returnsPlainBoolean: Predicate.Predicate<ESTree.ArrowFunctionExpression> =
 
 /**
  * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and its
- * declared return type, if any, passes `returns`.
+ * return type, declared or not, is one `returns` allows.
  */
 const soleParameterWith = (arrow: ESTree.ArrowFunctionExpression, returns: Predicate.Predicate<ESTree.ArrowFunctionExpression>): Option.Option<string> => {
   return pipe(

@@ -105,6 +105,15 @@ ruleTester.run('studio/prefer-nullish-predicate', preferNullishPredicate, {
       ],
       name: 'a named subpath import',
     },
+    {
+      code: "import { Option } from 'effect'; const present = (mark): unknown => Option.isSome(Option.fromNullishOr(mark));",
+      errors: [
+        {
+          messageId: 'preferGuard',
+        },
+      ],
+      name: 'an arrow function declaring a return type other than boolean, which keeps its call',
+    },
   ],
   valid: [
     {
