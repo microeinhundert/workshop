@@ -171,7 +171,17 @@ export const STUDIO_LINT: OxlintConfig = {
     'perfectionist/sort-decorators': 'error',
     'perfectionist/sort-enums': 'error',
     'perfectionist/sort-export-attributes': 'error',
-    'perfectionist/sort-exports': 'error',
+    // A re-export carries no documentation of its own, so a block comment above one heads the module or a group of
+    // re-exports; as a partition it stays where it is, where the fix would otherwise move an entry's header comment down
+    // with the first re-export it sorts.
+    'perfectionist/sort-exports': [
+      'error',
+      {
+        partitionByComment: {
+          block: true,
+        },
+      },
+    ],
     'perfectionist/sort-heritage-clauses': 'error',
     'perfectionist/sort-import-attributes': 'error',
     'perfectionist/sort-interfaces': 'error',
@@ -227,12 +237,21 @@ export const STUDIO_LINT: OxlintConfig = {
     // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
+    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
+    // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
+    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw spelling,
+    // to `\x1B` and `\u001B`, changing the value.
+    'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
     // Recommends the `for…of` loop that `studio/no-loops` bans, also for `Array.forEach` of `effect`.
     'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
+    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `studio/prefer-pipe` asks for
+    // once the folded data is a `pipe`, and advises the `for` loop that `studio/no-loops` bans;
+    // `effecttsgo/prefer-effect-array` reports the native `.reduce`.
+    'unicorn/no-array-reduce': 'off',
     'unicorn/no-array-reverse': [
       'error',
       {
@@ -243,6 +262,8 @@ export const STUDIO_LINT: OxlintConfig = {
     // sorted data is a `pipe`; `studio/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
     'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/no-hex-escape': 'off',
     'unicorn/no-null': 'off',
     'unicorn/no-useless-undefined': [
       'error',
@@ -251,6 +272,8 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/prefer-string-raw': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;

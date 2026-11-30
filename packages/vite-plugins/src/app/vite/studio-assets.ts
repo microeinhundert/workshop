@@ -1,3 +1,4 @@
+import { unindent } from '@studio/effect-kit';
 import { Array, Effect, Function, HashSet, MutableRef, Option, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
@@ -57,7 +58,12 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: S
     concurrency: 'unbounded',
   });
 
-  const source = Array.join([`export const assetVersion = ${assetVersion};`, `export const browserFiles = ${browserFiles};`, `export const browserHydrate = ${browserHydrate};`, `export const stylesheet = ${stylesheet};`], '\n');
+  const source = unindent`
+    export const assetVersion = ${assetVersion};
+    export const browserFiles = ${browserFiles};
+    export const browserHydrate = ${browserHydrate};
+    export const stylesheet = ${stylesheet};
+  `;
 
   const compiled: CompiledStudioAssets = {
     modules: bundledModules(files),

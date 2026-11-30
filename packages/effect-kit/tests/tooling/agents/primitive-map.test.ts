@@ -24,7 +24,20 @@ const READ_ONLY_COMMAND = /^(?:grep|find|sed -n) (?!.*(?:[|;&`]|\$\(|\s[<>]))(?!
 /**
  * Fenced blocks with and without language tags.
  */
-const COMMANDS = Array.join(['```sh', 'grep -n x a.ts', '```', '', '```bash', '  find src -maxdepth 1', '```', '', '```', 'sed -n 1,2p b.ts', '```', ''], '\n');
+const COMMANDS = unindent`
+  \`\`\`sh
+  grep -n x a.ts
+  \`\`\`
+
+  \`\`\`bash
+    find src -maxdepth 1
+  \`\`\`
+
+  \`\`\`
+  sed -n 1,2p b.ts
+  \`\`\`
+
+`;
 
 /**
  * A map with one task and module names before and after it.

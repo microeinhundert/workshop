@@ -1,4 +1,5 @@
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
+import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
@@ -100,22 +101,15 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // which the spec decodes with a Schema.
     files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-record': 'off',
-      'no-restricted-properties': 'off',
+      ...PRE_EFFECT_MODULE_RULES,
       'studio/no-import-in-page-function': [
         'error',
         {
           everyFunction: true,
         },
       ],
-      'studio/no-runtime-typeof': 'off',
       'studio/no-unknown-returns': 'off',
       'studio/prefer-nullish-predicate': 'off',
-      'studio/prefer-number-step': 'off',
-      'studio/prefer-predicate-callback': 'off',
-      'studio/prefer-predicate-combinators': 'off',
-      'studio/prefer-predicate-guard': 'off',
       'unicorn/consistent-function-scoping': 'off',
     },
   },
@@ -136,10 +130,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The redirecting `fetch` runs inside workerd, loaded by the Site's dev server from outside the Site's dependency
     // graph, so it imports nothing and uses the platform's own string, array and URL methods.
     files: ['src/app/vite/outbound-redirects.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'studio/no-url-constructor': 'off',
-    },
+    rules: PRE_EFFECT_MODULE_RULES,
   },
 ];
 
