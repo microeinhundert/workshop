@@ -1,12 +1,12 @@
-import { Array, DateTime, Effect, Option, Predicate, Record, Result, Tuple } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
 
 import { answeredTracks, applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
-import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
+import { takeAnswers } from '#src/shared/lib/snapshot-round.ts';
+import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
-import type { SkippedCandidates } from '#src/shared/model/snapshot-cursor.ts';
 import { PAGE_TARGET, SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
 import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
 
@@ -58,21 +58,6 @@ const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Eff
 });
 
 /**
- * How many candidates of its page each provider showed, for each provider the scan ended inside the page of.
- */
-const skippedOf = (scan: Scan): SkippedCandidates => {
-  return Record.fromEntries(
-    Array.filterMap(scan.tracks, (track) => {
-      if (track.skip === 0) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(Tuple.make(track.port.name, track.skip));
-    }),
-  );
-};
-
-/**
  * The page a finished scan makes: the passing snapshots ranked, what the scan judged and dropped, how each provider
  * answered, and one cursor with the position of each provider's results.
  */
@@ -81,7 +66,7 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
     Array.map(scan.tracks, (track) => {
       return Tuple.make(track.port.name, track.position);
     }),
-    skippedOf(scan),
+    scan.skip,
   );
 
   return SnapshotPageSchema.make({
@@ -128,10 +113,11 @@ const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart,
 
 /**
  * One page of the gallery's search: every provider asked for its next bounded page at once, round after round, until the
- * page holds {@link PAGE_TARGET} snapshots that pass the filters, every provider's results end or fail, or
+ * page holds the start's `pageSize` snapshots ({@link PAGE_TARGET} unless it names fewer) that pass the filters, every provider's results end or fail, or
  * {@link REQUEST_BUDGET} rounds are made; the passing snapshots ranked, each photograph once with every origin known,
  * what the scan judged and dropped, how each provider answered, and one cursor with the position of each provider's
- * results. A provider that fails or is rate-limited leaves the others' results standing and is asked again by the next
+ * results; a page that ends inside a round leaves the providers at the positions that round asked and the cursor says how
+ * many of its merged candidates were shown, so the next page continues right after the last snapshot. A provider that fails or is rate-limited leaves the others' results standing and is asked again by the next
  * page, from where it was; a provider that asked to wait (`Retry-After`) is not asked again until its wait ends, in this search
  * or any later one (`ProviderBlocks`), and is listed as rate-limited meanwhile; the search fails only when every provider failed. The capture date always passes the strict
  * rule for the rolling five-year window on today's date in Berlin.
@@ -141,7 +127,14 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
   const position = yield* positionAfter(start);
   const now = yield* DateTime.now;
 
-  const scan = yield* scanUnderBlocks(start, firstScan(snapshotProviders.providers, position, start.pageSize ?? PAGE_TARGET), now);
+  const scan = yield* scanUnderBlocks(
+    start,
+    firstScan(snapshotProviders.providers, position, {
+      pageSize: start.pageSize ?? PAGE_TARGET,
+      skip: position.skipped ?? 0,
+    }),
+    now,
+  );
 
   const failures = Array.getSomes(
     Array.map(scan.tracks, (track) => {
