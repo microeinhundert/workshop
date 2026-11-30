@@ -1,8 +1,8 @@
 import { stripVTControlCharacters } from 'node:util';
 
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
-import type { ReportedRun, TestResult } from '#src/features/browser/model/playwright-report.ts';
+import type { ReportedRun, ReportedStep, TestResult } from '#src/features/browser/model/playwright-report.ts';
 
 /**
  * What the failure of a spec is reported as when Playwright gives no message.
@@ -37,10 +37,32 @@ const attachedFile = (results: readonly TestResult[], name: string) => {
 };
 
 /**
- * Why a failed test run failed, after the title of its test, in Playwright's words without its terminal colors.
+ * The titles of the steps a failure ran through, from the outermost to the innermost step that ended with an error:
+ * what a test was doing when it failed, or when it ran out of time, which Playwright's message does not say.
+ */
+const failedSteps = (steps: readonly ReportedStep[]): readonly string[] => {
+  return Option.match(
+    Array.findFirst(steps, (step) => {
+      return Option.as(Option.fromUndefinedOr(step.error), step);
+    }),
+    {
+      onNone: Function.constant([]),
+      onSome: (step) => {
+        return [step.title, ...failedSteps(step.steps ?? [])];
+      },
+    },
+  );
+};
+
+/**
+ * Why a failed test run failed, after the title of its test and the step it was in, in Playwright's words without its
+ * terminal colors.
  */
 const failureMessage = (result: TestResult) => {
-  return `${result.title}: ${withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE)}`;
+  const steps = failedSteps(result.steps ?? []);
+  const inStep = Array.isReadonlyArrayNonEmpty(steps) ? `, in the step "${Array.join(steps, ' > ')}"` : '';
+
+  return `${result.title}${inStep}: ${withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE)}`;
 };
 
 /**

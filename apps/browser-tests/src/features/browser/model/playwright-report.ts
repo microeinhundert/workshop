@@ -9,7 +9,34 @@ const AttachmentSchema = Schema.Struct({
 });
 
 /**
- * One run of a test as Playwright reports it: how it ended, the files it kept and, when it failed, why.
+ * A step of a test (`test.step`) in Playwright's report: its title, the error it ended with and the steps inside it.
+ */
+export interface ReportedStep {
+  readonly error?: {
+    readonly message?: string;
+  };
+  readonly steps?: readonly ReportedStep[];
+  readonly title: string;
+}
+
+/**
+ * A step of a test, which may hold further steps.
+ */
+const StepSchema: Schema.Codec<ReportedStep> = Schema.Struct({
+  error: Schema.optionalKey(
+    Schema.Struct({
+      message: Schema.optionalKey(Schema.String),
+    }),
+  ),
+  steps: Schema.suspend(() => {
+    return StepSchema;
+  }).pipe(Schema.Array, Schema.optionalKey),
+  title: Schema.String,
+});
+
+/**
+ * One run of a test as Playwright reports it: how it ended, the files it kept, the steps it took and, when it failed,
+ * why.
  */
 const TestResultSchema = Schema.Struct({
   attachments: Schema.Array(AttachmentSchema),
@@ -19,6 +46,7 @@ const TestResultSchema = Schema.Struct({
     }),
   ),
   status: Schema.Literals(['passed', 'failed', 'timedOut', 'skipped', 'interrupted']),
+  steps: StepSchema.pipe(Schema.Array, Schema.optionalKey),
 });
 
 /**

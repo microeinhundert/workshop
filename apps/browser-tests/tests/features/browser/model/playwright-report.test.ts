@@ -60,6 +60,61 @@ describe('Playwright report', () => {
     });
   });
 
+  it.effect('reads the steps of a test run with their errors, inner steps included', () => {
+    return Effect.gen(function* () {
+      const text = yield* encodeJson({
+        suites: [
+          {
+            specs: [
+              {
+                tests: [
+                  {
+                    results: [
+                      {
+                        ...run('timedOut'),
+                        steps: [
+                          {
+                            duration: 5,
+                            error: {
+                              message: 'Step timeout',
+                            },
+                            steps: [
+                              {
+                                title: 'inner',
+                              },
+                            ],
+                            title: 'outer',
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+                title: 'case',
+              },
+            ],
+          },
+        ],
+      });
+
+      const report = yield* decodeReport(text);
+
+      assert.deepStrictEqual(reportedRun(report).results[0]?.steps, [
+        {
+          error: {
+            message: 'Step timeout',
+          },
+          steps: [
+            {
+              title: 'inner',
+            },
+          ],
+          title: 'outer',
+        },
+      ]);
+    });
+  });
+
   it.effect('names each test run by the title of its test', () => {
     return Effect.gen(function* () {
       const text = yield* encodeJson({
