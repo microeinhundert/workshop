@@ -43,10 +43,30 @@ export const CommonsImageInfoSchema = Schema.Struct({
 export type CommonsImageInfo = typeof CommonsImageInfoSchema.Type;
 
 /**
- * One file page a search found: its stable page id, its title, its place among the search's results and its file's
+ * One coordinate GeoData holds for a file page: its position, whether it is the page's primary coordinate (the camera
+ * location a file's `{{Location}}` states) and the `type` and `name` its template gave it, which tell the camera from
+ * the depicted place (`{{Object location}}`).
+ */
+const CommonsCoordinateSchema = Schema.Struct({
+  globe: Schema.optionalKey(Schema.String),
+  lat: Schema.Finite,
+  lon: Schema.Finite,
+  name: Schema.optionalKey(Schema.String),
+  primary: Schema.optionalKey(Schema.Boolean),
+  type: Schema.optionalKey(Schema.String),
+});
+
+/**
+ * One coordinate GeoData holds for a file page, as {@link CommonsCoordinateSchema} decodes it.
+ */
+export type CommonsCoordinate = typeof CommonsCoordinateSchema.Type;
+
+/**
+ * One file page a search found: its stable page id, its title, its place among the search's results, its coordinates and its file's
  * information, which a batch may leave for the continuation.
  */
 export const CommonsPageSchema = Schema.Struct({
+  coordinates: CommonsCoordinateSchema.pipe(Schema.Array, Schema.optionalKey),
   imageinfo: CommonsImageInfoSchema.pipe(Schema.Array, Schema.optionalKey),
   index: Schema.optionalKey(Schema.Int),
   pageid: Schema.Int.check(Schema.isGreaterThan(0)),
@@ -70,6 +90,7 @@ const CommonsErrorSchema = Schema.Struct({
  * out, and the `missing` flag Commons raises for a page that does not exist, which has no title.
  */
 const CommonsDetailPageSchema = Schema.Struct({
+  coordinates: CommonsCoordinateSchema.pipe(Schema.Array, Schema.optionalKey),
   imageinfo: CommonsImageInfoSchema.pipe(Schema.Array, Schema.optionalKey),
   missing: Schema.optionalKey(Schema.Boolean),
   pageid: Schema.Int,

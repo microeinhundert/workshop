@@ -77,7 +77,7 @@ const detailOf = ({ info, page, preview, title }: DetailedFile) => {
   return SnapshotDetailSchema.makeOption({
     ...snapshotFacts(
       {
-        pageid: page.pageid,
+        ...page,
         title,
       },
       info,

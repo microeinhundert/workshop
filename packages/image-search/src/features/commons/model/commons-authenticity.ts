@@ -1,5 +1,6 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
+import { listParts, matchingEvidence } from '#src/features/commons/model/commons-evidence.ts';
 import { fileMetadataText, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 import type { AuthenticityStatus, SnapshotAuthenticity } from '#src/shared/model/authenticity.ts';
@@ -48,54 +49,22 @@ interface Statements {
 }
 
 /**
- * The parts of a `|`-separated list, trimmed, without the empty ones.
- */
-const partsOf = (text: string) => {
-  return pipe(
-    text,
-    String.split('|'),
-    Array.flatMap((part) => {
-      const trimmed = String.trim(part);
-
-      if (String.isNonEmpty(trimmed)) {
-        return [trimmed];
-      }
-
-      return [];
-    }),
-  );
-};
-
-/**
  * The statements of a file.
  */
 const statementsOf = (info: CommonsImageInfo, camera: SnapshotCamera): Statements => {
   return {
     camera,
-    categories: Array.flatMap(Array.fromOption(metadataText(info, 'Categories')), partsOf),
+    categories: Array.flatMap(Array.fromOption(metadataText(info, 'Categories')), listParts),
     description: Array.fromOption(metadataText(info, 'ImageDescription')),
     software: Array.fromOption(fileMetadataText(info, 'Software')),
   };
 };
 
 /**
- * The texts that fit a pattern, as evidence strings under a label.
- */
-const matches = (label: string, texts: readonly string[], pattern: RegExp) => {
-  return Array.flatMap(texts, (text) => {
-    if (pattern.test(text)) {
-      return [`${label}: ${text}`];
-    }
-
-    return [];
-  });
-};
-
-/**
  * The evidence of a pattern in the categories and in the description.
  */
 const inCategoriesOrDescription = (statements: Statements, pattern: RegExp) => {
-  return [...matches('Category', statements.categories, pattern), ...matches('Description', statements.description, pattern)];
+  return [...matchingEvidence('Category', statements.categories, pattern), ...matchingEvidence('Description', statements.description, pattern)];
 };
 
 /**
@@ -148,7 +117,7 @@ const TIERS: readonly Tier[] = [
   },
   {
     reasons: (statements) => {
-      return matches('Category', statements.categories, STYLIZED);
+      return matchingEvidence('Category', statements.categories, STYLIZED);
     },
     status: 'stylized',
   },
@@ -160,7 +129,7 @@ const TIERS: readonly Tier[] = [
   },
   {
     reasons: (statements) => {
-      return matches('EXIF Software', statements.software, EDITORS);
+      return matchingEvidence('EXIF Software', statements.software, EDITORS);
     },
     status: 'edited',
   },

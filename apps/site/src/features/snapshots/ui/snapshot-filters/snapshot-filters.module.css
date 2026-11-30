@@ -7,6 +7,22 @@
   gap: var(--space-4);
 }
 
+/**
+ * The search field and the scene chips under it; the chips are the Studio's chip group.
+ */
+.search {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.clear {
+  justify-self: start;
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-caption);
+  text-decoration: underline;
+}
+
 .note {
   color: var(--color-muted);
   font-size: var(--font-size-label);

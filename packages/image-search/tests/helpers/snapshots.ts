@@ -1,5 +1,6 @@
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { UNKNOWN_LOCATION } from '#src/shared/model/snapshot-location.ts';
 import { type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -18,6 +19,14 @@ const ORIGINAL = {
   height: 3000,
   mediaType: 'image/jpeg',
   width: 4000,
+};
+
+/**
+ * A photograph without evidence of its setting.
+ */
+const NO_SETTING: Snapshot['setting'] = {
+  reasons: [],
+  status: 'unknown',
 };
 
 /**
@@ -40,8 +49,10 @@ export const snapshotWith = (pageId: number, overrides: Partial<Snapshot> = {}):
     licence: {
       kind: 'cc-by-sa',
     },
+    location: UNKNOWN_LOCATION,
     original: ORIGINAL,
     provider: 'commons',
+    setting: NO_SETTING,
     sourceUrl: `https://commons.wikimedia.org/wiki/File:${pageId}.jpg`,
     thumbnail: {
       height: 480,

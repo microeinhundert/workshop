@@ -5,8 +5,10 @@ import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
 import { commonsCaptureDate } from '#src/features/commons/model/commons-capture-date.ts';
 import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hosts.ts';
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
+import { commonsLocation } from '#src/features/commons/model/commons-location.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
-import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
+import type { CommonsImageInfo, CommonsPage } from '#src/features/commons/model/commons-responses.ts';
+import { commonsSetting } from '#src/features/commons/model/commons-setting.ts';
 import { optionalField } from '#src/features/commons/model/optional-field.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
@@ -73,10 +75,7 @@ const captureDateOf = (info: CommonsImageInfo) => {
 /**
  * The file page every snapshot's facts come from: its stable page id and its title.
  */
-export interface CommonsFilePage {
-  readonly pageid: number;
-  readonly title: string;
-}
+export type CommonsFilePage = Pick<CommonsPage, 'coordinates' | 'pageid' | 'title'>;
 
 /**
  * Whether a file is an image, by its media type.
@@ -87,7 +86,7 @@ export const isImageFile = (info: CommonsImageInfo) => {
 
 /**
  * What every snapshot of a file states, whatever the view of it: its creator, authenticity, camera, capture date, id,
- * licence, original, provider, source page and title; everything but a preview.
+ * licence, location, original, provider, setting, source page and title; everything but a preview.
  */
 export const snapshotFacts = (page: CommonsFilePage, info: CommonsImageInfo): Omit<Snapshot, 'thumbnail'> => {
   const camera = commonsCamera(info);
@@ -99,12 +98,14 @@ export const snapshotFacts = (page: CommonsFilePage, info: CommonsImageInfo): Om
     captureDate: captureDateOf(info),
     id: SnapshotIdSchema.make(`commons:${page.pageid}`),
     licence: licenceOf(info),
+    location: commonsLocation(page, info),
     original: {
       height: info.height,
       mediaType: info.mime,
       width: info.width,
     },
     provider: 'commons',
+    setting: commonsSetting(info),
     sourceUrl: info.descriptionurl,
     title: titleOf(page, info),
   };

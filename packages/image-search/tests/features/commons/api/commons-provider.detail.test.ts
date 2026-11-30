@@ -50,6 +50,14 @@ layer(NodeServices.layer)('Commons provider detail', (it) => {
             name: 'CC BY-SA 4.0',
             url: 'https://creativecommons.org/licenses/by-sa/4.0',
           },
+          location: {
+            country: 'DE',
+            evidence: 'gps',
+            point: {
+              lat: 52.5163,
+              lon: 13.3777,
+            },
+          },
           original: {
             height: 3000,
             mediaType: 'image/jpeg',
@@ -62,6 +70,10 @@ layer(NodeServices.layer)('Commons provider detail', (it) => {
           },
           provider: 'commons',
           restrictions: ['personality', 'trademarked'],
+          setting: {
+            reasons: [],
+            status: 'unknown',
+          },
           sourceUrl: 'https://commons.wikimedia.org/wiki/File:Street.jpg',
           title: 'Street in Munich',
           uploadDate: '2024-06-03',

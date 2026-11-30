@@ -28,7 +28,14 @@ const BARE = SnapshotDetailSchema.make({
   licence: {
     kind: 'unknown',
   },
+  location: {
+    evidence: 'unknown',
+  },
   restrictions: [],
+  setting: {
+    reasons: [],
+    status: 'unknown',
+  },
 });
 
 /**
@@ -102,8 +109,21 @@ describe('Snapshot detail facts', () => {
     assert.deepStrictEqual([valueOf(DETAIL, 'Assessment'), Array.length(reasons)], ['No authenticity guarantee', 1]);
   });
 
-  it('reads the location as unknown, since no evidence of it is held', () => {
-    assert.deepStrictEqual([valueOf(DETAIL, 'Location'), valueOf(DETAIL, 'Location evidence')], ['unknown', 'unknown']);
+  it('reads the country, the evidence class, the coordinates and the setting of a located photograph', () => {
+    assert.deepStrictEqual([valueOf(DETAIL, 'Location'), valueOf(DETAIL, 'Location evidence'), valueOf(DETAIL, 'Coordinates'), valueOf(DETAIL, 'Setting')], ['Germany', 'GPS-supported', '52.5163, 13.3777', 'Outdoors · Category: Beer gardens']);
+  });
+
+  it('reads the place before the country when the location names one', () => {
+    const placed = SnapshotDetailSchema.make({
+      ...DETAIL,
+      location: {
+        country: 'DE',
+        evidence: 'inferred',
+        place: 'hamburg',
+      },
+    });
+
+    assert.deepStrictEqual([valueOf(placed, 'Location'), valueOf(placed, 'Location evidence'), valueOf(placed, 'Coordinates')], ['Hamburg, Germany', 'Inferred', 'unknown']);
   });
 
   it.each<{
@@ -138,6 +158,18 @@ describe('Snapshot detail facts', () => {
     },
     {
       label: 'Download',
+    },
+    {
+      label: 'Location',
+    },
+    {
+      label: 'Location evidence',
+    },
+    {
+      label: 'Coordinates',
+    },
+    {
+      label: 'Setting',
     },
   ])('reads a missing $label as unknown', ({ label }) => {
     assert.strictEqual(valueOf(BARE, label), 'unknown');

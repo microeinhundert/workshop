@@ -2,10 +2,12 @@ import { LookupTable } from '@studio/effect-kit';
 import type { SnapshotCamera } from '@studio/image-search/shared/model/camera.ts';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
 import type { SnapshotDetail, SnapshotExif } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
 import type { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
 
-import { authenticityLabel, licenceLabel, obligationsLabel, resolutionLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 
 /**
  * One fact of a snapshot's detail: what it is called and how it reads.
@@ -263,11 +265,39 @@ const cameraSection = (detail: SnapshotDetail): DetailSection => {
 };
 
 /**
- * Where the photograph was taken: unknown, since the finder holds no location evidence for it.
+ * Whether an evidence class states something: anything but unknown.
  */
-const locationSection = (): DetailSection => {
+const isStated = (evidence: LocationEvidence) => {
+  return evidence !== 'unknown';
+};
+
+/**
+ * The coordinates the camera recorded, to four decimals, or unknown without any.
+ */
+const pointLabel = (location: SnapshotLocation) => {
+  return pipe(
+    Option.fromUndefinedOr(location.point),
+    Option.map(({ lat, lon }) => {
+      return `${Number.round(lat, 4)}, ${Number.round(lon, 4)}`;
+    }),
+    valueOrUnknown,
+  );
+};
+
+/**
+ * Where the photograph was taken: its country and place, the evidence class that supports them and the coordinates
+ * when it has them, each unknown while nothing supports it, and whether it was taken indoors or outdoors.
+ */
+const locationSection = (detail: SnapshotDetail): DetailSection => {
+  const { location } = detail;
+
   return {
-    rows: [row('Location', UNKNOWN), row('Location evidence', UNKNOWN)],
+    rows: [
+      row('Location', valueOrUnknown(Option.liftPredicate(locationPlacesLabel(location), String.isNonEmpty))),
+      row('Location evidence', valueOrUnknown(Option.liftPredicate(location.evidence, isStated).pipe(Option.map(locationEvidenceLabel)))),
+      row('Coordinates', pointLabel(location)),
+      row('Setting', valueOrUnknown(settingLabel(detail.setting))),
+    ],
     title: 'Location',
   };
 };
@@ -309,5 +339,5 @@ const authenticitySection = (detail: SnapshotDetail): DetailSection => {
  * Every fact of a snapshot's detail, in sections, each missing fact reading unknown.
  */
 export const detailSections = (detail: SnapshotDetail): readonly DetailSection[] => {
-  return [fileSection(detail), datesSection(detail), cameraSection(detail), locationSection(), rightsSection(detail), authenticitySection(detail)];
+  return [fileSection(detail), datesSection(detail), cameraSection(detail), locationSection(detail), rightsSection(detail), authenticitySection(detail)];
 };

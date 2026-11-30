@@ -6,6 +6,15 @@
         "pageid": 1,
         "ns": 6,
         "title": "File:Street.jpg",
+        "coordinates": [
+          {
+            "lat": 52.5163,
+            "lon": 13.3777,
+            "primary": true,
+            "type": "camera",
+            "globe": "earth"
+          }
+        ],
         "imageinfo": [
           {
             "timestamp": "2024-06-03T08:30:00Z",

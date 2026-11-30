@@ -1,5 +1,6 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { placeNameOf } from '@studio/image-search/shared/model/search-query.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Duration, Function, Option, Struct } from 'effect';
@@ -17,7 +18,7 @@ import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
- * How long the filters must hold still before the page searches, so a camera model typed key by key searches once.
+ * How long the filters must hold still before the page searches, so search words or a camera model typed key by key search once.
  */
 const SEARCH_PAUSE = Duration.millis(300);
 
@@ -49,7 +50,7 @@ const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsP
 };
 
 /**
- * The Snapshot Finder's page without its query layer: recent photographs from Germany, taken in the last five years,
+ * The Snapshot Finder's page without its query layer: recent photographs from the place its filters name (Germany until a country or a place is chosen), taken in the last five years,
  * from Wikimedia Commons, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
  * that live in the address. A changed filter writes the address, and the new filters start a list of their own.
  * Pressing a snapshot opens its lightbox over the gallery, which stays where it is: which snapshot is open is the
@@ -151,7 +152,7 @@ export const SnapshotsPageNoDeps = Html.component({
       ],
       heading: [
         PageHeader(h, {
-          facts: [h.span.children('Recent photographs from Germany, taken in the last five years, from Wikimedia Commons')],
+          facts: [h.span.children(`Recent photographs from ${placeNameOf(query)}, taken in the last five years, from Wikimedia Commons`)],
           props: {
             title: 'Snapshots',
           },

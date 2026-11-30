@@ -4,8 +4,9 @@ import { Array, ConfigProvider, Effect, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { CommonsProvider } from '#src/features/commons/api/commons-provider.ts';
+import type { GeoBox } from '#src/shared/model/geography/geo-point.ts';
 import { type SnapshotId, SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
-import type { ProviderContinuation } from '#src/shared/model/snapshot-provider.ts';
+import type { ProviderContinuation, ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 import { answer, commonsFixture } from '#tests/helpers/commons-fixtures.ts';
 
 /**
@@ -21,18 +22,35 @@ export const CONFIGURED = ConfigProvider.fromUnknown({
 });
 
 /**
- * Searches Commons for the first page of `Biergarten` through a scripted `fetch`, under the given settings.
+ * Runs one search against Commons through a scripted `fetch`, under the given settings.
  */
-export const searchThrough = Effect.fnUntraced(function* (fetch: FetchStub, settings: ConfigProvider.ConfigProvider, continuation: Option.Option<ProviderContinuation> = Option.none()) {
+const searchAs = Effect.fnUntraced(function* (fetch: FetchStub, settings: ConfigProvider.ConfigProvider, search: ProviderSearch) {
   const client = yield* stubClient(fetch.run);
   const provider = yield* CommonsProvider.make.pipe(Effect.provideService(HttpClient.HttpClient, client));
 
-  return yield* provider
-    .search({
-      continuation,
-      query: 'Biergarten',
-    })
-    .pipe(Effect.provideService(ConfigProvider.ConfigProvider, settings));
+  return yield* provider.search(search).pipe(Effect.provideService(ConfigProvider.ConfigProvider, settings));
+});
+
+/**
+ * Searches Commons for the first page of `Biergarten` through a scripted `fetch`, under the given settings.
+ */
+export const searchThrough = Effect.fnUntraced(function* (fetch: FetchStub, settings: ConfigProvider.ConfigProvider, continuation: Option.Option<ProviderContinuation> = Option.none()) {
+  return yield* searchAs(fetch, settings, {
+    area: Option.none(),
+    continuation,
+    query: 'Biergarten',
+  });
+});
+
+/**
+ * Searches Commons for the first page of a box, as the filters of a shortcut ask, through a scripted `fetch`.
+ */
+export const searchAreaThrough = Effect.fnUntraced(function* (fetch: FetchStub, area: GeoBox) {
+  return yield* searchAs(fetch, CONFIGURED, {
+    area: Option.some(area),
+    continuation: Option.none(),
+    query: 'Biergarten',
+  });
 });
 
 /**

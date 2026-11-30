@@ -2,8 +2,10 @@ import type { Html } from '@effect/ui/html';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+import { Array, Option } from 'effect';
 
-import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { locationLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
@@ -29,20 +31,23 @@ interface SnapshotTileFactsOptions {
 }
 
 /**
- * A snapshot's facts along its tile's foot, one per line: its source; its capture date and original size; its licence
- * with what it asks of a reuser; and its authenticity status.
+ * A snapshot's facts along its tile's foot, one per line: its source; its capture date and original size; where it was
+ * taken with its evidence class; its licence with what it asks of a reuser; its authenticity status; and, while its
+ * categories tell, whether it was taken indoors or outdoors, with the category that says so.
  */
 const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
   const snapshot = options.props;
 
-  return h.span
-    .class(styles.facts)
-    .children(
-      h.span.class(styles.source).children(sourceLabel(snapshot.provider)),
-      h.span.children(`${captureLabel(snapshot.captureDate)} · ${resolutionLabel(snapshot.original)}`),
-      h.span.children(`${licenceLabel(snapshot.licence)} · ${obligationsLabel(snapshot.licence.kind)}`),
-      h.span.children(authenticityLabel(snapshot.authenticity.status)),
-    );
+  return h.span.class(styles.facts).children(
+    h.span.class(styles.source).children(sourceLabel(snapshot.provider)),
+    h.span.children(`${captureLabel(snapshot.captureDate)} · ${resolutionLabel(snapshot.original)}`),
+    h.span.children(locationLabel(snapshot.location)),
+    h.span.children(`${licenceLabel(snapshot.licence)} · ${obligationsLabel(snapshot.licence.kind)}`),
+    h.span.children(authenticityLabel(snapshot.authenticity.status)),
+    ...Array.map(Option.toArray(settingLabel(snapshot.setting)), (setting) => {
+      return h.span.children(setting);
+    }),
+  );
 };
 
 /**
