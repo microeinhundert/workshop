@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -35,7 +36,14 @@ const MIRROR_CONFIG = {
 /**
  * A mirrored record whose front matter names its source page.
  */
-const MIRRORED_RECORD = Array.join(['---', 'title: Use one queue', 'source: https://wiki.example.com/pages/42', '---', '', '# Use one queue', ''], '\n');
+const MIRRORED_RECORD = unindent`
+  ---
+  title: Use one queue
+  source: https://wiki.example.com/pages/42
+  ---
+
+  # Use one queue
+`;
 
 /**
  * A project with a mirrored record in the rules mirror and one in the stamped `docs/decisions`.
