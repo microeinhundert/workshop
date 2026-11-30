@@ -1,8 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
@@ -35,26 +34,6 @@ const MIGRATION_CONFIG = {
     },
   ],
 };
-
-/**
- * Runs git in a folder with a fixed identity, so a commit needs no configuration; a git that fails fails the test at
- * its setup.
- */
-const git = Effect.fnUntraced(function* (cwd: string, args: readonly string[]) {
-  const run = yield* runProcess(
-    ChildProcess.make('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
-      cwd,
-      forceKillAfter: Duration.seconds(1),
-      stdin: 'ignore',
-    }),
-  );
-
-  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* Effect.die(`git ${Array.join(args, ' ')} exited with ${run.exitCode}: ${run.stderr}`);
-  }
-
-  return run.stdout;
-});
 
 /**
  * A Rails repository in git at {@link NOW_MILLIS}: a committed migration, one committed and then deleted, and an untracked one.

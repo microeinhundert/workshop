@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
-import { git } from '#tests/helpers/git-checkout.ts';
 import { gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 

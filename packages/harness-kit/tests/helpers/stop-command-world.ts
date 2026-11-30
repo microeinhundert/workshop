@@ -1,11 +1,12 @@
 import { unindent } from '@studio/effect-kit';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, pipe, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
-import { clonedRepository, git } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
 

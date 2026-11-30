@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Deferred, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -8,7 +9,7 @@ import { TestClock } from 'effect/testing';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 import type { WorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
-import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
