@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 
-import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { CONNECTED_NOTICE, type ConnectionView } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.ts';
-import { submissionHost } from '#tests/helpers/submission-host.ts';
 
 /**
  * A page without a saved key and nothing in flight.
@@ -24,23 +23,18 @@ const IDLE: ConnectionView = {
  * The card for the given page, rendered on the server.
  */
 const cardFor = Effect.fnUntraced(function* (view: ConnectionView) {
-  const { container } = yield* ssr(
-    submissionHost((h, sent) => {
-      return ConnectionCard(h, {
-        onConnect: () => {
-          return sent('connect');
-        },
-        onDisconnect: sent('disconnect'),
-        props: {
-          submittedKeys: 0,
-          view,
-        },
-      });
-    }),
-    {},
-  );
-
-  return container;
+  return yield* renderedSendingView((h, sent) => {
+    return ConnectionCard(h, {
+      onConnect: () => {
+        return sent('connect');
+      },
+      onDisconnect: sent('disconnect'),
+      props: {
+        submittedKeys: 0,
+        view,
+      },
+    });
+  });
 });
 
 layer(TestHost.layer())('Connection card', (it) => {

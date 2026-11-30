@@ -4,7 +4,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { Cause, Effect, Exit } from 'effect';
 
-import { renderedView } from '#src/features/views/lib/rendered-view.ts';
+import { renderedSendingView, renderedView } from '#src/features/views/lib/rendered-view.ts';
 
 layer(TestHost.layer())('Rendered views', (it) => {
   it.effect('renders a stateless view into the element it returns', () => {
@@ -27,6 +27,35 @@ layer(TestHost.layer())('Rendered views', (it) => {
 
       assert.isTrue(Exit.isFailure(exit));
       assert.include(Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '', 'the view exploded');
+    });
+  });
+
+  it.effect('renders a view that sends messages, with the list of the messages it was sent', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedSendingView((h, sent) => {
+        return h.form
+          .attr('id', 'sending')
+          .on('submit', () => {
+            return sent('go');
+          })
+          .children('Hello');
+      });
+
+      assert.strictEqual(container.querySelector('#sending')?.textContent, 'Hello');
+      assert.strictEqual(container.querySelector('[data-testid="sent"]')?.textContent, '');
+    });
+  });
+
+  it.effect('fails with the message of a sending view that throws', () => {
+    return Effect.gen(function* () {
+      const exit = yield* Effect.exit(
+        renderedSendingView(() => {
+          throw new Error('the sending view exploded');
+        }),
+      );
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.include(Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '', 'the sending view exploded');
     });
   });
 });

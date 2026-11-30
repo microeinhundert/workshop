@@ -3,6 +3,8 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene, ssr } from '@effect/ui/html/testing';
 import { Effect, Function, Schema } from 'effect';
 
+import { type SendingView, submissionHost } from '#src/features/views/lib/submission-host.ts';
+
 /**
  * A stateless Effect UI view, such as a primitive's or a presentational component's, drawn with the host's view helper;
  * the host sends no messages.
@@ -37,6 +39,22 @@ const viewHost = (view: StatelessView) => {
  */
 export const renderedView = Effect.fn('renderedView')(function* (view: StatelessView) {
   const host = viewHost(view);
+  yield* Effect.sync(() => {
+    return HtmlScene.start(host, {});
+  });
+
+  const { container } = yield* ssr(host, {});
+
+  return container;
+});
+
+/**
+ * Renders a view that sends messages (a form's `onSubmit`, an input's `onEnter`) the way {@link renderedView} renders a
+ * stateless one, drawn with the message the host makes for each named submission (`submissionHost`). The element it
+ * succeeds with holds the hydrated view and the output `sent` that lists the messages the host was sent.
+ */
+export const renderedSendingView = Effect.fn('renderedSendingView')(function* (view: SendingView) {
+  const host = submissionHost(view);
   yield* Effect.sync(() => {
     return HtmlScene.start(host, {});
   });
