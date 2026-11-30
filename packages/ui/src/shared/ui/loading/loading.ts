@@ -1,6 +1,8 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 
+import { VISUALLY_HIDDEN } from '#src/shared/ui/visually-hidden/visually-hidden.ts';
+
 import styles from '#src/shared/ui/loading/loading.module.css';
 
 /**
@@ -59,7 +61,7 @@ export const LoadingRegion = <Msg, Content extends View.Children<Msg>>(h: Html.H
       .attr('inert', isLoading ? '' : undefined)
       .class(styles.content)
       .children(options.view),
-    h.output.class(styles.status).children(isLoading ? label : ''),
+    h.output.class(VISUALLY_HIDDEN).children(isLoading ? label : ''),
   );
 };
 

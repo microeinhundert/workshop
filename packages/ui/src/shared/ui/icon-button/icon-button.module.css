@@ -39,6 +39,13 @@
 }
 
 /**
+ * A control that flags something to read is orange, a tone that holds 3:1 against the glass it sits on.
+ */
+.warning {
+  color: var(--color-warning);
+}
+
+/**
  * A control that destroys something turns red under the pointer.
  */
 .danger:hover:not(:disabled) {

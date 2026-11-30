@@ -10,7 +10,7 @@ import styles from '#src/shared/ui/icon-button/icon-button.module.css';
 export interface IconButtonLook {
   readonly label: string;
   readonly size?: 'large';
-  readonly tone?: 'danger';
+  readonly tone?: 'danger' | 'warning';
 }
 
 /**
@@ -32,7 +32,7 @@ export interface IconButtonLinkProps extends IconButtonLook {
 const lookAttributes = (look: IconButtonLook) => {
   return {
     'aria-label': look.label,
-    class: Html.classNames(styles.button, look.tone === 'danger' && styles.danger, look.size === 'large' && styles.large),
+    class: Html.classNames(styles.button, look.tone === 'danger' && styles.danger, look.tone === 'warning' && styles.warning, look.size === 'large' && styles.large),
     title: look.label,
   };
 };
