@@ -17,23 +17,18 @@ const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([^"']+\.mjs)["']/gu;
 const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.mjs)["'`]\s*\)/gu;
 
 /**
+ * A text only the shell parser holds: one of its refusals.
+ */
+const SHELL_PARSER_TEXT = 'The command is nested too deeply to parse.';
+
+/**
  * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
  * command and of its `hook` subcommand), `effect/cli`'s command parser (its type id; `CliError` alone is allowed, the
  * failures annotate their user message with it), `effect/http`'s client, the kit's GitHub and Jira adapters, the shell
- * parser (one of its refusals), which a Bash call loads with the rule or the kit's Policy that reads its command, and
+ * parser, which a Bash call loads with the rule or the kit's Policy that reads its command, and
  * the package-manager detection (its span), which the rules and commands that ask for it load.
  */
-const EXCLUDED_TEXTS = [
-  'Agent-harness guardrails for Claude Code',
-  'Answer a Claude Code hook: read the payload',
-  '~effect/cli/Command',
-  '~effect/http/HttpClient',
-  'makeGitHubForge',
-  'gh issue create',
-  '/rest/api/',
-  'The command is nested too deeply to parse.',
-  'detectPackageManager',
-];
+const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload', '~effect/cli/Command', '~effect/http/HttpClient', 'makeGitHubForge', 'gh issue create', '/rest/api/', SHELL_PARSER_TEXT, 'detectPackageManager'];
 
 /**
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
@@ -258,6 +253,21 @@ layer(NodeServices.layer, {
       });
 
       assert.deepStrictEqual(misplaced, []);
+    });
+  });
+
+  it.effect('keeps the shell parser in one chunk of its own, shell-syntax-<hash>.mjs, which a Bash call loads as one file', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const dist = yield* bundleFolder;
+      const bundle = Array.filter(yield* fileSystem.readDirectory(dist), String.endsWith('.mjs'));
+      const texts = yield* bundleTexts(bundle);
+
+      const parserChunks = Array.filterMap(Array.zip(bundle, texts), ([file, text]) => {
+        return String.includes(SHELL_PARSER_TEXT)(text) ? Result.succeed(file) : Result.failVoid;
+      });
+
+      assert.deepStrictEqual(Array.map(parserChunks, String.replace(/-[\w-]{8}\.mjs$/u, '')), ['shell-syntax']);
     });
   });
 });
