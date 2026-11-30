@@ -30,7 +30,7 @@ interface SnapshotLightboxSheetPanelOptions {
 
 /**
  * The details panel of the sheet, whose buttons and assessment ask the lightbox to copy the snapshot's ID, to reject it,
- * to favorite it and to save the rating and notes.
+ * to favorite it, to put it in a collection or take it out and to save the rating and notes.
  */
 const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetPanelOptions) => {
   return SnapshotLightboxPanel(h, {
@@ -38,6 +38,11 @@ const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Typ
     onReject: SnapshotLightboxMessage.RequestedReject(),
     onSaveAssessment: (draft) => {
       return SnapshotLightboxMessage.RequestedSaveAssessment(draft);
+    },
+    onToggleCollection: (collectionId) => {
+      return SnapshotLightboxMessage.RequestedToggleCollection({
+        collectionId,
+      });
     },
     onToggleFavorite: SnapshotLightboxMessage.RequestedToggleFavorite(),
     props: options.props,

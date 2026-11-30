@@ -6,9 +6,10 @@ import { TestClock } from 'effect/testing';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { CHOICE_SAVE, pressedRejection, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
+import { SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_SAVED, PRESSED_AT } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA_IN_SUMMER } from '#tests/helpers/snapshot-collection-fixtures.ts';
 
 /**
  * The failure every save of the fake client ends with.
@@ -21,10 +22,25 @@ const GONE = NotFoundError.make({
  * A client whose every call ends with {@link GONE}.
  */
 const FAILING_CLIENT = {
+  AddToSnapshotCollection: () => {
+    return Effect.fail(GONE);
+  },
   AssessSnapshot: () => {
     return Effect.fail(GONE);
   },
+  CreateSnapshotCollection: () => {
+    return Effect.fail(GONE);
+  },
+  DeleteSnapshotCollection: () => {
+    return Effect.fail(GONE);
+  },
   FavoriteSnapshot: () => {
+    return Effect.fail(GONE);
+  },
+  RemoveFromSnapshotCollection: () => {
+    return Effect.fail(GONE);
+  },
+  RenameSnapshotCollection: () => {
     return Effect.fail(GONE);
   },
   SaveSnapshotPreferences: () => {
@@ -45,6 +61,7 @@ const CHOICES = [
   ADA_FAVORITE,
   ADA_UNFAVORITE,
   ADA_REJECTION,
+  ADA_IN_SUMMER,
   SnapshotChoiceSchema.cases.Defaults.make(DEFAULT_SNAPSHOT_PREFERENCES),
   SnapshotChoiceSchema.cases.Assessment.make({
     id: ADA.id,
@@ -111,7 +128,7 @@ describe('Snapshot choice saves', () => {
       });
     });
 
-    assert.deepStrictEqual(tags, [[SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_REJECTIONS_TAG], [SNAPSHOT_PREFERENCES_TAG], [SNAPSHOT_FAVORITES_TAG]]);
+    assert.deepStrictEqual(tags, [[SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_FAVORITES_TAG], [SNAPSHOT_REJECTIONS_TAG], [SNAPSHOT_COLLECTIONS_TAG], [SNAPSHOT_PREFERENCES_TAG], [SNAPSHOT_FAVORITES_TAG]]);
   });
 
   it('take a removed favorite out of the favorites from the moment the run is issued, and leave a new one to the refetch', () => {

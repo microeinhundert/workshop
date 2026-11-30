@@ -26,6 +26,7 @@ import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.t
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
 import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
+import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
@@ -47,6 +48,7 @@ const userContext = (ports: Ports) => {
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
     Context.add(SnapshotChoices, ports.snapshotChoices),
+    Context.add(SnapshotCollections, ports.snapshotCollections),
     Context.add(Credentials, ports.credentials),
   );
 };

@@ -172,12 +172,30 @@ const SnapshotTileCopyId = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Ms
 };
 
 /**
+ * The button over the tile's corner that opens the snapshot's details, where its collections are: it sends the message
+ * the Open button sends.
+ */
+const SnapshotTileCollect = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+  return Button(h, {
+    onPress: options.onOpen,
+    props: {
+      type: 'button',
+      variant: 'secondary',
+    },
+  })
+    .attr('aria-label', `Add ${options.props.snapshot.title} to a collection`)
+    .class(styles.collect)
+    .children('Collections');
+};
+
+/**
  * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
  * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
- * asks of a reuser, and its authenticity status. It holds two sibling buttons, never one in the other: one named "Open"
- * and its title, which fills the tile and opens the snapshot's lightbox, and "Copy ID", which copies the snapshot's ID
- * and shows over the tile's corner; the grid loads only the thumbnail.
+ * asks of a reuser, and its authenticity status. It holds three sibling buttons, never one in the other: one named
+ * "Open" and its title, which fills the tile and opens the snapshot's lightbox, "Copy ID", which copies the snapshot's
+ * ID, and "Collections", which opens the lightbox, whose panel lists the collections to put it in; the last two show over the
+ * tile's corner; the grid loads only the thumbnail.
  */
 export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
-  return h.div.class(styles.tile, IMAGE_SHEEN).children(SnapshotTileOpen(h, options), SnapshotTileCopyId(h, options));
+  return h.div.class(styles.tile, IMAGE_SHEEN).children(SnapshotTileOpen(h, options), SnapshotTileCopyId(h, options), SnapshotTileCollect(h, options));
 };

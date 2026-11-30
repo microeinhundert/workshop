@@ -29,6 +29,8 @@ export const dockPageOf = (route: typeof StudioRoute.Type) => {
     Library: Function.constant<DockPage>('library'),
     NotFound: Function.constant<DockPage>('library'),
     Result: Function.constant<DockPage>('library'),
+    SnapshotCollection: Function.constant<DockPage>('snapshots'),
+    SnapshotCollections: Function.constant<DockPage>('snapshots'),
     SnapshotFavorites: Function.constant<DockPage>('snapshots'),
     Snapshots: Function.constant<DockPage>('snapshots'),
   });

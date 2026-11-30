@@ -44,17 +44,34 @@ describe('Snapshots page model history restores', () => {
     });
   });
 
+  it('forgets the snapshot a lightbox kept, whose save is not restored', () => {
+    const saved = {
+      assessments: {},
+      card: Option.some(ADA),
+      isTouched: false,
+      lastCreatedId: Option.none(),
+      path: '/snapshots',
+      shown: Option.some(ADA.id),
+    };
+
+    assert.deepStrictEqual(restoredSnapshotsPageModel(saved).card, Option.none());
+  });
+
   it('keeps the rest of the model', () => {
     const saved = {
       assessments: startedRun({}, ADA.id),
+      card: Option.none(),
       isTouched: true,
+      lastCreatedId: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
 
     assert.deepStrictEqual(restoredSnapshotsPageModel(saved), {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
+      lastCreatedId: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     });
@@ -63,7 +80,9 @@ describe('Snapshots page model history restores', () => {
   it('keeps a touched filter and the snapshot remembered when the Subscription reports the path the model holds', () => {
     const restored = {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
+      lastCreatedId: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
@@ -74,13 +93,17 @@ describe('Snapshots page model history restores', () => {
   it('starts a visit when the Subscription reports another path', () => {
     const touched = {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
+      lastCreatedId: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
 
     assert.deepStrictEqual(pathChange(touched, '/snapshots/favorites'), {
+      card: Option.none(),
       isTouched: false,
+      lastCreatedId: Option.none(),
       path: '/snapshots/favorites',
       shown: Option.none(),
     });

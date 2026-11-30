@@ -8,6 +8,7 @@ import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts'
 import { Array, DateTime, Effect, Layer, Option, pipe, String } from 'effect';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -163,6 +164,31 @@ export const detailUnder = (pageId: number, licence: LicenceKind): SnapshotDetai
     restrictions: [],
   };
 };
+
+/**
+ * Makes a collection of the given name and puts the snapshots in it.
+ */
+export const saveCollection = Effect.fnUntraced(function* (fixture: Studio, name: string, snapshots: readonly Snapshot[]) {
+  const client = yield* fixture.rpc();
+  const id = SnapshotCollectionIdSchema.make(name);
+
+  yield* client.CreateSnapshotCollection({
+    id,
+    name,
+  });
+  yield* Effect.forEach(
+    snapshots,
+    (snapshot) => {
+      return client.AddToSnapshotCollection({
+        collectionId: id,
+        snapshot,
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
 
 /**
  * Saves the licence mode the signed-in user searches under, with every other search default left as it is.

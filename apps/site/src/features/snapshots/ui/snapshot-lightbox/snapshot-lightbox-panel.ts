@@ -8,12 +8,15 @@ import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SnapshotAssessmentDraft, SnapshotAssessmentStatus, SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { CollectionMark } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
 import { type DetailSection, detailSections, UNKNOWN } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
 import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
 import { SnapshotAssessment } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
+import { SnapshotLightboxCollections } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-collections.ts';
 import { SnapshotLightboxDownload, type SnapshotLightboxDownloadProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-download.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
@@ -25,6 +28,7 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
 export interface SnapshotLightboxPanelProps {
   readonly assessment: SnapshotAssessmentStatus;
   readonly card: Option.Option<Snapshot>;
+  readonly collections: readonly CollectionMark[];
   readonly favorite: Option.Option<SnapshotFavorite>;
   readonly id: Option.Option<SnapshotId>;
   readonly licenceMode: LicenceMode;
@@ -33,12 +37,14 @@ export interface SnapshotLightboxPanelProps {
 
 /**
  * Options of {@link SnapshotLightboxPanel}: the message that asks to copy the snapshot's ID (`onCopy`), the messages the buttons
- * that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, the message that asks to save the rating and notes (`onSaveAssessment`), and its `props`.
+ * that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, the message a press on a collection sends
+ * (`onToggleCollection`), the message that asks to save the rating and notes (`onSaveAssessment`), and its `props`.
  */
 export interface SnapshotLightboxPanelOptions<Msg> {
   readonly onCopy: Msg;
   readonly onReject: Msg;
   readonly onSaveAssessment: (draft: SnapshotAssessmentDraft) => Msg;
+  readonly onToggleCollection: (collectionId: SnapshotCollectionId) => Msg;
   readonly onToggleFavorite: Msg;
   readonly props: SnapshotLightboxPanelProps;
 }
@@ -300,5 +306,17 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
     },
   });
 
-  return h.div.class(styles.panel).children(SnapshotLightboxPanelActions(h, options), ...SnapshotLightboxPanelAssessment(h, options), ...shown, SnapshotLightboxPanelShortcuts(h));
+  return h.div.class(styles.panel).children(
+    SnapshotLightboxPanelActions(h, options),
+    SnapshotLightboxCollections(h, {
+      onToggle: options.onToggleCollection,
+      props: {
+        canAdd: Option.isSome(options.props.card),
+        collections: options.props.collections,
+      },
+    }),
+    ...SnapshotLightboxPanelAssessment(h, options),
+    ...shown,
+    SnapshotLightboxPanelShortcuts(h),
+  );
 };

@@ -2,7 +2,7 @@ import { Command, Route, Router } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Record, Schema } from 'effect';
 
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { GenerationRefSchema, SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
@@ -29,9 +29,10 @@ const SNAPSHOTS_SEARCH = {
 };
 
 /**
- * The search of the favorite snapshots' URL: the snapshot its lightbox shows, if one is open (`?snapshot=`).
+ * The search of the URLs of the pages that list saved snapshots or collections, the favorites, the collections and one
+ * collection: the snapshot the lightbox shows, if one is open (`?snapshot=`).
  */
-const SNAPSHOT_FAVORITES_SEARCH = {
+const SNAPSHOT_LIST_SEARCH = {
   snapshot: SNAPSHOTS_SEARCH.snapshot,
 };
 
@@ -69,8 +70,17 @@ export const StudioRoute = Route.union({
   Result: Route.make('/results/:draftId/:requestId', {
     params: GenerationRefSchema.fields,
   }),
+  SnapshotCollection: Route.make('/snapshots/collections/:collectionId', {
+    params: {
+      collectionId: SnapshotCollectionIdSchema,
+    },
+    search: SNAPSHOT_LIST_SEARCH,
+  }),
+  SnapshotCollections: Route.make('/snapshots/collections', {
+    search: SNAPSHOT_LIST_SEARCH,
+  }),
   SnapshotFavorites: Route.make('/snapshots/favorites', {
-    search: SNAPSHOT_FAVORITES_SEARCH,
+    search: SNAPSHOT_LIST_SEARCH,
   }),
   Snapshots: Route.make('/snapshots', {
     search: SNAPSHOTS_SEARCH,
@@ -121,6 +131,27 @@ export type SnapshotFavoritesRoute = Extract<
 >;
 
 /**
+ * The route of the page that lists the snapshots of one collection, newest first, in the Snapshot Finder's gallery and
+ * lightbox.
+ */
+export type SnapshotCollectionRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'SnapshotCollection';
+  }
+>;
+
+/**
+ * The route of the page that lists the person's collections.
+ */
+export type SnapshotCollectionsRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'SnapshotCollections';
+  }
+>;
+
+/**
  * The search patch that sets one filter to a value: the route leaves a default, or a filter without a value, out of
  * the address.
  */
@@ -148,12 +179,20 @@ export const adoptedSnapshots = (route: SnapshotsRoute, query: SnapshotQuery) =>
 };
 
 /**
+ * The command the Snapshot Finder's page runs to leave a collection that is gone for the list of the collections,
+ * which pushes the list as a page of its own and sends nothing.
+ */
+export const leftCollection = () => {
+  return Router.push(StudioRoute, StudioRoute.SnapshotCollections()).pipe(Command.asNoop);
+};
+
+/**
  * The command the Snapshot Finder's page runs to name the given snapshot in its address, or none once its lightbox
  * closes, keeping the filters, so the address is the only copy of which snapshot is open: it replaces the history
  * entry, so moving through the lightbox does not fill the back button, and the new route comes back to the page as
  * its props, so the command sends nothing.
  */
-export const namedSnapshot = (route: SnapshotFavoritesRoute | SnapshotsRoute, snapshot: SnapshotId | undefined) => {
+export const namedSnapshot = (route: SnapshotCollectionRoute | SnapshotCollectionsRoute | SnapshotFavoritesRoute | SnapshotsRoute, snapshot: SnapshotId | undefined) => {
   return Router.patchSearch(StudioRoute, route, {
     snapshot,
   }).pipe(Command.asNoop);

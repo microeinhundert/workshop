@@ -8,7 +8,7 @@ import { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { SnapshotFindRequestSchema } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { SnapshotFoundSchema } from '#src/features/snapshots/model/snapshot-found-page.ts';
 import { SnapshotPreviewIdsSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
-import { SavedFavoritesSchema } from '#src/features/snapshots/model/snapshot-saved.ts';
+import { SavedSnapshotsSchema } from '#src/features/snapshots/model/snapshot-saved.ts';
 import { SnapshotSceneRequestSchema } from '#src/features/snapshots/model/snapshot-scene-request.ts';
 
 /**
@@ -32,9 +32,9 @@ export const SnapshotSearch = Tool.make('snapshot_search', {
  * Lists the snapshots the person saved.
  */
 export const SnapshotSaved = Tool.make('snapshot_saved', {
-  description: `Read the snapshots the person saved as favorites in the Snapshot Finder, newest first, as the same snapshot summaries snapshot_search returns, with how many favorites there are. Use their snapshot IDs with snapshot_inspect and compose_attach_snapshot. ${SNAPSHOT_NOTICE}`,
+  description: `Read the snapshots the person saved in the Snapshot Finder: their favorites and their collections (each with its name and its snapshots), newest first, as the same snapshot summaries snapshot_search returns, with how many favorites and collections there are. Lists are limited; notes says what a limit left out. Use their snapshot IDs with snapshot_inspect and compose_attach_snapshot. ${SNAPSHOT_NOTICE}`,
   failure: ToolFailureSchema,
-  success: SavedFavoritesSchema,
+  success: SavedSnapshotsSchema,
 }).annotateMerge(READING_TOOL);
 
 /**

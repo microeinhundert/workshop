@@ -5,7 +5,8 @@ import { AsyncResult } from 'effect/reactivity';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { SnapshotsPageModel } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { lightboxProps, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
+import type { SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
 
@@ -13,7 +14,10 @@ import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
  * The results of a page whose queries still load.
  */
 const LOADING: SnapshotsPageResults = {
+  collectionMembers: AsyncResult.initial(),
+  collections: AsyncResult.initial(),
   favorites: AsyncResult.initial(),
+  memberships: AsyncResult.initial(),
   preferences: AsyncResult.initial(),
   rejections: AsyncResult.initial(),
   snapshots: AsyncResult.initial(),
@@ -25,7 +29,9 @@ const LOADING: SnapshotsPageResults = {
 const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typeof SnapshotsPageModel.Type => {
   return {
     assessments,
+    card: Option.none(),
     isTouched: false,
+    lastCreatedId: Option.none(),
     path: '/snapshots',
     shown: Option.none(),
   };

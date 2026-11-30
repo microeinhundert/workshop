@@ -11,6 +11,7 @@ import { newestFirstListingsMigration } from '#src/shared/api/migrations/0006-ne
 import { correctionAttemptsMigration } from '#src/shared/api/migrations/0007-correction-attempts.ts';
 import { imageAndGroupListingsMigration } from '#src/shared/api/migrations/0008-image-and-group-listings.ts';
 import { snapshotChoicesMigration } from '#src/shared/api/migrations/0009-snapshot-choices.ts';
+import { snapshotCollectionsMigration } from '#src/shared/api/migrations/0010-snapshot-collections.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -69,5 +70,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 9,
     name: 'snapshot-choices',
     statements: snapshotChoicesMigration,
+  },
+  {
+    id: 10,
+    name: 'snapshot-collections',
+    statements: snapshotCollectionsMigration,
   },
 ];

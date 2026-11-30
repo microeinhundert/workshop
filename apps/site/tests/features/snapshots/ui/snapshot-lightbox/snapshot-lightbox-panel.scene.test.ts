@@ -35,7 +35,7 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(Locator.tag('h3')).toHaveCount(8).expect(Locator.text('Capture evidence')).toExist().expect(Locator.text('Upload evidence')).toExist().expect(Locator.text('Location evidence')).toExist();
+      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(Locator.tag('h3')).toHaveCount(9).expect(Locator.text('Capture evidence')).toExist().expect(Locator.text('Upload evidence')).toExist().expect(Locator.text('Location evidence')).toExist();
     });
   });
 

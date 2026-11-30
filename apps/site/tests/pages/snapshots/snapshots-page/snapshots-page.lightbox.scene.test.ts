@@ -63,7 +63,8 @@ describe('Snapshots page lightbox', () => {
             name: 'Open Photo 2',
           }),
         )
-        .resolve(patching(routeAt(undefined), 2), 'navigated');
+        .resolve(patching(routeAt(undefined), 2), 'navigated')
+        .keepPending('memberships');
     });
   });
 
@@ -140,6 +141,7 @@ describe('Snapshots page lightbox', () => {
           }),
         )
         .resolve(patching(routeAt(undefined), 1), 'navigated')
+        .keepPending('memberships')
         .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.Closed())
         .expectNone();
     });

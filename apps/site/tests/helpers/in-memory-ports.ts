@@ -18,6 +18,7 @@ import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
+import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -130,6 +131,7 @@ export interface Ports {
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: R2Results;
   readonly snapshotChoices: SqlSnapshotChoices;
+  readonly snapshotCollections: SqlSnapshotCollections;
   readonly snapshotDetail: ScriptedSnapshotDetail;
   readonly snapshotFile: ScriptedSnapshotFile;
   readonly snapshotSearch: ScriptedSnapshotSearch;
@@ -292,6 +294,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage, new SqlPreviewDimensions(records)),
     snapshotChoices: new SqlSnapshotChoices(records),
+    snapshotCollections: new SqlSnapshotCollections(records),
     snapshotDetail: scriptedSnapshotDetail(),
     snapshotFile: scriptedSnapshotFile(),
     snapshotSearch: scriptedSnapshotSearch(),

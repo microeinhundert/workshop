@@ -8,8 +8,8 @@ import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { choiceFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { choiceFailureToast } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';

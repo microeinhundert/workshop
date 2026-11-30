@@ -25,6 +25,7 @@ const IDLE_ASSESSMENT = {
 const OPEN_AT_FIRST: typeof SnapshotLightboxProps.Type = {
   assessment: IDLE_ASSESSMENT,
   card: Option.some(commonsSnapshotTakenOn(1, '2025-03-14')),
+  collections: [],
   favorite: Option.none(),
   hasNext: true,
   hasPrevious: false,

@@ -3,6 +3,7 @@ import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/m
 import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import { collectionPatchesOf, saveCollectionChoice, SnapshotCollectionChoiceSchema, type SnapshotCollectionClient } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import {
   SnapshotAssessmentSchema,
   type SnapshotChoiceRequestSchema,
@@ -13,7 +14,7 @@ import {
   type SnapshotRejectionChoiceSchema,
   type SnapshotRejectionStateSchema,
 } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
+import { SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 
 /**
@@ -42,11 +43,15 @@ export const pressedRejection = (press: typeof RejectionPressSchema.Type) => {
 /**
  * What a person chose of the snapshots, by kind: a rating and notes (`Assessment`), the search defaults (`Defaults`), a
  * snapshot saved as a favorite or taken back (`Favorite`: its id, and the finder's record of it when it is chosen a
- * favorite), and a snapshot rejected or its rejection taken back (`Rejection`). One command per issuer carries a
- * choice, as every save of a favorite does, so the issuer that saves it names it in its messages.
+ * favorite), a snapshot rejected or its rejection taken back (`Rejection`), and a change of the collections
+ * (`Collection`, see `SnapshotCollectionChoiceSchema`). One command per issuer carries a choice, as every save of a
+ * favorite does, so the issuer that saves it names it in its messages.
  */
 export const SnapshotChoiceSchema = Schema.TaggedUnion({
   Assessment: SnapshotAssessmentSchema.fields,
+  Collection: {
+    change: SnapshotCollectionChoiceSchema,
+  },
   Defaults: SnapshotPreferencesSchema.fields,
   Favorite: SnapshotFavoriteChoiceSchema.fields,
   Rejection: {
@@ -64,7 +69,7 @@ export type SnapshotChoice = typeof SnapshotChoiceSchema.Type;
  * What the saves ask of the Studio RPC client: its calls on the choices, each answering as the Worker does or ending
  * with a failure. The client satisfies it, and a test answers it with a fake that fails.
  */
-export interface SnapshotChoiceClient {
+export interface SnapshotChoiceClient extends SnapshotCollectionClient {
   readonly AssessSnapshot: (assessment: typeof SnapshotAssessmentSchema.Type) => Effect.Effect<typeof SnapshotFavoriteSchema.Type, CallFailure>;
   readonly FavoriteSnapshot: (request: typeof SnapshotFavoriteRequestSchema.Type) => Effect.Effect<typeof SnapshotChoiceRequestSchema.Type, CallFailure>;
   readonly SaveSnapshotPreferences: (preferences: typeof SnapshotPreferencesSchema.Type) => Effect.Effect<typeof SnapshotPreferencesSchema.Type, CallFailure>;
@@ -83,6 +88,7 @@ const QUEUE: Command.Mode = 'queue';
  */
 const invalidatedBy = Match.type<SnapshotChoice>().pipe(
   Match.tag('Assessment', 'Favorite', Function.constant([SNAPSHOT_FAVORITES_TAG])),
+  Match.tag('Collection', Function.constant([SNAPSHOT_COLLECTIONS_TAG])),
   Match.tag('Defaults', Function.constant([SNAPSHOT_PREFERENCES_TAG])),
   Match.tag('Rejection', Function.constant([SNAPSHOT_REJECTIONS_TAG])),
   Match.exhaustive,
@@ -129,6 +135,9 @@ const withRejection = (id: SnapshotId, isRejected: boolean) => {
  */
 const patchesOf = Match.type<SnapshotChoice>().pipe(
   Match.tag('Assessment', Function.constant([])),
+  Match.tag('Collection', ({ change }) => {
+    return collectionPatchesOf(change);
+  }),
   Match.tag('Defaults', (defaults) => {
     return [ReadSnapshotPreferences.patch({}, Function.constant(Struct.omit(defaults, ['_tag'])))];
   }),
@@ -203,6 +212,9 @@ export const saveChoice = (client: SnapshotChoiceClient, choice: SnapshotChoice)
   return Match.value(choice).pipe(
     Match.tag('Assessment', (assessment) => {
       return client.AssessSnapshot(Struct.omit(assessment, ['_tag']));
+    }),
+    Match.tag('Collection', ({ change }) => {
+      return saveCollectionChoice(client, change);
     }),
     Match.tag('Defaults', (defaults) => {
       return client.SaveSnapshotPreferences(Struct.omit(defaults, ['_tag']));

@@ -1,11 +1,12 @@
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import { plainView } from '#src/app/views/linked-view.ts';
 import { searchStartOf } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { foundPage } from '#src/features/snapshots/model/snapshot-found-page.ts';
-import { savedFavorites } from '#src/features/snapshots/model/snapshot-saved.ts';
+import { MAX_SAVED_COLLECTIONS } from '#src/features/snapshots/model/snapshot-saved-collections.ts';
+import { savedSnapshots } from '#src/features/snapshots/model/snapshot-saved.ts';
 
 /**
  * Searches the providers under the person's saved search defaults, narrowed by what the call names: the saved licence
@@ -19,12 +20,23 @@ const findSnapshots = Effect.fnUntraced(function* (studio: Studio, request: type
 });
 
 /**
- * The summaries of what the person saved. The collections of #398 join the favorites here, each as summaries of its own.
+ * The summaries of what the person saved: their favorites, and their newest collections with the members of each.
  */
-const savedSnapshots = Effect.fnUntraced(function* (studio: Studio) {
+const savedSnapshotsOf = Effect.fnUntraced(function* (studio: Studio) {
   const { favorites } = yield* studio.listFavoriteSnapshots();
+  const { collections } = yield* studio.listSnapshotCollections();
 
-  return savedFavorites(favorites);
+  const listed = yield* Effect.forEach(
+    Array.take(collections, MAX_SAVED_COLLECTIONS),
+    (collection) => {
+      return studio.listSnapshotCollectionMembers(collection.id);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return savedSnapshots(favorites, collections, listed);
 });
 
 /**
@@ -70,6 +82,6 @@ export const SNAPSHOT_TOOL_VIEWS = {
   }),
   savedSnapshots: plainView({
     input: SnapshotSaved.parametersSchema,
-    run: savedSnapshots,
+    run: savedSnapshotsOf,
   }),
 };

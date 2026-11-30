@@ -23,6 +23,7 @@ const IDLE_ASSESSMENT = {
 const BETWEEN: typeof SnapshotLightboxProps.Type = {
   assessment: IDLE_ASSESSMENT,
   card: Option.some(commonsSnapshotTakenOn(2, '2025-03-14')),
+  collections: [],
   favorite: Option.none(),
   hasNext: true,
   hasPrevious: true,

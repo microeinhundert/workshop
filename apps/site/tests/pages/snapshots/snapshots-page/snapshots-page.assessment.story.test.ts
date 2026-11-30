@@ -27,7 +27,7 @@ const started = Effect.map(
     route: StudioRoute.Snapshots(),
   }),
   (story) => {
-    return story.keepPending('favorites').keepPending('preferences').keepPending('rejections');
+    return story.keepPending('collections').keepPending('favorites').keepPending('preferences').keepPending('rejections');
   },
 );
 
@@ -89,6 +89,7 @@ describe('Snapshots page assessment saves', () => {
           }),
           'navigated',
         )
+        .keepPending('memberships')
         .send(ASK_TO_SAVE)
         .send(
           SnapshotsPageMessage.ChangedSnapshotsPath({

@@ -55,6 +55,16 @@ export const ImageIdSchema = IdentifierBase.pipe(Schema.brand('ImageId'));
 export type ImageId = typeof ImageIdSchema.Type;
 
 /**
+ * The validated id of a snapshot collection, which the browser mints so that creating it twice is one collection.
+ */
+export const SnapshotCollectionIdSchema = IdentifierBase.pipe(Schema.brand('SnapshotCollectionId'));
+
+/**
+ * The validated id of a snapshot collection.
+ */
+export type SnapshotCollectionId = typeof SnapshotCollectionIdSchema.Type;
+
+/**
  * The id an unexpected failure is reported under, which its error response carries in the body and the
  * `x-request-id` header.
  */
@@ -69,7 +79,7 @@ export type FailureReportId = typeof FailureReportIdSchema.Type;
 /**
  * The id schema a fresh id is made by: any id kind's schema.
  */
-interface IdMaker<Id> {
+export interface IdMaker<Id> {
   readonly make: (uuid: string) => Id;
 }
 
