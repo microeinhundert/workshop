@@ -7,6 +7,12 @@ import { Url } from 'effect/http';
 export const COMMONS_IMAGE_HOSTS: readonly string[] = ['thumb.wikimedia.org', 'upload.wikimedia.org'];
 
 /**
+ * The host Commons serves the original uploads from, byte for byte with their embedded metadata; its other image host
+ * renders scaled previews.
+ */
+export const COMMONS_ORIGINAL_HOSTS: readonly string[] = ['upload.wikimedia.org'];
+
+/**
  * The origins of {@link COMMONS_IMAGE_HOSTS}: HTTPS on the default port.
  */
 const COMMONS_IMAGE_ORIGINS = Array.map(COMMONS_IMAGE_HOSTS, (host) => {
