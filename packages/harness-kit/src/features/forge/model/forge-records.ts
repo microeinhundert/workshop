@@ -184,9 +184,10 @@ export const ForgeRepositorySchema = Schema.Struct({
 /**
  * What a command line does to the forge, as `classify_command` reads it: only reads it (`read`), writes to it
  * (`write`), merges a pull request (`merge`) or approves one (`approve`); `none` when it does not run the forge's CLI
- * at all. A command the adapter cannot read counts as a `write`.
+ * at all, and `unreadable` when what it sends comes from a file, the input or a shell expansion, so it may do any of
+ * them. Anything else the adapter cannot read for sure counts as a `write`.
  */
-export const CommandKindSchema = Schema.Literals(['approve', 'merge', 'none', 'read', 'write']);
+export const CommandKindSchema = Schema.Literals(['approve', 'merge', 'none', 'read', 'unreadable', 'write']);
 
 /**
  * What a command line does to the forge.

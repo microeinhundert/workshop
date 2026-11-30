@@ -1,7 +1,8 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
-import { type GhApiCall, readGhApiCall } from '#src/features/github/model/gh-api-call.ts';
+import { endpointPath, type GhApiCall, readGhApiCall } from '#src/features/github/model/gh-api-call.ts';
+import { reviewApproves } from '#src/features/github/model/gh-review-approval.ts';
 
 /**
  * The verbs of `gh pr` that only read.
@@ -24,11 +25,6 @@ const READ_COMMANDS = ['--help', '--version', '-h', 'browse', 'help', 'search', 
 const REPOSITORY_OPTIONS = ['-R', '--repo'];
 
 /**
- * The options of `gh pr review` that approve.
- */
-const APPROVE_OPTIONS = ['-a', '--approve'];
-
-/**
  * The REST methods that only read.
  */
 const READ_METHODS = ['GET', 'HEAD'];
@@ -36,7 +32,7 @@ const READ_METHODS = ['GET', 'HEAD'];
 /**
  * The REST path that merges a pull request (`PUT`).
  */
-const MERGE_PATH = /\/pulls\/\d+\/merge$/u;
+const MERGE_PATH = /(?:\/pulls\/\d+\/merge|\/merges)$/u;
 
 /**
  * The REST path that posts a review (`POST`), which approves with the field `event=APPROVE`.
@@ -51,12 +47,17 @@ const MUTATION = /\bmutation\b/u;
 /**
  * A GraphQL mutation that merges a pull request or arms its auto-merge.
  */
-const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge)\b/u;
+const MERGE_MUTATION = /\b(?:mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/u;
 
 /**
  * A GraphQL mutation that adds an approving review.
  */
-const APPROVE_MUTATION = /\baddPullRequestReview\b[\s\S]*\bAPPROVE\b/u;
+const APPROVE_MUTATION = /\b(?:addPullRequestReview|submitPullRequestReview)\b[\s\S]*(?:\bAPPROVE\b|\$)/u;
+
+/**
+ * A query whose text, or whose mutation, a shell expansion gives (`$QUERY`, `mutation $Q`), which cannot be read.
+ */
+const EXPANDED_QUERY = /^\$|\bmutation\s*\$/u;
 
 /**
  * Quotes left around a value, as in `--method='PUT'`.
@@ -95,19 +96,10 @@ const verbOf = (words: readonly string[]): Option.Option<string> => {
 };
 
 /**
- * Whether the words of a `gh pr review` approve.
- */
-const approves = (words: readonly string[]) => {
-  return Array.some(words, (word) => {
-    return Array.contains(APPROVE_OPTIONS, word);
-  });
-};
-
-/**
  * What a `gh pr review` does: approves, or writes a review of another kind.
  */
 const reviewKind = (words: readonly string[]): CommandKind => {
-  if (approves(words)) {
+  if (reviewApproves(words)) {
     return 'approve';
   }
 
@@ -177,17 +169,16 @@ const mutationKind = (text: string): CommandKind => {
 };
 
 /**
- * What a `gh api graphql` call does: a query read from a file or the input cannot be read and writes; a mutation merges,
- * approves or writes; anything else reads.
+ * What a `gh api graphql` call does: a query read from a file or the input, or given by a shell expansion, cannot be
+ * read; a mutation merges, approves or writes; anything else reads.
  */
 const graphqlKind = (call: GhApiCall): CommandKind => {
   const query = fieldValue(call, 'query');
-
-  if (call.input || Option.exists(query, String.startsWith('@'))) {
-    return 'write';
-  }
-
   const text = Option.getOrElse(query, Function.constant(''));
+
+  if (call.input || Option.exists(query, String.startsWith('@')) || EXPANDED_QUERY.test(text)) {
+    return 'unreadable';
+  }
 
   if (!MUTATION.test(text)) {
     return 'read';
@@ -216,15 +207,22 @@ const restMethod = (call: GhApiCall) => {
 };
 
 /**
- * Whether a REST call posts an approving review.
+ * Whether a review's event approves, or may: `APPROVE`, or a value read from a file (`@…`) or a shell expansion.
  */
-const postsApproval = (call: GhApiCall, path: string) => {
-  return REVIEW_PATH.test(path) && Option.contains(fieldValue(call, 'event'), 'APPROVE');
+const approvingEvent = (event: string) => {
+  return event === 'APPROVE' || pipe(event, String.startsWith('@')) || pipe(event, String.includes('$'));
 };
 
 /**
- * What a REST call of `gh api` does: a read method reads, a `PUT` to a pull request's merge path merges, a `POST` of an
- * approving review approves, and anything else writes.
+ * Whether a REST call posts an approving review, or one whose event comes from its input.
+ */
+const postsApproval = (call: GhApiCall, path: string) => {
+  return REVIEW_PATH.test(path) && (call.input || Option.exists(fieldValue(call, 'event'), approvingEvent));
+};
+
+/**
+ * What a REST call of `gh api` does: a read method reads, a write to a pull request's merge path or to the merges of
+ * branches merges, a `POST` of an approving review approves, and anything else writes.
  */
 const restKind = (call: GhApiCall, path: string): CommandKind => {
   const method = restMethod(call);
@@ -233,7 +231,7 @@ const restKind = (call: GhApiCall, path: string): CommandKind => {
     return 'read';
   }
 
-  if (method === 'PUT' && MERGE_PATH.test(path)) {
+  if (method !== 'DELETE' && MERGE_PATH.test(path)) {
     return 'merge';
   }
 
@@ -249,7 +247,7 @@ const restKind = (call: GhApiCall, path: string): CommandKind => {
  */
 const apiKind = (words: readonly string[]): CommandKind => {
   const call = readGhApiCall(words);
-  const endpoint = Option.getOrElse(call.endpoint, Function.constant(''));
+  const endpoint = endpointPath(call);
 
   return Match.value(endpoint).pipe(
     Match.when('graphql', () => {

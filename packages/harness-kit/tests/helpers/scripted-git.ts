@@ -1,0 +1,52 @@
+import { Array, Effect, Option, Record } from 'effect';
+
+import { GitReads } from '#src/features/git/api/git-reads.ts';
+import type { GitLocation } from '#src/shared/model/git-commands.ts';
+
+/**
+ * What a stand-in repository answers: its git reads by their arguments joined with spaces (`branch --show-current`),
+ * each the output git would print. A read it does not list fails, as git does for an unknown ref or setting.
+ */
+export type ScriptedRepository = {
+  readonly [args in string]: string;
+};
+
+/**
+ * Stand-in repositories by the folder (or git dir) a command is pointed at.
+ */
+export type ScriptedRepositories = {
+  readonly [folder in string]: ScriptedRepository;
+};
+
+/**
+ * Git reads answered from stand-in repositories: a location is looked up by its git dir, else its folder; one that is
+ * not listed is no repository, so every read fails.
+ */
+export const scriptedGit = (repositories: ScriptedRepositories) => {
+  return GitReads.of({
+    read: (location: GitLocation, args: readonly string[]) => {
+      const key = Option.getOrElse(location.gitDir, () => {
+        return location.folder;
+      });
+
+      return Effect.succeed(
+        Option.flatMap(Record.get(repositories, key), (repository) => {
+          return Record.get(repository, Array.join(args, ' '));
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * A repository at the given root (`/work/repository` unless named) with an `origin` remote and `HEAD` on the given
+ * branch.
+ */
+export const onBranch = (branch: string, root = '/work/repository'): ScriptedRepository => {
+  return {
+    'remote get-url origin': 'git@forge.example:team/app.git',
+    'rev-parse --git-dir': '.git',
+    'rev-parse --show-toplevel': root,
+    'symbolic-ref --quiet --short HEAD': branch,
+  };
+};

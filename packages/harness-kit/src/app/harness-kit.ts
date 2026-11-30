@@ -51,6 +51,8 @@ export {
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 
+export { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
+
 export { externalPolicy, type ExternalPolicyDefinition } from '#src/features/hook/lib/external-policy.ts';
 
 export { answerHook } from '#src/features/hook/lib/hook-answer.ts';

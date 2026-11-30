@@ -72,8 +72,30 @@ const splitLongOption = (word: string) => {
 };
 
 /**
+ * The option of a short cluster that takes a value, with the value it carries itself: `-iX PUT` is `-X` with none,
+ * `-iXPUT` is `-X` and `PUT`; none when no option of the cluster takes one.
+ */
+const clusterValueOption = (word: string) => {
+  const letters = pipe(word, String.slice(1));
+
+  return Option.map(
+    Array.findFirstIndex(String.split(letters, ''), (letter) => {
+      return Array.contains(SHORT_VALUE_OPTIONS, `-${letter}`);
+    }),
+    (index) => {
+      const rest = pipe(letters, String.slice(index + 1));
+
+      return {
+        attached: String.isEmpty(rest) ? Option.none<string>() : Option.some(rest),
+        name: `-${pipe(letters, String.slice(index, index + 1))}`,
+      };
+    },
+  );
+};
+
+/**
  * The name of an option word and the value it carries itself, if any: `--method=PUT` is `--method` and `PUT`, `-XPATCH`
- * is `-X` and `PATCH`.
+ * is `-X` and `PATCH`, and a cluster of flags ending in one that takes a value (`-iX`) is that one.
  */
 const splitOption = (word: string) => {
   if (pipe(word, String.startsWith('--'))) {
@@ -81,6 +103,15 @@ const splitOption = (word: string) => {
   }
 
   const name = pipe(word, String.slice(0, SHORT_NAME_LENGTH));
+
+  if (word.length > SHORT_NAME_LENGTH && !Array.contains(SHORT_VALUE_OPTIONS, name)) {
+    return Option.getOrElse(clusterValueOption(word), () => {
+      return {
+        attached: Option.none<string>(),
+        name: word,
+      };
+    });
+  }
 
   if (word.length > SHORT_NAME_LENGTH && Array.contains(SHORT_VALUE_OPTIONS, name)) {
     return {
@@ -169,6 +200,14 @@ const readApiWords = (call: GhApiCall, words: readonly string[]): GhApiCall => {
   }
 
   return readApiWords(withWord(call, word), rest);
+};
+
+/**
+ * The path a call's endpoint names, as the kind of the call is read from: without a leading or trailing `/` and
+ * without its query, so `/graphql` is `graphql` and `repos/o/r/pulls/1/merge/?x=1` ends in `/merge`.
+ */
+export const endpointPath = (call: GhApiCall) => {
+  return pipe(Option.getOrElse(call.endpoint, Function.constant('')), String.replace(/\?.*$/u, ''), String.replace(/^\/+|\/+$/gu, ''));
 };
 
 /**
