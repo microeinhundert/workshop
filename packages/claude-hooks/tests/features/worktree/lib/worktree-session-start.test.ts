@@ -29,11 +29,6 @@ const short = (commit: string) => {
  */
 const NO_LIMIT = 0;
 
-/**
- * A free-space limit no disk reaches, so the disk check reports.
- */
-const ALWAYS_LOW = Number.MAX_SAFE_INTEGER;
-
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Worktree session start', (it) => {
@@ -100,7 +95,7 @@ layer(NodeServices.layer, {
       const { main, worktree } = yield* repositoryWithWorktree(false);
 
       yield* installModules(worktree, 2 * 1024 * 1024);
-      yield* startWorktreeSession(main, ALWAYS_LOW);
+      yield* startWorktreeSession(main, Number.MAX_SAFE_INTEGER);
 
       const context = yield* printed;
       assert.include(context, `free on the disk of ${main}`);
@@ -116,7 +111,7 @@ layer(NodeServices.layer, {
 
       yield* git(main, ['worktree', 'add', '--quiet', '--detach', elsewhere, 'HEAD']);
       yield* installModules(elsewhere, 2 * 1024 * 1024);
-      yield* startWorktreeSession(main, ALWAYS_LOW);
+      yield* startWorktreeSession(main, Number.MAX_SAFE_INTEGER);
 
       const context = yield* printed;
       assert.include(context, `${elsewhere}/node_modules (`);
@@ -127,7 +122,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { main } = yield* repositoryWithWorktree(false);
 
-      yield* startWorktreeSession(main, ALWAYS_LOW);
+      yield* startWorktreeSession(main, Number.MAX_SAFE_INTEGER);
 
       const context = yield* printed;
       assert.include(context, 'No other worktree holds a node_modules.');
@@ -138,7 +133,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      yield* startWorktreeSession(root, ALWAYS_LOW);
+      yield* startWorktreeSession(root, Number.MAX_SAFE_INTEGER);
 
       const context = yield* printed;
       assert.include(context, `free on the disk of ${root}`);
@@ -149,7 +144,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      yield* startWorktreeSession(root, ALWAYS_LOW).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('readDirectory', 'the folder crashed')));
+      yield* startWorktreeSession(root, Number.MAX_SAFE_INTEGER).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('readDirectory', 'the folder crashed')));
 
       const context = yield* printed;
       assert.include(context, `Could not check the base commit and the free disk space of ${root}`);

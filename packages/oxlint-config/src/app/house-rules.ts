@@ -72,6 +72,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-redundant-test-services': 'error',
   'studio/no-reflect-apply': 'error',
   'studio/no-reflect-get': 'error',
+  'studio/no-rename-alias': 'error',
   'studio/no-return-ternary': 'error',
   'studio/no-return-type': 'error',
   'studio/no-runtime-typeof': 'error',
