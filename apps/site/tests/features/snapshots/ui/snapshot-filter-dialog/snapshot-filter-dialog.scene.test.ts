@@ -289,7 +289,15 @@ describe('Snapshot filter dialog scene', () => {
         },
       });
 
-      scene.expect(Locator.text('2')).toExist();
+      scene
+        .expect(Locator.text('2'))
+        .toExist()
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Filters, 2 active',
+          }),
+        )
+        .toExist();
     });
   });
 });
