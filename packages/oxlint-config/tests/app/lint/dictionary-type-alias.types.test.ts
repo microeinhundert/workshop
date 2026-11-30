@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from '@effect/vitest';
-import { Record } from 'effect';
+import type { Record } from 'effect';
 
 /**
  * The dictionary forms under test. The interface is declared in a global declaration, where
@@ -20,37 +20,27 @@ declare global {
 }
 
 /**
- * A dictionary declared as an interface.
+ * What the keyed `Record` functions (`get`, `has`, `keys`, …) take, read off `Record.keys`: their key is
+ * `K extends string | symbol`.
  */
-const fromInterface: DictionaryFromInterface = {
-  key: 1,
-};
+type KeyedRecord = Parameters<typeof Record.keys>[0];
 
 /**
- * A dictionary declared as the mapped type alias.
+ * What the other `Record` functions (`map`, `values`, `collect`, …) take, read off `Record.values`: their key is
+ * `K extends string`.
  */
-const fromAlias: DictionaryFromAlias = {
-  key: 1,
-};
+type StringRecord = Parameters<typeof Record.values>[0];
 
 describe('the dictionary forms the Effect Record functions accept', () => {
-  it('rejects an interface with an index signature in the functions keyed by `string | symbol`', () => {
-    // @ts-expect-error `Record.get` constrains its key to `string | symbol`, and the interface has no `symbol` index signature.
-    const read = Record.get(fromInterface, 'key');
-    // @ts-expect-error `Record.keys` constrains its key to `string | symbol` as well.
-    const keys = Record.keys(fromInterface);
-
-    expectTypeOf(read).not.toBeNever();
-    expectTypeOf(keys).not.toBeNever();
+  it('keeps an interface with an index signature out of the functions keyed by `string | symbol`', () => {
+    expectTypeOf<DictionaryFromInterface>().not.toExtend<KeyedRecord>();
   });
 
-  it('accepts an interface with an index signature in the functions keyed by `string`', () => {
-    expectTypeOf(Record.map(fromInterface, String)).not.toBeNever();
-    expectTypeOf(Record.values(fromInterface)).not.toBeNever();
+  it('lets an interface with an index signature into the functions keyed by `string`', () => {
+    expectTypeOf<DictionaryFromInterface>().toExtend<StringRecord>();
   });
 
-  it('accepts the mapped type alias in the keyed functions', () => {
-    expectTypeOf(Record.get(fromAlias, 'key')).not.toBeNever();
-    expectTypeOf(Record.keys(fromAlias)).not.toBeNever();
+  it('lets the mapped type alias into the keyed functions', () => {
+    expectTypeOf<DictionaryFromAlias>().toExtend<KeyedRecord>();
   });
 });
