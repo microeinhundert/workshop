@@ -69,6 +69,9 @@ const warnUnreachable = (operation: 'lookup' | 'store') => {
  * The provider response cache on a cache storage: the Workers Cache API, where an entry lives as long as the
  * `Cache-Control: max-age` of the response it holds. Any failure of the storage (a runtime without one, a cache that
  * refuses an entry) is logged as a warning and leaves the lookup empty and the store undone, so a request still reaches its provider.
+ * The Cache API stores only on a Worker served from a custom domain or route: on `*.workers.dev` and in dashboard and
+ * Playground previews its operations have no effect, so every lookup is empty without a warning, and behind Cloudflare
+ * Access it is not available.
  */
 export const workersResponseCache = (storage: CacheStorageLike): ResponseCachePort => {
   const openCache = io(() => {

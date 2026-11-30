@@ -67,6 +67,25 @@ Most suites import the Worker from source; a Vite plugin supplies the compiled b
 
 Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys are entered privately through `/connect`, verified with BFL, and stored encrypted per user in D1. Records live in the D1 database `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404. Do not place credentials in source, hosting manifests, logs or prompts.
 
+### Snapshot Finder providers
+
+The Snapshot Finder (`/snapshots` and the `snapshot_*` MCP tools) reads its provider settings in the Worker, through `Config`, when a search or a detail asks for them. None of them is needed to start the Worker or to run the tests: `npm test` of `packages/image-search` and the Site's snapshot suites pass with none set, and a Worker started without them answers `SearchSnapshots` with Commons and Flickr listed as failed with a `ProviderNotConfigured` reason that names the missing setting, and Openverse answering. An empty value, as `.env.example` leaves them, counts as unset. Set them locally in `.env` and in hosting as secrets ([docs/sites-deployment.md](../../docs/sites-deployment.md#configure-hosting)).
+
+| Setting                                          | Needed for                    | Without it                                                                                                                                                                                                                       |
+| ------------------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WIKIMEDIA_USER_AGENT`                           | Commons, the main source      | Commons is listed as not configured. Openverse states no capture dates, so its photographs fail the strict capture-date rule and the gallery stays empty. Downloads from Wikimedia hosts are sent without the identifying agent. |
+| `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | Openverse's higher rate limit | Openverse is searched anonymously. Both must be set for the client credentials to be used.                                                                                                                                       |
+| `FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED`     | Flickr, off unless configured | Flickr is listed as not configured and no Flickr request is made. It is on only with the key set and `FLICKR_KEY_USE_CONFIRMED=true`, which confirms that the key's terms permit this use.                                       |
+
+The [`@studio/image-search` README](../../packages/image-search/README.md#settings) says how each adapter reads its setting. Its live smoke suites reach the real providers, outside `npm run check`; from `packages/image-search`:
+
+```sh
+SNAPSHOTS_LIVE=1 WIKIMEDIA_USER_AGENT='<client>/<version> (<contact>)' npm run test:live -- tests/features/commons tests/features/openverse
+SNAPSHOTS_LIVE=1 FLICKR_API_KEY='<key>' FLICKR_KEY_USE_CONFIRMED=true npm run test:live -- tests/features/flickr
+```
+
+Provider GETs are cached through the Workers Cache API (`WorkersResponseCache` in `src/shared/api/workers-response-cache.ts`), for `SEARCH_CACHE_LIFETIME` (10 minutes) on searches and `DETAIL_CACHE_LIFETIME` (24 hours) on detail lookups (`src/shared/model/provider-cache-lifetime.ts`); nothing is copied to D1. The Cache API stores only on a Worker served from a custom domain or route: on `*.workers.dev` and in dashboard and Playground previews its operations have no effect, so every lookup misses and each search reaches its providers, and behind Cloudflare Access it is not available. Whether the hosted Sites domain keeps the cache has not been verified.
+
 ## Reading drafts and results
 
 `compose_draft_state` returns a draft's saved state without image bytes, for routine checks after the references have been inspected; `compose_read` is the pixel-bearing read for initial, changed or missing visual context. Its image blocks are bounded previews (`MAX_PREVIEW_SIDE`, `features/drafts/model/reference-preview.ts`), never the stored originals, so a read stays small enough for the chat. The plugin forwards the typed image blocks to the host image sink even when code receives structured content only; ordinary text summaries exclude image bytes. Both paths enforce draft ownership. Clients with an outdated `compose_edit` schema must refresh their connection before editing a verification-mode version, which requires its `purpose`.
