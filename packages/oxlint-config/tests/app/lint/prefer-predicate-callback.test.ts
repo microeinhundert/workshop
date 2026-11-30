@@ -42,7 +42,7 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
       code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([count, name], Predicate.isTruthy);",
       errors: [
         {
-          messageId: 'booleanArray',
+          messageId: 'mixedArray',
         },
       ],
       output: null,
@@ -51,7 +51,7 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
       code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.every([a === 1, ...rest], Predicate.isTruthy);",
       errors: [
         {
-          messageId: 'booleanArray',
+          messageId: 'mixedArray',
         },
       ],
       output: null,
@@ -61,6 +61,24 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
       errors: [
         {
           messageId: 'booleanArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate, Schema } from 'effect';\nconst found = Array.some([Schema.is(A), x === y], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([total, label], Predicate.isTruthy);",
+      errors: [
+        {
+          message: 'This array holds values that are not booleans as written, which `Boolean.some([…])` from `effect` does not take. Make the elements booleans (`count > 0`) first, or use `Array.some` with a predicate.',
         },
       ],
       output: null,

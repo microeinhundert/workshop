@@ -145,7 +145,7 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
             },
           });
         },
-        messageId: 'booleanArray',
+        messageId: Array.every(literal.elements, isBooleanElement) ? 'booleanArray' : 'mixedArray',
         node,
       });
     },
@@ -207,6 +207,7 @@ export const preferPredicateCallback = defineRule({
     fixable: 'code',
     messages: {
       booleanArray: 'Search an array of booleans with `Boolean.{{name}}([…])` from `effect`, not `Array.{{name}}([…], Predicate.isTruthy)`.',
+      mixedArray: 'This array holds values that are not booleans as written, which `Boolean.{{name}}([…])` from `effect` does not take. Make the elements booleans (`count > 0`) first, or use `Array.{{name}}` with a predicate.',
       booleanCallback: 'Pass `Predicate.isTruthy` from `effect` instead of `Boolean`.',
       wrappedGuard: 'This lambda only passes its parameter to `{{callee}}`. Pass `{{callee}}` itself.',
     },

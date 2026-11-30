@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, Predicate, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -27,6 +27,33 @@ const MATCH_WHEN = ['Match.when'];
 const BOOLEAN_OPERATORS = HashSet.make('!=', '!==', '<', '<=', '==', '===', '>', '>=', 'in', 'instanceof');
 
 /**
+ * The `is…` functions of `effect` that are data-last duals: called with one argument they return a predicate
+ * (`Predicate.isTagged('A')`, `Number.isLessThan(2)`), with two a boolean.
+ */
+const DATA_LAST_DUALS = HashSet.make('isGreaterThan', 'isGreaterThanOrEqualTo', 'isLessThan', 'isLessThanOrEqualTo', 'isSubset', 'isTagged', 'isTupleOf', 'isTupleOfAtLeast');
+
+/**
+ * Whether a call is `Owner.is…(value)` that returns a boolean: the name has letters after `is`, the call has an argument,
+ * the owner is not `Schema` (whose `is…` return guards and filters) and the call is not a data-last dual given only its
+ * first argument.
+ */
+const isGuardCall = (call: ESTree.CallExpression): boolean => {
+  const { callee } = call;
+
+  if (callee.type !== 'MemberExpression' || call.arguments.length === 0) {
+    return false;
+  }
+
+  if (callee.object.type === 'Identifier' && callee.object.name === 'Schema') {
+    return false;
+  }
+
+  return Option.exists(memberName(callee), (name) => {
+    return /^is[A-Za-z]/u.test(name) && !(call.arguments.length === 1 && HashSet.has(DATA_LAST_DUALS, name));
+  });
+};
+
+/**
  * Whether an expression is a boolean as written: a comparison, a `!`, a logical expression of booleans, a boolean
  * literal or a call of a guard named `is…` on an owner (`Predicate.isString(value)`, `Option.isSome(value)`).
  */
@@ -44,9 +71,7 @@ export const isBooleanExpression = (expression: ESTree.Node): boolean => {
     Match.discriminator('type')('Literal', ({ value }) => {
       return Predicate.isBoolean(value);
     }),
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return callee.type === 'MemberExpression' && Option.exists(memberName(callee), String.startsWith('is'));
-    }),
+    Match.discriminator('type')('CallExpression', isGuardCall),
     Match.orElse(Function.constFalse),
   );
 };
