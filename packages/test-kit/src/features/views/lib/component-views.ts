@@ -1,4 +1,4 @@
-import { Duration, Effect, Function, Schedule } from 'effect';
+import { Duration, Effect, Function, MutableRef, Schedule } from 'effect';
 
 /**
  * How often a test looks at the page again while it waits for the outcome of an interaction.
@@ -46,3 +46,40 @@ export const settled = (shows: () => boolean) => {
 export const quiet = (happened: () => boolean) => {
   return pollUntil(happened, QUIET_ATTEMPTS);
 };
+
+/**
+ * Records whether a condition on the page held at any moment from the call until the scope closes, looking again on
+ * every change of the document. A state that lasts one transition, such as a closing style, can come and go between two
+ * looks of `settled` on a busy machine; read the result once the state it leads to has settled. The document reports
+ * its changes a microtask after they happen, so a state undone in the same task as it was set is not seen.
+ */
+export const heldAtAnyMoment = Effect.fnUntraced(function* (holds: () => boolean) {
+  const held = MutableRef.make(holds());
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      const observer = new MutationObserver(() => {
+        if (holds()) {
+          MutableRef.set(held, true);
+        }
+      });
+
+      observer.observe(document, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+      });
+
+      return observer;
+    }),
+    (observer) => {
+      return Effect.sync(() => {
+        observer.disconnect();
+      });
+    },
+  );
+
+  return () => {
+    return MutableRef.get(held);
+  };
+});

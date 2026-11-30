@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { heldAtAnyMoment, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
 import { Effect, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
@@ -257,14 +257,16 @@ describe('Modal in the browser', () => {
       });
       byId('open').click();
       yield* settled(isOpen);
-      byId('done').click();
-      yield* settled(() => {
+
+      const endedStyled = yield* heldAtAnyMoment(() => {
         return popupHas('data-ending-style');
       });
-      const closing = popupHas('data-ending-style');
+
+      byId('done').click();
       yield* settled(() => {
         return !isShown();
       });
+      const closing = endedStyled();
 
       assert.deepStrictEqual(
         {
