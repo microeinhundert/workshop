@@ -1,13 +1,39 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Duration, Effect, Function } from 'effect';
 
-import { hookPayload, runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { runHarnessKit, runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
+import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 layer(NodeServices.layer)('Harness kit command', (it) => {
   describe('hook', () => {
     it.effect('answers the event it is named for', () => {
       return runHarnessKit(['hook', 'PreToolUse'], hookPayload('PreToolUse'));
+    });
+
+    it.effect('refuses the call its Policies deny', () => {
+      return Effect.gen(function* () {
+        const pushTarget: Policy = {
+          events: ['PreToolUse'],
+          failMode: 'closed',
+          id: PolicyIdSchema.make('push-target'),
+          run: Function.constant(
+            Effect.succeed(
+              DecisionSchema.cases.Deny.make({
+                fix: 'Push to a feature branch.',
+                reason: 'Pushing to main is not allowed.',
+              }),
+            ),
+          ),
+          timeout: Duration.seconds(1),
+        };
+
+        const failure = yield* Effect.flip(runHarnessKitWith([pushTarget], ['hook', 'PreToolUse'], hookPayload('PreToolUse')));
+
+        assert.strictEqual(failure._tag, 'HookRefused');
+      });
     });
 
     it.effect('fails when the payload is for another event', () => {

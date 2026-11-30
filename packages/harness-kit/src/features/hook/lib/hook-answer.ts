@@ -1,6 +1,10 @@
-import { Duration, Effect } from 'effect';
+import { Console, Duration, Effect, Match, Option } from 'effect';
 
-import { decodeHookPayload, type HookEvent } from '#src/features/hook/model/hook-payload.ts';
+import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
+import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
+import { decodeHookEnvelope, decodeHookInput, type HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { HOOK_INPUT_DEADLINE, hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
@@ -14,16 +18,13 @@ const invalidInput = (message: string) => {
 };
 
 /**
- * The payload on standard input; each way it can fail has its own message, and each failure is built when it happens,
+ * The text on standard input; each way it can fail has its own message, and each failure is built when it happens,
  * since `Command.run` marks the failure it prints.
  */
-const hookPayload = Effect.flatMap(hookInput, decodeHookPayload).pipe(
+const payloadText = hookInput.pipe(
   Effect.catchTags({
     PlatformError: (cause) => {
       return Effect.fail(invalidInput(`its standard input could not be read (${cause.message})`));
-    },
-    SchemaError: () => {
-      return Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'));
     },
     TimeoutError: () => {
       return Effect.fail(invalidInput(`its standard input was still open after ${Duration.format(HOOK_INPUT_DEADLINE)}`));
@@ -32,18 +33,71 @@ const hookPayload = Effect.flatMap(hookInput, decodeHookPayload).pipe(
 );
 
 /**
- * Answers Claude Code's call of the hook configured for the given event. It reads the payload and objects to nothing,
- * which Claude Code reads as consent; it fails with `HookInputInvalid` when the payload cannot be read or was sent for
- * another event, which blocks.
+ * Fails unless the text is JSON with a `hook_event_name` that names the given event.
  */
-export const answerHook = Effect.fn('answerHook')(function* (event: HookEvent) {
-  yield* Effect.filterOrFail(
-    hookPayload,
-    (payload) => {
-      return payload.hook_event_name === event;
-    },
-    (payload) => {
-      return invalidInput(`it was sent for ${payload.hook_event_name}, but the hook is configured for ${event}`);
-    },
+const checkEvent = (text: string, event: HookEvent) => {
+  return decodeHookEnvelope(text).pipe(
+    Effect.catchTag('SchemaError', () => {
+      return Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'));
+    }),
+    Effect.filterOrFail(
+      (envelope) => {
+        return envelope.hook_event_name === event;
+      },
+      (envelope) => {
+        return invalidInput(`it was sent for ${envelope.hook_event_name}, but the hook is configured for ${event}`);
+      },
+    ),
   );
+};
+
+/**
+ * Reads the payload of the given event, runs the Policies on it and answers Claude Code. A payload of the event that
+ * lacks fields the Policies read is answered by the closed Policies alone (`dispatchUnreadHook`).
+ */
+const answer = Effect.fn('answer')(function* (event: HookEvent) {
+  const text = yield* payloadText;
+  yield* checkEvent(text, event);
+  const { policies } = yield* HookPolicies;
+
+  const verdict = yield* decodeHookInput(text).pipe(
+    Effect.matchEffect({
+      onFailure: (failure) => {
+        return dispatchUnreadHook(policies, event, failure.message);
+      },
+      onSuccess: (input) => {
+        return dispatchHook(policies, input);
+      },
+    }),
+  );
+
+  const printed = yield* encodeAnswer(event, verdict);
+  yield* Option.match(printed, {
+    onNone: () => {
+      return Effect.void;
+    },
+    onSome: Console.log,
+  });
 });
+
+/**
+ * Prints why the hook could not answer a session start, from the failure or defect that stopped it, as a notice in
+ * the session's context.
+ */
+const sessionStartNotice = (cause: unknown) => {
+  return Console.log(`harness-kit could not check the session start: ${causeProblem(cause)}`);
+};
+
+/**
+ * Answers Claude Code's call of the hook configured for the given event: prints the answer of its Policies, or fails
+ * with `HookRefused` to refuse the call, and with `HookInputInvalid` when the payload cannot be read or was sent for
+ * another event; both block. A session start never blocks: whatever stops it, a defect included, becomes a notice.
+ */
+export const answerHook = (event: HookEvent) => {
+  return Match.value(event).pipe(
+    Match.when('SessionStart', () => {
+      return answer(event).pipe(Effect.catch(sessionStartNotice), Effect.catchDefect(sessionStartNotice));
+    }),
+    Match.orElse(answer),
+  );
+};
