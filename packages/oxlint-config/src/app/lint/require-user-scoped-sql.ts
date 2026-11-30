@@ -20,6 +20,19 @@ const USER_ADAPTER = /(?:^|\/)features\/[^/]+\/api\/sql-[^/]+\.ts$/u;
 const SCOPED_TEXT = [/\bWHERE\b[\s\S]*\buser_id\b/iu, /\bON\s+CONFLICT\s*\([^)]*\buser_id\b/iu, /\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+\w+\s*\([^)]*\buser_id\b/iu];
 
 /**
+ * The `RETURNING` clause, which only reads columns of rows already chosen: a `user_id` in it scopes nothing.
+ */
+const RETURNING_CLAUSE = /\bRETURNING\b[\s\S]*$/iu;
+
+/**
+ * The text where `this.userId` scopes a statement: after a `WHERE` that no `RETURNING` follows, or in an insert that
+ * names no column list (`INSERT INTO notes ${row}`), whose row is built by an interpolated helper. An insert with a
+ * column list is scoped by the text (`user_id` among its columns). `SET owner = ${this.userId} WHERE …` writes the
+ * user id and scopes nothing.
+ */
+const SCOPED_PREFIXES = [/\bWHERE\b(?:(?!\bRETURNING\b)[\s\S])*$/iu, /^\s*(?:INSERT|REPLACE)\b[^(]*$/iu];
+
+/**
  * The start of a whole statement, which a fragment (`is_listed = 1`) lacks.
  */
 const STATEMENT_START = /^\s*(?:DELETE|INSERT|REPLACE|SELECT|UPDATE|WITH)\b/iu;
@@ -42,12 +55,14 @@ const SCOPING_HELPERS = ['generationRowKey', 'liveGeneration'];
 const ALLOW_COMMENT = 'studio-allow-unscoped-sql';
 
 /**
- * A statement to check: its static text, the expressions interpolated into it and the node to report.
+ * A statement to check: its static text, the expressions interpolated into it, the static text before each of them and
+ * the node to report.
  */
 interface Statement {
   readonly expressions: readonly ESTree.Node[];
   readonly isKnown: boolean;
   readonly node: ESTree.Node;
+  readonly prefixes: readonly string[];
   readonly text: string;
 }
 
@@ -70,16 +85,18 @@ const isSqlClient = (node: ESTree.Node): boolean => {
  * The statement of a template: its quasis joined, and its expressions.
  */
 const templateStatement = (template: ESTree.TemplateLiteral, node: ESTree.Node): Statement => {
+  const quasis = Array.map(template.quasis, ({ value }) => {
+    return value.raw;
+  });
+
   return {
     expressions: template.expressions,
     isKnown: true,
     node,
-    text: Array.join(
-      Array.map(template.quasis, ({ value }) => {
-        return value.raw;
-      }),
-      ' ',
-    ),
+    prefixes: Array.map(template.expressions, (_expression, index) => {
+      return Array.join(Array.take(quasis, index + 1), ' ');
+    }),
+    text: Array.join(quasis, ' '),
   };
 };
 
@@ -91,6 +108,7 @@ const unsafeStatement = (call: ESTree.CallExpression): Statement => {
     expressions: [],
     isKnown: false,
     node: call,
+    prefixes: [],
     text: '',
   };
 
@@ -235,10 +253,17 @@ const isScopingCall = (sourceCode: SourceCode, call: ESTree.CallExpression): boo
 };
 
 /**
- * Whether an interpolated expression scopes the statement: it reads `this.userId`, or builds a scoped condition.
+ * Whether an interpolated expression scopes the statement: it reads `this.userId` where that scopes (see
+ * `SCOPED_PREFIXES`; `prefix` is the text before it), or builds a scoped condition.
  */
-const expressionScopes = (sourceCode: SourceCode, expression: ESTree.Node): boolean => {
-  if (USER_ID.test(sourceCode.getText(expression))) {
+const expressionScopes = (sourceCode: SourceCode, expression: ESTree.Node, prefix: string): boolean => {
+  const readsScopedUserId =
+    USER_ID.test(sourceCode.getText(expression)) &&
+    Array.some(SCOPED_PREFIXES, (pattern) => {
+      return pattern.test(prefix);
+    });
+
+  if (readsScopedUserId) {
     return true;
   }
 
@@ -250,21 +275,23 @@ const expressionScopes = (sourceCode: SourceCode, expression: ESTree.Node): bool
 /**
  * Whether a statement is scoped to the user: its text scopes it, or an expression interpolated into it does.
  */
-const isScoped = (sourceCode: SourceCode, { expressions, isKnown, text }: Statement): boolean => {
+const isScoped = (sourceCode: SourceCode, { expressions, isKnown, prefixes, text }: Statement): boolean => {
   if (!isKnown) {
     return false;
   }
 
+  const scopedText = pipe(text, String.replace(RETURNING_CLAUSE, ''));
+
   if (
     Array.some(SCOPED_TEXT, (pattern) => {
-      return pattern.test(text);
+      return pattern.test(scopedText);
     })
   ) {
     return true;
   }
 
-  return Array.some(expressions, (expression) => {
-    return expressionScopes(sourceCode, expression);
+  return Array.some(expressions, (expression, index) => {
+    return expressionScopes(sourceCode, expression, Option.getOrElse(Array.get(prefixes, index), Function.constant('')));
   });
 };
 
@@ -316,9 +343,10 @@ const check = (context: Context, node: ESTree.Node) => {
  * `sql.unsafe`, to be scoped to the signed-in user:
  *
  * - its text has `user_id` in a `WHERE` condition, the conflict target of an upsert or the column list of an insert (a
- *   `SELECT user_id` alone is no scope);
- * - or an expression interpolated into it reads `this.userId` (`${this.userId}`; `${input.userId}` is another value), or
- *   calls a helper that builds the condition from the adapter: `helper(this, …)` or `this.method(…)`, where the helper or
+ *   `SELECT user_id` alone is no scope, nor is one in `RETURNING`);
+ * - or an expression interpolated into it reads `this.userId` in the `WHERE` condition or in the row of an insert without
+ *   a column list (`${this.userId}`; `${input.userId}` is another value, and `SET owner = ${this.userId}` scopes
+ *   nothing), or calls a helper that builds the condition from the adapter: `helper(this, …)` or `this.method(…)`, where the helper or
  *   method names `user_id` or is on the list of scoping helpers (`generationRowKey`, `liveGeneration`).
  *
  * A module that never reads `this.userId` is no per-user adapter and is not checked. A statement whose scope lies

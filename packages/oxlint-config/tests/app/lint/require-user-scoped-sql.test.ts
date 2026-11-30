@@ -21,6 +21,30 @@ const CLASS = 'class Notes { scope = this.userId; ';
 ruleTester.run('studio/require-user-scoped-sql', requireUserScopedSql, {
   invalid: [
     {
+      code: `${CLASS}drop = () => { return this.sql\`DELETE FROM notes WHERE id = \${id} RETURNING user_id\`; }; }`,
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a user column that only appears in RETURNING',
+    },
+    {
+      code: `${CLASS}give = () => { return this.sql\`UPDATE notes SET owner = \${this.userId} WHERE id = \${id}\`; }; }`,
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'this.userId written by a SET clause',
+    },
+    {
+      code: `${CLASS}drop = () => { return this.sql\`DELETE FROM notes WHERE id = \${id} RETURNING \${this.userId}\`; }; }`,
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'this.userId only in RETURNING',
+    },
+    {
+      code: `${CLASS}save = () => { return this.sql\`INSERT INTO notes (owner, body) VALUES (\${this.userId}, \${body})\`; }; }`,
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'this.userId in the values of a column list without the user column',
+    },
+    {
       code: `${CLASS}read = () => { return this.sql\`SELECT body FROM notes WHERE id = \${id}\`; }; }`,
       errors: [ERROR],
       filename: ADAPTER,
@@ -82,6 +106,16 @@ ruleTester.run('studio/require-user-scoped-sql', requireUserScopedSql, {
     },
   ],
   valid: [
+    {
+      code: `${CLASS}save = () => { return this.sql\`UPDATE notes SET body = \${body} WHERE id = \${id} AND owner = \${this.userId}\`; }; }`,
+      filename: ADAPTER,
+      name: 'an update scoped by this.userId in its WHERE condition',
+    },
+    {
+      code: `${CLASS}drop = () => { return this.sql\`DELETE FROM notes WHERE user_id = \${this.userId} RETURNING user_id\`; }; }`,
+      filename: ADAPTER,
+      name: 'a user column in the WHERE condition and in RETURNING',
+    },
     {
       code: 'class Notes { userId = 1; read = () => { return this.sql`SELECT body FROM notes WHERE user_id = ${this.userId}`; }; }',
       filename: ADAPTER,
