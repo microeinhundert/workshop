@@ -328,6 +328,47 @@ const wrapperReplacement = (context: Context, node: ESTree.TSTypeReference, kind
 };
 
 /**
+ * Whether a type reference is `Readonly<Record<K, V>>` (or `Readonly<Record.ReadonlyRecord<K, V>>`), a record wrapped twice.
+ */
+const isReadonlyRecord = (context: Context, node: ESTree.TSTypeReference): boolean => {
+  return Option.exists(typeArgument(node, 0), (argument) => {
+    const unwrapped = unparenthesize(argument);
+
+    return unwrapped.type === 'TSTypeReference' && Option.contains(wrapperKind(context, unwrapped), 'recordWrapper');
+  });
+};
+
+/**
+ * The message that reports a `Readonly<…>`: `readonlyGeneric` where it cannot be replaced, `readonlyRecordWrapper`
+ * for a record, which names the dictionary form, and `readonlyWrapper` otherwise.
+ */
+const readonlyMessageId = (context: Context, node: ESTree.TSTypeReference) => {
+  if (Option.isNone(readonlyArgumentText(context, node))) {
+    return 'readonlyGeneric';
+  }
+
+  if (isReadonlyRecord(context, node)) {
+    return 'readonlyRecordWrapper';
+  }
+
+  return 'readonlyWrapper';
+};
+
+/**
+ * The message that reports a wrapper of this kind.
+ */
+const wrapperMessageId = (context: Context, node: ESTree.TSTypeReference, kind: WrapperKind) => {
+  return Match.value(kind).pipe(
+    Match.when('readonlyWrapper', () => {
+      return readonlyMessageId(context, node);
+    }),
+    Match.orElse((other) => {
+      return other;
+    }),
+  );
+};
+
+/**
  * Reports a wrapper that stands in for the `readonly` modifier, and replaces it when that is safe: `readonlyGeneric`
  * reports a `Readonly<T>` it cannot replace.
  */
@@ -337,7 +378,6 @@ export const checkWrapper = (context: Context, node: ESTree.TSTypeReference, kin
   }
 
   const replacement = wrapperReplacement(context, node, kind);
-  const unreplaced = kind === 'readonlyWrapper' && Option.isNone(replacement);
 
   context.report({
     data: {
@@ -351,7 +391,7 @@ export const checkWrapper = (context: Context, node: ESTree.TSTypeReference, kin
         },
       });
     },
-    messageId: unreplaced ? 'readonlyGeneric' : kind,
+    messageId: wrapperMessageId(context, node, kind),
     node,
   });
 };

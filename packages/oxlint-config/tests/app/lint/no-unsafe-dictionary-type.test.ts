@@ -111,6 +111,16 @@ ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
       errors: 1,
     },
     {
+      code: 'type Payload = { readonly [key: string]: unknown };',
+      errors: [
+        {
+          message:
+            "This dictionary's unknown value type gives callers no concrete value contract. Use an owner/schema-derived value type (`{ readonly [Key in string]: V }` with a concrete `V`, such as `Schema.Json` for a decoded JSON payload); parse external payloads before insertion.",
+        },
+      ],
+      name: 'the message names the preferred dictionary form',
+    },
+    {
       code: 'type A = Record<string, Readonly<unknown>>;',
       errors: [ERROR],
     },
@@ -204,6 +214,8 @@ ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
     },
   ],
   valid: [
+    'type A = { readonly [Key in string]: number };',
+    'type A = { readonly [key: string]: number };',
     "import type { ReadonlyRecord } from 'effect/Record'; type A = ReadonlyRecord<string, Command>;",
     "import type { ReadonlyRecord } from './local'; type A = ReadonlyRecord<string, unknown>;",
     "import { Record } from 'effect'; type A = Record.ReadonlyRecord<string, Command>;",

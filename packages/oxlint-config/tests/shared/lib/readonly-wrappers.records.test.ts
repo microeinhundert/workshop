@@ -151,16 +151,27 @@ describe('studio/readonly-types record wrappers', () => {
         code: 'type Crates = Readonly<Record<string, number>>;',
         errors: [
           {
-            messageId: 'readonlyWrapper',
+            messageId: 'readonlyRecordWrapper',
           },
         ],
         output: 'type Crates = { readonly [key: string]: number };',
       },
       {
+        code: 'type Names = Readonly<Record<string, string>>;',
+        errors: [
+          {
+            message:
+              'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `Readonly<Record<K, V>>`; a named dictionary is the alias `type Name = { readonly [Key in string]: V }`.',
+          },
+        ],
+        name: 'the message names the preferred record form',
+        output: 'type Names = { readonly [key: string]: string };',
+      },
+      {
         code: "type Crates = Readonly<Record<'a' | 'b', number>>;",
         errors: [
           {
-            messageId: 'readonlyWrapper',
+            messageId: 'readonlyRecordWrapper',
           },
         ],
         output: "type Crates = { readonly [Key in 'a' | 'b']: number };",
@@ -204,6 +215,7 @@ describe('studio/readonly-types record wrappers', () => {
     ],
     valid: [
       'type Crates = { readonly [key: string]: number };',
+      'type Crates = { readonly [Key in string]: number };',
       "type Crates = { readonly [Key in 'a' | 'b']: number };",
       'type Record<K, V> = { readonly key: K; readonly value: V }; type Crates = Record<string, number>;',
       'type Crates<Record> = Record;',
