@@ -1,7 +1,7 @@
 {
   "bundle": {
-    "cssGzipBytes": 13493,
-    "jsGzipBytes": 277260
+    "cssGzipBytes": 13553,
+    "jsGzipBytes": 277763
   },
   "interactions": {
     "no-key/connect-accepted": {
@@ -41,10 +41,10 @@
       "inp": 80
     },
     "snapshots/snapshot-favorited": {
-      "inp": 104
+      "inp": 56
     },
     "snapshots/snapshot-lightbox": {
-      "inp": 128
+      "inp": 104
     }
   },
   "loads": {
@@ -204,17 +204,17 @@
     },
     "snapshots/snapshot-favorites": {
       "cls": 0,
-      "fcp": 364,
-      "lcp": 468,
-      "tbt": 51,
-      "ttfb": 233
+      "fcp": 172,
+      "lcp": 216,
+      "tbt": 16,
+      "ttfb": 52
     },
     "snapshots/snapshots": {
       "cls": 0.0501,
-      "fcp": 468,
-      "lcp": 1116,
-      "tbt": 62,
-      "ttfb": 176
+      "fcp": 272,
+      "lcp": 592,
+      "tbt": 41,
+      "ttfb": 80
     }
   }
 }
