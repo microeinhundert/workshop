@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
-import { closeFilters, filterSelect, openFilters, searchBox } from '#src/shared/api/specs/snapshot-filters.ts';
+import { closeFilters, filtersDialog, filterSelect, openFilters, searchBox } from '#src/shared/api/specs/snapshot-filters.ts';
 import { expectLightboxDetails, lightboxControl, snapshotTile } from '#src/shared/api/specs/snapshot-gallery.ts';
 import { routeSnapshotImages } from '#src/shared/api/specs/snapshot-images.ts';
 
@@ -22,6 +22,18 @@ const landscapeChoice = (page: Page) => {
 const typeSearchWords = async (page: Page) => {
   await searchBox(page).pressSequentially('Biergarten');
   await expect(page).toHaveURL(/text=Biergarten/u);
+};
+
+/**
+ * Chooses the "Events" scene chip of the opened dialog, which then shows as chosen.
+ */
+const chooseEventsScene = async (page: Page) => {
+  await filtersDialog(page)
+    .getByRole('radio', {
+      name: 'Events',
+    })
+    .click();
+  await expect(page).toHaveURL(/scene=events/u);
 };
 
 /**
@@ -48,6 +60,7 @@ test('captures the Snapshot Finder’s gallery, its filter dialog, a snapshot in
   await capture.interaction('snapshot-filters', async () => {
     await openFilters(page);
     await typeSearchWords(page);
+    await chooseEventsScene(page);
   });
   await capture.interaction('snapshot-filters-select', () => {
     return openOrientationList(page);
