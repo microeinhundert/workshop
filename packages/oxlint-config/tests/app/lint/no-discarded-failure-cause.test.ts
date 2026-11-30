@@ -27,6 +27,9 @@ const INVALID_CODE = [
   'Effect.tryPromise({ try: () => fetch(url), catch: () => Failed.make({ reason }) });',
   'Effect.try({ try: () => parse(text), catch: () => new Failed({ reason }) });',
   'Effect.tryPromise({ try: () => fetch(url), catch: function () { return Failed.make({ reason }); } });',
+  'Result.try({ try: () => parse(text), catch: () => Failed.make({ reason }) });',
+  'Stream.fromReadableStream({ evaluate: () => body, onError: () => Failed.make({ reason }) });',
+  'Stream.fromAsyncIterable(iterable, () => new Failed({ reason }));',
 ];
 
 ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
@@ -44,6 +47,11 @@ ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
     'Effect.tryPromise({ try: () => fetch(url), catch: (cause) => Failed.make({ cause }) });',
     'Effect.try({ try: () => parse(text), catch: (cause) => new Failed({ cause }) });',
     'Effect.tryPromise({ try: () => fetch(url), catch: () => failure });',
+    'Result.try({ try: () => parse(text), catch: (cause) => Failed.make({ cause }) });',
+    'Result.try({ try: () => Failed.make({ reason }), catch: (cause) => Failed.make({ cause }) });',
+    'Stream.fromReadableStream({ evaluate: () => body, onError: (cause) => Failed.make({ cause }) });',
+    'Stream.fromReadableStream({ evaluate: () => Failed.make({ reason }), onError: (cause) => Failed.make({ cause }) });',
+    'Stream.fromAsyncIterable(iterable, (cause) => Failed.make({ cause }));',
     'Effect.tryPromise({ try: () => Failed.make({ reason }), catch: (cause) => Failed.make({ cause }) });',
     'effect.pipe(Effect.catchTag("NoSuchElementError", () => Effect.fail(Failed.make({ reason }))));',
     'effect.pipe(Effect.catchTag("TimeoutError", () => Effect.fail(Failed.make({ reason }))));',

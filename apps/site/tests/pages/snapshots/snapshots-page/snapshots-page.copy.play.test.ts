@@ -4,21 +4,17 @@ import { Router } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Layer, MutableRef } from 'effect';
+import { answerNext, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Effect, Layer } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { clipboardWriting, refusedClipboardWrite, scriptedClipboardWrite } from '#tests/helpers/clipboard-fixture.ts';
+import { ClipboardWrites, recordingClipboard, refusedClipboardWrite } from '#tests/helpers/clipboard-fixture.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { ToastedSnapshotsPage } from '#tests/helpers/toasted-snapshots-page.ts';
 
 /**
- * The clipboard writes of the tests below, which the clipboard they read through records.
- */
-const WRITES = scriptedClipboardWrite();
-
-/**
- * The router, the RPC client and the recording clipboard under the test host the page's tree runs on.
+ * The router, the RPC client and the recording clipboard under the test host the page's tree runs on; each test builds
+ * its own recording, which it reads back as `ClipboardWrites`.
  */
 const withClipboard = Layer.mergeAll(
   Router.memory({
@@ -26,7 +22,7 @@ const withClipboard = Layer.mergeAll(
     url: '/snapshots',
   }),
   studioClientLayer,
-  clipboardWriting(WRITES),
+  recordingClipboard,
 ).pipe(Layer.provideMerge(TestHost.layer()));
 
 /**
@@ -49,12 +45,13 @@ describe('Snapshots page copy play', () => {
   })('with a clipboard that takes the write', (it) => {
     it.effect('writes the ID of the tile exactly and confirms it in a toast', () => {
       return Effect.gen(function* () {
+        const clipboardWrites = yield* ClipboardWrites;
         const play = yield* HtmlPlay.make(ToastedSnapshotsPage, GALLERY);
 
         yield* play.click(COPY_ID_OF_PHOTO_2);
 
         yield* play.expect(Locator.text('Snapshot ID copied')).toExist();
-        assert.deepStrictEqual(MutableRef.get(WRITES.calls), [['commons:2']]);
+        assert.deepStrictEqual(recordedCalls(clipboardWrites), [['commons:2']]);
       });
     });
   });
@@ -64,7 +61,9 @@ describe('Snapshots page copy play', () => {
   })('with a clipboard that refuses the write', (it) => {
     it.effect('tells the person to copy the ID by hand in a toast', () => {
       return Effect.gen(function* () {
-        answerNext(WRITES, refusedClipboardWrite);
+        const clipboardWrites = yield* ClipboardWrites;
+
+        answerNext(clipboardWrites, refusedClipboardWrite);
 
         const play = yield* HtmlPlay.make(ToastedSnapshotsPage, GALLERY);
 
