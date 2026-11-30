@@ -9,6 +9,11 @@ import { Schema, Struct } from 'effect';
 import type { SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 
 /**
+ * The most snapshots a model is shown of one search page; the page ends there and its cursor continues right after it.
+ */
+export const MAX_FOUND_SNAPSHOTS = 12;
+
+/**
  * What a model narrows a snapshot search by: free text, a place and a scene preset, the orientation, indoors or
  * outdoors, a minimum size in megapixels and the cursor of the page to continue after. Every other filter, the licence
  * mode included, is the person's saved default, which no request relaxes.
@@ -40,5 +45,6 @@ export const searchStartOf = (preferences: SnapshotPreferences, request: Snapsho
       ...Struct.omit(request, ['cursor']),
       licenceMode: preferences.licenceMode,
     },
+    pageSize: MAX_FOUND_SNAPSHOTS,
   };
 };

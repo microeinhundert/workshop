@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, flow, Option, Ref, Tuple } from 'effect';
+import { Array, DateTime, Effect, flow, Function, Number, Option, Record, Ref, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { memoryProviderBlocks } from '#src/shared/lib/memory-provider-blocks.ts';
@@ -124,6 +124,62 @@ export const providerPaging = Effect.fnUntraced(function* (pages: readonly (read
           Array.append(seen, search),
         ];
       });
+    },
+  };
+
+  return {
+    provider,
+    searches,
+  };
+});
+
+/**
+ * The index of the page a search asks for: the first without a continuation, else the one its offset names.
+ */
+const pageIndexOf = (search: ProviderSearch) => {
+  return Option.flatMap(search.continuation, (continuation) => {
+    return Record.get(continuation, 'gsroffset').pipe(
+      Option.flatMap(Number.parse),
+      Option.map((offset) => {
+        return offset / 50;
+      }),
+    );
+  }).pipe(Option.getOrElse(Function.constant(0)));
+};
+
+/**
+ * The continuation after the page of an index, or none after the last of the pages.
+ */
+const continuationAfter = (index: number, count: number) => {
+  if (index + 1 >= count) {
+    return Option.none();
+  }
+
+  return Option.some({
+    continue: 'gsroffset||',
+    gsroffset: `${(index + 1) * 50}`,
+  });
+};
+
+/**
+ * A provider that answers each search with the page its continuation names, whenever it is asked: the first page without
+ * a continuation, and the page after each other one, and records the searches it got.
+ */
+export const providerByContinuation = Effect.fnUntraced(function* (pages: readonly (readonly Snapshot[])[]) {
+  const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
+
+  const provider: SnapshotProviderPort = {
+    detail: holdingNone('commons'),
+    name: 'commons',
+    search: (search) => {
+      const index = pageIndexOf(search);
+
+      return Ref.update(searches, Array.append(search)).pipe(
+        Effect.as({
+          candidates: pages[index] ?? [],
+          continuation: continuationAfter(index, pages.length),
+        }),
+      );
     },
   };
 

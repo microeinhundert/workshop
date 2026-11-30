@@ -8,11 +8,27 @@ import { SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 import { SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
 /**
- * Where a search starts: after the page whose cursor it names, or at its first page, under the filters.
+ * How many eligible snapshots a page holds at most, and the page size of a search that names none: the search stops asking
+ * the providers once it holds that many.
+ */
+export const PAGE_TARGET = 40;
+
+/**
+ * Where a search starts and how large its page is: after the page whose cursor it names, or at its first page, under the
+ * filters, with at most `pageSize` snapshots ({@link PAGE_TARGET} when it names none). The cursor of a page continues right
+ * after its last snapshot.
  */
 export const SnapshotSearchStartSchema = Schema.Struct({
   cursor: Schema.optionalKey(SnapshotCursorSchema),
   filters: SnapshotFiltersSchema,
+  pageSize: Schema.optionalKey(
+    Schema.Int.check(
+      Schema.isBetween({
+        maximum: PAGE_TARGET,
+        minimum: 1,
+      }),
+    ),
+  ),
 });
 
 /**

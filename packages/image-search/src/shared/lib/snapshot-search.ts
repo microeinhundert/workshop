@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Record, Result, Tuple } from 'effect';
 
 import { answeredTracks, applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
@@ -6,7 +6,8 @@ import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerSc
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
-import { SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
+import type { SkippedCandidates } from '#src/shared/model/snapshot-cursor.ts';
+import { PAGE_TARGET, SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
 import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
 
 /**
@@ -57,6 +58,21 @@ const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Eff
 });
 
 /**
+ * How many candidates of its page each provider showed, for each provider the scan ended inside the page of.
+ */
+const skippedOf = (scan: Scan): SkippedCandidates => {
+  return Record.fromEntries(
+    Array.filterMap(scan.tracks, (track) => {
+      if (track.skip === 0) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(Tuple.make(track.port.name, track.skip));
+    }),
+  );
+};
+
+/**
  * The page a finished scan makes: the passing snapshots ranked, what the scan judged and dropped, how each provider
  * answered, and one cursor with the position of each provider's results.
  */
@@ -65,6 +81,7 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
     Array.map(scan.tracks, (track) => {
       return Tuple.make(track.port.name, track.position);
     }),
+    skippedOf(scan),
   );
 
   return SnapshotPageSchema.make({
@@ -124,7 +141,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
   const position = yield* positionAfter(start);
   const now = yield* DateTime.now;
 
-  const scan = yield* scanUnderBlocks(start, firstScan(snapshotProviders.providers, position), now);
+  const scan = yield* scanUnderBlocks(start, firstScan(snapshotProviders.providers, position, start.pageSize ?? PAGE_TARGET), now);
 
   const failures = Array.getSomes(
     Array.map(scan.tracks, (track) => {

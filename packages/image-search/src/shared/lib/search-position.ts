@@ -1,6 +1,6 @@
-import { Array, Effect, Function, Option, Record, Schema } from 'effect';
+import { Array, Effect, Function, Option, Record, Schema, Struct, Tuple } from 'effect';
 
-import { CursorPositionSchema, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
+import { CursorPositionSchema, type SearchPosition, type SkippedCandidates } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
@@ -82,16 +82,28 @@ const isEveryEnded = (positions: readonly ProviderPositionEntry[]) => {
 };
 
 /**
- * The cursor of the page after a scan, as a field of the page, or no field once every provider's results end: the
- * positions of all providers in one cursor. A provider's position that failed stays where it was, so the next page asks it
- * again.
+ * The cursor's entry of the candidates shown already, or no entry when none are.
  */
-export const nextCursorField = (positions: readonly ProviderPositionEntry[]) => {
+const skippedEntries = (skipped: SkippedCandidates): readonly (readonly [string, SkippedCandidates])[] => {
+  if (Array.isReadonlyArrayEmpty(Struct.keys(skipped))) {
+    return [];
+  }
+
+  return [Tuple.make('skipped', skipped)];
+};
+
+/**
+ * The cursor of the page after a scan, as a field of the page, or no field once every provider's results end: the
+ * positions of all providers in one cursor, and for each provider the scan ended inside the page of, how many of its
+ * candidates were shown, so the next page continues right after the last snapshot of this one. A provider's position that
+ * failed stays where it was, so the next page asks it again.
+ */
+export const nextCursorField = (positions: readonly ProviderPositionEntry[], skipped: SkippedCandidates) => {
   if (isEveryEnded(positions)) {
     return Effect.succeed({});
   }
 
-  return encodeCursor(Record.fromEntries(positions)).pipe(
+  return encodeCursor(Record.fromEntries([...positions, ...skippedEntries(skipped)])).pipe(
     Effect.map((nextCursor) => {
       return {
         nextCursor,

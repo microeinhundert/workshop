@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, Result } from 'effect';
+import { Array, Option, pipe, Predicate, Result, Tuple } from 'effect';
 
 import { positionAfterPage, type ProviderPosition } from '#src/shared/lib/search-position.ts';
 import type { CaptureWindow } from '#src/shared/model/capture-window.ts';
@@ -6,15 +6,10 @@ import { type FilterRule, requireEligibleSnapshot } from '#src/shared/model/elig
 import type { SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
-import { dedupeSnapshots, originKeyOf, withOriginsOf } from '#src/shared/model/snapshot-origins.ts';
+import { originKeyOf, withOriginsOf } from '#src/shared/model/snapshot-origins.ts';
 import { type ProviderScan, ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
 import type { ProviderPage, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
-
-/**
- * How many eligible snapshots a page is filled up to before the search stops asking the providers.
- */
-export const PAGE_TARGET = 40;
 
 /**
  * How many requests one search makes of each provider at most.
@@ -22,23 +17,26 @@ export const PAGE_TARGET = 40;
 export const REQUEST_BUDGET = 4;
 
 /**
- * What a search holds of one provider between two rounds: where its results continue and, once a request of it failed,
- * the failure, after which the search asks it no more.
+ * What a search holds of one provider between two rounds: where its results continue, how many candidates of the page that
+ * position asks for the search showed already (the page is asked again when the search stopped inside it, and those
+ * candidates are passed over) and, once a request of it failed, the failure, after which the search asks it no more.
  */
 export interface Track {
   readonly failure: Option.Option<SnapshotProviderError>;
   readonly port: SnapshotProviderPort;
   readonly position: ProviderPosition;
+  readonly skip: number;
 }
 
 /**
- * What a search holds between two rounds: the eligible snapshots so far, the candidates judged, the drops per rule, the
- * rounds and the requests made and every provider's track.
+ * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
+ * judged, the drops per rule, the rounds and the requests made and every provider's track.
  */
 export interface Scan {
   readonly candidates: number;
   readonly dropped: { readonly [Key in FilterRule]: number };
   readonly kept: readonly Snapshot[];
+  readonly pageSize: number;
   readonly requests: number;
   readonly rounds: number;
   readonly tracks: readonly Track[];
@@ -73,7 +71,7 @@ export const isActive = (track: Track) => {
  * Whether the scan holds a page's worth of eligible snapshots.
  */
 const isFull = (scan: Scan) => {
-  return scan.kept.length >= PAGE_TARGET;
+  return scan.kept.length >= scan.pageSize;
 };
 
 /**
@@ -185,28 +183,109 @@ const takeInto = (scope: ScanScope, scan: Scan, snapshot: Snapshot): Scan => {
 };
 
 /**
- * The track after its answer to a round: its position moves to the page's continuation, or it holds the failure.
+ * The scan with the track after the ones it holds.
  */
-export const settleTrack = (track: Track, answers: readonly Answer[]): Track => {
+const withTrack = (scan: Scan, track: Track): Scan => {
+  return {
+    ...scan,
+    tracks: Array.append(scan.tracks, track),
+  };
+};
+
+/**
+ * Judges the candidates of a page into the scan in order, each until the scan is full; the scan and how many candidates
+ * were taken.
+ */
+const takeCandidates = (scope: ScanScope, scan: Scan, candidates: readonly Snapshot[]) => {
+  const none: readonly [Scan, number] = Tuple.make(scan, 0);
+
+  return Array.reduce(candidates, none, ([current, taken], snapshot) => {
+    if (isFull(current)) {
+      return Tuple.make(current, taken);
+    }
+
+    return Tuple.make(takeInto(scope, current, snapshot), taken + 1);
+  });
+};
+
+/**
+ * A provider's track and the page it answered.
+ */
+interface PageOfTrack {
+  readonly page: ProviderPage;
+  readonly track: Track;
+}
+
+/**
+ * A provider's track and the answers of a round.
+ */
+interface TrackAnswers {
+  readonly answers: readonly Answer[];
+  readonly track: Track;
+}
+
+/**
+ * Takes a provider's page into the scan: its candidates after those shown already are judged until the scan is full. A
+ * page the scan ends inside stays where it is, with the candidates shown so far to pass over when it is asked again; a page
+ * taken whole moves the provider on to its continuation, and its unreadable files count as candidates dropped by the
+ * unreadable rule.
+ */
+const takePage = (scope: ScanScope, scan: Scan, { page, track }: PageOfTrack): Scan => {
+  const candidates = Array.drop(page.candidates, track.skip);
+  const [judged, taken] = takeCandidates(scope, scan, candidates);
+
+  if (taken < candidates.length) {
+    return withTrack(judged, {
+      ...track,
+      skip: track.skip + taken,
+    });
+  }
+
+  const unreadable = page.unreadable ?? 0;
+
+  return withTrack(
+    {
+      ...judged,
+      candidates: judged.candidates + unreadable,
+      dropped: {
+        ...judged.dropped,
+        unreadable: judged.dropped.unreadable + unreadable,
+      },
+    },
+    {
+      ...track,
+      position: positionAfterPage(page),
+      skip: 0,
+    },
+  );
+};
+
+/**
+ * Takes one provider's answer to a round into the scan: a provider that was not asked stays as it is, a failure is held by
+ * the track, and a page is taken.
+ */
+const takeAnswer = (scope: ScanScope, scan: Scan, { answers, track }: TrackAnswers): Scan => {
   return pipe(
     Array.findFirst(answers, (answer) => {
       return answer.port.name === track.port.name;
     }),
     Option.match({
-      onNone: Function.constant(track),
+      onNone: () => {
+        return withTrack(scan, track);
+      },
       onSome: (answer) => {
         return Result.match(answer.outcome, {
           onFailure: (failure) => {
-            return {
+            return withTrack(scan, {
               ...track,
               failure: Option.some(failure),
-            };
+            });
           },
           onSuccess: (page) => {
-            return {
-              ...track,
-              position: positionAfterPage(page),
-            };
+            return takePage(scope, scan, {
+              page,
+              track,
+            });
           },
         });
       },
@@ -215,46 +294,23 @@ export const settleTrack = (track: Track, answers: readonly Answer[]): Track => 
 };
 
 /**
- * How many files the pages of a round's answers reported as unreadable.
- */
-const unreadableIn = (pages: readonly ProviderPage[]) => {
-  return Array.reduce(pages, 0, (count, page) => {
-    return count + (page.unreadable ?? 0);
-  });
-};
-
-/**
- * Takes a round's answers into the scan: the unreadable files of each page count as candidates dropped by the unreadable
- * rule, and the pages' candidates, listed once per photograph with the most trusted provider's record leading, are
- * judged.
+ * Takes a round's answers into the scan, provider by provider in the order they lead, so that the scan ends right after
+ * the last candidate of a page it shows: the candidates of each page are judged in order until the scan holds its page
+ * size, and a photograph an earlier provider listed gains the origins of the later listing.
  */
 export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answer[]): Scan => {
-  const pages = Array.filterMap(answers, (answer) => {
-    return answer.outcome;
-  });
-
-  const unreadable = unreadableIn(pages);
-
   const counted: Scan = {
     ...scan,
-    candidates: scan.candidates + unreadable,
-    dropped: {
-      ...scan.dropped,
-      unreadable: scan.dropped.unreadable + unreadable,
-    },
     requests: scan.requests + answers.length,
     rounds: scan.rounds + 1,
-    tracks: Array.map(scan.tracks, (track) => {
-      return settleTrack(track, answers);
-    }),
+    tracks: [],
   };
 
-  const candidates = Array.flatMap(pages, (page) => {
-    return page.candidates;
-  });
-
-  return Array.reduce(dedupeSnapshots(candidates), counted, (current, snapshot) => {
-    return takeInto(scope, current, snapshot);
+  return Array.reduce(scan.tracks, counted, (current, track) => {
+    return takeAnswer(scope, current, {
+      answers,
+      track,
+    });
   });
 };
 
@@ -281,11 +337,12 @@ export const providerScanOf = (track: Track): ProviderScan => {
 /**
  * A scan before its first round: every provider at the position the cursor holds for it, or at its start.
  */
-export const firstScan = (providers: readonly SnapshotProviderPort[], position: SearchPosition): Scan => {
+export const firstScan = (providers: readonly SnapshotProviderPort[], position: SearchPosition, pageSize: number): Scan => {
   return {
     candidates: 0,
     dropped: NO_DROPS,
     kept: [],
+    pageSize,
     requests: 0,
     rounds: 0,
     tracks: Array.map(providers, (port) => {
@@ -293,6 +350,7 @@ export const firstScan = (providers: readonly SnapshotProviderPort[], position: 
         failure: Option.none(),
         port,
         position: position[port.name] ?? 'start',
+        skip: position.skipped?.[port.name] ?? 0,
       };
     }),
   };

@@ -4,7 +4,8 @@ import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-
 import { ProviderStatusSchema, type SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Array } from 'effect';
 
-import { foundPage, MAX_FOUND_SNAPSHOTS } from '#src/features/snapshots/model/snapshot-found-page.ts';
+import { MAX_FOUND_SNAPSHOTS } from '#src/features/snapshots/model/snapshot-find-request.ts';
+import { foundPage } from '#src/features/snapshots/model/snapshot-found-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -20,20 +21,13 @@ const pageOf = (count: number): SnapshotPage => {
 };
 
 describe('A search page as a model reads it', () => {
-  it('lists a page of up to the limit as it is, without a warning, under the licence mode it ran under', () => {
+  it('lists the snapshots of a page as they are, without a warning, under the licence mode it ran under', () => {
     const found = foundPage(pageOf(MAX_FOUND_SNAPSHOTS), 'noncommercial');
 
     assert.lengthOf(found.snapshots, MAX_FOUND_SNAPSHOTS);
     assert.deepStrictEqual(found.warnings, []);
     assert.strictEqual(found.licenceMode, 'noncommercial');
     assert.notProperty(found, 'nextCursor');
-  });
-
-  it('lists the best ranked snapshots of a longer page and says it held more', () => {
-    const found = foundPage(pageOf(MAX_FOUND_SNAPSHOTS + 3), 'commercial');
-
-    assert.lengthOf(found.snapshots, MAX_FOUND_SNAPSHOTS);
-    assert.deepStrictEqual(found.warnings, [`The page held ${MAX_FOUND_SNAPSHOTS + 3} eligible snapshots; the ${MAX_FOUND_SNAPSHOTS} best ranked are listed, and nextCursor continues after the page.`]);
   });
 
   it('carries the cursor of the page after it', () => {

@@ -7,14 +7,10 @@ import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
 import { snapshotSummary, SnapshotSummarySchema } from '#src/features/snapshots/model/snapshot-summary.ts';
 
 /**
- * The most snapshots a model is shown of one search page.
- */
-export const MAX_FOUND_SNAPSHOTS = 12;
-
-/**
- * A page of a snapshot search as a model reads it: the licence mode the search ran under, the best ranked eligible
- * snapshots of the page, the cursor of the page after it while the providers have more, and what a model must know about
- * how the page was found (a provider that could not answer, a search that stopped at its budget, snapshots left out).
+ * A page of a snapshot search as a model reads it: the licence mode the search ran under, the eligible snapshots of the
+ * page (at most `MAX_FOUND_SNAPSHOTS`), the cursor that continues right after the last of them while the providers
+ * have more, and what a model must know about how the page was found (a provider that could not answer, a search that
+ * stopped at its budget).
  */
 export const SnapshotFoundSchema = Schema.Struct({
   licenceMode: LicenceModeSchema,
@@ -40,8 +36,8 @@ const warningWhen = (condition: boolean, warning: string): readonly string[] => 
 };
 
 /**
- * What a model must know about how the page was found: the providers that could not answer, a search that stopped at
- * its request budget, and the snapshots of the page that are not listed.
+ * What a model must know about how the page was found: the providers that could not answer and a search that stopped at
+ * its request budget.
  */
 const warningsOf = (page: SnapshotPage): readonly string[] => {
   const coverage = coverageOf([page]);
@@ -51,7 +47,6 @@ const warningsOf = (page: SnapshotPage): readonly string[] => {
       return issue.message;
     }),
     ...warningWhen(coverage.isBudgetSpent, 'The search stopped at its request budget while a provider had more; continue with nextCursor for more.'),
-    ...warningWhen(page.snapshots.length > MAX_FOUND_SNAPSHOTS, `The page held ${page.snapshots.length} eligible snapshots; the ${MAX_FOUND_SNAPSHOTS} best ranked are listed, and nextCursor continues after the page.`),
   ];
 };
 
@@ -62,7 +57,7 @@ export const foundPage = (page: SnapshotPage, licenceMode: SnapshotFound['licenc
   return {
     ...Struct.pick(page, ['nextCursor']),
     licenceMode,
-    snapshots: Array.map(Array.take(page.snapshots, MAX_FOUND_SNAPSHOTS), snapshotSummary),
+    snapshots: Array.map(page.snapshots, snapshotSummary),
     warnings: warningsOf(page),
   };
 };

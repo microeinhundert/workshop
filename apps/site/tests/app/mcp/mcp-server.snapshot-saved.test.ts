@@ -116,6 +116,7 @@ describe('Saved snapshots', () => {
       yield* saveCollection(fixture, 'big', snapshots);
 
       const saved = yield* fixture.tool('snapshot_saved');
+
       const big = yield* firstOf(
         Array.filter(saved.collections, (collection) => {
           return collection.name === 'big';

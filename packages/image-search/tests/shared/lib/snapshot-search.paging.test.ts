@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Predicate, Ref } from 'effect';
+import { Array, Effect, Option, Order, Predicate, Ref } from 'effect';
 
-import { PAGE_TARGET, REQUEST_BUDGET } from '#src/shared/lib/snapshot-scan.ts';
+import { REQUEST_BUDGET } from '#src/shared/lib/snapshot-scan.ts';
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
-import { ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
-import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, providerPaging, takenOn, withProviders } from '#tests/helpers/snapshot-providers.ts';
+import { PAGE_TARGET, ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
+import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, providerByContinuation, providerPaging, takenOn, withProviders } from '#tests/helpers/snapshot-providers.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
 describe('Snapshot search paging', () => {
-  it.effect('keeps requesting pages, each continuing the last, until it holds a page of eligible snapshots', () => {
+  it.effect('keeps requesting pages, each continuing the last, until it holds a full page of eligible snapshots and ends the page there', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const { provider, searches } = yield* providerPaging([eligible(1, 25), eligible(100, 25), eligible(200, 25)]);
@@ -16,8 +16,70 @@ describe('Snapshot search paging', () => {
       const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
       const seen = yield* Ref.get(searches);
 
-      assert.deepStrictEqual([page.snapshots.length, seen.length, page.scan.requests, page.scan.candidates, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [50, 2, 2, 50, false, false]);
-      assert.isAtLeast(page.snapshots.length, PAGE_TARGET);
+      assert.deepStrictEqual([page.snapshots.length, seen.length, page.scan.requests, page.scan.candidates, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [PAGE_TARGET, 2, 2, PAGE_TARGET, false, false]);
+    });
+  });
+
+  it.effect('continues right after the last snapshot of a full page, so no snapshot is skipped or shown twice', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerByContinuation([eligible(1, 25), eligible(100, 25)]);
+
+      const first = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
+
+      const cursor = yield* Effect.fromNullishOr(first.nextCursor);
+
+      const second = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        cursor,
+      }).pipe(withProviders(provider));
+
+      assert.lengthOf(first.snapshots, PAGE_TARGET);
+      assert.deepStrictEqual(Array.sort(idsOf([...first.snapshots, ...second.snapshots]), Order.String), Array.sort(idsOf([...eligible(1, 25), ...eligible(100, 25)]), Order.String));
+      assert.lengthOf(second.snapshots, 10);
+      assert.isUndefined(second.nextCursor);
+    });
+  });
+
+  it.effect('ends a page at the page size the search names and continues right after its last snapshot', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerByContinuation([eligible(1, 25)]);
+
+      const first = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        pageSize: 12,
+      }).pipe(withProviders(provider));
+
+      const afterFirst = yield* Effect.fromNullishOr(first.nextCursor);
+
+      const second = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        cursor: afterFirst,
+        pageSize: 12,
+      }).pipe(withProviders(provider));
+
+      const afterSecond = yield* Effect.fromNullishOr(second.nextCursor);
+
+      const third = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        cursor: afterSecond,
+        pageSize: 12,
+      }).pipe(withProviders(provider));
+
+      assert.deepStrictEqual([first.snapshots.length, second.snapshots.length, third.snapshots.length, Predicate.isUndefined(third.nextCursor)], [12, 12, 1, true]);
+      assert.deepStrictEqual(Array.sort(idsOf([...first.snapshots, ...second.snapshots, ...third.snapshots]), Order.String), Array.sort(idsOf(eligible(1, 25)), Order.String));
+    });
+  });
+
+  it.effect('fills a page up to the default size when the search names none, and ends it without a cursor when the results end', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const { provider } = yield* providerByContinuation([eligible(1, 25)]);
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
+
+      assert.deepStrictEqual([page.snapshots.length, Predicate.isUndefined(page.nextCursor)], [25, true]);
     });
   });
 

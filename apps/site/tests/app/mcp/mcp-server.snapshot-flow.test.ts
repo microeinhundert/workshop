@@ -157,7 +157,7 @@ describe('Finding a scene and attaching it from the chat', () => {
     });
   });
 
-  it.live('lists the best ranked twelve snapshots of a page and warns that the page held more', () => {
+  it.live('lists a page of twelve snapshots and continues right after the twelfth, so no snapshot is unreachable', () => {
     return Effect.gen(function* () {
       const candidates = yield* recentSnapshots(Array.replicate('cc-by-sa', 15));
 
@@ -168,11 +168,19 @@ describe('Finding a scene and attaching it from the chat', () => {
         },
       });
 
-      const page = yield* fixture.tool('snapshot_search');
+      const first = yield* fixture.tool('snapshot_search');
+      const cursor = yield* Effect.fromNullishOr(first.nextCursor);
 
-      assert.lengthOf(page.snapshots, 12);
-      assert.lengthOf(page.warnings, 1);
-      assert.include(page.warnings[0], '15 eligible snapshots');
+      const second = yield* fixture.tool('snapshot_search', {
+        cursor,
+      });
+
+      const ids = Array.map([...first.snapshots, ...second.snapshots], (snapshot) => {
+        return snapshot.id;
+      });
+
+      assert.deepStrictEqual([first.snapshots.length, second.snapshots.length, first.warnings, second.nextCursor], [12, 3, [], undefined]);
+      assert.lengthOf(Array.dedupe(ids), 15);
     });
   });
 
