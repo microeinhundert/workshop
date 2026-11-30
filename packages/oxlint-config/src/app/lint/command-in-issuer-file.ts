@@ -33,6 +33,7 @@ const reportCommand = (context: Context, references: References, node: ESTree.No
 export const commandInIssuerFile = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
+
     if (Array.isReadonlyArrayNonEmpty(componentConstructions(context.sourceCode))) {
       return {};
     }
