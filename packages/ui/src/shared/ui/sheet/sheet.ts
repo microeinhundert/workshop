@@ -147,7 +147,7 @@ export interface SheetOptions<Msg, Requirements> {
 /**
  * A sheet on Effect UI kit's `Drawer`. It is drawn in place and not modal, so the page stays usable and the toasts stay
  * above it, and a press outside or focus leaving it does not close it; opening it leaves focus on its trigger. Its
- * trigger, Escape (`onEscape`, when the sheet has one), its close button and a swipe down send `onClose`: the kit's swipe, from anywhere on the sheet,
+ * trigger, its close button and a swipe down send `onClose`, and so does Escape unless the sheet has an `onEscape`, which Escape sends instead: the kit's swipe, from anywhere on the sheet,
  * closes it past half its height or on a fast flick. As the close starts, focus inside goes back to the trigger. The
  * view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet from its first
  * frame and draws its content once the kit lets the opening sheet in, which only a browser host does.

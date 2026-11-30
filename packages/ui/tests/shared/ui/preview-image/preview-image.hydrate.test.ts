@@ -13,10 +13,14 @@ describe('PreviewImage hydration', () => {
   layer(TestHost.layer())('an image the browser finished before the page hydrated', (it) => {
     it.effect('is marked loaded when it holds its picture', () => {
       return Effect.gen(function* () {
-        const { container } = yield* ssr(PreviewImage, {
+        const props = {
           ...summer('labelled'),
           src: loadedImageSource(320, 240),
-        });
+        };
+
+        const { container } = yield* ssr(PreviewImage, props);
+
+        yield* TestHost.settle;
 
         assert.isNotNull(container.querySelector('img[data-loaded]'));
       });
@@ -24,10 +28,14 @@ describe('PreviewImage hydration', () => {
 
     it.effect('is not reported loaded when it errored: it stays an unloaded image, since no error event follows for it', () => {
       return Effect.gen(function* () {
-        const { container } = yield* ssr(PreviewImage, {
+        const props = {
           ...summer('labelled'),
           src: erroredImageSource,
-        });
+        };
+
+        const { container } = yield* ssr(PreviewImage, props);
+
+        yield* TestHost.settle;
 
         assert.isNotNull(container.querySelector('img'));
         assert.isNull(container.querySelector('img[data-loaded]'));
