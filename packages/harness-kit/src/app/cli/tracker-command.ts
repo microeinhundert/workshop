@@ -17,7 +17,8 @@ import { Tracker } from '#src/features/tracker/model/tracker.ts';
 const NamedValueSchema = Schema.NonEmptyString.check(Schema.isTrimmed());
 
 /**
- * Runs a tracker command on the tracker of the configuration `--config` names, or the one at the repository root.
+ * Runs a tracker command on the tracker of the configuration `--config` names, or the one at the repository root, in a
+ * scope that keeps the tracker's adapter until the command is done.
  */
 const onConfiguredTracker = Effect.fn('onConfiguredTracker')(function* <Value, Failure>(command: (settings: TrackerSettings) => Effect.Effect<Value, Failure, Tracker>) {
   const configFlag = yield* ConfigFlag;
@@ -26,7 +27,7 @@ const onConfiguredTracker = Effect.fn('onConfiguredTracker')(function* <Value, F
   const configured = yield* trackerSource.trackerFor(configFlag);
 
   return yield* Effect.provideService(command(configured.settings), Tracker, configured.tracker);
-});
+}, Effect.scoped);
 
 /**
  * `tracker count QUERY`: how many issues match a query in the tracker's own query language.

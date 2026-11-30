@@ -2,7 +2,7 @@ import { Array, Effect, type FileSystem, Function, Option, Path, Predicate } fro
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
-import { type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
+import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
@@ -12,10 +12,11 @@ import type { GatesConfig } from '#src/features/gate/model/gate.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
+import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
  * A loaded configuration: its adapters and entries once every `extend` is applied, the files of its `extend` chain, and
- * the gates, project lookup and stacks of the nearest file of the chain that sets them.
+ * the gates, project lookup, stacks and tracker settings of the nearest file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
@@ -24,6 +25,7 @@ interface LoadedConfig {
   readonly gates: Option.Option<GatesConfig>;
   readonly lookup: Option.Option<ProjectLookup>;
   readonly stacks: Option.Option<Stacks>;
+  readonly tracker: Option.Option<TrackerSettings>;
 }
 
 /**
@@ -33,8 +35,8 @@ interface LoadedConfig {
 type FileConfig = Omit<LoadedConfig, 'files'>;
 
 /**
- * What a configuration file sets itself, its entries each with its own id and its paths (adapter executables
- * included) made absolute against its folder.
+ * What a configuration file sets itself, its entries each with its own id, each of the kit's own adapters checked,
+ * and its paths (adapter executables included) made absolute against its folder.
  */
 const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) => {
   /**
@@ -44,20 +46,26 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
     return path.resolve(path.dirname(file.path), relative);
   };
 
-  return Effect.map(uniqueEntries(file, written.policies), (entries): FileConfig => {
-    return {
-      adapters: fileAdapters(written.adapters ?? {}, resolvePath),
-      entries,
-      gates: Option.fromUndefinedOr(written.gates),
-      lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
-        return projectLookup(projects, {
-          configFile: file.path,
-          resolvePath,
-        });
-      }),
-      stacks: Option.fromUndefinedOr(written.stacks),
-    };
-  });
+  return Effect.map(
+    Effect.all([uniqueEntries(file, written.policies), checkedAdapters(file, fileAdapters(written.adapters ?? {}, resolvePath))], {
+      concurrency: 1,
+    }),
+    ([entries, adapters]): FileConfig => {
+      return {
+        adapters,
+        entries,
+        gates: Option.fromUndefinedOr(written.gates),
+        lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
+          return projectLookup(projects, {
+            configFile: file.path,
+            resolvePath,
+          });
+        }),
+        stacks: Option.fromUndefinedOr(written.stacks),
+        tracker: Option.fromUndefinedOr(written.tracker),
+      };
+    },
+  );
 };
 
 /**
@@ -90,6 +98,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     gates: Option.orElse(local.gates, Function.constant(central.gates)),
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
+    tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
   };
 });
 
@@ -162,6 +171,7 @@ export interface UsableConfig {
   readonly gates: GatesConfig;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
+  readonly tracker: TrackerSettings;
 }
 
 /**
@@ -188,6 +198,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
     policies,
     projects,
+    tracker: Option.getOrElse(loaded.tracker, Function.constant({})),
   } satisfies UsableConfig;
 });
 
