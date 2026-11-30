@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { Context, Duration, Effect, FileSystem, Function, Option, PlatformError } from 'effect';
+import { Context, Duration, Effect, FileSystem, Function, Layer, Option, PlatformError } from 'effect';
 
+import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
@@ -26,7 +27,8 @@ const BLIND_FILE_SYSTEM = FileSystem.makeNoop({
   },
 });
 
-layer(SESSION_STATE_LAYER)('hook-bypass on a file system it cannot read', (it) => {
+// No adapters are configured: the rule reads neither the forge nor the tracker.
+layer(adapterLayer([]).pipe(Layer.provideMerge(SESSION_STATE_LAYER)))('hook-bypass on a file system it cannot read', (it) => {
   it.effect('fails closed when it cannot tell whether a hook-disable marker exists, instead of dropping the rule', () => {
     return Effect.gen(function* () {
       const rule = yield* Effect.fromResult(HOOK_BYPASS.requireRule({}));

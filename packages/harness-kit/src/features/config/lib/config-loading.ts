@@ -42,21 +42,24 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
     return path.resolve(path.dirname(file.path), relative);
   };
 
-  return Effect.map(Effect.all([uniqueEntries(file, written.policies), checkedAdapters(file, fileAdapters(written.adapters ?? {}, resolvePath))], {
-    concurrency: 1,
-  }), ([entries, adapters]): FileConfig => {
-    return {
-      adapters,
-      entries,
-      lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
-        return projectLookup(projects, {
-          configFile: file.path,
-          resolvePath,
-        });
-      }),
-      stacks: Option.fromUndefinedOr(written.stacks),
-    };
-  });
+  return Effect.map(
+    Effect.all([uniqueEntries(file, written.policies), checkedAdapters(file, fileAdapters(written.adapters ?? {}, resolvePath))], {
+      concurrency: 1,
+    }),
+    ([entries, adapters]): FileConfig => {
+      return {
+        adapters,
+        entries,
+        lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
+          return projectLookup(projects, {
+            configFile: file.path,
+            resolvePath,
+          });
+        }),
+        stacks: Option.fromUndefinedOr(written.stacks),
+      };
+    },
+  );
 };
 
 /**

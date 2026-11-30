@@ -108,6 +108,25 @@ const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies, servi
 }, Effect.scoped);
 
 /**
+ * The configured Policies of the configuration `--config` names, or the one at the repository root, each placed where
+ * its `stack` or `whenFile` runs it with the configuration's project resolver, and ready to run.
+ */
+const placedPolicies = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>, services: Context.Context<SourceServices>) {
+  const configFile = yield* configPath(flag);
+  const config = yield* loadedConfig(constructors, configFile);
+  const resolver = yield* projectResolverFor(config.projects);
+
+  return yield* readyPolicies(
+    {
+      adapters: config.adapters,
+      files: config.files,
+      policies: Array.map(config.policies, placePolicy(resolver)),
+    },
+    services,
+  );
+});
+
+/**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
  * cannot be used, the broken configuration's Policies, which deny tool calls with the problem and its fix, each with
@@ -117,20 +136,7 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
   const path = yield* Path.Path;
   const services = yield* constructorServices;
 
-  const policies = yield* Effect.gen(function* () {
-    const configFile = yield* configPath(flag);
-    const config = yield* loadedConfig(constructors, configFile);
-    const resolver = yield* projectResolverFor(config.projects);
-
-    return yield* readyPolicies(
-      {
-        adapters: config.adapters,
-        files: config.files,
-        policies: Array.map(config.policies, placePolicy(resolver)),
-      },
-      services,
-    );
-  }).pipe(
+  const policies = yield* placedPolicies(constructors, flag, services).pipe(
     Effect.catch((error) => {
       const broken = brokenConfigPolicies(error, (cwd, file) => {
         return path.resolve(cwd, file);
