@@ -54,9 +54,8 @@ describe('Library page scene', () => {
               heldQuery: {
                 filter: 'favorites',
               },
-              isClosing: false,
               listed: 'once',
-              openedFrom: Option.none(),
+              opener: Option.none(),
               opening: 0,
               shownAt: Option.none(),
             }),
@@ -157,9 +156,11 @@ describe('Library page scene', () => {
           save(
             {
               heldQuery: {},
-              isClosing: true,
               listed: 'again',
-              openedFrom: Option.some(ImageKeySchema.make('a')),
+              opener: Option.some({
+                image: ImageKeySchema.make('a'),
+                isClosing: true,
+              }),
               opening: 0,
               shownAt: Option.some(0),
             },
@@ -167,7 +168,7 @@ describe('Library page scene', () => {
           ),
         );
 
-        assert.deepStrictEqual([saved.listed, saved.isClosing, saved.openedFrom, saved.shownAt], ['never', false, Option.none(), Option.some(0)]);
+        assert.deepStrictEqual([saved.listed, saved.opener, saved.shownAt], ['never', Option.none(), Option.some(0)]);
 
         const scene = yield* libraryScene();
 

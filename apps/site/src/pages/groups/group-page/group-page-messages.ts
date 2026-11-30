@@ -2,6 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
+import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -70,16 +71,15 @@ export const GroupPageProps = Schema.Struct({
 /**
  * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition
  * and once the browser found the saved group generating; the position the viewer last showed an image at, never a
- * copy of it, since the address names the image; the image whose tile opened the viewer, which the grid keeps drawn
+ * copy of it, since the address names the image; the tile that opened the viewer (`opener`, with whether the viewer is closing), which the grid keeps drawn
  * until the viewer's close has played out so its close gives focus back to that tile, with how many times the viewer opened, moved to
  * another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range; and whether the delete dialog is open, with the progress of the deletion.
  */
 export const GroupPageModel = Schema.Struct({
   deletionProgress: MutationProgressSchema,
-  isClosing: Schema.Boolean,
   isDeleting: Schema.Boolean,
   isFollowing: Schema.Boolean,
-  openedFrom: Schema.Option(ImageKeySchema),
+  opener: Schema.Option(OpenerTileSchema),
   opening: Schema.Int,
   shownAt: Schema.Option(Schema.Int),
 });

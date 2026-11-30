@@ -43,7 +43,7 @@ describe('Library page viewer story', () => {
         }),
       );
 
-      const opened = [story.model.opening, story.model.openedFrom];
+      const opened = [story.model.opening, story.model.opener];
 
       story.resolve(patchedImage(props.route, ImageKeySchema.make('draft-newer')), 'navigated').send(
         LibraryPageMessage.ReplacedImage({
@@ -55,11 +55,54 @@ describe('Library page viewer story', () => {
 
       story.resolve(patchedImage(props.route, ImageKeySchema.make('draft-first')), 'navigated').send(LibraryPageMessage.RequestedCloseViewer());
 
-      const closing = [story.model.opening, story.model.isClosing, story.model.openedFrom];
+      const closing = [story.model.opening, story.model.opener];
 
       story.resolve(patchedImage(props.route, undefined), 'navigated').send(LibraryPageMessage.ClosedViewer());
 
-      assert.deepStrictEqual([opened, replaced, closing, story.model.isClosing, story.model.openedFrom], [[1, Option.some(ImageKeySchema.make('draft-newer'))], 2, [3, true, Option.some(ImageKeySchema.make('draft-newer'))], false, Option.none()]);
+      const draftNewer = ImageKeySchema.make('draft-newer');
+
+      assert.deepStrictEqual(
+        [opened, replaced, closing, story.model.opener],
+        [
+          [
+            1,
+            Option.some({
+              image: draftNewer,
+              isClosing: false,
+            }),
+          ],
+          2,
+          [
+            3,
+            Option.some({
+              image: draftNewer,
+              isClosing: true,
+            }),
+          ],
+          Option.none(),
+        ],
+      );
+    });
+  });
+
+  it.effect('forgets the tile that opened its viewer once its close played out, when the viewer was asked to close before it showed an image', () => {
+    return Effect.gen(function* () {
+      const props = newest();
+      const story = yield* Story.make(LibraryPageNoDeps, props);
+
+      story
+        .loaded('images', TWO_IMAGES)
+        .send(
+          LibraryPageMessage.OpenedImage({
+            index: 0,
+          }),
+        )
+        .resolve(patchedImage(props.route, ImageKeySchema.make('draft-newer')), 'navigated')
+        .send(LibraryPageMessage.RequestedCloseViewer())
+        .resolve(patchedImage(props.route, undefined), 'navigated')
+        .send(LibraryPageMessage.ClosedViewer());
+
+      assert.deepStrictEqual(story.model.opener, Option.none());
     });
   });
 

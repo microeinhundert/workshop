@@ -84,8 +84,10 @@ describe('Viewer place', () => {
 
     assert.deepStrictEqual(
       openerOf({
-        isClosing: true,
-        openedFrom: Option.some(image),
+        opener: Option.some({
+          image,
+          isClosing: true,
+        }),
         opening: 3,
       }),
       Option.some({
@@ -99,8 +101,7 @@ describe('Viewer place', () => {
   it('names no opener once the page forgot the tile that opened the viewer', () => {
     assert.deepStrictEqual(
       openerOf({
-        isClosing: false,
-        openedFrom: Option.none(),
+        opener: Option.none(),
         opening: 3,
       }),
       Option.none(),

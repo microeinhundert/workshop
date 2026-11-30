@@ -185,11 +185,11 @@ describe('Group page', () => {
 
       story.resolve(patchedImage(route, ImageKeySchema.make('draft-newer')), 'navigated').send(GroupPageMessage.RequestedCloseViewer());
 
-      const closing = [story.model.opening, story.model.isClosing];
+      const closing = story.model.opening;
 
       story.resolve(patchedImage(route, undefined), 'navigated');
 
-      assert.deepStrictEqual([replaced, closing], [1, [2, true]]);
+      assert.deepStrictEqual([replaced, closing], [1, 2]);
     });
   });
 
@@ -218,11 +218,11 @@ describe('Group page', () => {
           }),
         );
 
-      const opened = [story.model.opening, Option.isSome(story.model.openedFrom)];
+      const opened = [story.model.opening, Option.isSome(story.model.opener)];
 
       story.resolve(patchedImage(PAGE.route, ImageKeySchema.make('draft-group')), 'navigated').send(GroupPageMessage.ClosedViewer());
 
-      assert.deepStrictEqual([opened, story.model.isClosing, story.model.openedFrom], [[1, true], false, Option.none()]);
+      assert.deepStrictEqual([opened, story.model.opener], [[1, true], Option.none()]);
     });
   });
 
@@ -235,10 +235,12 @@ describe('Group page', () => {
         save(
           {
             deletionProgress: BUSY,
-            isClosing: true,
             isDeleting: true,
             isFollowing: true,
-            openedFrom: Option.some(ImageKeySchema.make('a')),
+            opener: Option.some({
+              image: ImageKeySchema.make('a'),
+              isClosing: true,
+            }),
             opening: 2,
             shownAt: Option.some(1),
           },
@@ -248,10 +250,9 @@ describe('Group page', () => {
 
       assert.deepStrictEqual(saved, {
         deletionProgress: IDLE,
-        isClosing: false,
         isDeleting: false,
         isFollowing: true,
-        openedFrom: Option.none(),
+        opener: Option.none(),
         opening: 2,
         shownAt: Option.some(1),
       });

@@ -6,7 +6,7 @@ import { Effect, Number, Option, Predicate } from 'effect';
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { keyAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { closingTile, keyAt, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
 import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
@@ -113,9 +113,8 @@ export const GroupPageNoDeps = Html.component({
     return GroupPageModel.make({
       ...model,
       deletionProgress: IDLE,
-      isClosing: false,
       isDeleting: false,
-      openedFrom: Option.none(),
+      opener: Option.none(),
     });
   },
 }).make({
@@ -125,10 +124,9 @@ export const GroupPageNoDeps = Html.component({
   init: () => {
     return {
       deletionProgress: IDLE,
-      isClosing: false,
       isDeleting: false,
       isFollowing: false,
-      openedFrom: Option.none(),
+      opener: Option.none(),
       opening: 0,
       shownAt: Option.none(),
     };
@@ -189,8 +187,7 @@ export const GroupPageNoDeps = Html.component({
     },
     ClosedViewer: ($) => {
       return $.evolve({
-        isClosing: false,
-        openedFrom: Option.none(),
+        opener: Option.none(),
       });
     },
     DeletedImageViewer: ($, { emptiedGroup }) => {
@@ -230,8 +227,7 @@ export const GroupPageNoDeps = Html.component({
           },
           onSome: (image) => {
             return $.evolve({
-              isClosing: false,
-              openedFrom: Option.some(image),
+              opener: Option.some(openingTile(image)),
               opening: Number.increment,
               shownAt: Option.some(index),
             }).run(namedImage($.props.route, image));
@@ -246,7 +242,7 @@ export const GroupPageNoDeps = Html.component({
     },
     RequestedCloseViewer: ($) => {
       return $.evolve({
-        isClosing: true,
+        opener: Option.map(closingTile),
         opening: Number.increment,
       }).run(namedImage($.props.route, undefined));
     },
