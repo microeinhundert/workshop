@@ -1,12 +1,17 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Number, Option, pipe, String } from 'effect';
+import { Array, Function, Number, Option, pipe, Schema, String } from 'effect';
 
 import type { IssueStatus, StatusCategory } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
+ * The state of an issue on GitHub, as its REST API writes it.
+ */
+export const GitHubIssueStateSchema = Schema.Literals(['closed', 'open']);
+
+/**
  * The state of an issue on GitHub.
  */
-export type GitHubIssueState = 'closed' | 'open';
+export type GitHubIssueState = typeof GitHubIssueStateSchema.Type;
 
 /**
  * A status of the GitHub Issues tracker, as a configuration names it: an issue has it when it is in the given state

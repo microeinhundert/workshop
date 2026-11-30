@@ -13,4 +13,4 @@ export type { GitHubForgeConfig } from '#src/features/github/api/github-pull-req
 
 export { ghCommandKind } from '#src/features/github/model/gh-command-kind.ts';
 
-export type { GitHubIssueState, GitHubIssueStatus } from '#src/features/github/model/github-issue-status.ts';
+export { type GitHubIssueState, GitHubIssueStateSchema, type GitHubIssueStatus } from '#src/features/github/model/github-issue-status.ts';

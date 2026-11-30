@@ -1,9 +1,9 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type GhFailureKind, ghFailureKind } from '#src/features/github/model/gh-failure-kind.ts';
-import { ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut } from '#src/shared/model/protocol-failures.ts';
+import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * The program every GitHub adapter runs: GitHub's CLI, signed in as the user (`gh auth login`) or through `GH_TOKEN`.
@@ -33,30 +33,19 @@ export interface GhRequest {
 }
 
 /**
- * The fields of a failure of a `gh` call made for the given operation, with the given problem.
- */
-const failureFields = (operation: string, problem: string) => {
-  return {
-    executable: GH,
-    message: `${GH} ${operation}: ${problem}`,
-    operation,
-  };
-};
-
-/**
  * The failure of a `gh` call of the given kind, with what `gh` wrote on standard error.
  */
 const failureOf = (operation: string, kind: GhFailureKind, stderr: string) => {
   return Match.value(kind).pipe(
     Match.when('not_found', () => {
-      return ExternalNotFound.make(failureFields(operation, `not found: ${stderr}`));
+      return ExternalNotFound.make(callFailureFields(GH, operation, `not found: ${stderr}`));
     }),
     Match.when('setup', () => {
-      return ExternalSetupFailed.make(failureFields(operation, `setup failed: ${stderr}`));
+      return ExternalSetupFailed.make(callFailureFields(GH, operation, `setup failed: ${stderr}`));
     }),
     Match.orElse((refusal) => {
       return ExternalRefused.make({
-        ...failureFields(operation, `refused (${refusal}): ${stderr}`),
+        ...callFailureFields(GH, operation, `refused (${refusal}): ${stderr}`),
         kind: refusal,
       });
     }),
@@ -67,7 +56,7 @@ const failureOf = (operation: string, kind: GhFailureKind, stderr: string) => {
  * The failure of a `gh` call whose answer the adapter cannot read.
  */
 export const unreadableAnswer = (operation: string, problem: string) => {
-  return ExternalProtocolViolated.make(failureFields(operation, `protocol violated: ${problem}`));
+  return ExternalProtocolViolated.make(callFailureFields(GH, operation, `protocol violated: ${problem}`));
 };
 
 /**
@@ -98,7 +87,7 @@ export const runGh = Effect.fn('runGh')(
         PlatformError: (error) => {
           return Effect.fail(
             ExternalSetupFailed.make({
-              ...failureFields(operation, `it could not be run: ${error.message}`),
+              ...callFailureFields(GH, operation, `it could not be run: ${error.message}`),
               cause: error,
             }),
           );
@@ -121,7 +110,7 @@ export const runGh = Effect.fn('runGh')(
     return Effect.timeoutOrElse(effect, {
       duration: connection.timeout,
       orElse: () => {
-        return Effect.fail(ExternalTimedOut.make(failureFields(operation, `no answer within ${Duration.format(connection.timeout)}`)));
+        return Effect.fail(ExternalTimedOut.make(callFailureFields(GH, operation, `no answer within ${Duration.format(connection.timeout)}`)));
       },
     });
   },
@@ -167,7 +156,7 @@ export const ghApi = (...args: readonly string[]): GhRequest => {
  */
 export const invalidInput = (operation: string, problem: string) => {
   return ExternalRefused.make({
-    ...failureFields(operation, `refused (invalid): ${problem}`),
+    ...callFailureFields(GH, operation, `refused (invalid): ${problem}`),
     kind: 'invalid',
   });
 };
@@ -188,3 +177,33 @@ export const ghApiWithBody = Effect.fn('ghApiWithBody')(function* (body: Schema.
     input: Option.some(input),
   } satisfies GhRequest;
 });
+
+/**
+ * The same failure with the given note after its message, such as what a call had already done before it failed.
+ */
+export const withNote = (failure: ExternalFailure, note: string): ExternalFailure => {
+  const changes = {
+    message: `${failure.message}; ${note}`,
+  };
+
+  return Match.valueTags(failure, {
+    ExternalNotFound: (found) => {
+      return ExternalNotFound.make(Struct.assign(Struct.omit(found, ['_tag']), changes));
+    },
+    ExternalProtocolViolated: (violated) => {
+      return ExternalProtocolViolated.make(Struct.assign(Struct.omit(violated, ['_tag']), changes));
+    },
+    ExternalRefused: (refused) => {
+      return ExternalRefused.make(Struct.assign(Struct.omit(refused, ['_tag']), changes));
+    },
+    ExternalSetupFailed: (setup) => {
+      return ExternalSetupFailed.make(Struct.assign(Struct.omit(setup, ['_tag']), changes));
+    },
+    ExternalTimedOut: (timedOut) => {
+      return ExternalTimedOut.make(Struct.assign(Struct.omit(timedOut, ['_tag']), changes));
+    },
+    ExternalUnsupported: (unsupported) => {
+      return ExternalUnsupported.make(Struct.assign(Struct.omit(unsupported, ['_tag']), changes));
+    },
+  });
+};

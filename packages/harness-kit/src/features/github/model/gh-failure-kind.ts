@@ -1,11 +1,13 @@
 import { Array, Function, Option } from 'effect';
 
+import type { RefusalKind } from '#src/shared/model/protocol-message.ts';
+
 /**
  * Why a `gh` call failed, as the protocol's refusal kinds read it: what it names does not exist (`not_found`), the
  * account may not do it (`auth`), the request is wrong (`invalid`), GitHub could not be reached (`network`), or `gh`
  * itself could not do its work here, not signed in for one (`setup`).
  */
-export type GhFailureKind = 'auth' | 'invalid' | 'network' | 'not_found' | 'setup';
+export type GhFailureKind = 'setup' | Exclude<RefusalKind, 'unsupported'>;
 
 /**
  * The exit code `gh` ends with when no account is signed in.

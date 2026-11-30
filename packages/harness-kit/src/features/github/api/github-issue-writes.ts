@@ -1,8 +1,8 @@
 import { Array, Effect, Function, Number, Option, Predicate, Schema, String, Struct } from 'effect';
 
-import { ghApi, ghApiWithBody, ghReader, type GitHubConnection, invalidInput, runGh } from '#src/features/github/api/gh-run.ts';
+import { ghApi, ghApiWithBody, ghReader, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
-import { findStatus, type GitHubIssueStatus, labelsAfter } from '#src/features/github/model/github-issue-status.ts';
+import { findStatus, GitHubIssueStateSchema, type GitHubIssueStatus, labelsAfter } from '#src/features/github/model/github-issue-status.ts';
 import type { AddLinkSchema, CREATE_ISSUE_OPERATION, LINK_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { LinkId } from '#src/features/tracker/model/tracker-records.ts';
 
@@ -29,8 +29,13 @@ const RestIssueSchema = Schema.Struct({
     }),
   ),
   number: Schema.Int,
-  state: Schema.Literals(['closed', 'open']),
+  state: GitHubIssueStateSchema,
 });
+
+/**
+ * An issue as GitHub's REST API answers for it.
+ */
+type RestIssue = typeof RestIssueSchema.Type;
 
 /**
  * Reads an issue GitHub's REST API answered with.
@@ -85,30 +90,60 @@ const issueBody = (input: CreateIssueInput) => {
 };
 
 /**
+ * The number of the issue a key names, once GitHub has it.
+ */
+const existingIssueNumber = Effect.fn('existingIssueNumber')(function* (connection: GitHubConnection, key: string) {
+  const number = yield* requireIssueNumber('create_issue', key);
+
+  yield* restIssue(connection, 'create_issue', number);
+
+  return number;
+});
+
+/**
+ * The number of the parent a new issue names, if any, once it is known to exist, so a missing parent fails before the
+ * issue is created.
+ */
+const existingParent = (connection: GitHubConnection, parent: Option.Option<string>) => {
+  return Option.match(parent, {
+    onNone: Function.constant(Effect.succeedNone),
+    onSome: (key) => {
+      return Effect.asSome(existingIssueNumber(connection, key));
+    },
+  });
+};
+
+/**
+ * Makes a just-created issue a sub-issue of its parent; a failure names the created issue, so the caller links it
+ * instead of creating it again.
+ */
+const linkCreated = (connection: GitHubConnection, created: RestIssue, parent: number) => {
+  return addSubIssue(connection, 'create_issue', {
+    childId: created.id,
+    parent,
+  }).pipe(
+    Effect.mapError((failure) => {
+      return withNote(failure, `issue ${created.number} was created (${created.html_url}) but is not yet a sub-issue of ${parent}: link it with link {from: "${created.number}", to: "${parent}", type: "parent"} instead of creating it again`);
+    }),
+  );
+};
+
+/**
  * `create_issue`: a new issue in the repository `project` names (`owner/name`), or the configured one when it names
  * none, with `fields` sent as GitHub's own fields (`labels`, `assignees`, `milestone` …) and `type` as its issue type;
- * a `parent` makes it a sub-issue of that issue.
+ * a `parent`, which must exist before the issue is created, makes it a sub-issue of that issue.
  */
 export const createIssue = Effect.fn('createIssue')(function* (config: GitHubConnection, input: CreateIssueInput) {
   const connection = Struct.assign(config, {
     repository: Option.getOrElse(Option.liftPredicate(input.project, String.isNonEmpty), Function.constant(config.repository)),
   });
 
-  const parent = yield* Option.match(input.parent, {
-    onNone: Function.constant(Effect.succeedNone),
-    onSome: (key) => {
-      return Effect.asSome(requireIssueNumber('create_issue', key));
-    },
-  });
-
+  const parent = yield* existingParent(connection, input.parent);
   const request = yield* ghApiWithBody(issueBody(input), '-X', 'POST', `repos/${connection.repository}/issues`);
   const created = yield* readRestIssue(connection, 'create_issue', request);
 
   if (Option.isSome(parent)) {
-    yield* addSubIssue(connection, 'create_issue', {
-      childId: created.id,
-      parent: parent.value,
-    });
+    yield* linkCreated(connection, created, parent.value);
   }
 
   return {

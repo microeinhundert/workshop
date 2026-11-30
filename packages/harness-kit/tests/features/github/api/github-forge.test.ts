@@ -4,6 +4,7 @@ import { TestClock } from 'effect/testing';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { gitHubForge } from '#src/features/github/api/github-forge.ts';
+import type { ExternalRefused } from '#src/shared/model/protocol-failures.ts';
 import { type GhCall, ghFailure, ghJson, type GhReply, hangingGh, missingGh, runOnScriptedGh, runOnSpawner } from '#tests/helpers/scripted-gh.ts';
 
 /**
@@ -45,7 +46,7 @@ const failedPrGet = (reply: Effect.Effect<GhReply, Schema.SchemaError>) => {
  * What `gh` writes for each kind of refusal.
  */
 const GH_REFUSALS: readonly {
-  readonly kind: 'auth' | 'invalid' | 'network';
+  readonly kind: ExternalRefused['kind'];
   readonly stderr: string;
 }[] = [
   {

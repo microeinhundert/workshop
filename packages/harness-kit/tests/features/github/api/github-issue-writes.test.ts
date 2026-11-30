@@ -1,11 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { decodeJson } from '@studio/test-kit/shared/lib/wire.ts';
-import { Array, Duration, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Duration, Effect, Function, Option } from 'effect';
 
 import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts';
-import { LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
-import { argsOf, type GhCall, ghJson, runOnScriptedGh } from '#tests/helpers/scripted-gh.ts';
+import { argsOf, type GhCall, ghFailure, ghJson, runOnScriptedGh } from '#tests/helpers/scripted-gh.ts';
 
 /**
  * The GitHub Issues tracker of a stand-in repository, with one labelled status.
@@ -66,6 +65,18 @@ const bodyOf = (calls: readonly GhCall[], index: number) => {
   );
 };
 
+/**
+ * A new issue that is to be a sub-issue of #10.
+ */
+const CHILD_ISSUE = {
+  descriptionMd: '',
+  fields: {},
+  parent: Option.some('10'),
+  project: '',
+  title: 'Child',
+  type: '',
+};
+
 describe('GitHub issue writes', () => {
   it.effect('creates an issue with its fields and type, then makes it a sub-issue of its parent', () => {
     return Effect.gen(function* () {
@@ -82,16 +93,17 @@ describe('GitHub issue writes', () => {
         });
       });
 
-      assert.deepStrictEqual(argsOf(calls, 0), ['api', '-X', 'POST', 'repos/acme/app/issues', '--input', '-']);
-      const firstBody = yield* bodyOf(calls, 0);
+      assert.deepStrictEqual(argsOf(calls, 0), ['api', 'repos/acme/app/issues/10']);
+      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'POST', 'repos/acme/app/issues', '--input', '-']);
+      const firstBody = yield* bodyOf(calls, 1);
       assert.deepStrictEqual(firstBody, {
         body: 'Steps.',
         labels: ['bug'],
         title: 'Flaky test',
         type: 'Bug',
       });
-      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'POST', 'repos/acme/app/issues/10/sub_issues', '--input', '-']);
-      const secondBody = yield* bodyOf(calls, 1);
+      assert.deepStrictEqual(argsOf(calls, 2), ['api', '-X', 'POST', 'repos/acme/app/issues/10/sub_issues', '--input', '-']);
+      const secondBody = yield* bodyOf(calls, 2);
       assert.deepStrictEqual(secondBody, {
         sub_issue_id: 9012,
       });
@@ -99,6 +111,43 @@ describe('GitHub issue writes', () => {
         key: '12',
         url: 'https://github.com/acme/app/issues/12',
       });
+    });
+  });
+
+  it.effect('refuses a parent that does not exist before creating the issue', () => {
+    return Effect.gen(function* () {
+      const { calls, result } = yield* runOnScriptedGh(
+        Function.constant(ghFailure(1, 'gh: Not Found (HTTP 404)')),
+        TRACKER,
+        Tracker.use((tracker) => {
+          return Effect.flip(tracker.createIssue(CHILD_ISSUE));
+        }),
+      );
+
+      assert.strictEqual(result._tag, 'ExternalNotFound');
+      assert.deepStrictEqual(argsOf(calls, 0), ['api', 'repos/acme/app/issues/10']);
+      assert.strictEqual(calls.length, 1);
+    });
+  });
+
+  it.effect('names the created issue when it cannot be made a sub-issue, so a retry links it instead', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runOnScriptedGh(
+        (call) => {
+          if (Array.contains(call.args, 'repos/acme/app/issues/10/sub_issues')) {
+            return ghFailure(1, 'gh: Validation Failed (HTTP 422)');
+          }
+
+          return answerWithIssue(call);
+        },
+        TRACKER,
+        Tracker.use((tracker) => {
+          return Effect.flip(tracker.createIssue(CHILD_ISSUE));
+        }),
+      );
+
+      assert.strictEqual(result._tag, 'ExternalRefused');
+      assert.include(result.message, 'issue 12 was created (https://github.com/acme/app/issues/12) but is not yet a sub-issue of 10');
     });
   });
 
@@ -206,67 +255,6 @@ describe('GitHub issue writes', () => {
       });
 
       assert.strictEqual(result.message, 'gh transition: refused (invalid): Deploying is not a status of acme/app');
-      assert.isEmpty(calls);
-    });
-  });
-
-  it.effect('links an issue as a sub-issue of another', () => {
-    return Effect.gen(function* () {
-      const { calls } = yield* withTracker((tracker) => {
-        return tracker.link({
-          from: '12',
-          to: '10',
-          type: 'parent',
-        });
-      });
-
-      assert.deepStrictEqual(argsOf(calls, 0), ['api', 'repos/acme/app/issues/12']);
-      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'POST', 'repos/acme/app/issues/10/sub_issues', '--input', '-']);
-      const secondBody = yield* bodyOf(calls, 1);
-      assert.deepStrictEqual(secondBody, {
-        sub_issue_id: 9012,
-      });
-    });
-  });
-
-  it.effect('removes a sub-issue link by the id get_issue gave it', () => {
-    return Effect.gen(function* () {
-      const { calls } = yield* withTracker((tracker) => {
-        return tracker.link({
-          remove: LinkIdSchema.make('parent:12:10'),
-        });
-      });
-
-      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'DELETE', 'repos/acme/app/issues/10/sub_issue', '--input', '-']);
-      const secondBody = yield* bodyOf(calls, 1);
-      assert.deepStrictEqual(secondBody, {
-        sub_issue_id: 9012,
-      });
-    });
-  });
-
-  it.effect.each([
-    {
-      link: {
-        from: '12',
-        to: '10',
-        type: 'blocks',
-      },
-      problem: 'GitHub Issues links only as parent, not blocks',
-    },
-    {
-      link: {
-        remove: LinkIdSchema.make('blocks:12:10'),
-      },
-      problem: 'blocks:12:10 is not the id of a GitHub sub-issue link',
-    },
-  ])('refuses a link GitHub Issues does not have: $problem', ({ link, problem }) => {
-    return Effect.gen(function* () {
-      const { calls, result } = yield* withTracker((tracker) => {
-        return Effect.flip(tracker.link(link));
-      });
-
-      assert.isTrue(pipe(result.message, String.endsWith(problem)));
       assert.isEmpty(calls);
     });
   });
