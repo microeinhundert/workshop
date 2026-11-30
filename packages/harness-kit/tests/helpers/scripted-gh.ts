@@ -84,7 +84,8 @@ export const finishedHandle = (reply: GhReply) => {
 
 /**
  * A scripted `gh`, in place of GitHub's CLI: a process spawner that answers every `gh` command with the reply `answer`
- * gives for its call and records the call in `calls`. Any other command is a defect.
+ * gives for its call and records the call in `calls`, as a `layer` or the `spawner` itself. Any other command is a
+ * defect.
  */
 export const scriptedGh = (answer: (call: GhCall) => Effect.Effect<GhReply, Schema.SchemaError>) => {
   const calls = MutableRef.make<readonly GhCall[]>([]);
@@ -113,6 +114,7 @@ export const scriptedGh = (answer: (call: GhCall) => Effect.Effect<GhReply, Sche
   return {
     calls,
     layer: Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    spawner,
   };
 };
 

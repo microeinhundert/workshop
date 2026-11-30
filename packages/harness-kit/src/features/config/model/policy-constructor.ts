@@ -1,17 +1,21 @@
 import { Array, type Duration, type FileSystem, Function, Option, type Path, Predicate, Result, Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
+import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
+import type { Forge } from '#src/features/forge/model/forge.ts';
 import type { FailMode, Policy, PolicyId, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
+import type { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths and the session
- * state. `PolicySource` provides them where the configured Policies are listed, so a rule only names what it uses; it
- * also provides the loaded configuration's files as the reference `ConfigChain`.
+ * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths, the session
+ * state, the `Forge` and the `Tracker` the configuration's `forge` and `tracker` adapters answer, and the configured
+ * adapters themselves (`ConfigAdapters`). `PolicySource` provides them where the configured Policies are listed, so a
+ * rule only names what it uses; it also provides the loaded configuration's files as the reference `ConfigChain`.
  */
-export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | SessionState;
+export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | ConfigAdapters | FileSystem.FileSystem | Forge | Path.Path | SessionState | Tracker;
 
 /**
  * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself, which may
