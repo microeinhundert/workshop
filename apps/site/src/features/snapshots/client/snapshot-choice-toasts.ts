@@ -70,3 +70,20 @@ export const choiceToast = (choice: SnapshotChoice, failure: Option.Option<strin
     },
   });
 };
+
+/**
+ * The id of the toast that says the next page of the gallery could not be loaded.
+ */
+const LOAD_FAILURE_TOAST = ToastIdSchema.make('snapshot-load-failure');
+
+/**
+ * The toast that tells why the next page of the gallery could not be loaded, which a person who pressed Next in the
+ * lightbox cannot see in the gallery behind it.
+ */
+export const loadFailureToast = (message: string) => {
+  return Toasts.show({
+    id: LOAD_FAILURE_TOAST,
+    message,
+    tone: 'failure',
+  });
+};

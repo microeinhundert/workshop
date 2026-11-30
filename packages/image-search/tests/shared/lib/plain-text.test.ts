@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { pipe, String } from 'effect';
 
 import { plainText } from '#src/shared/lib/plain-text.ts';
 
@@ -49,11 +50,23 @@ describe('plainText', () => {
       name: 'references that name no character, which stay as written',
     },
     {
+      expected: '&lt;',
+      markup: '&#38;lt;',
+      name: 'a numeric reference to an ampersand, which resolves once',
+    },
+    {
       expected: 'kept',
       markup: '<script>alert(1)</script><b>kept</b>',
       name: 'a script element',
     },
   ])('resolves $name', ({ expected, markup }) => {
     assert.strictEqual(plainText(markup), expected);
+  });
+
+  it('reads many unclosed script elements and tags in linear time', () => {
+    const unclosedScripts = plainText(`before${pipe('<script ', String.repeat(50_000))}`);
+    const unclosedTags = plainText(`before${pipe('<a ', String.repeat(50_000))}after`);
+
+    assert.deepStrictEqual([unclosedScripts, unclosedTags.length > 0], ['before', true]);
   });
 });

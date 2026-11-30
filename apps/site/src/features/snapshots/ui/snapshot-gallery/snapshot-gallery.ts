@@ -57,6 +57,20 @@ export const isLoadingMore = (result: GalleryResult) => {
 };
 
 /**
+ * Why the gallery's last try at its next page failed, in words for the person; none while it did not.
+ */
+export const moreFailure = (result: GalleryResult) => {
+  return Option.flatMap(AsyncResult.value(result), (data) => {
+    return Match.value(data.more).pipe(
+      Match.tag('Failed', ({ error }) => {
+        return pipe(error, callFailureMessage, Option.some);
+      }),
+      Match.orElse(Function.constant(Option.none<string>())),
+    );
+  });
+};
+
+/**
  * The snapshots the gallery's pages hold so far, in the order they are shown; none while it has no page.
  */
 export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {

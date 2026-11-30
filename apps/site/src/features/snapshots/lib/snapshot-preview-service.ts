@@ -1,7 +1,7 @@
 import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { Array, Context, Effect, Layer, Schema, Semaphore, Struct } from 'effect';
+import { Array, Context, Duration, Effect, Layer, Schema, Struct } from 'effect';
 
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
@@ -10,6 +10,7 @@ import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-pl
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { type SnapshotPreview, type SnapshotPreviewRequest, SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
+import { fairPermitLine, type FairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
@@ -18,7 +19,7 @@ import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
  * which scales images under the codec permit.
  */
 interface PreviewServices {
-  readonly previewLine: Semaphore.Semaphore;
+  readonly previewLine: FairPermitLine;
   readonly previews: ReferencePreviews['Service'];
   readonly snapshot: SnapshotService['Service'];
   readonly snapshotFiles: SnapshotFiles['Service'];
@@ -37,6 +38,20 @@ const unavailable = (id: SnapshotId, cause?: unknown) => {
     cause,
     message: `The preview of snapshot ${id} could not be prepared. Judge the snapshot from its source page instead.`,
   });
+};
+
+/**
+ * The line of previews: one at a time across requests, and a request waits 15 s for its turn, a little longer than the
+ * codec permit's own 10 s wait, since the holder before it reads its file and then waits for that permit. A ticket that
+ * holds the permit goes stale after two minutes: the wait, a minute for the file read and the 45 s the codec permit allows
+ * its waiter (10 s wait, 5 s of I/O, 30 s of codec work), so a fiber workerd dropped without leaving the line blocks the
+ * others no longer than that.
+ */
+const PREVIEW_LINE = {
+  checkInterval: Duration.millis(50),
+  maxWait: Duration.seconds(15),
+  permits: 1,
+  staleAge: Duration.minutes(2),
 };
 
 /**
@@ -92,7 +107,10 @@ const readAndRender = Effect.fnUntraced(function* (services: PreviewServices, id
 const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: PreviewPlan, id: SnapshotId) {
   const detail = yield* services.snapshot.detail(id);
   const target = yield* downloadTarget(detail, plan.licenceMode, 'preview');
-  const image = yield* services.previewLine.withPermit(readAndRender(services, id, target));
+
+  const image = yield* services.previewLine.withPermit(() => {
+    return unavailable(id);
+  })(readAndRender(services, id, target));
 
   const deliverable = yield* checkDeliverable(id, plan.maxBytes, image);
 
@@ -137,7 +155,7 @@ const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServi
  */
 const make = Effect.gen(function* () {
   const services: PreviewServices = {
-    previewLine: yield* Semaphore.make(1),
+    previewLine: yield* fairPermitLine(PREVIEW_LINE),
     previews: yield* ReferencePreviews,
     snapshot: yield* SnapshotService,
     snapshotFiles: yield* SnapshotFiles,

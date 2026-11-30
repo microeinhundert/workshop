@@ -4,8 +4,8 @@ import { Html } from '@effect/ui/html';
 import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Effect, Function, Option, Predicate, Struct, Tuple } from 'effect';
 
-import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
-import { choiceToast, copyToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
+import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { choiceToast, copyToast, loadFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { leavingTo, shownAfterReject } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
@@ -16,6 +16,7 @@ import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshot
 import {
   copiedId,
   deletedShownCollection,
+  failedAfterLoad,
   favoriteChoiceOf,
   filterWrite,
   initialModel,
@@ -25,7 +26,7 @@ import {
   pathChange,
   placeOf,
   restoredSnapshotsPageModel,
-  settledChoice,
+  savingChoice,
   shownQuery,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
@@ -81,13 +82,7 @@ export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@
   /**
    * The command answered by the Studio RPC client.
    */
-  static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((studioRpcClient) => {
-      return ({ choice }) => {
-        return saveChoice(studioRpcClient, choice).pipe(settledChoice(choice));
-      };
-    }),
-  );
+  static readonly layer = this.toLayer(StudioRpcClient.useSync(savingChoice));
 }
 
 /**
@@ -190,9 +185,16 @@ export const SnapshotsPageNoDeps = Html.component({
     LoadedSnapshots: ($) => {
       const moves = movedAfterLoad($);
 
-      return $.evolve({
+      const released = $.evolve({
         loadingAfter: Option.filter($.model.loadingAfter, Function.constant(Option.isNone(moves))),
       }).run(...Option.getOrElse(moves, Function.constant([])));
+
+      return Option.match(failedAfterLoad($, moves), {
+        onNone: Function.constant(released),
+        onSome: (message) => {
+          return released.send(ToastProvider, loadFailureToast(message));
+        },
+      });
     },
     OpenedSnapshot: ($, { id }) => {
       return $.evolve({
@@ -200,10 +202,8 @@ export const SnapshotsPageNoDeps = Html.component({
       }).run(namedSnapshot($.props.route, id));
     },
     RequestedCloseSnapshot: ($) => {
-      const { id } = placeOf($.props, $.model, $.queries);
-
       return $.evolve({
-        shown: id,
+        shown: placeOf($.props, $.model, $.queries).id,
       }).run(namedSnapshot($.props.route, undefined));
     },
     RequestedCollectionChoice: ($, { change }) => {
