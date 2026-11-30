@@ -102,7 +102,7 @@ const characterOf = (body: string) => {
     return numericCharacter(body);
   }
 
-  return LookupTable.lookup(NAMED_REFERENCES, body);
+  return NAMED_REFERENCES.lookup(body);
 };
 
 /**
