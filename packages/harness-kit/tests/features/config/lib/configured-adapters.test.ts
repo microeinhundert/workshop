@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Layer, Option, Result, type Schema } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -20,16 +21,13 @@ import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 /**
  * A tracker executable that lists `capabilities` and `whoami` and answers `whoami` as Ada.
  */
-const ADA_TRACKER = Array.join(
-  [
-    'cat > /dev/null',
-    'case "$1" in',
-    `  capabilities) printf '{"protocol":1,"output":{"operations":["capabilities","whoami"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}' ;;`,
-    `  whoami) printf '{"protocol":1,"output":{"account_id":"u-1","name":"Ada"}}' ;;`,
-    'esac',
-  ],
-  '\n',
-);
+const ADA_TRACKER = unindent`
+  cat > /dev/null
+  case "$1" in
+    capabilities) printf '{"protocol":1,"output":{"operations":["capabilities","whoami"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}' ;;
+    whoami) printf '{"protocol":1,"output":{"account_id":"u-1","name":"Ada"}}' ;;
+  esac
+`;
 
 /**
  * An external Policy's executable that denies every call it decides.

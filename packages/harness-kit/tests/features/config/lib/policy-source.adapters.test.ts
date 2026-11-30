@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Option, Path, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -23,17 +24,14 @@ import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 /**
  * A tracker executable that logs each operation to the file `calls` of its folder and creates issue T-9.
  */
-const WRITABLE_TRACKER = Array.join(
-  [
-    'cat > /dev/null',
-    'echo "$1" >> "$(dirname "$0")/calls"',
-    'case "$1" in',
-    `  capabilities) printf '{"protocol":1,"output":{"operations":["capabilities","create_issue"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}' ;;`,
-    `  create_issue) printf '{"protocol":1,"output":{"key":"T-9","url":"https://t.example/T-9"}}' ;;`,
-    'esac',
-  ],
-  '\n',
-);
+const WRITABLE_TRACKER = unindent`
+  cat > /dev/null
+  echo "$1" >> "$(dirname "$0")/calls"
+  case "$1" in
+    capabilities) printf '{"protocol":1,"output":{"operations":["capabilities","create_issue"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}' ;;
+    create_issue) printf '{"protocol":1,"output":{"key":"T-9","url":"https://t.example/T-9"}}' ;;
+  esac
+`;
 
 /**
  * The services a policy source runs on, from the suite's layer.

@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Layer, Result, String } from 'effect';
+import { Effect, Layer, Result, String } from 'effect';
 
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -12,10 +13,14 @@ import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executa
  * A tracker executable that logs each operation it runs to the file `calls` of its folder and answers from the file
  * `<operation>.json` there, or refuses as `unsupported` when there is none.
  */
-const TRACKER_SCRIPT = Array.join(
-  ['cat > /dev/null', 'dir="$(dirname "$0")"', 'echo "$1" >> "$dir/calls"', 'if [ -f "$dir/$1.json" ]; then cat "$dir/$1.json"; exit 0; fi', `printf '{"protocol":1,"error":{"kind":"unsupported","message":"no %s"}}' "$1"`, 'exit 1'],
-  '\n',
-);
+const TRACKER_SCRIPT = unindent`
+  cat > /dev/null
+  dir="$(dirname "$0")"
+  echo "$1" >> "$dir/calls"
+  if [ -f "$dir/$1.json" ]; then cat "$dir/$1.json"; exit 0; fi
+  printf '{"protocol":1,"error":{"kind":"unsupported","message":"no %s"}}' "$1"
+  exit 1
+`;
 
 /**
  * The capabilities of a tracker that lists the given operations.
@@ -172,7 +177,13 @@ layer(NodeServices.layer)('External tracker', (it) => {
   it.effect('asks the capabilities again after they failed, remembering only an answer', () => {
     return Effect.gen(function* () {
       const fixture = yield* fixtureExecutable(
-        Array.join(['cat > /dev/null', 'dir="$(dirname "$0")"', 'echo "$1" >> "$dir/calls"', 'if [ "$1" = capabilities ] && [ ! -f "$dir/tried" ]; then touch "$dir/tried"; echo "tracker-cli: not signed in" >&2; exit 2; fi', 'cat "$dir/$1.json"'], '\n'),
+        unindent`
+          cat > /dev/null
+          dir="$(dirname "$0")"
+          echo "$1" >> "$dir/calls"
+          if [ "$1" = capabilities ] && [ ! -f "$dir/tried" ]; then touch "$dir/tried"; echo "tracker-cli: not signed in" >&2; exit 2; fi
+          cat "$dir/$1.json"
+        `,
         {
           'capabilities.json': capabilitiesListing(['capabilities', 'whoami']),
           'whoami.json': {

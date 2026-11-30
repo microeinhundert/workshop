@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Effect, Layer, String } from 'effect';
+import { unindent } from '@studio/effect-kit';
+import { Context, Effect, Layer, String } from 'effect';
 
 import { externalForge } from '#src/features/forge/api/external-forge.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -10,7 +11,12 @@ import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executa
  * A forge executable that logs each operation it runs to the file `calls` of its folder and answers from the file
  * `<operation>.json` there.
  */
-const FORGE_SCRIPT = Array.join(['cat > /dev/null', 'dir="$(dirname "$0")"', 'echo "$1" >> "$dir/calls"', 'cat "$dir/$1.json"'], '\n');
+const FORGE_SCRIPT = unindent`
+  cat > /dev/null
+  dir="$(dirname "$0")"
+  echo "$1" >> "$dir/calls"
+  cat "$dir/$1.json"
+`;
 
 /**
  * The files of a forge that supports `classify_command` only.
