@@ -6,7 +6,7 @@ import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { clonedRepository, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
-import { handOffRule, issueOf, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
+import { bashAfter, handOffRule, issueOf, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { BOARD, pairWorld, status, statusWorld } from '#tests/helpers/status-sync-world.ts';
@@ -149,6 +149,30 @@ layer(SESSION_STATE_LAYER)('status-sync silent', (it) => {
   );
 
   it.effect(
+    'a branch the session only edited is never judged, even when its issue lags its pull request',
+    () => {
+      return Effect.gen(function* () {
+        const world = yield* statusWorld({
+          editedOnly: true,
+          issues: [
+            issueOf('HAP-12', {
+              status: status('Next up', 'to_do'),
+            }),
+          ],
+          pullRequests: {
+            'feature/hap-12-login': pullRequestOf('feature/hap-12-login', {
+              draft: true,
+            }),
+          },
+        });
+
+        assert.deepStrictEqual([world.decision._tag, world.asked, world.trackerCalls], ['Allow', [], []]);
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
     'a tracker that cannot be read fails the check, which fails open',
     () => {
       return Effect.gen(function* () {
@@ -169,6 +193,7 @@ layer(SESSION_STATE_LAYER)('status-sync silent', (it) => {
         });
 
         const rule = yield* handOffRule('status-sync', BOARD);
+        yield* rule.run(bashAfter('git push', root)).pipe(placedAt(root));
         const failure = yield* rule.run(stop).pipe(placedAt(root), Effect.provideService(Forge, forge), Effect.provideService(Tracker, tracker), Effect.flip);
 
         assert.include(failure.message, 'no credentials');

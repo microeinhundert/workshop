@@ -94,7 +94,7 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
     ...preToolUse(command),
     cwd,
     event: 'PostToolUse',
-    toolResponse: response,
+    toolResponse: Option.some(response),
   });
 };
 
@@ -102,15 +102,6 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
  * A finished call of an MCP tool, from the folder.
  */
 export const mcpCall = (call: McpCall, cwd: string): HookInput => {
-  const issue = Option.match(call.issue, {
-    onNone: Function.constant({}),
-    onSome: (issueIdOrKey) => {
-      return {
-        issueIdOrKey,
-      };
-    },
-  });
-
   return HookInputSchema.cases.PostToolUse.make({
     ...preToolUse(''),
     cwd,
@@ -118,11 +109,11 @@ export const mcpCall = (call: McpCall, cwd: string): HookInput => {
     toolInput: {
       command: Option.none(),
       filePath: Option.none(),
+      issueIdOrKey: call.issue,
       notebookPath: Option.none(),
-      ...issue,
     },
     toolName: call.tool,
-    toolResponse: call.response,
+    toolResponse: Option.some(call.response),
   });
 };
 

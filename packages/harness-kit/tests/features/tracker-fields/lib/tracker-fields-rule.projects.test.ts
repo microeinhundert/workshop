@@ -150,4 +150,39 @@ layer(SESSION_STATE_LAYER)('tracker-fields per project', (it) => {
       assert.deepStrictEqual([fixesOf(without.decision, 'HAP-1').length, overridden.decision._tag], [2, 'Allow']);
     }).pipe(withEnvironment({}));
   });
+
+  it.effect('a missing override file means no override; one that cannot be read or is not of the form fails the check, naming it', () => {
+    return Effect.gen(function* () {
+      const home = yield* temporaryDirectory();
+
+      yield* writeFiles(home, {
+        '.config/harness-kit/broken.json': '{ "defaults": { "estimate": "no" } }',
+        '.config/harness-kit/folder.json/.keep': '',
+      });
+
+      /**
+       * The check's answer with the given override file of the test's home folder.
+       */
+      const answerWith = (overrideFile: string) => {
+        return fieldsAnswer(update('HAP-1'), [complete('HAP-1')], {
+          options: {
+            overrideFile,
+            projects: PROJECTS,
+          },
+        }).pipe(
+          withEnvironment({
+            HOME: home,
+          }),
+        );
+      };
+
+      const missing = yield* answerWith('~/.config/harness-kit/missing.json');
+      const broken = yield* answerWith('~/.config/harness-kit/broken.json').pipe(Effect.flip);
+      const folder = yield* answerWith('~/.config/harness-kit/folder.json').pipe(Effect.flip);
+
+      assert.strictEqual(missing.decision._tag, 'Allow');
+      assert.include(broken.message, `the override file ${home}/.config/harness-kit/broken.json cannot be used`);
+      assert.include(folder.message, `the override file ${home}/.config/harness-kit/folder.json cannot be used`);
+    }).pipe(withEnvironment({}));
+  });
 });

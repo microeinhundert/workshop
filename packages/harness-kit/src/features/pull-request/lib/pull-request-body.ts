@@ -4,10 +4,11 @@ import { Forge } from '#src/features/forge/model/forge.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { answeredNumber, answerText, bodyRefusal, opensRight } from '#src/features/pull-request/model/pull-request-body.ts';
+import { answeredNumber, bodyRefusal, opensRight } from '#src/features/pull-request/model/pull-request-body.ts';
 import type { PrBodyOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import { claimingFolders } from '#src/features/session/model/claimed-commands.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { toolAnswerText } from '#src/shared/model/tool-answer.ts';
 
 /**
  * A call the check lets through.
@@ -36,7 +37,7 @@ const writtenPullRequest = Effect.fnUntraced(function* (input: HookInput, option
     pullRequest: options.enforceOn,
   });
 
-  const number = answeredNumber(answerText(call.value.toolResponse ?? ''));
+  const number = call.value.toolResponse.pipe(toolAnswerText, answeredNumber);
 
   return Option.filter(number, () => {
     return Array.isReadonlyArrayNonEmpty(writes);

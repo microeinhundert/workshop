@@ -1,8 +1,9 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Function, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Function, Option, pipe, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
+import { toolAnswerText } from '#src/shared/model/tool-answer.ts';
 
 /**
  * At most how many issues one write is checked for.
@@ -37,11 +38,6 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
     key: Schema.String,
   }),
 );
-
-/**
- * Writes a tool's answer as JSON text.
- */
-const encodeAnswer = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a prefix ending in `*`.
@@ -85,23 +81,6 @@ const keysIn = (text: string, capabilities: TrackerCapabilities) => {
 };
 
 /**
- * A tool's answer as text: a string as it is, anything else as JSON.
- */
-const answerText = (response: Option.Option<Schema.Json>) => {
-  return pipe(
-    response,
-    Option.flatMap((value) => {
-      if (Predicate.isString(value)) {
-        return Option.some(value);
-      }
-
-      return encodeAnswer(value);
-    }),
-    Option.getOrElse(Function.constant('')),
-  );
-};
-
-/**
  * The keys a Bash call wrote to: once one of its commands matches a write pattern, the keys the command line names, and,
  * after a command a create pattern matches, those its answer printed.
  */
@@ -120,7 +99,7 @@ const shellWrites = (call: ShellCall, capabilities: TrackerCapabilities): readon
     return startsWithAny(screened.words, capabilities.createPatterns);
   });
 
-  const printed = Option.liftPredicate(answerText(call.response), Function.constant(creates));
+  const printed = Option.liftPredicate(toolAnswerText(call.response), Function.constant(creates));
 
   return [...keysIn(call.command, capabilities), ...keysIn(Option.getOrElse(printed, Function.constant('')), capabilities)];
 };

@@ -109,9 +109,11 @@ export const editedIn = (cwd: string, file: string, toolName = 'Edit'): HookInpu
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName,
+    toolResponse: Option.none(),
     transcriptPath: '/work/transcript.jsonl',
   });
 };

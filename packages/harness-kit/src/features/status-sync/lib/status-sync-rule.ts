@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Struct } from 'effect';
+import { Array, Effect, Function, Option, pipe, String, Struct } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
@@ -7,10 +7,11 @@ import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordCommandClaims } from '#src/features/session/lib/command-claims.ts';
-import { type Objection, stopCheck } from '#src/features/session/lib/stop-check.ts';
+import { type Objection, stopCheck, type StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { ClaimingCommands } from '#src/features/session/model/claimed-commands.ts';
-import type { Touch } from '#src/features/session/model/touch.ts';
+import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
 import type { StatusSyncOptions } from '#src/features/status-sync/model/status-sync-options.ts';
 import { branchIssueKey, type IssueStage, owedRole, type OwedStatus, owedStatusFix, owedStatusReason, owedStatusState, pullRequestStage } from '#src/features/status-sync/model/status-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -31,6 +32,17 @@ const AFTER: ClaimingCommands = {
   git: ['push'],
   pullRequest: ['create', 'merge', 'ready'],
 };
+
+/**
+ * The folder of the session state that holds the branches a push or a pull request command claimed: the only branches
+ * the check judges, so a branch the session only edited is never blocked.
+ */
+const CLAIMS = 'status-claims';
+
+/**
+ * How many hexadecimal digits of a fingerprint name a claim's entry.
+ */
+const ENTRY_NAME_LENGTH = 16;
 
 /**
  * A touched branch's issue key.
@@ -154,11 +166,54 @@ const owedObjection = (owed: readonly OwedStatus[], options: StatusSyncOptions):
 };
 
 /**
- * The `judge` of the status-follows-PR check (P15): each issue a touched branch names, against the pull request its
- * branch answers for.
+ * Remembers the branches a claiming command recorded as the check's own claims, one entry each.
+ */
+const rememberClaims = Effect.fnUntraced(function* (input: HookInput, touches: readonly Touch[]) {
+  const sessionState = yield* SessionState;
+
+  yield* Effect.forEach(
+    touches,
+    Effect.fnUntraced(function* (touch: Touch) {
+      const text = yield* encodeTouch(touch);
+      const fingerprint = yield* sessionState.fingerprint(text);
+
+      yield* sessionState.write(input, `${CLAIMS}/${pipe(fingerprint, String.slice(0, ENTRY_NAME_LENGTH))}`, text);
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * The branches the session's pushes and pull request commands claimed; an entry that does not read as one is skipped.
+ */
+const sessionClaims = Effect.fnUntraced(function* (input: StopInput) {
+  const sessionState = yield* SessionState;
+  const texts = yield* sessionState.list(input, CLAIMS);
+
+  const claims = yield* Effect.forEach(
+    texts,
+    (text) => {
+      return Effect.option(decodeTouch(text));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.getSomes(claims);
+});
+
+/**
+ * The `judge` of the status-follows-PR check (P15): each issue a claimed branch names, against the pull request its
+ * branch answers for. Only branches a push or a pull request command claimed are judged, never one the session only
+ * edited.
  */
 const judgeStatus = (options: StatusSyncOptions) => {
-  return Effect.fnUntraced(function* (touches: readonly [Touch, ...Touch[]]) {
+  return Effect.fnUntraced(function* (_touches: readonly Touch[], input: StopInput) {
+    const touches = yield* sessionClaims(input);
     const forge = yield* Forge;
 
     const defaultBranch = yield* Effect.cached(
@@ -192,16 +247,20 @@ const judgeStatus = (options: StatusSyncOptions) => {
 
 /**
  * Records the branch a claiming command runs on, when it names an issue: before a `gh pr merge`, after a push or a
- * pull request created, marked ready or merged.
+ * pull request created, marked ready or merged; as a Touch, so the stop check runs, and as the check's own claim.
  */
 const recordClaims = (input: HookInput, options: StatusSyncOptions) => {
   const commands = HookInputSchema.guards.PreToolUse(input) ? BEFORE : AFTER;
 
-  const recorded = recordCommandClaims(input, commands, (branch) => {
-    return Option.isSome(branchIssueKey(branch, options));
-  });
+  return Effect.gen(function* () {
+    const touches = yield* recordCommandClaims(input, commands, (branch) => {
+      return Option.isSome(branchIssueKey(branch, options));
+    });
 
-  return Effect.as(recorded, DecisionSchema.cases.Allow.make({}));
+    yield* rememberClaims(input, touches);
+
+    return DecisionSchema.cases.Allow.make({});
+  });
 };
 
 /**

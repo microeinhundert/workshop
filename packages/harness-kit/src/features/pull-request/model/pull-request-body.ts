@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Schema, String } from 'effect';
+import { Array, Function, Number, Option, pipe, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
@@ -7,24 +7,6 @@ import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-re
  * The first `/pull/<number>` of a tool's answer: the pull request a create or an edit printed.
  */
 const PULL_NUMBER = /\/pull\/(?<number>[1-9][0-9]*)/u;
-
-/**
- * Writes a tool's answer as JSON text.
- */
-const encodeAnswer = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
-
-/**
- * A tool's answer as text: a string as it is, anything else as JSON.
- */
-export const answerText = (answer: Schema.Json) => {
-  return pipe(
-    Option.liftPredicate(answer, String.isString),
-    Option.orElse(() => {
-      return encodeAnswer(answer);
-    }),
-    Option.getOrElse(Function.constant('')),
-  );
-};
 
 /**
  * The pull request number a tool's answer names, if any.

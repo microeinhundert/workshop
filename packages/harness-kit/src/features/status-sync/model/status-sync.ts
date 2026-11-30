@@ -90,7 +90,8 @@ export const pullRequestStage = (pullRequest: PullRequest, defaultBranch: string
         return pullRequest.base === defaultBranch;
       });
     }),
-    Match.orElse(Option.none<PullRequestStage>),
+    Match.when('closed', Option.none<PullRequestStage>),
+    Match.exhaustive,
   );
 };
 
@@ -129,7 +130,7 @@ const boardOf = (key: string, options: StatusSyncOptions): Board => {
  * done; none in progress.
  */
 const categoryStanding = (status: IssueStatus, board: Board) => {
-  const rank = Match.value(status.category).pipe(Match.when('to_do', Function.constant(Option.some(0))), Match.when('done', Function.constant(Option.some(board.count + 1))), Match.orElse(Option.none<number>));
+  const rank = Match.value(status.category).pipe(Match.when('to_do', Function.constant(Option.some(0))), Match.when('done', Function.constant(Option.some(board.count + 1))), Match.when('in_progress', Option.none<number>), Match.exhaustive);
 
   return Option.map(rank, (found) => {
     return Standing.AtRank({

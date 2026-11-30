@@ -34,7 +34,7 @@ export const AgentIdSchema = Schema.String.pipe(Schema.brand('AgentId'));
 const ToolInputSchema = Schema.Struct({
   command: Schema.OptionFromOptionalKey(Schema.String),
   filePath: Schema.OptionFromOptionalKey(Schema.String),
-  issueIdOrKey: Schema.optionalKey(Schema.String),
+  issueIdOrKey: Schema.OptionFromOptionalKey(Schema.String),
   notebookPath: Schema.OptionFromOptionalKey(Schema.String),
 }).pipe(
   Schema.encodeKeys({
@@ -74,7 +74,7 @@ const TOOL_FIELDS = {
   ...CALL_FIELDS,
   toolInput: ToolInputSchema,
   toolName: Schema.String,
-  toolResponse: Schema.optionalKey(Schema.Json),
+  toolResponse: Schema.OptionFromOptionalKey(Schema.Json),
 };
 
 /**

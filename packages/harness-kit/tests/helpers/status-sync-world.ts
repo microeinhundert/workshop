@@ -1,5 +1,6 @@
 import { Array, Effect, Predicate, type Schema } from 'effect';
 
+import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -8,7 +9,7 @@ import type { IssueDetails, IssueStatus } from '#src/features/tracker/model/trac
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { clonedRepository, git } from '#tests/helpers/git-repositories.ts';
-import { handOffRule, issueOf, issuesByKey, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
+import { bashAfter, handOffRule, issueOf, issuesByKey, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 
 /**
@@ -36,13 +37,14 @@ export const BOARD = {
 };
 
 /**
- * A test world: a clone whose `branch` the session touched (unless `touched` is false), and touched worktree `copies`
- * before it; the `calls` run in order, the clone then ends on `endOn` before the stop.
+ * A test world: a clone whose `branch` a push claimed (only edited with `editedOnly`, untouched with `touched: false`),
+ * and claimed worktree `copies` before it; the `calls` run in order, the clone then ends on `endOn` before the stop.
  */
 interface World {
   readonly branch?: string;
   readonly calls?: (root: string) => readonly HookInput[];
   readonly copies?: readonly string[];
+  readonly editedOnly?: boolean;
   readonly endOn?: string;
   readonly issues?: readonly IssueDetails[];
   readonly options?: Schema.Json;
@@ -63,16 +65,30 @@ export const status = (name: string, category: IssueStatus['category'] = 'in_pro
 };
 
 /**
- * Checks out the world's worktree copies, each touched by the session, and then its branch, touched unless the world
- * says otherwise.
+ * Records a branch for the check: a push from it, as the check's claim, unless the world only edits it, which records a
+ * Touch alone.
  */
-const checkOutWorld = Effect.fnUntraced(function* (root: string, world: World, stop: StopInput) {
+type Claim = (root: string) => Effect.Effect<unknown, never, ConstructorServices>;
+
+/**
+ * How a world's branches are recorded: the session's stop, and the claim a push records.
+ */
+interface Recording {
+  readonly claim: Claim;
+  readonly stop: StopInput;
+}
+
+/**
+ * Checks out the world's worktree copies, each claimed by a push, and then its branch: claimed by a push, only edited
+ * (`editedOnly`), or neither (`touched: false`).
+ */
+const checkOutWorld = Effect.fnUntraced(function* (root: string, world: World, { claim, stop }: Recording) {
   const branch = world.branch ?? 'feature/hap-12-login';
 
   yield* Effect.forEach(
     world.copies ?? [],
     (copy) => {
-      return Effect.andThen(touchBranch(root, copy, stop), git(root, ['checkout', '--quiet', 'main']));
+      return touchBranch(root, copy, stop).pipe(Effect.andThen(claim(root)), Effect.andThen(git(root, ['checkout', '--quiet', 'main'])));
     },
     {
       concurrency: 1,
@@ -87,6 +103,10 @@ const checkOutWorld = Effect.fnUntraced(function* (root: string, world: World, s
   }
 
   yield* touchBranch(root, branch, stop);
+
+  if (world.editedOnly !== true) {
+    yield* claim(root);
+  }
 });
 
 /**
@@ -132,10 +152,14 @@ const statusRunner = Effect.fnUntraced(function* (root: string, world: World) {
 export const statusWorld = Effect.fnUntraced(function* (world: World) {
   const { root } = yield* clonedRepository;
   const stop = yield* stopWith(root);
-
-  yield* checkOutWorld(root, world, stop);
-
   const { asked, calls, run } = yield* statusRunner(root, world);
+
+  yield* checkOutWorld(root, world, {
+    claim: (folder) => {
+      return Effect.orDie(run(bashAfter('git push', folder)));
+    },
+    stop,
+  });
 
   yield* Effect.forEach(world.calls?.(root) ?? [], run, {
     concurrency: 1,

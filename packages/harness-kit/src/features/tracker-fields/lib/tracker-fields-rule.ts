@@ -7,6 +7,7 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { gapFixes, type IssueGaps } from '#src/features/tracker-fields/model/gap-fixes.ts';
 import { CHECKED_FIELDS, decodeRequiredFields, issueGaps, mergedFields } from '#src/features/tracker-fields/model/required-fields.ts';
+import { OverrideFileUnreadable } from '#src/features/tracker-fields/model/tracker-fields-failures.ts';
 import type { RequiredFields, TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 import { type FinishedCall, writtenKeys } from '#src/features/tracker-fields/model/tracker-writes.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
@@ -34,21 +35,43 @@ const overridePath = Effect.fnUntraced(function* (file: string, input: HookInput
 });
 
 /**
- * The text of the override file at the path, if there is one; none when it cannot be read.
+ * The refusal of an override file that exists but cannot be used, naming it and the problem.
  */
-const readOverride = Effect.fnUntraced(function* (file: Option.Option<string>) {
-  if (Option.isNone(file)) {
-    return Option.none<string>();
-  }
+const unreadableOverride = (file: string) => {
+  return (problem: { readonly message: string }) => {
+    return OverrideFileUnreadable.make({
+      message: `the override file ${file} cannot be used: ${problem.message}`,
+      path: file,
+    });
+  };
+};
 
+/**
+ * The required fields of the override file at the path, if there is one; none when it does not exist. A file that
+ * cannot be read or is not JSON of the form fails with `OverrideFileUnreadable`, so the check fails by its fail mode
+ * instead of checking without the override.
+ */
+const readOverride = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* Effect.option(fileSystem.readFileString(file.value));
+  const text = yield* fileSystem.readFileString(file).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+    Effect.mapError(unreadableOverride(file)),
+  );
+
+  if (Option.isNone(text)) {
+    return Option.none<RequiredFields>();
+  }
+
+  return yield* decodeRequiredFields(text.value).pipe(Effect.asSome, Effect.mapError(unreadableOverride(file)));
 });
 
 /**
- * The required fields of the options with the user's override file deep-merged on top. A file inside the project or
- * one that does not exist is not read; one that is not JSON of the form fails the check.
+ * The required fields of the options with the user's override file deep-merged on top. A file inside the project, which
+ * the agent could write, or one that does not exist is not read.
  */
 const requiredFields = Effect.fnUntraced(function* (options: TrackerFieldsOptions, input: HookInput) {
   const written: RequiredFields = mergedFields({}, options);
@@ -58,15 +81,19 @@ const requiredFields = Effect.fnUntraced(function* (options: TrackerFieldsOption
   }
 
   const file = yield* overridePath(options.overrideFile, input);
-  const text = yield* readOverride(file);
 
-  if (Option.isNone(text)) {
+  if (Option.isNone(file)) {
     return written;
   }
 
-  const override = yield* decodeRequiredFields(text.value);
+  const override = yield* readOverride(file.value);
 
-  return mergedFields(written, override);
+  return Option.match(override, {
+    onNone: Function.constant(written),
+    onSome: (found) => {
+      return mergedFields(written, found);
+    },
+  });
 });
 
 /**
@@ -76,8 +103,8 @@ const finishedCall = (input: HookInput): Option.Option<FinishedCall> => {
   return Option.map(Option.liftPredicate(input, HookInputSchema.guards.PostToolUse), (call) => {
     return {
       command: call.toolInput.command,
-      issue: Option.fromUndefinedOr(call.toolInput.issueIdOrKey),
-      response: Option.fromUndefinedOr(call.toolResponse),
+      issue: call.toolInput.issueIdOrKey,
+      response: call.toolResponse,
       tool: call.toolName,
     };
   });
