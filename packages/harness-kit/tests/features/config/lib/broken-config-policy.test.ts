@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, pipe, String } from 'effect';
 
-import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
+import { brokenConfigPolicies } from '#src/features/config/lib/broken-config-policy.ts';
 import { ConfigInvalid } from '#src/features/config/model/config-failures.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

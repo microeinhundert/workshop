@@ -5,8 +5,8 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
-import { commitPlaces } from '#src/features/session/model/commit-places.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
  * The folder of the session state that holds its Touches, one entry each.
@@ -78,10 +78,19 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
 });
 
 /**
+ * The reader of `git commit` places, with the shell parser it reads a command line by, loaded on the first finished
+ * Bash call, so no other hook call loads the parser for it.
+ */
+const commitReader = loadChunk(() => {
+  return import('#src/features/session/model/commit-places.ts');
+});
+
+/**
  * The folders a Bash command line, run from the given folder, runs `git commit` in, each resolved to an absolute path.
  */
 const commitFolders = Effect.fnUntraced(function* (command: string, cwd: string) {
   const path = yield* Path.Path;
+  const { commitPlaces } = yield* commitReader;
 
   return Array.dedupe(
     Array.map(commitPlaces(command, cwd), (place) => {

@@ -1,10 +1,10 @@
-import { Array, Duration, Effect, Match, Option, Predicate } from 'effect';
+import { Array, Duration, Effect, Match, Option } from 'effect';
 
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
-import { isConfigCheckCommand, isReadOnlyCommand } from '#src/features/config/model/read-only-command.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
  * The id messages name the broken configuration's Policy by.
@@ -47,18 +47,35 @@ type ToolCall = Extract<
 >;
 
 /**
+ * The judge of Bash commands, with the shell parser it reads them by, loaded on the first Bash call a broken
+ * configuration screens, so no other hook call loads the parser for it.
+ */
+const commandJudge = loadChunk(() => {
+  return import('#src/features/config/model/read-only-command.ts');
+});
+
+/**
  * Whether a tool call only reads: a reading tool, a Bash command that only reads, or `harness-kit config check`.
  */
 const readsOnly = (call: ToolCall) => {
   if (Array.contains(READING_TOOLS, call.toolName)) {
-    return true;
+    return Effect.succeed(true);
   }
 
-  return (
-    call.toolName === 'Bash' &&
-    Option.exists(call.toolInput.command, (command) => {
-      return isReadOnlyCommand(command, call.cwd) || isConfigCheckCommand(command, call.cwd);
-    })
+  return Option.match(
+    Option.filter(call.toolInput.command, () => {
+      return call.toolName === 'Bash';
+    }),
+    {
+      onNone: () => {
+        return Effect.succeed(false);
+      },
+      onSome: (command) => {
+        return Effect.map(commandJudge, ({ isConfigCheckCommand, isReadOnlyCommand }) => {
+          return isReadOnlyCommand(command, call.cwd) || isConfigCheckCommand(command, call.cwd);
+        });
+      },
+    },
   );
 };
 
@@ -88,35 +105,49 @@ const notice = (failure: ConfigFailure) => {
 };
 
 /**
+ * The Decision on a tool call while the configuration is broken: denied unless it only reads, runs `harness-kit config
+ * check` or edits a configuration file.
+ */
+const toolCallDecision = (failure: ConfigFailure, resolvePath: ResolvePath) => {
+  return (call: ToolCall) => {
+    return Effect.map(readsOnly(call), (reads): Decision => {
+      if (reads || editsConfig(failure, resolvePath)(call)) {
+        return DecisionSchema.cases.Allow.make({});
+      }
+
+      return DecisionSchema.cases.Deny.make({
+        fix: `${failure.fix} Until it loads, harness-kit lets through only reading, \`harness-kit config check\` and edits of ${Array.join(failure.files, ', ')}.`,
+        reason: failure.message,
+      });
+    });
+  };
+};
+
+/**
  * The Decision of the broken configuration's Policy for one hook call: a tool call is denied unless it only reads, runs
  * `harness-kit config check` or edits a configuration file; a session start and a prompt get the problem as context.
  */
 const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath) => {
   return Match.type<HookInput>().pipe(
     Match.discriminators('event')({
-      PreToolUse: (call) => {
-        if (Predicate.or(readsOnly, editsConfig(failure, resolvePath))(call)) {
-          return DecisionSchema.cases.Allow.make({});
-        }
-
-        return DecisionSchema.cases.Deny.make({
-          fix: `${failure.fix} Until it loads, harness-kit lets through only reading, \`harness-kit config check\` and edits of ${Array.join(failure.files, ', ')}.`,
-          reason: failure.message,
-        });
-      },
+      PreToolUse: toolCallDecision(failure, resolvePath),
       SessionStart: () => {
-        return DecisionSchema.cases.Context.make({
-          text: notice(failure),
-        });
+        return Effect.succeed(
+          DecisionSchema.cases.Context.make({
+            text: notice(failure),
+          }),
+        );
       },
       UserPromptSubmit: () => {
-        return DecisionSchema.cases.Context.make({
-          text: notice(failure),
-        });
+        return Effect.succeed(
+          DecisionSchema.cases.Context.make({
+            text: notice(failure),
+          }),
+        );
       },
     }),
     Match.orElse(() => {
-      return DecisionSchema.cases.Allow.make({});
+      return Effect.succeed(DecisionSchema.cases.Allow.make({}));
     }),
   );
 };
@@ -128,14 +159,7 @@ const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath) 
  * configuration never blocks a stop.
  */
 export const brokenConfigPolicies = (failure: ConfigFailure, resolvePath: ResolvePath): readonly Policy[] => {
-  const decide = brokenConfigDecision(failure, resolvePath);
-
-  /**
-   * Decides a call on its own payload alone.
-   */
-  const run = (input: HookInput) => {
-    return Effect.succeed(decide(input));
-  };
+  const run = brokenConfigDecision(failure, resolvePath);
 
   return [
     {

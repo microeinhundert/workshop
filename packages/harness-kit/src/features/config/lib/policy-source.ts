@@ -2,10 +2,10 @@ import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type AdapterAccess, adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
+import { brokenConfigPolicies } from '#src/features/config/lib/broken-config-policy.ts';
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
-import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
 import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';

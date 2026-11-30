@@ -3,13 +3,22 @@ import { Array, Effect, Function, Option, Path, pipe } from 'effect';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
-import { type ShellWrites, shellWrites } from '#src/features/protection/model/shell-writes.ts';
+import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
  */
 export const WRITE_MARKER = />|\b(?:cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|truncate|unlink)\b/u;
+
+/**
+ * The reader of a Bash command's writes, with the shell parser it reads the command by, loaded on the first Bash call
+ * whose writes a Policy asks for, so no other hook call loads the parser for it.
+ */
+const shellWriteReader = loadChunk(() => {
+  return import('#src/features/protection/model/shell-writes.ts');
+});
 
 /**
  * A `PreToolUse` call.
@@ -111,6 +120,7 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
   }
 
   const environment = yield* lineEnvironment(call);
+  const { shellWrites } = yield* shellWriteReader;
 
   return shellWrites(Option.getOrElse(call.toolInput.command, Function.constant('')), {
     cwd: call.cwd,
