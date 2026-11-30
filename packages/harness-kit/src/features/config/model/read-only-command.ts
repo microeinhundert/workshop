@@ -2,6 +2,7 @@ import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, type Re
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { commandArgv, programName } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**
@@ -71,13 +72,6 @@ const withoutPrefixes = (words: readonly string[], prefixes: readonly string[]) 
 };
 
 /**
- * The name of a program, without the folder it is named in.
- */
-const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
-};
-
-/**
  * Whether a command, as its program and arguments, only reads: a program of {@link READING_PROGRAMS}, a reading git
  * subcommand that writes no `--output` file, `find` without a primary that runs or writes, or `rg` without a `--pre`
  * command.
@@ -104,13 +98,6 @@ const argvReadsOnly = (program: string, args: readonly string[]) => {
 };
 
 /**
- * The words of a command as text; a redacted word, which only code builds, counts as no word.
- */
-const textWords = (command: ChildProcess.StandardCommand) => {
-  return Array.filter([command.command, ...command.args], Predicate.isString);
-};
-
-/**
  * Whether a command the line would run only reads; a pipe reads only when each of its commands does.
  */
 const commandReadsOnly = (command: ChildProcess.Command): boolean => {
@@ -118,7 +105,7 @@ const commandReadsOnly = (command: ChildProcess.Command): boolean => {
     return commandReadsOnly(command.left) && commandReadsOnly(command.right);
   }
 
-  const words = textWords(command);
+  const words = commandArgv(command);
 
   return Option.exists(Array.head(words), (program) => {
     return argvReadsOnly(program, Array.drop(words, 1));
@@ -303,7 +290,7 @@ const runsConfigCheck = (command: ChildProcess.Command) => {
     return false;
   }
 
-  const words = textWords(command);
+  const words = commandArgv(command);
 
   return Option.exists(harnessKitArguments(words), (args) => {
     return Array.join(Array.take(withoutConfigFlag(args), 2), ' ') === 'config check';

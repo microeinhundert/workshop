@@ -6273,35 +6273,35 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "b0fd222edb73",
       "coverage": {
-        "planned": 654
+        "tests": ["tests/features/command/lib/command-policy.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
       },
       "cases": [
         {
           "id": "stacks/deny-db-drop/1",
           "fingerprint": "4de8358a367e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
           }
         },
         {
           "id": "stacks/deny-db-drop/2",
           "fingerprint": "668faa091afd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > allow other tasks, mentions and a task whose name only starts like a denied one"]
           }
         },
         {
           "id": "stacks/deny-db-drop/3",
           "fingerprint": "096df7d1130f",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "stacks/deny-db-drop/4",
           "fingerprint": "044ee457e370",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.database.test.ts > see through wrappers: sh -c, zsh -ic, a group, nohup … & and exec"]
           }
         }
       ]
@@ -6377,77 +6377,83 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "f519de8f9980",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.package-manager.test.ts > takes the repository’s own manager and refuses the install commands of every other one",
+          "tests/features/command/lib/command-policy.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"
+        ]
       },
       "cases": [
         {
           "id": "stacks/guard-npm/1",
           "fingerprint": "8dd4e5e17a21",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > denies npm install, nvm use && npm install, and npx shadcn add button with an npx entry"]
           }
         },
         {
           "id": "stacks/guard-npm/2",
           "fingerprint": "6cf3e31dfb78",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes in a sibling checkout: npm ci with the cwd there, cd sibling && npm ci, npm --prefix sibling ci"]
           }
         },
         {
           "id": "stacks/guard-npm/3",
           "fingerprint": "83c48b59b6a9",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > denies npm ci in the repository, cd into it from the sibling, and a cd that comes after npm"]
           }
         },
         {
           "id": "stacks/guard-npm/4",
           "fingerprint": "0651ec1c93cd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"]
           }
         },
         {
           "id": "stacks/guard-npm/5",
           "fingerprint": "a11aefbfb49a",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > keeps spoofed cds blocked: multibyte prose, a subshell, a cd after false &&, after ||, in a pipe, in the background, a quoted --prefix"]
           }
         },
         {
           "id": "stacks/guard-npm/6",
           "fingerprint": "e7b468151e66",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > keeps multi forms blocked when one npm runs in the repository"]
           }
         },
         {
           "id": "stacks/guard-npm/7",
           "fingerprint": "3da0ab5aa89b",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.package-manager.test.ts > passes cd sibling && npm install && npm ci, git status and pnpm install"]
           }
         },
         {
           "id": "stacks/guard-npm/8",
           "fingerprint": "437a0d94bb63",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "stacks/guard-npm/9",
           "fingerprint": "0dd7ccacd4ed",
           "coverage": {
-            "planned": 654
+            "waived": "There is no lib.sh to fail to load: a command Policy that fails, dies or times out is answered by its entry's fail mode (closed by default; an entry may set it open, as the reference's pnpm-only guard failed open), which the dispatcher tests prove."
           }
         },
         {
           "id": "stacks/guard-npm/10",
           "fingerprint": "3a4e1f109630",
           "coverage": {
-            "planned": 654
+            "tests": [
+              "tests/features/command/lib/command-policy.config.test.ts > is inert in a Rails copy and blocks in a pnpm copy, the session folder deciding",
+              "tests/features/command/lib/command-policy.config.test.ts > lets the payload’s cwd decide without CLAUDE_PROJECT_DIR"
+            ]
           }
         }
       ]
@@ -7007,168 +7013,171 @@
       "inventory": "05-ops.md",
       "fingerprint": "32a20e59393d",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context",
+          "tests/features/command/lib/command-policy.test.ts > applies deny before local, local before the production context, and allow before the default"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl/1",
           "fingerprint": "c258529bb228",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context"]
           }
         },
         {
           "id": "ops/guard-kubectl/2",
           "fingerprint": "9f609bacde03",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies an unknown verb and names the override file in the fix"]
           }
         },
         {
           "id": "ops/guard-kubectl/3",
           "fingerprint": "a4a9f29addc3",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > reads k as kubectl: k get passes and k delete is denied"]
           }
         },
         {
           "id": "ops/guard-kubectl/4",
           "fingerprint": "05649f2060b0",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > skips global flags and their values before the verb"]
           }
         },
         {
           "id": "ops/guard-kubectl/5",
           "fingerprint": "7ecdf401b09d",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > allows rollout status and denies rollout restart"]
           }
         },
         {
           "id": "ops/guard-kubectl/6",
           "fingerprint": "c2cfae3f02d1",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > finds the exec in get | grep && exec"]
           }
         },
         {
           "id": "ops/guard-kubectl/7",
           "fingerprint": "4fea2bb885c8",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies CI=1 sudo kubectl delete"]
           }
         },
         {
           "id": "ops/guard-kubectl/8",
           "fingerprint": "3a412b0bf31e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > lets a quoted mention of kubectl pass"]
           }
         },
         {
           "id": "ops/guard-kubectl/9",
           "fingerprint": "9b10f6e4132e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies a production context given by --context, also with = and after the verb"]
           }
         },
         {
           "id": "ops/guard-kubectl/10",
           "fingerprint": "959b3e3b11dd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > matches the production pattern prod anywhere in a context name"]
           }
         },
         {
           "id": "ops/guard-kubectl/11",
           "fingerprint": "edd954f60c6e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/12",
           "fingerprint": "4c778f6384bf",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > a production current context denies reads of kubectl and of a second CLI that reads it"]
           }
         },
         {
           "id": "ops/guard-kubectl/13",
           "fingerprint": "a6547d61cb74",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes kustomize and config current-context in a production context"]
           }
         },
         {
           "id": "ops/guard-kubectl/14",
           "fingerprint": "6787f1d33ccd",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies config use-context"]
           }
         },
         {
           "id": "ops/guard-kubectl/15",
           "fingerprint": "22bb1a742603",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs kubectl config current-context exactly once per line, passing --kubeconfig through"]
           }
         },
         {
           "id": "ops/guard-kubectl/16",
           "fingerprint": "7b0103572872",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs nothing for a line without kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/17",
           "fingerprint": "ac1291ad1aaa",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > denies when the current context cannot be told: kubectl fails or is missing"]
           }
         },
         {
           "id": "ops/guard-kubectl/18",
           "fingerprint": "d1e4807ca78f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit context even where detection would fail"]
           }
         },
         {
           "id": "ops/guard-kubectl/19",
           "fingerprint": "69c0b84253bc",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "ops/guard-kubectl/20",
           "fingerprint": "cc7ccbf503cd",
           "coverage": {
-            "planned": 654
+            "waived": "The hook decodes its payload with Effect Schema (hook-input-codec.ts) and never shells out to jq, so there is no jq to be missing or to fall back from."
           }
         },
         {
           "id": "ops/guard-kubectl/21",
           "fingerprint": "b4211b7bcf9f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/22",
           "fingerprint": "11bd4e2442ee",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > runs nothing for a line without kubectl"]
           }
         },
         {
           "id": "ops/guard-kubectl/23",
           "fingerprint": "e7f8275da5ce",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.kubectl.test.ts > reads the deny verb on the second line of a command"]
           }
         }
       ]
@@ -7178,70 +7187,70 @@
       "inventory": "05-ops.md",
       "fingerprint": "811036650cea",
       "coverage": {
-        "planned": 654
+        "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s", "tests/features/command/lib/command-policy.second-cli.test.ts > expands an alias: opsctl kl passes"]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-second-cli/1",
           "fingerprint": "b4d9c28ad954",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/2",
           "fingerprint": "93d9dbaacc19",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > expands an alias: opsctl kl passes"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/3",
           "fingerprint": "47f1e2201728",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies opsctl kr and opsctl ksh"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/4",
           "fingerprint": "49d73d8a9db7",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > skips a global flag before k8s: opsctl -v k8s pod logs passes"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/5",
           "fingerprint": "6b7dbc1464d6",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies a bare opsctl k8s pod as unknown"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/6",
           "fingerprint": "6053afa3d9c5",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > ignores an opsctl command outside k8s, without looking the context up"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/7",
           "fingerprint": "ee744f95e447",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > denies reads in a production context"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/8",
           "fingerprint": "e4da6b4eaee4",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > an override of opsctl namespace list allows opsctl kn list, while kn switch stays denied"]
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/9",
           "fingerprint": "6d0dd83eeff4",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.second-cli.test.ts > an override that lists opsctl restart leaves it denied"]
           }
         }
       ]
@@ -7251,98 +7260,101 @@
       "inventory": "05-ops.md",
       "fingerprint": "754b7e248c82",
       "coverage": {
-        "planned": 654
+        "tests": [
+          "tests/features/command/lib/command-policy.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context",
+          "tests/features/command/lib/command-policy.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-deny-tokens/1",
           "fingerprint": "0e37f9acf568",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/2",
           "fingerprint": "8fb4215ac434",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside sh -c"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/3",
           "fingerprint": "d3e5db01799e",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply behind xargs with flags and values before it"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/4",
           "fingerprint": "d7f9536b6dcf",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply after an explicit context"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/5",
           "fingerprint": "4d723889c69f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside a command substitution"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/6",
           "fingerprint": "c68d5add5d9c",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply in a heredoc a shell reads: bash <<EOF, cat <<EOF | /bin/sh and /bin/bash <<EOF"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/7",
           "fingerprint": "c839e66703e9",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies a heredoc line that starts with k apply"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/8",
           "fingerprint": "def21d56b96b",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply inside bash -c $'…'"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/9",
           "fingerprint": "fcf304691330",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies apply behind ssh, watch, | sh, | sudo /bin/bash, bash <(…) and bash <<<"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/10",
           "fingerprint": "04c99d360fec",
           "coverage": {
-            "planned": 654
+            "waived": "Deliberate divergence: `timeout 5 \"k apply\"` makes the shell run a program named \"k apply\", which is not kubectl, so @studio/shell-syntax reads no kubectl command in it; the reference treats a wrapper's quoted first argument as live text."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/11",
           "fingerprint": "aa95b1b54695",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > does not mistake an awk program, a quoted mention or a quoted heredoc for apply"]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/12",
           "fingerprint": "628d38941b93",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""]
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/13",
           "fingerprint": "a77cb92e5976",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.tokens.test.ts > allows paths and names that hold argocd: argocd-apps, argocd/apps/x.yaml, argocd/, argocd/overlays"]
           }
         }
       ]
@@ -7363,21 +7375,24 @@
           "id": "ops/guard-kubectl-user-override/1",
           "fingerprint": "49b330922b29",
           "coverage": {
-            "planned": 654
+            "tests": [
+              "tests/features/command/lib/command-policy.override.test.ts > allows kubectl frobnicate through the override",
+              "tests/features/command/lib/command-policy.config.test.ts > gives the entry’s override allow file to the table, whose tool lines add allow entries"
+            ]
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/2",
           "fingerprint": "9f63724161fa",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.override.test.ts > keeps a production context blocked for an override verb"]
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/3",
           "fingerprint": "cb0c0fb6ec3f",
           "coverage": {
-            "planned": 654
+            "tests": ["tests/features/command/lib/command-policy.override.test.ts > keeps a deny verb denied, saying an override only adds allow entries"]
           }
         },
         {

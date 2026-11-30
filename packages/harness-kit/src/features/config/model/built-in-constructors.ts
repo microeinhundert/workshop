@@ -1,6 +1,7 @@
 import { BRANCH_SWITCH_CONSTRUCTOR } from '#src/features/agents/lib/branch-switch-policy.ts';
 import { READONLY_AGENTS_CONSTRUCTOR } from '#src/features/agents/lib/readonly-agent-policy.ts';
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-session-start.ts';
+import { COMMAND_POLICY_CONSTRUCTOR } from '#src/features/command/lib/command-policy-constructor.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { FORGE_GUARD_CONSTRUCTOR } from '#src/features/forge/lib/forge-guard-policy.ts';
 import { BRANCH_NAME_CONSTRUCTOR } from '#src/features/git/lib/branch-name-policy.ts';
@@ -46,4 +47,5 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   NEW_FILE,
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,
+  COMMAND_POLICY_CONSTRUCTOR,
 ];
