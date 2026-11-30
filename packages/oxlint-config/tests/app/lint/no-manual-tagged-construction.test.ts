@@ -60,6 +60,14 @@ ruleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {
       ],
     },
     {
+      code: 'Struct.renameKeys({ _tag: "Ready" }, { value: "data" });',
+      errors: [
+        {
+          messageId: 'manualConstruction',
+        },
+      ],
+    },
+    {
       code: 'handle({ reason: { _tag: "Timeout" } });',
       errors: [
         {
@@ -85,6 +93,10 @@ ruleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {
     "import { Match as M } from 'effect'; M.when({ _tag: 'Ready' }, handleReady);",
     "import * as M from 'effect/Match'; M.whenOr({ _tag: 'Ready' }, handleReady);",
     'const { when } = Match; when({ _tag: "Ready" }, handleReady);',
+    'Schema.encodeKeys({ _tag: "hook_event_name", sessionId: "session_id" });',
+    "import * as S from 'effect/Schema'; S.encodeKeys({ _tag: 'type' });",
+    'Struct.renameKeys(input, { _tag: "kind" });',
+    'Struct.renameKeys({ _tag: "kind" })(input);',
     'Ready.make({ value });',
     'new NotFound({ id });',
     '({ _tag: tag, value });',
