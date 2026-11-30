@@ -51,6 +51,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-long-boolean-expression': 'error',
   'studio/no-loops': 'error',
   'studio/no-manual-effect-error-tag': 'error',
+  'studio/no-manual-scope-transfer': 'error',
   // Enabled for source below; a test may take a permit by hand to hold a semaphore while it checks a waiter.
   'studio/no-manual-semaphore-permits': 'off',
   'studio/no-manual-tag-comparison': 'error',
