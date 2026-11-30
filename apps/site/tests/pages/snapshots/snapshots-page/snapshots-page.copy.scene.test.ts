@@ -53,56 +53,6 @@ const copying = (pageId: number) => {
 const COPY_TOAST = ToastIdSchema.make('snapshot-id-copy');
 
 describe('Snapshots page copy of a snapshot ID', () => {
-  it.effect('copies the ID of the tile whose Copy ID button is pressed, and confirms it with a toast', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsPageScene({
-        route: routeNaming(undefined),
-      });
-
-      scene
-        .loaded('snapshots', [GALLERY])
-        .click(
-          HtmlLocator.role('button', {
-            name: 'Copy ID of Photo 2',
-          }),
-        )
-        .resolve(copying(2), SnapshotsPageMessage.SucceededCopySnapshotId())
-        .sent(
-          ToastProvider,
-          Toasts.show({
-            id: COPY_TOAST,
-            message: 'Snapshot ID copied',
-            tone: 'success',
-          }),
-        );
-    });
-  });
-
-  it.effect('tells the person to copy it by hand when the browser refuses the copy', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsPageScene({
-        route: routeNaming(undefined),
-      });
-
-      scene
-        .loaded('snapshots', [GALLERY])
-        .click(
-          HtmlLocator.role('button', {
-            name: 'Copy ID of Photo 1',
-          }),
-        )
-        .resolve(copying(1), SnapshotsPageMessage.FailedCopySnapshotId())
-        .sent(
-          ToastProvider,
-          Toasts.show({
-            id: COPY_TOAST,
-            message: 'The ID could not be copied. Select it and copy it by hand.',
-            tone: 'failure',
-          }),
-        );
-    });
-  });
-
   it.effect('copies the ID of the snapshot the lightbox shows when the lightbox asks for it', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({

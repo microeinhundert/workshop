@@ -132,6 +132,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-record-is-empty': 'error',
   'studio/prefer-string-concat': 'error',
   'studio/prefer-struct-assign': 'error',
+  'studio/prefer-studio-select': 'error',
   'studio/readonly-types': 'error',
   'studio/redacted-secret-config': 'error',
   'studio/require-block-comments': 'error',

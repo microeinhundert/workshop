@@ -1,44 +1,26 @@
 // @vitest-environment happy-dom
 
 import { Router } from '@effect/ui';
-import { RadioGroup, RadioGroupEvents } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import type { SnapshotPageSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Effect } from 'effect';
 
+import { SnapshotFilterDialogEvents } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';
+import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
-import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
- * A page of one snapshot whose categories say it was taken outdoors.
+ * The chip that takes the filter that reads `label` off.
  */
-const OUTDOOR_PAGE: typeof SnapshotPageSchema.Type = {
-  scan: CLEAN_SCAN,
-  snapshots: [
-    {
-      ...commonsSnapshotTakenOn(1, '2024-06-02'),
-      setting: {
-        reasons: ['Category: Beer gardens in Bavaria'],
-        status: 'outdoor',
-      },
-    },
-  ],
-};
-
-/**
- * The chip of a scene.
- */
-const chipOf = (name: string) => {
-  return HtmlLocator.role('radio', {
-    name,
+const removeChipOf = (label: string) => {
+  return HtmlLocator.role('button', {
+    name: `Remove ${label}`,
   });
 };
 
 describe('Snapshots page words', () => {
-  it.effect('writes the free text into the address as it is typed', () => {
+  it.effect('writes the free text the dialog asks for into the address', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
@@ -46,11 +28,12 @@ describe('Snapshots page words', () => {
 
       scene
         .keepPending('snapshots')
-        .type(
-          HtmlLocator.role('searchbox', {
-            name: 'Search',
+        .childEmit(
+          SnapshotFilterDialog,
+          SnapshotFilterDialogEvents.RequestedFilter({
+            name: 'text',
+            value: 'Biergarten',
           }),
-          'Biergarten',
         )
         .resolve(
           Router.PatchSearch.make({
@@ -66,7 +49,7 @@ describe('Snapshots page words', () => {
     });
   });
 
-  it.effect('writes a scene chip into the address when it is pressed', () => {
+  it.effect('writes a scene the dialog asks for into the address', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
@@ -75,8 +58,9 @@ describe('Snapshots page words', () => {
       scene
         .keepPending('snapshots')
         .childEmit(
-          RadioGroup,
-          RadioGroupEvents.cases.Picked.make({
+          SnapshotFilterDialog,
+          SnapshotFilterDialogEvents.RequestedFilter({
+            name: 'scene',
             value: 'gastronomy',
           }),
         )
@@ -94,7 +78,7 @@ describe('Snapshots page words', () => {
     });
   });
 
-  it.effect('shows the chip of the address chosen, and clears the scene with its button', () => {
+  it.effect('shows a chip for the scene and the words of the address, and takes the scene off with its chip', () => {
     return Effect.gen(function* () {
       const route = StudioRoute.Snapshots({
         search: {
@@ -109,15 +93,9 @@ describe('Snapshots page words', () => {
 
       scene
         .keepPending('snapshots')
-        .expect(chipOf('Events'))
-        .toHaveAttribute('aria-checked', 'true')
-        .expect(chipOf('Gastronomy'))
-        .toHaveAttribute('aria-checked', 'false')
-        .click(
-          HtmlLocator.role('button', {
-            name: 'Clear scene',
-          }),
-        )
+        .expect(removeChipOf('“Sommer”'))
+        .toExist()
+        .click(removeChipOf('Events'))
         .resolve(
           Router.PatchSearch.make({
             history: 'replace',
@@ -129,19 +107,6 @@ describe('Snapshots page words', () => {
           }),
           'navigated',
         );
-    });
-  });
-
-  it.effect('shows the evidence of a known setting on the tile', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsPageScene({
-        route: StudioRoute.Snapshots(),
-      });
-
-      scene
-        .loaded('snapshots', [OUTDOOR_PAGE])
-        .expect(tileFactsOf('Photo 1'))
-        .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guaranteeOutdoors · Category: Beer gardens in Bavaria');
     });
   });
 });

@@ -20,7 +20,6 @@ import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
  */
 export interface SnapshotsPageBodyOptions {
   readonly props: {
-    readonly isSavedAsDefaults: boolean;
     readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly query: SnapshotQuery;
     readonly results: SnapshotsPageResults;
@@ -33,15 +32,6 @@ export interface SnapshotsPageBodyOptions {
  */
 const openedSnapshot = (id: SnapshotId) => {
   return SnapshotsPageMessage.OpenedSnapshot({
-    id,
-  });
-};
-
-/**
- * The message for a press on the Copy ID button of the snapshot of an id.
- */
-const copiedSnapshotId = (id: SnapshotId) => {
-  return SnapshotsPageMessage.RequestedCopySnapshotId({
     id,
   });
 };
@@ -110,7 +100,6 @@ const SnapshotsPageList = (h: Html.H<typeof SnapshotsPageMessage.Type>, options:
   const { results, route } = options.props;
 
   return SnapshotList(h, {
-    onCopyId: copiedSnapshotId,
     onFavorite: toggledFavorite,
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
@@ -172,10 +161,10 @@ const SnapshotsPageCollectionsBody = (h: Html.H<typeof SnapshotsPageMessage.Type
 
 /**
  * The page's body: the favorites or a collection in the gallery's layout, the person's collections, otherwise the
- * filters beside the gallery of the search.
+ * gallery of the search.
  */
 export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageBodyOptions) => {
-  const { isSavedAsDefaults, query, results, route } = options.props;
+  const { query, results, route } = options.props;
 
   if (isFavoritesRoute(route) || isCollectionRoute(route)) {
     return SnapshotsPageSavedBody(h, options);
@@ -186,16 +175,12 @@ export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, o
   }
 
   return SnapshotsPageContent(h, {
-    onChangeFilter: SnapshotsPageMessage.ChangedSnapshotFilter,
-    onCopyId: copiedSnapshotId,
     onFavorite: toggledFavorite,
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
     onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
-    onSaveDefaults: SnapshotsPageMessage.ClickedSaveDefaults(),
     props: {
       favoriteIds: favoriteIdsOf(results),
-      isSavedAsDefaults,
       query,
       rejectedIds: rejectedIdsOf(results.rejections),
       result: results.snapshots,

@@ -38,14 +38,9 @@ export const SnapshotsPageProps = Schema.Struct({
  * deleted one, or put a snapshot in one or took it out), which the page saves like every other choice.
  */
 export const SnapshotsPageMessage = UiSchema.TaggedEnum({
-  ChangedSnapshotFilter: {
-    name: SnapshotFilterNameSchema,
-    value: Schema.String,
-  },
   ChangedSnapshotsPath: {
     path: Schema.String,
   },
-  ClickedSaveDefaults: {},
   ClosedSnapshot: {},
   CompletedReadRejectionTime: {
     chosenAt: Schema.DateTimeUtcFromString,
@@ -68,6 +63,10 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
   RequestedCopySnapshotId: {
     id: SnapshotIdSchema,
   },
+  RequestedFilterSnapshots: {
+    name: SnapshotFilterNameSchema,
+    value: Schema.String,
+  },
   RequestedMoreSnapshots: {},
   RequestedMoveSnapshot: {
     direction: Schema.Literals(['next', 'previous']),
@@ -79,6 +78,7 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     id: SnapshotIdSchema,
     ...SnapshotAssessmentDraftSchema.fields,
   },
+  RequestedSaveDefaultsSnapshots: {},
   RequestedToggleFavoriteSnapshot: {
     id: SnapshotIdSchema,
   },

@@ -1,0 +1,46 @@
+/**
+ * A chip: the words of a filter that narrows the search and a cross that takes it off, a pill of glass that lightens under
+ * the pointer and shrinks as it is pressed.
+ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-hairline) var(--space-2) var(--space-hairline) var(--space-3);
+  border: var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  color: var(--color-ink);
+  font-size: var(--font-size-caption);
+  transition:
+    background-color var(--spring-snappy),
+    transform var(--spring-bouncy);
+}
+
+.chip:hover {
+  background-color: var(--color-control);
+}
+
+.chip:active {
+  transform: scale(var(--scale-pressed));
+}
+
+.label {
+  min-width: 0;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.remove svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}

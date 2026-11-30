@@ -89,6 +89,42 @@ layer(TestHost.layer())('Form field', (it) => {
     });
   });
 
+  it.effect('draws its icon in front of its control, hidden from assistive technology, and makes room for it', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedView((h) => {
+        return h.div.children(
+          FormField(h, {
+            control: (field) => {
+              return field.control(h.input).class(FORM_FIELD_CONTROL).attr('name', 'name');
+            },
+            icon: h.span.attr('data-icon', 'person'),
+            props: {
+              id: FormFieldIdSchema.make('name'),
+              label: 'Name',
+            },
+          }),
+        );
+      });
+
+      const icon = view.querySelector('[data-icon="person"]');
+
+      assert.strictEqual(icon?.parentElement?.getAttribute('aria-hidden'), 'true');
+      assert.strictEqual(icon?.parentElement?.nextElementSibling?.id, 'name');
+      assert.isTrue(pipe(view.querySelector('#name')?.parentElement?.className ?? '', String.includes('prefixed')));
+      const violations = yield* accessibilityViolations(view);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('draws no icon well while it has no icon', () => {
+    return Effect.gen(function* () {
+      const view = yield* nameField(false);
+
+      assert.isNull(view.querySelector('[aria-hidden="true"]'));
+    });
+  });
+
   it.effect('shows the verdict and the first error of its validation', () => {
     return Effect.gen(function* () {
       const view = yield* validatedNameField;

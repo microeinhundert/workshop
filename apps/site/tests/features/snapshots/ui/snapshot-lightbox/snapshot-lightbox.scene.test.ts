@@ -241,6 +241,23 @@ describe('Snapshot lightbox scene', () => {
     });
   });
 
+  it.effect('asks to close the snapshot with one Escape, which the open details sheet hears first', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .childEmit(
+          Drawer,
+          LIGHTBOX_SHEET_KEY,
+          DrawerEvents.RequestedClose({
+            reason: 'escape-key',
+          }),
+        )
+        .emitted(SnapshotLightboxEvents.RequestedClose());
+    });
+  });
+
   it.effect('closes its details sheet, found by its key, without asking to close the snapshot', () => {
     return Effect.gen(function* () {
       const scene = yield* lightboxScene(OPEN_AT_FIRST);

@@ -52,14 +52,14 @@ export const choiceValue = (query: SnapshotQuery, name: SnapshotFilterName) => {
 /**
  * The value of a filter's default choice, as the search before a person narrows it holds it.
  */
-const defaultValue = (choice: SnapshotFilterChoice) => {
+export const defaultValue = (choice: SnapshotFilterChoice) => {
   return choiceValue(DEFAULT_SNAPSHOT_QUERY, choice.name);
 };
 
 /**
  * The label of a filter's current choice.
  */
-const choiceLabel = (choice: SnapshotFilterChoice, query: SnapshotQuery) => {
+export const choiceLabel = (choice: SnapshotFilterChoice, query: SnapshotQuery) => {
   const value = choiceValue(query, choice.name);
 
   return Option.match(

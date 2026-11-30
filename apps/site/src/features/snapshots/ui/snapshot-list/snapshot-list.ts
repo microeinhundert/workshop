@@ -11,14 +11,13 @@ import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-fa
 import styles from '#src/features/snapshots/ui/snapshot-list/snapshot-list.module.css';
 
 /**
- * Options of {@link SnapshotList}: the messages a press on a snapshot (`onOpen`), its Copy ID button (`onCopyId`) and its
+ * Options of {@link SnapshotList}: the messages a press on a snapshot (`onOpen`) and its
  * favorite and reject keys (`onFavorite`, `onReject`) send, the message the grid sends when it reaches its end
  * (`onRequestMore`), and, as its `props`, the snapshots to show, the saved list's result as its query holds it (a
  * saved snapshot's list is favorites or one collection's), what it says while it is empty, the label of its loading
  * region and the ids of the snapshots that are favorites.
  */
 export interface SnapshotListOptions<Msg> {
-  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
