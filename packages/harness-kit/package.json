@@ -43,6 +43,7 @@
   },
   "scripts": {
     "build": "vp pack",
+    "coverage:matrix": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
