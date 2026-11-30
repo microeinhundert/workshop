@@ -33,7 +33,7 @@ A new paid generation of a finished generation's saved input under its own reque
 _Avoid_: Retry, rerun, regenerate, duplicate
 
 **Snapshot**:
-A photograph a provider (Wikimedia Commons) holds that the Snapshot Finder found as a candidate scene for a composition, known by its snapshot ID `<provider>:<providerId>` (`commons:128734512`); it is not a Studio image, and the finder stores none of its bytes. Its capture date counts only as its evidence states it, never its upload time.
+A photograph a provider (Wikimedia Commons) holds that the Snapshot Finder found as a candidate scene for a composition, known by its snapshot ID `<provider>:<providerId>` (`commons:128734512`); it is not a Studio image, and the finder stores none of its bytes. Its capture date counts only as its evidence states it, never its upload time, and its location only as its evidence states it: the camera's coordinates (GPS-supported), capture-location metadata (metadata-supported), categories and tags (inferred) or none (unknown), never the uploader's location or the depicted place.
 _Avoid_: Stock photo, scene image, search result, picture
 
 **Stage catalog**:

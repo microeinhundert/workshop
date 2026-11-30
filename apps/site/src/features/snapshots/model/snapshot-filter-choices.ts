@@ -1,28 +1,14 @@
-import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, Struct } from 'effect';
 
+import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
+import { LOCATION_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-location-choices.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
-
-/**
- * One choice of a filter: the value its address carries, empty for no value, and how it reads.
- */
-export interface SnapshotFilterOption {
-  readonly label: string;
-  readonly value: string;
-}
-
-/**
- * A filter the sidebar offers as a list of choices: its name, its label and its choices, in the order it shows them.
- */
-export interface SnapshotFilterChoice {
-  readonly label: string;
-  readonly name: SnapshotFilterName;
-  readonly options: readonly SnapshotFilterOption[];
-}
 
 /**
  * The filters the sidebar offers as choices, in the order it shows them.
  */
 export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
+  ...LOCATION_FILTER_CHOICES,
   {
     label: 'Licence',
     name: 'licenceMode',
@@ -276,13 +262,38 @@ const licenceRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] 
 };
 
 /**
+ * The relaxation that includes locations inferred from categories and tags, while a country or a place is asked for
+ * and only the camera's coordinates and capture-location metadata count. A location nothing supports is never let in.
+ */
+const locationRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
+  const isAsking = Predicate.isNotUndefined(query.country) || Predicate.isNotUndefined(query.place);
+
+  if (!isAsking || query.locationEvidence !== 'strict') {
+    return [];
+  }
+
+  return [
+    {
+      label: 'Include locations inferred from categories and tags',
+      relaxed: withChoice(query, 'locationEvidence', 'with-inferred'),
+    },
+  ];
+};
+
+/**
+ * The filters whose non-default choice widens the search (noncommercial licences, inferred locations): a relaxation
+ * includes them, and never drops them.
+ */
+const WIDENED_BY_RELAXATION: readonly SnapshotFilterName[] = ['licenceMode', 'locationEvidence'];
+
+/**
  * The relaxations filters offer when nothing passes: each filter that narrows the search, set back to its default one
  * at a time, the typed camera model dropped, and noncommercial licences included while only commercial ones are. The
  * capture window and the strict authenticity and licence rules are never relaxed.
  */
 export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
   const narrowed = Array.filter(SNAPSHOT_FILTER_CHOICES, (choice) => {
-    return choice.name !== 'licenceMode' && choiceValue(query, choice.name) !== defaultValue(choice);
+    return !Array.contains(WIDENED_BY_RELAXATION, choice.name) && choiceValue(query, choice.name) !== defaultValue(choice);
   });
 
   const filters = Array.map(narrowed, (choice): SnapshotRelaxation => {
@@ -292,5 +303,5 @@ export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation
     };
   });
 
-  return [...filters, ...modelRelaxation(query), ...licenceRelaxation(query)];
+  return [...filters, ...modelRelaxation(query), ...licenceRelaxation(query), ...locationRelaxation(query)];
 };

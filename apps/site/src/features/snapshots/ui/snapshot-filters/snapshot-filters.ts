@@ -3,7 +3,8 @@ import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/f
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
 import { Array } from 'effect';
 
-import { choiceValue, SNAPSHOT_FILTER_CHOICES, type SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
+import { choiceValue, SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotFilterName, SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 

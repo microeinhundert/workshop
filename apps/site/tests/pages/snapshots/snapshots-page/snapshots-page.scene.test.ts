@@ -69,7 +69,7 @@ describe('Snapshots page scene', () => {
       scene
         .loaded('snapshots', [FIRST_PAGE])
         .expect(tileOf('Photo 1'))
-        .toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
+        .toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
         .expect(tileOf('Photo 1'))
         .toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg');
     });
@@ -216,7 +216,7 @@ describe('Snapshots page scene', () => {
           }),
         )
         .toHaveText(
-          'Capture date: in the last five yearsLicence: Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)Original size: At least 24 MPOrientation: Any orientationAspect ratio: Any aspect ratioCamera: Any cameraAuthenticity: Reviewable: no AI, stylized or heavily processed photos',
+          'Capture date: in the last five yearsCountry: Any countryPlace: AnywhereLocation evidence: Strict: the camera’s coordinates or capture-location metadataLicence: Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)Original size: At least 24 MPOrientation: Any orientationAspect ratio: Any aspect ratioCamera: Any cameraAuthenticity: Reviewable: no AI, stylized or heavily processed photos',
         )
         .expect(
           HtmlLocator.role('list', {

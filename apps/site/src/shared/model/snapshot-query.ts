@@ -1,4 +1,7 @@
+import { CountryCodeSchema } from '@studio/image-search/shared/model/geography/country-code.ts';
+import { PlaceIdSchema } from '@studio/image-search/shared/model/geography/place-id.ts';
 import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
+import { LocationEvidenceFilterSchema } from '@studio/image-search/shared/model/location-filter.ts';
 import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
 import { Effect, Schema } from 'effect';
 
@@ -12,9 +15,12 @@ export const SnapshotQuerySchema = Schema.Struct({
   authenticity: AuthenticityFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.authenticity))),
   camera: CameraFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.camera))),
   cameraModel: Schema.optionalKey(Schema.NonEmptyString),
+  country: Schema.optionalKey(CountryCodeSchema),
   licenceMode: LicenceModeSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.licenceMode))),
+  locationEvidence: LocationEvidenceFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.locationEvidence))),
   minMegapixels: Schema.optionalKey(Schema.FiniteFromString.check(Schema.isGreaterThan(0))),
   orientation: OrientationFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.orientation))),
+  place: Schema.optionalKey(PlaceIdSchema),
 });
 
 /**
@@ -25,7 +31,7 @@ export type SnapshotQuery = typeof SnapshotQuerySchema.Type;
 
 /**
  * The Snapshot Finder's search before a person narrows it, from the same defaults its address decodes to: every
- * filter at its default, no camera model and no minimum size.
+ * filter at its default, no camera model, no minimum size, no country and no place.
  */
 export const DEFAULT_SNAPSHOT_QUERY: SnapshotQuery = DEFAULT_SNAPSHOT_FILTERS;
 
@@ -33,7 +39,7 @@ export const DEFAULT_SNAPSHOT_QUERY: SnapshotQuery = DEFAULT_SNAPSHOT_FILTERS;
  * The filters of the Snapshot Finder, by the names its address carries them under: every field of
  * {@link SnapshotQuerySchema}.
  */
-export const SnapshotFilterNameSchema = Schema.Literals(['aspect', 'authenticity', 'camera', 'cameraModel', 'licenceMode', 'minMegapixels', 'orientation'] satisfies readonly (keyof typeof SnapshotQuerySchema.fields)[]);
+export const SnapshotFilterNameSchema = Schema.Literals(['aspect', 'authenticity', 'camera', 'cameraModel', 'country', 'licenceMode', 'locationEvidence', 'minMegapixels', 'orientation', 'place'] satisfies readonly (keyof typeof SnapshotQuerySchema.fields)[]);
 
 /**
  * A filter of the Snapshot Finder, by the name its address carries it under.
