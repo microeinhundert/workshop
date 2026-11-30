@@ -7,9 +7,10 @@ import { onFreshSite, type SeededState } from '#src/features/run/lib/fresh-site.
 
 /**
  * A spec to run on a Site: its file by its path inside this package, the folder its report and artifacts go to, and
- * any environment variables of its own.
+ * any environment variables of its own, and any extra arguments for `playwright test`.
  */
 export interface SiteSpec {
+  readonly args?: readonly string[];
   readonly output: string;
   readonly spec: string;
   readonly variables?: {

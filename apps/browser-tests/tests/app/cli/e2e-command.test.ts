@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Match, Path } from 'effect';
+import { Effect, FileSystem, Match, Path, Ref } from 'effect';
 import { Command } from 'effect/cli';
 
 import { e2eCommand } from '#src/app/cli/e2e-command.ts';
@@ -8,6 +8,14 @@ import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { failedFor, PASSED, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
+
+/**
+ * A flow walked by a stubbed run: the Playwright arguments it got and its output folder.
+ */
+interface KeptRun {
+  readonly args: readonly string[];
+  readonly output: string;
+}
 
 /**
  * The `e2e` command line, run on the given arguments.
@@ -52,6 +60,95 @@ layer(NodeServices.layer)('E2e command', (it) => {
       const message = yield* toolFailureMessage(e2e([]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       assert.include(message, 'library: no image');
+    });
+  });
+
+  it.effect('walks only the flows --flow names, and rejects a name that is no flow', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const walked = yield* Ref.make<readonly string[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub(({ output }) => {
+        return Effect.as(
+          Ref.update(walked, (names) => {
+            return [...names, path.basename(output)];
+          }),
+          PASSED,
+        );
+      });
+
+      yield* e2e(['--flow', 'grid', '--flow', 'groups']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const walkedFlows = yield* Ref.get(walked);
+
+      assert.deepStrictEqual(walkedFlows, ['grid', 'groups']);
+
+      const message = yield* toolFailureMessage(e2e(['--flow', 'nowhere']).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'No such critical flow: nowhere.');
+      const walkedAfter = yield* Ref.get(walked);
+
+      assert.deepStrictEqual(walkedAfter, ['grid', 'groups']);
+    });
+  });
+
+  it.effect('keeps the output of each flow in the --output folder with a trace of a failure, and names it when a flow fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fileSystem.makeTempDirectoryScoped();
+      const folder = path.join(root, 'kept', 'e2e');
+      const runs = yield* Ref.make<readonly KeptRun[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub(({ args = [], output }) => {
+        return Effect.as(
+          Ref.update(runs, (all) => {
+            return [
+              ...all,
+              {
+                args,
+                output,
+              },
+            ];
+          }),
+          failedFor('no image'),
+        );
+      });
+
+      const message = yield* toolFailureMessage(e2e(['--flow', 'library', '--output', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'library: no image');
+      const kept = yield* Ref.get(runs);
+      const folderExists = yield* fileSystem.exists(folder);
+
+      assert.deepStrictEqual(kept, [
+        {
+          args: ['--trace', 'retain-on-failure'],
+          output: path.join(folder, 'library'),
+        },
+      ]);
+      assert.isTrue(folderExists);
+    });
+  });
+
+  it.effect('records no trace and keeps nothing without --output', () => {
+    return Effect.gen(function* () {
+      const argsOfRuns = yield* Ref.make<readonly (readonly string[])[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub(({ args = [] }) => {
+        return Effect.as(
+          Ref.update(argsOfRuns, (all) => {
+            return [...all, args];
+          }),
+          PASSED,
+        );
+      });
+
+      yield* e2e(['--flow', 'connect']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const recorded = yield* Ref.get(argsOfRuns);
+
+      assert.deepStrictEqual(recorded, [[]]);
     });
   });
 
