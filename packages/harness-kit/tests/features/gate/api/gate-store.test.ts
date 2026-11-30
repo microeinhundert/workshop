@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { Duration, Effect, FileSystem, Option, Path } from 'effect';
 
-import { openStore, readHolder, removeEntry } from '#src/features/gate/api/gate-store.ts';
+import { openStore, pollInterval, readHolder, removeEntry } from '#src/features/gate/api/gate-store.ts';
 import { GATE_SERVICES } from '#tests/helpers/gate-runs.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
@@ -59,6 +59,30 @@ layer(GATE_SERVICES)('Gate store', (it) => {
       yield* removeEntry(lock);
 
       assert.deepStrictEqual(holder, Option.none());
+    });
+  });
+
+  it.effect('the poll interval is 5 seconds by default and refuses anything but whole milliseconds above 0', () => {
+    return Effect.gen(function* () {
+      const unset = yield* pollInterval.pipe(withEnvironment({}));
+
+      const zero = yield* pollInterval.pipe(
+        withEnvironment({
+          HARNESS_KIT_GATE_POLL_MILLIS: '0',
+        }),
+        Effect.flip,
+      );
+
+      const word = yield* pollInterval.pipe(
+        withEnvironment({
+          HARNESS_KIT_GATE_POLL_MILLIS: 'soon',
+        }),
+        Effect.flip,
+      );
+
+      assert.deepStrictEqual(unset, Duration.seconds(5));
+      assert.include(zero.message, 'HARNESS_KIT_GATE_POLL_MILLIS must be a whole number of milliseconds above 0');
+      assert.strictEqual(word._tag, 'GateFailed');
     });
   });
 });

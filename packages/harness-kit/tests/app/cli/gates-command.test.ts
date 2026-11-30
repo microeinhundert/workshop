@@ -284,4 +284,17 @@ layer(SESSION_STATE_LAYER, {
       assert.strictEqual(failed._tag, 'ShowHelp');
     });
   });
+
+  it.effect('a derived gate whose file cannot be read fails the resolve, naming the file', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository('api', [TRANSLATIONS], {
+        'package.json/README.md': 'a folder, not a file\n',
+      });
+
+      const resolved = yield* resolveIn(root, []);
+
+      assert.strictEqual(resolved.code, 1);
+      assert.include(resolved.errors, 'package.json could not be read');
+    });
+  });
 });

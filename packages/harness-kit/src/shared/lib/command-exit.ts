@@ -18,8 +18,11 @@ export const exitWith = Effect.fn('exitWith')(function* (exitCode: number, messa
 
 /**
  * Ends a subcommand that was interrupted (a `SIGINT` or `SIGTERM` to the program) with the given exit code: an
- * interruption annotated with Effect's `Runtime.InterruptExitCode`, since the interruption the signal started replaces
- * any failure once the subcommand's uninterruptible region ends.
+ * interruption annotated with Effect's `Runtime.InterruptExitCode`. The program ends with the signal's own
+ * interruption too, unannotated, and a failure raised instead would not reach the teardown, since the pending
+ * interruption ends the program as interrupted once the subcommand's uninterruptible region is left; so the cause
+ * holds both interruptions and `failClosedTeardown` takes the largest annotated code. `Fiber.interruptAs` with the
+ * annotation does not fit: it waits for the fiber it interrupts to end, here the subcommand's own.
  */
 export const interruptWith = (exitCode: number) => {
   return Effect.failCause(Cause.annotate(Cause.interrupt(), Context.make(Runtime.InterruptExitCode, exitCode)));

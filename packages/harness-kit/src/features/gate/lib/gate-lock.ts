@@ -188,3 +188,35 @@ export const releaseLock = Effect.fn('releaseLock')(function* (store: GateStore,
 
   yield* removeEntry(lock);
 });
+
+/**
+ * Runs `use` while the run holds the lock of its repository root: waits for the lock as {@link acquireLock} does, runs
+ * `use` once it is held and releases the lock after, however `use` ends; none, without running `use`, when the deadline
+ * passed while it waited. The release is attached in the same uninterruptible step that takes the lock
+ * (`Effect.acquireUseRelease`), so an interruption right after the lock is taken still releases it; the wait itself
+ * stays interruptible, and an interruption while it waits releases a lock it took on the way.
+ */
+export const withLock = <Value, Failure, Requirements>(wait: LockWait, use: Effect.Effect<Value, Failure, Requirements>) => {
+  /**
+   * Releases the run's lock, ignoring a failure to look at it.
+   */
+  const release = Effect.ignore(releaseLock(wait.store, wait.lock, wait.runId));
+
+  return Effect.acquireUseRelease(
+    acquireLock(wait).pipe(Effect.interruptible, Effect.onInterrupt(Function.constant(release))),
+    (held) => {
+      if (!held) {
+        return Effect.succeedNone;
+      }
+
+      return Effect.asSome(use);
+    },
+    (held) => {
+      if (!held) {
+        return Effect.void;
+      }
+
+      return release;
+    },
+  );
+};

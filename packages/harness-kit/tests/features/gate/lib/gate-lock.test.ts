@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Duration, Effect, Exit, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { lockOf, openStore, readHolder } from '#src/features/gate/api/gate-store.ts';
-import { isRunAlive } from '#src/features/gate/lib/gate-lock.ts';
+import { isRunAlive, withLock } from '#src/features/gate/lib/gate-lock.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { DEAD_PID, GATE_SERVICES, inGateStore, locksIn, onlyRunFile, ownGroup, printedLines, shellGate } from '#tests/helpers/gate-runs.ts';
@@ -140,6 +140,31 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
       const locks = yield* locksIn(store);
 
       assert.strictEqual(record, 'exited 0\n');
+      assert.deepStrictEqual(locks, []);
+    });
+  });
+
+  it.effect('an interruption right after the lock is taken releases it', () => {
+    return Effect.gen(function* () {
+      const store = yield* temporaryDirectory({});
+      const opened = yield* openStore().pipe(inGateStore(store));
+      const lock = yield* lockOf(opened, store);
+
+      const ended = yield* withLock(
+        {
+          deadline: Number.MAX_SAFE_INTEGER,
+          lock,
+          onQueued: Function.constant(Effect.void),
+          poll: Duration.millis(50),
+          runId: RunIdSchema.make('test.20261130T205137123.1'),
+          store: opened,
+        },
+        Effect.interrupt,
+      ).pipe(Effect.exit);
+
+      const locks = yield* locksIn(store);
+
+      assert.isTrue(Exit.hasInterrupts(ended));
       assert.deepStrictEqual(locks, []);
     });
   });

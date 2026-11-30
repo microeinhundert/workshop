@@ -1,6 +1,7 @@
-import { Array, Config, DateTime, Duration, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Config, DateTime, Duration, Effect, FileSystem, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { RECORD_SUFFIX, type RunId, RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { FOLDER_MODE, temporaryStateRoot, trusted } from '#src/features/session/api/state-entry.ts';
 
@@ -243,6 +244,21 @@ export const mutexAge = Effect.fn('mutexAge')(function* (mutex: string) {
 const DEFAULT_POLL = Duration.seconds(5);
 
 /**
- * How long a waiting run and `gate await` sleep between looks: `HARNESS_KIT_GATE_POLL_MILLIS`, else 5 seconds.
+ * The variable that sets how often waiting runs and awaits look.
  */
-export const pollInterval = Config.Int('HARNESS_KIT_GATE_POLL_MILLIS').pipe(Config.map(Duration.millis), Config.withDefault(DEFAULT_POLL), Effect.orElseSucceed(Function.constant(DEFAULT_POLL)));
+const POLL_VARIABLE = 'HARNESS_KIT_GATE_POLL_MILLIS';
+
+/**
+ * How long a waiting run and `gate await` sleep between looks: `HARNESS_KIT_GATE_POLL_MILLIS`, a whole number of
+ * milliseconds above 0, else 5 seconds. Any other value fails with `GateFailed` naming it, so a typo neither slows every
+ * wait to the default nor makes a wait spin.
+ */
+export const pollInterval = Config.schema(Schema.Int.check(Schema.isGreaterThan(0)), POLL_VARIABLE).pipe(
+  Config.map(Duration.millis),
+  Config.withDefault(DEFAULT_POLL),
+  Effect.mapError((error) => {
+    return GateFailed.make({
+      message: `harness-kit gate: ${POLL_VARIABLE} must be a whole number of milliseconds above 0: ${error.message}`,
+    });
+  }),
+);

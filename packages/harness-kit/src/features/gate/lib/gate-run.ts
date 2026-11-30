@@ -2,7 +2,7 @@ import { Cause, Clock, Console, DateTime, Duration, Effect, Function, Number, Op
 
 import { runCommand, runnerPid } from '#src/features/gate/api/gate-processes.ts';
 import { type GateStore, lockOf, openStore, pollInterval, type RunFiles, runFilesIn, writeAtomically } from '#src/features/gate/api/gate-store.ts';
-import { acquireLock, releaseLock } from '#src/features/gate/lib/gate-lock.ts';
+import { withLock } from '#src/features/gate/lib/gate-lock.ts';
 import { GateOutcome, outcomeExitCode, outcomeText } from '#src/features/gate/model/gate-outcome.ts';
 import { type GateCall, type GateRequest, requireGateRequest } from '#src/features/gate/model/gate-request.ts';
 import { type RunId, runIdOf } from '#src/features/gate/model/gate-run-id.ts';
@@ -77,28 +77,28 @@ const runExclusive = Effect.fnUntraced(function* (run: StartedRun) {
   const lock = yield* lockOf(run.store, root);
   const poll = yield* pollInterval;
 
-  const held = yield* acquireLock({
-    deadline: run.deadline,
-    lock,
-    onQueued: (holder) => {
-      return say(run, `queued behind ${holder}`);
+  const ran = yield* withLock(
+    {
+      deadline: run.deadline,
+      lock,
+      onQueued: (holder) => {
+        return say(run, `queued behind ${holder}`);
+      },
+      poll,
+      runId: run.runId,
+      store: run.store,
     },
-    poll,
-    runId: run.runId,
-    store: run.store,
-  }).pipe(
-    Effect.onInterrupt(() => {
-      return Effect.ignore(releaseLock(run.store, lock, run.runId));
-    }),
+    runUntilDeadline(run),
   );
 
-  if (!held) {
-    return GateOutcome.TimedOut({
-      queued: true,
-    });
-  }
-
-  return yield* runUntilDeadline(run).pipe(Effect.ensuring(Effect.ignore(releaseLock(run.store, lock, run.runId))));
+  return Option.getOrElse(
+    ran,
+    Function.constant(
+      GateOutcome.TimedOut({
+        queued: true,
+      }),
+    ),
+  );
 });
 
 /**

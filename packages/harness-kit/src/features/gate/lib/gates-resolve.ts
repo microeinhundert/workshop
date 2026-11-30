@@ -27,12 +27,26 @@ const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Json)
 
 /**
  * Whether a derived gate applies to the repository at the given root: its file holds JSON with a value at its path that
- * is neither `null` nor `false`. A file that is missing or is not JSON adds nothing.
+ * is neither `null` nor `false`. A file that is missing or is not JSON adds nothing; one that is there but cannot be
+ * read fails the resolve with exit code 1, naming it, rather than leave its gate out unnoticed.
  */
 const applies = Effect.fnUntraced(function* (root: string, derived: DerivedGate) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const text = yield* Effect.option(fileSystem.readFileString(path.join(root, derived.when.file)));
+  const file = path.join(root, derived.when.file);
+
+  const text = yield* fileSystem.readFileString(file).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+    Effect.mapError((error) => {
+      return CommandExited.make({
+        exitCode: UNRESOLVED,
+        message: `harness-kit gates: the derived gate's file ${file} could not be read: ${error.message}`,
+      });
+    }),
+  );
 
   return Option.exists(Option.flatMap(text, decodeJson), (json) => {
     return holdsValueAt(json, derived.when.path);
