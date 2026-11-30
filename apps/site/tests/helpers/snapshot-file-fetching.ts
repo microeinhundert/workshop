@@ -1,6 +1,8 @@
 import type { FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { Effect } from 'effect';
+import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { Array, ConfigProvider, Effect, Function, Option, pipe, Stream, String } from 'effect';
 
+import type { SnapshotFile } from '#src/features/snapshots/model/snapshot-files.ts';
 import { fileSourceOver } from '#tests/helpers/snapshot-file-source.ts';
 
 /**
@@ -47,3 +49,36 @@ export const fetchOriginal = Effect.fnUntraced(function* (fetch: FetchStub, url:
     variant: 'original',
   });
 });
+
+/**
+ * The bytes of a downloaded file, read from its stream to the end.
+ */
+export const bytesOf = (file: SnapshotFile) => {
+  return Stream.mkUint8Array(file.body);
+};
+
+/**
+ * Runs a download with the given settings, as the request's `ConfigProvider` holds them.
+ */
+export const withSettings = (settings: { readonly [key: string]: string }) => {
+  return Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(settings));
+};
+
+/**
+ * The `User-Agent` and `Api-User-Agent` of the first request the fetch stub got whose URL starts with the prefix; none
+ * when it got no such request.
+ */
+export const requestHeaders = (fetch: FetchStub, prefix: string) => {
+  const sent = Array.findFirst(recordedCalls(fetch), ([input]) => {
+    return pipe(new Request(input).url, String.startsWith(prefix));
+  });
+
+  return Option.match(sent, {
+    onNone: Function.constant([]),
+    onSome: ([input, init]) => {
+      const headers = new Request(input, init).headers;
+
+      return [headers.get('user-agent'), headers.get('api-user-agent')];
+    },
+  });
+};

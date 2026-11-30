@@ -1,41 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { MAX_ORIGINAL_BYTES } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Effect, Function, Option, pipe, Predicate, String } from 'effect';
+import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { Effect } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
-import { fetchOriginal, jpeg, ORIGINAL_URL, redirectTo } from '#tests/helpers/snapshot-file-fetching.ts';
+import { bytesOf, fetchOriginal, jpeg, ORIGINAL_URL, redirectTo } from '#tests/helpers/snapshot-file-fetching.ts';
 import { originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
-
-/**
- * Runs a download with the Wikimedia user agent configured.
- */
-const withUserAgent = Effect.provideService(
-  ConfigProvider.ConfigProvider,
-  ConfigProvider.fromUnknown({
-    WIKIMEDIA_USER_AGENT: 'studio-tests/1.0',
-  }),
-);
-
-/**
- * The `User-Agent` and `Api-User-Agent` of the first request the fetch stub got whose URL starts with the prefix.
- */
-const requestHeaders = (fetch: FetchStub, prefix: string) => {
-  const sent = Array.findFirst(recordedCalls(fetch), ([input, init]) => {
-    return pipe(new Request(input).url, String.startsWith(prefix)) && Predicate.isNotUndefined(init);
-  });
-
-  return Option.match(sent, {
-    onNone: Function.constant([]),
-    onSome: ([input, init]) => {
-      const headers = new Request(input, init).headers;
-
-      return [headers.get('user-agent'), headers.get('api-user-agent')];
-    },
-  });
-};
 
 layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
   it.effect('delivers the original byte for byte: its SHA-256 matches the source, with the declared media type', () => {
@@ -48,7 +19,8 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
         }),
       );
 
-      const delivered = yield* sha256Hex(file.bytes);
+      const bytes = yield* bytesOf(file);
+      const delivered = yield* sha256Hex(bytes);
       const served = yield* sha256Hex(source);
 
       assert.strictEqual(delivered, served);
@@ -70,7 +42,8 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
         }),
       );
 
-      const delivered = yield* sha256Hex(file.bytes);
+      const bytes = yield* bytesOf(file);
+      const delivered = yield* sha256Hex(bytes);
       const served = yield* sha256Hex(source);
 
       assert.strictEqual(delivered, served);
@@ -183,30 +156,18 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
     });
   });
 
-  it.effect('refuses a file that streams past the cap without declaring its length', () => {
+  it.effect('cuts off a body that streams past the cap without declaring its length', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(
-        fetchOriginal(
-          respondWith(() => {
-            return jpeg(new Uint8Array(MAX_ORIGINAL_BYTES + 1));
-          }),
-        ),
+      const file = yield* fetchOriginal(
+        respondWith(() => {
+          return jpeg(new Uint8Array(MAX_ORIGINAL_BYTES + 1));
+        }),
       );
+
+      const failure = yield* Effect.flip(bytesOf(file));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
       assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
-    });
-  });
-
-  it.effect('identifies the Studio to Wikimedia with the configured user agent', () => {
-    return Effect.gen(function* () {
-      const fetch = respondWith(() => {
-        return jpeg(originalBytes(10));
-      });
-
-      yield* fetchOriginal(fetch).pipe(withUserAgent);
-
-      assert.deepStrictEqual(requestHeaders(fetch, ORIGINAL_URL), ['studio-tests/1.0', 'studio-tests/1.0']);
     });
   });
 });

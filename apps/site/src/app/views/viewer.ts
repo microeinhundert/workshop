@@ -29,7 +29,7 @@ export const viewerLinks = Viewer.useSync((viewer) => {
 /**
  * Runs a Studio program as the viewer's user, on that user's repositories in the current request's storage.
  */
-export const asViewer = <Value, Failure>(program: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => {
+export const asViewer = <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements | StudioRequirements | Viewer>) => {
   return Viewer.use((viewer) => {
     return asUser(viewer.userId, program);
   });

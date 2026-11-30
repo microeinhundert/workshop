@@ -1,22 +1,23 @@
 import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import { fileMediaTypeOf, type SnapshotFileMediaType } from '@studio/image-search/shared/model/snapshot-file-format.ts';
 import { Duration, Effect, flow, Layer, Option, pipe, Predicate, Result, type Scope } from 'effect';
-import { HttpClient } from 'effect/http';
+import { HttpClient, HttpClientError } from 'effect/http';
 
 import { identifiedRequest } from '#src/features/snapshots/api/snapshot-file-identity.ts';
 import { SNAPSHOT_FILE_LIMIT } from '#src/features/snapshots/api/snapshot-file-limit.ts';
 import { redirectsFor } from '#src/features/snapshots/api/snapshot-file-redirects.ts';
 import { fileHttpFailure, fileNotDelivered, mediaTypeRefused, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import { SnapshotFiles, type SnapshotFilesPort } from '#src/features/snapshots/model/snapshot-files.ts';
-import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
+import { checkDownload, streamDownload } from '#src/shared/api/bounded-download.ts';
 import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { requestVetted } from '#src/shared/api/vetted-redirects.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { SnapshotDownloadFailedError } from '#src/shared/model/snapshot-download-failures.ts';
+import type { SnapshotDownloadConfigurationError, SnapshotDownloadFailedError } from '#src/shared/model/snapshot-download-failures.ts';
 
 /**
- * Longest time a snapshot file download may take before it counts as not delivered.
+ * Longest time a snapshot file download may take to reach its response, redirects included, before it counts as not
+ * delivered.
  */
 const DOWNLOAD_TIMEOUT = Duration.seconds(30);
 
@@ -59,10 +60,11 @@ export class SnapshotFileSource implements SnapshotFilesPort {
     }),
   );
 
-  readonly client: HttpClient.HttpClient.With<SnapshotDownloadFailedError, Scope.Scope>;
+  readonly client: HttpClient.HttpClient.With<SnapshotDownloadConfigurationError | SnapshotDownloadFailedError, Scope.Scope>;
 
   /**
-   * Downloads the target's file within the size limit and timeout.
+   * Opens the target's file within the timeout, its size checked against the limit by its declared length now and by the
+   * bytes that stream.
    */
   readonly download = Effect.fn('SnapshotFileSource.download')(
     {
@@ -76,15 +78,12 @@ export class SnapshotFileSource implements SnapshotFilesPort {
         return requireMediaType(contentType);
       });
 
-      const bytes = yield* readDownload(response, SNAPSHOT_FILE_LIMIT);
-
       return {
-        bytes,
+        body: streamDownload(response, SNAPSHOT_FILE_LIMIT),
         mediaType,
       };
     },
-    // The scope releases the response stream even when a check fails before the body is read.
-    Effect.scoped,
+    // The response stays in the caller's scope, which the streamed body holds open and the request closes.
     Effect.timeoutOrElse({
       duration: DOWNLOAD_TIMEOUT,
       orElse: flow(fileNotDelivered, Effect.fail),
@@ -92,13 +91,17 @@ export class SnapshotFileSource implements SnapshotFilesPort {
   );
 
   /**
-   * Uses the given HTTP client, which tests back with a stub: transport failures become failed deliveries, and a status
+   * Uses the given HTTP client, which tests back with a stub: transport failures become failed deliveries (an unusable user agent setting stays the configuration error it is), and a status
    * that is neither success nor redirect fails with its HTTP diagnostic before the body is read.
    */
   constructor(client: HttpClient.HttpClient) {
     this.client = outboundClient(client).pipe(
       HttpClient.mapRequestEffect(identifiedRequest),
-      HttpClient.transformResponse(Effect.mapError(fileNotDelivered)),
+      HttpClient.transformResponse(
+        Effect.catchIf(HttpClientError.isHttpClientError, () => {
+          return Effect.fail(fileNotDelivered());
+        }),
+      ),
       HttpClient.filterOrFail((response) => {
         return isSuccessOrRedirect(response.status);
       }, fileHttpFailure),

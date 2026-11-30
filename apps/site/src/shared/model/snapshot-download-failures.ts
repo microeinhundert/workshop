@@ -111,3 +111,14 @@ export class SnapshotDownloadFailedError extends Schema.TaggedError<
     };
   }
 }
+
+/**
+ * A setting a snapshot download needs is configured but unusable, such as the Wikimedia user agent: the message names the
+ * setting, and the cause stays on the server.
+ */
+export class SnapshotDownloadConfigurationError extends Schema.TaggedError<
+  SnapshotDownloadConfigurationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SnapshotDownloadConfigurationError', FAILURE_FIELDS) {}

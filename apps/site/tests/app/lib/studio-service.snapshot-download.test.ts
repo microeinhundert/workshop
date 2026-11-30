@@ -3,7 +3,7 @@ import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-
 import { LicenceUnknown, OriginalUnavailable, ProviderRestricted } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Struct } from 'effect';
+import { Effect, Stream, Struct } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
@@ -44,7 +44,7 @@ const providerHolds = Effect.fnUntraced(function* (detail: SnapshotDetail, bytes
   });
   answerAlways(ports.snapshotFile, () => {
     return Effect.succeed({
-      bytes,
+      body: Stream.make(bytes),
       mediaType: 'image/jpeg',
     });
   });
@@ -61,10 +61,11 @@ layer(applicationLayer, {
       const studio = yield* StudioService;
 
       const download = yield* studio.snapshotFile(ORIGINAL);
+      const bytes = yield* Stream.mkUint8Array(download.body);
 
       assert.deepStrictEqual(
         {
-          bytes: [...download.bytes],
+          bytes: [...bytes],
           fileName: download.fileName,
           mediaType: download.mediaType,
           targets: recordedCalls(ports.snapshotFile),

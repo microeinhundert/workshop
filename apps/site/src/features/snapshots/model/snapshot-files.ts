@@ -1,23 +1,26 @@
 import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import type { SnapshotFileMediaType } from '@studio/image-search/shared/model/snapshot-file-format.ts';
-import { Context } from 'effect';
+import { Context, type Effect, type Scope, type Stream } from 'effect';
 
-import type { Operation } from '#src/shared/model/operation.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * A provider's file as it arrived: its bytes, untouched, and the allowed media type its answer declared.
+ * A provider's file as it arrives: its bytes, untouched, as a stream that is cut off with a failure once it runs past the
+ * size cap, and the allowed media type its answer declared.
  */
 export interface SnapshotFile {
-  readonly bytes: Uint8Array;
+  readonly body: Stream.Stream<Uint8Array, StudioFailure>;
   readonly mediaType: SnapshotFileMediaType;
 }
 
 /**
- * Port that downloads the file of a download target from its provider, byte for byte, under the download policy: the
- * address and every redirect on an allowed host, an allowed media type and the size cap.
+ * Port that opens the file of a download target at its provider, byte for byte, under the download policy: the address
+ * and every redirect on an allowed host, an allowed media type, and the size cap by the declared size and by the bytes
+ * that stream. The response lives in the scope of the caller, which is the request's: it stays open while the body
+ * streams and closes, cancelling the transfer, when the request ends or is interrupted.
  */
 export interface SnapshotFilesPort {
-  readonly download: (target: SnapshotDownloadTarget) => Operation<SnapshotFile>;
+  readonly download: (target: SnapshotDownloadTarget) => Effect.Effect<SnapshotFile, StudioFailure, Scope.Scope>;
 }
 
 /**

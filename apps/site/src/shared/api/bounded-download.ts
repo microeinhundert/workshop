@@ -1,7 +1,7 @@
 import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { readBounded } from '#src/shared/api/byte-stream.ts';
+import { boundedStream, readBounded } from '#src/shared/api/byte-stream.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -84,6 +84,20 @@ export const checkDownload = Effect.fnUntraced(function* <Failure extends Studio
 
   return headers['content-type'];
 });
+
+/**
+ * A checked download's body as a stream that is cut off with the limit's failure as soon as the streamed size exceeds the
+ * limit, which cancels the transfer.
+ */
+export const streamDownload = <Failure extends StudioFailure>(response: HttpClientResponse.HttpClientResponse, limit: DownloadLimit<Failure>) => {
+  return boundedStream(
+    response.stream,
+    (size) => {
+      return requireDownloadSize(limit, size);
+    },
+    limit.failed,
+  );
+};
 
 /**
  * Reads a checked download's body into memory, cancelling the transfer as soon as the streamed size exceeds the limit.

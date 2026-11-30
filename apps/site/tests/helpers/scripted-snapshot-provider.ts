@@ -4,11 +4,11 @@ import { SnapshotNotFoundError, type SnapshotProviderError } from '@studio/image
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { ProviderPage, ProviderSearch } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Option } from 'effect';
+import { Effect, Option, type Scope } from 'effect';
 
 import { fileNotDelivered } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import type { SnapshotFile } from '#src/features/snapshots/model/snapshot-files.ts';
-import type { Operation } from '#src/shared/model/operation.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The snapshot provider's search as a test scripts it.
@@ -56,13 +56,13 @@ export const scriptedSnapshotDetail = (): ScriptedSnapshotDetail => {
 /**
  * The snapshot file source as a test scripts it.
  */
-export type ScriptedSnapshotFile = ScriptedOperation<readonly [SnapshotDownloadTarget], Operation<SnapshotFile>>;
+export type ScriptedSnapshotFile = ScriptedOperation<readonly [SnapshotDownloadTarget], Effect.Effect<SnapshotFile, StudioFailure, Scope.Scope>>;
 
 /**
  * A scripted snapshot file source: by default the provider delivers no file; its calls record the targets it got.
  */
 export const scriptedSnapshotFile = (): ScriptedSnapshotFile => {
-  return scriptedOperation<readonly [SnapshotDownloadTarget], Operation<SnapshotFile>>(() => {
+  return scriptedOperation<readonly [SnapshotDownloadTarget], Effect.Effect<SnapshotFile, StudioFailure, Scope.Scope>>(() => {
     return Effect.fail(fileNotDelivered());
   });
 };
