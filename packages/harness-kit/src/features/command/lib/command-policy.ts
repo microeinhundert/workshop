@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Function, Option, Predicate } from 'effect';
 import { type ParsedLine, withExemptions } from '#src/features/command/lib/command-exemption.ts';
 import { screenCalls } from '#src/features/command/lib/context-screening.ts';
 import { screeningOf } from '#src/features/command/lib/screening-table.ts';
-import { commandArgv, type CommandCall, parsedCalls, rawCalls, rawSegments, standardCommands } from '#src/features/command/model/command-call.ts';
+import { type CommandCall, parsedCalls, rawCalls, rawSegments } from '#src/features/command/model/command-call.ts';
 import { anywhereRefusal, lineDecision, lineWords } from '#src/features/command/model/command-judgement.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
 import type { PolicyRule } from '#src/features/config/model/policy-constructor.ts';
@@ -12,6 +12,7 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * How long the command Policy may take by default: long enough for a context command and the list files.

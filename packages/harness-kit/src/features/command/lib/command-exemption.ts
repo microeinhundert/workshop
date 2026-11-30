@@ -3,12 +3,13 @@ import { Array, Effect, Function, Option, Path, pipe, Predicate } from 'effect';
 
 import { commonGitDir } from '#src/features/command/api/repository-identity.ts';
 import type { ScreenedCall } from '#src/features/command/lib/context-screening.ts';
-import { type CommandCall, standardCommands } from '#src/features/command/model/command-call.ts';
+import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import { type ChainLink, isPlainCd, runsAfterPlainChain, sameSpan, topLevelLinks } from '#src/features/command/model/command-chain.ts';
 import { optionValue } from '#src/features/command/model/command-context.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
+import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * A line the parser read, as a table screens it: the table, the parse result, the commands it runs and the session's

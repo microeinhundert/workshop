@@ -1,10 +1,11 @@
 import { Array, Function, Match, Option, pipe, RegExp, String } from 'effect';
 
-import { type CommandCall, programName } from '#src/features/command/model/command-call.ts';
+import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import { isProductionContext } from '#src/features/command/model/command-context.ts';
 import { matchingItem } from '#src/features/command/model/command-lists.ts';
 import type { CommandTable, DenyToken } from '#src/features/command/model/command-table.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { programName } from '#src/shared/model/command-words.ts';
 
 /**
  * A command table with its lists read: the items of `local`, `deny`, `allow` and `production` (written or from their
@@ -131,10 +132,14 @@ const argumentRefusal = (screening: ScreeningTable, call: CommandCall) => {
 };
 
 /**
- * The refusal of a command on the deny list; when the user's override file lists it too, the message says an override
+ * The refusal of a command on the deny list, or of the tool on its own when the table denies that (`denyBare`); when the user's override file lists it too, the message says an override
  * only adds allow entries.
  */
 const denyListRefusal = (screening: ScreeningTable, call: CommandCall) => {
+  if (screening.table.denyBare === true && Array.isReadonlyArrayEmpty(call.words)) {
+    return Option.some(refusal(screening.table, `${shown(call)} is refused: ${tableName(screening.table)} denies its tool on its own.`, BY_HAND));
+  }
+
   return Option.map(matchingItem(screening.deny, call.words), (item) => {
     const overridden = Option.isSome(matchingItem(screening.overrides, call.words));
     const note = overridden ? ' The override file lists it too, but an override only adds allow entries.' : '';

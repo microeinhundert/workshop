@@ -1,8 +1,8 @@
 import type { Invocation } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
+import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * One command a command table screens:
@@ -35,13 +35,6 @@ const RAW_QUOTES = /["']/gu;
  * A `NAME=value` word before a program.
  */
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/u;
-
-/**
- * The name of a program, without the folder it is named in.
- */
-export const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
-};
 
 /**
  * The words of a text, split at blanks.
@@ -189,24 +182,6 @@ export const commandCall = (table: CommandTable, argv: readonly string[], invoca
       };
     });
   });
-};
-
-/**
- * The commands a parsed command runs, a pipe's commands one by one.
- */
-export const standardCommands = (command: ChildProcess.Command): readonly ChildProcess.StandardCommand[] => {
-  if (ChildProcess.isPipedCommand(command)) {
-    return [...standardCommands(command.left), ...standardCommands(command.right)];
-  }
-
-  return [command];
-};
-
-/**
- * The words of a command as text, the program first; a redacted word counts as none.
- */
-export const commandArgv = (command: ChildProcess.StandardCommand) => {
-  return Array.filter([command.command, ...command.args], Predicate.isString);
 };
 
 /**

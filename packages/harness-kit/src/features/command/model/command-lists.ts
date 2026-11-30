@@ -1,7 +1,8 @@
 import { Array, Option, pipe, Predicate } from 'effect';
 
-import { programName, startsWithWords, toolNames, wordsOf } from '#src/features/command/model/command-call.ts';
+import { startsWithWords, toolNames, wordsOf } from '#src/features/command/model/command-call.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
+import { programName } from '#src/shared/model/command-words.ts';
 
 /**
  * The item that matches every command.

@@ -132,6 +132,14 @@ layer(SESSION_STATE_LAYER)('The package-manager preset', (it) => {
     });
   });
 
+  it.effect('denies a bare yarn, which installs, also with options, and allows yarn running a script', () => {
+    return Effect.gen(function* () {
+      const tags = yield* tagsIn('repo', ['yarn', 'yarn --frozen-lockfile', 'yarn test']);
+
+      assert.deepStrictEqual(tags, ['Deny', 'Deny', 'Allow']);
+    });
+  });
+
   it.effect('passes cd sibling && npm install && npm ci, git status and pnpm install', () => {
     return Effect.gen(function* () {
       const tags = yield* tagsIn('repo', ['cd ../sibling && npm install && npm ci', 'git status', 'pnpm install']);

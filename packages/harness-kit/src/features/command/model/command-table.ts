@@ -35,6 +35,32 @@ export const CommandListSchema = Schema.Union([
 export type CommandList = typeof CommandListSchema.Type;
 
 /**
+ * A list file, whose path is relative to the Policy's root, absolute, or in the home folder (`~/`).
+ */
+export type CommandListFile = Extract<
+  CommandList,
+  {
+    readonly file: string;
+  }
+>;
+
+/**
+ * The production patterns of a command table: regular expressions written in the configuration, each checked to
+ * compile when the configuration loads, or `{ file }`, a list file whose lines are checked when it is read.
+ */
+export const ProductionListSchema = Schema.Union([
+  Schema.Array(CommandPatternSchema),
+  Schema.Struct({
+    file: Schema.NonEmptyString,
+  }),
+]);
+
+/**
+ * The production patterns of a command table.
+ */
+export type ProductionList = typeof ProductionListSchema.Type;
+
+/**
  * Where a tool's context (the cluster it talks to) comes from:
  *
  * - `flag`: the option that names it on the command line (`--context`, also as `--context=<name>`), read anywhere in it.
@@ -114,6 +140,7 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
  * - `context`, `production`: where the context comes from, and the patterns that make it a production context.
  * - `local`, `deny`, `allow`: the lists, each item matched as a prefix of the command's words (`rollout status`).
  * - `default`: what a command on no list gets (`allow` when absent).
+ * - `denyBare`: refuses the tool run without words (a bare `yarn`, which installs), with the deny list.
  * - `alwaysDenyTokens`, `denyArgs`: words refused before anything else; `denyArgs` are patterns an argument must match
  *   whole (`db:drop`).
  * - `exemptWhen`: when a command of the tool is exempt.
@@ -129,12 +156,13 @@ const COMMAND_TABLE_FIELDS = {
   default: Schema.optionalKey(CommandDefaultSchema),
   deny: Schema.optionalKey(CommandListSchema),
   denyArgs: CommandPatternSchema.pipe(Schema.Array, Schema.optionalKey),
+  denyBare: Schema.optionalKey(Schema.Boolean),
   exemptWhen: Schema.optionalKey(CommandExemptionSchema),
   globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
   launchers: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
   local: Schema.optionalKey(CommandListSchema),
   message: Schema.optionalKey(Schema.NonEmptyString),
-  production: Schema.optionalKey(CommandListSchema),
+  production: Schema.optionalKey(ProductionListSchema),
   subcommandAliases: Schema.optionalKey(Schema.Record(Schema.String, Schema.NonEmptyString)),
   subcommandPrefix: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
   tool: Schema.optionalKey(Schema.NonEmptyString),

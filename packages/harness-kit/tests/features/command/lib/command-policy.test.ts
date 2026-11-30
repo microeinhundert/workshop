@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Option, type Schema } from 'effect';
+import { Array, Effect, Option, Predicate, type Schema } from 'effect';
 
 import { COMMAND_POLICY_CONSTRUCTOR } from '#src/features/command/lib/command-policy-constructor.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -72,6 +72,51 @@ layer(SESSION_STATE_LAYER)('The command Policy', (it) => {
       );
 
       assert.deepStrictEqual(decisions, ['Deny', 'Deny', 'Ask']);
+    });
+  });
+
+  it.effect('refuses a configuration whose production pattern is not a regular expression', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        screen(
+          {
+            production: ['prod-('],
+            tool: 'deploytool',
+          },
+          'deploytool plan',
+        ),
+      );
+
+      assert.include(failure.message, 'a regular expression');
+    });
+  });
+
+  it.effect('fails with ProductionListInvalid, naming the file, when a production list file holds a line that is not a regular expression', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'lists/production.txt': '# production contexts\n^live-\nprod-(\n',
+      });
+
+      const failure = yield* Effect.flip(
+        screen(
+          {
+            context: {
+              flag: '--target',
+            },
+            production: {
+              file: 'lists/production.txt',
+            },
+            tool: 'deploytool',
+          },
+          'deploytool --target live-eu plan',
+          {
+            root,
+          },
+        ),
+      );
+
+      assert.deepStrictEqual(Predicate.isTagged(failure, 'ProductionListInvalid'), true);
+      assert.include(failure.message, `${root}/lists/production.txt`);
     });
   });
 

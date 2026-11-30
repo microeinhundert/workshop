@@ -1,8 +1,9 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Schema, String } from 'effect';
 
+import { ProductionListInvalid } from '#src/features/command/model/command-failures.ts';
 import type { ScreeningTable } from '#src/features/command/model/command-judgement.ts';
 import { overrideItems } from '#src/features/command/model/command-lists.ts';
-import type { CommandList, CommandTable } from '#src/features/command/model/command-table.ts';
+import { type CommandList, type CommandListFile, CommandPatternSchema, type CommandTable, type ProductionList } from '#src/features/command/model/command-table.ts';
 import { allowFilePath, userAllowFile } from '#src/features/config/lib/policy-override.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
@@ -29,12 +30,29 @@ const listFilePath = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * The items of a list: as written, or the entries of its list file. A list file that cannot be read fails the Policy,
- * which its fail mode answers.
+ * Decodes the lines of a production list file as regular expressions.
+ */
+const decodePatterns = Schema.decodeUnknownEffect(Schema.Array(CommandPatternSchema));
+
+/**
+ * The entries of a list file, with its path. A list file that cannot be read fails the Policy, which its fail mode
+ * answers.
+ */
+const listFile = Effect.fnUntraced(function* (list: CommandListFile) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* listFilePath(list.file);
+  const text = yield* fileSystem.readFileString(path);
+
+  return {
+    lines: listLines(text),
+    path,
+  };
+});
+
+/**
+ * The items of a list: as written, or the entries of its list file.
  */
 const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
   if (Predicate.isUndefined(list)) {
     return Array.empty<string>();
   }
@@ -43,10 +61,35 @@ const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
     return list;
   }
 
-  const file = yield* listFilePath(list.file);
-  const text = yield* fileSystem.readFileString(file);
+  const { lines } = yield* listFile(list);
 
-  return listLines(text);
+  return lines;
+});
+
+/**
+ * The production patterns of a table: as written, checked when the configuration loaded, or the lines of their list
+ * file, each checked to be a regular expression; a line that is not one fails the Policy with
+ * `ProductionListInvalid`, naming the file.
+ */
+const productionOf = Effect.fnUntraced(function* (list: ProductionList | undefined) {
+  if (Predicate.isUndefined(list)) {
+    return Array.empty<string>();
+  }
+
+  if (!Predicate.hasProperty(list, 'file')) {
+    return list;
+  }
+
+  const { lines, path } = yield* listFile(list);
+
+  return yield* decodePatterns(lines).pipe(
+    Effect.mapError((error) => {
+      return ProductionListInvalid.make({
+        file: path,
+        message: `The production list ${path} holds a line that is not a regular expression: ${error.message}`,
+      });
+    }),
+  );
 });
 
 /**
@@ -85,7 +128,7 @@ export const screeningOf = Effect.fnUntraced(function* (table: CommandTable, ove
     deny: yield* listOf(table.deny),
     local: yield* listOf(table.local),
     overrides: overrideItems(table, lines),
-    production: yield* listOf(table.production),
+    production: yield* productionOf(table.production),
     table,
   };
 

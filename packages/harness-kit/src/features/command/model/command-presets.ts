@@ -188,11 +188,12 @@ const DJANGO_DB: CommandTable = {
 };
 
 /**
- * What sets one package manager's table apart: its name, its install commands, its options that take a value, and the
- * options that move it to another folder.
+ * What sets one package manager's table apart: its name, its install commands, whether the manager on its own installs
+ * (`yarn`), its options that take a value, and the options that move it to another folder.
  */
 interface PackageManagerCommands {
   readonly deny: readonly string[];
+  readonly denyBare: boolean;
   readonly folderFlags: readonly string[];
   readonly globalValueFlags: readonly string[];
   readonly tool: PackageManagerName;
@@ -201,9 +202,10 @@ interface PackageManagerCommands {
 /**
  * A package manager's commands that change what is installed, refused in this repository and exempt in another one.
  */
-const packageManager = ({ deny, folderFlags, globalValueFlags, tool }: PackageManagerCommands): CommandTable => {
+const packageManager = ({ deny, denyBare, folderFlags, globalValueFlags, tool }: PackageManagerCommands): CommandTable => {
   return {
     deny,
+    denyBare,
     exemptWhen: {
       outsideRepository: {
         folderFlags,
@@ -221,24 +223,28 @@ const packageManager = ({ deny, folderFlags, globalValueFlags, tool }: PackageMa
 export const PACKAGE_MANAGER_TABLES: { readonly [name in PackageManagerName]: CommandTable } = {
   bun: packageManager({
     deny: ['a', 'add', 'i', 'install', 'link', 'remove', 'rm', 'unlink', 'update'],
+    denyBare: false,
     folderFlags: ['--cwd'],
     globalValueFlags: ['--cwd', '-c', '--config', '--registry'],
     tool: 'bun',
   }),
   npm: packageManager({
     deny: ['add', 'ci', 'clean-install', 'ddp', 'dedupe', 'i', 'in', 'ins', 'install', 'install-clean', 'isntall', 'link', 'ln', 'prune', 'r', 'remove', 'rm', 'un', 'uninstall', 'unlink', 'up', 'update', 'upgrade'],
+    denyBare: false,
     folderFlags: ['--prefix'],
     globalValueFlags: ['-w', '-C', '--workspace', '--filter', '--dir', '--prefix', '--registry', '--cache', '--userconfig', '--globalconfig'],
     tool: 'npm',
   }),
   pnpm: packageManager({
     deny: ['add', 'dedupe', 'fetch', 'i', 'import', 'install', 'link', 'ln', 'prune', 'remove', 'rm', 'un', 'uninstall', 'unlink', 'up', 'update', 'upgrade'],
+    denyBare: false,
     folderFlags: ['-C', '--dir'],
     globalValueFlags: ['-C', '--dir', '-F', '--filter', '--registry', '--store-dir'],
     tool: 'pnpm',
   }),
   yarn: packageManager({
     deny: ['add', 'dedupe', 'import', 'install', 'link', 'remove', 'unlink', 'up', 'upgrade', 'upgrade-interactive'],
+    denyBare: true,
     folderFlags: ['--cwd'],
     globalValueFlags: ['--cwd', '--registry', '--cache-folder', '--modules-folder'],
     tool: 'yarn',
@@ -295,9 +301,10 @@ const presetTables = (preset: CommandPresetName, allowed: Option.Option<PackageM
         onSome: packageManagerTables,
       });
     }),
-    Match.orElse((name) => {
+    Match.when(LookupTable.isKey(COMMAND_PRESETS), (name) => {
       return [LookupTable.get(COMMAND_PRESETS, name)];
     }),
+    Match.exhaustive,
   );
 };
 
