@@ -1,11 +1,43 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { Duration, Effect, Function } from 'effect';
+import { Duration, Effect, Function, Option } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { runHarnessKit, runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
+import { runHarnessKit, runHarnessKitFrom, runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
 import { hookPayload } from '#tests/helpers/hook-inputs.ts';
+
+/**
+ * A Policy source whose configuration named by `--config` denies every tool call, naming the configuration, and whose
+ * configuration at the repository root has no Policies.
+ */
+const CONFIGURED_SOURCE = {
+  policiesFor: (flag: Option.Option<string>) => {
+    return Effect.succeed(
+      HookPolicies.of({
+        policies: Option.toArray(
+          Option.map(flag, (configFile): Policy => {
+            return {
+              events: ['PreToolUse'],
+              failMode: 'closed',
+              id: PolicyIdSchema.make('configured'),
+              run: Function.constant(
+                Effect.succeed(
+                  DecisionSchema.cases.Deny.make({
+                    fix: 'Use another configuration.',
+                    reason: `Configured by ${configFile}.`,
+                  }),
+                ),
+              ),
+              timeout: Duration.seconds(1),
+            };
+          }),
+        ),
+      }),
+    );
+  },
+};
 
 layer(NodeServices.layer)('Harness kit command', (it) => {
   describe('hook', () => {
@@ -34,6 +66,27 @@ layer(NodeServices.layer)('Harness kit command', (it) => {
 
         assert.strictEqual(failure._tag, 'HookRefused');
       });
+    });
+
+    it.effect.each([
+      {
+        args: ['hook', 'PreToolUse', '--config', 'plugin/harness.config.ts'],
+        position: 'after the event',
+      },
+      {
+        args: ['--config', 'plugin/harness.config.ts', 'hook', 'PreToolUse'],
+        position: 'before the subcommand',
+      },
+    ])('runs the Policies of the configuration --config names, given $position', ({ args }) => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(runHarnessKitFrom(CONFIGURED_SOURCE, args, hookPayload('PreToolUse')));
+
+        assert.deepStrictEqual([failure._tag, failure.message], ['HookRefused', 'Configured by plugin/harness.config.ts.\nFix: Use another configuration.']);
+      });
+    });
+
+    it.effect('runs the Policies of the configuration at the repository root without --config', () => {
+      return runHarnessKitFrom(CONFIGURED_SOURCE, ['hook', 'PreToolUse'], hookPayload('PreToolUse'));
     });
 
     it.effect('fails when the payload is for another event', () => {
