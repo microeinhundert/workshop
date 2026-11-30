@@ -38,7 +38,7 @@ The step ends when the draft's scene is saved and the person photo is asked for.
 
 ## No scene photo
 
-When the user has no scene photo, offer a snapshot search instead of an upload. On a yes, or when they already described the place: call snapshot_search with their words and filters, then snapshot_inspect on up to 4 of the candidates that best fit, forwarding the previews ([pixels](image-inspection.md#result-inspection)), and show them as [candidates](#candidates). A further page continues with the returned nextCursor only when the user asks for more.
+When the user has no scene photo, offer a snapshot search instead of an upload. On a yes, or when they already described the place: call snapshot_search with their words and filters, then snapshot_inspect on up to 4 of the candidates that best fit, forwarding the previews ([pixels](image-inspection.md#result-inspection)), and show them as [candidates](#candidates). A further page continues with the returned nextCursor only when the user asks for more. Results that share an originKey are one photograph listed by several providers, possibly on different pages: show it once.
 
 ## Candidates
 
