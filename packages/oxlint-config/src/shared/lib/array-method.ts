@@ -5,6 +5,7 @@ import { identifierName } from './effect-source-scope.ts';
 import { memberName } from './member-name.ts';
 import { globalReferences, isReferenceTo } from './references.ts';
 import { resolveVariable } from './scope.ts';
+import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isReassigned } from './variable-bindings.ts';
 
@@ -54,6 +55,12 @@ const ARRAY_PRODUCING_METHODS = HashSet.make('split');
  * Generic type names that denote arrays.
  */
 const ARRAY_TYPE_NAMES = HashSet.make('Array', 'ReadonlyArray');
+
+/**
+ * Properties of an ESTree node that always hold an array: the `arguments` of a call, the `params` of a function, the
+ * `elements` of an array expression or pattern.
+ */
+const NODE_ARRAY_PROPERTIES = HashSet.make('arguments', 'elements', 'params');
 
 /**
  * Local binding an expression names, resolved by scope rather than by identifier spelling.
@@ -161,11 +168,58 @@ const callEvidence = (sourceCode: SourceCode, call: ESTree.CallExpression, visit
 };
 
 /**
+ * The property of a destructuring pattern that holds a binding, through its default (`{ key = fallback }`).
+ */
+const patternProperty = (name: ESTree.Node): ESTree.Node | null => {
+  return Match.value(name.parent).pipe(
+    Match.discriminator('type')('AssignmentPattern', ({ parent }) => {
+      return parent;
+    }),
+    Match.orElse((holder) => {
+      return holder;
+    }),
+  );
+};
+
+/**
+ * Whether a node is a property of an object pattern named for an ESTree node property that holds an array.
+ */
+const isNodeArrayProperty = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Property', (property) => {
+      return (
+        property.parent.type === 'ObjectPattern' &&
+        Option.exists(staticKeyName(property), (key) => {
+          return HashSet.has(NODE_ARRAY_PROPERTIES, key);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a binding is destructured from a property that holds an array on an ESTree node (`({ arguments: args }) => …`,
+ * `const { params } = node`), also with a default.
+ */
+const isNodeArrayBinding = (variable: Variable): boolean => {
+  return Array.some(variable.defs, ({ name }) => {
+    return Option.exists(Option.fromNullishOr(patternProperty(name)), isNodeArrayProperty);
+  });
+};
+
+/**
  * Evidence of a resolved, unvisited and never-reassigned binding: its type annotation decides, otherwise its `const`
  * initializer is derived from.
  */
 const variableEvidence = (variable: Variable, visited: readonly Variable[]): ArrayEvidence => {
   const annotation = bindingAnnotation(variable);
+
+  if (isNodeArrayBinding(variable)) {
+    return Decided({
+      isArray: true,
+    });
+  }
 
   if (Option.isSome(annotation)) {
     return Decided({
