@@ -271,7 +271,10 @@
           "id": "core-hooks/lib-sh/36",
           "fingerprint": "bc9e6a5dab56",
           "coverage": {
-            "planned": 649
+            "tests": [
+              "tests/features/session/api/session-state.test.ts > a session id with a path in it records nothing outside its own state folder",
+              "tests/features/session/model/state-name.test.ts > a session id with a path in it names one folder, never a path"
+            ]
           }
         },
         {
