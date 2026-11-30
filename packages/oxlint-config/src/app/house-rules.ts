@@ -109,6 +109,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-lookup-table': 'error',
   'studio/prefer-mutable-ref-step': 'error',
   'studio/prefer-non-empty-element': 'error',
+  'studio/prefer-nullish-predicate': 'error',
   'studio/prefer-number-step': 'error',
   'studio/prefer-pipe': 'error',
   'studio/prefer-predicate-callback': 'error',

@@ -80,6 +80,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
     'src/app/lint/no-reduce-accumulator-copy.ts',
     'src/app/lint/prefer-chai-assert.ts',
     'src/app/lint/prefer-mutable-ref-step.ts',
+    'src/app/lint/prefer-nullish-predicate.ts',
     'src/app/lint/prefer-number-step.ts',
     'src/shared/lib/effect-array-passes.ts',
     'src/shared/lib/effect-signatures.ts',
