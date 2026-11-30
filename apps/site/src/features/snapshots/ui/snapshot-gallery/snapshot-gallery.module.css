@@ -13,8 +13,7 @@
 }
 
 /**
- * The gallery's footer: the notices about the search in a column, then the status of the results and the control that
- * loads more, with room below so the page's own clearance of the dock is not the only thing between them.
+ * The gallery's footer: the status of the results and the control that loads more, with room below so the page's own clearance of the dock is not the only thing between them.
  */
 .more {
   display: grid;
@@ -27,7 +26,7 @@
 }
 
 /**
- * The status of the results as a quiet line between two rules, as wide as the column the notices above it share.
+ * The status of the results as a quiet line between two rules, as wide as the column of an empty search's coverage.
  */
 .status {
   display: flex;

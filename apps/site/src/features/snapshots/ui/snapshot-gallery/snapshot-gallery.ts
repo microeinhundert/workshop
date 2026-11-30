@@ -9,6 +9,7 @@ import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
+import { NO_SEARCH_NOTICES, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
@@ -78,6 +79,18 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
     onNone: Function.constant([]),
     onSome: (data) => {
       return data.items;
+    },
+  });
+};
+
+/**
+ * What the gallery's search says about itself over the pages it holds; nothing while it has no page.
+ */
+export const galleryNotices = (result: GalleryResult) => {
+  return Option.match(AsyncResult.value(result), {
+    onNone: Function.constant(NO_SEARCH_NOTICES),
+    onSome: (data) => {
+      return searchNoticesOf(coverageOf(data.pages));
     },
   });
 };
@@ -185,24 +198,24 @@ const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 };
 
 /**
- * The gallery once the search has pages: its rows, then what its search scanned and what follows; when no snapshot of
- * the pages passed the filters, why and how to widen the search, with what follows, so a later page can still load.
+ * The gallery once the search has pages: its rows, then what follows; when no snapshot of the pages passed the filters,
+ * why and how to widen the search, with what follows, so a later page can still load.
  */
 const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
-  const isEmpty = Array.isReadonlyArrayEmpty(options.props.items);
+  const following = h.div.class(styles.more);
 
-  const coverage = SnapshotCoverage(h, {
-    props: {
-      coverage: coverageOf(options.props.pages),
-      isEmpty,
-      query: options.props.query,
-    },
-  });
-
-  const following = h.div.class(styles.more).children(coverage, ...SnapshotGalleryMore(h, options));
-
-  if (isEmpty) {
-    return h.div.children(following);
+  if (Array.isReadonlyArrayEmpty(options.props.items)) {
+    return h.div.children(
+      following.children(
+        SnapshotCoverage(h, {
+          props: {
+            coverage: coverageOf(options.props.pages),
+            query: options.props.query,
+          },
+        }),
+        ...SnapshotGalleryMore(h, options),
+      ),
+    );
   }
 
   return h.div.class(styles.gallery).children(
@@ -216,7 +229,7 @@ const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
         items: withoutRejected(options.props.items, options.props.rejectedIds),
       },
     }),
-    following,
+    following.children(...SnapshotGalleryMore(h, options)),
   );
 };
 

@@ -6,8 +6,10 @@ import { Function, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
+import type { SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { SnapshotActiveFilters } from '#src/features/snapshots/ui/snapshot-active-filters/snapshot-active-filters.ts';
 import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
+import { SnapshotNoticesDialog } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.ts';
 import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, isFavoritesRoute, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -22,6 +24,7 @@ export interface SnapshotsPageHeadingOptions {
   readonly props: {
     readonly collection: SnapshotsPageResults['collectionMembers'];
     readonly isSavedAsDefaults: boolean;
+    readonly notices: typeof SnapshotSearchNoticesSchema.Type;
     readonly query: SnapshotQuery;
     readonly route: typeof SnapshotsPageProps.Type.route;
   };
@@ -134,6 +137,9 @@ const SnapshotsPageActiveFilters = (h: Html.H<typeof SnapshotsPageMessage.Type>,
  */
 const SnapshotsPageSearchControls = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   return [
+    SnapshotNoticesDialog(h, {
+      props: options.props.notices,
+    }),
     SnapshotsPageFilters(h, options),
     ButtonLink(h, {
       props: {

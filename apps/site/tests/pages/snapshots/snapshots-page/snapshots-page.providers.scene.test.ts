@@ -70,7 +70,7 @@ describe('Snapshots page scene with several providers', () => {
     });
   });
 
-  it.effect('names the provider that is rate-limited and how long it asked to wait, beside the other provider results', () => {
+  it.effect('keeps the snapshots of the other providers while one is rate-limited', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
@@ -96,42 +96,11 @@ describe('Snapshots page scene with several providers', () => {
           },
         ])
         .expect(
-          HtmlLocator.role('list', {
-            name: 'Providers that could not answer',
-          }),
-        )
-        .toHaveText('Openverse asked to slow down; try again shortly (it asked to wait 30 s)')
-        .expect(
           HtmlLocator.role('button', {
             name: 'Open Photo 1',
           }),
         )
         .toExist();
-    });
-  });
-
-  it.effect('says that Openverse states no capture date while it takes part in the search', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsScene;
-
-      scene
-        .loaded('snapshots', [
-          {
-            scan: scanOf([
-              {
-                provider: 'openverse',
-                status: ProviderStatusSchema.cases.Ok.make({}),
-              },
-            ]),
-            snapshots: [],
-          },
-        ])
-        .expect(
-          HtmlLocator.role('list', {
-            name: 'About this search',
-          }),
-        )
-        .toHaveText('Openverse states no capture date: its photographs pass the capture date filter only when their source gives one.');
     });
   });
 });

@@ -217,25 +217,4 @@ describe('Snapshots page scene', () => {
         .toHaveAttribute('href', '/snapshots?licenceMode=noncommercial&minMegapixels=24');
     });
   });
-
-  it.effect('warns that filters may limit coverage when the request budget ended the scan', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsScene;
-
-      scene
-        .loaded('snapshots', [
-          {
-            ...FIRST_PAGE,
-            scan: {
-              ...CLEAN_SCAN,
-              candidates: 200,
-              isBudgetSpent: true,
-              requests: 4,
-            },
-          },
-        ])
-        .expect(Locator.text('Filters may limit coverage: 200 candidates checked in 4 requests, and more may match further on.'))
-        .toExist();
-    });
-  });
 });

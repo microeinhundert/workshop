@@ -1,5 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
+import { galleryNotices } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots-page-body.ts';
 import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
@@ -44,6 +45,7 @@ export const SnapshotsPageShell = (h: Html.H<typeof SnapshotsPageMessage.Type>, 
       props: {
         collection: queries.collectionMembers,
         isSavedAsDefaults: isSavedAsDefaults(query, queries),
+        notices: galleryNotices(queries.snapshots),
         query,
         route: props.route,
       },

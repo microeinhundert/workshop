@@ -1,5 +1,5 @@
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { Array, Option, Result } from 'effect';
+import { Array, Option } from 'effect';
 
 import type { ProviderIssue } from '#src/features/snapshots/model/snapshot-scan.ts';
 
@@ -23,15 +23,12 @@ const NO_CAPTURE_DATE_NOTES: readonly NoCaptureDateNote[] = [
 ];
 
 /**
- * The notes about the capture dates of the providers that answered, one per provider that states none.
+ * The notes about the capture dates of the providers that answered, one per provider that states none, each with the
+ * provider it is about.
  */
 export const captureDateNotes = (providers: readonly SnapshotProviderName[]) => {
-  return Array.filterMap(NO_CAPTURE_DATE_NOTES, (entry) => {
-    if (!Array.contains(providers, entry.provider)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(entry.note);
+  return Array.filter(NO_CAPTURE_DATE_NOTES, (entry) => {
+    return Array.contains(providers, entry.provider);
   });
 };
 

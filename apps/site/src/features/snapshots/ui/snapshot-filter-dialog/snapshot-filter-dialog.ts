@@ -5,6 +5,7 @@ import { SlidersIcon } from '@studio/icons/shared/ui/sliders.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
+import { VISUALLY_HIDDEN } from '@studio/ui/shared/ui/visually-hidden/visually-hidden.ts';
 import { Array, Number, Option, pipe } from 'effect';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
@@ -120,7 +121,7 @@ const SnapshotFilterDialogCount = (h: Html.H<typeof SnapshotFilterDialogMessage.
     activeCount(options),
     Option.toArray,
     Array.flatMap((count) => {
-      return [h.span.class(styles.count).children(`${count}`), h.span.class(styles.hidden).children(' active')];
+      return [h.span.class(styles.count).children(`${count}`), h.span.class(VISUALLY_HIDDEN).children(' active')];
     }),
   );
 };

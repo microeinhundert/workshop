@@ -1,5 +1,5 @@
 /**
- * What the search scanned and, when nothing passed, why and how to widen it, centred below the gallery's rows.
+ * What an empty gallery's search scanned and why, and how to widen it, centred below the gallery's rows.
  */
 .coverage {
   display: grid;
@@ -10,34 +10,6 @@
   color: var(--color-muted);
   font-size: var(--font-size-small);
   text-align: center;
-}
-
-/**
- * The notices about the search, secondary to the snapshots: a quiet group as wide as the column, one row each.
- */
-.notices {
-  display: grid;
-  gap: var(--space-2);
-  justify-self: stretch;
-  padding: var(--space-3) var(--space-4);
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-medium);
-  background: var(--color-field);
-  text-align: start;
-}
-
-.notice {
-  display: grid;
-  grid-template-columns: var(--size-icon-small) 1fr;
-  align-items: start;
-  gap: var(--space-3);
-  line-height: var(--line-height-control);
-}
-
-.notice svg {
-  width: var(--size-icon-small);
-  height: var(--size-icon-small);
-  color: var(--color-faint);
 }
 
 .drops,
