@@ -1,0 +1,39 @@
+import { Array, Function } from 'effect';
+
+import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
+import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
+import { RulesOptionsSchema, rulesSettings } from '#src/features/rules/model/rules-options.ts';
+import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
+
+/**
+ * The constructor `rules` (P1): `{ "use": "rules", "id": "rules", "options": { "sources": [{ "from": "rules", "scope":
+ * "always" }, { "from": "rules/stacks/{stack}", "into": "{stack}", "scope": "stack" }, { "from":
+ * "rules/groups/{group}", "into": "{stack}", "scope": "group" }] } }` copies rule files into the session's folder
+ * (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`) at each session start: it empties its own target
+ * (`.claude/rules/harness` by default, always below `.claude/rules/`) and writes the rules of every source that applies
+ * to the repository's stack and its project's group, a group variant replacing the stack rule of the same name, so a
+ * rule of a stack the repository no longer has is gone. It writes nothing into the home folder or the Claude Code
+ * configuration folder, and keeps the target out of git through the repository's `info/exclude`, or warns. It fails
+ * open, and no change of its options loosens a guardrail, since it guards nothing.
+ */
+export const RULES_CONSTRUCTOR = builtInConstructor({
+  decide: ({ rulesRule }, options, entry) => {
+    return rulesRule(options, entry);
+  },
+  failMode: 'open',
+  loosenings: () => {
+    return Array.empty<string>();
+  },
+  matchers: Function.constant({
+    events: ['SessionStart'],
+  }),
+  name: PolicyConstructorNameSchema.make('rules'),
+  options: RulesOptionsSchema,
+  rules: () => {
+    return import('#src/features/rules/lib/rules-rule.ts');
+  },
+  timeout: SESSION_START_TIMEOUT,
+  timeoutOf: (options) => {
+    return sessionStartTimeout(rulesSettings(options).deadline);
+  },
+});

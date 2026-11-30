@@ -4,6 +4,7 @@ import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { programName } from '#src/shared/model/command-words.ts';
+import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
  * The redirection operators that open a file for writing; `>&` writes a file when its target is no descriptor, which
@@ -254,10 +255,15 @@ const WRITING_PROGRAMS: readonly {
 
 /**
  * The files a command, as its program and arguments, would write, each with the form that writes it and whether it is
- * removed or moved away.
+ * removed or moved away; behind a package launcher (`npx`, `pnpm exec`, `bunx`, …), those of the command it runs.
  */
 const argvTargets = (program: string, args: readonly string[]): readonly NamedWrite[] => {
   const name = programName(program);
+  const launched = launchedCommand([name, ...args]);
+
+  if (Option.isSome(launched)) {
+    return argvTargets(Array.headNonEmpty(launched.value), Array.drop(launched.value, 1));
+  }
 
   return Array.flatMap(WRITING_PROGRAMS, ({ programs, removal, targets }) => {
     if (!Array.contains(programs, name)) {

@@ -1,11 +1,23 @@
-import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, Predicate } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
-import { commandLineOf, decodeKeepAwakeRecord, DEFAULT_KEEP_AWAKE_COMMANDS, encodeKeepAwakeRecord, isRecordedProcess, type KeepAwakeCommand, type KeepAwakeOptions, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
+import {
+  commandLineOf,
+  decodeKeepAwakeRecord,
+  DEFAULT_KEEP_AWAKE_COMMANDS,
+  encodeKeepAwakeRecord,
+  isRecordedProcess,
+  KEEP_AWAKE_EVENTS,
+  KEEP_AWAKE_TIMEOUT,
+  type KeepAwakeCommand,
+  type KeepAwakeOptions,
+  type KeepAwakeRecord,
+  keepAwakeStep,
+} from '#src/features/power/model/keep-awake.ts';
 import type { KeepAwakeFailed } from '#src/features/power/model/power-failures.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
@@ -14,12 +26,6 @@ import type { SessionCall } from '#src/features/session/api/state-entry.ts';
  * The session state entry that is the session's PID file: the keep-awake process it holds.
  */
 const PID_FILE = 'keep-awake';
-
-/**
- * How long the keep-awake Policy's work after a Verdict may take: a release (`ps`, then `kill` and up to a second for
- * the process to end), a start and a write.
- */
-export const KEEP_AWAKE_TIMEOUT = Duration.seconds(5);
 
 /**
  * The keep-awake process the session's PID file records, if any; a file that is no record names none.
@@ -151,11 +157,6 @@ const commandsOf = (options: KeepAwakeOptions): readonly KeepAwakeCommand[] => {
     onSome: Array.of,
   });
 };
-
-/**
- * The events the keep-awake Policy runs for: the prompt that starts a turn and the stop that ends it.
- */
-export const KEEP_AWAKE_EVENTS: Policy['events'] = ['Stop', 'UserPromptSubmit'];
 
 /**
  * What the keep-awake Policy answers: it decides nothing itself, so every call is allowed and nothing is printed.

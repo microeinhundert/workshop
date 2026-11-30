@@ -16,7 +16,11 @@ const PART_NAMES = Schema.Literals(['year', 'month', 'day', 'hour', 'minute', 's
  */
 export const parseTimestamp = (text: string) => {
   return pipe(
-    Option.fromNullishOr(TIMESTAMP.exec(text)?.groups),
+    text,
+    String.match(TIMESTAMP),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
     Option.flatMap((groups) => {
       return Option.all(
         Record.fromIterableWith(PART_NAMES, (name) => {
@@ -56,7 +60,8 @@ export const withinWindow = (time: DateTime.DateTime, now: DateTime.DateTime, wi
  */
 export const timestampText = (pattern: RegExp, name: string) => {
   return pipe(
-    Option.fromNullishOr(pattern.exec(name)),
+    name,
+    String.match(pattern),
     Option.map((match) => {
       return Option.getOrElse(Option.fromNullishOr(match[1]), Function.constant(match[0]));
     }),

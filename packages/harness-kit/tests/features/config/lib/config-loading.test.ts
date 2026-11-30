@@ -137,6 +137,33 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
+  it.effect('refuses an option its constructor does not know, naming it, so a misspelt option never loosens a Policy', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'harness.config.json': {
+          policies: [
+            {
+              id: 'notice',
+              options: {
+                text: 'Mind the freeze.',
+                txet: 'Mind the freeze.',
+              },
+              use: 'notice',
+            },
+          ],
+        },
+      });
+
+      const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigInvalid');
+      assert.include(failure.message, 'the options of notice do not decode');
+      assert.include(failure.message, 'txet');
+    });
+  });
+
   it.effect('refuses a Policy id listed twice', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

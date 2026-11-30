@@ -113,6 +113,21 @@ describe('Read-only commands', () => {
       command: 'npx --no-install harness-kit config check',
     },
     {
+      command: 'npm exec -- harness-kit config check',
+    },
+    {
+      command: 'pnpm exec harness-kit config check',
+    },
+    {
+      command: 'pnpm dlx --package @studio/harness-kit harness-kit config check',
+    },
+    {
+      command: 'bunx harness-kit config check',
+    },
+    {
+      command: 'bun x harness-kit config check',
+    },
+    {
       command: 'harness-kit --config ./plugin/harness.config.ts config check',
     },
     {
@@ -137,6 +152,12 @@ describe('Read-only commands', () => {
     },
     {
       command: 'node build.mjs config check',
+    },
+    {
+      command: 'pnpm harness-kit-helper config check',
+    },
+    {
+      command: 'bun x',
     },
     {
       command: 'harness-kit config check; rm -rf build',

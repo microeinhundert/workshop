@@ -52,6 +52,10 @@ _Avoid_: Verdict, result, outcome
 A named check a repository must pass (test, lint, …), resolved from the repository's list, its kind's defaults and derived rules, and run under a time limit and a lock per repository that leaves a one-line finish record.
 _Avoid_: Check, step, job
 
+**Package manager**:
+The tool that installs a project's Node packages, which harness-kit names for each project (npm, pnpm or bun) from its configuration's `packageManager`, else the nearest `packageManager` field or lockfile; it decides the install command, the program runner and where installed packages lie. Yarn is known only as a manager whose commands a preset refuses.
+_Avoid_: Installer, package tool, npm (for every manager)
+
 **Policy**:
 One guardrail: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies.
 _Avoid_: Hook, rule, guard, primitive

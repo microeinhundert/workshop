@@ -42,7 +42,8 @@ const FormatterGlobsSchema = Schema.Union([GlobSchema, Schema.NonEmptyArray(Glob
  *   with a `/` is a path relative to the folder (`node_modules/.bin/prettier`), any other is found on `PATH`.
  * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":
  *   ["bundle", "exec"] }`).
- * - `missingHint`: what the note says to do when the program is not installed.
+ * - `missingHint`: what the note says to do when the program is not installed; `{install}` stands for the project's
+ *   install command.
  */
 const CustomFormatterSchema = Schema.Struct({
   glob: FormatterGlobsSchema,
@@ -118,9 +119,15 @@ const BUNDLE_EXEC = Option.some({
 });
 
 /**
+ * The placeholder of a missing-program hint that stands for the project's install command (`npm ci`, `pnpm install
+ * --frozen-lockfile`, …), as its package manager names it.
+ */
+export const INSTALL_PLACEHOLDER = '{install}';
+
+/**
  * What the note says when a formatter installed with the project's Node packages is missing.
  */
-const NODE_PACKAGE_HINT = Option.some("run the project's install command; a fresh worktree has no node_modules");
+const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fresh worktree has no node_modules`);
 
 /**
  * What the note says when a Ruby formatter is missing and no lockfile pins it.
@@ -130,8 +137,8 @@ const rubyHint = (gem: string) => {
 };
 
 /**
- * The formatters the kit knows, by name. The program of each Node formatter is the project's own; #732 finds it
- * through the project's package manager.
+ * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its
+ * package manager's module folders, and its hint names that manager's install command.
  */
 const PRESETS = LookupTable.make<FormatterPresetName, Formatter>({
   biome: {

@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, Record, Schema } from 'effect';
+import { Effect, Path, pipe, Record, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { configProject, inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -55,7 +55,7 @@ const failureMessage = Effect.fn('failureMessage')(function* <Failure, Requireme
 
   const lines = yield* TestConsole.errorLines;
 
-  return String(lines);
+  return globalThis.String(lines);
 });
 
 /**
@@ -122,7 +122,7 @@ layer(SESSION_STATE_LAYER, {
         {
           hooks: [
             {
-              command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+              command: hookCommand(PROJECT_TARGET, 'PreToolUse'),
               type: 'command',
             },
           ],
@@ -147,7 +147,7 @@ layer(SESSION_STATE_LAYER, {
 
       const printed = yield* TestConsole.logLines;
       const hooks = yield* hooksIn(root, '.claude/settings.json');
-      assert.include(String(printed), 'already has the hook entries');
+      assert.include(globalThis.String(printed), 'already has the hook entries');
       assert.notInclude(Record.keys(hooks), 'SessionStart');
     });
   });
@@ -176,7 +176,7 @@ layer(SESSION_STATE_LAYER, {
               {
                 hooks: [
                   {
-                    command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+                    command: hookCommand(PROJECT_TARGET, 'PreToolUse'),
                     type: 'command',
                   },
                 ],
@@ -186,7 +186,7 @@ layer(SESSION_STATE_LAYER, {
               {
                 hooks: [
                   {
-                    command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
+                    command: hookCommand(PROJECT_TARGET, 'UserPromptSubmit'),
                     type: 'command',
                   },
                 ],
@@ -242,7 +242,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync', '--config', path.join(root, 'harness', 'harness.config.ts')]);
 
       const settings = yield* settingsIn(root, '.claude/settings.json');
-      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "$CLAUDE_PROJECT_DIR/harness/harness.config.ts" || exit 2');
+      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', pipe(hookCommand(PROJECT_TARGET, 'Stop'), String.replace('hook Stop', 'hook Stop --config "$CLAUDE_PROJECT_DIR/harness/harness.config.ts"')));
     });
   });
 
@@ -257,7 +257,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync', '--plugin', path.join(root, 'plugins', 'guard')]);
 
       const settings = yield* settingsIn(root, 'plugins/guard/hooks/hooks.json');
-      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', `node --min-semi-space-size=16 "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`);
+      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', hookCommand(pluginTarget('harness.config.ts'), 'Stop'));
       assert.deepNestedPropertyVal(settings, 'hooks.PostToolUse[0].matcher', 'Bash|Edit|MultiEdit|NotebookEdit|Write');
     });
   });

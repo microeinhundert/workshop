@@ -4,10 +4,13 @@ import { Array, Duration, Effect, Fiber, Function, Layer, Option } from 'effect'
 import { TestClock } from 'effect/testing';
 
 import { CONFIG_LOAD_DEADLINE, configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
+import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
@@ -69,6 +72,49 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
       const denial = yield* denialOf(list);
 
       assert.deepStrictEqual([idsOf(list), denial], [['guard'], 'rm -rf build is denied.\nFix: Run another command.']);
+    });
+  });
+
+  it.effect('gives its Policies the configuration’s packageManager in place of the detected one', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('pnpm', {
+        'harness.config.json': {
+          packageManager: 'bun',
+          policies: [
+            {
+              id: 'package-manager',
+              options: {
+                preset: 'package-manager',
+              },
+              use: 'command-policy',
+            },
+          ],
+        },
+      });
+
+      const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
+
+      const denials = yield* Effect.forEach(
+        ['pnpm add left-pad', 'bun add left-pad'],
+        (command) => {
+          const input = HookInputSchema.cases.PreToolUse.make({
+            ...preToolUse(command),
+            cwd: root,
+          });
+
+          return dispatchHook(list.policies, input).pipe(
+            inProject(root),
+            Effect.map((verdict) => {
+              return Option.isSome(verdict.denial);
+            }),
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(denials, [true, false]);
     });
   });
 

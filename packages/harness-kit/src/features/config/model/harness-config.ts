@@ -3,6 +3,7 @@ import { Predicate, Schema } from 'effect';
 import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } from '#src/features/hook/model/policy.ts';
+import { SupportedPackageManagerSchema } from '#src/features/package-manager/model/package-manager-layout.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
 import { StacksSchema } from '#src/features/project/model/stacks.ts';
@@ -20,9 +21,9 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
 
 /**
  * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file name. The
- * Policy then runs only where the nearest folder from the session's folder up to the repository root holds a marker of
- * that stack, or that file, and works in that folder; without either it runs everywhere and works in the repository
- * root.
+ * Policy then runs only where the nearest folder up to the repository root, from each file a tool call touches, else
+ * from the session's folder, holds a marker of that stack, or that file, and works in that folder; without either it
+ * runs everywhere and works in the repository root.
  */
 const SCOPE_FIELDS = {
   stack: Schema.optionalKey(Schema.NonEmptyString),
@@ -155,6 +156,9 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  *   `harness-kit gates resolve`; a configuration that sets it replaces the one of the configuration it extends.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
+ * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
+ *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of the
+ *   configuration it extends.
  * - `policies`: the entries, in the order their Decisions merge in.
  * - `projects`: where the projects come from and how a repository is named in them (`ProjectResolver`); a
  *   configuration that sets it replaces the one of the configuration it extends.
@@ -169,6 +173,7 @@ export const HarnessConfigSchema = Schema.Struct({
   adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
   extend: Schema.optionalKey(Schema.NonEmptyString),
   gates: Schema.optionalKey(GatesConfigSchema),
+  packageManager: Schema.optionalKey(SupportedPackageManagerSchema),
   policies: Schema.Array(ConfigEntrySchema),
   projects: Schema.optionalKey(ProjectsConfigSchema),
   stacks: Schema.optionalKey(StacksSchema),

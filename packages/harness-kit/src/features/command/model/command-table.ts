@@ -1,4 +1,4 @@
-import { Predicate, Result, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 
 /**
  * A regular expression as a configuration writes it, checked to compile (with the `u` flag).
@@ -141,6 +141,12 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
  * - `local`, `deny`, `allow`: the lists, each item matched as a prefix of the command's words (`rollout status`).
  * - `default`: what a command on no list gets (`allow` when absent).
  * - `denyBare`: refuses the tool run without words (a bare `yarn`, which installs), with the deny list.
+ * - `denyAssignments`: refuses a line that sets a variable for what it runs (`PATH=… npm …`, `env NAME=…`, `env -i`,
+ *   `export`, `unset`, an assignment on its own or in a script `sh -c` runs), before every list, so an allow-listed
+ *   command never runs another program or loads other code through its environment.
+ * - `denyWrites`: refuses a line that writes a file (a redirection, `tee`, an in-place edit, a copy, a move or a
+ *   removal, read as self-protection reads them; `/dev/null` aside), before every list, as an agent that may only read
+ *   needs.
  * - `alwaysDenyTokens`, `denyArgs`: words refused before anything else; `denyArgs` are patterns an argument must match
  *   whole (`db:drop`).
  * - `exemptWhen`: when a command of the tool is exempt.
@@ -156,7 +162,9 @@ const COMMAND_TABLE_FIELDS = {
   default: Schema.optionalKey(CommandDefaultSchema),
   deny: Schema.optionalKey(CommandListSchema),
   denyArgs: CommandPatternSchema.pipe(Schema.Array, Schema.optionalKey),
+  denyAssignments: Schema.optionalKey(Schema.Boolean),
   denyBare: Schema.optionalKey(Schema.Boolean),
+  denyWrites: Schema.optionalKey(Schema.Boolean),
   exemptWhen: Schema.optionalKey(CommandExemptionSchema),
   globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
   launchers: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
@@ -201,24 +209,15 @@ export type CommandPresetName = typeof CommandPresetNameSchema.Type;
 
 /**
  * The options of the command Policy: a command table, or `preset`, a preset of the kit, whose fields the ones written
- * beside it replace (`{ "preset": "kubectl", "production": ["^prod-"] }`). The preset `package-manager` takes
- * `packageManager`, the repository's own manager: `{ "preset": "package-manager", "packageManager": "pnpm" }` refuses
- * the install commands of npm, yarn and bun.
+ * beside it replace (`{ "preset": "kubectl", "production": ["^prod-"] }`). The preset `package-manager` refuses the
+ * commands of every package manager but the repository's own: `packageManager` names it (`{ "preset":
+ * "package-manager", "packageManager": "yarn" }` refuses those of npm, pnpm and bun), or the kit detects it.
  */
 export const CommandPolicyOptionsSchema = Schema.Struct({
   ...COMMAND_TABLE_FIELDS,
   packageManager: Schema.optionalKey(PackageManagerNameSchema),
   preset: Schema.optionalKey(CommandPresetNameSchema),
-}).check(
-  Schema.makeFilter(
-    (options) => {
-      return options.preset !== 'package-manager' || Predicate.isNotUndefined(options.packageManager);
-    },
-    {
-      expected: "the preset package-manager with the repository's packageManager",
-    },
-  ),
-);
+});
 
 /**
  * The options of the command Policy.

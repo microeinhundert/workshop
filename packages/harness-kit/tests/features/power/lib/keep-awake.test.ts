@@ -4,7 +4,7 @@ import { TestClock } from 'effect/testing';
 
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { KEEP_AWAKE_TIMEOUT } from '#src/features/power/lib/keep-awake.ts';
+import { KEEP_AWAKE_TIMEOUT } from '#src/features/power/model/keep-awake.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { answering, CAFFEINATE, keepAwakeWorld, keepAwakeWorldWith, LINT_BLOCK, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';

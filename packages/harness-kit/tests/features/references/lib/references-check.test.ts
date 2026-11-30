@@ -183,7 +183,7 @@ layer(SESSION_STATE_LAYER)('references check', (it) => {
     }).pipe(withEnvironment({}));
   });
 
-  it.effect('configured key prefixes win over the project’s, and options that do not decode fail the call', () => {
+  it.effect('configured key prefixes win over the project’s, and options that do not decode are refused', () => {
     return Effect.gen(function* () {
       const decision = yield* referencesAnswer('', Option.some('Shipped RS-12.'), {
         keyPrefixes: ['RS'],

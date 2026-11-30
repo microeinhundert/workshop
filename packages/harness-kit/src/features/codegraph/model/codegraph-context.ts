@@ -1,4 +1,4 @@
-import { Array, type Duration, Option, Schema } from 'effect';
+import { Array, type Duration, Function, Option, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -6,11 +6,13 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  * The options of the codegraph Policy, as a configuration writes them; each is optional:
  *
  * - `bin`: the `codegraph` command, relative to the checkout the session works in or absolute (default
- *   `node_modules/.bin/codegraph`, the checkout's own pinned one).
+ *   `node_modules/.bin/codegraph`, the checkout's own pinned one); a path below `node_modules/` is looked up in each of
+ *   the project's package manager's module folders.
  * - `deadlineMillis`: how long the sync may take before the session starts without it (default 6000).
  * - `context`: whether a synced index adds the context that tells the agent to ask CodeGraph first (default `true`);
  *   a skipped or failed sync is reported either way.
- * - `installCommand`: the command the skip note tells the agent to run (default `npm ci`).
+ * - `installCommand`: the command the skip note tells the agent to run (default: the project's package manager's,
+ *   such as `npm ci` or `pnpm install --frozen-lockfile`).
  */
 export const CodeGraphOptionsSchema = Schema.Struct({
   bin: Schema.optionalKey(Schema.NonEmptyString),
@@ -25,24 +27,20 @@ export const CodeGraphOptionsSchema = Schema.Struct({
 export type CodeGraphOptions = typeof CodeGraphOptionsSchema.Type;
 
 /**
- * The codegraph options with their defaults filled in.
+ * The codegraph options with their defaults filled in; the install command only where the options name one, since the
+ * default is the project's package manager's.
  */
 export interface CodeGraphSettings {
   readonly bin: string;
   readonly context: boolean;
   readonly deadline: Duration.Duration;
-  readonly installCommand: string;
+  readonly installCommand: Option.Option<string>;
 }
 
 /**
  * The `codegraph` command when the options name none: the checkout's own pinned one.
  */
 const DEFAULT_BIN = 'node_modules/.bin/codegraph';
-
-/**
- * The install command when the options name none.
- */
-const DEFAULT_INSTALL_COMMAND = 'npm ci';
 
 /**
  * The settings for the given options, defaults filled in.
@@ -52,45 +50,72 @@ export const codeGraphSettings = (options: CodeGraphOptions): CodeGraphSettings 
     bin: options.bin ?? DEFAULT_BIN,
     context: options.context ?? true,
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    installCommand: options.installCommand ?? DEFAULT_INSTALL_COMMAND,
+    installCommand: Option.fromUndefinedOr(options.installCommand),
   };
 };
 
 /**
- * How the agent asks CodeGraph a structural question in the repository at `root`.
+ * How the agent runs CodeGraph's command line: through the project's package manager (`npx`, `pnpm exec`, `bunx`), or,
+ * where it is not known, as `codegraph` run by it.
  */
-const howToAsk = (root: string) => {
+const codegraphCommand = (exec: Option.Option<string>) => {
+  return Option.match(exec, {
+    onNone: Function.constant('codegraph'),
+    onSome: (runner) => {
+      return `${runner} codegraph`;
+    },
+  });
+};
+
+/**
+ * How the agent asks CodeGraph a structural question in the repository at `root`, running its command line with the
+ * given program runner.
+ */
+const howToAsk = (root: string, exec: Option.Option<string>) => {
+  const codegraph = codegraphCommand(exec);
+
   return Array.join(
     [
       'For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping or reading files:',
-      `the codegraph_explore MCP tool, or, where that tool is not loaded, \`npx codegraph explore "<question>"\` run in ${root}.`,
-      'Without the MCP server no file watcher keeps the index current: after editing files, run `npx codegraph sync` there before the next CLI query.',
+      `the codegraph_explore MCP tool, or, where that tool is not loaded, \`${codegraph} explore "<question>"\` run in ${root}.`,
+      `Without the MCP server no file watcher keeps the index current: after editing files, run \`${codegraph} sync\` there before the next CLI query.`,
     ],
     ' ',
   );
 };
 
 /**
- * The session context once the index of the repository at `root` is synced.
+ * The session context once the index of the repository at `root` is synced; `exec` runs the project's programs.
  */
-export const syncedContext = (root: string) => {
-  return `CodeGraph indexes ${root} and its index was synced at session start. ${howToAsk(root)}`;
+export const syncedContext = (root: string, exec: string) => {
+  return `CodeGraph indexes ${root} and its index was synced at session start. ${howToAsk(root, Option.some(exec))}`;
 };
 
 /**
- * The session context when the index of the repository at `root` could not be synced, for the given reason; with
- * `ask`, also how to ask CodeGraph.
+ * How a context for an unsynced index reads: with `ask`, it also says how to ask CodeGraph; `exec` runs the project's
+ * programs, where the check got as far as naming it.
  */
-export const unsyncedContext = (root: string, reason: string, ask: boolean) => {
-  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`npx codegraph sync\` in ${root}, or \`npx codegraph init --yes\` when it has no index, before relying on it.`];
+export interface UnsyncedWording {
+  readonly ask: boolean;
+  readonly exec: Option.Option<string>;
+}
 
-  return Array.join(ask ? [...steps, howToAsk(root)] : steps, ' ');
+/**
+ * The session context when the index of the repository at `root` could not be synced, for the given reason, worded as
+ * `wording` says.
+ */
+export const unsyncedContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
+  const codegraph = codegraphCommand(exec);
+  const runner = Option.isNone(exec) ? " with the project's program runner (`npx`, `pnpm exec` or `bunx`)" : '';
+  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`${codegraph} sync\` in ${root}, or \`${codegraph} init --yes\` when it has no index${runner}, before relying on it.`];
+
+  return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
 };
 
 /**
  * The one-line session context when the checkout at `root` has no `codegraph` at `bin`, as a git worktree without its
- * own `node_modules`: the sync is skipped.
+ * own `node_modules`: the sync is skipped. `install` and `exec` are the project's install command and program runner.
  */
-export const skippedContext = (root: string, bin: string, installCommand: string) => {
-  return `CodeGraph sync skipped: ${root} has no ${bin}. Run \`${installCommand}\` in ${root}, then \`npx codegraph sync\`.`;
+export const skippedContext = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }) => {
+  return `CodeGraph sync skipped: ${root} has no ${bin}. Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph sync\`.`;
 };

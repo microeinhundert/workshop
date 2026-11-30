@@ -16,16 +16,19 @@ const searchedDirectories = (path: Path.Path, directory: string) => {
 
 /**
  * The real folder that a package named `name`, imported below `directory`, resolves to as Node finds it: the first
- * `node_modules/<name>` on the way up to the file-system root, with its symbolic links followed; none when no folder on
- * the way has it installed.
+ * `<module folder>/<name>` on the way up to the file-system root, with its symbolic links followed, trying the package
+ * manager's module folders (`moduleFolders`: `node_modules`, and pnpm's `node_modules/.pnpm/node_modules`) in each
+ * folder; none when no folder on the way has it installed.
  */
-export const resolvedPackageDirectory = Effect.fn('resolvedPackageDirectory')(function* (directory: string, name: string) {
+export const resolvedPackageDirectory = Effect.fn('resolvedPackageDirectory')(function* (directory: string, name: string, moduleFolders: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const installed = yield* Effect.findFirst(
-    Array.map(searchedDirectories(path, directory), (searched) => {
-      return path.join(searched, 'node_modules', name);
+    Array.flatMap(searchedDirectories(path, directory), (searched) => {
+      return Array.map(moduleFolders, (folder) => {
+        return path.join(searched, folder, name);
+      });
     }),
     (candidate) => {
       return fileSystem.exists(candidate);

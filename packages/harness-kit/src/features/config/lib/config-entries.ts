@@ -1,10 +1,10 @@
-import { Array, Duration, Effect, Function, Option, pipe, Predicate, Result } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Struct } from 'effect';
 
 import { mergeEntries, overriddenEntries, overrideLoosenings, type PolicySettings, requireUniqueIds, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
-import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { requireScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
@@ -128,8 +128,21 @@ const entryScope = (file: ConfigFile, stacks: Stacks, entry: ConfigEntry) => {
 /**
  * A configuration file being loaded, with the stacks its entries' `stack` may name.
  */
-interface ScopedConfigFile extends ConfigFile {
+interface ScopedConfigFile extends EntriesConfigFile {
   readonly stacks: Stacks;
+}
+
+/**
+ * The folder of the configuration file that names each entry, by the entry's id: relative paths in an entry's options
+ * start from it, also for an entry of a configuration that another one extends.
+ */
+export type EntryFolders = { readonly [Id in string]: string };
+
+/**
+ * The configuration file whose entries are built, with the folder of the file that names each of them.
+ */
+export interface EntriesConfigFile extends ConfigFile {
+  readonly entryFolders: EntryFolders;
 }
 
 /**
@@ -142,6 +155,20 @@ const entryOverride = (entry: PolicyEntry) => {
       return {
         override,
       };
+    },
+  });
+};
+
+/**
+ * The entry a constructor builds its rule for, with the folder of the configuration file that names it when known.
+ */
+const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => {
+  return Option.match(Record.get(file.entryFolders, entry.id), {
+    onNone: Function.constant(entry),
+    onSome: (configFolder) => {
+      return Struct.assign(entry, {
+        configFolder,
+      });
     },
   });
 };
@@ -167,7 +194,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, entry)).pipe(
+  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
     Effect.mapError((error) => {
       return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
     }),
@@ -187,7 +214,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 /**
  * The Policies a configuration's entries configure, in their order, against the configuration's stacks.
  */
-export const entryPolicies = (constructors: readonly PolicyConstructor[], file: ConfigFile, stacks: Stacks) => {
+export const entryPolicies = (constructors: readonly PolicyConstructor[], file: EntriesConfigFile, stacks: Stacks) => {
   return (entries: readonly ConfigEntry[]) => {
     return Effect.forEach(
       entries,

@@ -1,10 +1,10 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema } from 'effect';
 
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { ForgePort } from '#src/features/forge/model/forge.ts';
-import { HAND_OFF_CONSTRUCTORS } from '#src/features/hand-off/lib/hand-off-constructors.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
@@ -37,7 +37,7 @@ interface McpCall {
  */
 export const handOffRule = Effect.fnUntraced(function* (name: string, options: Schema.Json = {}) {
   const constructor = yield* Effect.fromOption(
-    Array.findFirst(HAND_OFF_CONSTRUCTORS, (candidate) => {
+    Array.findFirst(BUILT_IN_CONSTRUCTORS, (candidate) => {
       return candidate.name === name;
     }),
   ).pipe(Effect.orDie);

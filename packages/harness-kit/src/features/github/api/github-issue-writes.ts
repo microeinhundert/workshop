@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Number, Option, Predicate, Schema, String, Struct } from 'effect';
+import { Array, Effect, Function, Number, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 
 import { ghApi, ghApiWithBody, ghReader, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
@@ -218,7 +218,12 @@ export const transitionIssue = Effect.fn('transitionIssue')(function* (config: G
  * The child and parent of a `parent` link by its id, or the refusal of an id that names none.
  */
 const requireParentLink = (id: LinkId) => {
-  return Option.fromNullishOr(PARENT_LINK_ID.exec(id)?.groups).pipe(
+  return pipe(
+    id,
+    String.match(PARENT_LINK_ID),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
     Option.flatMap((groups) => {
       return Option.all({
         child: Number.parse(groups.child ?? ''),

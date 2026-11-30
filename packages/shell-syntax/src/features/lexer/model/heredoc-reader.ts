@@ -72,6 +72,25 @@ const holdBodies = (lexer: Lexer, bodyStart: number, resume: number) => {
 };
 
 /**
+ * Where the line that closes a heredoc starts in the text after its opener, and how long it is; none when the
+ * delimiter never arrives.
+ */
+const closingLineIn = (text: string, opener: HeredocOpener) => {
+  return pipe(
+    text,
+    String.match(closingLine(opener)),
+    Option.flatMap((closing) => {
+      return Option.map(Option.fromUndefinedOr(closing.index), (index) => {
+        return {
+          index,
+          length: closing[0].length,
+        };
+      });
+    }),
+  );
+};
+
+/**
  * Reads the body of a heredoc opened on the current line, which the lexer then skips, or nothing when its delimiter
  * never arrives: the held lines are then read as commands, as if the opener were none.
  */
@@ -79,8 +98,8 @@ export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener): Option.Opt
   return Option.flatMap(nextBodyStart(lexer), (bodyStart) => {
     const text = pipe(lexer.source, String.slice(bodyStart));
 
-    return Option.map(Option.fromNullishOr(closingLine(opener).exec(text)), (closing) => {
-      const resume = Number.min(bodyStart + closing.index + closing[0].length + 1, lexer.source.length);
+    return Option.map(closingLineIn(text, opener), (closing) => {
+      const resume = Number.min(bodyStart + closing.index + closing.length + 1, lexer.source.length);
       const body = pipe(text, String.slice(0, closing.index));
 
       holdBodies(lexer, bodyStart, resume);

@@ -68,7 +68,13 @@ export const opensRight = (body: string, firstLine: string, capabilities: Tracke
  * none.
  */
 const expectedLink = (pullRequest: PullRequest, capabilities: TrackerCapabilities) => {
-  const key = Option.fromNullishOr(new RegExp(`(?:${capabilities.keyPattern})`, 'u').exec(pullRequest.title)?.[0]);
+  const key = pipe(
+    pullRequest.title,
+    String.match(new RegExp(`(?:${capabilities.keyPattern})`, 'u')),
+    Option.map((match) => {
+      return match[0];
+    }),
+  );
 
   return Option.match(key, {
     onNone: Function.constant('its issue’s URL (the title names no key to guess it from)'),

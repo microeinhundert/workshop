@@ -1,52 +1,8 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 
+import { type RequiredFields, RequiredFieldsSchema, type Requirements } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import { type IssueDetails, type Sprint, SprintSchema } from '#src/features/tracker/model/tracker-records.ts';
-
-/**
- * The fields an issue in progress must have, each switched on or off: an owner (`owner`, and for an epic or another
- * parent `epicOwner`), a description, an estimate and an active sprint.
- */
-const RequirementsSchema = Schema.Struct({
-  description: Schema.Boolean.pipe(Schema.optionalKey),
-  epicOwner: Schema.Boolean.pipe(Schema.optionalKey),
-  estimate: Schema.Boolean.pipe(Schema.optionalKey),
-  owner: Schema.Boolean.pipe(Schema.optionalKey),
-  sprint: Schema.Boolean.pipe(Schema.optionalKey),
-});
-
-/**
- * The fields an issue must have, as written: any of them may be left out.
- */
-type Requirements = typeof RequirementsSchema.Type;
-
-/**
- * The required fields of every project (`defaults`, every field on unless switched off) and of single tracker projects
- * (`projects`, by their key prefix, on top of the defaults).
- */
-export const RequiredFieldsSchema = Schema.Struct({
-  defaults: RequirementsSchema.pipe(Schema.optionalKey),
-  projects: Schema.Record(Schema.String, RequirementsSchema).pipe(Schema.optionalKey),
-});
-
-/**
- * The required fields of every project and of single projects.
- */
-export type RequiredFields = typeof RequiredFieldsSchema.Type;
-
-/**
- * The options of the tracker-fields check (P16): the required fields, and `overrideFile`, a user-level JSON file of the
- * same form (`~/` is the home folder) deep-merged on top, so a person may switch a field off for themselves.
- */
-export const TrackerFieldsOptionsSchema = Schema.Struct({
-  ...RequiredFieldsSchema.fields,
-  overrideFile: Schema.NonEmptyString.pipe(Schema.optionalKey),
-});
-
-/**
- * The options of the tracker-fields check.
- */
-export type TrackerFieldsOptions = typeof TrackerFieldsOptionsSchema.Type;
 
 /**
  * Reads an override file's required fields.
