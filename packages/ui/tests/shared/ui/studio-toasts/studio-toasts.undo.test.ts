@@ -86,7 +86,7 @@ const Page = Html.component({
 
 describe('Studio toasts that offer to undo', () => {
   layer(TestHost.layer())('in the test host', (it) => {
-    it.effect('send the id of the toast whose Undo button is pressed', () => {
+    it.effect('close the toast and send its id with one press of its Undo button', () => {
       return Effect.gen(function* () {
         const root = yield* TestHost.mount(Page, {});
         Locator.fire(root.get(Locator.attr('id', 'reject')), 'click');
@@ -94,7 +94,7 @@ describe('Studio toasts that offer to undo', () => {
         Locator.fire(root.get(Locator.text('Undo')), 'click');
         yield* TestHost.settle;
 
-        assert.strictEqual(Locator.textOf(root.get(Locator.attr('id', 'undone'))), 'rejected');
+        assert.deepStrictEqual([Locator.textOf(root.get(Locator.attr('id', 'undone'))), root.get(Locator.attr('role', 'dialog')).attrs?.['data-ending-style']], ['rejected', '']);
       });
     });
   });
