@@ -1,4 +1,5 @@
-import { Array, DateTime, Match, Option, Schema, Struct } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, DateTime, Option, Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -51,7 +52,7 @@ export type ViewerImage = typeof ViewerImageSchema.Type;
 /**
  * Where an image stands for the badge its tile shows: ready, still generating, or unsuccessful.
  */
-type ViewerImageState = 'failed' | 'generating' | 'ready';
+export type ViewerImageState = 'failed' | 'generating' | 'ready';
 
 /**
  * The image a single listing card shows.
@@ -125,21 +126,19 @@ export const GENERATING_TEXT = 'Generating';
 export const FAILED_TEXT = "Didn't finish";
 
 /**
+ * What the overlay of an image says in each state, none for a ready image, which has no overlay.
+ */
+const STATE_TEXTS = LookupTable.make<ViewerImageState, Option.Option<string>>({
+  failed: Option.some(FAILED_TEXT),
+  generating: Option.some(GENERATING_TEXT),
+  ready: Option.none(),
+});
+
+/**
  * What the overlay of an image says, none for a ready image, which has no overlay.
  */
 export const imageStateText = (image: ViewerImage) => {
-  return Match.value(imageState(image)).pipe(
-    Match.when('ready', () => {
-      return Option.none();
-    }),
-    Match.when('generating', () => {
-      return Option.some(GENERATING_TEXT);
-    }),
-    Match.when('failed', () => {
-      return Option.some(FAILED_TEXT);
-    }),
-    Match.exhaustive,
-  );
+  return STATE_TEXTS.get(imageState(image));
 };
 
 /**

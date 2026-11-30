@@ -23,8 +23,8 @@ export interface SearchWords extends LocationTarget {
  * The name of the place a search is about: the chosen place's, else the chosen country's, else Germany.
  */
 export const placeNameOf = (target: LocationTarget) => {
-  const place = Option.flatMap(Option.fromUndefinedOr(target.place), placeOf);
-  const country = Option.flatMap(Option.fromUndefinedOr(target.country), boundaryOf);
+  const place = Option.map(Option.fromUndefinedOr(target.place), placeOf);
+  const country = Option.map(Option.fromUndefinedOr(target.country), boundaryOf);
 
   return place.pipe(
     Option.map((found) => {
@@ -61,7 +61,7 @@ const placeTermOf = (target: LocationTarget) => {
 const nearTermOf = (target: LocationTarget) => {
   return pipe(
     Option.fromUndefinedOr(target.place),
-    Option.flatMap(placeOf),
+    Option.map(placeOf),
     Option.map((place) => {
       const { lat, lon, radiusKm } = circleAround(place.box);
 

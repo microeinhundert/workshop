@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, HashMap, Match, Option, pipe, String } from 'effect';
+import { Array, HashMap, Match, Option, pipe, String } from 'effect';
 
 import type { VideoPlacement } from '#src/features/report/model/video-placement.ts';
 import type { CaseResult, CasesManifest, Manifest, NotTested, Verdict } from '#src/features/results/model/manifest.ts';
@@ -22,6 +22,15 @@ const VERDICT_LABELS = LookupTable.make<Verdict, string>({
  * The placements of the recordings, by case id.
  */
 export type VideoPlacements = HashMap.HashMap<string, VideoPlacement>;
+
+/**
+ * The tag that opens the section of a case by its verdict: a failed case is expanded, every other case is collapsed.
+ */
+const VERDICT_OPENINGS = LookupTable.make<Verdict, string>({
+  failed: '<details open>',
+  inconclusive: '<details>',
+  passed: '<details>',
+});
 
 /**
  * The cell separator of a Markdown table as a character reference, so a text can contain it.
@@ -118,7 +127,7 @@ const oneOffNote = (result: CaseResult) => {
  * the verdict with its explanation and the recording. A failed case is expanded; every other case is collapsed.
  */
 const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement>) => {
-  const opening = Match.value(result.verdict).pipe(Match.when('failed', Function.constant('<details open>')), Match.whenOr('inconclusive', 'passed', Function.constant('<details>')), Match.exhaustive);
+  const opening = VERDICT_OPENINGS.get(result.verdict);
 
   const paragraphs = [`**Seeded state:** ${result.seededState}`, ...Option.toArray(oneOffNote(result)), `**Steps**\n\n${stepList(result)}`, verdictLine(result), ...Option.toArray(videoParagraph(result, placement))];
 

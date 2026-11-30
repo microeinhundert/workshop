@@ -3,7 +3,7 @@ import { Array, Option, pipe, Pipeable, Predicate, Record, Schema, Struct, Tuple
 /**
  * The keys of a table's entries, which are strings.
  */
-type KeyOf<Table> = Extract<keyof Table, string>;
+type KeyOf<Table> = keyof Table & string;
 
 /**
  * A record of any string keys, which carries no required key.
