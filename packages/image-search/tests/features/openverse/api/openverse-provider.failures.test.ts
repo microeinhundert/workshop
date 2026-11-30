@@ -137,4 +137,12 @@ layer(NodeServices.layer)('Openverse provider failures', (it) => {
       assert.strictEqual(failure.reason._tag, 'ProviderResponseInvalid');
     });
   });
+
+  it.effect('keeps no request, and so no client secret, in the cause of a token answer that is not JSON', () => {
+    return Effect.gen(function* () {
+      const failure = yield* openverseSearchThrough(scriptedFetch(answer('not json', 200)), REGISTERED).pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure.reason._tag, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderResponseInvalid', false, true]);
+    });
+  });
 });

@@ -1,6 +1,6 @@
 import { type FetchStub, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { Array, ConfigProvider, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { OpenverseProvider } from '#src/features/openverse/api/openverse-provider.ts';
@@ -101,11 +101,12 @@ export const candidateIds = (page: {
 
 /**
  * A `fetch` of a registered client: it answers the token request with the captured token and any other with the captured
- * Germany search.
+ * Germany search, rewritten by `edit`.
  */
-export const registeredFetch = Effect.fnUntraced(function* () {
+export const registeredFetch = Effect.fnUntraced(function* (edit: (text: string) => string = Function.identity) {
   const token = yield* openverseFixture('token');
-  const search = yield* openverseFixture('germany-search');
+  const captured = yield* openverseFixture('germany-search');
+  const search = edit(captured);
 
   return scriptedFetch((input) => {
     if (pipe(new Request(input).url, String.includes('auth_tokens'))) {

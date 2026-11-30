@@ -1,5 +1,5 @@
 import { Effect, Option, Schema, type Scope } from 'effect';
-import { Headers, type HttpClient, type HttpClientError, type HttpClientRequest, type HttpClientResponse } from 'effect/http';
+import { Headers, type HttpClient, HttpClientError, type HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { ProviderRateLimited, ProviderUnavailable, SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
@@ -43,11 +43,37 @@ export interface ProviderExchange<Answer, ReadFailure, Needs> {
 }
 
 /**
+ * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (its reason's tag,
+ * such as `TransportError`) and its message, never
+ * the failure itself, which holds the request with its body (the token request's client secret) and headers (a bearer
+ * token).
+ */
+const unsentCause = (cause: HttpClientError.HttpClientError) => {
+  return {
+    _tag: cause.reason._tag,
+    message: cause.message,
+  };
+};
+
+/**
+ * What a provider's failure keeps as its cause: an HTTP client's failure reduced as for a request that could not be
+ * sent, whether the request failed or its answer could not be read (either way it holds the request, with a key or
+ * client secret in its body or a bearer token in its headers); any other cause, such as a schema failure, as it is.
+ */
+const keptCause = (cause: unknown) => {
+  if (HttpClientError.isHttpClientError(cause)) {
+    return unsentCause(cause);
+  }
+
+  return cause;
+};
+
+/**
  * A failure of a provider, with the cause it keeps for the server when there is one.
  */
 export const providerFailure = (voice: ProviderVoice, detail: ProviderFailureDetail) => {
   return SnapshotProviderError.make({
-    cause: detail.cause,
+    cause: keptCause(detail.cause),
     message: detail.message,
     provider: voice.provider,
     reason: detail.reason,
@@ -93,26 +119,13 @@ export const providerTimedOut = (voice: ProviderVoice) => {
 };
 
 /**
- * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (its reason's tag,
- * such as `TransportError`) and its message, never
- * the failure itself, which holds the request with its body (the token request's client secret) and headers (a bearer
- * token).
- */
-const unsentCause = (cause: HttpClientError.HttpClientError) => {
-  return {
-    _tag: cause.reason._tag,
-    message: cause.message,
-  };
-};
-
-/**
  * Sends a request and reads the answer to it, failing `unavailable` when it cannot be sent.
  */
 export const sendToProvider = Effect.fnUntraced(function* <Answer, ReadFailure, Needs>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Answer, ReadFailure, Needs>) {
   const response = yield* client.execute(exchange.request).pipe(
     Effect.mapError((cause) => {
       return providerFailure(voice, {
-        cause: unsentCause(cause),
+        cause,
         message: `${voice.label} could not be reached`,
         reason: ProviderUnavailable.make(),
       });
