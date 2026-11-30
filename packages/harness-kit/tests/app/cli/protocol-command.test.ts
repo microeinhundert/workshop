@@ -85,6 +85,7 @@ layer(SESSION_STATE_LAYER, {
         'repo_get',
         'whoami',
         'classify_command',
+        'resolve_project',
       ]);
     });
   });

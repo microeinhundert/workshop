@@ -2,6 +2,9 @@ import { Predicate, Schema } from 'effect';
 
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } from '#src/features/hook/model/policy.ts';
+import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
+import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
+import { StacksSchema } from '#src/features/project/model/stacks.ts';
 
 /**
  * The name a Policy constructor is known by in a configuration entry's `use`, such as `command`.
@@ -14,6 +17,17 @@ export const PolicyConstructorNameSchema = Schema.NonEmptyString.pipe(Schema.bra
 export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
 
 /**
+ * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file name. The
+ * Policy then runs only where the nearest folder from the session's folder up to the repository root holds a marker of
+ * that stack, or that file, and works in that folder; without either it runs everywhere and works in the repository
+ * root.
+ */
+const SCOPE_FIELDS = {
+  stack: Schema.optionalKey(Schema.NonEmptyString),
+  whenFile: Schema.optionalKey(Schema.NonEmptyString),
+};
+
+/**
  * A configuration entry that builds a Policy with one of the kit's constructors, as data a JSON configuration can hold
  * too:
  *
@@ -23,8 +37,10 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
  * - `failMode`, `timeoutMillis`: override the constructor's defaults.
  * - `options`: the constructor's options, which it decodes.
  * - `override`: how a person may loosen the Policy on purpose (`PolicyOverrideSchema`).
+ * - `stack`, `whenFile` (at most one): {@link SCOPE_FIELDS}.
  */
 export const PolicyEntrySchema = Schema.Struct({
+  ...SCOPE_FIELDS,
   failMode: Schema.optionalKey(FailModeSchema),
   id: PolicyIdSchema,
   options: Schema.optionalKey(Schema.Json),
@@ -41,14 +57,16 @@ export type PolicyEntry = typeof PolicyEntrySchema.Type;
 /**
  * Whether a value is a Policy's `run`: any function, since a function's type cannot be checked when it runs.
  */
-const isPolicyRun = (value: unknown): value is Policy['run'] => {
+const isPolicyRun = (value: unknown): value is Policy<PolicyServices>['run'] => {
   return Predicate.isFunction(value);
 };
 
 /**
- * A Policy written in code and placed in a TypeScript configuration beside the entries that name constructors.
+ * A Policy written in code and placed in a TypeScript configuration beside the entries that name constructors. Its
+ * `run` may read the kit's `PolicyRoot` and `ProjectResolver`, and it takes `stack` or `whenFile` as an entry does.
  */
 export const CustomPolicySchema = Schema.Struct({
+  ...SCOPE_FIELDS,
   agentTypes: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   events: Schema.Array(HookEventSchema),
   failMode: FailModeSchema,
@@ -96,6 +114,10 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
  * - `policies`: the entries, in the order their Decisions merge in.
+ * - `projects`: where the projects come from and how a repository is named in them (`ProjectResolver`); a
+ *   configuration that sets it replaces the one of the configuration it extends.
+ * - `stacks`: the stacks by name and the markers that detect them, in detection order, in place of the defaults; a
+ *   configuration that sets them replaces those of the configuration it extends.
  *
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
@@ -103,6 +125,8 @@ export const HarnessConfigSchema = Schema.Struct({
   adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
   extend: Schema.optionalKey(Schema.NonEmptyString),
   policies: Schema.Array(ConfigEntrySchema),
+  projects: Schema.optionalKey(ProjectsConfigSchema),
+  stacks: Schema.optionalKey(StacksSchema),
 });
 
 /**

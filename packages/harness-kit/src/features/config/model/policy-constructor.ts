@@ -3,6 +3,7 @@ import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
 import type { FailMode, Policy, PolicyId } from '#src/features/hook/model/policy.ts';
+import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
@@ -14,9 +15,10 @@ export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | File
 
 /**
  * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself, which may
- * use the {@link ConstructorServices}.
+ * use the {@link ConstructorServices}, the folder it works in (`PolicyRoot`) and the repository's project
+ * (`ProjectResolver`).
  */
-export type PolicyRule = Omit<Policy<ConstructorServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
+export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
 
 /**
  * Configuration options as they are written: JSON, which the constructor decodes.
