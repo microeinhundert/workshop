@@ -163,13 +163,15 @@ const startRun = Effect.fnUntraced(function* (request: GateRequest) {
   yield* writeAtomically(files.pid, `${pid}\n`);
   yield* Console.log(`harness-kit gate: ${request.name} · log ${files.log} · record ${files.exit}`);
 
-  return {
+  const run: StartedRun = {
     deadline: DateTime.toEpochMillis(now) + Duration.toMillis(request.timeout),
     files,
     request,
     runId,
     store,
-  } satisfies StartedRun;
+  };
+
+  return run;
 });
 
 /**
