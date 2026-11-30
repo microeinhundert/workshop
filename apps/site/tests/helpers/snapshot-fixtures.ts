@@ -1,14 +1,15 @@
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
 import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { UNKNOWN_LOCATION } from '@studio/image-search/shared/model/snapshot-location.ts';
 import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { snapshotWith } from '@studio/image-search/tests/helpers/snapshots.ts';
 import { DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
- * What every Commons snapshot of the examples shares: a 4000 × 3000 JPEG original by one creator under CC BY-SA 4.0,
- * taken with a camera whose EXIF shows no editing.
+ * What every Commons snapshot of the examples shares beyond the neutral Commons snapshot of `snapshotWith`: one creator, a
+ * licence with its name and address, and a camera whose EXIF shows no editing.
  */
 const COMMONS_PHOTO = {
   authenticity: {
@@ -26,33 +27,19 @@ const COMMONS_PHOTO = {
     name: 'CC BY-SA 4.0',
     url: 'https://creativecommons.org/licenses/by-sa/4.0',
   },
-  location: {
-    evidence: 'unknown',
-  },
-  original: {
-    height: 3000,
-    mediaType: 'image/jpeg',
-    width: 4000,
-  },
-  provider: 'commons',
-  setting: {
-    reasons: [],
-    status: 'unknown',
-  },
 } satisfies Partial<Snapshot>;
 
 /**
  * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken, and that is not located unless it is given a location.
  */
-export const commonsSnapshotTakenOn = (pageId: number, date: string, location: Snapshot['location'] = COMMONS_PHOTO.location): Snapshot => {
-  return SnapshotSchema.make({
+export const commonsSnapshotTakenOn = (pageId: number, date: string, location: Snapshot['location'] = UNKNOWN_LOCATION): Snapshot => {
+  return snapshotWith(pageId, {
     ...COMMONS_PHOTO,
     captureDate: CaptureDateEvidence.cases.Known.make({
       date,
       precision: 'day',
       source: 'description',
     }),
-    id: SnapshotIdSchema.make(`commons:${pageId}`),
     location,
     sourceUrl: `https://commons.wikimedia.org/wiki/File:Photo_${pageId}.jpg`,
     thumbnail: {
@@ -60,7 +47,6 @@ export const commonsSnapshotTakenOn = (pageId: number, date: string, location: S
       url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo_${pageId}.jpg/640px-Photo_${pageId}.jpg`,
       width: 640,
     },
-    title: `Photo ${pageId}`,
   });
 };
 
