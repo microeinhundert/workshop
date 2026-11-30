@@ -4,7 +4,7 @@ import { Duration, Effect, Option } from 'effect';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { preToolUse, stop } from '#tests/helpers/hook-inputs.ts';
+import { preToolUse, stop } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * A Policy for the given matchers that allows everything.

@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { Array, Effect, Function, Number, Option, Ref } from 'effect';
 
 import { callFailureFields, ExternalProtocolViolated, ExternalRefused, ExternalTimedOut } from '#src/shared/model/protocol-failures.ts';
 import { EMPTY_PROJECT, FAKE_TRACKER, type TrackerCallRecord } from '#tests/helpers/fake-tracker.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { runTracker, runTrackerWith } from '#tests/helpers/tracker-run.ts';
 
 /**
@@ -65,7 +65,7 @@ const holdingAfterCreate = Effect.fn('holdingAfterCreate')(function* (createIssu
 });
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
 })('Tracker command create', (it) => {
   describe('the create path', () => {

@@ -1,0 +1,332 @@
+import { Array, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+
+import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+
+/**
+ * Any other field of a settings object, kept as it is.
+ */
+const OtherFieldsSchema = Schema.Record(Schema.String, Schema.Json);
+
+/**
+ * One hook handler of Claude Code's settings: a `command` handler runs a shell command.
+ */
+const HookHandlerSchema = Schema.StructWithRest(
+  Schema.Struct({
+    command: Schema.optionalKey(Schema.String),
+    type: Schema.String,
+  }),
+  [OtherFieldsSchema],
+);
+
+/**
+ * One entry of an event in Claude Code's settings: the handlers it runs, for the tools its `matcher` names (every tool
+ * without one).
+ */
+const HookGroupSchema = Schema.StructWithRest(
+  Schema.Struct({
+    hooks: Schema.Array(HookHandlerSchema),
+    matcher: Schema.optionalKey(Schema.String),
+  }),
+  [OtherFieldsSchema],
+);
+
+/**
+ * One entry of an event.
+ */
+type HookGroup = typeof HookGroupSchema.Type;
+
+/**
+ * The entries of each event.
+ */
+type HookGroups = typeof SettingsFileSchema.Type.hooks;
+
+/**
+ * A settings file that holds hook entries, `.claude/settings.json` or a plugin's `hooks/hooks.json`: the entries of
+ * each event under `hooks`, beside any other field, which is kept as it is.
+ */
+export const SettingsFileSchema = Schema.StructWithRest(
+  Schema.Struct({
+    hooks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(HookGroupSchema))),
+  }),
+  [OtherFieldsSchema],
+);
+
+/**
+ * A settings file's content.
+ */
+export type SettingsFile = typeof SettingsFileSchema.Type;
+
+/**
+ * Where the hook entries of a settings file find the kit: the variable that names the folder the settings belong to,
+ * and the configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own.
+ */
+export interface HookTarget {
+  readonly config: Option.Option<string>;
+  readonly root: string;
+}
+
+/**
+ * The hook entries of a project's `.claude/settings.json`, whose hooks find the configuration at the project root.
+ */
+export const PROJECT_TARGET: HookTarget = {
+  config: Option.none(),
+  root: '$CLAUDE_PROJECT_DIR',
+};
+
+/**
+ * The hook entries of a plugin's `hooks/hooks.json`, which pass the plugin's configuration, at the given path relative
+ * to the plugin's root.
+ */
+export const pluginTarget = (config: string): HookTarget => {
+  return {
+    config: Option.some(config),
+    root: `\${CLAUDE_PLUGIN_ROOT}`,
+  };
+};
+
+/**
+ * What tells a handler the kit wrote from every other: its command runs the kit's bundled bin.
+ */
+const BIN_MARKER = 'harness-kit/dist/cli.mjs';
+
+/**
+ * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, which fails
+ * closed (`|| exit 2`) when it cannot even start.
+ */
+export const hookCommand = (target: HookTarget, event: HookEvent) => {
+  const config = Option.match(target.config, {
+    onNone: Function.constant(''),
+    onSome: (file) => {
+      return ` --config "${target.root}/${file}"`;
+    },
+  });
+
+  return `node "${target.root}/node_modules/@studio/${BIN_MARKER}" hook ${event}${config} || exit 2`;
+};
+
+/**
+ * The events whose tool the settings match.
+ */
+const TOOL_EVENTS: readonly HookEvent[] = ['PreToolUse', 'PostToolUse'];
+
+/**
+ * The characters of a tool name that a pattern escapes.
+ */
+const PATTERN_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu;
+
+/**
+ * A matched character, escaped.
+ */
+const ESCAPED_MATCH = `\\$&`;
+
+/**
+ * A tool matcher of a Policy as a pattern of Claude Code's `matcher`: a prefix ending in `*` matches what follows it,
+ * and every other character stands for itself.
+ */
+const toolPattern = (tool: string) => {
+  const escape = String.replaceAll(PATTERN_CHARACTERS, ESCAPED_MATCH);
+
+  if (pipe(tool, String.endsWith('*'))) {
+    return `${escape(pipe(tool, String.slice(0, -1)))}.*`;
+  }
+
+  return escape(tool);
+};
+
+/**
+ * The `matcher` of an event's entry: the tools of its Policies on a tool event, none (every tool) when one of them runs
+ * for every tool or the event has no tool.
+ */
+const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[]) => {
+  if (!Array.contains(TOOL_EVENTS, event)) {
+    return Option.none();
+  }
+
+  const tools = Option.all(
+    Array.map(policies, (policy) => {
+      return Option.fromUndefinedOr(policy.tools);
+    }),
+  );
+
+  return Option.map(tools, (lists) => {
+    return pipe(Array.flatten(lists), Array.dedupe, Array.sort(Order.String), Array.map(toolPattern), Array.join('|'));
+  });
+};
+
+/**
+ * The entry the kit wants for an event, none when no Policy runs for it.
+ */
+const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+  return (event: HookEvent): Option.Option<HookGroup> => {
+    const active = Array.filter(policies, (policy) => {
+      return Array.contains(policy.events, event);
+    });
+
+    return Option.map(Option.liftPredicate(active, Array.isReadonlyArrayNonEmpty), (eventPolicies) => {
+      return {
+        hooks: [
+          {
+            command: hookCommand(target, event),
+            type: 'command',
+          },
+        ],
+        ...Option.match(matcherOf(event, eventPolicies), {
+          onNone: Function.constant({}),
+          onSome: (matcher) => {
+            return {
+              matcher,
+            };
+          },
+        }),
+      };
+    });
+  };
+};
+
+/**
+ * Whether a handler is one the kit wrote.
+ */
+const isOwnHandler = (handler: HookGroup['hooks'][number]) => {
+  return Predicate.isNotUndefined(handler.command) && pipe(handler.command, String.includes(BIN_MARKER));
+};
+
+/**
+ * Whether an entry holds only handlers the kit wrote.
+ */
+const isOwnGroup = (group: HookGroup) => {
+  return Array.isReadonlyArrayNonEmpty(group.hooks) && Array.every(group.hooks, isOwnHandler);
+};
+
+/**
+ * The entries without what the kit wrote: its own entries go, and its handlers in another tool's entry too.
+ */
+const foreignGroups = (groups: readonly HookGroup[]) => {
+  return Array.filterMap(groups, (group) => {
+    const hooks = Array.filter(group.hooks, Predicate.not(isOwnHandler));
+
+    if (isOwnGroup(group) || Array.isReadonlyArrayEmpty(hooks)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
+      ...group,
+      hooks,
+    });
+  });
+};
+
+/**
+ * The entries of an event; none when it has none.
+ */
+const groupsIn = (groups: NonNullable<HookGroups>, event: string) => {
+  return Option.getOrElse(Record.get(groups, event), Function.constant<readonly HookGroup[]>([]));
+};
+
+/**
+ * An event's entries with the kit's wanted entry in place of its own first one, or after every other when it had
+ * none; without any of the kit's when it wants none.
+ */
+const syncedGroups = (groups: readonly HookGroup[], wanted: Option.Option<HookGroup>) => {
+  const place = Option.getOrElse(Array.findFirstIndex(groups, isOwnGroup), Function.constant(groups.length));
+
+  return [...foreignGroups(Array.take(groups, place)), ...Option.toArray(wanted), ...foreignGroups(Array.drop(groups, place))];
+};
+
+/**
+ * Every event's entries synced with the wanted ones; an event the kit leaves without entries is removed.
+ */
+const syncedEvents = (groups: NonNullable<HookGroups>, wanted: (event: string) => Option.Option<HookGroup>) => {
+  const events = Array.union(Record.keys(groups), HookEventSchema.literals);
+
+  const entries = Array.filterMap(events, (event) => {
+    const current = groupsIn(groups, event);
+    const next = syncedGroups(current, wanted(event));
+    const keptEmpty = Record.has(groups, event) && Array.isReadonlyArrayEmpty(current);
+
+    if (Array.isReadonlyArrayEmpty(next) && !keptEmpty) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed([event, next] satisfies readonly [string, readonly HookGroup[]]);
+  });
+
+  return Record.fromEntries(entries);
+};
+
+/**
+ * Whether a name is that of a hook event.
+ */
+const isHookEvent = Schema.is(HookEventSchema);
+
+/**
+ * The entry the kit wants for an event by its name, none when it names no hook event or no Policy runs for it.
+ */
+const wantedFor = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+  return (event: string) => {
+    return Option.flatMap(Option.liftPredicate(event, isHookEvent), wantedGroup(target, policies));
+  };
+};
+
+/**
+ * The settings with the kit's hook entries synced to the given Policies: an entry for each event at least one of them
+ * runs for (matching their tools on a tool event), none for any other; every other setting and every entry of another
+ * tool is kept, and the kit's entry keeps its place.
+ */
+export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]): SettingsFile => {
+  const hooks = syncedEvents(settings.hooks ?? {}, wantedFor(target, policies));
+
+  if (Predicate.isUndefined(settings.hooks) && Record.isEmptyRecord(hooks)) {
+    return settings;
+  }
+
+  return {
+    ...settings,
+    hooks,
+  };
+};
+
+/**
+ * Tells an event's entries that match from entries that differ.
+ */
+const sameGroups = Schema.toEquivalence(Schema.Array(HookGroupSchema));
+
+/**
+ * The entries of an event in the given settings; none when it has none.
+ */
+const groupsOf = (settings: SettingsFile, event: string) => {
+  return groupsIn(settings.hooks ?? {}, event);
+};
+
+/**
+ * How an event's entries differ from the synced ones, if they do.
+ */
+const eventDrift = (current: SettingsFile, synced: SettingsFile) => {
+  return (event: string) => {
+    const have = Array.some(groupsOf(current, event), isOwnGroup);
+    const want = Array.some(groupsOf(synced, event), isOwnGroup);
+
+    if (have && !want) {
+      return Result.succeed(`${event} has an entry of harness-kit, but no Policy runs for it`);
+    }
+
+    if (want && !have) {
+      return Result.succeed(`${event} has no entry of harness-kit, but Policies run for it`);
+    }
+
+    if (sameGroups(groupsOf(current, event), groupsOf(synced, event))) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`${event} has an entry of harness-kit that differs from the one the configuration needs`);
+  };
+};
+
+/**
+ * Each way the hook entries of the given settings differ from the synced ones, by event; none when they match.
+ */
+export const hookDrift = (current: SettingsFile, synced: SettingsFile) => {
+  const events = Array.union(Record.keys(current.hooks ?? {}), Record.keys(synced.hooks ?? {}));
+
+  return Array.filterMap(events, eventDrift(current, synced));
+};

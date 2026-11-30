@@ -6,8 +6,8 @@ import { Effect, FileSystem, Layer, Option, Path, pipe, Schema, String } from 'e
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
 import { KeepAwakeRecordSchema } from '#src/features/power/model/keep-awake.ts';
+import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
-import { hookPayloadOf } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * A harmless stand-in for the keep-awake command, so the test holds nothing awake: it sleeps and ends by itself.

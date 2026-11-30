@@ -1,8 +1,8 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
 import { EMPTY_PROJECT } from '#tests/helpers/fake-tracker.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { runTracker, runTrackerWith } from '#tests/helpers/tracker-run.ts';
 
 /**
@@ -15,7 +15,7 @@ const SIX_WORD_RULE = {
 };
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
 })('Tracker command create rules', (it) => {
   describe('the title rule', () => {

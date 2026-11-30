@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
@@ -7,6 +6,7 @@ import { callFailureFields, ExternalNotFound, ExternalRefused, ExternalSetupFail
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 import { FAKE_TRACKER, recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { runHarnessKit, runHarnessKitOnTrackerFrom } from '#tests/helpers/harness-kit-run.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { runTracker } from '#tests/helpers/tracker-run.ts';
 
 /**
@@ -69,7 +69,7 @@ const CAPABILITIES = {
 };
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
 })('Tracker command', (it) => {
   describe('count', () => {

@@ -5,7 +5,7 @@ import { Effect, Match, Option } from 'effect';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { appliesTo } from '#src/features/hook/model/policy.ts';
 import { recordTouch, sessionTouches, touchPolicy } from '#src/features/session/lib/touches.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**

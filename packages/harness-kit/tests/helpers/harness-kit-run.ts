@@ -22,7 +22,8 @@ type TestPolicySource = Parameters<typeof PolicySource.of>[0];
 
 /**
  * Runs the command line on the given arguments with the given text on its standard input, getting its Policies from
- * the given source, and the tracker the command line has until a configuration can name one.
+ * the given source, and the tracker the command line has until a configuration can name one. The suite provides the
+ * session state (`SESSION_STATE_LAYER`), which `explain` and the debug log use.
  */
 export const runHarnessKitFrom = Effect.fn('runHarnessKitFrom')(function* (source: TestPolicySource, args: readonly string[], input: Effect.Effect<string>) {
   const text = yield* input;
