@@ -36,16 +36,12 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR when the sync cannot finish', (it)
     });
   });
 
-  it.effect('takes its Policy timeout from its deadline, leaving room to stop a command', () => {
-    return Effect.gen(function* () {
-      const timeout = RULES_CONSTRUCTOR.timeoutFor({
-        deadlineMillis: 20_000,
-        sources: [],
-      });
-
-      yield* Effect.void;
-
-      assert.isTrue(Duration.isGreaterThan(timeout, Duration.seconds(20)));
+  it('takes its Policy timeout from its deadline, leaving room to stop a command', () => {
+    const timeout = RULES_CONSTRUCTOR.timeoutFor({
+      deadlineMillis: 20_000,
+      sources: [],
     });
+
+    assert.isTrue(Duration.isGreaterThan(timeout, Duration.seconds(20)));
   });
 });

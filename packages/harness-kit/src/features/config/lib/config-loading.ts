@@ -1,7 +1,7 @@
-import { Array, Effect, type FileSystem, Function, Option, Path, Predicate } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
-import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
+import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
@@ -21,6 +21,7 @@ import type { TrackerSettings } from '#src/features/tracker/model/tracker-settin
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
   readonly entries: readonly ConfigEntry[];
+  readonly entryFolders: EntryFolders;
   readonly files: readonly string[];
   readonly gates: Option.Option<GatesConfig>;
   readonly lookup: Option.Option<ProjectLookup>;
@@ -54,6 +55,9 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
       return {
         adapters,
         entries,
+        entryFolders: Record.fromIterableWith(entries, (entry) => {
+          return [entry.id, path.dirname(file.path)];
+        }),
         gates: Option.fromUndefinedOr(written.gates),
         lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
           return projectLookup(projects, {
@@ -94,6 +98,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
   return {
     adapters,
     entries,
+    entryFolders: Struct.assign(central.entryFolders, local.entryFolders),
     files: central.files,
     gates: Option.orElse(local.gates, Function.constant(central.gates)),
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
@@ -186,6 +191,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
   const policies = yield* entryPolicies(
     constructors,
     {
+      entryFolders: loaded.entryFolders,
       files: loaded.files,
       path: configFile,
     },

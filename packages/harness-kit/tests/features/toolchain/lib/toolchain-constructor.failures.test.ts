@@ -120,15 +120,11 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR when the check cannot finish',
     });
   });
 
-  it.effect('takes its Policy timeout from its deadline, leaving room to stop a command', () => {
-    return Effect.gen(function* () {
-      const timeout = TOOLCHAIN_CONSTRUCTOR.timeoutFor({
-        deadlineMillis: 20_000,
-      });
-
-      yield* Effect.void;
-
-      assert.isTrue(Duration.isGreaterThan(timeout, Duration.seconds(20)));
+  it('takes its Policy timeout from its deadline, leaving room to stop a command', () => {
+    const timeout = TOOLCHAIN_CONSTRUCTOR.timeoutFor({
+      deadlineMillis: 20_000,
     });
+
+    assert.isTrue(Duration.isGreaterThan(timeout, Duration.seconds(20)));
   });
 });

@@ -30,20 +30,24 @@ export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'fai
 type WrittenOptions = Schema.Json;
 
 /**
- * What a constructor's `make` learns of the entry it builds a rule for: its `id`, which a stop check keys its marker by
+ * What a constructor's `make` learns of the entry it builds a rule for: the folder of the configuration file that
+ * names it (`configFolder`, none for a rule built alone), which its relative paths start from; its `id`, which a stop
+ * check keys its marker by
  * (`stopCheck`), and its `override`, which a rule reads only to word or widen what the override already lets through
  * (the command Policy's allow items in its allow file).
  */
 export interface ConstructedEntry {
+  readonly configFolder: Option.Option<string>;
   readonly id: PolicyId;
   readonly override: Option.Option<PolicyOverride>;
 }
 
 /**
  * The entry `requireRule` builds a rule for: the id is the constructor's name when none is given, as in a test of the
- * rule alone, and the override none.
+ * rule alone, and the override and the configuration's folder none.
  */
 export interface RuleEntry {
+  readonly configFolder?: string;
   readonly id?: PolicyId;
   readonly override?: PolicyOverride;
 }
@@ -129,6 +133,7 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>):
   return (options, entry = {}) => {
     return Result.map(decodeOptions(options), (decoded) => {
       return definition.make(decoded, {
+        configFolder: Option.fromUndefinedOr(entry.configFolder),
         id: entry.id ?? PolicyIdSchema.make(definition.name),
         override: Option.fromUndefinedOr(entry.override),
       });

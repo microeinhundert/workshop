@@ -62,9 +62,16 @@ const CONTROL_BITS = 0x1f;
  */
 const numericEscape = (escape: string) => {
   return Array.findFirst(NUMERIC_ESCAPES, ({ pattern, radix }) => {
-    return Option.map(Option.fromNullishOr(pattern.exec(escape)?.[1]), (digits) => {
-      return globalThis.String.fromCodePoint(Number.min(globalThis.Number.parseInt(digits, radix), MAX_CODE_POINT));
-    });
+    return pipe(
+      escape,
+      String.match(pattern),
+      Option.flatMapNullishOr((match) => {
+        return match[1];
+      }),
+      Option.map((digits) => {
+        return globalThis.String.fromCodePoint(Number.min(globalThis.Number.parseInt(digits, radix), MAX_CODE_POINT));
+      }),
+    );
   });
 };
 
@@ -73,7 +80,11 @@ const numericEscape = (escape: string) => {
  */
 const controlEscape = (escape: string) => {
   return pipe(
-    Option.fromNullishOr(CONTROL_ESCAPE.exec(escape)?.[1]),
+    escape,
+    String.match(CONTROL_ESCAPE),
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
     Option.flatMap((character) => {
       return pipe(character, String.toUpperCase, String.codePointAt(0));
     }),

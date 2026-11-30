@@ -117,7 +117,13 @@ const lexDollarSubstitution = (lexer: Lexer, start: number) => {
  * A braced parameter expansion, `${…}`.
  */
 const lexBracedParameter = (lexer: Lexer, start: number) => {
-  const name = Option.fromNullishOr(BRACED_NAME.exec(rest(lexer))?.[1]);
+  const name = pipe(
+    rest(lexer),
+    String.match(BRACED_NAME),
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
+  );
 
   advance(lexer, 2);
 

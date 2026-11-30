@@ -374,7 +374,7 @@
           "id": "core-hooks/write-rules/8",
           "fingerprint": "ebf1e872e4d5",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-sync.test.ts > names a missing rules folder, and finds a relative one beside the loaded configuration"]
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > names a missing rules folder, and finds a relative one beside the configuration that names it"]
           }
         },
         {

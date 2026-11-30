@@ -138,7 +138,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('names a missing rules folder, and finds a relative one beside the loaded configuration', () => {
+  it.effect('names a missing rules folder, and finds a relative one beside the configuration that names it', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
@@ -163,8 +163,10 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
       });
 
       const found = yield* rulesStart(options, {
-        configFiles: [path.join(plugin, 'harness.config.json')],
         cwd,
+        entry: {
+          configFolder: plugin,
+        },
       });
 
       const written = yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));

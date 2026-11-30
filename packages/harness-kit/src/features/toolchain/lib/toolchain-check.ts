@@ -1,20 +1,23 @@
-import { Array, Effect, Function, Option, pipe, Predicate } from 'effect';
+import { Array, Effect, Function, Option, pipe, type Predicate, Schema } from 'effect';
 
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { findProgram, nearestPinFile, searchPath, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
-import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin } from '#src/features/toolchain/model/toolchain-options.ts';
+import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema } from '#src/features/toolchain/model/toolchain-options.ts';
 import { installedVersion, pinnedVersion, versionMatches } from '#src/features/toolchain/model/version-pin.ts';
 
 /**
- * The session state entry that records a pin's mismatch, which refuses the session's prompts while it stands.
+ * The session state entry that records a pin's mismatch, which refuses the session's prompts while it stands: named by
+ * the entry and the tool (`toolchain/<entry id>.<tool>`, each made safe with `stateName`, which never keeps a `.`), so
+ * two entries that pin the same tool keep records of their own.
  */
-export const skewRecordName = (pin: ToolPin): string => {
-  return `toolchain/${stateName(pin.name)}`;
+export const skewRecordName = (entryId: PolicyId, pin: ToolPin): string => {
+  return `toolchain/${stateName(entryId)}.${stateName(pin.name)}`;
 };
 
 /**
@@ -53,6 +56,11 @@ interface ExpectedVersion {
 }
 
 /**
+ * Whether a pin's expected version is written in the configuration rather than read from a file.
+ */
+const isValuePin: Predicate.Refinement<ToolPin, ValuePin> = Schema.is(ValuePinSchema);
+
+/**
  * The version a pin expects: the configured `expect`, or the nearest pin file from the session's folder up to the
  * repository root; none when the file is missing or names no version.
  */
@@ -61,8 +69,8 @@ const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, cwd: string) 
   const root = yield* projectResolver.repositoryRoot(Option.some(cwd));
   const session = yield* sessionFolder(Option.some(cwd));
 
-  if (Predicate.isUndefined(pin.expectFromFile)) {
-    return Option.map(pinnedVersion(pin.expect ?? ''), (version): ExpectedVersion => {
+  if (isValuePin(pin)) {
+    return Option.map(pinnedVersion(pin.expect), (version): ExpectedVersion => {
       return {
         source: 'the harness configuration',
         version,
@@ -90,6 +98,7 @@ const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, cwd: string) 
  */
 interface PinCheck {
   readonly cwd: string;
+  readonly entryId: PolicyId;
   readonly override: boolean;
   readonly pathValue: Option.Option<string>;
   readonly settings: ToolchainSettings;
@@ -170,7 +179,7 @@ const pinFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
  */
 const checkPin = Effect.fnUntraced(function* (input: HookInput, pin: ToolPin, check: PinCheck) {
   const sessionState = yield* SessionState;
-  yield* sessionState.remove(input, skewRecordName(pin));
+  yield* sessionState.remove(input, skewRecordName(check.entryId, pin));
   const finding = yield* pinFinding(pin, check);
 
   const recorded = Option.filter(finding, ({ record }) => {
@@ -178,7 +187,7 @@ const checkPin = Effect.fnUntraced(function* (input: HookInput, pin: ToolPin, ch
   });
 
   if (Option.isSome(recorded)) {
-    yield* sessionState.write(input, skewRecordName(pin), recorded.value.text);
+    yield* sessionState.write(input, skewRecordName(check.entryId, pin), recorded.value.text);
   }
 
   return Option.map(finding, ({ text }) => {
@@ -191,7 +200,7 @@ const checkPin = Effect.fnUntraced(function* (input: HookInput, pin: ToolPin, ch
  * on another version than its pin (recorded, so the session's prompts are refused, unless the override is on or the
  * pin does not block) and each version command that printed no version.
  */
-export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input: HookInput, settings: ToolchainSettings) {
+export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input: HookInput, settings: ToolchainSettings, entryId: PolicyId) {
   const pathValue = yield* searchPath;
   const override = yield* overrideIsOn(settings);
 
@@ -210,6 +219,7 @@ export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input
     (pin) => {
       return checkPin(input, pin, {
         cwd: input.cwd,
+        entryId,
         override,
         pathValue,
         settings,
@@ -226,13 +236,13 @@ export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input
 /**
  * The records of the session's pins that refuse its prompts, as their texts.
  */
-export const standingSkews = Effect.fn('standingSkews')(function* (input: HookInput, settings: ToolchainSettings) {
+export const standingSkews = Effect.fn('standingSkews')(function* (input: HookInput, settings: ToolchainSettings, entryId: PolicyId) {
   const sessionState = yield* SessionState;
 
   const records = yield* Effect.forEach(
     Array.filter(settings.pins, isBlocking),
     (pin) => {
-      return sessionState.read(input, skewRecordName(pin));
+      return sessionState.read(input, skewRecordName(entryId, pin));
     },
     {
       concurrency: 1,

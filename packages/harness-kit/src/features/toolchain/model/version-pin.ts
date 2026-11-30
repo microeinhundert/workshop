@@ -30,7 +30,7 @@ const PINNED_VERSION = /\d+(?:\.\d+)*/u;
  */
 const firstMatch = (pattern: RegExp) => {
   return (text: string) => {
-    return pipe(Option.fromNullOr(pattern.exec(text)), Option.flatMap(Array.head));
+    return pipe(text, String.match(pattern), Option.flatMap(Array.head));
   };
 };
 

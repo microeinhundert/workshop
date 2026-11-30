@@ -1,4 +1,4 @@
-import { Array, type Duration, Option, pipe, Predicate, Result, Schema } from 'effect';
+import { Array, type Duration, Option, pipe, Result, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import { VersionMatchSchema } from '#src/features/toolchain/model/version-pin.ts';
@@ -17,30 +17,69 @@ export const RequiredToolSchema = Schema.Struct({
 export type RequiredTool = typeof RequiredToolSchema.Type;
 
 /**
- * The fields of a pinned tool, before the check that it names exactly one expected version.
+ * The fields every pinned tool has, whichever way it names its expected version.
  */
-const ToolPinFieldsSchema = Schema.Struct({
+const PIN_FIELDS = {
   blocking: Schema.optionalKey(Schema.Boolean),
-  expect: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\d/u))),
-  expectFromFile: Schema.optionalKey(Schema.NonEmptyString),
   hint: Schema.optionalKey(Schema.NonEmptyString),
   match: Schema.optionalKey(VersionMatchSchema),
   name: Schema.NonEmptyString,
   versionCommand: Schema.NonEmptyArray(Schema.NonEmptyString),
+};
+
+/**
+ * What a pin that names its expected version in both ways, or in neither, is refused with.
+ */
+const EXACTLY_ONE_VERSION = 'a pin names the version it expects with exactly one of expect and expectFromFile';
+
+/**
+ * The field of one way to name the expected version, which a pin names in the other way: refused when present.
+ */
+const ABSENT_OTHER_WAY = Schema.optionalKey(
+  Schema.Never.annotate({
+    message: EXACTLY_ONE_VERSION,
+  }),
+);
+
+/**
+ * A pinned tool whose expected version the configuration writes: `expect` (`"1.4.8"`), and no `expectFromFile`.
+ */
+export const ValuePinSchema = Schema.Struct({
+  ...PIN_FIELDS,
+  expect: Schema.String.check(Schema.isPattern(/\d/u)).pipe(
+    Schema.annotateKey({
+      messageMissingKey: EXACTLY_ONE_VERSION,
+    }),
+  ),
+  expectFromFile: ABSENT_OTHER_WAY,
+});
+
+/**
+ * A pinned tool whose expected version the configuration writes.
+ */
+export type ValuePin = typeof ValuePinSchema.Type;
+
+/**
+ * A pinned tool whose expected version a file in the repository holds: `expectFromFile` (`".nvmrc"`), and no `expect`.
+ */
+export const FilePinSchema = Schema.Struct({
+  ...PIN_FIELDS,
+  expect: ABSENT_OTHER_WAY,
+  expectFromFile: Schema.NonEmptyString.pipe(
+    Schema.annotateKey({
+      messageMissingKey: EXACTLY_ONE_VERSION,
+    }),
+  ),
 });
 
 /**
  * A pinned tool: its `name` (which names its record and its messages), the `versionCommand` that prints its installed
- * version (`["node", "-v"]`, run without a shell), the version it must have, either `expect` (`"1.4.8"`) or the file
- * that pins it, `expectFromFile` (`".nvmrc"`, read from the session's folder up to the repository root), how they are
- * compared (`match`, `exact` by default), whether a mismatch refuses the session's prompts (`blocking`, true by
- * default) and the `hint` that fixes a mismatch.
+ * version (`["node", "-v"]`, run without a shell), the version it must have, exactly one of `expect` or the file that
+ * pins it, `expectFromFile` (read from the session's folder up to the repository root), how they are compared
+ * (`match`, `exact` by default), whether a mismatch refuses the session's prompts (`blocking`, true by default) and the
+ * `hint` that fixes a mismatch.
  */
-export const ToolPinSchema = ToolPinFieldsSchema.check(
-  Schema.makeFilter((pin) => {
-    return Predicate.isUndefined(pin.expect) !== Predicate.isUndefined(pin.expectFromFile) || `pins ${pin.name} with exactly one of expect and expectFromFile`;
-  }),
-);
+export const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
 
 /**
  * A pinned tool.

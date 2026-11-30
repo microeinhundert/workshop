@@ -170,7 +170,15 @@ const NUMBERED: readonly NumberedLine[] = [
 const numberedOutcome = (line: string) => {
   return Option.firstSomeOf(
     Array.map(NUMBERED, (numbered) => {
-      return pipe(Option.fromNullishOr(numbered.pattern.exec(line)?.groups?.number), Option.flatMap(decodeNumber), Option.map(numbered.make));
+      return pipe(
+        line,
+        String.match(numbered.pattern),
+        Option.flatMapNullishOr((match) => {
+          return match.groups?.number;
+        }),
+        Option.flatMap(decodeNumber),
+        Option.map(numbered.make),
+      );
     }),
   );
 };

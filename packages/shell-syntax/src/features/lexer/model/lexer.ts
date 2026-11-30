@@ -113,7 +113,8 @@ export const moveTo = (lexer: Lexer, offset: number) => {
  */
 export const consume = (lexer: Lexer, pattern: RegExp) => {
   return pipe(
-    Option.fromNullishOr(pattern.exec(rest(lexer))),
+    rest(lexer),
+    String.match(pattern),
     Option.map((match) => {
       advance(lexer, match[0].length);
 

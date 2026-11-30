@@ -1,8 +1,7 @@
 import { Array, Effect, Option, Path, pipe } from 'effect';
 
-import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { type ConstructedEntry, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
@@ -71,22 +70,19 @@ const repositoryTraits = Effect.fnUntraced(function* (cwd: string) {
 });
 
 /**
- * The folder relative source folders start from: that of the configuration the hook loaded, else the repository root.
+ * The folder relative source folders start from: that of the configuration file that names the entry, else the
+ * repository root.
  */
-const sourceBase = Effect.fnUntraced(function* (cwd: string) {
-  const path = yield* Path.Path;
-  const configChain = yield* ConfigChain;
-  const projectResolver = yield* ProjectResolver;
-
-  return yield* Option.match(Array.head(configChain.files), {
+const sourceBase = (cwd: string, configFolder: Option.Option<string>) => {
+  return Option.match(configFolder, {
     onNone: () => {
-      return projectResolver.repositoryRoot(Option.some(cwd));
+      return ProjectResolver.use((projectResolver) => {
+        return projectResolver.repositoryRoot(Option.some(cwd));
+      });
     },
-    onSome: (file) => {
-      return Effect.succeed(path.dirname(file));
-    },
+    onSome: Effect.succeed,
   });
-});
+};
 
 /**
  * What one source gives: its rule files, and the problems it met.
@@ -152,9 +148,9 @@ const lastByDestination = (found: readonly SourceFiles[]): readonly RuleFile[] =
 /**
  * The rule files of every source that applies to the repository the session works in, with the problems met.
  */
-const applicableFiles = Effect.fnUntraced(function* (cwd: string, settings: RulesSettings) {
+const applicableFiles = Effect.fnUntraced(function* (cwd: string, settings: RulesSettings, configFolder: Option.Option<string>) {
   const known = yield* repositoryTraits(cwd);
-  const base = yield* sourceBase(cwd);
+  const base = yield* sourceBase(cwd, configFolder);
 
   const found = yield* Effect.forEach(
     appliedSources(settings.sources, known.traits),
@@ -181,7 +177,7 @@ const applicableFiles = Effect.fnUntraced(function* (cwd: string, settings: Rule
  * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met and the warning when
  * git does not ignore its target; none when it wrote every rule quietly.
  */
-export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings) {
+export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, configFolder: Option.Option<string>) {
   const path = yield* Path.Path;
   const folder = yield* sessionFolder(Option.some(input.cwd));
   const skip = yield* skipReason(folder);
@@ -190,7 +186,7 @@ export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookIn
     return [`${skip.value}, so no rules were written.`];
   }
 
-  const { files, problems } = yield* applicableFiles(input.cwd, settings);
+  const { files, problems } = yield* applicableFiles(input.cwd, settings, configFolder);
   yield* refillTarget(path.join(folder, settings.target), files);
   const warning = yield* targetIgnoreWarning(folder, settings.target, settings.ignore);
 
@@ -207,7 +203,7 @@ const unsyncedRules = (root: string, reason: string): string => {
 /**
  * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply.
  */
-const rulesRule = (options: RulesOptions): PolicyRule => {
+const rulesRule = (options: RulesOptions, entry: ConstructedEntry): PolicyRule => {
   const settings = rulesSettings(options);
 
   return {
@@ -216,7 +212,7 @@ const rulesRule = (options: RulesOptions): PolicyRule => {
       return sessionStartRule(
         {
           check: () => {
-            return rulesContexts(input, settings);
+            return rulesContexts(input, settings, entry.configFolder);
           },
           unchecked: unsyncedRules,
         },

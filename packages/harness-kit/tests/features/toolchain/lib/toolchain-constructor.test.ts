@@ -161,43 +161,39 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('refuses a pin with both or neither of expect and expectFromFile', () => {
-    return Effect.gen(function* () {
-      const both = decodingProblem({
-        pins: [
-          {
-            expect: '1.0.0',
-            expectFromFile: '.tool',
-            name: 'tool',
-            versionCommand: ['tool'],
-          },
-        ],
-      });
-
-      const neither = decodingProblem({
-        pins: [
-          {
-            name: 'tool',
-            versionCommand: ['tool'],
-          },
-        ],
-      });
-
-      const one = decodingProblem({
-        pins: [
-          {
-            expect: '1.0.0',
-            name: 'tool',
-            versionCommand: ['tool'],
-          },
-        ],
-      });
-
-      yield* Effect.void;
-
-      assert.include(both, 'pins tool with exactly one of expect and expectFromFile');
-      assert.include(neither, 'pins tool with exactly one of expect and expectFromFile');
-      assert.strictEqual(one, '');
+  it('refuses a pin with both or neither of expect and expectFromFile', () => {
+    const both = decodingProblem({
+      pins: [
+        {
+          expect: '1.0.0',
+          expectFromFile: '.tool',
+          name: 'tool',
+          versionCommand: ['tool'],
+        },
+      ],
     });
+
+    const neither = decodingProblem({
+      pins: [
+        {
+          name: 'tool',
+          versionCommand: ['tool'],
+        },
+      ],
+    });
+
+    const one = decodingProblem({
+      pins: [
+        {
+          expect: '1.0.0',
+          name: 'tool',
+          versionCommand: ['tool'],
+        },
+      ],
+    });
+
+    assert.include(both, 'a pin names the version it expects with exactly one of expect and expectFromFile');
+    assert.include(neither, 'a pin names the version it expects with exactly one of expect and expectFromFile');
+    assert.strictEqual(one, '');
   });
 });

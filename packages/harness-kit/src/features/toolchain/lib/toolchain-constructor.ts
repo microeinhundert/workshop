@@ -1,9 +1,10 @@
 import { Array, Effect } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { type ConstructedEntry, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { overrideIsOn, standingSkews, toolchainContexts } from '#src/features/toolchain/lib/toolchain-check.ts';
@@ -25,8 +26,8 @@ const isPrompt = HookInputSchema.isAnyOf(['UserPromptSubmit']);
  * The prompt gate: refuses every prompt while one of the session's pins records a mismatch, unless the override
  * variable is set; the refusal names each mismatch and how to go on.
  */
-const promptGate = Effect.fn('promptGate')(function* (input: HookInput, settings: ToolchainSettings) {
-  const skews = yield* standingSkews(input, settings);
+const promptGate = Effect.fn('promptGate')(function* (input: HookInput, settings: ToolchainSettings, entryId: PolicyId) {
+  const skews = yield* standingSkews(input, settings, entryId);
   const override = yield* overrideIsOn(settings);
 
   if (Array.isReadonlyArrayEmpty(skews) || override) {
@@ -43,20 +44,20 @@ const promptGate = Effect.fn('promptGate')(function* (input: HookInput, settings
  * The toolchain Policy's rule for the given options: the session-start check, and the prompt gate that refuses
  * prompts while a mismatch it recorded stands.
  */
-const toolchainRule = (options: ToolchainOptions): PolicyRule => {
+const toolchainRule = (options: ToolchainOptions, entry: ConstructedEntry): PolicyRule => {
   const settings = toolchainSettings(options);
 
   return {
     events: ['SessionStart', 'UserPromptSubmit'],
     run: (input: HookInput) => {
       if (isPrompt(input)) {
-        return promptGate(input, settings);
+        return promptGate(input, settings, entry.id);
       }
 
       return sessionStartRule(
         {
           check: () => {
-            return toolchainContexts(input, settings).pipe(
+            return toolchainContexts(input, settings, entry.id).pipe(
               Effect.catchTag('StateEntryRefused', (refused) => {
                 return Effect.succeed([`A mismatch of a pinned tool could not be recorded, so prompts are not refused for it: ${refused.message}`]);
               }),

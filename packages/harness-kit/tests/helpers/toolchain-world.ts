@@ -1,12 +1,13 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path, Record, type Schema } from 'effect';
+import { Effect, FileSystem, Function, Match, Option, Path, Record, type Schema } from 'effect';
 
+import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
+import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -43,10 +44,12 @@ export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name i
 
 /**
  * Where a toolchain check runs: the session's folder (`CLAUDE_PROJECT_DIR` and the payload's `cwd`), the folder of
- * stand-in tools that is its `PATH`, and any other variable of its environment.
+ * stand-in tools that is its `PATH`, any other variable of its environment, and the id of the entry the Policy is
+ * built for (the constructor's name by default).
  */
 export interface ToolchainSession {
   readonly cwd: string;
+  readonly entryId?: string;
   readonly env?: { readonly [Name in string]: string };
   readonly tools: string;
 }
@@ -63,17 +66,41 @@ const environmentOf = (session: ToolchainSession) => {
 };
 
 /**
+ * The toolchain Policy's rule for the given options and the session's entry.
+ */
+const toolchainRule = (options: Schema.Json, session: ToolchainSession) => {
+  const entry: RuleEntry = Option.match(Option.fromUndefinedOr(session.entryId), {
+    onNone: Function.constant({}),
+    onSome: (id) => {
+      return {
+        id: PolicyIdSchema.make(id),
+      };
+    },
+  });
+
+  return Effect.fromResult(TOOLCHAIN_CONSTRUCTOR.requireRule(options, entry));
+};
+
+/**
  * The context the toolchain Policy with the given options adds at a session start, empty when it adds none.
  */
-export const toolchainStart = (options: Schema.Json, session: ToolchainSession) => {
-  return sessionStartContext(TOOLCHAIN_CONSTRUCTOR, session.cwd, options).pipe(environmentOf(session));
-};
+export const toolchainStart = Effect.fnUntraced(function* (options: Schema.Json, session: ToolchainSession) {
+  const rule = yield* toolchainRule(options, session);
+  const decision = yield* rule.run(sessionStartIn(session.cwd)).pipe(placedAt(session.cwd), environmentOf(session));
+
+  return Match.value(decision).pipe(
+    Match.tag('Context', (context) => {
+      return context.text;
+    }),
+    Match.orElse(Function.constant('')),
+  );
+});
 
 /**
  * The toolchain Policy's Decision on a prompt of the given session (`session-1` unless another id is given).
  */
 export const toolchainPrompt = Effect.fnUntraced(function* (options: Schema.Json, session: ToolchainSession, sessionId: string = 'session-1') {
-  const rule = yield* Effect.fromResult(TOOLCHAIN_CONSTRUCTOR.requireRule(options));
+  const rule = yield* toolchainRule(options, session);
 
   const input = HookInputSchema.cases.UserPromptSubmit.make({
     ...sessionStartIn(session.cwd),

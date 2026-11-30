@@ -90,14 +90,21 @@ const bulletList = (lines: readonly string[]): AdfNode => {
  */
 const proseBlock = (block: string): AdfNode => {
   const lines = String.split(block, '\n');
-  const heading = HEADING.exec(block)?.groups;
 
-  if (Predicate.isTupleOf(lines, 1) && Predicate.isNotUndefined(heading)) {
+  const heading = pipe(
+    block,
+    String.match(HEADING),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+  );
+
+  if (Predicate.isTupleOf(lines, 1) && Option.isSome(heading)) {
     return {
       attrs: {
-        level: heading.marks?.length ?? 1,
+        level: heading.value.marks?.length ?? 1,
       },
-      content: textNodes(heading.text ?? ''),
+      content: textNodes(heading.value.text ?? ''),
       type: 'heading',
     };
   }

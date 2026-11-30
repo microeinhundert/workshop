@@ -1,7 +1,7 @@
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, Match, Order, Path, type Schema, String } from 'effect';
 
-import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
+import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
@@ -23,12 +23,12 @@ export const gitRepository = Effect.fnUntraced(function* (files: FileTree = {}) 
 
 /**
  * Where a rules sync runs: the payload's `cwd`, the environment (`CLAUDE_PROJECT_DIR`, `HOME`, `CLAUDE_CONFIG_DIR`;
- * nothing else is set), the project settings its resolver is built with (no catalog by default) and the configuration
- * files the hook loaded (none by default).
+ * nothing else is set), the project settings its resolver is built with (no catalog by default) and the entry the rule
+ * is built for, with the folder of the configuration file that names it (none by default).
  */
 export interface RulesSession {
-  readonly configFiles?: readonly string[];
   readonly cwd: string;
+  readonly entry?: RuleEntry;
   readonly env?: { readonly [Name in string]: string };
   readonly projects?: ProjectSettings;
 }
@@ -37,13 +37,8 @@ export interface RulesSession {
  * The context the rules Policy with the given options adds at a session start, empty when it adds none.
  */
 export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, session: RulesSession) {
-  const rule = yield* Effect.fromResult(RULES_CONSTRUCTOR.requireRule(options));
+  const rule = yield* Effect.fromResult(RULES_CONSTRUCTOR.requireRule(options, session.entry ?? {}));
   const resolver = yield* projectResolverFor(session.projects ?? DEFAULT_PROJECT_SETTINGS);
-
-  const chain: ConfigChainFiles = {
-    allowFiles: [],
-    files: session.configFiles ?? [],
-  };
 
   const decision = yield* rule.run(sessionStartIn(session.cwd)).pipe(
     Effect.provideService(
@@ -53,7 +48,6 @@ export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, ses
       }),
     ),
     Effect.provideService(ProjectResolver, resolver),
-    Effect.provideService(ConfigChain, chain),
     withEnvironment(session.env ?? {}),
   );
 
