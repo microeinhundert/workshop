@@ -30,20 +30,37 @@
   background-color: var(--color-control);
 }
 
-.chip:active {
+.chip:active:not(:disabled) {
   transform: scale(var(--scale-pressed));
 }
 
+.chip:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
 /**
- * A chosen chip is filled with the accent, in the dark ink of the light surfaces.
+ * A glyph in front of the words is the small icon size and keeps it.
  */
-.chip[data-checked] {
+.chip > svg {
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+/**
+ * A chosen chip is filled with the accent, in the dark ink of the light surfaces: a radio of the kit sets
+ * `data-checked`, a toggle button is `aria-pressed`.
+ */
+.chip[data-checked],
+.chip[aria-pressed='true'] {
   border-color: transparent;
   background-color: var(--color-accent);
   color: var(--color-on-light);
 }
 
-.chip[data-checked]:hover {
+.chip[data-checked]:hover,
+.chip[aria-pressed='true']:hover {
   background-color: var(--color-light);
 }
 

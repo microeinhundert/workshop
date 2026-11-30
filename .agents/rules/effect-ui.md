@@ -57,7 +57,7 @@ The kit has no motion. The Studio's motion is `Motion` of `@studio/ui` (`motion/
 
 ## Outside the kit
 
-These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`pan-zoom/`), `SnapStrip` (`snap-strip/`), `PreviewImage` (`preview-image/`, image retries), `Loading` and `Placeholder` (`loading/`, `placeholder/`, the loading pattern of `apps/site/ARCHITECTURE.md`), `SkipLink`, `ProgressiveBlur`, `Spinner`, `StatePill`, `ThinkingAura`, `PrivacyDot` and `Eyebrow`.
+These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`pan-zoom/`), `SnapStrip` (`snap-strip/`), `PreviewImage` (`preview-image/`, image retries), `Loading` and `Placeholder` (`loading/`, `placeholder/`, the loading pattern of `apps/site/ARCHITECTURE.md`), `SkipLink`, `ProgressiveBlur`, `Spinner`, `StatePill`, `ThinkingAura`, `PrivacyDot`, `Eyebrow`, `SectionTitle` (`section-title/`, the muted capitalized title of a panel section) and `Badge` (`badge/`, a short fact that is no control: a glyph and a name, in the field or glass tone).
 
 ## Verification
 
