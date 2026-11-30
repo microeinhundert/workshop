@@ -87,12 +87,14 @@
 
 /**
  * A frame that holds an image while it loads: the same sweep over the frame's whole box until an image is inside it.
- * Its owner positions the frame and clips it.
+ * Its owner positions the frame and clips it. The sweep lies over the frame's content but lets every press through to
+ * it, so a control inside the frame works while its image loads or once it could not be loaded.
  */
 .sheen:not(:has(img))::before {
   content: '';
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: var(--shimmer-sheen);
   background-size: var(--size-shimmer) 100%;
   background-attachment: fixed;

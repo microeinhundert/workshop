@@ -9,6 +9,7 @@ import { Array, Effect } from 'effect';
 
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
+import { stylesheetCss } from '#tests/helpers/stylesheet-css.ts';
 
 import styles from '#src/shared/ui/loading/loading.module.css';
 
@@ -153,6 +154,14 @@ layer(TestHost.layer())('Loading region', (it) => {
       yield* renderedAlbum(true);
 
       assert.include(reducedMotionCss(), `.${styles.sheen}::before { animation: none; }`);
+    });
+  });
+
+  it.effect('lets a press through the sweep of a loading image frame to the control beneath it', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img))::before { content: ''; position: absolute; inset: 0; pointer-events: none;`);
     });
   });
 
