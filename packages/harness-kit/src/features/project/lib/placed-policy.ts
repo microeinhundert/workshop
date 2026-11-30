@@ -1,134 +1,54 @@
 import { Array, Effect, Function, Option, type Path, Predicate } from 'effect';
 
-import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
+import { combinedDecision, scopeRootsFor } from '#src/features/project/lib/file-placement.ts';
 import { type ConfiguredPolicy, PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver, type ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
-import type { ToolUse } from '#src/features/protection/lib/tool-call-writes.ts';
-import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
- * A Policy's consent, which a scoped Policy gives where its scope is not found.
+ * The folders a configured Policy works in for a call: a scoped Policy's by the files the call touches and the session
+ * folder ({@link scopeRootsFor}), an unscoped Policy's the repository root.
  */
-const ALLOW = DecisionSchema.cases.Allow.make({});
-
-/**
- * Whether a call is a tool call, which may touch files.
- */
-const isToolUse = HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse']);
-
-/**
- * The placement of a scoped Policy by the files a tool call touches, loaded on the first such call, so a configuration
- * without a scoped Policy never loads it.
- */
-const filePlacement = loadChunk(() => {
-  return import('#src/features/project/lib/file-placement.ts');
-});
-
-/**
- * How a placed part of a Policy answers: the value where its scope is not found, and its answers in several folders
- * combined into one with the given combination of Decisions.
- */
-interface PlacedAnswer<Success> {
-  readonly absent: Success;
-  readonly combine: (combineDecisions: (decisions: readonly Decision[]) => Decision, answers: readonly Success[]) => Success;
-}
-
-/**
- * The answer of a `run`: no objection where it does not run, its Decisions combined where it runs in several folders.
- */
-const RUN_ANSWER: PlacedAnswer<Decision> = {
-  absent: ALLOW,
-  combine: (combineDecisions, decisions) => {
-    return combineDecisions(decisions);
-  },
-};
-
-/**
- * The answer of an `afterVerdict`: nothing, wherever it runs.
- */
-const AFTER_VERDICT_ANSWER: PlacedAnswer<void> = {
-  absent: undefined,
-  combine: Function.constVoid,
-};
-
-/**
- * The folder a configured Policy works in for a call that touches no file: its scope's root from the session folder,
- * none where the scope is not found, else the repository root.
- */
-const rootFor = (resolver: ProjectResolverApi, scope: Option.Option<PolicyScope>, input: HookInput) => {
-  const cwd = Option.some(input.cwd);
-
+const rootsFor = (resolver: ProjectResolverApi, scope: Option.Option<PolicyScope>, input: HookInput): Effect.Effect<readonly string[], never, Path.Path> => {
   return Option.match(scope, {
     onNone: () => {
-      return Effect.asSome(resolver.repositoryRoot(cwd));
+      return Effect.map(resolver.repositoryRoot(Option.some(input.cwd)), Array.of);
     },
     onSome: (found) => {
-      return resolver.scopeRoot(cwd, found);
+      return scopeRootsFor(resolver, found, input);
     },
   });
 };
 
 /**
- * Runs part of a configured Policy in a folder, with that folder as its `PolicyRoot` and the resolver as its
- * `ProjectResolver`.
- */
-const runIn = <Success, Failure, Requirements>(resolver: ProjectResolverApi, effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) => {
-  return (root: string) => {
-    return effect.pipe(
-      Effect.provideService(
-        PolicyRoot,
-        PolicyRoot.of({
-          root,
-        }),
-      ),
-      Effect.provideService(ProjectResolver, resolver),
-    );
-  };
-};
-
-/**
- * Runs part of a scoped Policy for a tool call once in each folder of its scope that the call's files lie in
- * (`file-placement.ts`), one after the other, its answers combined; not at all where no folder is found.
- */
-const atTouchedFiles = (resolver: ProjectResolverApi, scope: PolicyScope) => {
-  return Effect.fnUntraced(function* <Success, Failure, Requirements>(call: ToolUse, answer: PlacedAnswer<Success>, at: (root: string) => Effect.Effect<Success, Failure, Requirements>) {
-    const { combinedDecision, scopeRootsFor } = yield* filePlacement;
-    const roots = yield* scopeRootsFor(resolver, scope, call);
-
-    const answers = yield* Effect.forEach(roots, at, {
-      concurrency: 1,
-    });
-
-    if (Array.isReadonlyArrayEmpty(answers)) {
-      return answer.absent;
-    }
-
-    return answer.combine(combinedDecision, answers);
-  });
-};
-
-/**
- * Runs part of a configured Policy for a call where it works: a scoped Policy on a tool call by the files the call
- * touches ({@link atTouchedFiles}), any other at its {@link rootFor}, or, where its scope is not found, not at all.
+ * Runs part of a configured Policy for a call once in each folder it works in, one after the other, with that folder
+ * as its `PolicyRoot` and the resolver as its `ProjectResolver`, and combines its answers into one (from none where its
+ * scope is not found).
  */
 const placement = (resolver: ProjectResolverApi, scope: Option.Option<PolicyScope>) => {
-  return <Success, Failure, Requirements>(input: HookInput, answer: PlacedAnswer<Success>, effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) => {
-    const at = runIn(resolver, effect);
-
-    if (Option.isSome(scope) && isToolUse(input)) {
-      return atTouchedFiles(resolver, scope.value)(input, answer, at);
-    }
-
-    return Effect.flatMap(rootFor(resolver, scope, input), (root) => {
-      return Option.match(root, {
-        onNone: () => {
-          return Effect.succeed(answer.absent);
+  return <Success, Failure, Requirements>(input: HookInput, combine: (answers: readonly Success[]) => Success, effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) => {
+    return Effect.flatMap(rootsFor(resolver, scope, input), (roots) => {
+      const answers = Effect.forEach(
+        roots,
+        (root) => {
+          return effect.pipe(
+            Effect.provideService(
+              PolicyRoot,
+              PolicyRoot.of({
+                root,
+              }),
+            ),
+            Effect.provideService(ProjectResolver, resolver),
+          );
         },
-        onSome: at,
-      });
+        {
+          concurrency: 1,
+        },
+      );
+
+      return Effect.map(answers, combine);
     });
   };
 };
@@ -152,7 +72,7 @@ export const placePolicy = (resolver: ProjectResolverApi) => {
     const placed: Policy<Path.Path | Requirements> = {
       ...rest,
       run: (input) => {
-        return atRoots(input, RUN_ANSWER, run(input));
+        return atRoots(input, combinedDecision, run(input));
       },
     };
 
@@ -163,7 +83,7 @@ export const placePolicy = (resolver: ProjectResolverApi) => {
     return {
       ...placed,
       afterVerdict: (input, verdict) => {
-        return atRoots(input, AFTER_VERDICT_ANSWER, afterVerdict(input, verdict));
+        return atRoots(input, Function.constVoid, afterVerdict(input, verdict));
       },
     };
   };

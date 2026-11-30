@@ -1,4 +1,4 @@
-import { Cache, Context, Effect, FileSystem, Option, Path, type Schema } from 'effect';
+import { Cache, Context, Effect, FileSystem, Option, Path, Predicate, type Schema } from 'effect';
 
 import { projectName } from '#src/features/project/api/project-identity.ts';
 import { catalogFileJson, checkedCatalog, commandProject } from '#src/features/project/api/project-source.ts';
@@ -108,15 +108,16 @@ const scopeRootCache = Cache.make({
 });
 
 /**
- * The root of a scope for a file a call touches, looked up once per file folder in the given cache, on the given file
- * system and paths; none for a file outside the repository.
+ * The root of a scope for a call, looked up once per starting folder in the given cache, on the given file system and
+ * paths: from the folder of the given file (absolute), else from the session folder; none for a file outside the
+ * repository.
  */
-const fileScopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Path>, scopeRoots: Effect.Success<typeof scopeRootCache>) => {
+const scopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Path>, scopeRoots: Effect.Success<typeof scopeRootCache>) => {
   const path = Context.get(services, Path.Path);
   const rootOf = rootWith(services);
 
-  return Effect.fn('fileScopeRoot')(function* (cwd: Option.Option<string>, file: string, scope: PolicyScope) {
-    const folder = path.dirname(file);
+  return Effect.fn('scopeRoot')(function* (cwd: Option.Option<string>, scope: PolicyScope, file?: string) {
+    const folder = Predicate.isUndefined(file) ? yield* sessionFolder(cwd).pipe(Effect.provideContext(services)) : path.dirname(file);
     const root = yield* rootOf(cwd);
 
     if (!liesWithin(path, folder, root)) {
@@ -151,20 +152,10 @@ export const projectResolverFor = Effect.fn('projectResolverFor')(function* (set
   const rootOf = rootWith(services);
 
   return ProjectResolver.of({
-    fileScopeRoot: fileScopeRootWith(services, scopeRoots),
     repositoryRoot: rootOf,
     resolve: (root) => {
       return Cache.get(projects, root);
     },
-    scopeRoot: Effect.fn('scopeRoot')(function* (cwd: Option.Option<string>, scope: PolicyScope) {
-      const folder = yield* sessionFolder(cwd).pipe(Effect.provideContext(services));
-      const root = yield* rootOf(cwd);
-
-      return yield* Cache.get(scopeRoots, {
-        folder,
-        root,
-        scope,
-      });
-    }),
+    scopeRoot: scopeRootWith(services, scopeRoots),
   });
 });

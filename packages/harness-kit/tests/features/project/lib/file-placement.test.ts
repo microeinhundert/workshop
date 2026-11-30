@@ -39,13 +39,13 @@ const CONTEXT = DecisionSchema.cases.Context.make({
 const ALLOW = DecisionSchema.cases.Allow.make({});
 
 describe('combinedDecision', () => {
-  it('weighs a Policy’s Decisions in several folders as the merge weighs several Policies: a deny, a question, a block, then the contexts joined', () => {
+  it('weighs a Policy’s Decisions in several folders as the merge weighs several Policies: a deny, then the first question or block, then the contexts joined', () => {
     const second = DecisionSchema.cases.Context.make({
       text: 'works in admin',
     });
 
     assert.deepStrictEqual(
-      [combinedDecision([CONTEXT, ASK, DENY]), combinedDecision([BLOCK_STOP, ASK]), combinedDecision([CONTEXT, BLOCK_STOP]), combinedDecision([CONTEXT, ALLOW, second]), combinedDecision([])],
+      [combinedDecision([CONTEXT, ASK, DENY]), combinedDecision([CONTEXT, ASK, BLOCK_STOP]), combinedDecision([ALLOW, BLOCK_STOP, ASK]), combinedDecision([CONTEXT, ALLOW, second]), combinedDecision([])],
       [
         DENY,
         ASK,
