@@ -209,6 +209,13 @@ const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): bo
 };
 
 /**
+ * Whether a ternary chains into another, so it chooses among more than two values, which a `Match` says exhaustively.
+ */
+const isMultiWay = (node: ESTree.ConditionalExpression): boolean => {
+  return node.consequent.type === 'ConditionalExpression' || node.alternate.type === 'ConditionalExpression';
+};
+
+/**
  * Reports a call that is a matcher on a boolean.
  */
 const reportBooleanMatch = (context: Context, references: References, node: ESTree.CallExpression): void => {
@@ -226,7 +233,8 @@ const reportBooleanMatch = (context: Context, references: References, node: ESTr
  * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
  * `if` statement that returns when a value equals a literal and goes on otherwise, an `||` of comparisons of one value
  * included (`Match.whenOr`), and an `||` or `&&` of equality tests that all compare one value, one of them against a
- * literal (`setting === 'any' || status === setting`). A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
+ * literal (`setting === 'any' || status === setting`). A ternary chain gets the `Match` message; a single ternary, which
+ * chooses between two values, gets the message that names a helper with an early return. A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
  * `Match.when(true, …)` case, or `Match.value` of a comparison) has two cases, which an `if` with an early return says
  * without the matcher.
  */
@@ -244,7 +252,7 @@ export const preferEffectMatch = defineRule({
         }
 
         context.report({
-          messageId: 'preferMatch',
+          messageId: isMultiWay(node) ? 'preferMatch' : 'preferTwoWay',
           node,
         });
       },
@@ -266,10 +274,11 @@ export const preferEffectMatch = defineRule({
     },
     messages: {
       booleanMatch: 'A boolean has two cases. Return the exceptional case early from an `if` and the other last, instead of `Match.value` of a boolean with `Match.orElse`; use `Match.when` on the values of a literal union.',
-      preferMatch:
-        'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union. A two-way return, or a test of a boolean, is not a `Match`: return the exceptional case early from an `if` and the other last.',
+      preferMatch: 'Use Match from Effect instead of a ternary chain over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
       preferMatchStatement:
         'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union. A two-way return, or a test of a boolean, is not a `Match`: return the exceptional case early from an `if` and the other last.',
+      preferTwoWay:
+        'A ternary over one literal comparison chooses between two values, which is not a `Match`: move the choice into a named helper (or the enclosing block-bodied function) that returns the exceptional case early and the other last, `if (x !== literal) { return otherwise; } return onMatch;`. Use `Match` for three or more cases or a discriminated union.',
     },
     type: 'problem',
   },

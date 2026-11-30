@@ -9,6 +9,13 @@ const TERNARY = {
 };
 
 /**
+ * The diagnostic a rejected ternary between two values reports.
+ */
+const TWO_WAY = {
+  messageId: 'preferTwoWay',
+};
+
+/**
  * The diagnostic a rejected `if` statement reports.
  */
 const STATEMENT = {
@@ -27,7 +34,16 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
     {
       code: 'const width = view === "tile" ? small : large;',
-      errors: [TERNARY],
+      errors: [TWO_WAY],
+    },
+    {
+      code: 'const widths = Record.map(entries, (value, name) => name === "x" ? value : fallback);',
+      errors: [TWO_WAY],
+      name: 'a two-way ternary in a callback names the helper with an early return',
+    },
+    {
+      code: 'const width = view === "tile" || "cover" === view ? small : large;',
+      errors: [TWO_WAY],
     },
     {
       code: 'function pick(view) { if (view === "tile") { return small; } return large; }',
@@ -47,7 +63,7 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
     {
       code: 'const width = view === "tile" || "cover" === view || view === "folder" ? small : large;',
-      errors: [TERNARY],
+      errors: [TWO_WAY],
     },
     {
       code: 'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting) { return true; } return false; }',

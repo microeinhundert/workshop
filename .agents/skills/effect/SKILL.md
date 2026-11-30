@@ -94,7 +94,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - Use: `Option`, `Effect.fromNullishOr`, `Result.fromNullishOr`
   - Not: `null` checks (the nullable layout row fields are the documented exception, CONVENTIONS "Type safety")
 - **Branching on a union or literal**
-  - Use: `_tag`: `Match.valueTags` / `Match.tag(…)` + `Match.exhaustive` or `Union.match`; another discriminator (`kind`, `type`): `Match.discriminatorsExhaustive(field)({ … })`; a literal union: `Match.when(…)`/`Match.whenOr(…)` + `Match.exhaustive`. `Match.orElse` only for open input, an optional value or a fallback that takes the narrowed rest (`studio/prefer-effect-match` reports literal ternaries and `if`s, and `Match.value` of a boolean that ends in `Match.orElse`: a boolean has two cases, which an `if` with an early return says)
+  - Use: `_tag`: `Match.valueTags` / `Match.tag(…)` + `Match.exhaustive` or `Union.match`; another discriminator (`kind`, `type`): `Match.discriminatorsExhaustive(field)({ … })`; a literal union: `Match.when(…)`/`Match.whenOr(…)` + `Match.exhaustive`. `Match.orElse` only for open input, an optional value or a fallback that takes the narrowed rest (`studio/prefer-effect-match` reports literal ternaries and `if`s; a single two-way ternary belongs in a named helper with an early return, a chain in a `Match`; it also reports `Match.value` of a boolean that ends in `Match.orElse`: a boolean has two cases, which an `if` with an early return says)
   - Not: non-exhaustive `if` chains, literal ternaries
 - **Time**
   - Use: `DateTime.now`, `Clock`, `Duration` constructors (`Duration.seconds(2)`; a span constant holds a `Duration`, converted with `Duration.toSeconds`/`toMillis` only at the wire), `Effect.sleep`
