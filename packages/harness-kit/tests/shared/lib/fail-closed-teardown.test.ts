@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Exit, MutableRef, Runtime, Schema } from 'effect';
+import { Cause, Context, Exit, MutableRef, Runtime, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
-import { CommandFailed } from '#src/shared/model/command-failures.ts';
+import { CommandExited, CommandFailed } from '#src/shared/model/command-failures.ts';
 
 /**
  * A failure of another kind that names its exit code with Effect's marker.
@@ -95,6 +95,21 @@ describe('Fail-closed teardown', () => {
       exit: Exit.interrupt(1),
       expected: 2,
       outcome: 'interruption',
+    },
+    {
+      exit: Exit.fail(
+        CommandExited.make({
+          exitCode: 124,
+          message: 'timeout',
+        }),
+      ),
+      expected: 124,
+      outcome: 'a command exit with its own code',
+    },
+    {
+      exit: Exit.failCause(Cause.combine(Cause.interrupt(1), Cause.annotate(Cause.interrupt(), Context.make(Runtime.InterruptExitCode, 143)))),
+      expected: 143,
+      outcome: 'an interruption that names its exit code',
     },
   ])('exits with $expected on $outcome', ({ exit, expected }) => {
     const code = exitCodeOf(exit);

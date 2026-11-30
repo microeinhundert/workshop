@@ -31,7 +31,12 @@ const stopOutside = Effect.fnUntraced(function* (root: string) {
  * configured Policy in that folder.
  */
 const workSavedAnswer = Effect.fnUntraced(function* (root: string, options: Schema.Json = {}) {
-  const rule = yield* Effect.fromResult(WORK_SAVED_CONSTRUCTOR.requireRule(options, PolicyIdSchema.make('work-saved')));
+  const rule = yield* Effect.fromResult(
+    WORK_SAVED_CONSTRUCTOR.requireRule(options, {
+      id: PolicyIdSchema.make('work-saved'),
+    }),
+  );
+
   const stop = yield* stopOutside(root);
 
   return yield* rule.run(stop).pipe(placedAt(root));
@@ -173,7 +178,14 @@ layer(SESSION_STATE_LAYER)('work-saved', (it) => {
         }),
       );
 
-      const rule = yield* Effect.fromResult(WORK_SAVED_CONSTRUCTOR.requireRule({}, PolicyIdSchema.make('work-saved')));
+      const rule = yield* Effect.fromResult(
+        WORK_SAVED_CONSTRUCTOR.requireRule(
+          {},
+          {
+            id: PolicyIdSchema.make('work-saved'),
+          },
+        ),
+      );
 
       const onDeploy = yield* rule.run(stop).pipe(
         Effect.provideService(ProjectResolver, resolver),
@@ -257,7 +269,15 @@ layer(SESSION_STATE_LAYER)('work-saved', (it) => {
       const stop = yield* stopOutside(root);
       yield* recordTouch(stop, root);
 
-      const rule = yield* Effect.fromResult(WORK_SAVED_CONSTRUCTOR.requireRule({}, PolicyIdSchema.make('work-saved')));
+      const rule = yield* Effect.fromResult(
+        WORK_SAVED_CONSTRUCTOR.requireRule(
+          {},
+          {
+            id: PolicyIdSchema.make('work-saved'),
+          },
+        ),
+      );
+
       const failure = yield* rule.run(stop).pipe(placedAt(root), Effect.flip);
 
       assert.isTrue(Schema.is(GitFailed)(failure));
