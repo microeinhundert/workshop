@@ -4,8 +4,8 @@ import { Effect, Function, Option, type Schema } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
-import { inProject } from '#tests/helpers/config-files.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { inProject } from '#tests/helpers/config-files.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 

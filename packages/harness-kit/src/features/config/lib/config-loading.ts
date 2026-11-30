@@ -34,6 +34,9 @@ type FileConfig = Omit<LoadedConfig, 'files'>;
  * included) made absolute against its folder.
  */
 const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) => {
+  /**
+   * A path the file names, made absolute against its folder.
+   */
   const resolvePath = (relative: string) => {
     return path.resolve(path.dirname(file.path), relative);
   };

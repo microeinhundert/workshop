@@ -1,9 +1,9 @@
 import { Array, Console, Effect, Option, Path, pipe } from 'effect';
 
 import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
-import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
+import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { hookDrift, type HookTarget, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
