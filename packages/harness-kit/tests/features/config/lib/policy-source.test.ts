@@ -30,9 +30,17 @@ const denialOf = Effect.fn('denialOf')(function* (list: HookPolicyList) {
 });
 
 /**
- * How long the hanging configuration takes, at most, to be found and start loading.
+ * How long the test waits on the real clock between two advances of the test clock, while the configuration is looked
+ * up on the real file system.
  */
-const IMPORT_STARTED = Duration.seconds(1);
+const POLL_INTERVAL = Duration.millis(5);
+
+/**
+ * Advances the test clock past the load deadline again and again: the deadline starts only once the configuration has
+ * been found on the real file system, which takes an unknown time, so one advance could come too early. Raced against
+ * the fiber that waits for the deadline, it stops as soon as that fiber ends.
+ */
+const advancing = TestClock.adjust(CONFIG_LOAD_DEADLINE).pipe(Effect.andThen(POLL_INTERVAL.pipe(Effect.sleep, TestClock.withLive)), Effect.forever);
 
 /**
  * The Policies of a broken configuration.
@@ -106,10 +114,7 @@ layer(NodeServices.layer)('Policy source', (it) => {
       });
 
       const fiber = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root), Effect.forkChild);
-      // The configuration is looked up and imported on the real file system before the deadline starts.
-      yield* IMPORT_STARTED.pipe(Effect.sleep, TestClock.withLive);
-      yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
-      const list = yield* Fiber.join(fiber);
+      const list = yield* Effect.race(Fiber.join(fiber), advancing);
 
       const denial = yield* denialOf(list);
 

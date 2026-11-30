@@ -1,26 +1,41 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, type Redirection, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { ChildProcess } from 'effect/process';
 
 /**
- * A shell word without anything a shell expands or treats as syntax: plain characters, single-quoted text and
- * double-quoted text without `$`, backticks or backslashes.
+ * Programs that only read, whatever their arguments; `cd`, `pushd` and `popd` only move the shell.
  */
-const WORD = globalThis.String.raw`(?:[\w./:=@%+,*~^-]|'[^'\n]*'|"[^"$\u0060\\\n]*")+`;
-
-/**
- * A pipeline of simple commands made of such words, and nothing else: no lists, redirections, substitutions or
- * expansions.
- */
-const PLAIN_PIPELINE = new RegExp(globalThis.String.raw`^\s*${WORD}(?:[ \t]+${WORD})*(?:[ \t]*\|[ \t]*${WORD}(?:[ \t]+${WORD})*)*\s*$`, 'u');
-
-/**
- * Each word of a simple command, quotes included.
- */
-const WORDS = new RegExp(WORD, 'gu');
-
-/**
- * Programs that only read, whatever their arguments.
- */
-const READING_PROGRAMS = ['basename', 'cat', 'cmp', 'date', 'df', 'diff', 'dirname', 'du', 'echo', 'egrep', 'fgrep', 'file', 'grep', 'head', 'jq', 'ls', 'printf', 'pwd', 'readlink', 'realpath', 'stat', 'tail', 'tree', 'wc', 'which', 'whoami'];
+const READING_PROGRAMS = [
+  'basename',
+  'cat',
+  'cd',
+  'cmp',
+  'date',
+  'df',
+  'diff',
+  'dirname',
+  'du',
+  'echo',
+  'egrep',
+  'fgrep',
+  'file',
+  'grep',
+  'head',
+  'jq',
+  'ls',
+  'popd',
+  'printf',
+  'pushd',
+  'pwd',
+  'readlink',
+  'realpath',
+  'stat',
+  'tail',
+  'tree',
+  'wc',
+  'which',
+  'whoami',
+];
 
 /**
  * The git subcommands that only read.
@@ -28,30 +43,24 @@ const READING_PROGRAMS = ['basename', 'cat', 'cmp', 'date', 'df', 'diff', 'dirna
 const READING_GIT_SUBCOMMANDS = ['blame', 'describe', 'diff', 'grep', 'log', 'ls-files', 'rev-parse', 'shortlog', 'show', 'status'];
 
 /**
+ * The git global options that take the next word as their value.
+ */
+const GIT_VALUE_OPTIONS = ['-C', '-c'];
+
+/**
  * The `find` primaries that run commands or write files.
  */
 const WRITING_FIND_PRIMARIES = ['-delete', '-exec', '-execdir', '-fls', '-fprint', '-fprint0', '-fprintf', '-ok', '-okdir'];
 
 /**
- * A word with its quotes removed.
+ * The redirection operators that write a file.
  */
-const unquoted = (word: string) => {
-  return pipe(word, String.replaceAll(/'([^']*)'|"([^"]*)"/gu, '$1$2'));
-};
+const WRITING_OPERATORS = ['>', '>>', '>|', '<>', '&>', '&>>'];
 
 /**
- * The words of a simple command, unquoted.
+ * A file descriptor a `>&` redirection duplicates or closes (`2>&1`, `>&-`), instead of a file it writes.
  */
-const wordsOf = (command: string) => {
-  return pipe(
-    command,
-    String.matchAll(WORDS),
-    Array.fromIterable,
-    Array.map((match) => {
-      return unquoted(match[0]);
-    }),
-  );
-};
+const DESCRIPTOR_TARGET = /^(?:\d+|-)$/u;
 
 /**
  * Whether no word starts with one of the given prefixes.
@@ -65,47 +74,205 @@ const withoutPrefixes = (words: readonly string[], prefixes: readonly string[]) 
 };
 
 /**
- * Whether a simple command, as its words, only reads: a program of {@link READING_PROGRAMS}, a reading git subcommand
- * that writes no `--output` file, `find` without a primary that runs or writes, or `rg` without a `--pre` command.
+ * The subcommand of git's arguments, after its global options.
  */
-const readsOnly = (words: readonly string[]) => {
-  return Option.match(Array.head(words), {
-    onNone: Function.constFalse,
-    onSome: (program) => {
-      return Match.value(program).pipe(
-        Match.when('git', () => {
-          return (
-            Option.exists(Array.get(words, 1), (subcommand) => {
-              return Array.contains(READING_GIT_SUBCOMMANDS, subcommand);
-            }) && withoutPrefixes(words, ['--output'])
-          );
-        }),
-        Match.when('find', () => {
-          return withoutPrefixes(words, WRITING_FIND_PRIMARIES);
-        }),
-        Match.when('rg', () => {
-          return withoutPrefixes(words, ['--pre']);
-        }),
-        Match.orElse(() => {
-          return Array.contains(READING_PROGRAMS, program);
-        }),
-      );
-    },
+const gitSubcommand = (args: readonly string[]): Option.Option<string> => {
+  return Option.flatMap(Array.head(args), (first) => {
+    if (Array.contains(GIT_VALUE_OPTIONS, first)) {
+      return gitSubcommand(Array.drop(args, 2));
+    }
+
+    if (pipe(first, String.startsWith('-'))) {
+      return gitSubcommand(Array.drop(args, 1));
+    }
+
+    return Option.some(first);
   });
 };
 
 /**
- * Whether a Bash command only reads, judged on its text alone: a pipeline of plain commands that each only read. Any
- * other syntax (a list, a redirection, a substitution, an expansion) makes it not read-only, so the judgement errs on the
- * side of refusing.
+ * The name of a program, without the folder it is named in.
  */
-export const isReadOnlyCommand = (command: string) => {
-  if (!PLAIN_PIPELINE.test(command)) {
+const programName = (program: string) => {
+  return pipe(program, String.split('/'), Array.lastNonEmpty);
+};
+
+/**
+ * Whether a command, as its program and arguments, only reads: a program of {@link READING_PROGRAMS}, a reading git
+ * subcommand that writes no `--output` file, `find` without a primary that runs or writes, or `rg` without a `--pre`
+ * command.
+ */
+const argvReadsOnly = (program: string, args: readonly string[]) => {
+  return Match.value(programName(program)).pipe(
+    Match.when('git', () => {
+      return (
+        Option.exists(gitSubcommand(args), (subcommand) => {
+          return Array.contains(READING_GIT_SUBCOMMANDS, subcommand);
+        }) && withoutPrefixes(args, ['--output'])
+      );
+    }),
+    Match.when('find', () => {
+      return withoutPrefixes(args, WRITING_FIND_PRIMARIES);
+    }),
+    Match.when('rg', () => {
+      return withoutPrefixes(args, ['--pre']);
+    }),
+    Match.orElse((name) => {
+      return Array.contains(READING_PROGRAMS, name);
+    }),
+  );
+};
+
+/**
+ * The words of a command as text; a redacted word, which only code builds, counts as no word.
+ */
+const textWords = (command: ChildProcess.StandardCommand) => {
+  return Array.filter([command.command, ...command.args], Predicate.isString);
+};
+
+/**
+ * Whether a command the line would run only reads; a pipe reads only when each of its commands does.
+ */
+const commandReadsOnly = (command: ChildProcess.Command): boolean => {
+  if (ChildProcess.isPipedCommand(command)) {
+    return commandReadsOnly(command.left) && commandReadsOnly(command.right);
+  }
+
+  const words = textWords(command);
+
+  return Option.exists(Array.head(words), (program) => {
+    return argvReadsOnly(program, Array.drop(words, 1));
+  });
+};
+
+/**
+ * The scripts a word part runs: those of its command and process substitutions, also inside double quotes.
+ */
+const partScripts = (part: DoubleQuotedPart | WordPart): readonly Script[] => {
+  if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
+    return [part.script];
+  }
+
+  if (Predicate.isTagged(part, 'DoubleQuoted')) {
+    return Array.flatMap(part.parts, partScripts);
+  }
+
+  return [];
+};
+
+/**
+ * The plain text of a word made of literal text only.
+ */
+const literalText = (word: Word) => {
+  return pipe(
+    word.parts,
+    Array.map((part) => {
+      if (Predicate.isTagged(part, 'Literal')) {
+        return part.text;
+      }
+
+      return '\u0000';
+    }),
+    Array.join(''),
+  );
+};
+
+/**
+ * Whether a `>&` redirection writes a file rather than duplicating or closing a file descriptor.
+ */
+const duplicatesOntoFile = (redirection: Redirection) => {
+  return redirection.operator === '>&' && !DESCRIPTOR_TARGET.test(literalText(redirection.target));
+};
+
+/**
+ * Whether a redirection writes a file: an operator that opens one for writing, or `>&` onto anything but a file
+ * descriptor.
+ */
+const writesFile = (redirection: AnyRedirection) => {
+  if (!Predicate.isTagged(redirection, 'Redirection')) {
     return false;
   }
 
-  return Array.every(String.split(command, '|'), (segment) => {
-    return readsOnly(wordsOf(segment));
+  return Array.contains(WRITING_OPERATORS, redirection.operator) || duplicatesOntoFile(redirection);
+};
+
+/**
+ * The words of a simple command whose substitutions run scripts: its assignments, words and redirection targets.
+ */
+const commandWords = (command: SimpleCommand): readonly Word[] => {
+  return [
+    ...Array.map(command.assignments, (assignment) => {
+      return assignment.value;
+    }),
+    ...command.words,
+    ...Array.flatMap(command.redirections, (redirection) => {
+      if (Predicate.isTagged(redirection, 'Redirection')) {
+        return [redirection.target];
+      }
+
+      return [];
+    }),
+  ];
+};
+
+/**
+ * Whether a script writes no file through a redirection, in its substitutions too. A compound command (a subshell, a
+ * group, a loop, a function) counts as writing, since only plain commands are judged.
+ */
+const writesNothing = (script: Script): boolean => {
+  const commands = Array.flatMap(script.statements, (statement) => {
+    return Array.flatMap(statement.body.pipelines, (pipeline) => {
+      return pipeline.commands;
+    });
+  });
+
+  return Array.every(commands, (command) => {
+    if (!Predicate.isTagged(command, 'SimpleCommand') || Array.some(command.redirections, writesFile)) {
+      return false;
+    }
+
+    return Array.every(
+      Array.flatMap(commandWords(command), (word) => {
+        return Array.flatMap(word.parts, partScripts);
+      }),
+      writesNothing,
+    );
+  });
+};
+
+/**
+ * The commands a Bash command line would run from the given folder, when the parser reads all of it and no
+ * redirection writes a file.
+ */
+const plainInvocations = (command: string, cwd: string) => {
+  const result = parse(command);
+
+  if (Predicate.isTagged(result, 'Partial') || !writesNothing(result.script)) {
+    return Option.none();
+  }
+
+  return Option.some(
+    invocations(result.script, {
+      cwd,
+      environment: {},
+    }),
+  );
+};
+
+/**
+ * Whether a Bash command, run from the given folder, only reads: the parser reads all of it, no redirection writes a
+ * file and every command it would run (in a list, a pipe, a substitution or behind a wrapper such as `sudo` or
+ * `xargs`) is a reading one. Text the parser cannot read completely never counts as read-only.
+ */
+export const isReadOnlyCommand = (command: string, cwd: string) => {
+  return Option.exists(plainInvocations(command, cwd), (found) => {
+    if (Array.isReadonlyArrayEmpty(found)) {
+      return false;
+    }
+
+    return Array.every(found, (invocation) => {
+      return commandReadsOnly(invocation.command);
+    });
   });
 };
 
@@ -149,14 +316,26 @@ const withoutConfigFlag = (words: readonly string[]): readonly string[] => {
 };
 
 /**
- * Whether a Bash command runs `harness-kit config check`, alone, which reads the configuration and changes nothing.
+ * Whether a command is `harness-kit config check`.
  */
-export const isConfigCheckCommand = (command: string) => {
-  if (!PLAIN_PIPELINE.test(command) || pipe(command, String.includes('|'))) {
+const runsConfigCheck = (command: ChildProcess.Command) => {
+  if (ChildProcess.isPipedCommand(command)) {
     return false;
   }
 
-  return Option.exists(harnessKitArguments(wordsOf(command)), (args) => {
-    return Array.isReadonlyArrayNonEmpty(args) && Array.join(Array.take(withoutConfigFlag(args), 2), ' ') === 'config check';
+  const words = textWords(command);
+
+  return Option.exists(harnessKitArguments(words), (args) => {
+    return Array.join(Array.take(withoutConfigFlag(args), 2), ' ') === 'config check';
+  });
+};
+
+/**
+ * Whether a Bash command, run from the given folder, runs `harness-kit config check` alone, which reads the
+ * configuration and changes nothing.
+ */
+export const isConfigCheckCommand = (command: string, cwd: string) => {
+  return Option.exists(plainInvocations(command, cwd), (found) => {
+    return Predicate.isTupleOf(found, 1) && runsConfigCheck(found[0].command);
   });
 };

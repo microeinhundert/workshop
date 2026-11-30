@@ -1,4 +1,4 @@
-import { Array, type Duration, Effect, Predicate, Schema } from 'effect';
+import { Array, type Duration, Predicate, Result, Schema } from 'effect';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
 import type { FailMode, Policy } from '#src/features/hook/model/policy.ts';
@@ -18,17 +18,17 @@ type WrittenOptions = Schema.Json;
  *
  * - `name`: what an entry's `use` names it by.
  * - `failMode`, `timeout`: the defaults an entry may override.
- * - `rule`: decodes the entry's options and builds the Policy's rule from them.
- * - `loosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it, and
- *   names each way the second loosens the first; none when it only tightens it.
+ * - `requireRule`: decodes the entry's options and builds the Policy's rule from them.
+ * - `requireLoosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it,
+ *   and names each way the second loosens the first; none when it only tightens it.
  *
  * Build one with {@link policyConstructor}.
  */
 export interface PolicyConstructor {
   readonly failMode: FailMode;
-  readonly loosenings: (central: WrittenOptions, local: WrittenOptions) => Effect.Effect<readonly string[], Schema.SchemaError>;
   readonly name: PolicyConstructorName;
-  readonly rule: (options: WrittenOptions) => Effect.Effect<PolicyRule, Schema.SchemaError>;
+  readonly requireLoosenings: (central: WrittenOptions, local: WrittenOptions) => Result.Result<readonly string[], Schema.SchemaError>;
+  readonly requireRule: (options: WrittenOptions) => Result.Result<PolicyRule, Schema.SchemaError>;
   readonly timeout: Duration.Duration;
 }
 
@@ -75,27 +75,24 @@ const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
  * Builds a constructor the configuration loader can use from its typed definition.
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
-  const decodeOptions = Schema.decodeUnknownEffect(definition.options);
+  const decodeOptions = Schema.decodeUnknownResult(definition.options);
   const { loosenings } = definition;
 
   return {
     failMode: definition.failMode,
-    loosenings: Effect.fn('loosenings')(function* (central: WrittenOptions, local: WrittenOptions) {
+    name: definition.name,
+    requireLoosenings: (central, local) => {
       if (Predicate.isUndefined(loosenings)) {
-        return unchangedOptions(central, local);
+        return Result.succeed(unchangedOptions(central, local));
       }
 
-      const centralOptions = yield* decodeOptions(central);
-      const localOptions = yield* decodeOptions(local);
-
-      return loosenings(centralOptions, localOptions);
-    }),
-    name: definition.name,
-    rule: Effect.fn('rule')(function* (options: WrittenOptions) {
-      const decoded = yield* decodeOptions(options);
-
-      return definition.make(decoded);
-    }),
+      return Result.map(Result.all([decodeOptions(central), decodeOptions(local)]), ([centralOptions, localOptions]) => {
+        return loosenings(centralOptions, localOptions);
+      });
+    },
+    requireRule: (options) => {
+      return Result.map(decodeOptions(options), definition.make);
+    },
     timeout: definition.timeout,
   };
 };

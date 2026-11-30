@@ -4,7 +4,9 @@ import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
+import { exitProcess } from '#src/app/process-exit.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
+import { exitingTeardown } from '#src/shared/lib/exiting-teardown.ts';
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { withFailureReport } from '#src/shared/lib/failure-report.ts';
 
@@ -24,6 +26,6 @@ Command.run(harnessKitCommand, {
   Effect.provide(PolicySource.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
-    teardown: failClosedTeardown,
+    teardown: exitingTeardown(failClosedTeardown, exitProcess),
   }),
 );

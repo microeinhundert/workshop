@@ -54,7 +54,12 @@ const readsOnly = (call: ToolCall) => {
     return true;
   }
 
-  return call.toolName === 'Bash' && Option.exists(call.toolInput.command, Predicate.or(isReadOnlyCommand, isConfigCheckCommand));
+  return (
+    call.toolName === 'Bash' &&
+    Option.exists(call.toolInput.command, (command) => {
+      return isReadOnlyCommand(command, call.cwd) || isConfigCheckCommand(command, call.cwd);
+    })
+  );
 };
 
 /**

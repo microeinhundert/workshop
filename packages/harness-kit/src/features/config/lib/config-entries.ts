@@ -58,7 +58,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 
   const constructor = yield* entryConstructor(constructors, file, central);
 
-  const options = yield* constructor.loosenings(central.options ?? {}, local.options ?? {}).pipe(
+  const options = yield* Effect.fromResult(constructor.requireLoosenings(central.options ?? {}, local.options ?? {})).pipe(
     Effect.mapError((error) => {
       return invalidConfig(file, `the options of ${central.id} do not decode (${error.message})`);
     }),
@@ -116,7 +116,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const rule = yield* constructor.rule(entry.options ?? {}).pipe(
+  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {})).pipe(
     Effect.mapError((error) => {
       return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
     }),

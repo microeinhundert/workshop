@@ -2,6 +2,11 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { isConfigCheckCommand, isReadOnlyCommand } from '#src/features/config/model/read-only-command.ts';
 
+/**
+ * The folder every command runs from.
+ */
+const CWD = '/work/repository';
+
 describe('Read-only commands', () => {
   it.each([
     {
@@ -22,8 +27,20 @@ describe('Read-only commands', () => {
     {
       command: 'ls -la',
     },
+    {
+      command: 'git -C packages/harness-kit log --oneline',
+    },
+    {
+      command: 'cd src && grep -rn Policy . 2>&1 | head',
+    },
+    {
+      command: 'cat "$(git rev-parse --show-toplevel)/harness.config.ts"',
+    },
+    {
+      command: 'sudo cat /etc/hosts',
+    },
   ])('reads only: $command', ({ command }) => {
-    assert.isTrue(isReadOnlyCommand(command));
+    assert.isTrue(isReadOnlyCommand(command, CWD));
   });
 
   it.each([
@@ -57,8 +74,35 @@ describe('Read-only commands', () => {
     {
       command: '',
     },
+    {
+      command: 'cat a && rm b',
+    },
+    {
+      command: 'git status; git push',
+    },
+    {
+      command: 'find . -name "*.tmp" | xargs rm',
+    },
+    {
+      command: 'echo "$(touch marker)"',
+    },
+    {
+      command: 'grep -c x a >&counts.txt',
+    },
+    {
+      command: 'cat <(git log > log.txt)',
+    },
+    {
+      command: "sh -c 'rm -rf build'",
+    },
+    {
+      command: '(cd src && cat a)',
+    },
+    {
+      command: "cat 'unterminated",
+    },
   ])('does not only read: $command', ({ command }) => {
-    assert.isFalse(isReadOnlyCommand(command));
+    assert.isFalse(isReadOnlyCommand(command, CWD));
   });
 
   it.each([
@@ -78,7 +122,7 @@ describe('Read-only commands', () => {
       command: 'node "packages/harness-kit/dist/cli.mjs" config check',
     },
   ])('runs the config check: $command', ({ command }) => {
-    assert.isTrue(isConfigCheckCommand(command));
+    assert.isTrue(isConfigCheckCommand(command, CWD));
   });
 
   it.each([
@@ -97,7 +141,10 @@ describe('Read-only commands', () => {
     {
       command: 'harness-kit config check; rm -rf build',
     },
+    {
+      command: 'harness-kit config check > report.txt',
+    },
   ])('does not run the config check alone: $command', ({ command }) => {
-    assert.isFalse(isConfigCheckCommand(command));
+    assert.isFalse(isConfigCheckCommand(command, CWD));
   });
 });
