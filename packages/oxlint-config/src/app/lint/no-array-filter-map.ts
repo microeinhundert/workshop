@@ -100,7 +100,7 @@ export const noArrayFilterMap = defineRule({
     messages: {
       arrayFilterMap:
         'Avoid consecutive array `{{first}}` and `{{second}}` passes. Prefer `.values().{{first}}(...).{{second}}(...).toArray()` where iterator helpers are supported, or a single `flatMap`/mutating reducer. Preserve callback ordering, indexes, and filtering semantics.',
-      effectFilterMap: 'Avoid consecutive `Array.{{first}}` and `Array.{{second}}` passes. Run one pass with `Array.filterMap` or `Array.flatMap`, preserving callback ordering, indexes, and filtering semantics.',
+      effectFilterMap: 'Avoid consecutive `Array.{{first}}` and `Array.{{second}}` passes. Run one pass with `Array.filterMap(f)`, where `f` returns a `Result` (`Result.succeed(value)` to keep, `Result.failVoid` to drop, or `Result.liftPredicate`; effect 4 takes no `Option` there), or with `Array.flatMap(…, Option.toArray)` for a function that returns an `Option`, preserving callback ordering, indexes, and filtering semantics.',
     },
     type: 'suggestion',
   },

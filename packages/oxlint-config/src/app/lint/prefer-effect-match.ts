@@ -94,6 +94,61 @@ const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.
 };
 
 /**
+ * The equality tests an `||` and `&&` chain joins, in order; none when an operand is no equality test.
+ */
+const chainedEqualities = (test: ESTree.Expression): Option.Option<readonly ESTree.BinaryExpression[]> => {
+  return Match.value(test).pipe(
+    Match.withReturnType<Option.Option<readonly ESTree.BinaryExpression[]>>(),
+    Match.discriminator('type')('LogicalExpression', (logical) => {
+      return Option.liftPredicate(logical, ({ operator }) => {
+        return operator === '||' || operator === '&&';
+      }).pipe(
+        Option.flatMap(() => {
+          return Option.all([chainedEqualities(logical.left), chainedEqualities(logical.right)]);
+        }),
+        Option.map(([left, right]) => {
+          return Array.appendAll(left, right);
+        }),
+      );
+    }),
+    Match.discriminator('type')('BinaryExpression', (binary) => {
+      return Option.liftPredicate([binary], () => {
+        return HashSet.has(EQUAL_OPERATORS, binary.operator);
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Whether an `||` or `&&` chain of equality tests compares one value throughout, one test of it against a literal
+ * (`setting === 'any' || status === setting`): the chain dispatches on that value, which a `Match` over the literal
+ * union says exhaustively.
+ */
+const isChainedLiteralDispatch = (sourceCode: SourceCode, test: ESTree.Expression): boolean => {
+  return Option.exists(chainedEqualities(test), (tests) => {
+    const sides = Array.map(tests, ({ left, right }) => {
+      return [sourceCode.getText(left), sourceCode.getText(right)];
+    });
+
+    const hasLiteral = Array.some(tests, ({ left, right }) => {
+      return isLiteral(left) || isLiteral(right);
+    });
+
+    return (
+      hasLiteral &&
+      Array.some(Array.flatten(sides), (value) => {
+        return Array.every(sides, (pair) => {
+          return Array.contains(pair, value);
+        });
+      })
+    );
+  });
+};
+
+/**
  * Whether a statement ends by leaving the function: a `return` or `throw`, or a block whose last statement does.
  */
 const leaves = (statement: ESTree.Statement): boolean => {
@@ -146,7 +201,7 @@ const leavesAndContinues: Predicate.Predicate<ESTree.IfStatement> = pipe(({ cons
  * early-return form of a two-way return and passes.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
-  return Option.isSome(equalledValue(sourceCode, node.test)) && leavesAndContinues(node);
+  return (Option.isSome(equalledValue(sourceCode, node.test)) || isChainedLiteralDispatch(sourceCode, node.test)) && leavesAndContinues(node);
 };
 
 /**
@@ -166,7 +221,8 @@ const reportBooleanMatch = (context: Context, references: References, node: ESTr
 /**
  * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
  * `if` statement that returns when a value equals a literal and goes on otherwise, an `||` of comparisons of one value
- * included (`Match.whenOr`). A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
+ * included (`Match.whenOr`), and an `||` or `&&` of equality tests that all compare one value, one of them against a
+ * literal (`setting === 'any' || status === setting`). A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
  * `Match.when(true, …)` case, or `Match.value` of a comparison) has two cases, which an `if` with an early return says
  * without the matcher.
  */

@@ -1,75 +1,13 @@
-import { Array, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
+import { isInHandlerOfCommand, isInsideCommand } from '../../shared/lib/ui-commands.ts';
 
 /**
  * The combinators a command would settle its call with by hand.
  */
 const HAND_WRITTEN_SETTLES = ['Effect.match', 'Effect.matchCause', 'Effect.matchCauseEager', 'Effect.matchCauseEffect', 'Effect.matchCauseEffectEager', 'Effect.matchEager', 'Effect.matchEffect'];
-
-/**
- * The constructor of a Command class below the package: `class SaveNote extends Command.Service<SaveNote>()(…)`.
- */
-const COMMAND_SERVICE = 'Command.Service';
-
-/**
- * The constructor of a Command whose body needs nothing else: `Command.make('notes/MintId', body)`.
- */
-const COMMAND_MAKE = 'Command.make';
-
-/**
- * Whether a class extends `Command.Service<Self>()(…)`.
- */
-const isCommandServiceClass = (references: References, node: ESTree.Node): boolean => {
-  if ((node.type !== 'ClassDeclaration' && node.type !== 'ClassExpression') || node.superClass?.type !== 'CallExpression') {
-    return false;
-  }
-
-  const service = node.superClass.callee;
-
-  return service.type === 'CallExpression' && isReferenceTo(references, service.callee, [COMMAND_SERVICE]);
-};
-
-/**
- * Whether a node is a call of `Command.make`.
- */
-const isCommandMake = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceTo(references, node.callee, [COMMAND_MAKE]);
-};
-
-/**
- * Whether a node lies inside a command: a `Command.Service` class or a `Command.make` call.
- */
-const isInsideCommand = (references: References, node: ESTree.Node): boolean => {
-  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
-    return isCommandServiceClass(references, ancestor) || isCommandMake(references, ancestor);
-  });
-};
-
-/**
- * Whether a node lies in the initializer of a variable that a command reads, as the handler
- * `const mint = save.pipe(Effect.match(cases))` that `Command.make('notes/MintId', mint)` is given.
- */
-const isInHandlerOfCommand = (references: References, node: ESTree.Node): boolean => {
-  return pipe(
-    ancestorsBelowProgram(node),
-    Array.filter((ancestor) => {
-      return ancestor.type === 'VariableDeclarator';
-    }),
-    Array.flatMap((ancestor) => {
-      return references.sourceCode.getDeclaredVariables(ancestor);
-    }),
-    Array.flatMap((variable) => {
-      return variable.references;
-    }),
-    Array.some((reference) => {
-      return isInsideCommand(references, reference.identifier);
-    }),
-  );
-};
 
 /**
  * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
@@ -120,7 +58,7 @@ export const requireSettleCall = defineRule({
       description: 'Require an Effect UI command to settle its call with `settleCall` rather than a hand-written `Effect.match` or any of its variants.',
     },
     messages: {
-      handWrittenSettle: 'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match` or any of its variants.',
+      handWrittenSettle: 'Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps a failure to the failure message with the text a page shows for it, instead of a hand-written `Effect.match` or any of its variants. A browser-only command whose failure is not a Studio call failure (`ClipboardRefused` of `copyToClipboard`) cannot use `settleCall`: end it with `Effect.as(success)` and `Effect.catchTag(tag, toFailureMessage)`.',
     },
     type: 'suggestion',
   },

@@ -83,6 +83,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-skeleton-components': 'error',
   // Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.
   'studio/no-sql-transaction': 'off',
+  'studio/no-swallowed-config-error': 'error',
   // Enabled for source below; a test or a tool may throw where a foreign API asks for it.
   'studio/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
@@ -125,6 +126,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-predicate-combinators': 'error',
   'studio/prefer-predicate-guard': 'error',
   'studio/prefer-predicate-type': 'error',
+  'studio/prefer-record-is-empty': 'error',
   'studio/prefer-string-concat': 'error',
   'studio/prefer-struct-assign': 'error',
   'studio/readonly-types': 'error',
@@ -138,6 +140,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
   'studio/result-function-name': 'error',
+  'studio/router-subscription-in-root': 'error',
   'studio/service-binding-name': 'error',
   // Enabled for tests below.
   'studio/single-top-level-suite': 'off',

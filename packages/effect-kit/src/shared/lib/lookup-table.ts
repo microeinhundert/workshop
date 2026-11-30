@@ -140,7 +140,9 @@ const lookup: {
 /**
  * The module of static tables read by a key that is not a literal: `make` a table once, then read it with `get` for a
  * key it has, `lookup` for any string, and `isKey` to narrow a string to its keys. `Record.get` infers its key type from
- * the record, so it takes no `string` for a table with exact keys; this does.
+ * the record, so it takes no `string` for a table with exact keys; this does. Keys are string literals: a table keyed by a
+ * number union (`0 | 4 | 6`) is refused, with a type error that does not say why. Key a numeric code by its string
+ * (`'0' | '4' | '6'`) and read it with `String(code)`.
  */
 export const LookupTable = {
   get,

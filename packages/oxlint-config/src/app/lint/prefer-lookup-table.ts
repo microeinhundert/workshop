@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
+import { isKeyedArraySearch } from '../../shared/lib/array-lookup-tables.ts';
 import { isKeyedUse } from '../../shared/lib/keyed-reads.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
@@ -149,15 +150,25 @@ const reportMakeEntries = (context: Context, effectKit: References, call: ESTree
  * `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is
  * not a read. An object read only by property name stays a plain object. It also rejects a `satisfies` or `as` on the
  * entries passed to `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to
- * make the entries exhaustive, and `as const`, which `make` does by itself.
+ * make the entries exhaustive, and `as const`, which `make` does by itself. A module-scope array searched by a key,
+ * `Array.findFirst(TABLE, (entry) => entry.key === key)`, data-first or as a pipe step, is reported too: nothing makes
+ * it cover the union of its keys.
  */
 export const preferLookupTable = defineRule({
   create: (context) => {
     const effectKit = packageReferences(context.sourceCode, '@studio/effect-kit');
+    const effect = packageReferences(context.sourceCode, 'effect');
 
     return {
       CallExpression: (call) => {
         reportMakeEntries(context, effectKit, call);
+
+        if (isKeyedArraySearch(effect, call)) {
+          context.report({
+            messageId: 'arrayLookupTable',
+            node: call,
+          });
+        }
       },
       VariableDeclarator: (declarator) => {
         const variables = context.sourceCode.getDeclaredVariables(declarator);
@@ -184,8 +195,10 @@ export const preferLookupTable = defineRule({
       description: 'Require a static table read by a key that is not a literal to be a `LookupTable`.',
     },
     messages: {
+      arrayLookupTable:
+        'A module-scope array searched by a key (`Array.findFirst(TABLE, (entry) => entry.key === key)`) does not have to cover the union of its keys. Make it a `LookupTable` with `LookupTable.make<Key, Value>({ … })`, keyed by the field, and read it with `LookupTable.get(table, key)`, from `@studio/effect-kit`.',
       lookupTable:
-        'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`.',
+        'A table read by a key that is not a literal is a `LookupTable`: write `LookupTable.make({ … })` and read it with `LookupTable.lookup(table, key)` for any string, `LookupTable.get(table, key)` for a key of the table, or `LookupTable.isKey(table)` to narrow a string, from `@studio/effect-kit`. Its keys are string literals: key a numeric code by its string (`\'0\' | \'4\'`, read with `String(code)`).',
       makeAsConst: 'Drop `as const` on the entries of `LookupTable.make`: its `const` type parameter already infers literal keys and values.',
       makeInline: 'Pass the entries of `LookupTable.make` inline, as an object literal: an argument that is not one skips the excess-property check, so an extra key compiles and `isKey` narrows to it.',
       makeTypeArguments:

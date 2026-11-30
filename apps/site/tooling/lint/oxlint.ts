@@ -230,6 +230,14 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The root component holds the route in its Model and feeds route changes into its `update` with `Router.subscription`;
+    // a page keys a `Subscription.make` on the prop that carries the route.
+    files: ['src/app/ui/studio-app/studio-app.ts'],
+    rules: {
+      'studio/router-subscription-in-root': 'off',
+    },
+  },
+  {
     // The response headers of a download are a foreign shape that Studio only reads, and the built Worker's module is
     // a foreign shape that a test loads: both are absent or present as the other side sends them, so they may be
     // `undefined`.
@@ -268,6 +276,8 @@ export const SITE_LINT: OxlintConfig = {
     ],
     // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
     'studio/no-effect-from-result': 'error',
+    // A command settles its call with `settleCall` (`src/shared/model/call-failure.ts`), never with `Effect.ignore`.
+    'studio/no-silent-command-failure': 'error',
     // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
     'studio/no-unbounded-byte-buffer': 'error',
     'studio/no-worker-environment-import': 'error',

@@ -36,7 +36,7 @@ export const preferStructAssign = defineRule({
       description: 'Require `Struct.assign` for an object literal that only merges two objects with spreads.',
     },
     messages: {
-      assign: 'This object only merges two objects. Use `Struct.assign(first, second)` from `effect`, where the second wins on shared keys, as with the spreads; narrow an operand that may be `undefined` before merging.',
+      assign: 'This object only merges two objects. Use `Struct.assign(first, second)` from `effect`, where the second wins on shared keys, as with the spreads; narrow an operand that may be `undefined` before merging. `Struct.assign` types the optional keys of the second object as optional over required ones, so a merge of saved defaults with an optional narrowing does not typecheck: spread the two and add the required key as a third entry (`{ ...saved, ...narrowing, licenceMode: narrowing.licenceMode ?? saved.licenceMode }`), which this rule allows.',
     },
     type: 'suggestion',
   },
