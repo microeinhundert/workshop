@@ -7,6 +7,7 @@ import type {
   CREATE_ISSUE_OPERATION,
   FIELDS_OPERATION,
   FIND_RECENT_OPERATION,
+  GET_COMMENTS_OPERATION,
   GET_ISSUE_OPERATION,
   LINK_OPERATION,
   RANK_OPERATION,
@@ -36,6 +37,7 @@ export interface TrackerPort {
   readonly createIssue: TrackerCall<typeof CREATE_ISSUE_OPERATION>;
   readonly fields: TrackerCall<typeof FIELDS_OPERATION>;
   readonly findRecent: TrackerCall<typeof FIND_RECENT_OPERATION>;
+  readonly getComments: TrackerCall<typeof GET_COMMENTS_OPERATION>;
   readonly getIssue: TrackerCall<typeof GET_ISSUE_OPERATION>;
   readonly link: TrackerCall<typeof LINK_OPERATION>;
   readonly rank: TrackerCall<typeof RANK_OPERATION>;
