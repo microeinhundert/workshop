@@ -23,6 +23,7 @@ import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
 import { noManualTagComparison } from '../no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from '../no-manual-tagged-construction.ts';
 import { noModuleScopeRun } from '../no-module-scope-run.ts';
+import { noNumberConstructor } from '../no-number-constructor.ts';
 import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
@@ -76,6 +77,7 @@ export const effectRules = {
   'no-manual-tag-comparison': noManualTagComparison,
   'no-manual-tagged-construction': noManualTaggedConstruction,
   'no-module-scope-run': noModuleScopeRun,
+  'no-number-constructor': noNumberConstructor,
   'no-pipe-flat-map': noPipeFlatMap,
   'no-raw-child-process-spawn': noRawChildProcessSpawn,
   'no-reduce-accumulator-copy': noReduceAccumulatorCopy,

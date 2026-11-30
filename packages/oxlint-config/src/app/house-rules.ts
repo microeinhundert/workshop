@@ -57,6 +57,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; an entry point or a configuration module runs its effect as it loads.
   'studio/no-module-scope-run': 'off',
   'studio/no-mutation': 'error',
+  'studio/no-number-constructor': 'error',
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
   'studio/no-pipe-flat-map': 'error',
