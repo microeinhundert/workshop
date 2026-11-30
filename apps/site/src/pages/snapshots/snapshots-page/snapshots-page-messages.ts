@@ -35,7 +35,9 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     name: SnapshotFilterNameSchema,
     value: Schema.String,
   },
-  ChangedSnapshotsPath: {},
+  ChangedSnapshotsPath: {
+    path: Schema.String,
+  },
   ClickedSaveDefaults: {},
   ClosedSnapshot: {},
   CompletedReadRejectionTime: {
@@ -74,11 +76,12 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
 /**
  * The Snapshot Finder page's UI state: the snapshot its lightbox showed last (`shown`), which the lightbox keeps on
  * screen until its close has played out, how the saves of the ratings and notes stand by snapshot (`assessments`),
- * which history never restores, and whether the person changed a filter on this path (`isTouched`), after which the
+ * which history never restores, the path the page shows (`path`), and whether the person changed a filter on this path (`isTouched`), after which the
  * address's filters, not their saved defaults, are the search's; the address names the open snapshot, never the Model.
  */
 export const SnapshotsPageModel = Schema.Struct({
   assessments: AssessmentRunsSchema,
   isTouched: Schema.Boolean,
+  path: Schema.String,
   shown: Schema.Option(SnapshotIdSchema),
 });

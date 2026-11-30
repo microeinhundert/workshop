@@ -20,8 +20,9 @@ import {
   copyToast,
   favoriteChoiceOf,
   filterWrite,
-  INITIAL_SNAPSHOTS_PAGE_MODEL,
+  initialModel,
   pageTitle,
+  pathChange,
   placeOf,
   restoredSnapshotsPageModel,
   settledChoice,
@@ -115,7 +116,9 @@ export const SnapshotsPageNoDeps = Html.component({
   head: ($) => {
     return [Head.title(pageTitle($.props.route))];
   },
-  init: Function.constant(INITIAL_SNAPSHOTS_PAGE_MODEL),
+  init: ($) => {
+    return initialModel($.props.route);
+  },
   subscriptions: ($) => {
     return [snapshotsPathChange($.props.route)];
   },
@@ -140,11 +143,8 @@ export const SnapshotsPageNoDeps = Html.component({
         },
       );
     },
-    ChangedSnapshotsPath: ($) => {
-      return $.evolve({
-        isTouched: false,
-        shown: Option.none(),
-      });
+    ChangedSnapshotsPath: ($, { path }) => {
+      return $.evolve(pathChange($.model, path));
     },
     ClickedSaveDefaults: ($) => {
       return $.run(

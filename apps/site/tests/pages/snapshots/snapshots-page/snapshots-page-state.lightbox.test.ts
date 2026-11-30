@@ -25,6 +25,7 @@ const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typ
   return {
     assessments,
     isTouched: false,
+    path: '/snapshots',
     shown: Option.none(),
   };
 };
@@ -44,6 +45,19 @@ const lightboxShowing = (id: typeof ADA.id, assessments: typeof SnapshotsPageMod
     modelWith(assessments),
     LOADING,
   );
+};
+
+/**
+ * The key the lightbox of a route is given.
+ */
+const keyOf = (route: Parameters<typeof lightboxProps>[0]['route']) => {
+  return lightboxProps(
+    {
+      route,
+    },
+    modelWith({}),
+    LOADING,
+  ).path;
 };
 
 describe('Snapshots page lightbox props', () => {
@@ -69,5 +83,15 @@ describe('Snapshots page lightbox props', () => {
     const failed = endedRun(startedRun({}, ADA.id), ADA.id, Option.some('Studio could not save the rating'));
 
     assert.deepStrictEqual([lightboxShowing(ADA.id, failed).assessment.failure, lightboxShowing(BEN.id, failed).assessment.failure], [Option.some('Studio could not save the rating'), Option.none()]);
+  });
+
+  it('key the lightbox by the path of the route, so it starts fresh between the search and the favorites', () => {
+    const named = StudioRoute.Snapshots({
+      search: {
+        snapshot: ADA.id,
+      },
+    });
+
+    assert.deepStrictEqual([keyOf(StudioRoute.Snapshots()) === keyOf(StudioRoute.SnapshotFavorites()), keyOf(StudioRoute.Snapshots()) === keyOf(named)], [false, true]);
   });
 });

@@ -5,6 +5,7 @@ import { Effect, Option } from 'effect';
 
 import { statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, ADA_ASSESSMENT, failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
@@ -89,11 +90,31 @@ describe('Snapshots page assessment saves', () => {
           'navigated',
         )
         .send(ASK_TO_SAVE)
-        .send(SnapshotsPageMessage.ChangedSnapshotsPath());
+        .send(
+          SnapshotsPageMessage.ChangedSnapshotsPath({
+            path: '/snapshots/favorites',
+          }),
+        );
 
       assert.deepStrictEqual([story.model.shown, statusOfRun(story.model.assessments, Option.some(ADA.id)).isSaving], [Option.none(), true]);
 
       story.resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
     });
+  });
+
+  it('restart the path Subscription between the search and the favorites, but not on a change of search alone', () => {
+    const search = snapshotsPathChange(StudioRoute.Snapshots());
+
+    const searched = snapshotsPathChange(
+      StudioRoute.Snapshots({
+        search: {
+          camera: 'phone',
+        },
+      }),
+    );
+
+    const favorites = snapshotsPathChange(StudioRoute.SnapshotFavorites());
+
+    assert.deepStrictEqual([search.key === searched.key, search.key === favorites.key], [true, false]);
   });
 });

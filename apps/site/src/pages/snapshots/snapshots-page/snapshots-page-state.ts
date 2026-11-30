@@ -213,13 +213,33 @@ export const copyToast = (isCopied: boolean) => {
 };
 
 /**
- * The Model of a page that starts a visit: no save of a rating or notes under way, no filter touched and no snapshot
+ * The Model of a page that starts a visit on the path of a route: no save of a rating or notes under way, no filter touched and no snapshot
  * remembered.
  */
-export const INITIAL_SNAPSHOTS_PAGE_MODEL: typeof SnapshotsPageModel.Type = {
-  assessments: {},
-  isTouched: false,
-  shown: Option.none(),
+export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPageModel.Type => {
+  return {
+    assessments: {},
+    isTouched: false,
+    path: StudioRoute.printPath(route),
+    shown: Option.none(),
+  };
+};
+
+/**
+ * What the Subscription's report of the path the page shows changes in the Model: nothing while it is the path the Model
+ * holds, as on a mount that history restored, else a visit of its own with the new path: no filter touched, no
+ * snapshot remembered.
+ */
+export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string): Partial<typeof SnapshotsPageModel.Type> => {
+  if (path === model.path) {
+    return {};
+  }
+
+  return {
+    isTouched: false,
+    path,
+    shown: Option.none(),
+  };
 };
 
 /**
@@ -229,7 +249,7 @@ export const INITIAL_SNAPSHOTS_PAGE_MODEL: typeof SnapshotsPageModel.Type = {
 export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type): typeof SnapshotsPageModel.Type => {
   return {
     ...model,
-    assessments: INITIAL_SNAPSHOTS_PAGE_MODEL.assessments,
+    assessments: {},
   };
 };
 

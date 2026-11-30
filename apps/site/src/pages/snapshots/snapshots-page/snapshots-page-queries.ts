@@ -50,12 +50,16 @@ export const SNAPSHOTS_PAGE_QUERIES = {
 };
 
 /**
- * The Subscription that tells the page it shows another path, once it runs in the browser and again whenever the path
- * changes, so the page, which one instance serves on the Snapshot Finder's search and on its favorites, starts a visit
+ * The Subscription that tells the page which path it shows, once it runs in the browser (the page keeps its state when
+ * that is the path it holds) and again whenever the path changes, so the page, which one instance serves on the Snapshot Finder's search and on its favorites, starts a visit
  * of its own on each; a change to the search of the same path does not restart it.
  */
 export const snapshotsPathChange = (route: typeof SnapshotsPageProps.Type.route) => {
-  return Subscription.make('SnapshotsPath', [StudioRoute.printPath(route)], () => {
-    return Stream.make(SnapshotsPageMessage.ChangedSnapshotsPath());
+  return Subscription.make('SnapshotsPath', [StudioRoute.printPath(route)], ([path]) => {
+    return Stream.make(
+      SnapshotsPageMessage.ChangedSnapshotsPath({
+        path,
+      }),
+    );
   });
 };
