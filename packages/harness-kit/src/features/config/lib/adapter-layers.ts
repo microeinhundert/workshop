@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Layer, Match, Option, Record, Schema } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 import type { ChildProcessSpawner } from 'effect/process';
@@ -12,12 +13,12 @@ import { decodedJiraTrackerLayer } from '#src/features/jira/lib/jira-tracker.ts'
 import { JiraConfigSchema } from '#src/features/jira/model/jira-config.ts';
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
-import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+import { callFailureFields, ExternalSetupFailed, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * The protocol operation each method of the `Forge` port calls.
  */
-const FORGE_OPERATIONS: { readonly [Method in keyof ForgePort]: string } = {
+const FORGE_OPERATIONS = LookupTable.make<keyof ForgePort, string>({
   capabilities: 'capabilities',
   classifyCommand: 'classify_command',
   compare: 'compare',
@@ -28,12 +29,12 @@ const FORGE_OPERATIONS: { readonly [Method in keyof ForgePort]: string } = {
   prThreads: 'pr_threads',
   repoGet: 'repo_get',
   whoami: 'whoami',
-};
+});
 
 /**
  * The protocol operation each method of the `Tracker` port calls.
  */
-const TRACKER_OPERATIONS: { readonly [Method in keyof TrackerPort]: string } = {
+const TRACKER_OPERATIONS = LookupTable.make<keyof TrackerPort, string>({
   activeSprint: 'active_sprint',
   capabilities: 'capabilities',
   children: 'children',
@@ -48,7 +49,7 @@ const TRACKER_OPERATIONS: { readonly [Method in keyof TrackerPort]: string } = {
   transition: 'transition',
   update: 'update',
   whoami: 'whoami',
-};
+});
 
 /**
  * A port whose every call fails with `ExternalSetupFailed` and the given problem, for an adapter that is not configured
@@ -66,14 +67,14 @@ const unavailablePort = <Method extends string>(operations: { readonly [Name in 
  * The `Forge` whose every call fails with the given problem.
  */
 const unavailableForge = (problem: string) => {
-  return Layer.succeed(Forge, Forge.of(unavailablePort(FORGE_OPERATIONS, FORGE_ADAPTER, problem)));
+  return Layer.succeed(Forge, Forge.of(unavailablePort(FORGE_OPERATIONS.entries, FORGE_ADAPTER, problem)));
 };
 
 /**
  * The `Tracker` whose every call fails with the given problem.
  */
 const unavailableTracker = (problem: string) => {
-  return Layer.succeed(Tracker, Tracker.of(unavailablePort(TRACKER_OPERATIONS, TRACKER_ADAPTER, problem)));
+  return Layer.succeed(Tracker, Tracker.of(unavailablePort(TRACKER_OPERATIONS.entries, TRACKER_ADAPTER, problem)));
 };
 
 /**
@@ -205,13 +206,59 @@ export const trackerLayer = (adapters: readonly ConfiguredAdapter[]): Layer.Laye
 };
 
 /**
- * The services the configured adapters give a configuration's Policies: the `Forge` and the `Tracker` its `forge` and
- * `tracker` adapters answer ({@link forgeLayer}, {@link trackerLayer}), and the adapters themselves (`ConfigAdapters`).
+ * What the Policies may do through the adapters: everything (a hook), or only read (`harness-kit explain`, which must
+ * change nothing).
  */
-export const adapterLayer = (adapters: readonly ConfiguredAdapter[]) => {
+export type AdapterAccess = 'read-only' | 'read-write';
+
+/**
+ * A refusal of the tracker operation of the given method, for a Policy run by `harness-kit explain`.
+ */
+const refusedWrite = (method: keyof TrackerPort) => {
+  return () => {
+    return Effect.fail(ExternalUnsupported.make(callFailureFields(TRACKER_ADAPTER, LookupTable.get(TRACKER_OPERATIONS, method), 'unsupported: harness-kit explain runs no operation that changes the tracker')));
+  };
+};
+
+/**
+ * The given tracker with every operation that changes it refused as unsupported, so a Policy run by `harness-kit
+ * explain` can read the tracker but never write to it. The forge has no operation that writes.
+ */
+const readOnlyTracker = (port: TrackerPort): TrackerPort => {
+  return {
+    ...port,
+    createIssue: refusedWrite('createIssue'),
+    link: refusedWrite('link'),
+    rank: refusedWrite('rank'),
+    transition: refusedWrite('transition'),
+    update: refusedWrite('update'),
+  };
+};
+
+/**
+ * The `Tracker` of the configured adapters with the given access.
+ */
+const accessibleTracker = (adapters: readonly ConfiguredAdapter[], access: AdapterAccess) => {
+  return Match.value(access).pipe(
+    Match.when('read-write', () => {
+      return trackerLayer(adapters);
+    }),
+    Match.when('read-only', () => {
+      return Layer.effect(Tracker, Effect.map(Effect.service(Tracker), readOnlyTracker)).pipe(Layer.provide(trackerLayer(adapters)));
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The services the configured adapters give a configuration's Policies: the `Forge` and the `Tracker` its `forge` and
+ * `tracker` adapters answer ({@link forgeLayer}, {@link trackerLayer}), and the adapters themselves (`ConfigAdapters`);
+ * with `read-only` access, the tracker refuses every operation that changes it.
+ */
+export const adapterLayer = (adapters: readonly ConfiguredAdapter[], access: AdapterAccess = 'read-write') => {
   return Layer.mergeAll(
     forgeLayer(adapters),
-    trackerLayer(adapters),
+    accessibleTracker(adapters, access),
     Layer.succeed(
       ConfigAdapters,
       ConfigAdapters.of({

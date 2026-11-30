@@ -9,14 +9,14 @@ import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 
 /**
  * Answers the hook of the given event with the Policies of the configuration `--config` names, or the one at the
- * repository root.
+ * repository root, in a scope that keeps the configuration's adapters until the hook has answered.
  */
 const answerConfiguredHook = Effect.fn('answerConfiguredHook')(function* (event: HookEvent) {
   const configFlag = yield* ConfigFlag;
   const policySource = yield* PolicySource;
 
   return yield* answerHook(event).pipe(Effect.provideServiceEffect(HookPolicies, policySource.policiesFor(configFlag)));
-});
+}, Effect.scoped);
 
 /**
  * `hook <event>`: the command a Claude Code hook configuration runs for one event, with the event's payload on standard

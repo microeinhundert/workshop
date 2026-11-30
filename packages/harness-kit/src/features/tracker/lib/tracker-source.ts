@@ -1,4 +1,4 @@
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, type Scope } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
@@ -63,11 +63,13 @@ const configuredTracker = Effect.fn('configuredTracker')(function* (flag: Option
 
   const context = yield* Layer.build(trackerLayer(adapters));
 
-  return {
+  const configured: ConfiguredTracker = {
     settings: config.tracker,
     tracker: Context.get(context, Tracker),
-  } satisfies ConfiguredTracker;
-}, Effect.scoped);
+  };
+
+  return configured;
+});
 
 /**
  * Finds the tracker of a configuration on the file system, paths and process spawner the layer is built with.
@@ -76,7 +78,7 @@ const make = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<SourceServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path));
 
   return {
-    trackerFor: (flag: Option.Option<string>): Effect.Effect<ConfiguredTracker, CommandFailed> => {
+    trackerFor: (flag: Option.Option<string>): Effect.Effect<ConfiguredTracker, CommandFailed, Scope.Scope> => {
       return configuredTracker(flag).pipe(Effect.provideContext(services));
     },
   };

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Layer, String } from 'effect';
+import { Array, Effect, Layer, Result, String } from 'effect';
 
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -166,6 +166,34 @@ layer(NodeServices.layer)('External tracker', (it) => {
       const ran = yield* calls;
 
       assert.deepStrictEqual([counted.count, ran], [0, ['capabilities', 'count', 'search']]);
+    });
+  });
+
+  it.effect('asks the capabilities again after they failed, remembering only an answer', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* fixtureExecutable(
+        Array.join(['cat > /dev/null', 'dir="$(dirname "$0")"', 'echo "$1" >> "$dir/calls"', 'if [ "$1" = capabilities ] && [ ! -f "$dir/tried" ]; then touch "$dir/tried"; echo "tracker-cli: not signed in" >&2; exit 2; fi', 'cat "$dir/$1.json"'], '\n'),
+        {
+          'capabilities.json': capabilitiesListing(['capabilities', 'whoami']),
+          'whoami.json': {
+            output: {
+              account_id: 'u-1',
+              name: 'Ada',
+            },
+            protocol: 1,
+          },
+        },
+      );
+
+      const [first, second, third] = yield* Tracker.use((tracker) => {
+        return Effect.all([Effect.result(tracker.whoami({})), tracker.whoami({}), tracker.whoami({})], {
+          concurrency: 1,
+        });
+      }).pipe(onTrackerOf(fixture));
+
+      const calls = yield* fixtureRecord(fixture, 'calls');
+
+      assert.deepStrictEqual([Result.isFailure(first), second.name, third.name, String.split(String.trim(calls), '\n')], [true, 'Ada', 'Ada', ['capabilities', 'capabilities', 'whoami', 'whoami']]);
     });
   });
 });

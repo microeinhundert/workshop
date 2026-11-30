@@ -15,7 +15,7 @@ const explainConfigured = Effect.gen(function* () {
   const policies = yield* explainedPolicies(configFlag);
 
   return yield* explainHook(policies);
-}).pipe(withoutStateWrites);
+}).pipe(withoutStateWrites, Effect.scoped);
 
 /**
  * `explain`: what the hook would answer the payload on standard input, and why, without its side effects.

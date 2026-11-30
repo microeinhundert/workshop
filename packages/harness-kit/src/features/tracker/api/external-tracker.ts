@@ -31,7 +31,7 @@ const makeExternalTracker = Effect.fn('makeExternalTracker')(function* (external
   const { call, capabilities, listed } = yield* externalAdapterCalls(external, TRACKER_CAPABILITIES_OPERATION);
   const search = listed(SEARCH_OPERATION);
 
-  return Tracker.of({
+  const port: TrackerPort = {
     activeSprint: listed(ACTIVE_SPRINT_OPERATION),
     capabilities: Function.constant(capabilities),
     children: listed(CHILDREN_OPERATION),
@@ -51,7 +51,9 @@ const makeExternalTracker = Effect.fn('makeExternalTracker')(function* (external
     transition: listed(TRANSITION_OPERATION),
     update: listed(UPDATE_OPERATION),
     whoami: listed(TRACKER_WHOAMI_OPERATION),
-  } satisfies TrackerPort);
+  };
+
+  return Tracker.of(port);
 });
 
 /**

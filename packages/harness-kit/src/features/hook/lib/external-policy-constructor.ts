@@ -1,4 +1,4 @@
-import { Array, Effect, Predicate, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 
 import { ConfigAdapters, DEFAULT_ADAPTER_TIMEOUT, type ExternalAdapter } from '#src/features/config/model/config-adapters.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
@@ -7,15 +7,19 @@ import { externalDecision, externalPolicyTimeout } from '#src/features/hook/lib/
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
  * The options of an external Policy: the adapter that decides, by its name under the configuration's `adapters`, the
- * events it runs for and its matchers (`tools`, `agentTypes`), as a Policy's.
+ * events it runs for and its matchers (`tools`, `agentTypes`), as a Policy's, and `timeoutMillis`, how long one
+ * `decide` may take (the adapter's own timeout when shorter; 10 seconds when absent), from which the Policy's timeout
+ * follows.
  */
 export const ExternalPolicyOptionsSchema = Schema.Struct({
   adapter: Schema.NonEmptyString,
   agentTypes: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   events: Schema.NonEmptyArray(HookEventSchema),
+  timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
   tools: Schema.String.pipe(Schema.Array, Schema.optionalKey),
 });
 
@@ -42,17 +46,32 @@ const deciderNamed = Effect.fn('deciderNamed')(function* (name: string) {
 });
 
 /**
+ * How long one `decide` of an external Policy may take: its `timeoutMillis`, else an adapter's default call timeout.
+ */
+const decideTimeout = (options: ExternalPolicyOptions): Duration.Duration => {
+  return Option.match(Option.fromUndefinedOr(options.timeoutMillis), {
+    onNone: Function.constant(DEFAULT_ADAPTER_TIMEOUT),
+    onSome: Duration.millis,
+  });
+};
+
+/**
  * The rule of an external Policy: each call runs `<executable> decide` of the configured adapter with the hook call
  * and reads its Decision.
  */
 const externalRule = (options: ExternalPolicyOptions): PolicyRule => {
-  const { adapter, ...matchers } = options;
+  const callTimeout = decideTimeout(options);
 
   return {
-    ...matchers,
+    ...Struct.omit(options, ['adapter', 'timeoutMillis']),
     run: (input) => {
-      return Effect.flatMap(deciderNamed(adapter), (decider) => {
-        return externalDecision(decider, input);
+      return Effect.flatMap(deciderNamed(options.adapter), (decider) => {
+        const bounded: ExternalExecutable = {
+          executable: decider.executable,
+          timeout: Duration.min(decider.timeout, callTimeout),
+        };
+
+        return externalDecision(bounded, input);
       });
     },
   };
@@ -63,9 +82,10 @@ const externalRule = (options: ExternalPolicyOptions): PolicyRule => {
  * ["PreToolUse"], "tools": ["Bash"] } }` runs the executable of the configuration's adapter `secrets-guard` (`adapters:
  * { "secrets-guard": { "executable": "./bin/secrets-guard", "timeoutMillis": 5000 } }`) as `externalPolicy` does: it
  * decides each call (`decide`), and any failure of the call is answered by the Policy's fail mode, `closed` unless the
- * entry opens it. Its timeout bounds the whole Policy, by default an adapter's default call timeout with room for the
- * call to stop the executable; an entry whose adapter takes longer gives a `timeoutMillis` above the adapter's by 2
- * seconds. An extending entry must keep its options.
+ * entry opens it. One `decide` takes at most the option `timeoutMillis` (10 seconds when absent), or the adapter's
+ * own timeout when that is shorter, and the Policy's timeout follows from it with room for the call to stop the
+ * executable (`timeoutOf`), so a slow executable always fails the call with `ExternalTimedOut` first. An extending
+ * entry must keep its options.
  */
 export const EXTERNAL_POLICY_CONSTRUCTOR = policyConstructor({
   failMode: 'closed',
@@ -73,4 +93,7 @@ export const EXTERNAL_POLICY_CONSTRUCTOR = policyConstructor({
   name: PolicyConstructorNameSchema.make('external'),
   options: ExternalPolicyOptionsSchema,
   timeout: externalPolicyTimeout(DEFAULT_ADAPTER_TIMEOUT),
+  timeoutOf: (options) => {
+    return externalPolicyTimeout(decideTimeout(options));
+  },
 });

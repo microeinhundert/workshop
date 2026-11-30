@@ -200,6 +200,40 @@ export const TRACKER_ACCOUNT = policyConstructor({
 });
 
 /**
+ * A stand-in Policy that writes to the tracker, `tracker-writer`: creates an issue at a session start and gives its key
+ * as context.
+ */
+export const TRACKER_WRITER = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['SessionStart'],
+      run: () => {
+        return Tracker.use((tracker) => {
+          return tracker.createIssue({
+            descriptionMd: '',
+            fields: {},
+            parent: Option.none(),
+            project: 'T',
+            title: 'Written by a Policy',
+            type: 'Task',
+          });
+        }).pipe(
+          Effect.map((created) => {
+            return DecisionSchema.cases.Context.make({
+              text: `Created ${created.key}.`,
+            });
+          }),
+        );
+      },
+    };
+  },
+  name: PolicyConstructorNameSchema.make('tracker-writer'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
  * Every stand-in constructor.
  */
-export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT];
+export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT, TRACKER_WRITER];

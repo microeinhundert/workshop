@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Layer, Option, type Schema } from 'effect';
+import { Array, Duration, Effect, Layer, Option, Result, type Schema } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { configuredAdapterLayer } from '#src/features/config/lib/configured-adapters.ts';
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
@@ -255,5 +256,47 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
       assert.include(failure.message, 'the adapter forge uses jira, which is no forge; the forge may use github');
       assert.include(failure.message, 'the options of the github tracker adapter do not decode');
     });
+  });
+
+  it.effect('times an external Policy out by its own decide timeout, so the call’s ExternalTimedOut answers a slow executable', () => {
+    return Effect.gen(function* () {
+      const guard = yield* fixtureExecutable('cat > /dev/null; exec sleep 5');
+
+      const root = yield* projectWith(
+        {
+          guard: {
+            executable: guard.executable,
+            timeoutMillis: 60_000,
+          },
+        },
+        [
+          {
+            id: 'guard',
+            options: {
+              adapter: 'guard',
+              events: ['PreToolUse'],
+              timeoutMillis: 300,
+            },
+            use: 'external',
+          },
+        ],
+      );
+
+      const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
+
+      const timeouts = Array.filterMap(list.policies, (policy) => {
+        if (policy.id !== 'guard') {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(policy.timeout.pipe(Duration.toMillis));
+      });
+
+      const verdict = yield* dispatchHook(list.policies, preToolUse('git push'));
+
+      assert.deepStrictEqual(timeouts, [2300]);
+      assert.include(Option.getOrElse(verdict.denial, String), 'decide: no answer within 300ms');
+      // A real process's deadline never comes on the test clock.
+    }).pipe(TestClock.withLive);
   });
 });

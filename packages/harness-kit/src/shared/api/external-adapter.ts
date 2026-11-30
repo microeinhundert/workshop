@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Option, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { callExternal } from '#src/shared/api/external-call.ts';
@@ -18,9 +18,30 @@ interface ListedOperations {
 }
 
 /**
+ * The given effect, run until it succeeds once and then answered with that success: a failure (a timeout, a missing
+ * CLI) is not remembered, so the next run tries again.
+ */
+const rememberingSuccess = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
+  return Effect.map(Ref.make(Option.none<Success>()), (answered) => {
+    return Effect.flatMap(Ref.get(answered), (remembered) => {
+      return Option.match(remembered, {
+        onNone: () => {
+          return effect.pipe(
+            Effect.tap((fresh) => {
+              return Ref.set(answered, Option.some(fresh));
+            }),
+          );
+        },
+        onSome: Effect.succeed,
+      });
+    });
+  });
+};
+
+/**
  * The calls of an adapter an executable answers, on the process spawner they were made with:
  *
- * - `capabilities`: its `capabilities`, asked once and then remembered.
+ * - `capabilities`: its `capabilities`, asked until it answers once and then remembered.
  * - `call`: a call of an operation, whatever the capabilities say, for an operation with a fallback.
  * - `listed`: a call of an operation that runs only when the capabilities list it, and fails with
  *   `ExternalUnsupported` otherwise.
@@ -40,7 +61,7 @@ export const externalAdapterCalls = Effect.fn('externalAdapterCalls')(function* 
     };
   };
 
-  const capabilities = yield* call(capabilitiesOperation)({}).pipe(Effect.cached);
+  const capabilities = yield* rememberingSuccess(call(capabilitiesOperation)({}));
 
   return {
     call,

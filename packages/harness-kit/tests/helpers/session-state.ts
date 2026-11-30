@@ -3,6 +3,7 @@ import { ConfigProvider, Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 import { HttpClient, HttpClientError } from 'effect/http';
 
+import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
@@ -24,10 +25,11 @@ const OFFLINE_HTTP_CLIENT = Layer.succeed(
 );
 
 /**
- * The session state on Node's file system, with the services it runs on beside it and an offline HTTP client, for a
- * suite's `layer`.
+ * The session state on Node's file system, with the services it runs on beside it, an offline HTTP client and the
+ * adapters of a configuration that names none (every `Forge` and `Tracker` call fails as unconfigured), so a
+ * constructor's rule finds every `ConstructorServices`, for a suite's `layer`.
  */
-export const SESSION_STATE_LAYER = SessionState.layerNoDeps.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, OFFLINE_HTTP_CLIENT)));
+export const SESSION_STATE_LAYER = Layer.merge(SessionState.layerNoDeps, adapterLayer([])).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, OFFLINE_HTTP_CLIENT)));
 
 /**
  * Runs an effect in an environment of the given variables only, so `CLAUDE_PROJECT_DIR` and `TMPDIR` are what the test

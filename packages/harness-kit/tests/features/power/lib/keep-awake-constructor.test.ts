@@ -2,7 +2,6 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
 
-import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
@@ -26,7 +25,7 @@ const runsStandIn = (info: Option.Option<ProcessInfo>) => {
   });
 };
 
-layer(Layer.mergeAll(KeepAwakeProcesses.layerNoDeps, adapterLayer([])).pipe(Layer.provideMerge(SESSION_STATE_LAYER)))('KEEP_AWAKE_CONSTRUCTOR', (it) => {
+layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER)))('KEEP_AWAKE_CONSTRUCTOR', (it) => {
   it.effect('is a built-in constructor named keep-awake that fails open', () => {
     return Effect.sync(() => {
       const found = Array.findFirst(BUILT_IN_CONSTRUCTORS, (constructor) => {

@@ -12,7 +12,7 @@ import { CAPABILITIES_OPERATION, type ExternalExecutable } from '#src/shared/mod
 const makeExternalForge = Effect.fn('makeExternalForge')(function* (external: ExternalExecutable) {
   const { capabilities, listed } = yield* externalAdapterCalls(external, CAPABILITIES_OPERATION);
 
-  return Forge.of({
+  const port: ForgePort = {
     capabilities: Function.constant(capabilities),
     classifyCommand: listed(CLASSIFY_COMMAND_OPERATION),
     compare: listed(COMPARE_OPERATION),
@@ -23,7 +23,9 @@ const makeExternalForge = Effect.fn('makeExternalForge')(function* (external: Ex
     prThreads: listed(PR_THREADS_OPERATION),
     repoGet: listed(REPO_GET_OPERATION),
     whoami: listed(WHOAMI_OPERATION),
-  } satisfies ForgePort);
+  };
+
+  return Forge.of(port);
 });
 
 /**
