@@ -55,7 +55,7 @@ A session start never blocks: `answerHook` turns any failure or defect of a `Ses
 
 ## A warm hook answers within 200 ms
 
-Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130–150 ms. `tests/app/cli.startup.test.ts` runs the bundled bin with a `harness.config.ts` once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
+Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130–150 ms. `tests/app/cli.startup.test.ts` runs the bundled bin with a `harness.config.ts` once to warm it, then five times, and fails when the fastest run takes longer than 200 ms. It is a timing suite (`TIMING_SUITES` in `vite.config.ts`): `npm test` and `npm run test:coverage` run it in a Vitest project of its own, one file at a time, only once every other suite has ended, so that no suite competes with the runs it measures.
 
 ## A hook fails closed
 
