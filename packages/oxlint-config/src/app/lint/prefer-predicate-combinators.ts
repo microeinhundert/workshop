@@ -221,7 +221,7 @@ export const preferPredicateCombinators = defineRule({
       nested:
         'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))`, each step keeping its own combinator (`pipe(a, Predicate.or(b), Predicate.and(c))` for `Predicate.and(Predicate.or(a, b), c)`).',
       nestedSearch:
-        'This predicate joins checks with another `some`/`every`/`exists` nested in a logical expression. Name each check as a small predicate and join them with `pipe(first, Predicate.and(second))` or `Predicate.or`, or flatten the collection and search it once. A short guard that returns needs no helper: write an early-return `if` per check, or `Boolean.some([first, second, third])` from `effect` for checks joined by `||` (`Boolean.every([…])` for `&&`) when each check is a plain boolean (it evaluates every one).',
+        'This predicate joins checks with another `some`/`every`/`exists` nested in a logical expression. Name each check as a small predicate and join them with `pipe(first, Predicate.and(second))` or `Predicate.or`, or flatten the collection and search it once. A short guard that returns needs no helper: write an early-return `if` per check, or `Boolean.some([first, second, third])` from `effect` for checks joined by `||` (`Boolean.every([…])` for `&&`) when each check is a `boolean` value (they take an `Iterable<boolean>`, so a string, number or object operand fails the type check, and they evaluate every one).',
     },
     type: 'suggestion',
   },
