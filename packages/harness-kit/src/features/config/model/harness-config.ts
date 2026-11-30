@@ -1,5 +1,6 @@
 import { Predicate, Schema } from 'effect';
 
+import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { FailModeSchema, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
@@ -108,6 +109,8 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  *
  * - `adapters`: the adapters by name (`tracker`, `forge`), each an executable that answers `capabilities`; a
  *   configuration that extends another may add adapters but not change one of its.
+ * - `gates`: the gates the working copy calls for (`derived`), added after a project's own or its kind's by
+ *   `harness-kit gates resolve`; a configuration that sets it replaces the one of the configuration it extends.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
  * - `policies`: the entries, in the order their Decisions merge in.
@@ -121,6 +124,7 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
 export const HarnessConfigSchema = Schema.Struct({
   adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
   extend: Schema.optionalKey(Schema.NonEmptyString),
+  gates: Schema.optionalKey(GatesConfigSchema),
   policies: Schema.Array(ConfigEntrySchema),
   projects: Schema.optionalKey(ProjectsConfigSchema),
   stacks: Schema.optionalKey(StacksSchema),

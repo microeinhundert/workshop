@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Exit, MutableRef } from 'effect';
+import { Cause, Context, Exit, MutableRef, Runtime } from 'effect';
 
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
+import { CommandExited } from '#src/shared/model/command-failures.ts';
 
 /**
  * The exit code the teardown chooses for an outcome.
@@ -37,6 +38,21 @@ describe('Fail-closed teardown', () => {
       exit: Exit.interrupt(1),
       expected: 2,
       outcome: 'interruption',
+    },
+    {
+      exit: Exit.fail(
+        CommandExited.make({
+          exitCode: 124,
+          message: 'timeout',
+        }),
+      ),
+      expected: 124,
+      outcome: 'a failure that names its exit code',
+    },
+    {
+      exit: Exit.failCause(Cause.combine(Cause.interrupt(1), Cause.annotate(Cause.interrupt(), Context.make(Runtime.InterruptExitCode, 143)))),
+      expected: 143,
+      outcome: 'an interruption that names its exit code',
     },
   ])('exits with $expected on $outcome', ({ exit, expected }) => {
     const code = exitCodeOf(exit);

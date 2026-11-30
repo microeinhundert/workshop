@@ -7,18 +7,20 @@ import type { ConfigFailure } from '#src/features/config/model/config-failures.t
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { GatesConfig } from '#src/features/gate/model/gate.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
  * A loaded configuration: its adapters and entries once every `extend` is applied, the files of its `extend` chain, and
- * the project lookup and stacks of the nearest file of the chain that sets them.
+ * the gates, project lookup and stacks of the nearest file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
   readonly entries: readonly ConfigEntry[];
   readonly files: readonly string[];
+  readonly gates: Option.Option<GatesConfig>;
   readonly lookup: Option.Option<ProjectLookup>;
   readonly stacks: Option.Option<Stacks>;
 }
@@ -45,6 +47,7 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
     return {
       adapters: fileAdapters(written.adapters ?? {}, resolvePath),
       entries,
+      gates: Option.fromUndefinedOr(written.gates),
       lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
         return projectLookup(projects, {
           configFile: file.path,
@@ -83,6 +86,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     adapters,
     entries,
     files: central.files,
+    gates: Option.orElse(local.gates, Function.constant(central.gates)),
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
   };
@@ -127,11 +131,17 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * A configuration as a hook uses it: its adapters, its Policies, each with where it runs, and the settings its project
- * resolver is built with.
+ * The gates of a configuration that sets none: no derived gate.
+ */
+const NO_GATES: GatesConfig = {};
+
+/**
+ * A configuration as a hook uses it: its adapters, its Policies, each with where it runs, the settings its project
+ * resolver is built with, and its gates.
  */
 export interface UsableConfig {
   readonly adapters: readonly ConfiguredAdapter[];
+  readonly gates: GatesConfig;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
 }
@@ -156,6 +166,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
 
   return {
     adapters: loaded.adapters,
+    gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
     policies,
     projects,
   } satisfies UsableConfig;

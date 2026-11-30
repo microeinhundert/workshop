@@ -93,6 +93,17 @@ const DEFAULT_TEMPORARY_FOLDER = '/tmp';
 const temporaryFolder = Config.String('TMPDIR').pipe(Config.withDefault(DEFAULT_TEMPORARY_FOLDER), Effect.orElseSucceed(Function.constant(DEFAULT_TEMPORARY_FOLDER)));
 
 /**
+ * The kit's own folder in the temporary folder, `harness-kit-<uid>` in `TMPDIR` (else `/tmp`), where the state of a
+ * session outside a repository and the gate runs live.
+ */
+export const temporaryKitFolder = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const temporary = yield* temporaryFolder;
+
+  return path.join(temporary, TEMPORARY_STATE_FOLDER);
+});
+
+/**
  * The refusal of a state entry, with the problem it has and the step that clears it.
  */
 const refused = (entry: string, problem: string) => {
@@ -211,8 +222,7 @@ const temporaryFolders = Effect.fnUntraced(function* (folder: string, session: s
   const digest = yield* Digest.Digest;
   const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(folder));
   const hash = pipe(hex, String.slice(0, ROOT_HASH_LENGTH));
-  const temporary = yield* temporaryFolder;
-  const base = path.join(temporary, TEMPORARY_STATE_FOLDER);
+  const base = yield* temporaryKitFolder;
 
   return Array.make(base, path.join(base, hash), path.join(base, hash, session));
 });
