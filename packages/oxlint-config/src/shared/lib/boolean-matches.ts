@@ -49,7 +49,11 @@ const isGuardCall = (call: ESTree.CallExpression): boolean => {
   }
 
   return Option.exists(memberName(callee), (name) => {
-    return /^is[A-Za-z]/u.test(name) && !(call.arguments.length === 1 && HashSet.has(DATA_LAST_DUALS, name));
+    if (call.arguments.length === 1 && HashSet.has(DATA_LAST_DUALS, name)) {
+      return false;
+    }
+
+    return /^is[A-Za-z]/u.test(name);
   });
 };
 

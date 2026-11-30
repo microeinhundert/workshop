@@ -80,19 +80,33 @@ describe('the report of a lint run', () => {
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
       assert.include(failure.message, 'site/src/bad.ts:1:7 Unexpected token');
       assert.isUndefined(failure.cause);
+
       const diagnostics = failure.diagnostics ?? [];
       const first = Array.head(diagnostics);
 
+      const labelColumn = first.pipe(
+        Option.flatMap(({ labels }) => {
+          return Array.head(labels);
+        }),
+        Option.map(({ span }) => {
+          return span.column;
+        }),
+      );
+
       assert.lengthOf(diagnostics, 1);
       assert.deepStrictEqual(
-        Option.map(first, ({ filename }) => filename),
+        Option.map(first, ({ filename }) => {
+          return filename;
+        }),
         Option.some('src/bad.ts'),
       );
       assert.deepStrictEqual(
-        Option.map(first, ({ message }) => message),
+        Option.map(first, ({ message }) => {
+          return message;
+        }),
         Option.some('Unexpected token'),
       );
-      assert.deepStrictEqual(Option.flatMap(first, ({ labels }) => Array.head(labels)).pipe(Option.map(({ span }) => span.column)), Option.some(7));
+      assert.deepStrictEqual(labelColumn, Option.some(7));
     });
   });
 
