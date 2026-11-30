@@ -28,6 +28,19 @@ ruleTester.run('studio/component-props-doc', componentPropsDoc, {
       ],
     },
     {
+      code: '/**\n * What the hero holds and reports.\n */\ninterface GroupHeroOptions<Msg> { readonly onAdd: Msg; }\nconst GroupHero = <Msg>(h: Html, options: GroupHeroOptions<Msg>) => { return h.div(); };',
+      errors: [
+        {
+          data: {
+            component: 'GroupHero',
+            kind: 'Options',
+          },
+          messageId: 'componentDoc',
+        },
+      ],
+      name: 'a generic interface, whose type parameters have a scope of their own',
+    },
+    {
       code: '/**\n * Props of {@link GroupFolder}: the group.\n */\ninterface GroupHeroProps { readonly group: Group; }\nfunction GroupHero() { return view; }',
       errors: [
         {

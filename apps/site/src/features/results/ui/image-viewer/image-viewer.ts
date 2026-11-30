@@ -19,7 +19,7 @@ export interface ImageViewerProps extends ViewerStageProps {
 }
 
 /**
- * What the viewer gets besides its props: the slot for the image on screen, and the messages its close, the end of its
+ * Options of {@link ImageViewer}: its props, the slot for the image on screen, and the messages its close, the end of its
  * close and its strip send.
  */
 interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
