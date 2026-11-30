@@ -160,10 +160,8 @@ export const countedDuals = (runtime: RuntimeModules): Numbered => {
     Array.filter(([, count]) => {
       return count >= 2;
     }),
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
-        return name;
-      }),
-    ),
+    Array.sortWith(([name]: readonly [string, number]) => {
+      return name;
+    }, Order.String),
   );
 };
