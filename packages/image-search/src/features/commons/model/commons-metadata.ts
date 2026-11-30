@@ -3,6 +3,11 @@ import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 
 /**
+ * Script and style elements with the code they hold, which are no text of the value.
+ */
+const EXECUTABLE_ELEMENTS = /<(script|style)\b.*?<\/\1\s*>/gisu;
+
+/**
  * Markup a metadata value may hold.
  */
 const MARKUP = /<[^>]*>/gu;
@@ -25,11 +30,13 @@ const CHARACTER_REFERENCES: readonly (readonly [RegExp, string])[] = [
 ];
 
 /**
- * A metadata value as plain text: its markup removed, its character references resolved and its whitespace
- * collapsed.
+ * A metadata value as plain text: its script and style elements and its markup removed, its character references
+ * resolved and its whitespace collapsed. The provider's HTML never reaches the domain.
  */
 const plainText = (markup: string) => {
-  const text = Array.reduce(CHARACTER_REFERENCES, pipe(markup, String.replaceAll(MARKUP, '')), (resolved, [reference, character]) => {
+  const unmarked = pipe(markup, String.replaceAll(EXECUTABLE_ELEMENTS, ''), String.replaceAll(MARKUP, ''));
+
+  const text = Array.reduce(CHARACTER_REFERENCES, unmarked, (resolved, [reference, character]) => {
     return pipe(resolved, String.replaceAll(reference, character));
   });
 

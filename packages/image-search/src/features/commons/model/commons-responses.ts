@@ -19,8 +19,8 @@ const CommonsFileMetadataSchema = Schema.Struct({
 
 /**
  * What Commons answers about one file (`prop=imageinfo`): the original's size, media type and address, the page that
- * describes it, the preview it rendered, its extended metadata and its common metadata. The upload `timestamp` is not
- * read, since it is no capture date.
+ * describes it, the preview it rendered, its extended metadata and its common metadata, and for a file's detail its size
+ * in bytes and the `timestamp` of its upload, which a search does not ask for and which is no capture date.
  */
 export const CommonsImageInfoSchema = Schema.Struct({
   commonmetadata: CommonsFileMetadataSchema.pipe(Schema.Array, Schema.optionalKey),
@@ -28,9 +28,11 @@ export const CommonsImageInfoSchema = Schema.Struct({
   extmetadata: Schema.optionalKey(Schema.Record(Schema.String, CommonsMetadataFieldSchema)),
   height: Schema.Int,
   mime: Schema.String,
+  size: Schema.optionalKey(Schema.Int),
   thumbheight: Schema.optionalKey(Schema.Int),
   thumburl: Schema.optionalKey(Schema.String),
   thumbwidth: Schema.optionalKey(Schema.Int),
+  timestamp: Schema.optionalKey(Schema.String),
   url: Schema.String,
   width: Schema.Int,
 });
@@ -57,6 +59,47 @@ export const CommonsPageSchema = Schema.Struct({
 export type CommonsPage = typeof CommonsPageSchema.Type;
 
 /**
+ * The error a Commons answer reports instead of its result.
+ */
+const CommonsErrorSchema = Schema.Struct({
+  code: Schema.String,
+});
+
+/**
+ * One page a file's detail asked for by its id: its file's information, which a page that is missing or no file leaves
+ * out, and the `missing` flag Commons raises for a page that does not exist, which has no title.
+ */
+const CommonsDetailPageSchema = Schema.Struct({
+  imageinfo: CommonsImageInfoSchema.pipe(Schema.Array, Schema.optionalKey),
+  missing: Schema.optionalKey(Schema.Boolean),
+  pageid: Schema.Int,
+  title: Schema.optionalKey(Schema.String),
+});
+
+/**
+ * One page a file's detail asked for, as {@link CommonsDetailPageSchema} decodes it.
+ */
+export type CommonsDetailPage = typeof CommonsDetailPageSchema.Type;
+
+/**
+ * The Commons API's answer to a request for the information of one file by its page id: its page, or the error it
+ * reports instead.
+ */
+export const CommonsDetailResponseSchema = Schema.Struct({
+  error: Schema.optionalKey(CommonsErrorSchema),
+  query: Schema.optionalKey(
+    Schema.Struct({
+      pages: Schema.Array(CommonsDetailPageSchema),
+    }),
+  ),
+});
+
+/**
+ * The Commons API's answer to a request for one file's information, as {@link CommonsDetailResponseSchema} decodes it.
+ */
+export type CommonsDetailResponse = typeof CommonsDetailResponseSchema.Type;
+
+/**
  * A continuation parameter, which Commons writes as text or as a number.
  */
 const ContinuationValueSchema = Schema.Union([Schema.String, Schema.Finite]);
@@ -72,11 +115,7 @@ export const CommonsSearchResponseSchema = Schema.Struct({
       gsroffset: Schema.optionalKey(ContinuationValueSchema),
     }),
   ),
-  error: Schema.optionalKey(
-    Schema.Struct({
-      code: Schema.String,
-    }),
-  ),
+  error: Schema.optionalKey(CommonsErrorSchema),
   query: Schema.optionalKey(
     Schema.Struct({
       pages: Schema.Array(CommonsPageSchema),

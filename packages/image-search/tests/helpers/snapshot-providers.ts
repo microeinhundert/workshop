@@ -2,7 +2,9 @@ import { Array, DateTime, Effect, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
+import { SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '#src/shared/model/snapshot-filters.ts';
+import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
 import { type ProviderContinuation, type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
@@ -21,12 +23,25 @@ export const takenOn = (pageId: number, date: string): Snapshot => {
 };
 
 /**
+ * The detail of a provider that holds no photograph: it fails not found for every id.
+ */
+const holdingNone = (id: SnapshotId) => {
+  return Effect.fail(
+    SnapshotNotFoundError.make({
+      id,
+      message: 'The provider holds no photograph',
+    }),
+  );
+};
+
+/**
  * A provider that answers every search with the same candidates, continuation and count of unreadable files, and records the searches it got.
  */
 export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, unreadable?: number) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
   const provider = SnapshotProvider.of({
+    detail: holdingNone,
     name: 'commons',
     search: (search) => {
       return Ref.update(searches, Array.append(search)).pipe(
@@ -77,6 +92,7 @@ export const providerPaging = Effect.fnUntraced(function* (pages: readonly (read
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
   const provider = SnapshotProvider.of({
+    detail: holdingNone,
     name: 'commons',
     search: (search) => {
       return Ref.modify(searches, (seen) => {
