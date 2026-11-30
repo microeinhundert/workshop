@@ -1,0 +1,111 @@
+import { Array, Effect, Function, Option, Path, pipe } from 'effect';
+
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { type ShellWrites, shellWrites } from '#src/features/protection/model/shell-writes.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+
+/**
+ * The tools that edit one file, named by `file_path` or `notebook_path`.
+ */
+export const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
+
+/**
+ * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
+ */
+export const WRITE_MARKER = />|\b(?:cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|truncate|unlink)\b/u;
+
+/**
+ * A `PreToolUse` call.
+ */
+export type ToolCall = Extract<
+  HookInput,
+  {
+    readonly event: 'PreToolUse';
+  }
+>;
+
+/**
+ * The folder the session works in: `CLAUDE_PROJECT_DIR`, else the call's folder.
+ */
+export const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
+  const path = yield* Path.Path;
+  const project = yield* sessionVariable('CLAUDE_PROJECT_DIR');
+
+  return path.resolve(Option.getOrElse(project, Function.constant(input.cwd)));
+});
+
+/**
+ * The environment a Bash command's words are expanded in: the project folder, and the home folder when it is known.
+ */
+const lineEnvironment = Effect.fnUntraced(function* (call: ToolCall) {
+  const project = yield* projectFolder(call);
+  const home = yield* sessionVariable('HOME');
+
+  return Option.match(home, {
+    onNone: () => {
+      return {
+        CLAUDE_PROJECT_DIR: project,
+      };
+    },
+    onSome: (folder) => {
+      return {
+        CLAUDE_PROJECT_DIR: project,
+        HOME: folder,
+      };
+    },
+  });
+});
+
+/**
+ * The file an editing tool call names, as written (`file_path`, or `notebook_path` for a notebook), if the call is one.
+ */
+export const editedTarget = (call: ToolCall) => {
+  return pipe(
+    Option.orElse(call.toolInput.filePath, () => {
+      return call.toolInput.notebookPath;
+    }),
+    Option.filter(() => {
+      return Array.contains(EDITING_TOOLS, call.toolName);
+    }),
+  );
+};
+
+/**
+ * The file an editing tool call writes, if the call is one.
+ */
+const editedFile = Effect.fnUntraced(function* (call: ToolCall) {
+  const path = yield* Path.Path;
+
+  return pipe(
+    editedTarget(call),
+    Option.map((file): FileWrite => {
+      return {
+        form: `the ${call.toolName} tool`,
+        path: path.resolve(call.cwd, file),
+        removal: false,
+      };
+    }),
+  );
+});
+
+/**
+ * The files a tool call would write and, for a Bash command the parser cannot read completely, its raw text.
+ */
+export const callWrites = Effect.fnUntraced(function* (call: ToolCall) {
+  if (call.toolName !== 'Bash') {
+    const edited = yield* editedFile(call);
+
+    return {
+      unparsed: Option.none<string>(),
+      writes: Option.toArray(edited),
+    } satisfies ShellWrites;
+  }
+
+  const environment = yield* lineEnvironment(call);
+
+  return shellWrites(Option.getOrElse(call.toolInput.command, Function.constant('')), {
+    cwd: call.cwd,
+    environment,
+  });
+});

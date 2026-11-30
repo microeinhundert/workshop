@@ -74,25 +74,36 @@ const readCredentials = (config: JiraConfig) => {
 };
 
 /**
+ * The Jira tracker for a decoded configuration, on the `HttpClient` of the context: fails with the `ConfigError` of an
+ * environment it cannot read.
+ */
+const makeJiraTracker = Effect.fn('makeJiraTracker')(function* (config: JiraConfig) {
+  const httpClient = yield* HttpClient.HttpClient;
+  const credentials = yield* readCredentials(config);
+
+  return Tracker.of(
+    jiraTracker({
+      client: httpClient,
+      config,
+      credentials,
+    }),
+  );
+});
+
+/**
  * The `Tracker` of a Jira Cloud site over the REST API, on the `HttpClient` the caller provides (`FetchHttpClient.layer`
- * on Node). The configuration is decoded with its defaults when the layer is built, which fails with the `SchemaError` of one it cannot read, or with the `ConfigError` of an environment it cannot read; the credentials are read from the
+ * on Node). The configuration is decoded with its defaults when the layer is built, which fails with the `SchemaError`
+ * of one it cannot read, or with the `ConfigError` of an environment it cannot read; the credentials are read from the
  * environment variables it names and travel only in each request's `Authorization` header, never on a command line.
  */
 export const jiraTrackerLayer = (config: JiraConfigInput) => {
-  return Layer.effect(
-    Tracker,
-    Effect.gen(function* () {
-      const decoded = yield* decodeJiraConfig(config);
-      const httpClient = yield* HttpClient.HttpClient;
-      const credentials = yield* readCredentials(decoded);
+  return Layer.effect(Tracker, Effect.flatMap(decodeJiraConfig(config), makeJiraTracker));
+};
 
-      return Tracker.of(
-        jiraTracker({
-          client: httpClient,
-          config: decoded,
-          credentials,
-        }),
-      );
-    }),
-  );
+/**
+ * The `Tracker` of a Jira Cloud site for a configuration already decoded, such as the one a harness configuration
+ * chooses, on the `HttpClient` the caller provides; it fails with the `ConfigError` of an environment it cannot read.
+ */
+export const decodedJiraTrackerLayer = (config: JiraConfig) => {
+  return Layer.effect(Tracker, makeJiraTracker(config));
 };

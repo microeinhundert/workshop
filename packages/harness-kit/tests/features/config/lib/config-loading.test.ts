@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Path } from 'effect';
 
@@ -24,9 +25,10 @@ const GUARD_CONFIG = {
 /**
  * A TypeScript configuration, with types Node strips, holding one stand-in notice.
  */
-const TYPED_CONFIG = `type Entry = { readonly id: string; readonly options: { readonly text: string }; readonly use: string };
-const notice: Entry = { id: 'notice', options: { text: 'Hello' }, use: 'notice' };
-export default { policies: [notice] };
+const TYPED_CONFIG = unindent`
+  type Entry = { readonly id: string; readonly options: { readonly text: string }; readonly use: string };
+  const notice: Entry = { id: 'notice', options: { text: 'Hello' }, use: 'notice' };
+  export default { policies: [notice] };
 `;
 
 /**
@@ -106,7 +108,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'ConfigInvalid');
-      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, working-folder, project-notice)');
+      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, working-folder, project-notice, tracker-account, tracker-writer)');
     });
   });
 

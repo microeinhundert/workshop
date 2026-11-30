@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Effect } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -8,29 +9,30 @@ import { fingerprintOf, inventoryEntries } from '#tooling/coverage-matrix/invent
  * An inventory file with a title, a part heading and three entries: one with a nested list of edge cases, one whose
  * edge cases are the field's own text and one with no edge-case field.
  */
-const INVENTORY = `# Section: stand-in plugin
+const INVENTORY = unindent`
+  # Section: stand-in plugin
 
-## A. Hooks
+  ## A. Hooks
 
-### guard-one.sh
+  ### guard-one.sh
 
-- **Event:** PreToolUse \`Bash\`.
-- **Edge cases covered** (\`tests/guard-one.test.sh\`):
-  - **Names:**
-    - Pass: \`feature/abc-1-x\`.
-    - Block: \`main\`,
-      and \`develop\` too.
-  - A detached HEAD passes.
-- **Generic form:** \`git.protected_branches\`.
+  - **Event:** PreToolUse \`Bash\`.
+  - **Edge cases covered** (\`tests/guard-one.test.sh\`):
+    - **Names:**
+      - Pass: \`feature/abc-1-x\`.
+      - Block: \`main\`,
+        and \`develop\` too.
+    - A detached HEAD passes.
+  - **Generic form:** \`git.protected_branches\`.
 
-### guard-two.sh
+  ### guard-two.sh
 
-- **Edge cases covered:** all tools present prints nothing.
-- **Generic form:** none.
+  - **Edge cases covered:** all tools present prints nothing.
+  - **Generic form:** none.
 
-### guard-three.sh
+  ### guard-three.sh
 
-- **Behavior:** never blocks.
+  - **Behavior:** never blocks.
 `;
 
 layer(Digest.layerWebCrypto)('Inventory cases', (it) => {

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect } from 'effect';
 
@@ -11,19 +12,21 @@ import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executa
  * `count` with the files of their names, `count` with the exit code in `count.exit`, and `search` with five issues on
  * three pages, the page told by the request's cursor.
  */
-const TRACKER = `dir="$(dirname "$0")"
-echo "$1" >> "$dir/calls"
-input=$(cat)
-case "$1" in
-capabilities) cat "$dir/capabilities.json" ;;
-count) cat "$dir/count.json"; exit "$(cat "$dir/count.exit")" ;;
-search)
-  case "$input" in
-  *'"cursor":"2"'*) cat "$dir/page-3.json" ;;
-  *'"cursor":"1"'*) cat "$dir/page-2.json" ;;
-  *) cat "$dir/page-1.json" ;;
-  esac ;;
-esac`;
+const TRACKER = unindent`
+  dir="$(dirname "$0")"
+  echo "$1" >> "$dir/calls"
+  input=$(cat)
+  case "$1" in
+    capabilities) cat "$dir/capabilities.json" ;;
+    count) cat "$dir/count.json"; exit "$(cat "$dir/count.exit")" ;;
+    search)
+      case "$input" in
+        *'"cursor":"2"'*) cat "$dir/page-3.json" ;;
+        *'"cursor":"1"'*) cat "$dir/page-2.json" ;;
+        *) cat "$dir/page-1.json" ;;
+      esac ;;
+  esac
+`;
 
 /**
  * The three `search` pages of the stand-in tracker; the last ends with a `null` cursor.

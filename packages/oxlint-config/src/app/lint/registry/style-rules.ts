@@ -23,6 +23,7 @@ import { preferStructAssign } from '../prefer-struct-assign.ts';
 import { requireBlockComments } from '../require-block-comments.ts';
 import { requireMultilineObjects } from '../require-multiline-objects.ts';
 import { requireReadableSpacing } from '../require-readable-spacing.ts';
+import { requireUnindent } from '../require-unindent.ts';
 
 /**
  * Rules on the readability and syntax of plain code.
@@ -53,4 +54,5 @@ export const styleRules = {
   'require-block-comments': requireBlockComments,
   'require-multiline-objects': requireMultilineObjects,
   'require-readable-spacing': requireReadableSpacing,
+  'require-unindent': requireUnindent,
 };

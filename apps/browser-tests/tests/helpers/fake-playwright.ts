@@ -1,3 +1,4 @@
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -18,11 +19,12 @@ const fakeScript = (location: string, behaviour: PlaywrightBehaviour) => {
     Match.when('failing', Function.constant("#!/bin/sh\necho 'browsers are not installable here' >&2\nexit 1\n")),
     Match.when('unlocated', Function.constant("#!/bin/sh\necho 'nothing to install'\n")),
     Match.whenOr('hollow', 'installed', 'missing', () => {
-      return `#!/bin/sh
-echo 'FFmpeg (playwright ffmpeg v1013)'
-echo '  Install location:    ${location}'
-echo '  Download url:        https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip'
-`;
+      return unindent`
+        #!/bin/sh
+        echo 'FFmpeg (playwright ffmpeg v1013)'
+        echo '  Install location:    ${location}'
+        echo '  Download url:        https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip'
+      `;
     }),
     Match.exhaustive,
   );

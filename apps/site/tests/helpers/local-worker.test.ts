@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Effect } from 'effect';
 
 import { localWorker } from '#tests/helpers/local-worker.ts';
@@ -12,11 +13,12 @@ const WORKERD_TIMEOUT = 30_000;
 /**
  * A Worker that answers every request with the greeting its `GREETING` binding holds.
  */
-const GREETING_WORKER = `export default {
-  fetch(request, env) {
-    return new Response(env.GREETING);
-  },
-};
+const GREETING_WORKER = unindent`
+  export default {
+    fetch(request, env) {
+      return new Response(env.GREETING);
+    },
+  };
 `;
 
 layer(NodeServices.layer)('Local Worker', (it) => {
