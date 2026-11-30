@@ -1,5 +1,3 @@
-export { externalPolicy, type ExternalPolicyDefinition } from '#src/features/hook/lib/external-policy.ts';
-
 /**
  * `@studio/harness-kit`: the kit's library, each module named once.
  */
@@ -14,6 +12,8 @@ export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, Conf
 export { type ConfigEntry, defineConfig, type HarnessConfig, type HarnessConfigInput, HarnessConfigSchema, type PolicyConstructorName, PolicyConstructorNameSchema, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 
 export { type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+
+export { externalPolicy, type ExternalPolicyDefinition } from '#src/features/hook/lib/external-policy.ts';
 
 export { answerHook } from '#src/features/hook/lib/hook-answer.ts';
 
