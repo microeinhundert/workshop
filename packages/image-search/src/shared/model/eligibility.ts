@@ -4,6 +4,8 @@ import type { AuthenticityStatus } from '#src/shared/model/authenticity.ts';
 import type { CameraKind } from '#src/shared/model/camera.ts';
 import { type CaptureWindow, requireCaptureInWindow } from '#src/shared/model/capture-window.ts';
 import { isLicenceAllowed } from '#src/shared/model/licence.ts';
+import { isLocationAllowed } from '#src/shared/model/location-filter.ts';
+import type { SettingFilter, SettingMode, SettingStatus } from '#src/shared/model/setting.ts';
 import type { AspectFilter, AuthenticityFilter, CameraFilter, OrientationFilter, SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
 import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
 
@@ -11,7 +13,7 @@ import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
  * The rules that drop a candidate, in the order they are judged, and `unreadable` last: a file the provider reported
  * that could not become a snapshot (no usable size, not an image, no allowed preview), which no filter judges.
  */
-export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity', 'unreadable']);
+export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'setting', 'authenticity', 'location', 'unreadable']);
 
 /**
  * A rule that drops a snapshot, as {@link FilterRuleSchema} decodes it.
@@ -102,6 +104,46 @@ const cameraKindsOf: (camera: CameraFilter) => readonly CameraKind[] = Match.typ
 );
 
 /**
+ * The statuses with no evidence that a setting filter keeps in the lenient mode, and drops in the strict one.
+ */
+const untoldStatusesOf: (mode: SettingMode) => readonly SettingStatus[] = Match.type<SettingMode>().pipe(
+  Match.when('lenient', Function.constant<readonly SettingStatus[]>(['unknown'])),
+  Match.when('strict', Function.constant<readonly SettingStatus[]>([])),
+  Match.exhaustive,
+);
+
+/**
+ * The statuses each setting filter accepts, given the statuses with no evidence its mode keeps: any status, or the
+ * wanted one with those.
+ */
+const settingStatusesOf: (setting: SettingFilter) => (untold: readonly SettingStatus[]) => readonly SettingStatus[] = Match.type<SettingFilter>().pipe(
+  Match.when(
+    'any',
+    Function.constant((): readonly SettingStatus[] => {
+      return ['indoor', 'outdoor', 'unknown'];
+    }),
+  ),
+  Match.when('indoor', () => {
+    return (untold: readonly SettingStatus[]): readonly SettingStatus[] => {
+      return ['indoor', ...untold];
+    };
+  }),
+  Match.when('outdoor', () => {
+    return (untold: readonly SettingStatus[]): readonly SettingStatus[] => {
+      return ['outdoor', ...untold];
+    };
+  }),
+  Match.exhaustive,
+);
+
+/**
+ * Whether the evidence of the setting satisfies the filter.
+ */
+const hasSetting = ({ filters, snapshot }: Judgement) => {
+  return Array.contains(settingStatusesOf(filters.setting)(untoldStatusesOf(filters.settingMode)), snapshot.setting.status);
+};
+
+/**
  * The statuses each authenticity filter accepts: never an AI-generated, stylized or heavily processed photograph, and
  * with the strict filter only the creator's own straight out of camera statement.
  */
@@ -182,9 +224,19 @@ const RULES: readonly Rule[] = [
     },
   },
   {
+    name: 'setting',
+    passes: hasSetting,
+  },
+  {
     name: 'authenticity',
     passes: ({ filters, snapshot }) => {
       return Array.contains(authenticityStatusesOf(filters.authenticity), snapshot.authenticity.status);
+    },
+  },
+  {
+    name: 'location',
+    passes: ({ filters, snapshot }) => {
+      return isLocationAllowed(filters, snapshot.location);
     },
   },
 ];

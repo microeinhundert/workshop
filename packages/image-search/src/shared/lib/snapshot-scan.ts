@@ -3,6 +3,7 @@ import { Array, Function, Option, pipe, Predicate, Result } from 'effect';
 import { positionAfterPage, type ProviderPosition } from '#src/shared/lib/search-position.ts';
 import type { CaptureWindow } from '#src/shared/model/capture-window.ts';
 import { type FilterRule, requireEligibleSnapshot } from '#src/shared/model/eligibility.ts';
+import type { GeoBox } from '#src/shared/model/geography/geo-point.ts';
 import type { SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
@@ -45,10 +46,13 @@ export interface Scan {
 }
 
 /**
- * What a scan is run by: the filters and the capture window.
+ * What a scan is run by: the filters, the words they make and the area they name (both built once and sent to every
+ * provider), and the capture window.
  */
 export interface Scope {
+  readonly area: Option.Option<GeoBox>;
   readonly filters: SnapshotFilters;
+  readonly query: string;
   readonly window: CaptureWindow;
 }
 
@@ -114,8 +118,10 @@ const NO_DROPS: { readonly [Key in FilterRule]: number } = {
   camera: 0,
   'capture-date': 0,
   licence: 0,
+  location: 0,
   orientation: 0,
   resolution: 0,
+  setting: 0,
   unreadable: 0,
 };
 

@@ -1,149 +1,11 @@
 import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
 
+import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
+import { SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-table.ts';
+import { locationRelaxationOf } from '#src/features/snapshots/model/snapshot-location-relaxation.ts';
+import type { SnapshotRelaxation } from '#src/features/snapshots/model/snapshot-relaxation.ts';
+import { wordConstraintsOf, wordRelaxationsOf } from '#src/features/snapshots/model/snapshot-words.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
-
-/**
- * One choice of a filter: the value its address carries, empty for no value, and how it reads.
- */
-export interface SnapshotFilterOption {
-  readonly label: string;
-  readonly value: string;
-}
-
-/**
- * A filter the sidebar offers as a list of choices: its name, its label and its choices, in the order it shows them.
- */
-export interface SnapshotFilterChoice {
-  readonly label: string;
-  readonly name: SnapshotFilterName;
-  readonly options: readonly SnapshotFilterOption[];
-}
-
-/**
- * The filters the sidebar offers as choices, in the order it shows them.
- */
-export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
-  {
-    label: 'Licence',
-    name: 'licenceMode',
-    options: [
-      {
-        label: 'Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)',
-        value: 'commercial',
-      },
-      {
-        label: 'Noncommercial too (adds CC BY-NC, CC BY-NC-SA)',
-        value: 'noncommercial',
-      },
-    ],
-  },
-  {
-    label: 'Original size',
-    name: 'minMegapixels',
-    options: [
-      {
-        label: 'Any size',
-        value: '',
-      },
-      {
-        label: 'At least 2 MP',
-        value: '2',
-      },
-      {
-        label: 'At least 6 MP',
-        value: '6',
-      },
-      {
-        label: 'At least 12 MP',
-        value: '12',
-      },
-      {
-        label: 'At least 24 MP',
-        value: '24',
-      },
-    ],
-  },
-  {
-    label: 'Orientation',
-    name: 'orientation',
-    options: [
-      {
-        label: 'Any orientation',
-        value: 'any',
-      },
-      {
-        label: 'Landscape',
-        value: 'landscape',
-      },
-      {
-        label: 'Portrait',
-        value: 'portrait',
-      },
-      {
-        label: 'Square',
-        value: 'square',
-      },
-    ],
-  },
-  {
-    label: 'Aspect ratio',
-    name: 'aspect',
-    options: [
-      {
-        label: 'Any aspect ratio',
-        value: 'any',
-      },
-      {
-        label: '3:2',
-        value: '3:2',
-      },
-      {
-        label: '4:3',
-        value: '4:3',
-      },
-      {
-        label: '16:9',
-        value: '16:9',
-      },
-      {
-        label: '1:1',
-        value: '1:1',
-      },
-    ],
-  },
-  {
-    label: 'Camera',
-    name: 'camera',
-    options: [
-      {
-        label: 'Any camera',
-        value: 'any',
-      },
-      {
-        label: 'A camera',
-        value: 'camera',
-      },
-      {
-        label: 'A phone',
-        value: 'phone',
-      },
-    ],
-  },
-  {
-    label: 'Authenticity',
-    name: 'authenticity',
-    options: [
-      {
-        label: 'Reviewable: no AI, stylized or heavily processed photos',
-        value: 'reviewable',
-      },
-      {
-        label: 'Only photos the creator declares straight out of camera',
-        value: 'sooc-declared',
-      },
-    ],
-  },
-];
 
 /**
  * Decodes the filters an address carries; a filter it leaves out takes its default.
@@ -188,14 +50,6 @@ export const choiceValue = (query: SnapshotQuery, name: SnapshotFilterName) => {
 };
 
 /**
- * One way out of an empty search: what it relaxes, and the filters without it.
- */
-export interface SnapshotRelaxation {
-  readonly label: string;
-  readonly relaxed: SnapshotQuery;
-}
-
-/**
  * The value of a filter's default choice, as the search before a person narrows it holds it.
  */
 const defaultValue = (choice: SnapshotFilterChoice) => {
@@ -238,7 +92,7 @@ export const constraintsOf = (query: SnapshotQuery): readonly string[] => {
     Option.toArray,
   );
 
-  return ['Capture date: in the last five years', ...choices, ...model];
+  return ['Capture date: in the last five years', ...choices, ...model, ...wordConstraintsOf(query)];
 };
 
 /**
@@ -251,7 +105,7 @@ const modelRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] =>
       return [
         {
           label: `Drop the camera model “${cameraModel}”`,
-          relaxed: withChoice(query, 'cameraModel', ''),
+          relaxed: Struct.omit(query, ['cameraModel']),
         },
       ];
     },
@@ -276,13 +130,19 @@ const licenceRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] 
 };
 
 /**
+ * The filters whose non-default choice widens the search (noncommercial licences, inferred locations): a relaxation
+ * includes them, and never drops them.
+ */
+const WIDENED_BY_RELAXATION: readonly SnapshotFilterName[] = ['licenceMode', 'locationEvidence'];
+
+/**
  * The relaxations filters offer when nothing passes: each filter that narrows the search, set back to its default one
  * at a time, the typed camera model dropped, and noncommercial licences included while only commercial ones are. The
  * capture window and the strict authenticity and licence rules are never relaxed.
  */
 export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
   const narrowed = Array.filter(SNAPSHOT_FILTER_CHOICES, (choice) => {
-    return choice.name !== 'licenceMode' && choiceValue(query, choice.name) !== defaultValue(choice);
+    return !Array.contains(WIDENED_BY_RELAXATION, choice.name) && choiceValue(query, choice.name) !== defaultValue(choice);
   });
 
   const filters = Array.map(narrowed, (choice): SnapshotRelaxation => {
@@ -292,5 +152,5 @@ export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation
     };
   });
 
-  return [...filters, ...modelRelaxation(query), ...licenceRelaxation(query)];
+  return [...filters, ...modelRelaxation(query), ...wordRelaxationsOf(query), ...licenceRelaxation(query), ...locationRelaxationOf(query)];
 };

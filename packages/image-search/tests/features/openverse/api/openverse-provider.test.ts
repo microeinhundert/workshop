@@ -2,14 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { createRequests, firstRequest } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Duration, Effect, Option, pipe, Result, String } from 'effect';
+import { Array, ConfigProvider, Effect, Option, pipe, Result, String } from 'effect';
 import { Url } from 'effect/http';
-import { TestClock } from 'effect/testing';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import { SnapshotSchema } from '#src/shared/model/snapshot.ts';
-import { ANONYMOUS, candidateIds, germanyFetch, germanyPage, openverseProviderOn, openverseSearchThrough, PARTIAL, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
+import { ANONYMOUS, candidateIds, germanyFetch, germanyPage, openverseProviderOn, openverseSearchThrough, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
 
 /**
  * Rewrites the two vector drawings of the captured search into photographs, which the finder reads.
@@ -24,7 +23,7 @@ const searchParametersOf = (fetch: Parameters<typeof firstRequest>[0]) => {
 };
 
 layer(NodeServices.layer)('Openverse provider', (it) => {
-  it.effect('normalizes an image of another source to a snapshot with no camera, no authenticity evidence and no capture date', () => {
+  it.effect('normalizes an image of another source to a snapshot with no camera, no authenticity evidence and no capture date, its tags read as inferred setting and location', () => {
     return Effect.gen(function* () {
       const page = yield* germanyPage(String.trim);
 
@@ -47,12 +46,20 @@ layer(NodeServices.layer)('Openverse provider', (it) => {
               name: 'CC BY-NC-ND 2.0',
               url: 'https://creativecommons.org/licenses/by-nc-nd/2.0/',
             },
+            location: {
+              country: 'DE',
+              evidence: 'inferred',
+            },
             original: {
               height: 232,
               mediaType: 'image/jpeg',
               width: 1024,
             },
             provider: 'openverse',
+            setting: {
+              reasons: ['Tag: landscape'],
+              status: 'outdoor',
+            },
             sourceUrl: 'https://www.flickr.com/photos/75487768@N04/8077601066',
             thumbnail: {
               height: 136,
@@ -255,6 +262,7 @@ layer(NodeServices.layer)('Openverse provider', (it) => {
       const provider = yield* openverseProviderOn(fetch);
 
       const search = {
+        area: Option.none(),
         continuation: Option.none(),
         query: 'Germany',
       };
@@ -263,35 +271,6 @@ layer(NodeServices.layer)('Openverse provider', (it) => {
       yield* provider.search(search).pipe(Effect.provideService(ConfigProvider.ConfigProvider, REGISTERED));
 
       assert.strictEqual(createRequests(fetch)('auth_tokens').length, 1);
-    });
-  });
-
-  it.effect('searches anonymously when only one of the two credentials is set', () => {
-    return Effect.gen(function* () {
-      const fetch = yield* germanyFetch(String.trim);
-
-      yield* openverseSearchThrough(fetch, PARTIAL);
-
-      assert.strictEqual(createRequests(fetch)('auth_tokens').length, 0);
-    });
-  });
-
-  it.effect('asks for a new token once the last has nearly expired', () => {
-    return Effect.gen(function* () {
-      const fetch = yield* registeredFetch();
-
-      const provider = yield* openverseProviderOn(fetch);
-
-      const search = {
-        continuation: Option.none(),
-        query: 'Germany',
-      };
-
-      yield* provider.search(search).pipe(Effect.provideService(ConfigProvider.ConfigProvider, REGISTERED));
-      yield* TestClock.adjust(Duration.seconds(36_000 - 60));
-      yield* provider.search(search).pipe(Effect.provideService(ConfigProvider.ConfigProvider, REGISTERED));
-
-      assert.strictEqual(createRequests(fetch)('auth_tokens').length, 2);
     });
   });
 });

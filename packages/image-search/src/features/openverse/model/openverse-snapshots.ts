@@ -6,7 +6,9 @@ import { openverseLicence } from '#src/features/openverse/model/openverse-licenc
 import { type OpenverseImage, OpenverseImageSchema, type OpenverseSearchResponse } from '#src/features/openverse/model/openverse-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
+import { settingFromNames } from '#src/shared/model/setting-evidence.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { resolveLocation } from '#src/shared/model/snapshot-location.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, type SnapshotOrigin, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
@@ -139,6 +141,33 @@ const UNSTATED: Pick<Snapshot, 'authenticity' | 'camera' | 'captureDate'> = {
 };
 
 /**
+ * The names of an image's tags, which Openverse takes from its provider or has a machine suggest: evidence that only
+ * infers.
+ */
+const tagNamesOf = (image: OpenverseImage) => {
+  return Array.map(image.tags ?? [], (tag) => {
+    return tag.name;
+  });
+};
+
+/**
+ * What the tags of an image say of where it was taken, inferred only: the setting, and the place they mention. Without
+ * tags, both are unknown.
+ */
+const taggedEvidenceOf = (image: OpenverseImage): Pick<Snapshot, 'location' | 'setting'> => {
+  const names = tagNamesOf(image);
+
+  return {
+    location: resolveLocation({
+      cameraPoint: Option.none(),
+      captureCountry: Option.none(),
+      mentions: names,
+    }),
+    setting: settingFromNames('Tag', names),
+  };
+};
+
+/**
  * An image's title, `Untitled` when Openverse states none.
  */
 const titleOf = (image: OpenverseImage) => {
@@ -161,6 +190,7 @@ const snapshotOf = (image: OpenverseImage): Option.Option<Snapshot> => {
       ...optionalField('alsoFrom', Option.map(commons, Array.of)),
       ...optionalField('creator', Option.filter(Option.fromNullishOr(image.creator), String.isNonEmpty)),
       ...UNSTATED,
+      ...taggedEvidenceOf(image),
       id,
       licence: openverseLicence(image),
       original: {

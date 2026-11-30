@@ -22,6 +22,7 @@ layer(Layer.merge(LIVE_SWITCH, FetchHttpClient.layer), {
       const snapshotProvider = yield* CommonsProvider.make;
 
       const page = yield* snapshotProvider.search({
+        area: Option.none(),
         continuation: Option.none(),
         query: 'Germany',
       });

@@ -25,18 +25,25 @@ const COMMONS_PHOTO = {
     name: 'CC BY-SA 4.0',
     url: 'https://creativecommons.org/licenses/by-sa/4.0',
   },
+  location: {
+    evidence: 'unknown',
+  },
   original: {
     height: 3000,
     mediaType: 'image/jpeg',
     width: 4000,
   },
   provider: 'commons',
+  setting: {
+    reasons: [],
+    status: 'unknown',
+  },
 } satisfies Partial<Snapshot>;
 
 /**
- * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken.
+ * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken, and that is not located unless it is given a location.
  */
-export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot => {
+export const commonsSnapshotTakenOn = (pageId: number, date: string, location: Snapshot['location'] = COMMONS_PHOTO.location): Snapshot => {
   return SnapshotSchema.make({
     ...COMMONS_PHOTO,
     captureDate: CaptureDateEvidence.cases.Known.make({
@@ -45,6 +52,7 @@ export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot =
       source: 'description',
     }),
     id: SnapshotIdSchema.make(`commons:${pageId}`),
+    location,
     sourceUrl: `https://commons.wikimedia.org/wiki/File:Photo_${pageId}.jpg`,
     thumbnail: {
       height: 480,
@@ -72,8 +80,10 @@ export const CLEAN_SCAN: SnapshotScan = {
     camera: 0,
     'capture-date': 0,
     licence: 0,
+    location: 0,
     orientation: 0,
     resolution: 0,
+    setting: 0,
     unreadable: 0,
   },
   isBudgetSpent: false,

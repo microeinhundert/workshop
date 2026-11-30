@@ -61,6 +61,7 @@ export const openverseSearchThrough = Effect.fnUntraced(function* (fetch: FetchS
 
   return yield* provider
     .search({
+      area: Option.none(),
       continuation,
       query: 'Germany',
     })

@@ -2,10 +2,11 @@ import { LookupTable } from '@studio/effect-kit';
 import type { AuthenticityStatus } from '@studio/image-search/shared/model/authenticity.ts';
 import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
 import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
+import type { SettingStatus, SnapshotSetting } from '@studio/image-search/shared/model/setting.ts';
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import type { PixelSizeSchema, Snapshot, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Function, Number, Option, pipe } from 'effect';
+import { Array, DateTime, Function, Match, Number, Option, pipe } from 'effect';
 
 /**
  * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
@@ -158,4 +159,26 @@ const AUTHENTICITY_LABELS = LookupTable.make<AuthenticityStatus, string>({
  */
 export const authenticityLabel = (status: AuthenticityStatus) => {
   return LookupTable.get(AUTHENTICITY_LABELS, status);
+};
+
+/**
+ * How each setting status reads.
+ */
+const SETTING_LABELS = LookupTable.make<SettingStatus, string>({
+  indoor: 'Indoors',
+  outdoor: 'Outdoors',
+  unknown: 'Setting unknown',
+});
+
+/**
+ * A snapshot's setting with the first category that evidences it, as its tile reads it; none while the categories say
+ * nothing of it.
+ */
+export const settingLabel = (setting: SnapshotSetting): Option.Option<string> => {
+  return Match.value(setting.status).pipe(
+    Match.when('unknown', Function.constant(Option.none())),
+    Match.orElse((status) => {
+      return Option.some(Array.join([LookupTable.get(SETTING_LABELS, status), ...Array.take(setting.reasons, 1)], ' · '));
+    }),
+  );
 };

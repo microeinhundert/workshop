@@ -1,4 +1,4 @@
-import { Function, Option, Record, Redacted } from 'effect';
+import { Function, Option, pipe, Record, Redacted, String } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
@@ -41,6 +41,14 @@ const FIRST_PAGE = '1';
 const QUERY_PARAMETER = 'q';
 
 /**
+ * The words of a search as Openverse reads them: its simple query syntax joins alternatives with `|`, where the
+ * CirrusSearch words of `searchQueryOf` write ` OR `. Quoted phrases and groups mean the same in both.
+ */
+const openverseWords = (query: string) => {
+  return pipe(query, String.replaceAll(' OR ', ' | '));
+};
+
+/**
  * The parameters of an image search: photographs under the licences above, in the extensions above, the sensitive
  * results left out by Openverse's default.
  */
@@ -56,7 +64,7 @@ const searchParameters = (search: ProviderSearch) => {
       },
     }),
     page_size: `${OPENVERSE_PAGE_SIZE}`,
-    ...Record.singleton(QUERY_PARAMETER, search.query),
+    ...Record.singleton(QUERY_PARAMETER, openverseWords(search.query)),
   };
 };
 

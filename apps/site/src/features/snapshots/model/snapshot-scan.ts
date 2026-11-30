@@ -13,8 +13,10 @@ const DROP_REASONS: { readonly [Key in FilterRule]: string } = {
   camera: 'another or an unknown camera',
   'capture-date': 'capture date unknown, unclear or outside the last five years',
   licence: 'licence not allowed, unknown or conflicting',
+  location: 'location unknown, only inferred, or not in the country or place',
   orientation: 'another orientation',
   resolution: 'original too small or of unknown size',
+  setting: 'another setting, or none that the categories evidence',
   unreadable: 'not an image, without a usable size or without an allowed preview',
 };
 

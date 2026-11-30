@@ -4,23 +4,21 @@ import { nextCursorField, positionAfter, requireContinuationFits } from '#src/sh
 import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type Scope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
+import { searchAreaOf } from '#src/shared/model/location-filter.ts';
+import { searchQueryOf } from '#src/shared/model/search-query.ts';
 import { SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
 import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
-
-/**
- * The words a search sends the providers: the place the gallery shows by default, Germany.
- */
-const DEFAULT_QUERY = 'Germany';
 
 /**
  * Asks one provider for the page after its position, keeping its failure instead of failing the round: a provider
  * that fails leaves the others' answers standing.
  */
-const askProvider = (track: Track): Effect.Effect<Answer> => {
+const askProvider = (scope: Scope, track: Track): Effect.Effect<Answer> => {
   return track.port
     .search({
+      area: scope.area,
       continuation: Predicate.isString(track.position) ? Option.none() : Option.some(track.position),
-      query: DEFAULT_QUERY,
+      query: scope.query,
     })
     .pipe(
       Effect.tap((page) => {
@@ -47,9 +45,14 @@ const scanProviders: (scope: Scope, scan: Scan) => Effect.Effect<Scan> = Effect.
 
   const active = Array.filter(scan.tracks, isActive);
 
-  const answers = yield* Effect.all(Array.map(active, askProvider), {
-    concurrency: 'unbounded',
-  });
+  const answers = yield* Effect.all(
+    Array.map(active, (track) => {
+      return askProvider(scope, track);
+    }),
+    {
+      concurrency: 'unbounded',
+    },
+  );
 
   return yield* scanProviders(scope, takeAnswers(scope, scan, answers));
 });
@@ -79,6 +82,19 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
 });
 
 /**
+ * What the search of a start runs by: its filters, the words and the area they make once for every provider, and the
+ * capture window of today.
+ */
+const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): Scope => {
+  return {
+    area: searchAreaOf(start.filters),
+    filters: start.filters,
+    query: searchQueryOf(start.filters),
+    window: captureWindowAt(now),
+  };
+};
+
+/**
  * One page of the gallery's search: every provider asked for its next bounded page at once, round after round, until the
  * page holds {@link PAGE_TARGET} snapshots that pass the filters, every provider's results end or fail, or
  * {@link REQUEST_BUDGET} rounds are made; the passing snapshots ranked, each photograph once with every origin known,
@@ -92,13 +108,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
   const position = yield* positionAfter(start);
   const now = yield* DateTime.now;
 
-  const scan = yield* scanProviders(
-    {
-      filters: start.filters,
-      window: captureWindowAt(now),
-    },
-    firstScan(snapshotProviders.providers, position),
-  );
+  const scan = yield* scanProviders(scopeOf(start, now), firstScan(snapshotProviders.providers, position));
 
   const failures = Array.getSomes(
     Array.map(scan.tracks, (track) => {

@@ -17,8 +17,10 @@ const BUDGETED_SCAN: SnapshotScan = {
     camera: 0,
     'capture-date': 30,
     licence: 5,
+    location: 4,
     orientation: 0,
     resolution: 0,
+    setting: 0,
     unreadable: 0,
   },
   isBudgetSpent: true,
@@ -42,8 +44,10 @@ const LAST_SCAN: SnapshotScan = {
     camera: 0,
     'capture-date': 6,
     licence: 0,
+    location: 0,
     orientation: 0,
     resolution: 1,
+    setting: 0,
     unreadable: 0,
   },
   isBudgetSpent: false,
@@ -86,6 +90,10 @@ describe('Snapshot scan', () => {
         {
           count: 5,
           reason: 'licence not allowed, unknown or conflicting',
+        },
+        {
+          count: 4,
+          reason: 'location unknown, only inferred, or not in the country or place',
         },
         {
           count: 2,

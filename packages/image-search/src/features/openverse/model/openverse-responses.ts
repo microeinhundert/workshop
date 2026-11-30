@@ -11,6 +11,13 @@ const NullableText = Schema.String.pipe(Schema.NullOr);
 const NullableInt = Schema.Int.pipe(Schema.NullOr);
 
 /**
+ * A tag Openverse gives an image: its name.
+ */
+const OpenverseTagSchema = Schema.Struct({
+  name: Schema.String,
+});
+
+/**
  * The id Openverse gives an image: a UUID.
  */
 const OpenverseImageIdSchema = Schema.String.check(Schema.isUUID()).pipe(Schema.brand('OpenverseImageId'));
@@ -29,6 +36,7 @@ export const OpenverseImageSchema = Schema.Struct({
   license_url: Schema.optionalKey(NullableText),
   license_version: Schema.optionalKey(NullableText),
   source: Schema.optionalKey(NullableText),
+  tags: OpenverseTagSchema.pipe(Schema.Array, Schema.NullOr, Schema.optionalKey),
   thumbnail: Schema.optionalKey(NullableText),
   title: Schema.optionalKey(NullableText),
   width: Schema.optionalKey(NullableInt),
