@@ -130,6 +130,97 @@ const reportTypeAlias = (context: Context, declaration: ESTree.TSTypeAliasDeclar
 };
 
 /**
+ * The words an import may not bind under their own name, so a renaming import of one resolves a clash with the
+ * language.
+ */
+const RESERVED_WORDS: readonly string[] = [
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'debugger',
+  'default',
+  'delete',
+  'do',
+  'else',
+  'enum',
+  'export',
+  'extends',
+  'false',
+  'finally',
+  'for',
+  'function',
+  'if',
+  'import',
+  'in',
+  'instanceof',
+  'new',
+  'null',
+  'return',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'typeof',
+  'var',
+  'void',
+  'while',
+  'with',
+  'yield',
+  'let',
+  'static',
+  'implements',
+  'interface',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'await',
+];
+
+/**
+ * Every name the file declares, in any scope: its imports, its module-scope declarations and every parameter or local of
+ * a function or block, such as the `it` a `layer` callback takes.
+ */
+const declaredNames = (context: Context): readonly string[] => {
+  return Array.flatMap(context.sourceCode.scopeManager.scopes, ({ variables }) => {
+    return Array.map(variables, ({ name }) => {
+      return name;
+    });
+  });
+};
+
+/**
+ * Reports an import specifier that binds its export under another name when the file declares nothing else under the
+ * original name and it is no keyword: the rename resolves no clash.
+ */
+const reportImports = (context: Context, taken: readonly string[], declaration: ESTree.ImportDeclaration): void => {
+  Array.forEach(declaration.specifiers ?? [], (specifier) => {
+    if (specifier.type !== 'ImportSpecifier' || specifier.imported.type !== 'Identifier') {
+      return;
+    }
+
+    const { name } = specifier.imported;
+
+    if (name === specifier.local.name || Array.contains(RESERVED_WORDS, name) || Array.contains(taken, name)) {
+      return;
+    }
+
+    context.report({
+      data: {
+        target: name,
+      },
+      messageId: 'renameImport',
+      node: specifier,
+    });
+  });
+};
+
+/**
  * Reports a module-scope declaration that only renames another symbol: `const X = Y;` or `const X = Y.z.w;` (an
  * initializer that is an identifier or a member chain of identifiers, with no call, assertion or literal), and
  * `type X = Y;` or `type X = Ns.Y;` (a reference without type arguments, the alias itself without type parameters). The
@@ -137,7 +228,9 @@ const reportTypeAlias = (context: Context, declaration: ESTree.TSTypeAliasDeclar
  * is needed. A member access on the default import of a CSS module (`const CONTROL = styles.control`) is not reported:
  * it is the package's public name for a scoped class. Nor is a constant with a type annotation (`const X: Narrow = Y`),
  * which gives the value another type. Declarations inside functions and blocks, and ambient ones, are not module scope
- * and not reported.
+ * and not reported. A renaming import (`import { Effect as Fx }`) is the same alias, reported unless the original name
+ * is declared elsewhere in the file, in any scope, or is a keyword (`import { void as run }`, `import { Button as KitButton }` beside a local
+ * `Button`).
  */
 export const noRenameAlias = defineRule({
   create: (context) => {
@@ -146,8 +239,13 @@ export const noRenameAlias = defineRule({
         const styles = styleImports(program);
 
         const declarations = pipe(program.body, Array.map(declarationOf), Array.getSomes);
+        const taken = declaredNames(context);
 
         Array.forEach(declarations, (declaration) => {
+          if (declaration.type === 'ImportDeclaration') {
+            reportImports(context, taken, declaration);
+          }
+
           if (declaration.type === 'VariableDeclaration' && declaration.kind === 'const' && !Predicate.isTruthy(declaration.declare)) {
             reportConstants(context, styles, declaration);
           }
@@ -165,6 +263,7 @@ export const noRenameAlias = defineRule({
     },
     messages: {
       renameAlias: 'This declaration only renames `{{target}}`. Use `{{target}}` directly.',
+      renameImport: 'This import renames `{{target}}` though nothing else in the file is named `{{target}}`. Import it under its own name.',
     },
     type: 'suggestion',
   },

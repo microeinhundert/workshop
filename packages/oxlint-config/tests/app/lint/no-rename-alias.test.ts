@@ -8,8 +8,25 @@ const ERROR = {
   messageId: 'renameAlias',
 };
 
+/**
+ * The diagnostic of a renaming import that resolves no clash.
+ */
+const IMPORT_ERROR = {
+  messageId: 'renameImport',
+};
+
 ruleTester.run('studio/no-rename-alias', noRenameAlias, {
   invalid: [
+    {
+      code: "import { Effect as Fx } from 'effect'; Fx.void;",
+      errors: [IMPORT_ERROR],
+      name: 'an import renamed though nothing else is named Effect',
+    },
+    {
+      code: "import { type ButtonProps as KitButtonProps } from '@effect/ui-kit'; let props: KitButtonProps;",
+      errors: [IMPORT_ERROR],
+      name: 'a type import renamed though nothing else is named ButtonProps',
+    },
     {
       code: 'const X = Y;',
       errors: [ERROR],
@@ -42,6 +59,26 @@ ruleTester.run('studio/no-rename-alias', noRenameAlias, {
     },
   ],
   valid: [
+    {
+      code: "import { void as run } from 'effect/sql/SqlSchema'; run;",
+      name: 'an import of a keyword under a usable name',
+    },
+    {
+      code: "import { test as base } from '@playwright/test'; export const test = base.extend({});",
+      name: 'an import renamed because the module declares the original name',
+    },
+    {
+      code: "import { Button as KitButton } from '@effect/ui-kit'; import { Button } from './button.ts'; KitButton(Button);",
+      name: 'an import renamed because another import binds the original name',
+    },
+    {
+      code: "import { it as inDocument, layer } from '@effect/vitest'; layer(L)('suite', (it) => { it.effect('x', f); }); inDocument.live('y', g);",
+      name: 'an import renamed because a callback parameter takes the original name',
+    },
+    {
+      code: "import { Effect } from 'effect'; Effect.void;",
+      name: 'an import under its own name',
+    },
     {
       code: "import styles from './x.module.css'; export const CONTROL = styles.control;",
       name: 'a class of a CSS module',

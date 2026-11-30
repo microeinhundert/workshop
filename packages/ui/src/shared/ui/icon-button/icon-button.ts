@@ -1,4 +1,4 @@
-import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
+import { Button, type ButtonProps } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 
 import styles from '#src/shared/ui/icon-button/icon-button.module.css';
@@ -16,7 +16,7 @@ export interface IconButtonLook {
 /**
  * Props of {@link IconButton}: its look and the kit button's disabled state and type.
  */
-export interface IconButtonProps extends IconButtonLook, KitButtonProps {}
+export interface IconButtonProps extends ButtonProps, IconButtonLook {}
 
 /**
  * Props of {@link IconButtonLink}: its look and where it leads.
@@ -50,7 +50,7 @@ export interface IconButtonOptions<Msg> {
  * icon, the class that places it and any further attributes.
  */
 export const IconButton = <Msg>(h: Html.H<Msg>, options: IconButtonOptions<Msg>) => {
-  return KitButton(h, {
+  return Button(h, {
     onPress: options.onPress,
     props: options.props,
   }).attrs(lookAttributes(options.props));

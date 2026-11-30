@@ -1,4 +1,4 @@
-import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
+import { strict } from '@effect/tsgo/oxlint-presets';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { EFFECT_REPLACEMENT_RULES } from '../shared/model/effect-replacements.ts';
@@ -32,7 +32,7 @@ export const STUDIO_LINT: OxlintConfig = {
     suspicious: 'error',
   },
   // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
-  extends: [effectStrictPreset],
+  extends: [strict],
   jsPlugins: ['eslint-plugin-perfectionist', '@studio/oxlint-config/plugin'],
   options: {
     reportUnusedDisableDirectives: 'error',
