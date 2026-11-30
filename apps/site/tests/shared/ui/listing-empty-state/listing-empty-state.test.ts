@@ -48,6 +48,27 @@ layer(TestHost.layer())('Listing empty state', (it) => {
     });
   });
 
+  it.effect('makes room for the page’s heading only while it stands alone, and takes its content’s height below other content', () => {
+    return Effect.gen(function* () {
+      const alone = yield* renderedEmptyState();
+
+      const below = yield* renderedView((h) => {
+        return h.main.children(
+          ListingEmptyState(h, {
+            icon: [GroupsIcon(h)],
+            props: {
+              ...EMPTY_GROUPS_COPY,
+              isBelowContent: true,
+            },
+          }),
+        );
+      });
+
+      assert.isNull(alone.querySelector(`#empty-state.${styles.below}`));
+      assert.isNotNull(below.querySelector(`#empty-state.${styles.below}`));
+    });
+  });
+
   it.effect('passes every accessibility check', () => {
     return Effect.gen(function* () {
       const view = yield* renderedEmptyState();

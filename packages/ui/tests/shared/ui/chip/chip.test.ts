@@ -91,7 +91,8 @@ layer(TestHost.layer())('Chip view', (it) => {
       const css = stylesheetCss();
 
       assert.include(css, 'min-height: var(--size-control);');
-      assert.include(css, '[data-checked] {');
+      assert.include(css, '[data-checked],');
+      assert.include(css, "[aria-pressed='true'] {");
       assert.include(css, 'background-color: var(--color-accent);');
     });
   });

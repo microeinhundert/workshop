@@ -114,8 +114,20 @@ describe('Snapshots page of a collection', () => {
           collection: SUMMER,
           members: [],
         })
-        .expect(Locator.text('No snapshots in this collection yet. Open a snapshot, then press the collection to add it.'))
-        .toExist();
+        .expect(
+          HtmlLocator.role('heading', {
+            name: 'This collection is empty',
+          }),
+        )
+        .toExist()
+        .expect(Locator.text('Open a snapshot and press this collection in its details to add it here.'))
+        .toExist()
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Browse snapshots',
+          }),
+        )
+        .toHaveAttribute('href', '/snapshots');
     });
   });
 

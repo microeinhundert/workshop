@@ -64,7 +64,7 @@ export const SnapshotCollectionToolsDeletion = (h: Html.H<typeof SnapshotCollect
       },
     })
       .id('delete-collection')
-      .children('Delete collection'),
+      .children(TrashIcon(h), 'Delete collection'),
     SnapshotCollectionToolsDialog(h, options),
   ];
 };

@@ -58,10 +58,6 @@ const valueOf = (detail: typeof DETAIL, label: string) => {
 };
 
 describe('Snapshot detail facts', () => {
-  it('reads the original’s size, orientation and format', () => {
-    assert.deepStrictEqual([valueOf(DETAIL, 'Dimensions'), valueOf(DETAIL, 'Orientation'), valueOf(DETAIL, 'Format')], ['4000 × 3000 · 12 MP', 'Landscape', 'JPEG']);
-  });
-
   it('reads the capture date with the evidence that backs it', () => {
     assert.deepStrictEqual([valueOf(DETAIL, 'Capture date'), valueOf(DETAIL, 'Capture evidence')], ['March 14, 2025', 'Stated on the photograph’s description page']);
   });
@@ -155,9 +151,6 @@ describe('Snapshot detail facts', () => {
     },
     {
       label: 'Attribution',
-    },
-    {
-      label: 'Download',
     },
     {
       label: 'Location',

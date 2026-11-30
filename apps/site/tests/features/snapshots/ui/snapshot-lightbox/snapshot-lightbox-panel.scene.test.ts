@@ -26,6 +26,15 @@ const COPY_ID = HtmlLocator.role('button', {
 });
 
 /**
+ * The element whose whole text is the given words, which a badge or a section title is.
+ */
+const exactText = (text: string) => {
+  return Locator.text(text, {
+    exact: true,
+  });
+};
+
+/**
  * The shortcuts section of the panel.
  */
 const SHORTCUTS = HtmlLocator.role('list');
@@ -35,7 +44,57 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(Locator.tag('h3')).toHaveCount(9).expect(Locator.text('Capture evidence')).toExist().expect(Locator.text('Upload evidence')).toExist().expect(Locator.text('Location evidence')).toExist();
+      scene
+        .expect(Locator.tag('h2'))
+        .toHaveText('Photo 7')
+        .expect(exactText('Dates'))
+        .toExist()
+        .expect(exactText('Camera'))
+        .toExist()
+        .expect(exactText('Location'))
+        .toExist()
+        .expect(exactText('Rights'))
+        .toExist()
+        .expect(exactText('Authenticity'))
+        .toExist()
+        .expect(Locator.text('Capture evidence'))
+        .toExist()
+        .expect(Locator.text('Upload evidence'))
+        .toExist()
+        .expect(Locator.text('Location evidence'))
+        .toExist();
+    });
+  });
+
+  it.effect('names the creator, the source, the licence and the facts of the file in badges under the title', () => {
+    return Effect.gen(function* () {
+      const scene = yield* loadedPanel;
+
+      scene
+        .expect(Locator.text('by Ada Example'))
+        .toExist()
+        .expect(exactText('Commons'))
+        .toExist()
+        .expect(exactText('CC BY-SA 4.0'))
+        .toExist()
+        .expect(Locator.text('4000 × 3000 · 12 MP'))
+        .toExist()
+        .expect(exactText('Landscape'))
+        .toExist()
+        .expect(exactText('JPEG'))
+        .toExist();
+    });
+  });
+
+  it.effect('names the title and badges the gallery knows while the detail still loads', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotPanelHost, {
+        detail: Option.none(),
+        hasCard: true,
+        isFailed: false,
+      });
+
+      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(exactText('Commons')).toExist();
     });
   });
 

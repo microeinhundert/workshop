@@ -6,10 +6,9 @@
 }
 
 /**
- * A list that could not be read says why in its place, and an empty one says how to fill it.
+ * A list that could not be read says why in its place.
  */
-.failure,
-.empty {
+.failure {
   padding-block: var(--space-4);
   color: var(--color-muted);
   font-size: var(--font-size-small);

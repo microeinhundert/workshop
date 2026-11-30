@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
@@ -38,7 +39,21 @@ describe('Snapshots page favorites page', () => {
         route: StudioRoute.SnapshotFavorites(),
       });
 
-      scene.expect(Locator.text('No favorites yet. Press F on a snapshot to save it here.')).toExist();
+      scene
+        .expect(
+          HtmlLocator.role('heading', {
+            name: 'No favorites yet',
+          }),
+        )
+        .toExist()
+        .expect(Locator.text('Open a snapshot and press F, or its Favorite button, and it appears here.'))
+        .toExist()
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Browse snapshots',
+          }),
+        )
+        .toHaveAttribute('href', '/snapshots');
     });
   });
 

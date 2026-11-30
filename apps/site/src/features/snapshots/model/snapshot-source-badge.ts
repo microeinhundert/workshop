@@ -1,11 +1,10 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { type Originated, originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import { Array, pipe } from 'effect';
 
 /**
- * What the source badge of a tile shows: the provider that listed the snapshot first, whose glyph leads, and the badge's
+ * What the source badge of a snapshot shows: the provider that listed the snapshot first, whose glyph leads, and the badge's
  * words.
  */
 export interface SnapshotSourceBadge {
@@ -26,7 +25,7 @@ const BADGE_NAMES = LookupTable.make<SnapshotProviderName, string>({
  * The badge of a snapshot's tile: the short name of the provider that listed it first, followed by `+n` while `n` other
  * providers list it too, so a Commons file that Openverse lists as well reads `Commons +1`.
  */
-export const sourceBadgeOf = (snapshot: Snapshot): SnapshotSourceBadge => {
+export const sourceBadgeOf = (snapshot: Originated): SnapshotSourceBadge => {
   const others = pipe(
     originsOf(snapshot),
     Array.map((origin) => {

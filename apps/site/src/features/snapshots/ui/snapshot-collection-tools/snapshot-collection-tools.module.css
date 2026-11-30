@@ -1,17 +1,28 @@
 /**
- * The rename form and the delete button sit in a row that wraps on a narrow screen.
+ * The rename form and the delete button sit in a row that wraps on a narrow screen: renaming at the start, the
+ * destructive delete at the end.
  */
 .tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   align-items: end;
+  justify-content: space-between;
   padding-block: var(--space-4);
 }
 
+/**
+ * The name box takes the room the row leaves, up to the width of a dialog, with the button that saves it beside.
+ */
 .rename {
   display: flex;
+  flex: 1 1 24rem;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: end;
+  max-width: var(--size-dialog);
+}
+
+.rename > :first-child {
+  flex: 1 1 12rem;
 }
