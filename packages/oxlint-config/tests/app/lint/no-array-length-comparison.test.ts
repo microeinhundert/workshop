@@ -40,10 +40,14 @@ ruleTester.run('studio/no-array-length-comparison', noArrayLengthComparison, {
     rejected("import { Array } from 'effect'; const pair = Array.length(items) === 2;", 'Predicate.isTupleOf(items, 2)', 'Array.length of Effect'),
     rejected('const check = ({ arguments: args }) => args.length === 1;', 'Predicate.isTupleOf(args, 1)', 'an array destructured from the arguments of a node'),
     rejected('const { params } = node; const none = params.length === 0;', 'Array.isReadonlyArrayEmpty(params)', 'an array destructured from the params of a node'),
-    rejected('const { elements = [] } = node; const none = elements.length === 0;', 'Array.isReadonlyArrayEmpty(elements)', 'an array destructured with a default'),
+    rejected('const { params = [] } = node; const none = params.length === 0;', 'Array.isReadonlyArrayEmpty(params)', 'an array destructured with a default'),
     rejected('const items: string[] = read(); if (items.length > 0) { return; }', 'Array.isReadonlyArrayNonEmpty(items)', 'a condition'),
   ],
   valid: [
+    {
+      code: 'const { elements } = form; const none = elements.length === 0;',
+      name: 'a DOM collection destructured from a form',
+    },
     {
       code: 'const { name } = node; const single = name.length === 1;',
       name: 'a destructured property that no node shape shows to be an array',

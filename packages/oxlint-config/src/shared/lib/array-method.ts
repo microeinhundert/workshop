@@ -57,10 +57,9 @@ const ARRAY_PRODUCING_METHODS = HashSet.make('split');
 const ARRAY_TYPE_NAMES = HashSet.make('Array', 'ReadonlyArray');
 
 /**
- * Properties of an ESTree node that always hold an array: the `arguments` of a call, the `params` of a function, the
- * `elements` of an array expression or pattern.
+ * Properties of an ESTree node that always hold an array: the `arguments` of a call and the `params` of a function.
  */
-const NODE_ARRAY_PROPERTIES = HashSet.make('arguments', 'elements', 'params');
+const NODE_ARRAY_PROPERTIES = HashSet.make('arguments', 'params');
 
 /**
  * Local binding an expression names, resolved by scope rather than by identifier spelling.
