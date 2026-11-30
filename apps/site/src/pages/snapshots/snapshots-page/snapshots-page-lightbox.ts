@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import { Option } from 'effect';
 
 import type { LightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
@@ -6,10 +7,17 @@ import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/s
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 
 /**
+ * Props of {@link SnapshotsPageLightbox}: where the lightbox is and the licence mode the gallery searches under.
+ */
+export interface SnapshotsPageLightboxProps extends LightboxPlace {
+  readonly licenceMode: LicenceMode;
+}
+
+/**
  * Options of {@link SnapshotsPageLightbox}: where the lightbox is, as its `props`.
  */
 export interface SnapshotsPageLightboxOptions {
-  readonly props: LightboxPlace;
+  readonly props: SnapshotsPageLightboxProps;
 }
 
 /**
@@ -44,6 +52,7 @@ export const SnapshotsPageLightbox = (h: Html.H<typeof SnapshotsPageMessage.Type
       hasPrevious: Option.isSome(place.previous),
       id: place.id,
       isOpen: place.isOpen,
+      licenceMode: place.licenceMode,
     },
   });
 };

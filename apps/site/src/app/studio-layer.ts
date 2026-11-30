@@ -12,6 +12,7 @@ import { InspectionService } from '#src/features/results/lib/inspection-service.
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
@@ -38,4 +39,4 @@ const generationLayer = () => {
  * images, previews, the snapshot provider, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
  * them per call from the context each request provides.
  */
-export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layerNoDeps, SnapshotService.layerNoDeps)));
+export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layerNoDeps, SnapshotDownloadService.layerNoDeps.pipe(Layer.provideMerge(SnapshotService.layerNoDeps)))));

@@ -54,6 +54,7 @@ export const SnapshotPanelHost = Html.component({
       props: {
         card: Option.none(),
         id: Option.some(SnapshotIdSchema.make('commons:7')),
+        licenceMode: 'commercial',
         result: Option.match(detail, {
           onNone: () => {
             if (isFailed) {

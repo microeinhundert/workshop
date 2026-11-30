@@ -8,7 +8,7 @@ import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-asset
 import { newNonce, withPagePolicy } from '#src/app/http/page-csp-policy.ts';
 import { requestForm } from '#src/app/http/request-form.ts';
 import type { StudioEndpoint } from '#src/app/http/studio-route.ts';
-import { asViewer, Viewer } from '#src/app/views/viewer.ts';
+import { asViewerInScope, Viewer } from '#src/app/views/viewer.ts';
 
 /**
  * The request a page or form program answers: its URL, the CSP nonce of its document, the assets that document links
@@ -63,7 +63,7 @@ export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
           url,
         },
         params,
-      ).pipe(asViewer, Effect.provideService(Viewer, viewer));
+      ).pipe(asViewerInScope, Effect.provideService(Viewer, viewer));
 
       return withPagePolicy(response, nonce, flickr);
     }),

@@ -12,7 +12,7 @@ import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
-import { galleryItems, hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { galleryItems, type GalleryResult, hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
@@ -113,6 +113,17 @@ const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsP
     remembered: model.shown,
     snapshots,
   });
+};
+
+/**
+ * What the page gives its lightbox: where it is, and the licence mode its filters name, which a download's rights are
+ * checked against.
+ */
+const lightboxOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, result: GalleryResult) => {
+  return {
+    ...placeOf(props, model, galleryItems(result)),
+    licenceMode: snapshotQuery(props).licenceMode,
+  };
 };
 
 /**
@@ -260,7 +271,7 @@ export const SnapshotsPageNoDeps = Html.component({
           },
         }),
         SnapshotsPageLightbox(h, {
-          props: placeOf(h.props, model, galleryItems(h.queries.snapshots)),
+          props: lightboxOf(h.props, model, h.queries.snapshots),
         }),
       ],
       heading: [

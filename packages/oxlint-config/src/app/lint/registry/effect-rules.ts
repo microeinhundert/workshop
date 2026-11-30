@@ -20,6 +20,7 @@ import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
 import { noManualEffectErrorTag } from '../no-manual-effect-error-tag.ts';
+import { noManualScopeTransfer } from '../no-manual-scope-transfer.ts';
 import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
 import { noManualTagComparison } from '../no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from '../no-manual-tagged-construction.ts';
@@ -77,6 +78,7 @@ export const effectRules = {
   'no-inline-codec': noInlineCodec,
   'no-interpolated-json': noInterpolatedJson,
   'no-manual-effect-error-tag': noManualEffectErrorTag,
+  'no-manual-scope-transfer': noManualScopeTransfer,
   'no-manual-semaphore-permits': noManualSemaphorePermits,
   'no-manual-tag-comparison': noManualTagComparison,
   'no-manual-tagged-construction': noManualTaggedConstruction,

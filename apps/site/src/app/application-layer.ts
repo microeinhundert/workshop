@@ -22,6 +22,7 @@ import { measuredGenerator } from '#src/features/generations/lib/measured-genera
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
+import { SnapshotFileSource } from '#src/features/snapshots/api/snapshot-file-source.ts';
 import { cachedClient } from '#src/shared/api/cached-http-client.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { outboundTransport } from '#src/shared/api/outbound-http-client.ts';
@@ -79,9 +80,15 @@ const SNAPSHOT_PROVIDERS = Layer.effect(
 ).pipe(Layer.provide(PROVIDER_CLIENT));
 
 /**
- * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and the blocks of the providers that asked it to wait.
+ * The Snapshot Finder's file source, on the outbound client without the response cache: a downloaded file is never
+ * stored, and every redirect is answered to its vetting.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, MemoryProviderBlocks.layer);
+const SNAPSHOT_FILES = SnapshotFileSource.layerNoDeps;
+
+/**
+ * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and its file source and the blocks of the providers that asked it to wait.
+ */
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, SNAPSHOT_FILES, MemoryProviderBlocks.layer);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.
