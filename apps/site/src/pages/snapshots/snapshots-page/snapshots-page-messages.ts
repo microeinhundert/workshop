@@ -3,6 +3,7 @@ import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.
 import { Schema } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { AssessmentRunsSchema } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotAssessmentDraftSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotFilterNameSchema } from '#src/shared/model/snapshot-query.ts';
@@ -34,8 +35,16 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     name: SnapshotFilterNameSchema,
     value: Schema.String,
   },
+  ChangedSnapshotsRoute: {
+    route: StudioRoute,
+  },
   ClickedSaveDefaults: {},
   ClosedSnapshot: {},
+  CompletedReadRejectionTime: {
+    chosenAt: Schema.DateTimeUtcFromString,
+    id: SnapshotIdSchema,
+    isRejected: Schema.Boolean,
+  },
   CompletedSaveSnapshotChoice: {
     choice: SnapshotChoiceSchema,
     failure: Schema.Option(Schema.String),
@@ -65,22 +74,13 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * The last save of a rating and notes the page ran: the snapshot it was for, whether it is still running, and why it
- * failed, if it did.
- */
-const SnapshotsPageAssessmentSchema = Schema.Struct({
-  failure: Schema.Option(Schema.String),
-  id: Schema.Option(SnapshotIdSchema),
-  isSaving: Schema.Boolean,
-});
-
-/**
  * The Snapshot Finder page's UI state: the snapshot its lightbox showed last (`shown`), which the lightbox keeps on
- * screen until its close has played out, and how the last save of a rating and notes stands (`assessment`), whether the person changed a filter on this visit (`isTouched`), after which
- * the address's filters, not their saved defaults, are the search's; the address names the open snapshot, never the Model.
+ * screen until its close has played out, and how the saves of the ratings and notes stand by snapshot (`assessments`), the path the page shows (`path`), whether the person
+ * changed a filter on this path (`isTouched`), after which the address's filters, not their saved defaults, are the search's; the address names the open snapshot, never the Model.
  */
 export const SnapshotsPageModel = Schema.Struct({
-  assessment: SnapshotsPageAssessmentSchema,
+  assessments: AssessmentRunsSchema,
   isTouched: Schema.Boolean,
+  path: Schema.String,
   shown: Schema.Option(SnapshotIdSchema),
 });

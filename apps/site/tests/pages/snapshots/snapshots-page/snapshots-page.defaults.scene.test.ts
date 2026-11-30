@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { Router } from '@effect/ui';
+import { ToastProvider } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
@@ -8,9 +9,10 @@ import { Effect } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { choiceFailureToast } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
-import { saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -121,6 +123,21 @@ describe('Snapshots page saved search defaults', () => {
       });
 
       scene.keepPending('snapshots').click(SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), saved(PHONE_DEFAULTS));
+    });
+  });
+
+  it.effect('tells in a toast that the defaults could not be saved', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: StudioRoute.Snapshots({
+          search: {
+            ...DEFAULT_SNAPSHOT_QUERY,
+            camera: 'phone',
+          },
+        }),
+      });
+
+      scene.keepPending('snapshots').click(SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), failedSaving(PHONE_DEFAULTS, 'Studio could not save your defaults')).sent(ToastProvider, choiceFailureToast('Studio could not save your defaults'));
     });
   });
 });

@@ -11,8 +11,16 @@ import { Effect } from 'effect';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTED, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_REJECTED, BEN_REJECTION, failedSaving, PAGE, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTED, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_REJECTED, BEN_REJECTION, failedSaving, PAGE, readingTime, readTime, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
+
+/**
+ * The event of the lightbox that asks the page to save Ada's rating and notes.
+ */
+const ASK_TO_SAVE_ASSESSMENT = SnapshotLightboxEvents.RequestedSaveAssessment({
+  notes: 'Wide pavement',
+  rating: 4,
+});
 
 describe('Snapshots page choices', () => {
   describe('favorites and rejections', () => {
@@ -49,7 +57,13 @@ describe('Snapshots page choices', () => {
           route: StudioRoute.Snapshots(),
         });
 
-        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 1'), 'r').expectExact(saving(ADA_REJECTION)).resolve(saving(ADA_REJECTION), saved(ADA_REJECTION)).sent(ToastProvider, ADA_REJECTED);
+        scene
+          .loaded('snapshots', [PAGE])
+          .keydown(tileOf('Photo 1'), 'r')
+          .expectExact(readingTime(ADA_REJECTION))
+          .resolve(readingTime(ADA_REJECTION), readTime(ADA_REJECTION))
+          .resolve(saving(ADA_REJECTION), saved(ADA_REJECTION))
+          .sent(ToastProvider, ADA_REJECTED);
       });
     });
 
@@ -83,6 +97,7 @@ describe('Snapshots page choices', () => {
         scene
           .loaded('snapshots', [PAGE])
           .keydown(tileOf('Photo 1'), 'r')
+          .resolve(readingTime(ADA_REJECTION), readTime(ADA_REJECTION))
           .resolve(saving(ADA_REJECTION), failedSaving(ADA_REJECTION, 'Studio could not reject the snapshot'))
           .sent(
             ToastProvider,
@@ -95,7 +110,7 @@ describe('Snapshots page choices', () => {
       });
     });
 
-    it.effect('saves the rating and notes the lightbox asks to save, and keeps their status after the save ends', () => {
+    it.effect('saves the rating and notes the lightbox asks to save', () => {
       return Effect.gen(function* () {
         const scene = yield* snapshotsPageScene({
           route: StudioRoute.Snapshots({
@@ -105,20 +120,11 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene
-          .loaded('snapshots', [PAGE])
-          .childEmit(
-            SnapshotLightbox,
-            SnapshotLightboxEvents.RequestedSaveAssessment({
-              notes: 'Wide pavement',
-              rating: 4,
-            }),
-          )
-          .resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, ASK_TO_SAVE_ASSESSMENT).resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
       });
     });
 
-    it.effect('keeps the failure of a rating that could not be saved for the assessment to show', () => {
+    it.effect('ends the saving of a rating that could not be saved', () => {
       return Effect.gen(function* () {
         const scene = yield* snapshotsPageScene({
           route: StudioRoute.Snapshots({
@@ -128,16 +134,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene
-          .loaded('snapshots', [PAGE])
-          .childEmit(
-            SnapshotLightbox,
-            SnapshotLightboxEvents.RequestedSaveAssessment({
-              notes: 'Wide pavement',
-              rating: 4,
-            }),
-          )
-          .resolve(saving(ADA_ASSESSMENT), failedSaving(ADA_ASSESSMENT, 'Studio could not save the rating'));
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, ASK_TO_SAVE_ASSESSMENT).resolve(saving(ADA_ASSESSMENT), failedSaving(ADA_ASSESSMENT, 'Studio could not save the rating'));
       });
     });
 
@@ -215,7 +212,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 2'), 'r').resolve(saving(BEN_REJECTION), saved(BEN_REJECTION)).sent(ToastProvider, BEN_REJECTED);
+        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 2'), 'r').resolve(readingTime(BEN_REJECTION), readTime(BEN_REJECTION)).resolve(saving(BEN_REJECTION), saved(BEN_REJECTION)).sent(ToastProvider, BEN_REJECTED);
       });
     });
 
@@ -232,6 +229,7 @@ describe('Snapshots page choices', () => {
         scene
           .loaded('snapshots', [PAGE])
           .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedReject())
+          .resolve(readingTime(ADA_REJECTION), readTime(ADA_REJECTION))
           .resolve(saving(ADA_REJECTION), saved(ADA_REJECTION))
           .sent(ToastProvider, ADA_REJECTED)
           .resolve(

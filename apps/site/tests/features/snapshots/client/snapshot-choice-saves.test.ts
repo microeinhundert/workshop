@@ -1,13 +1,14 @@
 import { Query } from '@effect/ui';
 import { assert, describe, it } from '@effect/vitest';
-import { Array, type DateTime, Effect, Function, Ref, Struct } from 'effect';
+import { Array, DateTime, Duration, Effect, Function, Ref, Struct } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import { CHOICE_SAVE, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { CHOICE_SAVE, pressedRejection, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_SAVED } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_SAVED, PRESSED_AT } from '#tests/helpers/snapshot-choice-fixtures.ts';
 
 /**
  * The failure every save of the fake client ends with.
@@ -50,6 +51,11 @@ const CHOICES = [
     notes: '',
   }),
 ];
+
+/**
+ * The time of the press the rejection fixtures are chosen at, in milliseconds.
+ */
+const PRESSED_AT_MILLIS = PRESSED_AT.epochMilliseconds;
 
 describe('Snapshot choice saves', () => {
   it.effect('end with the failure of the client, whatever the choice', () => {
@@ -136,6 +142,7 @@ describe('Snapshot choice saves', () => {
 
   it('show a rejected snapshot once, at the front, and a snapshot whose rejection is taken back no more', () => {
     const undo = SnapshotChoiceSchema.cases.Rejection.make({
+      chosenAt: PRESSED_AT,
       id: ADA.id,
       isRejected: false,
     });
@@ -190,5 +197,40 @@ describe('Snapshot choice saves', () => {
       }),
       [],
     );
+  });
+
+  describe('a press to reject a snapshot', () => {
+    it.effect('carries the time of the press by the clock of the browser', () => {
+      return Effect.gen(function* () {
+        yield* TestClock.setTime(PRESSED_AT_MILLIS);
+
+        const pressed = yield* pressedRejection({
+          id: ADA.id,
+          isRejected: true,
+        });
+
+        assert.deepStrictEqual(pressed.chosenAt, PRESSED_AT);
+      });
+    });
+
+    it.effect('is stamped later when the undo is pressed after it, so the Worker keeps the later press', () => {
+      return Effect.gen(function* () {
+        yield* TestClock.setTime(1);
+
+        const rejection = yield* pressedRejection({
+          id: ADA.id,
+          isRejected: true,
+        });
+
+        yield* TestClock.adjust(Duration.seconds(5));
+
+        const undo = yield* pressedRejection({
+          id: ADA.id,
+          isRejected: false,
+        });
+
+        assert.isTrue(DateTime.isGreaterThan(undo.chosenAt, rejection.chosenAt));
+      });
+    });
   });
 });

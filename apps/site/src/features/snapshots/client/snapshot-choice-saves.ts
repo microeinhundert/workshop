@@ -17,6 +17,29 @@ import { SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_T
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 
 /**
+ * A press to reject a snapshot or to take its rejection back: the snapshot and whether it is rejected. The time of the
+ * press joins it before the choice is saved (`pressedRejection`).
+ */
+export const RejectionPressSchema = Schema.Struct({
+  id: SnapshotIdSchema,
+  isRejected: Schema.Boolean,
+});
+
+/**
+ * Reads the time of a press to reject a snapshot, or to take its rejection back, by the browser's clock: the press with
+ * its time, which the choice to save carries. Each issuer reads it in its own `ReadPressTime` command, queued per
+ * snapshot, so its presses reach their saves in the order they were made.
+ */
+export const pressedRejection = (press: typeof RejectionPressSchema.Type) => {
+  return Effect.map(DateTime.now, (chosenAt) => {
+    return {
+      ...press,
+      chosenAt,
+    };
+  });
+};
+
+/**
  * What a person chose of the snapshots, by kind: a rating and notes (`Assessment`), the search defaults (`Defaults`), a
  * snapshot saved as a favorite or taken back (`Favorite`: its id, and the finder's record of it when it is chosen a
  * favorite), and a snapshot rejected or its rejection taken back (`Rejection`). One command per issuer carries a
@@ -27,8 +50,8 @@ export const SnapshotChoiceSchema = Schema.TaggedUnion({
   Defaults: SnapshotPreferencesSchema.fields,
   Favorite: SnapshotFavoriteChoiceSchema.fields,
   Rejection: {
-    id: SnapshotIdSchema,
-    isRejected: Schema.Boolean,
+    ...RejectionPressSchema.fields,
+    chosenAt: Schema.DateTimeUtcFromString,
   },
 });
 
@@ -38,8 +61,8 @@ export const SnapshotChoiceSchema = Schema.TaggedUnion({
 export type SnapshotChoice = typeof SnapshotChoiceSchema.Type;
 
 /**
- * What the saves ask of the Studio RPC client: its calls on the choices, each answering as the Worker does or ending with
- * a failure. The client satisfies it, and a test answers it with a fake that fails.
+ * What the saves ask of the Studio RPC client: its calls on the choices, each answering as the Worker does or ending
+ * with a failure. The client satisfies it, and a test answers it with a fake that fails.
  */
 export interface SnapshotChoiceClient {
   readonly AssessSnapshot: (assessment: typeof SnapshotAssessmentSchema.Type) => Effect.Effect<typeof SnapshotFavoriteSchema.Type, CallFailure>;
@@ -130,10 +153,12 @@ interface ChoiceArgs {
 }
 
 /**
- * The options every save of a choice is declared with: the choice as the args, the runs of one issuer queued, the refresh of the queries the choice shows once a run ends, and what it shows from the moment the run is
- * issued. Each issuer declares its own `Command.Service` from them, answering with its own messages. The page and the
- * root are two instances whose queues do not order their runs, so a rejection and its undo carry the time of their press
- * (`saveChoice`), by which the Worker keeps the later.
+ * The options every save of a choice is declared with: the choice as the args, the runs of one issuer queued, the
+ * refresh of the queries the choice shows once a run ends, and what it shows from the moment the run is issued. Each
+ * issuer declares its own `Command.Service` from them, answering with its own messages. The page rejects and the root
+ * takes a rejection back, two instances whose queues do not order their runs, so a rejection carries the time of its
+ * press by the browser's clock (`pressedRejection`) and the Worker keeps the later press, whatever order the saves
+ * reach it in.
  */
 export const CHOICE_SAVE = {
   args: {
@@ -149,16 +174,10 @@ export const CHOICE_SAVE = {
 };
 
 /**
- * Saves a rejection through the Studio RPC client with the time of the press, which the run reads as it starts.
+ * Saves a rejection through the Studio RPC client, with the time of its press.
  */
-const saveRejection = (client: Pick<SnapshotChoiceClient, 'SetSnapshotRejection'>, id: SnapshotId, isRejected: boolean) => {
-  return Effect.flatMap(DateTime.now, (chosenAt) => {
-    return client.SetSnapshotRejection({
-      chosenAt,
-      id,
-      isRejected,
-    });
-  });
+const saveRejection = (client: Pick<SnapshotChoiceClient, 'SetSnapshotRejection'>, rejection: typeof SnapshotRejectionChoiceSchema.Type) => {
+  return client.SetSnapshotRejection(rejection);
 };
 
 /**
@@ -191,8 +210,8 @@ export const saveChoice = (client: SnapshotChoiceClient, choice: SnapshotChoice)
     Match.tag('Favorite', (favorite) => {
       return saveFavorite(client, favorite);
     }),
-    Match.tag('Rejection', ({ id, isRejected }) => {
-      return saveRejection(client, id, isRejected);
+    Match.tag('Rejection', (rejection) => {
+      return saveRejection(client, Struct.omit(rejection, ['_tag']));
     }),
     Match.exhaustive,
   );

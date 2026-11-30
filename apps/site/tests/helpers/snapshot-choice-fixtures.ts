@@ -1,10 +1,11 @@
 import { HtmlLocator } from '@effect/ui/html/testing';
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { DateTime, Option } from 'effect';
 
 import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { ReadRejectionTime, SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -72,6 +73,11 @@ export const BEN_REJECTED = Toasts.show({
 });
 
 /**
+ * The time of the press that every rejection of the examples is chosen at.
+ */
+export const PRESSED_AT = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
+
+/**
  * The choice to save Ada's snapshot as a favorite.
  */
 export const ADA_FAVORITE = SnapshotChoiceSchema.cases.Favorite.make({
@@ -90,6 +96,7 @@ export const ADA_UNFAVORITE = SnapshotChoiceSchema.cases.Favorite.make({
  * The choice to reject Ada's snapshot.
  */
 export const ADA_REJECTION = SnapshotChoiceSchema.cases.Rejection.make({
+  chosenAt: PRESSED_AT,
   id: ADA.id,
   isRejected: true,
 });
@@ -107,6 +114,7 @@ export const ADA_ASSESSMENT = SnapshotChoiceSchema.cases.Assessment.make({
  * The choice to reject Ben's snapshot.
  */
 export const BEN_REJECTION = SnapshotChoiceSchema.cases.Rejection.make({
+  chosenAt: PRESSED_AT,
   id: BEN.id,
   isRejected: true,
 });
@@ -137,5 +145,26 @@ export const failedSaving = (choice: SnapshotChoice, message: string) => {
   return SnapshotsPageMessage.CompletedSaveSnapshotChoice({
     choice,
     failure: Option.some(message),
+  });
+};
+
+/**
+ * The command the page issues to read the time of a press of the reject key or button.
+ */
+export const readingTime = (rejection: { readonly id: SnapshotId; readonly isRejected: boolean }) => {
+  return ReadRejectionTime.make({
+    id: rejection.id,
+    isRejected: rejection.isRejected,
+  });
+};
+
+/**
+ * The message the page hears once the time of a press is read: the time {@link PRESSED_AT}.
+ */
+export const readTime = (rejection: { readonly id: SnapshotId; readonly isRejected: boolean }) => {
+  return SnapshotsPageMessage.CompletedReadRejectionTime({
+    chosenAt: PRESSED_AT,
+    id: rejection.id,
+    isRejected: rejection.isRejected,
   });
 };

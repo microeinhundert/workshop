@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Function, Option } from 'effect';
+import { Function, Option, Predicate } from 'effect';
 
 import { StudioAppMessage, type StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
@@ -78,12 +78,24 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
- * The view of the Snapshot Finder's page, keyed by its path.
+ * What keys the page a route shows: its path, but one key for the Snapshot Finder's search and its favorites, which are one
+ * page in two modes, so switching between them keeps the page, and the saves of what the person chose, that run in it.
+ */
+export const pageKeyOf = (route: typeof StudioRoute.Type) => {
+  if (Predicate.isTagged(route, 'SnapshotFavorites')) {
+    return StudioRoute.printPath(StudioRoute.Snapshots());
+  }
+
+  return StudioRoute.printPath(route);
+};
+
+/**
+ * The view of the Snapshot Finder's page, keyed as {@link pageKeyOf} keys it.
  */
 const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
   return (snapshots: SnapshotFavoritesRoute | SnapshotsRoute) => {
     return SnapshotsPage(h, {
-      key: StudioRoute.printPath(snapshots),
+      key: pageKeyOf(snapshots),
       props: {
         route: snapshots,
       },

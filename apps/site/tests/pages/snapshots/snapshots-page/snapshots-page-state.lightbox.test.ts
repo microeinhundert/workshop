@@ -1,0 +1,74 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
+import type { SnapshotsPageModel } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { lightboxProps, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
+
+/**
+ * The results of a page whose queries still load.
+ */
+const LOADING: SnapshotsPageResults = {
+  favorites: AsyncResult.initial(),
+  preferences: AsyncResult.initial(),
+  rejections: AsyncResult.initial(),
+  snapshots: AsyncResult.initial(),
+};
+
+/**
+ * The Model of a page whose assessments stand as given.
+ */
+const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typeof SnapshotsPageModel.Type => {
+  return {
+    assessments,
+    isTouched: false,
+    path: '/snapshots',
+    shown: Option.none(),
+  };
+};
+
+/**
+ * What the lightbox is given while it shows the snapshot of an id.
+ */
+const lightboxShowing = (id: typeof ADA.id, assessments: typeof SnapshotsPageModel.Type.assessments) => {
+  return lightboxProps(
+    {
+      route: StudioRoute.Snapshots({
+        search: {
+          snapshot: id,
+        },
+      }),
+    },
+    modelWith(assessments),
+    LOADING,
+  );
+};
+
+describe('Snapshots page lightbox props', () => {
+  it('give the lightbox the saving of the snapshot it shows', () => {
+    const { assessment } = lightboxShowing(ADA.id, startedRun({}, ADA.id));
+
+    assert.deepStrictEqual(assessment, {
+      failure: Option.none(),
+      isSaving: true,
+    });
+  });
+
+  it('leave the saving of one snapshot out of the assessment of the snapshot the lightbox shows', () => {
+    const { assessment } = lightboxShowing(BEN.id, startedRun({}, ADA.id));
+
+    assert.deepStrictEqual(assessment, {
+      failure: Option.none(),
+      isSaving: false,
+    });
+  });
+
+  it('give the lightbox the failure of the last save of the snapshot it shows, not of another', () => {
+    const failed = endedRun(startedRun({}, ADA.id), ADA.id, Option.some('Studio could not save the rating'));
+
+    assert.deepStrictEqual([lightboxShowing(ADA.id, failed).assessment.failure, lightboxShowing(BEN.id, failed).assessment.failure], [Option.some('Studio could not save the rating'), Option.none()]);
+  });
+});

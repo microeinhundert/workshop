@@ -12,7 +12,7 @@ interface StudioAppUndoFailureOptions {
 
 /**
  * The notice that says a rejection could not be taken back: the root cannot post to its own toasts, so it says it as an
- * alert of its own, until the next undo or the next page.
+ * alert of its own, until the next undo works or the path changes.
  */
 export const StudioAppUndoFailure = <Msg>(h: Html.H<Msg>, options: StudioAppUndoFailureOptions) => {
   return Option.match(options.props, {

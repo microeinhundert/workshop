@@ -3,25 +3,26 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/shared/ui/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/shared/ui/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { Option } from 'effect';
+import { Effect, Function, Option, Tuple } from 'effect';
 
-import { StudioAppRouteContent } from '#src/app/ui/studio-app/studio-app-content.ts';
+import { pageKeyOf, StudioAppRouteContent } from '#src/app/ui/studio-app/studio-app-content.ts';
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppUndoFailure } from '#src/app/ui/studio-app/studio-app-notice.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
-import { CHOICE_SAVE, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { rejectedSnapshotOf } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
- * Whether a change of route leads to another page: a path of its own, which mounts a fresh page, rather than a change
- * to the search of the page shown, which updates it in place.
+ * Whether a change of route leads to another page: a page key of its own (`pageKeyOf`), which mounts a fresh page,
+ * rather than a change to the search of the page shown, which updates it in place; the Snapshot Finder's search and
+ * favorites are one page.
  */
 const isOtherPage = (shown: typeof StudioRoute.Type, next: typeof StudioRoute.Type) => {
-  return StudioRoute.printPath(shown) !== StudioRoute.printPath(next);
+  return pageKeyOf(shown) !== pageKeyOf(next);
 };
 
 /**
@@ -50,10 +51,33 @@ const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'Faile
 };
 
 /**
- * Takes the rejection of a snapshot back when the Undo button of its toast is pressed. The toast belongs to the root, not
- * to the page that rejected the snapshot, so the root issues the run, declared as every save of a choice is
+ * Reads the time of a press of an Undo button by the browser's clock, the time its undo carries, so the Worker keeps
+ * the later press of the rejection and its undo, by the browser's clock, whatever order their saves reach it in. Its
+ * runs queue per snapshot, as the page's `ReadRejectionTime` does.
+ */
+export const ReadUndoTime = Command.make(
+  '@studio/site/app/ui/studio-app/studio-app/ReadUndoTime',
+  {
+    args: RejectionPressSchema.fields,
+    group: Tuple.make('id'),
+    mode: 'queue',
+  },
+  (press) => {
+    return Effect.map(pressedRejection(press), ({ chosenAt, id }) => {
+      return StudioAppMessage.CompletedReadUndoTime({
+        chosenAt,
+        id,
+      });
+    });
+  },
+);
+
+/**
+ * Takes the rejection of a snapshot back when the Undo button of its toast is pressed. The toast belongs to the root,
+ * not to the page that rejected the snapshot, so the root issues the run, declared as every save of a choice is
  * (`CHOICE_SAVE`) and answering with its own message, a failure included. It is a run of its own instance, which
- * nothing orders with the page's run that rejected the snapshot; the time of the press each run carries does.
+ * nothing orders with the page's run that rejected the snapshot; the time of the press each carries, read by the
+ * browser's clock, does: the Worker keeps the later press.
  */
 export class UndoSnapshotRejection extends Command.Service<UndoSnapshotRejection>()('@studio/site/app/ui/studio-app/studio-app/UndoSnapshotRejection', {
   ...CHOICE_SAVE,
@@ -83,6 +107,16 @@ export class UndoSnapshotRejection extends Command.Service<UndoSnapshotRejection
 }
 
 /**
+ * The failure of the last undo of a rejection once the route changed: kept while the page is the same, so a change to
+ * its search does not hide it, and cleared on a change of path.
+ */
+const keptOnSamePage = (model: typeof StudioAppModel.Type, route: typeof StudioRoute.Type) => {
+  return Option.filter(model.failedUndo, () => {
+    return !isOtherPage(model.route, route);
+  });
+};
+
+/**
  * The message for a press of the Undo button of the toast of an id.
  */
 const pressedUndo = (toast: string) => {
@@ -94,9 +128,10 @@ const pressedUndo = (toast: string) => {
 /**
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
  * English and renders the route's page between the skip link and the dock that every Studio page shares, in a
- * `PageTransition` that lets every page after the first rise in, followed by
- * the stack of toasts, whose Undo button of a rejected snapshot takes the rejection back, that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
- * queries of the page a link or a push leads to (`studioPrefetch`). Without the query layers that prefetch needs.
+ * `PageTransition` that lets every page after the first rise in, followed by the stack of toasts, whose Undo button of
+ * a rejected snapshot takes the rejection back, that every update beneath it posts to with `$.send(ToastProvider,
+ * Toasts.show(…))`; it prefetches the queries of the page a link or a push leads to (`studioPrefetch`). Without the
+ * query layers that prefetch needs.
  */
 export const StudioAppNoDeps = Html.component({
   message: StudioAppMessage,
@@ -134,10 +169,21 @@ export const StudioAppNoDeps = Html.component({
     ChangedRoute: ($, { route }) => {
       return {
         failedLookup: Option.none(),
-        failedUndo: Option.none(),
+        failedUndo: keptOnSamePage($.model, route),
         isEntering: $.model.isEntering || isOtherPage($.model.route, route),
         route,
       };
+    },
+    CompletedReadUndoTime: ($, { chosenAt, id }) => {
+      return $.run(
+        UndoSnapshotRejection.make({
+          choice: SnapshotChoiceSchema.cases.Rejection.make({
+            chosenAt,
+            id,
+            isRejected: false,
+          }),
+        }),
+      );
     },
     FailedLookupGroupPage: failedLookup,
     FailedLookupResultPage: failedLookup,
@@ -148,16 +194,12 @@ export const StudioAppNoDeps = Html.component({
     },
     PressedToastUndo: ($, { toast }) => {
       return Option.match(rejectedSnapshotOf(toast), {
-        onNone: () => {
-          return $.model;
-        },
-        onSome: (snapshotId) => {
+        onNone: Function.constant($.model),
+        onSome: (id) => {
           return $.run(
-            UndoSnapshotRejection.make({
-              choice: SnapshotChoiceSchema.cases.Rejection.make({
-                id: snapshotId,
-                isRejected: false,
-              }),
+            ReadUndoTime.make({
+              id,
+              isRejected: false,
             }),
           );
         },
@@ -184,7 +226,7 @@ export const StudioAppNoDeps = Html.component({
           PageTransition(h, {
             props: {
               isEntering: model.isEntering,
-              path: StudioRoute.printPath(model.route),
+              path: pageKeyOf(model.route),
             },
           }).children(
             StudioAppRouteContent(h, {

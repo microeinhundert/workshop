@@ -1,41 +1,22 @@
-import { Command, Component, Head } from '@effect/ui';
+import { Command, Component, Head, Router } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
-import { Effect, Function, Option, Predicate, Struct } from 'effect';
+import { Effect, Function, Option, Predicate, Struct, Tuple } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import { CHOICE_SAVE, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
-import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots-page-body.ts';
-import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
-import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { SnapshotsPageNotice } from '#src/pages/snapshots/snapshots-page/snapshots-page-notice.ts';
 import { SNAPSHOTS_PAGE_QUERIES } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
-import {
-  assessmentRunOf,
-  bodyProps,
-  choiceFailureToast,
-  copiedId,
-  copyToast,
-  favoriteChoiceOf,
-  filterWrite,
-  IDLE_ASSESSMENT_RUN,
-  lightboxProps,
-  pageTitle,
-  placeOf,
-  rejectedToast,
-  settledChoice,
-  shownAfterReject,
-  shownQuery,
-} from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
+import { choiceFailureToast, copiedId, copyToast, favoriteChoiceOf, filterWrite, initialModel, pageTitle, pathChange, placeOf, rejectedToast, settledChoice, shownAfterReject, shownQuery } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
-import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+import { namedSnapshot, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
@@ -59,9 +40,28 @@ export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/s
 }
 
 /**
+ * Reads the time of a press of the reject key or button by the browser's clock (`pressedRejection`), the time the
+ * rejection it saves carries, so the Worker keeps the later press of this rejection and the root's undo. Its runs queue
+ * per snapshot.
+ */
+export const ReadRejectionTime = Command.make(
+  '@studio/site/pages/snapshots/snapshots-page/snapshots-page/ReadRejectionTime',
+  {
+    args: RejectionPressSchema.fields,
+    group: Tuple.make('id'),
+    mode: 'queue',
+  },
+  (press) => {
+    return Effect.map(pressedRejection(press), (pressed) => {
+      return SnapshotsPageMessage.CompletedReadRejectionTime(pressed);
+    });
+  },
+);
+
+/**
  * Saves what a person chose of a snapshot or of the search, declared as every save of a choice is (`CHOICE_SAVE`), and
  * answers with the page's own message, a failure included: the page shows a failed favorite, rejection or defaults as a
- * toast and a failed rating in its assessment, and offers to undo a rejection once it is saved.
+ * toast and a failed rating in its assessment.
  */
 export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/SaveSnapshotChoice', {
   ...CHOICE_SAVE,
@@ -101,11 +101,18 @@ export const SnapshotsPageNoDeps = Html.component({
   head: ($) => {
     return [Head.title(pageTitle($.props.route))];
   },
-  init: Function.constant({
-    assessment: IDLE_ASSESSMENT_RUN,
-    isTouched: false,
-    shown: Option.none(),
-  }),
+  init: ($) => {
+    return initialModel($.props.route);
+  },
+  subscriptions: ($) => {
+    return [
+      Router.subscription(StudioRoute, $.props.route, (route) => {
+        return SnapshotsPageMessage.ChangedSnapshotsRoute({
+          route,
+        });
+      }),
+    ];
+  },
   update: {
     ChangedSnapshotFilter: ($, change) => {
       return Option.match(
@@ -127,6 +134,9 @@ export const SnapshotsPageNoDeps = Html.component({
         },
       );
     },
+    ChangedSnapshotsRoute: ($, { route }) => {
+      return $.evolve(pathChange($.model, route));
+    },
     ClickedSaveDefaults: ($) => {
       return $.run(
         SaveSnapshotChoice.make({
@@ -139,15 +149,18 @@ export const SnapshotsPageNoDeps = Html.component({
         shown: Option.none(),
       });
     },
+    CompletedReadRejectionTime: ($, press) => {
+      return $.run(
+        SaveSnapshotChoice.make({
+          choice: SnapshotChoiceSchema.cases.Rejection.make(Struct.omit(press, ['_tag'])),
+        }),
+      );
+    },
     CompletedSaveSnapshotChoice: ($, { choice, failure }) => {
       if (Predicate.isTagged(choice, 'Assessment')) {
         return $.evolve({
-          assessment: (assessment) => {
-            return {
-              ...assessment,
-              failure,
-              isSaving: false,
-            };
+          assessments: (runs) => {
+            return endedRun(runs, choice.id, failure);
           },
         });
       }
@@ -222,11 +235,9 @@ export const SnapshotsPageNoDeps = Html.component({
           return shownAfterReject(shown, moved);
         },
       }).run(
-        SaveSnapshotChoice.make({
-          choice: SnapshotChoiceSchema.cases.Rejection.make({
-            id,
-            isRejected: true,
-          }),
+        ReadRejectionTime.make({
+          id,
+          isRejected: true,
         }),
       );
 
@@ -239,7 +250,9 @@ export const SnapshotsPageNoDeps = Html.component({
     },
     RequestedSaveAssessmentSnapshot: ($, assessment) => {
       return $.evolve({
-        assessment: assessmentRunOf(assessment.id),
+        assessments: (runs) => {
+          return startedRun(runs, assessment.id);
+        },
       }).run(
         SaveSnapshotChoice.make({
           choice: SnapshotChoiceSchema.cases.Assessment.make(Struct.omit(assessment, ['_tag'])),
@@ -263,26 +276,12 @@ export const SnapshotsPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const query = shownQuery(h.props, model, h.queries);
-
-    return PageShell(h, {
-      content: [
-        ...SnapshotsPageNotice(h, {
-          props: h.props.route.search.snapshot,
-        }),
-        SnapshotsPageBody(h, {
-          props: bodyProps(h.props, h.queries, query),
-        }),
-        SnapshotsPageLightbox(h, {
-          props: lightboxProps(h.props, model, h.queries),
-        }),
-      ],
-      heading: SnapshotsPageHeading(h, {
-        props: {
-          query,
-          route: h.props.route,
-        },
-      }),
+    return SnapshotsPageShell(h, {
+      props: {
+        model,
+        props: h.props,
+        queries: h.queries,
+      },
     });
   },
 });

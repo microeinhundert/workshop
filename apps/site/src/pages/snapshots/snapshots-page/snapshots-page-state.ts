@@ -10,7 +10,8 @@ import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPrefere
 import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
-import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotAssessmentStatus, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
@@ -21,7 +22,7 @@ import type { SnapshotFilterChange } from '#src/features/snapshots/ui/snapshot-f
 import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
-import { adoptedSnapshots, filteredSnapshots } from '#src/shared/model/routes/studio-route.ts';
+import { adoptedSnapshots, filteredSnapshots, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -103,8 +104,9 @@ export const addressQuery = (props: typeof SnapshotsPageProps.Type): SnapshotQue
 };
 
 /**
- * The filters the search runs with: the address's, or the person's saved defaults while it names none (`searchedQuery`);
- * the address's while the defaults load, which the page's search waits for, so its filters show meanwhile.
+ * The filters the search runs with: the address's, or the person's saved defaults while it names none
+ * (`searchedQuery`); the address's while the defaults load, which the page's search waits for, so its filters show
+ * meanwhile.
  */
 export const shownQuery = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults): SnapshotQuery => {
   const address = addressQuery(props);
@@ -129,8 +131,8 @@ export const isSavedAsDefaults = (query: SnapshotQuery, results: SnapshotsPageRe
 };
 
 /**
- * The filters the search runs with, none on the favorites page, which searches nothing, and while the defaults load for an
- * address that names no filter.
+ * The filters the search runs with, none on the favorites page, which searches nothing, and while the defaults load for
+ * an address that names no filter.
  */
 export const searchedQueryOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: Pick<SnapshotsPageResults, 'preferences'>): Option.Option<SnapshotQuery> => {
   if (isFavoritesRoute(props.route)) {
@@ -211,18 +213,35 @@ export const copyToast = (isCopied: boolean) => {
 };
 
 /**
- * How the last save of a rating and notes stands for the snapshot the lightbox shows: the page's record of it while it
- * is for that snapshot, idle otherwise.
+ * The Model of a page that shows the route: no save of a rating or notes under way, no filter touched, the path of the
+ * route and no snapshot remembered.
  */
-const assessmentStatusOf = (model: typeof SnapshotsPageModel.Type, id: Option.Option<SnapshotId>): SnapshotAssessmentStatus => {
-  if (!Option.isSome(id) || !Option.contains(model.assessment.id, id.value)) {
-    return {
-      failure: Option.none(),
-      isSaving: false,
-    };
+export const initialModel = (route: typeof SnapshotsPageProps.Type.route): typeof SnapshotsPageModel.Type => {
+  return {
+    assessments: {},
+    isTouched: false,
+    path: StudioRoute.printPath(route),
+    shown: Option.none(),
+  };
+};
+
+/**
+ * What a change of route changes in the Model: nothing while it keeps the path the page shows (a change of search is
+ * the address's own), else a fresh visit, as a page that mounted on the new path starts with: no filter touched, no
+ * snapshot remembered.
+ */
+export const pathChange = (model: typeof SnapshotsPageModel.Type, route: typeof StudioRoute.Type): Partial<typeof SnapshotsPageModel.Type> => {
+  const path = StudioRoute.printPath(route);
+
+  if (path === model.path) {
+    return {};
   }
 
-  return Struct.pick(model.assessment, ['failure', 'isSaving']);
+  return {
+    isTouched: false,
+    path,
+    shown: Option.none(),
+  };
 };
 
 /**
@@ -234,7 +253,7 @@ export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: type
 
   return {
     ...place,
-    assessment: assessmentStatusOf(model, place.id),
+    assessment: statusOfRun(model.assessments, place.id),
     favorite: placeFavorite(place, results),
   };
 };
@@ -272,15 +291,6 @@ export const settledChoice = (choice: SnapshotChoice) => {
 };
 
 /**
- * The state of the page before the person saved a rating and notes: none ran, none failed.
- */
-export const IDLE_ASSESSMENT_RUN = {
-  failure: Option.none(),
-  id: Option.none(),
-  isSaving: false,
-};
-
-/**
  * What a press of the favorite control of a snapshot chooses on the page: no favorite for one that is saved, else a
  * favorite with the record the page shows of it, none for a snapshot the page does not show.
  */
@@ -305,8 +315,8 @@ export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id:
 };
 
 /**
- * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one it
- * showed.
+ * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one
+ * it showed.
  */
 export const shownAfterReject = (shown: Option.Option<SnapshotId>, moved: Option.Option<Option.Option<SnapshotId>>) => {
   return Option.match(moved, {
@@ -325,9 +335,9 @@ export interface SnapshotsPageContext {
 }
 
 /**
- * The command that writes a changed filter to the address, none on the favorites page, whose address holds no filter: all
- * the filters the search runs with while the person's saved defaults stand in for an address that names none, so the
- * first change keeps them, and the changed filter alone otherwise.
+ * The command that writes a changed filter to the address, none on the favorites page, whose address holds no filter:
+ * all the filters the search runs with while the person's saved defaults stand in for an address that names none, so
+ * the first change keeps them, and the changed filter alone otherwise.
  */
 export const filterWrite = (page: SnapshotsPageContext, change: SnapshotFilterChange) => {
   const { model, props, results } = page;
@@ -345,17 +355,6 @@ export const filterWrite = (page: SnapshotsPageContext, change: SnapshotFilterCh
   }
 
   return Option.some(filteredSnapshots(route, change.name, changed));
-};
-
-/**
- * The state of the page while a rating and notes of a snapshot are being saved.
- */
-export const assessmentRunOf = (id: SnapshotId) => {
-  return {
-    failure: Option.none(),
-    id: Option.some(id),
-    isSaving: true,
-  };
 };
 
 /**
