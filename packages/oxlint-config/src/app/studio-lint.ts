@@ -238,6 +238,10 @@ export const STUDIO_LINT: OxlintConfig = {
     // Recommends the `for…of` loop that `studio/no-loops` bans, also for `Array.forEach` of `effect`.
     'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
+    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `studio/prefer-pipe` asks for
+    // once the folded data is a `pipe`, and advises the `for` loop that `studio/no-loops` bans;
+    // `effecttsgo/prefer-effect-array` reports the native `.reduce`.
+    'unicorn/no-array-reduce': 'off',
     'unicorn/no-array-reverse': [
       'error',
       {
