@@ -30,14 +30,23 @@ const firstTypeArgument = (call: ESTree.CallExpression): Option.Option<ESTree.TS
 };
 
 /**
+ * The first argument of a call, when it is an expression and not a spread.
+ */
+const firstExpression = (call: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
+  return Option.filter(Array.head(call.arguments), (argument): argument is ESTree.Expression => {
+    return argument.type !== 'SpreadElement';
+  });
+};
+
+/**
  * The table a keyed call is applied to when it is written data-last: the argument of the call that calls it
  * (`Record.get<string, V>(key)(TABLE)`) or the value of the `pipe` that has it as a step
  * (`pipe(TABLE, Record.get<string, V>(key))`); none for a call that is not applied that way.
  */
-const appliedTable = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+const appliedTable = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
   return Option.flatMap(parentOfType(call, 'CallExpression'), (parent) => {
     if (parent.callee === call) {
-      return Array.head(parent.arguments);
+      return firstExpression(parent);
     }
 
     return pipeCall(references, parent).pipe(
@@ -55,9 +64,9 @@ const appliedTable = (references: References, call: ESTree.CallExpression): Opti
  * The table a keyed call reads, written data-last or data-first (`Record.get<string, V>(TABLE, key)`): the first
  * argument of a call that nothing applies.
  */
-const tableOf = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+const tableOf = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Expression> => {
   return Option.orElse(appliedTable(references, call), () => {
-    return Array.head(call.arguments);
+    return firstExpression(call);
   });
 };
 
@@ -65,14 +74,9 @@ const tableOf = (references: References, call: ESTree.CallExpression): Option.Op
  * Whether the table a call reads is a table of known keys.
  */
 const hasKnownRecordArgument = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
-  return Option.exists(
-    Option.filter(tableOf(packageReferences(sourceCode, 'effect'), call), (table): table is ESTree.Expression => {
-      return table.type !== 'SpreadElement';
-    }),
-    (table) => {
-      return hasKnownEvidence(sourceCode, table);
-    },
-  );
+  return Option.exists(tableOf(packageReferences(sourceCode, 'effect'), call), (table) => {
+    return hasKnownEvidence(sourceCode, table);
+  });
 };
 
 /**

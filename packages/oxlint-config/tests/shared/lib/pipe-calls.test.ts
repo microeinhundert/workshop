@@ -82,6 +82,10 @@ ruleTester.run('pipe-calls', reportsPipes, {
       name: 'the pipe function without a value',
     },
     {
+      code: "import { pipe } from 'effect'; const shown = pipe(...items, first);",
+      name: 'the pipe function with a spread first argument',
+    },
+    {
       code: 'const shown = pipe(items, first);',
       name: 'an undeclared pipe the references do not count',
     },
