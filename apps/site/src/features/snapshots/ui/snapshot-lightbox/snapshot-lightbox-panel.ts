@@ -274,8 +274,8 @@ const SnapshotLightboxPanelAssessment = <Msg>(h: Html.H<Msg>, options: SnapshotL
             RequestedSave: options.onSaveAssessment,
           },
           props: {
-            favorite: options.props.favorite,
             id,
+            initialFavorite: options.props.favorite,
             status: options.props.assessment,
           },
         }),

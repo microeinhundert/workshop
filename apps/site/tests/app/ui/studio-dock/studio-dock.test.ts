@@ -22,17 +22,19 @@ const DockModel = Schema.Struct({
 });
 
 /**
- * A component that renders the dock with the page its props name marked as current.
+ * A component that renders the dock with the page its initial props name marked as current.
  */
 const DockHost = Html.component({
   message: Schema.Never,
   model: DockModel,
   name: 'DockHost',
-  props: DockModel,
+  props: Schema.Struct({
+    initialActive: DockPageSchema,
+  }),
 }).make({
   init: ($) => {
     return {
-      active: $.props.active,
+      active: $.props.initialActive,
     };
   },
   update: ($) => {
@@ -52,7 +54,7 @@ const DockHost = Html.component({
  */
 const renderedDock = Effect.fn('renderedDock')(function* (active: typeof DockPageSchema.Type) {
   const { container } = yield* ssr(DockHost, {
-    active,
+    initialActive: active,
   });
 
   return container;

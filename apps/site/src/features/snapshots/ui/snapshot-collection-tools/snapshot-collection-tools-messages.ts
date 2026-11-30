@@ -13,11 +13,11 @@ export const SnapshotCollectionToolsProps = Schema.Struct({
 
 /**
  * What the tools hold of what the person did: whether the dialog that asks before the collection is deleted is open,
- * and the name they typed for the collection.
+ * and the name they typed for the collection, none until they type one (the form shows the collection's own name).
  */
 export const SnapshotCollectionToolsModel = Schema.Struct({
   isDeleting: Schema.Boolean,
-  name: Schema.String,
+  name: Schema.Option(Schema.String),
 });
 
 /**

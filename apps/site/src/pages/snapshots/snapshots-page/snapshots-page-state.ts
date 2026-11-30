@@ -22,7 +22,7 @@ import { galleryItems, hasMoreToLoad, isLoadingMore, moreFailure } from '#src/fe
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
-import { adoptedSnapshots, filteredSnapshots, namedSnapshot, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { adoptedSnapshots, filteredSnapshots, namedSnapshot, type SnapshotCollectionRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -218,17 +218,17 @@ export const pageTitle = (route: typeof SnapshotsPageProps.Type.route) => {
 };
 
 /**
- * The Model of a page that starts a visit on the path of a route: no save of a rating or notes under way, no filter
- * touched and no snapshot remembered.
+ * The Model of a page that starts a visit: no save of a rating or notes under way, no filter touched, no snapshot
+ * remembered and no path seen yet, which the Subscription's first report of the path the page shows fills in.
  */
-export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPageModel.Type => {
+export const initialModel = (): typeof SnapshotsPageModel.Type => {
   return {
     assessments: {},
     card: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
     loadingAfter: Option.none(),
-    path: StudioRoute.printPath(route),
+    path: '',
     shown: Option.none(),
   };
 };

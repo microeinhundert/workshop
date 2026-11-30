@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, Stream } from 'effect';
+import { Array, Effect, Option, Stream } from 'effect';
 
 import { startedRun, statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
@@ -26,7 +26,7 @@ const OWN_ROUTES = [
 const reportedChange = (route: (typeof OWN_ROUTES)[number]) => {
   return Effect.map(Stream.runHead(snapshotsPathChange(route).stream), (reported) => {
     return Option.map(reported, ({ path }) => {
-      return pathChange(initialModel(route), path);
+      return pathChange(initialModel(), path);
     });
   });
 };
@@ -34,7 +34,7 @@ const reportedChange = (route: (typeof OWN_ROUTES)[number]) => {
 describe('Snapshots page model history restores', () => {
   it('shows a snapshot as idle though the model was saved while its rating was being saved', () => {
     const saved = {
-      ...initialModel(StudioRoute.Snapshots()),
+      ...initialModel(),
       assessments: startedRun({}, ADA.id),
     };
 
@@ -115,13 +115,25 @@ describe('Snapshots page model history restores', () => {
     });
   });
 
-  it.effect('keeps the model a page starts with when the Subscription reports the path of its own route', () => {
+  it.effect('starts its visit on the path of its own route when the Subscription reports it', () => {
     return Effect.gen(function* () {
       const changes = yield* Effect.forEach(OWN_ROUTES, reportedChange, {
         concurrency: 1,
       });
 
-      assert.deepStrictEqual(changes, [Option.some({}), Option.some({}), Option.some({})]);
+      assert.deepStrictEqual(
+        changes,
+        Array.map(OWN_ROUTES, (route) => {
+          return Option.some({
+            card: Option.none(),
+            isTouched: false,
+            lastCreatedId: Option.none(),
+            loadingAfter: Option.none(),
+            path: StudioRoute.printPath(route),
+            shown: Option.none(),
+          });
+        }),
+      );
     });
   });
 });

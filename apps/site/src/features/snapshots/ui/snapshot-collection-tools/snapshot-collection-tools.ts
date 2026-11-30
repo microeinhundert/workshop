@@ -1,4 +1,5 @@
 import { Html } from '@effect/ui/html';
+import { Function, Option } from 'effect';
 
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { SnapshotCollectionToolsDeletion } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-deletion.ts';
@@ -26,10 +27,10 @@ export const SnapshotCollectionTools = Html.component({
     };
   },
 }).make({
-  init: ($) => {
+  init: () => {
     return {
       isDeleting: false,
-      name: $.props.collection.name,
+      name: Option.none(),
     };
   },
   update: {
@@ -59,14 +60,14 @@ export const SnapshotCollectionTools = Html.component({
         SnapshotCollectionToolsEvents.RequestedCollection({
           change: SnapshotCollectionChoiceSchema.cases.Rename.make({
             id: $.props.collection.id,
-            name: $.model.name,
+            name: Option.getOrElse($.model.name, Function.constant($.props.collection.name)),
           }),
         }),
       );
     },
     UpdatedName: ($, { name }) => {
       return $.evolve({
-        name,
+        name: Option.some(name),
       });
     },
   },
@@ -75,7 +76,7 @@ export const SnapshotCollectionTools = Html.component({
       SnapshotCollectionToolsRename(h, {
         props: {
           key: h.props.collection.name,
-          name: model.name,
+          name: Option.getOrElse(model.name, Function.constant(h.props.collection.name)),
         },
       }),
       ...SnapshotCollectionToolsDeletion(h, {

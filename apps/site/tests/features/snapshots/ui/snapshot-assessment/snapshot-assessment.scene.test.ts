@@ -48,8 +48,8 @@ const ratingButton = (rating: number) => {
  */
 const savedScene = (status: SnapshotAssessmentStatus) => {
   return HtmlScene.make(SnapshotAssessment, {
-    favorite: Option.some(SAVED),
     id: ADA.id,
+    initialFavorite: Option.some(SAVED),
     status,
   });
 };
@@ -58,8 +58,8 @@ describe('Snapshot assessment scene', () => {
   it.effect('asks for the snapshot to be saved as a favorite first when it is none', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(SnapshotAssessment, {
-        favorite: Option.none(),
         id: ADA.id,
+        initialFavorite: Option.none(),
         status: IDLE,
       });
 

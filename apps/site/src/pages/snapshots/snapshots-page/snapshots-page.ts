@@ -121,8 +121,8 @@ export const SnapshotsPageNoDeps = Html.component({
   head: ($) => {
     return [Head.title(pageTitle($.props.route))];
   },
-  init: ($) => {
-    return initialModel($.props.route);
+  init: () => {
+    return initialModel();
   },
   subscriptions: ($) => {
     return [snapshotsPathChange($.props.route)];

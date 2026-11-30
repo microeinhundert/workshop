@@ -134,13 +134,13 @@ export const SnapshotAssessment = Html.component({
 }).make({
   init: ($) => {
     return {
-      notes: Option.match($.props.favorite, {
+      notes: Option.match($.props.initialFavorite, {
         onNone: Function.constant(''),
         onSome: ({ notes }) => {
           return notes;
         },
       }),
-      rating: Option.flatMapNullishOr($.props.favorite, ({ rating }) => {
+      rating: Option.flatMapNullishOr($.props.initialFavorite, ({ rating }) => {
         return rating;
       }),
     };
@@ -168,7 +168,7 @@ export const SnapshotAssessment = Html.component({
     },
   },
   view: (h, model) => {
-    if (Option.isNone(h.props.favorite)) {
+    if (Option.isNone(h.props.initialFavorite)) {
       return h.section.class(styles.assessment).children(h.h3.class(styles.title).children('Suitability'), h.p.children('Save this snapshot as a favorite (F) to rate it and keep notes.'));
     }
 
