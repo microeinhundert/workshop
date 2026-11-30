@@ -14,7 +14,7 @@ const pluginFlag = Flag.Directory('plugin', {
 /**
  * Syncs the scope's settings file with the configuration `--config` names.
  */
-const syncConfigured = Effect.fn('syncConfigured')(function* (scope: SettingsScope) {
+const syncScopeSettings = Effect.fn('syncScopeSettings')(function* (scope: SettingsScope) {
   const configFlag = yield* ConfigFlag;
 
   return yield* syncSettings(scope, configFlag);
@@ -23,7 +23,7 @@ const syncConfigured = Effect.fn('syncConfigured')(function* (scope: SettingsSco
 /**
  * Checks the scope's settings file against the configuration `--config` names.
  */
-const checkConfigured = Effect.fn('checkConfigured')(function* (scope: SettingsScope) {
+const checkScopeSettings = Effect.fn('checkScopeSettings')(function* (scope: SettingsScope) {
   const configFlag = yield* ConfigFlag;
 
   return yield* checkSettings(scope, configFlag);
@@ -38,7 +38,7 @@ const syncCommand = Command.make(
     plugin: pluginFlag,
   },
   ({ plugin }) => {
-    return syncConfigured(plugin);
+    return syncScopeSettings(plugin);
   },
 ).pipe(Command.withDescription("Write a hook entry for each event with an active Policy into .claude/settings.json or a plugin's hooks/hooks.json, keeping every other entry"));
 
@@ -51,7 +51,7 @@ const checkCommand = Command.make(
     plugin: pluginFlag,
   },
   ({ plugin }) => {
-    return checkConfigured(plugin);
+    return checkScopeSettings(plugin);
   },
 ).pipe(Command.withDescription("Fail when .claude/settings.json or a plugin's hooks/hooks.json does not hold the hook entries the configuration needs"));
 

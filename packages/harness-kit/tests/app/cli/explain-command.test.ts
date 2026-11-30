@@ -1,10 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject, inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -53,6 +56,40 @@ export default defineConfig({
   ],
 });
 `;
+
+/**
+ * A configuration whose one Policy writes the state entry `probe` from the session state of its context.
+ */
+const STATE_WRITING_CONFIG = `import { DecisionSchema, defineConfig, type HookInput, SessionState } from '@studio/harness-kit';
+import { Duration, Effect } from '@studio/harness-kit/effect';
+
+export default defineConfig({
+  policies: [
+    {
+      events: ['PreToolUse'],
+      failMode: 'closed',
+      id: 'probe',
+      run: (input: HookInput) =>
+        Effect.gen(function* () {
+          const sessionState = yield* SessionState;
+          yield* sessionState.write(input, 'probe', 'written');
+
+          return DecisionSchema.cases.Allow.make({});
+        }),
+      timeout: Duration.seconds(1),
+    },
+  ],
+});
+`;
+
+/**
+ * The state entry `probe` of the call's session in the given project.
+ */
+const readProbe = Effect.fn('readProbe')(function* (call: SessionCall, root: string) {
+  const sessionState = yield* SessionState;
+
+  return yield* sessionState.read(call, 'probe').pipe(inProject(root));
+});
 
 // A test console per case, so each reads only what its own run printed.
 layer(SESSION_STATE_LAYER, {
@@ -125,6 +162,27 @@ layer(SESSION_STATE_LAYER, {
 
       const errors = yield* TestConsole.errorLines;
       assert.include(String(errors), 'not JSON with a known hook_event_name');
+    });
+  });
+
+  it.effect('builds every Policy on a state that writes nothing: a configured Policy that writes state writes nothing', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        '.git/HEAD': 'ref: refs/heads/main\n',
+        'harness.config.ts': STATE_WRITING_CONFIG,
+      });
+
+      const call = {
+        ...preToolUse('git status'),
+        cwd: root,
+      };
+
+      yield* runHarnessKit(['explain'], hookPayloadOf(call)).pipe(inProject(root));
+      const explained = yield* readProbe(call, root);
+      yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(call));
+      const hooked = yield* readProbe(call, root);
+
+      assert.deepStrictEqual([explained, hooked], [Option.none(), Option.some('written')]);
     });
   });
 });

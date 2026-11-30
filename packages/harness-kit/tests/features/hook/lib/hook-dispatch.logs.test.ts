@@ -4,6 +4,7 @@ import { Duration, Effect, Fiber, Function } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
@@ -29,6 +30,11 @@ const openPolicy = (run: Policy['run']): Policy => {
     timeout: TIMEOUT,
   };
 };
+
+/**
+ * A Policy run that allows every call.
+ */
+const ALLOWS: Policy['run'] = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
 
 layer(structuredLogs, {
   buildPerTest: true,
@@ -76,6 +82,36 @@ layer(structuredLogs, {
             problem: 'the hook could not read its PreToolUse payload (tool_name is missing)',
           },
           message: 'policy_failed_open',
+        },
+      ]);
+    });
+  });
+
+  it.effect('logs why what a Policy does after the Verdict did not finish', () => {
+    return Effect.gen(function* () {
+      const dispatched = yield* Effect.forkChild(
+        dispatchHook(
+          [
+            {
+              ...openPolicy(ALLOWS),
+              afterVerdict: Function.constant(Effect.never),
+            },
+          ],
+          preToolUse('git push'),
+        ),
+      );
+
+      yield* TestClock.adjust(TIMEOUT);
+      yield* Fiber.join(dispatched);
+
+      const lines = yield* TestConsole.logLines;
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: {
+            policy: 'forge',
+            problem: 'it did not finish within 2s',
+          },
+          message: 'policy_after_verdict_failed',
         },
       ]);
     });

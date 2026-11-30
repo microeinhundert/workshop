@@ -1,7 +1,8 @@
-import { Array, Cause, Console, Effect, Exit, Function, Option, Predicate, References, Stdio } from 'effect';
+import { Array, Cause, Console, Effect, Exit, Function, Layer, Logger, Option, Predicate, References, Stdio } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
+import { CONSOLE_LOGGER } from '#src/features/hook/lib/debug-log.ts';
 import { answerHook } from '#src/features/hook/lib/hook-answer.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
@@ -72,21 +73,47 @@ const failureText = (
 };
 
 /**
+ * The parts of one console call as the line Node's console writes for it: joined by a space.
+ */
+const callLine = (parts: readonly unknown[]) => {
+  return Array.join(Array.map(parts, String), ' ');
+};
+
+/**
+ * The given console with each `log` and `error` call captured as one line.
+ */
+const callsJoined = (console: TestConsole.TestConsole): Console.Console => {
+  return {
+    ...console,
+    error: (...parts: readonly unknown[]) => {
+      console.error(callLine(parts));
+    },
+    log: (...parts: readonly unknown[]) => {
+      console.log(callLine(parts));
+    },
+  };
+};
+
+/**
  * Runs the hook for a call as Claude Code would, in the test's process: with the configuration at the given path,
  * loaded as the hook loads it, or with the given Policies; the call's payload on standard input. Gives the exit code
- * and what the hook wrote, the logs of Policies that failed open included. Provide `NodeServices.layer` (a
- * configuration is read from the file system) and a `SessionState`, such as `inMemorySessionState`.
+ * and what the hook wrote, the logs of Policies that failed open included, logged as the bin logs them (without debug
+ * lines, `CONSOLE_LOGGER`) and each console call on one line, its parts joined by a space as Node's console joins them.
+ * Provide `NodeServices.layer` (a configuration is read from the file system) and a `SessionState`, such as
+ * `inMemorySessionState`.
  */
 export const runHook = Effect.fn('runHook')(function* (config: readonly Policy[] | string, input: HookInput) {
   const console = yield* TestConsole.make;
   const payload = yield* hookPayloadOf(input);
   const policies = yield* policiesOf(config);
+  const loggers = yield* Layer.build(Logger.layer([CONSOLE_LOGGER]));
 
   const exit = yield* answerHook(input.event).pipe(
     Effect.provideService(Stdio.Stdio, hookStdio(payload)),
     Effect.provideService(HookPolicies, policies),
-    Effect.provideService(Console.Console, console),
+    Effect.provideService(Console.Console, callsJoined(console)),
     Effect.provideService(References.LogToStderr, true),
+    Effect.provideContext(loggers),
     Effect.exit,
   );
 
@@ -98,4 +125,4 @@ export const runHook = Effect.fn('runHook')(function* (config: readonly Policy[]
     stderr: linesText([...stderr, ...failureText(exit)]),
     stdout: linesText(stdout),
   } satisfies HookRun;
-});
+}, Effect.scoped);

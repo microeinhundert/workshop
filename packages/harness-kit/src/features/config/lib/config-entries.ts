@@ -4,7 +4,7 @@ import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds,
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 
 /**
@@ -126,7 +126,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     ...rule,
     ...entrySettings(constructor, entry),
     id: entry.id,
-  } satisfies Policy;
+  } satisfies Policy<ConstructorServices>;
 });
 
 /**

@@ -4,12 +4,14 @@ import { Duration, Effect, Function, Layer, Path } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { checkoutAt, inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
 import { hookInputOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * A Policy that adds context to every prompt.
@@ -35,6 +37,17 @@ const BROKEN: Policy = {
   events: ['Stop'],
   failMode: 'closed',
   id: PolicyIdSchema.make('broken'),
+  run: Function.constant(Effect.die(new Error('a bug'))),
+  timeout: Duration.seconds(1),
+};
+
+/**
+ * A Policy that dies, and fails open.
+ */
+const FAILS_OPEN: Policy = {
+  events: ['PreToolUse'],
+  failMode: 'open',
+  id: PolicyIdSchema.make('fails-open'),
   run: Function.constant(Effect.die(new Error('a bug'))),
   timeout: Duration.seconds(1),
 };
@@ -117,6 +130,24 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 
       assert.strictEqual(answer.exitCode, 2);
       assert.include(answer.stderr, 'does not exist');
+    });
+  });
+
+  it.effect('logs as the bin does under HARNESS_KIT_DEBUG=1: debug lines in the debug log, never on standard error', () => {
+    return Effect.gen(function* () {
+      const call = preToolUse('git status');
+
+      const answer = yield* runHook([FAILS_OPEN], call).pipe(
+        withEnvironment({
+          HARNESS_KIT_DEBUG: '1',
+        }),
+      );
+
+      const sessionState = yield* SessionState;
+      const debugLog = yield* sessionState.list(call, 'debug');
+      assert.include(answer.stderr, 'policy_failed_open');
+      assert.notInclude(answer.stderr, 'policy_decided');
+      assert.include(String(debugLog), 'message=policy_decided');
     });
   });
 });

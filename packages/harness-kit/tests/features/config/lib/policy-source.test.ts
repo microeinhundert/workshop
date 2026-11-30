@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Fiber, Function, Layer, Option } from 'effect';
@@ -48,7 +47,7 @@ const advancing = TestClock.adjust(CONFIG_LOAD_DEADLINE).pipe(Effect.andThen(POL
  */
 const BROKEN = ['harness-config', 'harness-config-notice'];
 
-layer(NodeServices.layer)('Policy source', (it) => {
+layer(SESSION_STATE_LAYER)('Policy source', (it) => {
   it.effect('gives the configured Policies of a configuration that loads', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

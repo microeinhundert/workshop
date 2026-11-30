@@ -5,7 +5,7 @@ import { Array, Context, Duration, Effect, FileSystem, Number, Option, Ref, Sche
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { AgentIdSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { type Policy, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -115,13 +115,8 @@ const touchedRepository = Effect.gen(function* () {
 const stopAnswer = Effect.fnUntraced(function* (policies: readonly Policy<StopServices>[], input: StopCall) {
   const services = yield* Effect.map(Effect.context<StopServices>(), Context.pick(FileSystem.FileSystem, SessionState));
 
-  const provided = Array.map(policies, (policy): Policy => {
-    return {
-      ...policy,
-      run: (call) => {
-        return Effect.provideContext(policy.run(call), services);
-      },
-    };
+  const provided = Array.map(policies, (policy) => {
+    return providePolicy(policy, services);
   });
 
   return yield* dispatchHook(provided, input);
