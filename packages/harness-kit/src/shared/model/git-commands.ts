@@ -1,5 +1,5 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Chunk, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { programName, type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
@@ -30,19 +30,19 @@ export interface GitCommand {
 export const resolvedPath = (folder: string, path: string) => {
   const joined = pipe(path, String.startsWith('/')) ? path : `${folder}/${path}`;
 
-  const segments = Array.reduce(String.split(joined, '/'), Array.empty<string>(), (kept, segment) => {
-    if (segment === '..') {
-      return Array.dropRight(kept, 1);
-    }
-
-    if (String.isEmpty(segment) || segment === '.') {
-      return kept;
-    }
-
-    return Array.append(kept, segment);
+  const segments = Array.reduce(String.split(joined, '/'), Chunk.empty<string>(), (kept, segment) => {
+    return Match.value(segment).pipe(
+      Match.when('..', () => {
+        return Chunk.dropRight(kept, 1);
+      }),
+      Match.whenOr('', '.', Function.constant(kept)),
+      Match.orElse(() => {
+        return Chunk.append(kept, segment);
+      }),
+    );
   });
 
-  return `/${Array.join(segments, '/')}`;
+  return String.concat('/', Array.join(segments, '/'));
 };
 
 /**
@@ -114,9 +114,7 @@ const gitLocation = (parts: GitCommandParts): Option.Option<GitLocation> => {
   const gitDir = pointedPath(parts, '--git-dir', 'GIT_DIR');
   const workTree = pointedPath(parts, '--work-tree', 'GIT_WORK_TREE');
 
-  const folder = Option.orElse(parts.folder, () => {
-    return gitDir;
-  });
+  const folder = Option.orElse(parts.folder, Function.constant(gitDir));
 
   return Option.map(folder, (known) => {
     return {

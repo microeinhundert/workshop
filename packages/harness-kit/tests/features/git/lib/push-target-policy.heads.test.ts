@@ -1,20 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Ref, Schema } from 'effect';
+import { Effect, Function, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { pushTargetRule } from '#src/features/git/lib/push-target-policy.ts';
 import type { OpenPullRequest } from '#src/features/git/model/pull-request-heads.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
-import { allRefused, bashIn, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
-import { askedOpen, type Listing, listingForge } from '#tests/helpers/stand-in-forge.ts';
+import { type Listing, listingForge } from '#tests/helpers/stand-in-forge.ts';
 
 /**
  * The rule with the default options.
  */
-const RULE = pushTargetRule(Schema.decodeUnknownSync(PushTargetOptionsSchema)({}));
+const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
 
 /**
  * The pull request #1462 whose head is `feature/abc-7-x`.
@@ -27,17 +27,19 @@ const TRACKED: OpenPullRequest = {
 /**
  * The stand-in repository on the given branch, which tracks the given branch of `origin` (none: no upstream).
  */
-const onTracking = (branch: string, upstream?: string): ScriptedRepositories => {
-  const tracking = upstream === undefined ? {} : {
-    [`config --get branch.${branch}.merge`]: `refs/heads/${upstream}`,
-    [`config --get branch.${branch}.remote`]: 'origin',
-  };
+const onTracking = (branch: string, upstream = Option.none<string>()): ScriptedRepositories => {
+  const tracking = Option.match(upstream, {
+    onNone: Function.constant({}),
+    onSome: (tracked) => {
+      return {
+        [`config --get branch.${branch}.merge`]: `refs/heads/${tracked}`,
+        [`config --get branch.${branch}.remote`]: 'origin',
+      };
+    },
+  });
 
   return {
-    [WORK.repository]: {
-      ...onBranch(branch),
-      ...tracking,
-    },
+    [WORK.repository]: Struct.assign(onBranch(branch), tracking),
   };
 };
 
@@ -47,7 +49,7 @@ const onTracking = (branch: string, upstream?: string): ScriptedRepositories => 
 const pushesFrom = Effect.fnUntraced(function* (repositories: ScriptedRepositories, listing: Listing, commands: readonly string[]) {
   const { forge, inputs } = yield* listingForge(listing);
 
-  const answers = yield* Effect.forEach(commands, (command) => {
+  const answers = yield* inOrder(commands, (command) => {
     return judge(RULE, repositories, bashIn(command)).pipe(Effect.provideService(Forge, forge));
   });
 
@@ -65,7 +67,13 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
       assert.deepStrictEqual(reasonOf(fromTwo.answers[0] ?? ''), 'Blocked: this push writes to feature/abc-7-x-2, and pull request #1462 for ABC-7 tracks feature/abc-7-x.');
       assert.include(fromTwelve.answers[0], 'git push origin HEAD:refs/heads/feature/abc-7-x');
-      assert.isTrue(askedOpen(fromTwo.asked[0] ?? { head: fromTwo.asked[0], limit: 0, state: 'all' } as never, 500));
+      assert.deepStrictEqual(fromTwo.asked, [
+        {
+          head: Option.none(),
+          limit: 500,
+          state: 'open',
+        },
+      ]);
     });
   });
 
@@ -79,7 +87,7 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
   it.effect('passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch', () => {
     return Effect.gen(function* () {
-      const { answers } = yield* pushesFrom(onTracking('feature/abc-7-x', 'feature/abc-7-x'), [TRACKED], ['git push', 'git push origin HEAD:refs/heads/feature/abc-7-x', 'git push -u origin HEAD']);
+      const { answers } = yield* pushesFrom(onTracking('feature/abc-7-x', Option.some('feature/abc-7-x')), [TRACKED], ['git push', 'git push origin HEAD:refs/heads/feature/abc-7-x', 'git push -u origin HEAD']);
 
       assert.isTrue(noneRefused(answers));
     });
@@ -97,25 +105,25 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
     return Effect.gen(function* () {
       const { answers } = yield* pushesFrom(onTracking('assets/abc-7-images'), [TRACKED], ['git push origin HEAD:refs/heads/assets/abc-7-images', 'git push origin HEAD:refs/heads/chore/abc-7-other', 'git push origin assets/abc-7-images develop']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), [
-        'allow',
-        'Blocked: this push writes to chore/abc-7-other, and pull request #1462 for ABC-7 tracks feature/abc-7-x.',
-        'Blocked: this push writes to develop, a shared branch.',
-      ]);
+      assert.deepStrictEqual(reasonsOf(answers), ['allow', 'Blocked: this push writes to chore/abc-7-other, and pull request #1462 for ABC-7 tracks feature/abc-7-x.', 'Blocked: this push writes to develop, a shared branch.']);
     });
   });
 
   it.effect('passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options', () => {
     return Effect.gen(function* () {
-      const { answers } = yield* pushesFrom(onTracking('feature/abc-7-x-2'), [TRACKED], [
-        'git push fork HEAD:refs/heads/feature/abc-7-x-2',
-        'git push --tags origin',
-        'git push --tags origin HEAD:refs/heads/feature/abc-7-x-2',
-        'git push --delete origin HEAD:refs/heads/feature/abc-7-x-2',
-        'git push -o ci.skip origin HEAD:refs/heads/feature/abc-7-x-2',
-        'git push --push-option ci.skip origin HEAD:refs/heads/feature/abc-7-x-2',
-        'git push -o ci.skip origin HEAD:develop',
-      ]);
+      const { answers } = yield* pushesFrom(
+        onTracking('feature/abc-7-x-2'),
+        [TRACKED],
+        [
+          'git push fork HEAD:refs/heads/feature/abc-7-x-2',
+          'git push --tags origin',
+          'git push --tags origin HEAD:refs/heads/feature/abc-7-x-2',
+          'git push --delete origin HEAD:refs/heads/feature/abc-7-x-2',
+          'git push -o ci.skip origin HEAD:refs/heads/feature/abc-7-x-2',
+          'git push --push-option ci.skip origin HEAD:refs/heads/feature/abc-7-x-2',
+          'git push -o ci.skip origin HEAD:develop',
+        ],
+      );
 
       assert.deepStrictEqual(answers.slice(0, 2), ['allow', 'allow']);
       assert.isTrue(allRefused(answers.slice(2)));
@@ -135,13 +143,24 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
       const { answers } = yield* pushesFrom(repositories, [TRACKED], ['git push', 'git push origin HEAD']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), ['allow', 'Blocked: this push writes to feature/abc-7-x-2, and pull request #1462 for ABC-7 tracks feature/abc-7-x.']);
+      assert.deepStrictEqual(reasonsOf(answers), ['allow', 'Blocked: this push writes to feature/abc-7-x-2, and pull request #1462 for ABC-7 tracks feature/abc-7-x.']);
     });
   });
 
   it.effect('passes two open pull requests for one key, no open pull request and a branch without a key', () => {
     return Effect.gen(function* () {
-      const twoForKey = yield* pushesFrom(onTracking('feature/abc-7-x-2'), [TRACKED, { head: 'fix/abc-7-y', number: 1463 }], ['git push']);
+      const twoForKey = yield* pushesFrom(
+        onTracking('feature/abc-7-x-2'),
+        [
+          TRACKED,
+          {
+            head: 'fix/abc-7-y',
+            number: 1463,
+          },
+        ],
+        ['git push'],
+      );
+
       const none = yield* pushesFrom(onTracking('feature/abc-7-x-2'), [], ['git push']);
       const keyless = yield* pushesFrom(onTracking('docs-typo'), [TRACKED], ['git push']);
 
@@ -167,15 +186,31 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
   it.effect('counts a listing that fills the asked limit as unknown and judges one a row short of it', () => {
     return Effect.gen(function* () {
-      const rule = pushTargetRule(
-        Schema.decodeUnknownSync(PushTargetOptionsSchema)({
-          pullRequestHead: {
-            limit: 3,
-          },
-        }),
-      );
-      const { forge: full, inputs } = yield* listingForge([TRACKED, { head: 'a', number: 1 }, { head: 'b', number: 2 }]);
-      const { forge: short } = yield* listingForge([TRACKED, { head: 'a', number: 1 }]);
+      const rule = guardRule(PushTargetOptionsSchema, pushTargetRule, {
+        pullRequestHead: {
+          limit: 3,
+        },
+      });
+
+      const { forge: full, inputs } = yield* listingForge([
+        TRACKED,
+        {
+          head: 'a',
+          number: 1,
+        },
+        {
+          head: 'b',
+          number: 2,
+        },
+      ]);
+
+      const { forge: short } = yield* listingForge([
+        TRACKED,
+        {
+          head: 'a',
+          number: 1,
+        },
+      ]);
 
       const atLimit = yield* judge(rule, onTracking('feature/abc-7-x-2'), bashIn('git push')).pipe(Effect.provideService(Forge, full));
       const belowLimit = yield* judge(rule, onTracking('feature/abc-7-x-2'), bashIn('git push')).pipe(Effect.provideService(Forge, short));
@@ -188,13 +223,12 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
   it.effect('passes silently when no forge is given, when it fails and when it hangs past the timeout', () => {
     return Effect.gen(function* () {
-      const quick = pushTargetRule(
-        Schema.decodeUnknownSync(PushTargetOptionsSchema)({
-          pullRequestHead: {
-            timeoutMillis: 50,
-          },
-        }),
-      );
+      const quick = guardRule(PushTargetOptionsSchema, pushTargetRule, {
+        pullRequestHead: {
+          timeoutMillis: 50,
+        },
+      });
+
       const withoutForge = yield* judge(RULE, onTracking('feature/abc-7-x-2'), bashIn('git push'));
       const failing = yield* pushesFrom(onTracking('feature/abc-7-x-2'), 'fails', ['git push']);
       const { forge: hanging } = yield* listingForge('hangs');
@@ -206,11 +240,10 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
   it.effect('asks the forge nothing for a push to a deploy branch', () => {
     return Effect.gen(function* () {
-      const rule = pushTargetRule(
-        Schema.decodeUnknownSync(PushTargetOptionsSchema)({
-          deployBranches: ['stage/*'],
-        }),
-      );
+      const rule = guardRule(PushTargetOptionsSchema, pushTargetRule, {
+        deployBranches: ['stage/*'],
+      });
+
       const { forge, inputs } = yield* listingForge([TRACKED]);
 
       const answer = yield* judge(rule, onTracking('feature/abc-7-x'), bashIn('git push origin HEAD:refs/heads/stage/abc-7-x')).pipe(Effect.provideService(Forge, forge));

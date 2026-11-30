@@ -3,10 +3,10 @@ import { Array, Duration, Effect, Function, Option } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { currentBranch, firstCommit, namesCommit, readLines } from '#src/features/git/lib/git-facts.ts';
-import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { type CommitSubjectOptions, CommitSubjectOptionsSchema, skippedSubject, subjectProblems } from '#src/features/git/model/commit-subject.ts';
 import { gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';

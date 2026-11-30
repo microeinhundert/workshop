@@ -1,27 +1,25 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Ref, Schema } from 'effect';
+import { Effect, Ref } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { mergeMethodRule } from '#src/features/git/lib/merge-method-policy.ts';
 import { MergeMethodOptionsSchema } from '#src/features/git/model/merge-method.ts';
-import { allRefused, bashIn, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 import { basedForge } from '#tests/helpers/stand-in-forge.ts';
 
 /**
  * The rule that keeps squashes off `staging` and `stage/*`.
  */
-const RULE = mergeMethodRule(
-  Schema.decodeSync(MergeMethodOptionsSchema)({
-    rules: [
-      {
-        forbid: ['squash'],
-        onto: ['staging', 'stage/*'],
-      },
-    ],
-  }),
-);
+const RULE = guardRule(MergeMethodOptionsSchema, mergeMethodRule, {
+  rules: [
+    {
+      forbid: ['squash'],
+      onto: ['staging', 'stage/*'],
+    },
+  ],
+});
 
 /**
  * The stand-in repository on the given branch.
@@ -38,7 +36,7 @@ const on = (branch: string): ScriptedRepositories => {
 const ghMerges = Effect.fnUntraced(function* (base: string, commands: readonly string[]) {
   const { forge } = yield* basedForge(base);
 
-  return yield* Effect.forEach(commands, (command) => {
+  return yield* inOrder(commands, (command) => {
     return judge(RULE, on('feature/abc-1-x'), bashIn(command)).pipe(Effect.provideService(Forge, forge));
   });
 });
@@ -99,18 +97,28 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
       const { forge, inputs } = yield* basedForge('staging');
       yield* judge(RULE, on('feature/abc-1-x'), bashIn('gh pr merge --squash --body staging 123')).pipe(Effect.provideService(Forge, forge));
 
-      assert.include(named, 'gh pr merge 123 --merge');
       assert.strictEqual(reasonOf(withoutForge), 'Blocked: a squash merge of pull request 123 is refused until its base branch is known.');
       assert.include(withoutForge, 'gh pr view 123 --json baseRefName');
-      assert.deepStrictEqual(yield* Ref.get(inputs), [{ number: 123 }]);
+      const asked = yield* Ref.get(inputs);
+
+      assert.include(named, 'gh pr merge 123 --merge');
+      assert.deepStrictEqual(asked, [
+        {
+          number: 123,
+        },
+      ]);
     });
   });
 
   it.effect('refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch', () => {
     return Effect.gen(function* () {
-      const onStaging = yield* Effect.forEach(GIT_SQUASHES, (command) => judge(RULE, on('staging'), bashIn(command)));
+      const onStaging = yield* inOrder(GIT_SQUASHES, (command) => {
+        return judge(RULE, on('staging'), bashIn(command));
+      });
+
       const onStage = yield* judge(RULE, on('stage/abc-1'), bashIn('git merge --squash feature/x'));
-      const switched = yield* Effect.forEach(
+
+      const switched = yield* inOrder(
         [
           'git switch staging && git merge --squash x',
           'git checkout staging && git merge --squash x',
@@ -125,7 +133,9 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
           'git --no-pager switch staging && git merge --squash x',
           'git --git-dir .git switch staging && git merge --squash x',
         ],
-        (command) => judge(RULE, on('develop'), bashIn(command)),
+        (command) => {
+          return judge(RULE, on('develop'), bashIn(command));
+        },
       );
 
       assert.isTrue(allRefused([...onStaging, onStage, ...switched]));
@@ -135,8 +145,13 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
 
   it.effect('allows a git squash on develop, other merges and other commands', () => {
     return Effect.gen(function* () {
-      const onDevelop = yield* Effect.forEach(['git merge --squash x', 'git merge --no-ff x', 'git merge --squash -s ours x', 'git switch "develop" && git merge --squash x', 'git rebase staging', 'git status'], (command) => judge(RULE, on('develop'), bashIn(command)));
-      const onStaging = yield* Effect.forEach(['git merge --no-ff x', 'git merge x', 'git fetch origin staging', 'git switch develop && git merge --squash x'], (command) => judge(RULE, on('staging'), bashIn(command)));
+      const onDevelop = yield* inOrder(['git merge --squash x', 'git merge --no-ff x', 'git merge --squash -s ours x', 'git switch "develop" && git merge --squash x', 'git rebase staging', 'git status'], (command) => {
+        return judge(RULE, on('develop'), bashIn(command));
+      });
+
+      const onStaging = yield* inOrder(['git merge --no-ff x', 'git merge x', 'git fetch origin staging', 'git switch develop && git merge --squash x'], (command) => {
+        return judge(RULE, on('staging'), bashIn(command));
+      });
 
       assert.isTrue(noneRefused([...onDevelop, ...onStaging]));
     });
@@ -144,8 +159,13 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
 
   it.effect('allows look-alike branches and refuses switches written without spaces, naming the branch rather than the operator', () => {
     return Effect.gen(function* () {
-      const lookAlikes = yield* Effect.forEach(['staging-mirror', 'stagingx', 'stage-old'], (branch) => judge(RULE, on(branch), bashIn('git merge --squash x')));
-      const tight = yield* Effect.forEach(['git switch staging&& git merge --squash x', 'git switch staging;git merge --squash x', 'git switch "staging"&&git merge --squash x', 'git checkout -b stage/abc-9-x&& git merge --squash x'], (command) => judge(RULE, on('develop'), bashIn(command)));
+      const lookAlikes = yield* inOrder(['staging-mirror', 'stagingx', 'stage-old'], (branch) => {
+        return judge(RULE, on(branch), bashIn('git merge --squash x'));
+      });
+
+      const tight = yield* inOrder(['git switch staging&& git merge --squash x', 'git switch staging;git merge --squash x', 'git switch "staging"&&git merge --squash x', 'git checkout -b stage/abc-9-x&& git merge --squash x'], (command) => {
+        return judge(RULE, on('develop'), bashIn(command));
+      });
 
       assert.isTrue(noneRefused(lookAlikes));
       assert.isTrue(allRefused(tight));
@@ -155,7 +175,14 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
 
   it.effect('refuses wrapped squashes, one chained after && and one inside $( … )', () => {
     return Effect.gen(function* () {
-      const answers = yield* ghMerges('staging', ["zsh -ic 'gh pr merge 123 --squash'", 'sh -c "gh pr merge 123 --squash"', "bash -lc 'gh pr merge 123 -s'", "zsh -i -c 'gh pr merge 123 --squash'", 'gh pr view 123 && gh pr merge 123 --squash', 'echo "$(gh pr merge 123 --squash)"']);
+      const answers = yield* ghMerges('staging', [
+        "zsh -ic 'gh pr merge 123 --squash'",
+        'sh -c "gh pr merge 123 --squash"',
+        "bash -lc 'gh pr merge 123 -s'",
+        "zsh -i -c 'gh pr merge 123 --squash'",
+        'gh pr view 123 && gh pr merge 123 --squash',
+        'echo "$(gh pr merge 123 --squash)"',
+      ]);
 
       assert.isTrue(allRefused(answers));
     });
@@ -163,7 +190,13 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
 
   it.effect('reads echoes, commit messages, a grep pattern and backticked prose as inert, and judges a real --no-ff after a quoted squash', () => {
     return Effect.gen(function* () {
-      const answers = yield* ghMerges('staging', ["echo 'gh pr merge 123 --squash'", 'git commit -m "gh pr merge 123 --squash"', "grep -r 'git merge --squash' .claude", 'git commit -m "never `gh pr merge 123 --squash`"', 'git commit -m "gh pr merge 123 --squash" && gh pr merge 123 --merge']);
+      const answers = yield* ghMerges('staging', [
+        "echo 'gh pr merge 123 --squash'",
+        'git commit -m "gh pr merge 123 --squash"',
+        "grep -r 'git merge --squash' .claude",
+        'git commit -m "never `gh pr merge 123 --squash`"',
+        'git commit -m "gh pr merge 123 --squash" && gh pr merge 123 --merge',
+      ]);
 
       assert.isTrue(noneRefused(answers));
     });
@@ -174,6 +207,17 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
       const answers = yield* ghMerges('staging', ['git commit -F - <<EOF\nwip\nEOF\ngh pr merge 123 --squash', 'cat <<< "x" && gh pr merge 123 --squash', 'echo "a << b" && gh pr merge 123 --squash']);
 
       assert.isTrue(allRefused(answers));
+    });
+  });
+
+  it.effect('still refuses gh and git squashes in lines it cannot read completely, after an earlier merge word too, and allows an unrelated command', () => {
+    return Effect.gen(function* () {
+      const gh = yield* ghMerges('staging', ['gh pr merge 123 --squash; echo "unterminated', 'echo merge && gh pr merge 123 --squash; echo "unterminated']);
+      const git = yield* judge(RULE, on('staging'), bashIn('git -c core.pager=cat merge --squash x; echo "unterminated'));
+      const unrelated = yield* judge(RULE, on('staging'), bashIn('git status; echo "unterminated'));
+
+      assert.isTrue(allRefused([...gh, git]));
+      assert.strictEqual(unrelated, 'allow');
     });
   });
 });

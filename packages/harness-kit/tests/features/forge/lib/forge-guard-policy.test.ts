@@ -1,20 +1,22 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
-import { forgeGuardRule, ForgeGuardOptionsSchema } from '#src/features/forge/lib/forge-guard-policy.ts';
-import { allRefused, bashIn, judge, noneRefused, reasonOf } from '#tests/helpers/command-guards.ts';
+import { ForgeGuardOptionsSchema, forgeGuardRule } from '#src/features/forge/lib/forge-guard-policy.ts';
+import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf } from '#tests/helpers/command-guards.ts';
 
 /**
  * The rule with the default options: merges, approvals and unreadable commands are refused.
  */
-const RULE = forgeGuardRule(Schema.decodeSync(ForgeGuardOptionsSchema)({}));
+const RULE = guardRule(ForgeGuardOptionsSchema, forgeGuardRule, {});
 
 /**
  * The answers to the given commands.
  */
 const answersTo = Effect.fnUntraced(function* (commands: readonly string[]) {
-  return yield* Effect.forEach(commands, (command) => judge(RULE, {}, bashIn(command)));
+  return yield* inOrder(commands, (command) => {
+    return judge(RULE, {}, bashIn(command));
+  });
 });
 
 layer(NodeServices.layer)('forgeGuardRule', (it) => {
@@ -132,7 +134,7 @@ layer(NodeServices.layer)('forgeGuardRule', (it) => {
 
   it.effect('passes graphql reads, one with a $number variable included', () => {
     return Effect.gen(function* () {
-      const answers = yield* answersTo(["gh api graphql -f query='query { viewer { login } }'", "gh api graphql -F number=12 -f query='query($number: Int!) { repository(owner: \"o\", name: \"r\") { pullRequest(number: $number) { title } } }'"]);
+      const answers = yield* answersTo(["gh api graphql -f query='query { viewer { login } }'", 'gh api graphql -F number=12 -f query=\'query($number: Int!) { repository(owner: "o", name: "r") { pullRequest(number: $number) { title } } }\'']);
 
       assert.isTrue(noneRefused(answers));
     });
@@ -159,6 +161,16 @@ layer(NodeServices.layer)('forgeGuardRule', (it) => {
       const [answer] = yield* answersTo(['gh pr merge 12']);
 
       assert.strictEqual(reasonOf(answer ?? ''), 'Blocked by the forge guard: this command would merge a pull request, which only a person does here.');
+    });
+  });
+
+  it.effect('still refuses a merge and an approval after a quoted body in lines it cannot read completely, and passes a read', () => {
+    return Effect.gen(function* () {
+      const refused = yield* answersTo(['gh pr merge 12; echo "unterminated', 'gh pr review 12 --body "fine; ship it" --approve; echo "unterminated']);
+      const read = yield* answersTo(['gh pr view 12; echo "unterminated']);
+
+      assert.isTrue(allRefused(refused));
+      assert.isTrue(noneRefused(read));
     });
   });
 });

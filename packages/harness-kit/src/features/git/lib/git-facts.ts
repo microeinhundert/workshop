@@ -6,11 +6,11 @@ import type { GitLocation } from '#src/shared/model/git-commands.ts';
 /**
  * Runs one git read where the location points it.
  */
-const gitRead = Effect.fnUntraced(function* (location: GitLocation, args: readonly string[]) {
-  const gitReads = yield* GitReads;
-
-  return yield* gitReads.read(location, args);
-});
+const gitRead = (location: GitLocation, args: readonly string[]) => {
+  return GitReads.use((gitReads) => {
+    return gitReads.read(location, args);
+  });
+};
 
 /**
  * The branch a location's `HEAD` is on; none when it is detached or the location is no repository.
@@ -71,18 +71,16 @@ export const readLines = (location: GitLocation, args: readonly string[]) => {
 /**
  * The first of the candidate revisions that names a commit at a location.
  */
-export const firstCommit = Effect.fnUntraced(function* (location: GitLocation, candidates: readonly string[]) {
-  const found = yield* Effect.findFirst(candidates, (candidate) => {
+export const firstCommit = (location: GitLocation, candidates: readonly string[]) => {
+  return Effect.findFirst(candidates, (candidate) => {
     return namesCommit(location, candidate);
   });
-
-  return found;
-});
+};
 
 /**
  * Whether a location's working copy is a linked worktree: its own git dir is not the common one.
  */
-export const isLinkedWorktree = Effect.fnUntraced(function* (location: GitLocation) {
+export const isLinkedWorktree = Effect.fn('isLinkedWorktree')(function* (location: GitLocation) {
   const dirs = yield* readLines(location, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']);
 
   return Option.exists(dirs, (lines) => {

@@ -66,23 +66,6 @@ export const exemptBranch = (name: string, exempt: readonly string[], deployBran
 };
 
 /**
- * The one fault of a branch name that is not `<task type>/<slug>`, judged without its copy suffixes; none when it is
- * well named.
- */
-export const nameFault = (name: string, rules: NamingRules): Option.Option<string> => {
-  const original = originalBranch(name, rules.copies);
-
-  return Option.match(String.indexOf('/')(original), {
-    onNone: () => {
-      return Option.some(`it has no task-type prefix (${Array.join(rules.taskTypes, ', ')})`);
-    },
-    onSome: (separator) => {
-      return slugFault(pipe(original, String.slice(0, separator)), pipe(original, String.slice(separator + 1)), rules);
-    },
-  });
-};
-
-/**
  * The fault of a named branch's prefix and slug, if any.
  */
 const slugFault = (prefix: string, slug: string, rules: NamingRules) => {
@@ -99,4 +82,25 @@ const slugFault = (prefix: string, slug: string, rules: NamingRules) => {
   }
 
   return Option.none();
+};
+
+/**
+ * The one fault of a branch name that is not `<task type>/<slug>`, judged without its copy suffixes; none when it is
+ * well named.
+ */
+export const nameFault = (name: string, rules: NamingRules): Option.Option<string> => {
+  const original = originalBranch(name, rules.copies);
+
+  return pipe(
+    original,
+    String.indexOf('/'),
+    Option.match({
+      onNone: () => {
+        return Option.some(`it has no task-type prefix (${Array.join(rules.taskTypes, ', ')})`);
+      },
+      onSome: (separator) => {
+        return slugFault(pipe(original, String.slice(0, separator)), pipe(original, String.slice(separator + 1)), rules);
+      },
+    }),
+  );
 };

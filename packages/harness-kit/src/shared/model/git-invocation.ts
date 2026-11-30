@@ -71,20 +71,24 @@ const joinedSetting = (word: string) => {
  * A global option written with its value in one word (`--git-dir=.git`), or alone (`--no-pager`).
  */
 const optionWord = (word: string): GitGlobalOption => {
-  return Option.match(String.indexOf('=')(word), {
-    onNone: () => {
-      return {
-        name: word,
-        value: Option.none(),
-      };
-    },
-    onSome: (separator) => {
-      return {
-        name: pipe(word, String.slice(0, separator)),
-        value: Option.some(pipe(word, String.slice(separator + 1))),
-      };
-    },
-  });
+  return pipe(
+    word,
+    String.indexOf('='),
+    Option.match({
+      onNone: () => {
+        return {
+          name: word,
+          value: Option.none(),
+        };
+      },
+      onSome: (separator) => {
+        return {
+          name: pipe(word, String.slice(0, separator)),
+          value: Option.some(pipe(word, String.slice(separator + 1))),
+        };
+      },
+    }),
+  );
 };
 
 /**
@@ -94,6 +98,31 @@ const withOption = (read: ReadGlobals, option: GitGlobalOption, setting: Option.
   return {
     configs: [...read.configs, ...Option.toArray(setting)],
     options: [...read.options, option],
+  };
+};
+
+/**
+ * The globals read so far with the option that opens the arguments, and the arguments after it: a value option takes
+ * the next word as its value.
+ */
+const readOption = (args: readonly string[], first: string, read: ReadGlobals) => {
+  if (Array.contains(VALUE_OPTIONS, first)) {
+    const value = Option.getOrElse(Array.get(args, 1), Function.constant(''));
+
+    const option = {
+      name: first,
+      value: Option.some(value),
+    };
+
+    return {
+      read: withOption(read, option, settingOf(first, value)),
+      rest: Array.drop(args, 2),
+    };
+  }
+
+  return {
+    read: withOption(read, optionWord(first), joinedSetting(first)),
+    rest: Array.drop(args, 1),
   };
 };
 
@@ -110,24 +139,10 @@ const readGlobals = (args: readonly string[], read: ReadGlobals): GitInvocation 
       };
     },
     onSome: (first) => {
-      if (Array.contains(VALUE_OPTIONS, first)) {
-        const value = Option.getOrElse(Array.get(args, 1), Function.constant(''));
-
-        return readGlobals(
-          Array.drop(args, 2),
-          withOption(
-            read,
-            {
-              name: first,
-              value: Option.some(value),
-            },
-            settingOf(first, value),
-          ),
-        );
-      }
-
       if (pipe(first, String.startsWith('-'))) {
-        return readGlobals(Array.drop(args, 1), withOption(read, optionWord(first), joinedSetting(first)));
+        const next = readOption(args, first, read);
+
+        return readGlobals(next.rest, next.read);
       }
 
       return {

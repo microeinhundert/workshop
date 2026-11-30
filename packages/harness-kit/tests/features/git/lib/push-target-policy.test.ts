@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect, pipe, String } from 'effect';
 
 import { pushTargetRule } from '#src/features/git/lib/push-target-policy.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
-import { allRefused, bashIn, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 
 /**
  * The rule with the default options, its head gate off: no forge is given.
  */
-const RULE = pushTargetRule(Schema.decodeUnknownSync(PushTargetOptionsSchema)({}));
+const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
 
 /**
  * The stand-in repository on a feature branch that tracks itself.
@@ -103,7 +103,7 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, ON_FEATURE, ['git commit -m "then git push origin develop"', 'git commit -m wip && git push origin develop']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
+      assert.deepStrictEqual(reasonsOf(answers), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
     });
   });
 
@@ -111,7 +111,7 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, ON_FEATURE, ['git commit -F - <<EOF\ngit push origin develop\nEOF', 'git commit -F - <<EOF\nwip\nEOF\ngit push origin develop']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
+      assert.deepStrictEqual(reasonsOf(answers), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
     });
   });
 
@@ -119,7 +119,7 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, ON_FEATURE, ['git commit -m "never run `git push origin develop`"', 'echo "$(git push origin develop)"']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
+      assert.deepStrictEqual(reasonsOf(answers), ['allow', 'Blocked: this push writes to develop, a shared branch.']);
     });
   });
 
@@ -142,8 +142,8 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
 
       assert.isTrue(allRefused(answers));
       assert.isTrue(
-        answers.every((answer) => {
-          return answer.includes('git switch -c') && !answer.includes('HEAD:refs/heads/staging');
+        Array.every(answers, (answer) => {
+          return pipe(answer, String.includes('git switch -c')) && !pipe(answer, String.includes('HEAD:refs/heads/staging'));
         }),
       );
       assert.include(feature, 'git push origin HEAD:refs/heads/feature/abc-1-x');
@@ -152,7 +152,15 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
 
   it.effect('refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop', () => {
     return Effect.gen(function* () {
-      const answers = yield* judgeAll(RULE, ON_FEATURE, ["zsh -ic 'git push origin develop'", 'sh -c "git push origin develop"', "bash -lc 'git push origin develop'", "zsh -i -c 'git push origin develop'", 'git push origin "develop"', "git push origin 'HEAD:develop'"]);
+      const answers = yield* judgeAll(RULE, ON_FEATURE, [
+        "zsh -ic 'git push origin develop'",
+        'sh -c "git push origin develop"',
+        "bash -lc 'git push origin develop'",
+        "zsh -i -c 'git push origin develop'",
+        'git push origin "develop"',
+        "git push origin 'HEAD:develop'",
+      ]);
+
       const bare = yield* judge(RULE, TRACKING_DEVELOP, bashIn("bash -lc 'git push'"));
       const quotedFeature = yield* judge(RULE, ON_FEATURE, bashIn('git push origin "feature/abc-1-x"'));
 
@@ -188,14 +196,15 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
         'git push origin develop; git push origin develop',
         'git push origin feature/abc-1-x\ngit push origin develop',
       ]);
-      const passed = yield* judgeAll(RULE, ON_FEATURE, ['git push origin feature/abc-1-x; git push origin feature/abc-2', 'git push origin feature/abc-1-x && git push --dry-run origin develop', "git push origin feature/abc-1-x; echo 'then git push origin develop'"]);
+
+      const passed = yield* judgeAll(RULE, ON_FEATURE, [
+        'git push origin feature/abc-1-x; git push origin feature/abc-2',
+        'git push origin feature/abc-1-x && git push --dry-run origin develop',
+        "git push origin feature/abc-1-x; echo 'then git push origin develop'",
+      ]);
 
       assert.isTrue(allRefused(refused));
-      assert.isTrue(
-        refused.slice(0, 2).every((answer) => {
-          return answer.includes('develop, a shared branch');
-        }),
-      );
+      assert.isTrue(Array.every(Array.take(refused, 2), String.includes('develop, a shared branch')));
       assert.isTrue(noneRefused(passed));
     });
   });
@@ -208,13 +217,21 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     });
   });
 
-  it.effect('reads an escaped \\| as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it', () => {
+  it.effect('reads an escaped pipe as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it', () => {
     return Effect.gen(function* () {
-      const passed = yield* judge(RULE, ON_FEATURE, bashIn('echo a \\| git push origin develop'));
+      const passed = yield* judge(RULE, ON_FEATURE, bashIn(globalThis.String.raw`echo a \| git push origin develop`));
       const refused = yield* judgeAll(RULE, ON_FEATURE, ['echo a | git push origin develop', 'cat <<< "x" && git push origin develop', 'echo "a << b" && git push origin develop']);
 
       assert.strictEqual(passed, 'allow');
       assert.isTrue(allRefused(refused));
+    });
+  });
+
+  it.effect('still refuses develop in a line it cannot read completely, saying so', () => {
+    return Effect.gen(function* () {
+      const answer = yield* judge(RULE, ON_FEATURE, bashIn('git push origin develop; echo "unterminated'));
+
+      assert.strictEqual(reasonOf(answer), 'Blocked: this push writes to develop, a shared branch. The command line could not be read completely, so it was judged on the part that could.');
     });
   });
 });

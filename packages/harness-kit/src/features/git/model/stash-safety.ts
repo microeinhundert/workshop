@@ -1,4 +1,4 @@
-import { Array, Effect, Match, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 import type { GitCommand } from '#src/shared/model/git-commands.ts';
 
@@ -38,7 +38,7 @@ export const namesTarget = (command: GitCommand) => {
     return Array.contains(TARGET_OPTIONS, name);
   });
 
-  return option || 'GIT_DIR' in command.command.environment;
+  return option || Record.has(command.command.environment, 'GIT_DIR');
 };
 
 /**
@@ -46,21 +46,11 @@ export const namesTarget = (command: GitCommand) => {
  */
 const stashVerb = (subcommand: string) => {
   return Match.value(subcommand).pipe(
-    Match.when('pop', () => {
-      return 'applies the newest entry and drops it';
-    }),
-    Match.when('drop', () => {
-      return 'deletes an entry for good';
-    }),
-    Match.when('clear', () => {
-      return 'deletes every entry for good';
-    }),
-    Match.when('branch', () => {
-      return 'checks out a new branch from an entry and drops the entry';
-    }),
-    Match.orElse(() => {
-      return 'drops stash entries';
-    }),
+    Match.when('pop', Function.constant('applies the newest entry and drops it')),
+    Match.when('drop', Function.constant('deletes an entry for good')),
+    Match.when('clear', Function.constant('deletes every entry for good')),
+    Match.when('branch', Function.constant('checks out a new branch from an entry and drops the entry')),
+    Match.orElse(Function.constant('drops stash entries')),
   );
 };
 
@@ -69,12 +59,8 @@ const stashVerb = (subcommand: string) => {
  */
 const entryCount = (count: number) => {
   return Match.value(count).pipe(
-    Match.when(0, () => {
-      return 'no entries';
-    }),
-    Match.when(1, () => {
-      return '1 entry';
-    }),
+    Match.when(0, Function.constant('no entries')),
+    Match.when(1, Function.constant('1 entry')),
     Match.orElse(() => {
       return `${count} entries`;
     }),
@@ -102,9 +88,7 @@ export const stashReason = (subcommand: string, reading: StackReading) => {
     },
     onSome: (count) => {
       const sharing = Option.match(reading.worktree, {
-        onNone: () => {
-          return 'This main checkout shares its stack with every worktree of the repository';
-        },
+        onNone: Function.constant('This main checkout shares its stack with every worktree of the repository'),
         onSome: (worktree) => {
           return `This linked worktree (${worktree}) shares its stack with the main checkout and every other worktree`;
         },

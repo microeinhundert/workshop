@@ -1,7 +1,7 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Match, Option } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option } from 'effect';
 
-import { BranchSwitchOptionsSchema, type BranchSwitchOptions, readCheckout } from '#src/features/agents/model/branch-switch.ts';
+import { type BranchSwitchOptions, BranchSwitchOptionsSchema, readCheckout } from '#src/features/agents/model/branch-switch.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
@@ -25,18 +25,25 @@ const namesRef = Effect.fnUntraced(function* (location: GitLocation, word: strin
  * whose one word names a branch, a tag or a commit where it runs.
  */
 const switchesBranch = (command: GitCommand, start: Location) => {
-  return Match.value(Option.getOrElse(command.invocation.subcommand, () => '')).pipe(
-    Match.when('switch', () => Effect.succeed(true)),
+  return Match.value(Option.getOrElse(command.invocation.subcommand, Function.constant(''))).pipe(
+    Match.when('switch', Function.constant(Effect.succeed(true))),
     Match.when('checkout', () => {
       const reading = readCheckout(command.invocation.args);
-      const location = Option.getOrElse(command.location, () => folderLocation(start.cwd));
+
+      const location = Option.getOrElse(command.location, () => {
+        return folderLocation(start.cwd);
+      });
 
       return Option.match(reading.lookUp, {
-        onNone: () => Effect.succeed(reading.switches),
-        onSome: (word) => namesRef(location, word),
+        onNone: () => {
+          return Effect.succeed(reading.switches);
+        },
+        onSome: (word) => {
+          return namesRef(location, word);
+        },
       });
     }),
-    Match.orElse(() => Effect.succeed(false)),
+    Match.orElse(Function.constant(Effect.succeed(false))),
   );
 };
 
@@ -45,9 +52,11 @@ const switchesBranch = (command: GitCommand, start: Location) => {
  */
 const judgesCall = (options: BranchSwitchOptions, call: BashCall) => {
   return Match.value(options.forbid).pipe(
-    Match.when('all', () => true),
-    Match.when('none', () => false),
-    Match.when('subagents', () => Option.isSome(call.agentId)),
+    Match.when('all', Function.constTrue),
+    Match.when('none', Function.constFalse),
+    Match.when('subagents', () => {
+      return Option.isSome(call.agentId);
+    }),
     Match.exhaustive,
   );
 };
@@ -61,12 +70,15 @@ const branchSwitchDecision = (options: BranchSwitchOptions) => {
       return Option.none();
     }
 
-    const switching = yield* Effect.findFirst(gitCommands(call.command, start), (command) => switchesBranch(command, start));
-    const agent = Option.getOrElse(call.agentType, () => 'this');
+    const switching = yield* Effect.findFirst(gitCommands(call.command, start), (command) => {
+      return switchesBranch(command, start);
+    });
+
+    const agent = Option.getOrElse(call.agentType, Function.constant('this'));
 
     return Option.flatMap(switching, (command) => {
       return refusal(
-        `Blocked: git ${Option.getOrElse(command.invocation.subcommand, () => 'checkout')} from the ${agent} agent switches the branch of the checkout the session shares.`,
+        `Blocked: git ${Option.getOrElse(command.invocation.subcommand, Function.constant('checkout'))} from the ${agent} agent switches the branch of the checkout the session shares.`,
         'Work in a worktree of your own instead: use EnterWorktree, or have the agent spawned with isolation: "worktree".',
       );
     });

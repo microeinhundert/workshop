@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Record } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
@@ -25,14 +25,15 @@ export type ScriptedRepositories = {
 export const scriptedGit = (repositories: ScriptedRepositories) => {
   return GitReads.of({
     read: (location: GitLocation, args: readonly string[]) => {
-      const key = Option.getOrElse(location.gitDir, () => {
-        return location.folder;
-      });
+      const key = Option.getOrElse(location.gitDir, Function.constant(location.folder));
 
       return Effect.succeed(
-        Option.flatMap(Record.get(repositories, key), (repository) => {
-          return Record.get(repository, Array.join(args, ' '));
-        }),
+        pipe(
+          Record.get(repositories, key),
+          Option.flatMap((repository) => {
+            return Record.get(repository, Array.join(args, ' '));
+          }),
+        ),
       );
     },
   });
@@ -42,11 +43,11 @@ export const scriptedGit = (repositories: ScriptedRepositories) => {
  * A repository at the given root (`/work/repository` unless named) with an `origin` remote and `HEAD` on the given
  * branch.
  */
-export const onBranch = (branch: string, root = '/work/repository'): ScriptedRepository => {
+export const onBranch = (branch: string, root = '/work/repository') => {
   return {
     'remote get-url origin': 'git@forge.example:team/app.git',
     'rev-parse --git-dir': '.git',
     'rev-parse --show-toplevel': root,
     'symbolic-ref --quiet --short HEAD': branch,
-  };
+  } satisfies ScriptedRepository;
 };

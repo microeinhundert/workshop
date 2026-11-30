@@ -18,8 +18,8 @@ export interface ScreenedCommand {
     readonly [name in string]: string;
   };
   readonly segment: Span;
-  readonly wrappers: readonly Wrapper[];
   readonly words: readonly string[];
+  readonly wrappers: readonly Wrapper[];
 }
 
 /**

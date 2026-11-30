@@ -1,25 +1,28 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect, Record, Struct, Tuple } from 'effect';
 
 import { branchSwitchRule } from '#src/features/agents/lib/branch-switch-policy.ts';
 import { BranchSwitchOptionsSchema } from '#src/features/agents/model/branch-switch.ts';
-import { allRefused, bashFromAgentSession, bashFromSubagent, bashIn, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashFromAgentSession, bashFromSubagent, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
  * The rule with the default options: subagents may not switch.
  */
-const RULE = branchSwitchRule(Schema.decodeSync(BranchSwitchOptionsSchema)({}));
+const RULE = guardRule(BranchSwitchOptionsSchema, branchSwitchRule, {});
 
 /**
  * A repository at the given root where the given words name commits.
  */
 const withRefs = (root: string, refs: readonly string[]): ScriptedRepository => {
-  return {
-    ...onBranch('feature/abc-1-x', root),
-    ...Object.fromEntries(refs.map((ref) => [`rev-parse --quiet --verify ${ref}^{commit}`, 'c0ffee'])),
-  };
+  const commits = Record.fromEntries(
+    Array.map(refs, (ref) => {
+      return Tuple.make(`rev-parse --quiet --verify ${ref}^{commit}`, 'c0ffee');
+    }),
+  );
+
+  return Struct.assign(onBranch('feature/abc-1-x', root), commits);
 };
 
 /**
@@ -45,15 +48,17 @@ const REPOSITORIES = {
 /**
  * The answers to commands a subagent runs from the given folder (the stand-in repository unless named).
  */
-const fromSubagent = Effect.fnUntraced(function* (commands: readonly string[], cwd = WORK.repository) {
-  return yield* Effect.forEach(commands, (command) => judge(RULE, REPOSITORIES, bashFromSubagent(command, 'general-purpose', cwd)));
+const fromSubagent = Effect.fnUntraced(function* (commands: readonly string[], cwd: string = WORK.repository) {
+  return yield* inOrder(commands, (command) => {
+    return judge(RULE, REPOSITORIES, bashFromSubagent(command, 'general-purpose', cwd));
+  });
 });
 
 layer(NodeServices.layer)('branchSwitchRule', (it) => {
   it.effect('refuses a checkout of a branch, a tag or a commit and every option that moves HEAD', () => {
     return Effect.gen(function* () {
       const answers = yield* fromSubagent(
-        ['epic/other', 'develop', 'v1', '-b x', '-B x', '--detach', '--orphan x', '-b evil --', '-bevil', '-', '-q -', '-qb x', '-tb x', '-fb x', '-qB x', 'HEAD~0'].map((rest) => {
+        Array.map(['epic/other', 'develop', 'v1', '-b x', '-B x', '--detach', '--orphan x', '-b evil --', '-bevil', '-', '-q -', '-qb x', '-tb x', '-fb x', '-qB x', 'HEAD~0'], (rest) => {
           return `git checkout ${rest}`;
         }),
       );
@@ -104,7 +109,16 @@ layer(NodeServices.layer)('branchSwitchRule', (it) => {
 
   it.effect('passes file restores, also after a tree-ish or with options and redirects', () => {
     return Effect.gen(function* () {
-      const answers = yield* fromSubagent(['git checkout -- a.txt', 'git checkout a.txt', 'git checkout epic/other -- a.txt', 'git checkout HEAD -- a.txt', 'git checkout -f a.txt', 'git checkout -- a.txt > /dev/null', 'git checkout -q a.txt', 'git checkout --ours a.txt']);
+      const answers = yield* fromSubagent([
+        'git checkout -- a.txt',
+        'git checkout a.txt',
+        'git checkout epic/other -- a.txt',
+        'git checkout HEAD -- a.txt',
+        'git checkout -f a.txt',
+        'git checkout -- a.txt > /dev/null',
+        'git checkout -q a.txt',
+        'git checkout --ours a.txt',
+      ]);
 
       assert.isTrue(noneRefused(answers));
     });
@@ -140,8 +154,13 @@ layer(NodeServices.layer)('branchSwitchRule', (it) => {
 
   it.effect('refuses every caller with forbid all and none with forbid none', () => {
     return Effect.gen(function* () {
-      const all = branchSwitchRule(Schema.decodeSync(BranchSwitchOptionsSchema)({ forbid: 'all' }));
-      const none = branchSwitchRule(Schema.decodeSync(BranchSwitchOptionsSchema)({ forbid: 'none' }));
+      const all = guardRule(BranchSwitchOptionsSchema, branchSwitchRule, {
+        forbid: 'all',
+      });
+
+      const none = guardRule(BranchSwitchOptionsSchema, branchSwitchRule, {
+        forbid: 'none',
+      });
 
       const main = yield* judge(all, REPOSITORIES, bashIn('git switch develop'));
       const subagent = yield* judge(none, REPOSITORIES, bashFromSubagent('git switch develop', 'general-purpose'));

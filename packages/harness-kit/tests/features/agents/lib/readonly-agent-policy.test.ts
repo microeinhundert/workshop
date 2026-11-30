@@ -1,22 +1,21 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
-import { readonlyAgentRule, ReadonlyAgentOptionsSchema } from '#src/features/agents/lib/readonly-agent-policy.ts';
+import { ReadonlyAgentOptionsSchema, readonlyAgentRule } from '#src/features/agents/lib/readonly-agent-policy.ts';
+import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
-import { allRefused, bashFromAgentSession, bashFromSubagent, bashIn, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+import { allRefused, bashFromAgentSession, bashFromSubagent, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch } from '#tests/helpers/scripted-git.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
 
 /**
  * The rule for the `Explore` agent and the stand-in verify agent `harness:verify`.
  */
-const RULE = readonlyAgentRule(
-  Schema.decodeSync(ReadonlyAgentOptionsSchema)({
-    agentTypes: ['Explore', 'harness:verify'],
-  }),
-);
+const RULE = guardRule(ReadonlyAgentOptionsSchema, readonlyAgentRule, {
+  agentTypes: ['Explore', 'harness:verify'],
+});
 
 /**
  * The stand-in repository.
@@ -29,7 +28,9 @@ const REPOSITORIES = {
  * The answers to commands run by an agent of the given type.
  */
 const asAgent = Effect.fnUntraced(function* (agentType: string, commands: readonly string[]) {
-  return yield* Effect.forEach(commands, (command) => judge(RULE, REPOSITORIES, bashFromSubagent(command, agentType)));
+  return yield* inOrder(commands, (command) => {
+    return judge(RULE, REPOSITORIES, bashFromSubagent(command, agentType));
+  });
 });
 
 /**
@@ -98,7 +99,10 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
 
   it.effect('leaves the main session, its commits and pushes included, and another subagent type alone', () => {
     return Effect.gen(function* () {
-      const main = yield* Effect.forEach(['git commit -m x', 'git push', 'gh pr ready'], (command) => judge(RULE, REPOSITORIES, bashIn(command)));
+      const main = yield* inOrder(['git commit -m x', 'git push', 'gh pr ready'], (command) => {
+        return judge(RULE, REPOSITORIES, bashIn(command));
+      });
+
       const other = yield* asAgent('general-purpose', ['git push', 'gh pr ready']);
 
       assert.isTrue(noneRefused([...main, ...other]));
@@ -205,10 +209,17 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
   it.effect('asks the configured forge to classify a command, and refuses when it cannot', () => {
     return Effect.gen(function* () {
       const merging = standInForge({
-        classifyCommand: () => Effect.succeed({ kind: 'merge' as const }),
+        classifyCommand: () => {
+          return Effect.succeed<{
+            readonly kind: CommandKind;
+          }>({
+            kind: 'merge',
+          });
+        },
       });
 
       const answer = yield* judge(RULE, REPOSITORIES, bashFromSubagent('tea pulls merge 3', 'Explore')).pipe(Effect.provideService(Forge, merging));
+
       const unreachable = standInForge({
         classifyCommand: () => {
           return Effect.fail(
@@ -220,6 +231,7 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
           );
         },
       });
+
       const failing = yield* judge(RULE, REPOSITORIES, bashFromSubagent('ls', 'Explore')).pipe(Effect.provideService(Forge, unreachable));
 
       assert.isTrue(allRefused([answer]));

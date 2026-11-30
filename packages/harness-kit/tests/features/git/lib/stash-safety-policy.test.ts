@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { stashSafetyRule } from '#src/features/git/lib/stash-safety-policy.ts';
 import { StashSafetyOptionsSchema } from '#src/features/git/model/stash-safety.ts';
-import { allRefused, bashIn, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
  * The rule with the default options.
  */
-const RULE = stashSafetyRule(Schema.decodeSync(StashSafetyOptionsSchema)({}));
+const RULE = guardRule(StashSafetyOptionsSchema, stashSafetyRule, {});
 
 /**
  * A main checkout at the given root whose stash holds the given number of entries.
@@ -19,7 +19,12 @@ const withStash = (entries: number, root = WORK.repository): ScriptedRepository 
   return {
     ...onBranch('feature/abc-1-x', root),
     'rev-parse --path-format=absolute --git-dir --git-common-dir': `${root}/.git\n${root}/.git`,
-    'stash list': Array.from({ length: entries }, (_, index) => `stash@{${index}}: WIP on feature/abc-1-x`).join('\n'),
+    'stash list': Array.join(
+      Array.makeBy(entries, (index) => {
+        return `stash@{${index}}: WIP on feature/abc-1-x`;
+      }),
+      '\n',
+    ),
   };
 };
 
@@ -53,7 +58,7 @@ layer(NodeServices.layer)('stashSafetyRule', (it) => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, TWO_ENTRIES, ['git -C ../elsewhere stash pop', 'git --git-dir=/tmp/x/.git stash drop']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), [
+      assert.deepStrictEqual(reasonsOf(answers), [
         'Blocked: git stash pop applies the newest entry and drops it. This main checkout shares its stack with every worktree of the repository, which holds 3 entries.',
         'Blocked: git stash drop deletes an entry for good. This main checkout shares its stack with every worktree of the repository, which holds 1 entry.',
       ]);
@@ -96,7 +101,7 @@ layer(NodeServices.layer)('stashSafetyRule', (it) => {
     });
   });
 
-  it.effect('is not disarmed by a here-string or a quoted <<, and a <<\\EOF body still fences', () => {
+  it.effect('is not disarmed by a here-string or a quoted <<, and the body of a quoted heredoc delimiter still fences', () => {
     return Effect.gen(function* () {
       const refused = yield* judgeAll(RULE, TWO_ENTRIES, ['cat <<< "x" && git stash pop', 'echo "a << b" && git stash pop']);
       const fenced = yield* judge(RULE, TWO_ENTRIES, bashIn('git commit -F - <<\\EOF\ngit stash pop\nEOF'));
@@ -118,7 +123,10 @@ layer(NodeServices.layer)('stashSafetyRule', (it) => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, TWO_ENTRIES, ['git -C /tmp/nothing-here stash pop', 'git --git-dir=/tmp/missing/.git stash drop']);
 
-      assert.deepStrictEqual(answers.map(reasonOf), ['Blocked: git stash pop applies the newest entry and drops it. The guard cannot read from here which stack it would change.', 'Blocked: git stash drop deletes an entry for good. The guard cannot read from here which stack it would change.']);
+      assert.deepStrictEqual(reasonsOf(answers), [
+        'Blocked: git stash pop applies the newest entry and drops it. The guard cannot read from here which stack it would change.',
+        'Blocked: git stash drop deletes an entry for good. The guard cannot read from here which stack it would change.',
+      ]);
     });
   });
 
@@ -170,6 +178,14 @@ layer(NodeServices.layer)('stashSafetyRule', (it) => {
       const answer = yield* judge(RULE, {}, bashIn('git stash pop'));
 
       assert.strictEqual(answer, 'allow');
+    });
+  });
+
+  it.effect('still refuses a pop in a line it cannot read completely, and passes a read-only stash there', () => {
+    return Effect.gen(function* () {
+      const answers = yield* judgeAll(RULE, TWO_ENTRIES, ['git stash pop && echo "unterminated', 'git stash list && echo "unterminated']);
+
+      assert.deepStrictEqual([answers[0] === 'allow', answers[1]], [false, 'allow']);
     });
   });
 });

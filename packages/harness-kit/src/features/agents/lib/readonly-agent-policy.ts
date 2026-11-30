@@ -1,5 +1,5 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Option, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Schema } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
@@ -35,9 +35,14 @@ const WRITING_KINDS = ['approve', 'merge', 'unreadable', 'write'];
  * The git subcommand a command runs, if it runs git.
  */
 const gitSubcommand = (command: ScreenedCommand) => {
-  return Option.flatMap(
-    Option.filter(Array.head(command.words), (program) => programName(program) === 'git'),
-    () => gitInvocation(Array.drop(command.words, 1)).subcommand,
+  return pipe(
+    Array.head(command.words),
+    Option.filter((program) => {
+      return programName(program) === 'git';
+    }),
+    Option.flatMap(() => {
+      return gitInvocation(Array.drop(command.words, 1)).subcommand;
+    }),
   );
 };
 
@@ -46,7 +51,9 @@ const gitSubcommand = (command: ScreenedCommand) => {
  * command's first words for a forge write.
  */
 const forbiddenVerb = Effect.fnUntraced(function* (options: ReadonlyAgentOptions, command: ScreenedCommand) {
-  const git = Option.filter(gitSubcommand(command), (subcommand) => Array.contains(options.git, subcommand));
+  const git = Option.filter(gitSubcommand(command), (subcommand) => {
+    return Array.contains(options.git, subcommand);
+  });
 
   if (Option.isSome(git)) {
     return Option.some(`git ${git.value}`);
@@ -58,7 +65,7 @@ const forbiddenVerb = Effect.fnUntraced(function* (options: ReadonlyAgentOptions
 
   const kind = yield* classifyWords(command.words);
 
-  return Option.liftPredicate(Array.join(Array.take(command.words, 3), ' '), () => Array.contains(WRITING_KINDS, kind));
+  return pipe(Array.join(Array.take(command.words, 3), ' '), Option.liftPredicate(Function.constant(Array.contains(WRITING_KINDS, kind))));
 });
 
 /**
@@ -66,19 +73,30 @@ const forbiddenVerb = Effect.fnUntraced(function* (options: ReadonlyAgentOptions
  */
 const readonlyDecision = (options: ReadonlyAgentOptions) => {
   return Effect.fnUntraced(function* (call: BashCall, start: Location) {
-    const agent = Option.filter(call.agentType, (type) => Array.contains(options.agentTypes, type));
+    const agent = Option.filter(call.agentType, (type) => {
+      return Array.contains(options.agentTypes, type);
+    });
 
     if (Option.isNone(agent)) {
       return Option.none();
     }
 
-    const verbs = yield* Effect.forEach(screenedCommands(call.command, start), (command) => forbiddenVerb(options, command), {
-      concurrency: 1,
-    });
+    const verbs = yield* Effect.forEach(
+      screenedCommands(call.command, start),
+      (command) => {
+        return forbiddenVerb(options, command);
+      },
+      {
+        concurrency: 1,
+      },
+    );
 
-    return Option.flatMap(Option.flatten(Array.findFirst(verbs, Option.isSome)), (verb) => {
-      return refusal(`Blocked: ${verb} from the ${agent.value} agent, which only reads.`, 'Do not route around this: report the block in your own output and hand the write back to whoever spawned you.');
-    });
+    return pipe(
+      Array.head(Array.getSomes(verbs)),
+      Option.flatMap((verb) => {
+        return refusal(`Blocked: ${verb} from the ${agent.value} agent, which only reads.`, 'Do not route around this: report the block in your own output and hand the write back to whoever spawned you.');
+      }),
+    );
   });
 };
 

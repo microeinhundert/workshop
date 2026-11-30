@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
 import { branchNameRule } from '#src/features/git/lib/branch-name-policy.ts';
 import { BranchNameOptionsSchema } from '#src/features/git/model/branch-name.ts';
-import { allRefused, bashIn, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, inOrder, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
  * The rule with the default options.
  */
-const RULE = branchNameRule(Schema.decodeUnknownSync(BranchNameOptionsSchema)({}));
+const RULE = guardRule(BranchNameOptionsSchema, branchNameRule, {});
 
 /**
  * A repository on a branch without commits of its own since `origin/develop`.
@@ -35,7 +35,7 @@ const repositoryOn = (branch: string): ScriptedRepositories => {
 layer(NodeServices.layer)('branchNameRule', (it) => {
   it.effect('passes conventional names, worktree copies and per-target copies on their first commit', () => {
     return Effect.gen(function* () {
-      const answers = yield* Effect.forEach(['feature/abc-1-x', 'feature/abc-1-x-4', 'feature/abc-1-x-onto-release-3-2'], (branch) => {
+      const answers = yield* inOrder(['feature/abc-1-x', 'feature/abc-1-x-4', 'feature/abc-1-x-onto-release-3-2'], (branch) => {
         return judge(RULE, repositoryOn(branch), bashIn('git commit -m "Add the thing"'));
       });
 
@@ -45,7 +45,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
 
   it.effect('refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault', () => {
     return Effect.gen(function* () {
-      const answers = yield* Effect.forEach(['someone-tool/abc-1-x', 'abc-13011-no-task-type', 'chore/no-issue-key-here', 'chore/ABC-13011-shouting', 'chore/abc-13011-under_score'], (branch) => {
+      const answers = yield* inOrder(['someone-tool/abc-1-x', 'abc-13011-no-task-type', 'chore/no-issue-key-here', 'chore/ABC-13011-shouting', 'chore/abc-13011-under_score'], (branch) => {
         return Effect.map(judge(RULE, repositoryOn(branch), bashIn('git commit -m wip')), reasonOf);
       });
 
@@ -79,6 +79,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
         },
         bashIn('git commit -m wip'),
       );
+
       const withoutBase = yield* judge(
         RULE,
         {
@@ -93,13 +94,11 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
 
   it.effect('passes release names, configured deploy branches and exempt patterns', () => {
     return Effect.gen(function* () {
-      const rule = branchNameRule(
-        Schema.decodeUnknownSync(BranchNameOptionsSchema)({
-          deployBranches: ['stage/*', 'hotfix/*'],
-        }),
-      );
+      const rule = guardRule(BranchNameOptionsSchema, branchNameRule, {
+        deployBranches: ['stage/*', 'hotfix/*'],
+      });
 
-      const answers = yield* Effect.forEach(['release-3-2', 'stage/abc-1-x', 'hotfix/3-2-1'], (branch) => {
+      const answers = yield* inOrder(['release-3-2', 'stage/abc-1-x', 'hotfix/3-2-1'], (branch) => {
         return judge(rule, repositoryOn(branch), bashIn('git commit -m wip'));
       });
 
@@ -109,7 +108,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
 
   it.effect('refuses a commit on develop, main and staging', () => {
     return Effect.gen(function* () {
-      const answers = yield* Effect.forEach(['develop', 'main', 'staging'], (branch) => {
+      const answers = yield* inOrder(['develop', 'main', 'staging'], (branch) => {
         return Effect.map(judge(RULE, repositoryOn(branch), bashIn('git commit -m wip')), reasonOf);
       });
 
@@ -144,9 +143,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
   it.effect('refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit', () => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(
-        {
-          ...RULE,
-        },
+        RULE,
         {
           ...repositoryOn('develop'),
           '/tmp/other': onBranch('develop', '/tmp/other'),
@@ -179,6 +176,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
         },
         bashIn('git commit --no-edit'),
       );
+
       const detached = yield* judge(
         RULE,
         {
@@ -188,6 +186,7 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
         },
         bashIn('git commit -m wip'),
       );
+
       const outside = yield* judge(RULE, {}, bashIn('git commit -m wip'));
 
       assert.deepStrictEqual([merging, detached, outside], ['allow', 'allow', 'allow']);
@@ -209,12 +208,21 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
         [WORK.repository]: onBranch('develop'),
       };
 
-      const fromParent = yield* Effect.forEach(
-        ['cd repository && git commit -m wip', 'git -C repository commit -m wip', 'if true; then cd repository && git commit -m wip; fi', 'cd "$HOME/repository" && git commit -m wip', "bash -c 'cd repository && git commit -m wip'", 'pushd repository && git commit -m wip', 'cd $TMPDIR; cd /work/repository && git commit -m wip'],
+      const fromParent = yield* inOrder(
+        [
+          'cd repository && git commit -m wip',
+          'git -C repository commit -m wip',
+          'if true; then cd repository && git commit -m wip; fi',
+          'cd "$HOME/repository" && git commit -m wip',
+          "bash -c 'cd repository && git commit -m wip'",
+          'pushd repository && git commit -m wip',
+          'cd $TMPDIR; cd /work/repository && git commit -m wip',
+        ],
         (command) => {
           return judge(RULE, repositories, bashIn(command, '/work'));
         },
       );
+
       const fromInside = yield* judgeAll(RULE, repositories, ['cd "$(git rev-parse --show-toplevel)" && git commit -m wip', 'for r in */; do (cd $r && git commit -m wip); done']);
 
       assert.isTrue(allRefused([...fromParent, ...fromInside]));
@@ -231,8 +239,14 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
         [WORK.repository]: onBranch('develop'),
       };
 
-      const answers = yield* Effect.forEach(
-        ['git -C repository switch -c feature/abc-1-x && git -C repository commit -m wip', 'git -C scratch commit -m wip', 'cd repository && git switch -c feature/abc-1-x --no-track origin/develop && git commit -m wip', 'git -C repository switch -c feature/abc-1-x && git -C ./repository commit -m wip', 'cd "$(pwd -P)" && git commit -m wip'],
+      const answers = yield* inOrder(
+        [
+          'git -C repository switch -c feature/abc-1-x && git -C repository commit -m wip',
+          'git -C scratch commit -m wip',
+          'cd repository && git switch -c feature/abc-1-x --no-track origin/develop && git commit -m wip',
+          'git -C repository switch -c feature/abc-1-x && git -C ./repository commit -m wip',
+          'cd "$(pwd -P)" && git commit -m wip',
+        ],
         (command) => {
           return judge(RULE, repositories, bashIn(command, '/work'));
         },
@@ -253,6 +267,14 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
       );
 
       assert.strictEqual(reasonOf(answer), 'Blocked: this commit would land on main, a shared branch.');
+    });
+  });
+
+  it.effect('still refuses a commit on develop in a line it cannot read completely', () => {
+    return Effect.gen(function* () {
+      const answer = yield* judge(RULE, repositoryOn('develop'), bashIn('git commit -m wip; echo "unterminated'));
+
+      assert.include(answer, 'Blocked: this commit would land on develop, a shared branch.');
     });
   });
 });

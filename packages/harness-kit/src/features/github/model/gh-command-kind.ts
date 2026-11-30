@@ -207,17 +207,28 @@ const restMethod = (call: GhApiCall) => {
 };
 
 /**
+ * Whether a field's value comes from a file (`@…`) or a shell expansion, so its text cannot be read.
+ */
+const readElsewhere = (value: string) => {
+  return pipe(value, String.startsWith('@')) || pipe(value, String.includes('$'));
+};
+
+/**
  * Whether a review's event approves, or may: `APPROVE`, or a value read from a file (`@…`) or a shell expansion.
  */
 const approvingEvent = (event: string) => {
-  return event === 'APPROVE' || pipe(event, String.startsWith('@')) || pipe(event, String.includes('$'));
+  return event === 'APPROVE' || readElsewhere(event);
 };
 
 /**
  * Whether a REST call posts an approving review, or one whose event comes from its input.
  */
 const postsApproval = (call: GhApiCall, path: string) => {
-  return REVIEW_PATH.test(path) && (call.input || Option.exists(fieldValue(call, 'event'), approvingEvent));
+  if (!REVIEW_PATH.test(path)) {
+    return false;
+  }
+
+  return call.input || Option.exists(fieldValue(call, 'event'), approvingEvent);
 };
 
 /**

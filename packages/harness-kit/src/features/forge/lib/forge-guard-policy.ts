@@ -1,5 +1,6 @@
+import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Option, Schema } from 'effect';
+import { Array, Duration, Effect, Match, Option, Schema } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
@@ -27,20 +28,29 @@ type ForgeGuardOptions = typeof ForgeGuardOptionsSchema.Type;
 /**
  * What a refused command would do, by its kind.
  */
-const DOES: { readonly [Kind in CommandKind]: string } = {
+const DOES = LookupTable.make<CommandKind, string>({
   approve: 'approve a pull request',
   merge: 'merge a pull request',
   none: 'leave the forge alone',
   read: 'read the forge',
   unreadable: 'send the forge something the guard cannot read, which may merge or approve',
   write: 'write to the forge',
-};
+});
 
 /**
  * Whether the guard refuses a command of the given kind.
  */
 const refuses = (options: ForgeGuardOptions, kind: CommandKind) => {
-  return Array.some(options.refuse, (refused) => refused === kind) || (kind === 'unreadable' && options.unreadable === 'refuse');
+  return Match.value(kind).pipe(
+    Match.when('unreadable', () => {
+      return options.unreadable === 'refuse';
+    }),
+    Match.orElse(() => {
+      return Array.some(options.refuse, (refused) => {
+        return refused === kind;
+      });
+    }),
+  );
 };
 
 /**
@@ -48,14 +58,22 @@ const refuses = (options: ForgeGuardOptions, kind: CommandKind) => {
  */
 const forgeGuardDecision = (options: ForgeGuardOptions) => {
   return Effect.fnUntraced(function* (call: BashCall, start: Location) {
-    const kinds = yield* Effect.forEach(screenedCommands(call.command, start), ({ words }) => classifyWords(words), {
-      concurrency: 1,
-    });
+    const kinds = yield* Effect.forEach(
+      screenedCommands(call.command, start),
+      ({ words }) => {
+        return classifyWords(words);
+      },
+      {
+        concurrency: 1,
+      },
+    );
 
     return Option.flatMap(
-      Array.findFirst(kinds, (kind) => refuses(options, kind)),
+      Array.findFirst(kinds, (kind) => {
+        return refuses(options, kind);
+      }),
       (kind) => {
-        return refusal(`Blocked by the forge guard: this command would ${DOES[kind]}, which only a person does here.`, 'Leave the merge or approval to a person: say in your answer that the pull request is ready for them.');
+        return refusal(`Blocked by the forge guard: this command would ${LookupTable.get(DOES, kind)}, which only a person does here.`, 'Leave the merge or approval to a person: say in your answer that the pull request is ready for them.');
       },
     );
   });

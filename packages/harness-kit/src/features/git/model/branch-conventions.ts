@@ -35,17 +35,41 @@ export const DEFAULT_COPIES: Copies = {
 };
 
 /**
- * A glob's characters that a regular expression would read as syntax.
+ * Whether the rest of a name holds the parts of a glob after its first `*`, in order, the last one ending it.
  */
-const REGEX_SYNTAX = /[.+?^${}()|[\]\\]/gu;
+const matchesParts = (parts: readonly [string, ...string[]], rest: string): boolean => {
+  const part = Array.headNonEmpty(parts);
+  const others = Array.tailNonEmpty(parts);
+
+  if (!Array.isReadonlyArrayNonEmpty(others)) {
+    return pipe(rest, String.endsWith(part));
+  }
+
+  return pipe(
+    rest,
+    String.indexOf(part),
+    Option.match({
+      onNone: Function.constFalse,
+      onSome: (at) => {
+        return matchesParts(others, pipe(rest, String.slice(at + part.length)));
+      },
+    }),
+  );
+};
 
 /**
- * Whether a branch name matches a glob of a branch list.
+ * Whether a branch name matches a glob of a branch list, where `*` stands for any text, `/` included.
  */
 export const matchesGlob = (glob: string, name: string) => {
-  const source = pipe(glob, String.replaceAll(REGEX_SYNTAX, '\\$&'), String.replaceAll('*', '.*'));
+  const parts = String.split(glob, '*');
+  const first = Array.headNonEmpty(parts);
+  const others = Array.tailNonEmpty(parts);
 
-  return new RegExp(`^${source}$`, 'u').test(name);
+  if (!Array.isReadonlyArrayNonEmpty(others)) {
+    return name === glob;
+  }
+
+  return pipe(name, String.startsWith(first)) && matchesParts(others, pipe(name, String.slice(first.length)));
 };
 
 /**
@@ -69,7 +93,8 @@ export const withoutWorktreeSuffix = (name: string, copies: Copies) => {
  */
 export const copyTarget = (name: string, copies: Copies) => {
   return pipe(
-    String.indexOf(copies.multiTargetSuffix)(name),
+    name,
+    String.indexOf(copies.multiTargetSuffix),
     Option.map((start) => {
       return pipe(name, String.slice(start + copies.multiTargetSuffix.length));
     }),
@@ -80,12 +105,16 @@ export const copyTarget = (name: string, copies: Copies) => {
  * The branch a name copies: the name without its per-target suffix and its worktree suffix.
  */
 export const originalBranch = (name: string, copies: Copies) => {
-  const base = Option.match(String.indexOf(copies.multiTargetSuffix)(name), {
-    onNone: Function.constant(name),
-    onSome: (start) => {
-      return pipe(name, String.slice(0, start));
-    },
-  });
+  const base = pipe(
+    name,
+    String.indexOf(copies.multiTargetSuffix),
+    Option.match({
+      onNone: Function.constant(name),
+      onSome: (start) => {
+        return pipe(name, String.slice(0, start));
+      },
+    }),
+  );
 
   return withoutWorktreeSuffix(base, copies);
 };

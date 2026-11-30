@@ -1,8 +1,19 @@
-import { Effect, Option, Ref } from 'effect';
+import { Array, Effect, Function, Match, Option, Ref } from 'effect';
 
+import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import type { OpenPullRequest } from '#src/features/git/model/pull-request-heads.ts';
 import { ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+
+/**
+ * What a forge's `pr_list` is asked.
+ */
+export type ListingInput = Parameters<ForgePort['prList']>[0];
+
+/**
+ * What a forge's `pr_get` is asked.
+ */
+type PullRequestInput = Parameters<ForgePort['prGet']>[0];
 
 /**
  * A forge method a test does not script: calling it dies, so a test notices a call it did not expect.
@@ -33,108 +44,96 @@ export const standInForge = (methods: Partial<ForgePort>) => {
 };
 
 /**
- * A pull request summary of the given number and head, against `develop`.
+ * An open pull request of the given number and head, against the given base.
  */
-export const pullRequestSummary = ({ head, number }: OpenPullRequest) => {
+const pullRequestOf = ({ head, number }: OpenPullRequest, base: string): PullRequest => {
   return {
-    base: 'develop',
+    author: 'someone',
+    base,
+    body: '',
+    createdAt: '2026-01-01T00:00:00Z',
     draft: false,
+    editedAt: Option.none(),
+    finish: Option.none(),
+    fork: false,
     head,
+    headCommittedAt: Option.none(),
     headSha: 'c0ffee',
     number,
-    state: 'open' as const,
+    state: 'open',
+    threads: [],
     title: `Change ${number}`,
     url: `https://forge.example/team/app/pull/${number}`,
   };
 };
 
 /**
- * What a stand-in `pr_list` answers: the open pull requests, a failure, or no answer at all.
+ * The failure of a forge whose CLI is missing.
  */
-export type Listing = readonly OpenPullRequest[] | 'fails' | 'hangs';
+const NOT_INSTALLED = ExternalSetupFailed.make({
+  executable: 'gh',
+  message: 'gh pr_list: gh is not installed',
+  operation: 'pr_list',
+});
 
 /**
- * A forge whose `pr_list` answers with the listing and records each input it gets.
+ * What a stand-in `pr_list` answers: the open pull requests, a failure, or no answer at all.
  */
-export const listingForge = Effect.fnUntraced(function* (listing: Listing) {
-  const inputs = yield* Ref.make<readonly Parameters<ForgePort['prList']>[0][]>([]);
-
-  const answer = (input: Parameters<ForgePort['prList']>[0]) => {
-    return Effect.andThen(
-      Ref.update(inputs, (recorded) => {
-        return [...recorded, input];
-      }),
-      listingAnswer(listing),
-    );
-  };
-
-  return {
-    forge: standInForge({
-      prList: answer,
-    }),
-    inputs,
-  };
-});
+export type Listing = 'fails' | 'hangs' | readonly OpenPullRequest[];
 
 /**
  * The answer a listing gives.
  */
 const listingAnswer = (listing: Listing) => {
-  if (listing === 'hangs') {
-    return Effect.never;
-  }
-
-  if (listing === 'fails') {
-    return Effect.fail(
-      ExternalSetupFailed.make({
-        executable: 'gh',
-        message: 'gh pr_list: gh is not installed',
-        operation: 'pr_list',
-      }),
-    );
-  }
-
-  return Effect.succeed({
-    pullRequests: listing.map(pullRequestSummary),
-  });
+  return Match.value(listing).pipe(
+    Match.when('hangs', Function.constant(Effect.never)),
+    Match.when('fails', Function.constant(Effect.fail(NOT_INSTALLED))),
+    Match.orElse((pullRequests) => {
+      return Effect.succeed({
+        pullRequests: Array.map(pullRequests, (pullRequest) => {
+          return pullRequestOf(pullRequest, 'develop');
+        }),
+      });
+    }),
+  );
 };
 
 /**
- * Whether a recorded input asked for open pull requests of any head, up to the given limit.
+ * A forge whose `pr_list` answers with the listing and records each input it gets.
  */
-export const askedOpen = (input: Parameters<ForgePort['prList']>[0], limit: number) => {
-  return input.state === 'open' && input.limit === limit && Option.isNone(input.head);
-};
+export const listingForge = Effect.fnUntraced(function* (listing: Listing) {
+  const inputs = yield* Ref.make<readonly ListingInput[]>([]);
+
+  const forge = standInForge({
+    prList: (input) => {
+      return Effect.andThen(Ref.update(inputs, Array.append(input)), listingAnswer(listing));
+    },
+  });
+
+  return {
+    forge,
+    inputs,
+  };
+});
 
 /**
  * A forge whose `pr_get` answers every pull request, by number or by branch, with the given base branch, and records
  * what it was asked.
  */
 export const basedForge = Effect.fnUntraced(function* (base: string) {
-  const inputs = yield* Ref.make<readonly Parameters<ForgePort['prGet']>[0][]>([]);
+  const inputs = yield* Ref.make<readonly PullRequestInput[]>([]);
 
   const forge = standInForge({
     prGet: (input) => {
-      return Effect.as(
-        Ref.update(inputs, (recorded) => {
-          return [...recorded, input];
-        }),
+      const pullRequest = pullRequestOf(
         {
-          ...pullRequestSummary({
-            head: 'feature/abc-1-x',
-            number: 'number' in input ? input.number : 123,
-          }),
-          author: 'someone',
-          base,
-          body: '',
-          createdAt: '2026-01-01T00:00:00Z',
-          editedAt: Option.none(),
-          finish: Option.none(),
-          fork: false,
-          headCommittedAt: Option.none(),
-          threads: [],
+          head: 'feature/abc-1-x',
+          number: 123,
         },
+        base,
       );
+
+      return Effect.as(Ref.update(inputs, Array.append(input)), pullRequest);
     },
   });
 

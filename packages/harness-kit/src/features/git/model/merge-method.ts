@@ -131,12 +131,16 @@ export const ghPullRequestMerge = (args: readonly string[]): Option.Option<Reque
     return arg !== '--';
   });
 
-  return Option.map(Array.findLast(Array.map(optionWords, ghMethodFlag), Option.isSome).pipe(Option.flatten), (method) => {
-    return {
-      method,
-      subject: firstPositional(args, GH_MERGE_VALUE_OPTIONS),
-    };
-  });
+  return pipe(
+    Array.findLast(Array.map(optionWords, ghMethodFlag), Option.isSome),
+    Option.flatten,
+    Option.map((method) => {
+      return {
+        method,
+        subject: firstPositional(args, GH_MERGE_VALUE_OPTIONS),
+      };
+    }),
+  );
 };
 
 /**
@@ -160,24 +164,31 @@ export const pullRequestNumber = (subject: string) => {
 const REPOSITORY_OPTIONS = ['-R', '--repo'];
 
 /**
+ * The words after the repository options that open them, with their values.
+ */
+const afterRepository = (rest: readonly string[]): readonly string[] => {
+  const first = Array.head(rest);
+
+  if (
+    Option.exists(first, (word) => {
+      return Array.contains(REPOSITORY_OPTIONS, word);
+    })
+  ) {
+    return afterRepository(Array.drop(rest, 2));
+  }
+
+  if (Option.exists(first, String.startsWith('--repo='))) {
+    return afterRepository(Array.drop(rest, 1));
+  }
+
+  return rest;
+};
+
+/**
  * The words of a `gh` command after its command group's verb, if the words are `gh [-R repo] <group> [-R repo] <verb>
  * …`.
  */
 export const ghVerbArgs = (words: readonly string[], group: string, verb: string): Option.Option<readonly string[]> => {
-  const afterRepository = (rest: readonly string[]): readonly string[] => {
-    const first = Array.head(rest);
-
-    if (Option.exists(first, (word) => Array.contains(REPOSITORY_OPTIONS, word))) {
-      return afterRepository(Array.drop(rest, 2));
-    }
-
-    if (Option.exists(first, String.startsWith('--repo='))) {
-      return afterRepository(Array.drop(rest, 1));
-    }
-
-    return rest;
-  };
-
   const afterGroup = afterRepository(Array.drop(words, 1));
 
   if (!Option.contains(Array.head(afterGroup), group)) {
@@ -186,8 +197,11 @@ export const ghVerbArgs = (words: readonly string[], group: string, verb: string
 
   const afterVerb = afterRepository(Array.drop(afterGroup, 1));
 
-  return Option.map(
-    Option.filter(Array.head(afterVerb), (word) => word === verb),
-    () => Array.drop(afterVerb, 1),
+  return pipe(
+    Array.head(afterVerb),
+    Option.filter((word) => {
+      return word === verb;
+    }),
+    Option.as(Array.drop(afterVerb, 1)),
   );
 };

@@ -1,5 +1,6 @@
+import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Duration, Effect, Function, Option, Record } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
@@ -15,10 +16,10 @@ import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/mode
 /**
  * The options of `git switch` and `git checkout` that create a branch.
  */
-const CREATING_OPTIONS: { readonly [subcommand in string]: readonly string[] } = {
+const CREATING_OPTIONS = LookupTable.make({
   checkout: ['-b', '-B', '--orphan'],
   switch: ['-c', '-C', '--create', '--force-create', '--orphan'],
-};
+});
 
 /**
  * The global options that point a command at another repository than its folder's.
@@ -30,12 +31,12 @@ const POINTING_OPTIONS = ['--git-dir', '--work-tree'];
  */
 const createsBranch = (command: GitCommand) => {
   const creating = Option.flatMap(command.invocation.subcommand, (subcommand) => {
-    return Record.get(CREATING_OPTIONS, subcommand);
+    return LookupTable.lookup(CREATING_OPTIONS, subcommand);
   });
 
   return Option.exists(creating, (options) => {
     return Array.some(command.invocation.args, (arg) => {
-      return Array.contains(options, arg);
+      return Array.contains<string>(options, arg);
     });
   });
 };
@@ -50,20 +51,31 @@ const pointedElsewhere = (command: GitCommand) => {
 };
 
 /**
+ * A commit as the guard judges it: the call, every git command of its line, the commit and where it lands.
+ */
+interface CommitContext {
+  readonly call: BashCall;
+  readonly commands: readonly GitCommand[];
+  readonly commit: GitCommand;
+  readonly location: GitLocation;
+}
+
+/**
  * Whether the command line opens a new branch in the commit's working copy before the commit, in one unbroken `&&`
  * chain, so the commit lands on the new branch rather than the shared one.
  */
-const openedBefore = Effect.fnUntraced(function* (call: BashCall, commands: readonly GitCommand[], commit: GitCommand, commitLocation: GitLocation) {
-  const commitTop = yield* toplevel(commitLocation);
-  const openers = Array.filter(commands, (command) => {
-    return createsBranch(command) && !pointedElsewhere(command) && chainedBefore(call.command, command.command.segment, commit.command.segment);
+const openedBefore = Effect.fnUntraced(function* ({ call, commands, commit, location }: CommitContext) {
+  const commitTop = yield* toplevel(location);
+
+  const openers = Array.filter(Array.filter(commands, createsBranch), (command) => {
+    return !pointedElsewhere(command) && chainedBefore(call.command, command.command.segment, commit.command.segment);
   });
 
   const found = yield* Effect.findFirst(openers, (opener) => {
     return Option.match(opener.location, {
       onNone: Function.constant(Effect.succeed(false)),
-      onSome: (location) => {
-        return Effect.map(toplevel(location), (top) => {
+      onSome: (openerLocation) => {
+        return Effect.map(toplevel(openerLocation), (top) => {
           return Option.isSome(top) && Option.contains(commitTop, top.value);
         });
       },
@@ -79,7 +91,7 @@ const openedBefore = Effect.fnUntraced(function* (call: BashCall, commands: read
 const protectedBranchDecision = Effect.fnUntraced(function* (options: BranchNameOptions, context: CommitContext, branch: string) {
   const allows = options.allowOnProtectedWhen;
   const merging = Array.contains(allows, 'merge_in_progress') && (yield* namesCommit(context.location, 'MERGE_HEAD'));
-  const opened = Array.contains(allows, 'branch_created_in_same_command') && (yield* openedBefore(context.call, context.commands, context.commit, context.location));
+  const opened = Array.contains(allows, 'branch_created_in_same_command') && (yield* openedBefore(context));
 
   if (merging || opened) {
     return Option.none();
@@ -89,22 +101,33 @@ const protectedBranchDecision = Effect.fnUntraced(function* (options: BranchName
 });
 
 /**
- * Whether the branch's name is judged now: at every commit, or only while the branch has no commit of its own since
- * the first base that exists (none: judged never).
+ * Whether the branch has no commit of its own yet, counted from the first base candidate that exists; false without a
+ * base.
  */
-const judgedNow = Effect.fnUntraced(function* (options: BranchNameOptions, location: GitLocation) {
-  if (options.checkOn === 'every_commit') {
-    return true;
-  }
-
+const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptions, location: GitLocation) {
   const base = yield* firstCommit(location, options.baseCandidates);
 
   if (Option.isNone(base)) {
     return false;
   }
 
-  return Option.contains(yield* commitsSince(location, base.value), 0);
+  const count = yield* commitsSince(location, base.value);
+
+  return Option.contains(count, 0);
 });
+
+/**
+ * Whether the branch's name is judged now: at every commit, or only while the branch has no commit of its own since
+ * the first base that exists (none: judged never).
+ */
+const judgedNow = (options: BranchNameOptions, location: GitLocation) => {
+  return Match.value(options.checkOn).pipe(
+    Match.when('every_commit', Function.constant(Effect.succeed(true))),
+    Match.orElse(() => {
+      return firstCommitPending(options, location);
+    }),
+  );
+};
 
 /**
  * The refusal of a first commit on a branch whose name does not follow the convention.
@@ -117,22 +140,9 @@ const nameDecision = Effect.fnUntraced(function* (options: BranchNameOptions, lo
   }
 
   return Option.flatMap(nameFault(branch, options), (fault) => {
-    return refusal(
-      `Blocked: the branch name ${branch} does not follow <task type>/<issue key>-<slug>: ${fault}.`,
-      'Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.',
-    );
+    return refusal(`Blocked: the branch name ${branch} does not follow <task type>/<issue key>-<slug>: ${fault}.`, 'Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.');
   });
 });
-
-/**
- * A commit as the guard judges it: the call, every git command of its line, the commit and where it lands.
- */
-interface CommitContext {
-  readonly call: BashCall;
-  readonly commands: readonly GitCommand[];
-  readonly commit: GitCommand;
-  readonly location: GitLocation;
-}
 
 /**
  * The Decision for one commit: a repository without the forge remote, outside any repository and on a detached `HEAD`
@@ -158,20 +168,27 @@ const commitDecision = Effect.fnUntraced(function* (options: BranchNameOptions, 
 const branchNameDecision = (options: BranchNameOptions) => {
   return Effect.fnUntraced(function* (call: BashCall, start: Location) {
     const commands = gitCommands(call.command, start);
+
     const commits = Array.filter(commands, (command) => {
       return Option.contains(command.invocation.subcommand, 'commit');
     });
 
-    const decisions = yield* Effect.forEach(commits, (commit) => {
-      return commitDecision(options, {
-        call,
-        commands,
-        commit,
-        location: Option.getOrElse(commit.location, () => {
-          return folderLocation(start.cwd);
-        }),
-      });
-    });
+    const decisions = yield* Effect.forEach(
+      commits,
+      (commit) => {
+        return commitDecision(options, {
+          call,
+          commands,
+          commit,
+          location: Option.getOrElse(commit.location, () => {
+            return folderLocation(start.cwd);
+          }),
+        });
+      },
+      {
+        concurrency: 1,
+      },
+    );
 
     return Array.findFirst(decisions, Option.isSome).pipe(Option.flatten);
   });

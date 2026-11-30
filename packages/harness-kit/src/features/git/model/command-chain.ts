@@ -1,5 +1,5 @@
 import { parse, type Span } from '@studio/shell-syntax';
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 
 /**
  * Whether a segment lies within a span.
@@ -21,21 +21,23 @@ export const chainedBefore = (commandLine: string, earlier: Span, later: Span) =
 
   return Array.some(statements, (statement) => {
     const pipelines = statement.body.pipelines;
+
     const earlierIndex = Array.findFirstIndex(pipelines, ({ span }) => {
       return within(span, earlier);
     });
+
     const laterIndex = Array.findFirstIndex(pipelines, ({ span }) => {
       return within(span, later);
     });
 
     return Option.match(Option.all([earlierIndex, laterIndex]), {
-      onNone: () => {
-        return false;
-      },
+      onNone: Function.constFalse,
       onSome: ([first, second]) => {
-        const operators = Array.take(statement.body.operators, second);
+        if (statement.background || first >= second) {
+          return false;
+        }
 
-        return !statement.background && first < second && Array.every(operators, (operator) => {
+        return Array.every(Array.take(statement.body.operators, second), (operator) => {
           return operator === '&&';
         });
       },

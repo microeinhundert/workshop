@@ -103,42 +103,45 @@
           "id": "core-hooks/lib-sh/13",
           "fingerprint": "15930fb14440",
           "coverage": {
-            "planned": 655
+            "tests": [
+              "tests/shared/model/git-commands.test.ts > matches git behind -C, -c with a quoted value and --git-dir, and nothing else",
+              "tests/shared/model/git-invocation.test.ts > reads the subcommand past -C, -c with a quoted value, --git-dir, --work-tree and --no-pager, keeping each option with its value"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/14",
           "fingerprint": "1dfd96729e30",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/shared/model/git-commands.test.ts > reads another subcommand, and the bare word, as no push", "tests/shared/model/git-invocation.test.ts > reads no subcommand from git alone or from options alone, and another subcommand as itself"]
           }
         },
         {
           "id": "core-hooks/lib-sh/15",
           "fingerprint": "f78c5c49a4a4",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/shared/model/git-commands.test.ts > reads the arguments of the invocation itself, not those of an earlier one"]
           }
         },
         {
           "id": "core-hooks/lib-sh/16",
           "fingerprint": "a400f14b2241",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/shared/model/git-commands.test.ts > ends the arguments at the next command and at the newline"]
           }
         },
         {
           "id": "core-hooks/lib-sh/17",
           "fingerprint": "0c5feee75631",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/shared/model/git-commands.test.ts > gives no arguments to an invocation that ends at a separator"]
           }
         },
         {
           "id": "core-hooks/lib-sh/18",
           "fingerprint": "80838c2ac9a1",
           "coverage": {
-            "planned": 655
+            "waived": "No raw-payload fallback: the kit always decodes the payload as JSON and the parser reads the command itself, so no quote of a raw payload can end an argument list."
           }
         },
         {
@@ -173,28 +176,28 @@
           "id": "core-hooks/lib-sh/22",
           "fingerprint": "fe0e42e0f25b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
           "id": "core-hooks/lib-sh/23",
           "fingerprint": "98c5135b0b3d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
           "id": "core-hooks/lib-sh/24",
           "fingerprint": "e4e49f60b6b6",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
           "id": "core-hooks/lib-sh/25",
           "fingerprint": "86aa2feafc0e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
@@ -471,238 +474,242 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "4535d856b09e",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/git/lib/branch-name-policy.test.ts > refuses a commit on develop, main and staging",
+          "tests/features/git/lib/branch-name-policy.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault",
+          "tests/features/git/model/git-conventions.test.ts > runs its guards from a configuration that spreads it, on the repository’s own git"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-branch-name/1",
           "fingerprint": "abd859ac7e76",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes conventional names, worktree copies and per-target copies on their first commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/2",
           "fingerprint": "64c130ac028f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/3",
           "fingerprint": "1c8482d09cf4",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > still refuses a rename chained before the commit, since the hook judges the branch as it is, and says to rename first"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/4",
           "fingerprint": "92571503bc20",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes a branch with commits of its own and a repository with no base to count from"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/5",
           "fingerprint": "339d475b0766",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes release names, configured deploy branches and exempt patterns"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/6",
           "fingerprint": "3f3b41bce40e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses a commit on develop, main and staging"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/7",
           "fingerprint": "fc0f62ea2e17",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses a commit wrapped in zsh -ic"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/8",
           "fingerprint": "ba74c5883e86",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes git status on a shared branch and a commit in a folder that does not exist"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/9",
           "fingerprint": "0abe384d0a4a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes git status on a shared branch and a commit in a folder that does not exist"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/10",
           "fingerprint": "9c846d8c5884",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > still refuses a commit on develop in a line it cannot read completely"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/11",
           "fingerprint": "c96d57cd4196",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes a commit on a shared branch after a branch is opened in the same && chain with switch -c, checkout -b or switch --create"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/12",
           "fingerprint": "ffaba0172a54",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/13",
           "fingerprint": "3c14bad3fc96",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/14",
           "fingerprint": "ea37813b38f3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/15",
           "fingerprint": "bb3da04a0841",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/16",
           "fingerprint": "11282db6fcf3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/17",
           "fingerprint": "a0b2d3fca2ff",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes during a merge, on a detached HEAD and outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/18",
           "fingerprint": "5eb493a259c0",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes prose: a quoted echo, a backticked commit and a heredoc body"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/19",
           "fingerprint": "0b9610ec75fc",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/20",
           "fingerprint": "0f5c801ff11d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/21",
           "fingerprint": "8e4e9c293f7d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/22",
           "fingerprint": "5e7047199997",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/23",
           "fingerprint": "14f47736961a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/24",
           "fingerprint": "d59b422dfb4c",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/25",
           "fingerprint": "40b804fcc640",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/26",
           "fingerprint": "6d498e8fae47",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/27",
           "fingerprint": "07ed526c7606",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/28",
           "fingerprint": "74482ed81ae0",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/29",
           "fingerprint": "acc3393aec6d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/30",
           "fingerprint": "5c84199f258b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/31",
           "fingerprint": "53864ff57bda",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/32",
           "fingerprint": "3dd4d6c8cd8f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-branch-name/33",
           "fingerprint": "7c2203b1bd5e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/branch-name-policy.test.ts > places the command from the payload’s cwd, not the hook’s own folder"]
           }
         }
       ]
@@ -712,420 +719,427 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "2e3171aeb9c8",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/git/lib/push-target-policy.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too",
+          "tests/features/git/lib/push-target-policy.heads.test.ts > refuses a bare push from a -2 and a -12 copy, naming the head to push to and the pull request, after asking for open pull requests",
+          "tests/features/git/lib/push-target-policy.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-push-target/1",
           "fingerprint": "8b44486b9b07",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too"]
           }
         },
         {
           "id": "core-hooks/check-push-target/2",
           "fingerprint": "25791eff942b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too"]
           }
         },
         {
           "id": "core-hooks/check-push-target/3",
           "fingerprint": "776b26681fcf",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > passes a git option with a feature target, feature refspecs and look-alike names"]
           }
         },
         {
           "id": "core-hooks/check-push-target/4",
           "fingerprint": "3d6ebbc48a33",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses a bare push on a branch that tracks develop, naming --set-upstream-to, and does not blame the upstream for an explicit refspec"]
           }
         },
         {
           "id": "core-hooks/check-push-target/5",
           "fingerprint": "fbeacbc8ea1f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > passes a git option with a feature target, feature refspecs and look-alike names"]
           }
         },
         {
           "id": "core-hooks/check-push-target/6",
           "fingerprint": "208304b0168f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > passes git status, a commit message that mentions develop and an echoed push"]
           }
         },
         {
           "id": "core-hooks/check-push-target/7",
           "fingerprint": "f0d1f919ba09",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > passes a bare push on a branch that tracks itself and a dry run to develop"]
           }
         },
         {
           "id": "core-hooks/check-push-target/8",
           "fingerprint": "a3d8e902c231",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > spares a push quoted inside a commit message and refuses one chained after &&"]
           }
         },
         {
           "id": "core-hooks/check-push-target/9",
           "fingerprint": "d33f108d30d2",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > still refuses develop in a line it cannot read completely, saying so"]
           }
         },
         {
           "id": "core-hooks/check-push-target/10",
           "fingerprint": "c76a4c29e84b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > spares a heredoc message that quotes a push and refuses a real develop push after it"]
           }
         },
         {
           "id": "core-hooks/check-push-target/11",
           "fingerprint": "f79da0024aa2",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > reads a backticked push as prose and catches one inside $( … )"]
           }
         },
         {
           "id": "core-hooks/check-push-target/12",
           "fingerprint": "d370ea5af746",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > does not read a later git fetch as the target"]
           }
         },
         {
           "id": "core-hooks/check-push-target/13",
           "fingerprint": "53ed2c274bf6",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses staging, a bare push and HEAD:refs/heads/develop while standing on a shared branch, advising a new branch rather than the shared one"]
           }
         },
         {
           "id": "core-hooks/check-push-target/14",
           "fingerprint": "2b1d9f7d0b1f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses staging, a bare push and HEAD:refs/heads/develop while standing on a shared branch, advising a new branch rather than the shared one"]
           }
         },
         {
           "id": "core-hooks/check-push-target/15",
           "fingerprint": "2533bb4dc185",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
           }
         },
         {
           "id": "core-hooks/check-push-target/16",
           "fingerprint": "4ab58dcd6c1d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
           }
         },
         {
           "id": "core-hooks/check-push-target/17",
           "fingerprint": "6bcd90333ccb",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
           }
         },
         {
           "id": "core-hooks/check-push-target/18",
           "fingerprint": "d06bd0ef2447",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > judges the push itself after an earlier \"push\" word, and passes \"push\" in echoed text"]
           }
         },
         {
           "id": "core-hooks/check-push-target/19",
           "fingerprint": "877a7a8de044",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > judges the push itself after an earlier \"push\" word, and passes \"push\" in echoed text"]
           }
         },
         {
           "id": "core-hooks/check-push-target/20",
           "fingerprint": "ae281ce88d8d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > refuses a push after do and then, inside { …; }, and under nohup and exec"]
           }
         },
         {
           "id": "core-hooks/check-push-target/21",
           "fingerprint": "4b6f17fcbd5c",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > judges every push of a line, naming develop, and passes lines whose pushes all pass"]
           }
         },
         {
           "id": "core-hooks/check-push-target/22",
           "fingerprint": "1853e5f01b7e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > judges every push of a line, naming develop, and passes lines whose pushes all pass"]
           }
         },
         {
           "id": "core-hooks/check-push-target/23",
           "fingerprint": "9643d7e0a070",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > reads { …; }, nohup and exec inside backticks as prose"]
           }
         },
         {
           "id": "core-hooks/check-push-target/24",
           "fingerprint": "2d59c230567a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > reads an escaped pipe as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it"]
           }
         },
         {
           "id": "core-hooks/check-push-target/25",
           "fingerprint": "6bbcb804d9dc",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > reads an escaped pipe as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it"]
           }
         },
         {
           "id": "core-hooks/check-push-target/26",
           "fingerprint": "d0f87edb5725",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > refuses a bare push from a -2 and a -12 copy, naming the head to push to and the pull request, after asking for open pull requests"]
           }
         },
         {
           "id": "core-hooks/check-push-target/27",
           "fingerprint": "21c2754b4206",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > refuses an explicit refspec to a third branch and -u origin HEAD from a suffixed copy"]
           }
         },
         {
           "id": "core-hooks/check-push-target/28",
           "fingerprint": "7403ac930698",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > refuses an explicit refspec to a third branch and -u origin HEAD from a suffixed copy"]
           }
         },
         {
           "id": "core-hooks/check-push-target/29",
           "fingerprint": "51880c42d152",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
           }
         },
         {
           "id": "core-hooks/check-push-target/30",
           "fingerprint": "02dfdcf48e07",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
           }
         },
         {
           "id": "core-hooks/check-push-target/31",
           "fingerprint": "a635c0039296",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
           }
         },
         {
           "id": "core-hooks/check-push-target/32",
           "fingerprint": "110db7a7e128",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes stray-branch deletes by refspec and by --delete"]
           }
         },
         {
           "id": "core-hooks/check-push-target/33",
           "fingerprint": "17eed8326683",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes an assets/ branch, while another work branch with the key is refused and develop still is beside the exemption"]
           }
         },
         {
           "id": "core-hooks/check-push-target/34",
           "fingerprint": "e957b10543e7",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
           "id": "core-hooks/check-push-target/35",
           "fingerprint": "e2ceab7dee56",
           "coverage": {
-            "planned": 655
+            "tests": [
+              "tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository",
+              "tests/features/git/lib/push-target-policy.heads.test.ts > asks the forge nothing for a push to a deploy branch"
+            ]
           }
         },
         {
           "id": "core-hooks/check-push-target/36",
           "fingerprint": "2635b369e13b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
           }
         },
         {
           "id": "core-hooks/check-push-target/37",
           "fingerprint": "11e5c6eb8ff9",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
           }
         },
         {
           "id": "core-hooks/check-push-target/38",
           "fingerprint": "f8205d404a10",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
           }
         },
         {
           "id": "core-hooks/check-push-target/39",
           "fingerprint": "2bac9a156cc3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
           }
         },
         {
           "id": "core-hooks/check-push-target/40",
           "fingerprint": "5531bdd13662",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes a bare push on a branch that tracks another remote, and refuses an explicit origin push from it"]
           }
         },
         {
           "id": "core-hooks/check-push-target/41",
           "fingerprint": "97ec67945501",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes two open pull requests for one key, no open pull request and a branch without a key"]
           }
         },
         {
           "id": "core-hooks/check-push-target/42",
           "fingerprint": "d2eab72c8ef1",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes the first push of an -onto- copy and a refspec to its own branch, and refuses a -2 copy of it or an -onto- suffix on one side only"]
           }
         },
         {
           "id": "core-hooks/check-push-target/43",
           "fingerprint": "b2439baa51b7",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes the first push of an -onto- copy and a refspec to its own branch, and refuses a -2 copy of it or an -onto- suffix on one side only"]
           }
         },
         {
           "id": "core-hooks/check-push-target/44",
           "fingerprint": "ca2735d190ac",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes two open pull requests for one key, no open pull request and a branch without a key"]
           }
         },
         {
           "id": "core-hooks/check-push-target/45",
           "fingerprint": "eecf7bca069e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > counts a listing that fills the asked limit as unknown and judges one a row short of it"]
           }
         },
         {
           "id": "core-hooks/check-push-target/46",
           "fingerprint": "cdf88e4261d9",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > passes silently when no forge is given, when it fails and when it hangs past the timeout"]
           }
         },
         {
           "id": "core-hooks/check-push-target/47",
           "fingerprint": "7da7f182605d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.test.ts > still refuses develop in a line it cannot read completely, saying so"]
           }
         },
         {
           "id": "core-hooks/check-push-target/48",
           "fingerprint": "6e7f41534725",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.heads.test.ts > asks the forge nothing for a push to a deploy branch"]
           }
         },
         {
           "id": "core-hooks/check-push-target/49",
           "fingerprint": "b4367ee275a9",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"]
           }
         },
         {
           "id": "core-hooks/check-push-target/50",
           "fingerprint": "62afe83d00b7",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"]
           }
         },
         {
           "id": "core-hooks/check-push-target/51",
           "fingerprint": "44ae65f8c170",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion"]
           }
         },
         {
           "id": "core-hooks/check-push-target/52",
           "fingerprint": "f176f47bff64",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > places a push from the payload’s cwd"]
           }
         },
         {
           "id": "core-hooks/check-push-target/53",
           "fingerprint": "5f11196fe9ac",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
           }
         },
         {
           "id": "core-hooks/check-push-target/54",
           "fingerprint": "d78194c79db2",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > passes HEAD under push.default=upstream and a named branch under the default push.default"]
           }
         },
         {
           "id": "core-hooks/check-push-target/55",
           "fingerprint": "198498128b34",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
           }
         },
         {
           "id": "core-hooks/check-push-target/56",
           "fingerprint": "c8e80b3ae078",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > passes HEAD under push.default=upstream and a named branch under the default push.default"]
           }
         },
         {
           "id": "core-hooks/check-push-target/57",
           "fingerprint": "5154fcf6afe5",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
           }
         },
         {
           "id": "core-hooks/check-push-target/58",
           "fingerprint": "3f59d92e29ac",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > follows -C, cd after then, inside { }, after ||, inside bash -lc, pushd, if cd, a GIT_DIR prefix, an absolute cd after an unknown one, git -C on the push and cd under $HOME"]
           }
         },
         {
           "id": "core-hooks/check-push-target/59",
           "fingerprint": "284603fbdd54",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/push-target-policy.locations.test.ts > gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion"]
           }
         }
       ]
@@ -1135,154 +1149,160 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "e722d27ea17d",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/git/lib/stash-safety-policy.test.ts > refuses pop, drop and clear, with an entry, after an option and quoted",
+          "tests/features/git/lib/stash-safety-policy.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-stash-safety/1",
           "fingerprint": "5a4468159ce4",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses pop, drop and clear, with an entry, after an option and quoted"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/2",
           "fingerprint": "5b580aa4e99e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses stash branch with and without an entry"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/3",
           "fingerprint": "41164adba381",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses a stash of another repository named by -C or --git-dir"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/4",
           "fingerprint": "4fefb6f0f36e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses the pop after a push in cd x && git stash push …; git stash pop"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/5",
           "fingerprint": "d6d42334217a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > passes the stash commands that keep entries, other git commands and a wrapper around an unrelated command"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/6",
           "fingerprint": "d211bee20761",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > passes the stash commands that keep entries, other git commands and a wrapper around an unrelated command"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/7",
           "fingerprint": "5842346a0d1a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > reads a heredoc commit quoting the pop as inert and refuses a real drop after a heredoc"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/8",
           "fingerprint": "66c7f692c46e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > is not disarmed by a here-string or a quoted <<, and the body of a quoted heredoc delimiter still fences"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/9",
           "fingerprint": "7cf34f41323e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > reads a backticked pop in prose as inert and refuses a real pop after the documentation"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/10",
           "fingerprint": "aa65626b5e0a",
           "coverage": {
-            "planned": 655
+            "tests": [
+              "tests/features/git/lib/stash-safety-policy.test.ts > refuses a stash of another repository named by -C or --git-dir",
+              "tests/features/git/lib/stash-safety-policy.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"
+            ]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/11",
           "fingerprint": "0c92e0bdcd10",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/12",
           "fingerprint": "3ae13a6c7434",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/13",
           "fingerprint": "65930c7ed470",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/14",
           "fingerprint": "2d3e8d6f1650",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > uses the singular for one entry and tells a main checkout that the stack is shared"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/15",
           "fingerprint": "8b63ea039b70",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > uses the singular for one entry and tells a main checkout that the stack is shared"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/16",
           "fingerprint": "d906b45ae3b5",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/17",
           "fingerprint": "a38cf6618e1c",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/18",
           "fingerprint": "1a078e1f2f1b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > names the linked worktree it runs in"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/19",
           "fingerprint": "cb91addc8e70",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > passes outside a repository"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/20",
           "fingerprint": "822377c3db87",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/stash-safety-policy.test.ts > still refuses a pop in a line it cannot read completely, and passes a read-only stash there"]
           }
         },
         {
           "id": "core-hooks/check-stash-safety/21",
           "fingerprint": "952388f34281",
           "coverage": {
-            "planned": 655
+            "waived": "No sourced shell library: the guards are part of the bundled bin, with no jq or lib.sh to miss, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); the git and agent guards fail closed by default."
           }
         }
       ]
@@ -1503,147 +1523,150 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "86f8f3c14b86",
       "coverage": {
-        "planned": 655
+        "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses git add, commit and push for both read-only agents", "tests/features/agents/lib/readonly-agent-policy.test.ts > refuses gh pr verbs that write and gh api calls that write"]
       },
       "cases": [
         {
           "id": "core-hooks/check-readonly-agent-writes/1",
           "fingerprint": "3a5d9f8995ef",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses git add, commit and push for both read-only agents"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/2",
           "fingerprint": "16d60b804667",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > leaves an agent type that only shares a read-only agent’s bare name alone"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/3",
           "fingerprint": "28aff8ed920d",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses a -C target, sudo, zsh -ic and a chained add"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/4",
           "fingerprint": "4efa4edcf110",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > reads a heredoc quoting a push as inert and refuses a real push after it"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/5",
           "fingerprint": "33cb687a5aa1",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > passes reading git commands, another tool and an echo mention"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/6",
           "fingerprint": "d2436514f3d8",
           "coverage": {
-            "planned": 655
+            "tests": [
+              "tests/features/agents/lib/readonly-agent-policy.test.ts > leaves the main session, its commits and pushes included, and another subagent type alone",
+              "tests/features/agents/lib/readonly-agent-policy.test.ts > refuses an --agent main thread of a read-only type too, which carries agent_type alone"
+            ]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/7",
           "fingerprint": "3a1c6b13cf0a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses gh pr verbs that write and gh api calls that write"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/8",
           "fingerprint": "3980ddfb169a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses gh pr verbs that write and gh api calls that write"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/9",
           "fingerprint": "cb2407f69aee",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses gh pr ready after an echo and inside zsh -ic"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/10",
           "fingerprint": "3d40496e6916",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses -X PATCH with a field, --method DELETE and a field alone"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/11",
           "fingerprint": "8a7d95a15a9b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses a read followed by a PATCH, and gh pr view && gh pr ready"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/12",
           "fingerprint": "f5e3b416bb68",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses verbs behind -R and --repo, and options without a verb"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/13",
           "fingerprint": "a098e796d185",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses a field that mentions graphql and a header that does"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/14",
           "fingerprint": "87fd3a8c7038",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > refuses a graphql mutation"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/15",
           "fingerprint": "28d6c2bb3c25",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > passes gh pr reads, also behind -R"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/16",
           "fingerprint": "938b8d04845b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > passes gh api reads: a path, a GET with a field and a graphql query"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/17",
           "fingerprint": "1a22dcceccc5",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > passes an echo mention and a pr view followed by an api GET"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/18",
           "fingerprint": "8857a775aa7f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > leaves the main session, its commits and pushes included, and another subagent type alone"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/19",
           "fingerprint": "a04889d0b2ea",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/readonly-agent-policy.test.ts > names the verb and the agent and asks to report the block rather than route around it"]
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/20",
           "fingerprint": "d21445b70c6c",
           "coverage": {
-            "planned": 655
+            "waived": "No sourced shell library: the guards are part of the bundled bin, with no jq or lib.sh to miss, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); the git and agent guards fail closed by default."
           }
         }
       ]
@@ -1653,84 +1676,87 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "0ef630be9a43",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/agents/lib/branch-switch-policy.test.ts > refuses a checkout of a branch, a tag or a commit and every option that moves HEAD",
+          "tests/features/agents/lib/branch-switch-policy.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-branch-switch/1",
           "fingerprint": "49dabca223f3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > refuses a checkout of a branch, a tag or a commit and every option that moves HEAD"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/2",
           "fingerprint": "30ec7f3fb437",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > refuses a switch chained after file restores, with redirects, after a comment and across a line continuation"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/3",
           "fingerprint": "9c7f3311e116",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/4",
           "fingerprint": "5b6003d66b66",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > refuses a branch only a sibling has, reached through -C, cd or ~"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/5",
           "fingerprint": "aaf3108b8bbb",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > judges a checkout where it runs after a subshell, a substitution, a pipe and two cds"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/6",
           "fingerprint": "afb672bdb013",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > refuses a remote-only branch and a branch an expansion names"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/7",
           "fingerprint": "b7a1d36452d7",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > passes file restores, also after a tree-ish or with options and redirects"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/8",
           "fingerprint": "d29a3c7e5de0",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > passes a word that is no ref where the checkout runs: -C sibling and a subshell that moves there"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/9",
           "fingerprint": "79652a400d40",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > passes git status, diff and worktree list, echo and grep mentions and a heredoc commit message"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/10",
           "fingerprint": "3d9b858f08c7",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/agents/lib/branch-switch-policy.test.ts > passes the main session and an --agent session, and names the agent when it refuses"]
           }
         },
         {
           "id": "core-hooks/check-branch-switch/11",
           "fingerprint": "5acf7492d343",
           "coverage": {
-            "planned": 655
+            "waived": "No sourced shell library: the guards are part of the bundled bin, with no jq or lib.sh to miss, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); the git and agent guards fail closed by default."
           }
         }
       ]
@@ -1949,56 +1975,59 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "1da1cf6e8903",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/git/lib/commit-subject-policy.test.ts > objects to a repeated subject, also written through -F - <<EOF, asking for --amend",
+          "tests/features/git/lib/commit-subject-policy.test.ts > objects to a subject that only restates the branch’s identifier, with git -C . commit"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-commit-subject/1",
           "fingerprint": "438e008c971a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > is silent for a command that does not commit, and judges only once the command ran"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/2",
           "fingerprint": "ad5813ac7602",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > passes the first commit of a branch"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/3",
           "fingerprint": "4f6618c8b876",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > does not count a subject only develop holds as a repeat"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/4",
           "fingerprint": "c61cd5c663b2",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > passes a fixup"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/5",
           "fingerprint": "752c6625ccde",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > objects to a repeated subject, also written through -F - <<EOF, asking for --amend"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/6",
           "fingerprint": "b61e1c98a8f0",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > objects to a subject that only restates the branch’s identifier, with git -C . commit"]
           }
         },
         {
           "id": "core-hooks/check-commit-subject/7",
           "fingerprint": "7032b6dc60b5",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/commit-subject-policy.test.ts > is silent for a merge commit and outside a repository"]
           }
         }
       ]
@@ -6388,126 +6417,130 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "be903ce07192",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/git/lib/merge-method-policy.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop",
+          "tests/features/git/lib/merge-method-policy.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch",
+          "tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy"
+        ]
       },
       "cases": [
         {
           "id": "stacks/check-squash-merge/1",
           "fingerprint": "140b51afde42",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop"]
           }
         },
         {
           "id": "stacks/check-squash-merge/2",
           "fingerprint": "ce48151a125b",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop"]
           }
         },
         {
           "id": "stacks/check-squash-merge/3",
           "fingerprint": "40886da0c1b3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > reads the merge itself after an earlier merge word, on staging and on develop"]
           }
         },
         {
           "id": "stacks/check-squash-merge/4",
           "fingerprint": "1dd38a8f0bc6",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > allows an echoed squash, other methods, reads and a merge without a method onto staging"]
           }
         },
         {
           "id": "stacks/check-squash-merge/5",
           "fingerprint": "8e3fc4138317",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > names the pull request, not a body value, and refuses when the base is unknown or no forge answers"]
           }
         },
         {
           "id": "stacks/check-squash-merge/6",
           "fingerprint": "679cb09aa902",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch"]
           }
         },
         {
           "id": "stacks/check-squash-merge/7",
           "fingerprint": "86854d81cfbb",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > allows a git squash on develop, other merges and other commands"]
           }
         },
         {
           "id": "stacks/check-squash-merge/8",
           "fingerprint": "45f0ea27c1e2",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch"]
           }
         },
         {
           "id": "stacks/check-squash-merge/9",
           "fingerprint": "391e7fe85720",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > allows look-alike branches and refuses switches written without spaces, naming the branch rather than the operator"]
           }
         },
         {
           "id": "stacks/check-squash-merge/10",
           "fingerprint": "259e0a62ddbf",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > allows look-alike branches and refuses switches written without spaces, naming the branch rather than the operator"]
           }
         },
         {
           "id": "stacks/check-squash-merge/11",
           "fingerprint": "fc832e78645c",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > allows a git squash on develop, other merges and other commands"]
           }
         },
         {
           "id": "stacks/check-squash-merge/12",
           "fingerprint": "a1ff5666c2ba",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses wrapped squashes, one chained after && and one inside $( … )"]
           }
         },
         {
           "id": "stacks/check-squash-merge/13",
           "fingerprint": "36a8f8f56a6e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > reads echoes, commit messages, a grep pattern and backticked prose as inert, and judges a real --no-ff after a quoted squash"]
           }
         },
         {
           "id": "stacks/check-squash-merge/14",
           "fingerprint": "49371773528e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > refuses a real squash after a heredoc, after a here-string and after a << inside a quoted string"]
           }
         },
         {
           "id": "stacks/check-squash-merge/15",
           "fingerprint": "2056bb9b2073",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/lib/merge-method-policy.test.ts > still refuses gh and git squashes in lines it cannot read completely, after an earlier merge word too, and allows an unrelated command"]
           }
         },
         {
           "id": "stacks/check-squash-merge/16",
           "fingerprint": "e98c4591df3c",
           "coverage": {
-            "planned": 655
+            "waived": "No sourced shell library: the guards are part of the bundled bin, with no jq or lib.sh to miss, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); the git and agent guards fail closed by default."
           }
         },
         {
           "id": "stacks/check-squash-merge/17",
           "fingerprint": "c0a1eff4aecd",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy"]
           }
         }
       ]
@@ -7296,154 +7329,158 @@
       "inventory": "05-ops.md",
       "fingerprint": "450e9228f470",
       "coverage": {
-        "planned": 655
+        "tests": [
+          "tests/features/forge/lib/forge-guard-policy.test.ts > refuses a merge behind a variable, sudo and zsh -ic",
+          "tests/features/forge/lib/forge-guard-policy.test.ts > refuses REST merges with a quoted method, a trailing slash and a clustered -X",
+          "tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-merge/1",
           "fingerprint": "ae4eb3a66003",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses a merge behind a variable, sudo and zsh -ic"]
           }
         },
         {
           "id": "ops/guard-merge/2",
           "fingerprint": "4a5ed2fb40c3",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses a merge on line two and after a heredoc"]
           }
         },
         {
           "id": "ops/guard-merge/3",
           "fingerprint": "23f4bba69e07",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses an approval on a continuation line"]
           }
         },
         {
           "id": "ops/guard-merge/4",
           "fingerprint": "a136a2be6342",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses an approval after a body that holds a separator, and a cluster -ab"]
           }
         },
         {
           "id": "ops/guard-merge/5",
           "fingerprint": "5361d7a66e6f",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses an approval of a pull request a substitution names"]
           }
         },
         {
           "id": "ops/guard-merge/6",
           "fingerprint": "195c99e2869e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses REST merges with a quoted method, a trailing slash and a clustered -X"]
           }
         },
         {
           "id": "ops/guard-merge/7",
           "fingerprint": "17216ac460f6",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > refuses /graphql, a mutation from an expansion and a review event from an expansion"]
           }
         },
         {
           "id": "ops/guard-merge/8",
           "fingerprint": "b4d721a10d6e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes pr create, view, list, checks and diff"]
           }
         },
         {
           "id": "ops/guard-merge/9",
           "fingerprint": "6f3663559087",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes reviews that comment or request changes, bodies that mention -a or --approve included"]
           }
         },
         {
           "id": "ops/guard-merge/10",
           "fingerprint": "ae07494f615e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes a GET on a merge path and a reviews read with --jq"]
           }
         },
         {
           "id": "ops/guard-merge/11",
           "fingerprint": "2be889f00f77",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes a reply to a review comment"]
           }
         },
         {
           "id": "ops/guard-merge/12",
           "fingerprint": "a027f56acd89",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes a POST of a pull request whose head names merge"]
           }
         },
         {
           "id": "ops/guard-merge/13",
           "fingerprint": "acfc8e794920",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes an issue comment that mentions APPROVE and a COMMENT review"]
           }
         },
         {
           "id": "ops/guard-merge/14",
           "fingerprint": "08d2975cc73e",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes merge-upstream"]
           }
         },
         {
           "id": "ops/guard-merge/15",
           "fingerprint": "3cd3bb44480c",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes graphql reads, one with a $number variable included"]
           }
         },
         {
           "id": "ops/guard-merge/16",
           "fingerprint": "2edcca33b6e5",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes -X GET with a field"]
           }
         },
         {
           "id": "ops/guard-merge/17",
           "fingerprint": "249834bc36ed",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > passes git merge, a commit message, an echo and a heredoc commit body that mention a merge"]
           }
         },
         {
           "id": "ops/guard-merge/18",
           "fingerprint": "bf39edab83c0",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"]
           }
         },
         {
           "id": "ops/guard-merge/19",
           "fingerprint": "8059fd8d0f5a",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"]
           }
         },
         {
           "id": "ops/guard-merge/20",
           "fingerprint": "7e1963d685d7",
           "coverage": {
-            "planned": 655
+            "waived": "No sourced shell library: the guards are part of the bundled bin, with no jq or lib.sh to miss, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); the git and agent guards fail closed by default."
           }
         },
         {
           "id": "ops/guard-merge/21",
           "fingerprint": "9494c459de42",
           "coverage": {
-            "planned": 655
+            "tests": ["tests/features/forge/lib/forge-guard-policy.test.ts > still refuses a merge and an approval after a quoted body in lines it cannot read completely, and passes a read"]
           }
         }
       ]

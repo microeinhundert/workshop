@@ -21,6 +21,11 @@ export interface PushArguments {
 const VALUE_OPTIONS = ['-o', '--exec', '--push-option', '--receive-pack', '--repo'];
 
 /**
+ * The word after which every word is positional.
+ */
+const END_OF_OPTIONS = '--';
+
+/**
  * The flags of `git push` the guard reads, by what they set.
  */
 const FLAGS = {
@@ -60,7 +65,22 @@ const withFlag = (reading: PushReading, word: string): PushReading => {
 };
 
 /**
- * Reads the arguments of a push word by word.
+ * The reading after an option that takes the next word as its value: `--repo` names the remote, the others are
+ * skipped with their value.
+ */
+const withValueOption = (reading: PushReading, option: string, value: Option.Option<string>): PushReading => {
+  if (option !== '--repo') {
+    return reading;
+  }
+
+  return {
+    ...reading,
+    repo: value,
+  };
+};
+
+/**
+ * Reads the arguments of a push word by word; after `--` every word is positional.
  */
 const readPush = (args: readonly string[], reading: PushReading): PushReading => {
   if (!Array.isReadonlyArrayNonEmpty(args)) {
@@ -70,29 +90,19 @@ const readPush = (args: readonly string[], reading: PushReading): PushReading =>
   const word = Array.headNonEmpty(args);
   const rest = Array.tailNonEmpty(args);
 
-  if (word === '--') {
-    return {
-      ...reading,
-      positional: [...reading.positional, ...rest],
-    };
-  }
-
   if (Array.contains(VALUE_OPTIONS, word)) {
-    const repo = word === '--repo' ? Array.head(rest) : reading.repo;
-
-    return readPush(Array.drop(rest, 1), {
-      ...reading,
-      repo,
-    });
+    return readPush(Array.drop(rest, 1), withValueOption(reading, word, Array.head(rest)));
   }
 
-  if (pipe(word, String.startsWith('-'))) {
+  if (pipe(word, String.startsWith('-')) && word !== END_OF_OPTIONS) {
     return readPush(rest, withFlag(reading, word));
   }
 
-  return readPush(rest, {
+  const ended = word === END_OF_OPTIONS;
+
+  return readPush(ended ? [] : rest, {
     ...reading,
-    positional: [...reading.positional, word],
+    positional: [...reading.positional, ...(ended ? rest : [word])],
   });
 };
 
@@ -129,10 +139,13 @@ const HEADS = 'refs/heads/';
  * `refs/heads/`; `HEAD` stays `HEAD`.
  */
 export const refspecDestination = (refspec: string) => {
-  const forced = pipe(refspec, String.startsWith('+')) ? pipe(refspec, String.slice(1)) : refspec;
-  const destination = pipe(forced, String.split(':'), Array.lastNonEmpty);
+  const destination = pipe(refspec, String.replace(/^\+/u, ''), String.split(':'), Array.lastNonEmpty);
 
-  return pipe(destination, String.startsWith(HEADS)) ? pipe(destination, String.slice(HEADS.length)) : destination;
+  if (pipe(destination, String.startsWith(HEADS))) {
+    return pipe(destination, String.slice(HEADS.length));
+  }
+
+  return destination;
 };
 
 /**

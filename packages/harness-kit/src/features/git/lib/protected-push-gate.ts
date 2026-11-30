@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, String } from 'effect';
 
 import { refusal } from '#src/features/git/lib/bash-guard.ts';
 import { currentBranch, settingValue } from '#src/features/git/lib/git-facts.ts';
@@ -66,28 +66,38 @@ const sharedBranchRefusal = (options: PushTargetOptions, context: PushContext, d
 };
 
 /**
- * The first refspec that writes to a shared branch, `HEAD` read as the current branch.
+ * The branch a refspec writes, `HEAD` read as the current branch (none when `HEAD` is detached or unknown).
  */
-const sharedRefspec = (options: PushTargetOptions, context: PushContext) => {
-  return Array.findFirst(context.args.refspecs, (refspec) => {
-    const written = refspecDestination(refspec);
-    const destination = written === 'HEAD' ? context.branch : Option.some(written);
-
-    return Option.exists(destination, (branch) => {
-      return listed(options.protectedBranches, branch);
-    });
-  }).pipe(
-    Option.map((refspec) => {
-      return refspecDestination(refspec) === 'HEAD' ? Option.getOrElse(context.branch, Function.constant('HEAD')) : refspecDestination(refspec);
+const writtenBranch = (refspec: string, branch: Option.Option<string>): Option.Option<string> => {
+  return Match.value(refspecDestination(refspec)).pipe(
+    Match.when('HEAD', Function.constant(branch)),
+    Match.orElse((destination) => {
+      return Option.some(destination);
     }),
   );
+};
+
+/**
+ * The first shared branch a refspec of the push writes to.
+ */
+const sharedRefspec = (options: PushTargetOptions, context: PushContext) => {
+  const written = Array.getSomes(
+    Array.map(context.args.refspecs, (refspec) => {
+      return writtenBranch(refspec, context.branch);
+    }),
+  );
+
+  return Array.findFirst(written, (branch) => {
+    return listed(options.protectedBranches, branch);
+  });
 };
 
 /**
  * The `push.default` a push runs with: a `-c push.default=…` on the push itself, else the repository's setting.
  */
 const pushDefault = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
-  const given = Array.findLast(context.push.invocation.configs, String.startsWith('push.default=')).pipe(
+  const given = pipe(
+    Array.findLast(context.push.invocation.configs, String.startsWith('push.default=')),
     Option.map((setting) => {
       return pipe(setting, String.slice('push.default='.length));
     }),
@@ -101,27 +111,56 @@ const pushDefault = Effect.fnUntraced(function* (context: PushContext, location:
 });
 
 /**
+ * The upstream branches of the branches a push names, as their `branch.<name>.merge` settings give them.
+ */
+const upstreamsOf = (location: GitLocation, names: readonly string[]) => {
+  return Effect.forEach(
+    names,
+    (name) => {
+      return Effect.map(
+        settingValue(location, `branch.${name}.merge`),
+        Option.map((merge) => {
+          return {
+            merge: mergedBranch(merge),
+            name,
+          };
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
  * The refusal of a named branch whose upstream is a shared branch when `push.default` pushes it there.
  */
 const upstreamModeRefusal = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext, location: GitLocation) {
   const mode = yield* pushDefault(context, location);
 
-  if (!Option.exists(mode, (value) => Array.contains(UPSTREAM_MODES, value))) {
+  if (
+    !Option.exists(mode, (value) => {
+      return Array.contains(UPSTREAM_MODES, value);
+    })
+  ) {
     return Option.none();
   }
 
-  const merges = yield* Effect.forEach(Array.filter(context.args.refspecs, namesBranchOnly), (name) => {
-    return Effect.map(settingValue(location, `branch.${name}.merge`), Option.map((merge) => ({ merge: mergedBranch(merge), name })));
-  }, {
-    concurrency: 1,
-  });
+  const upstreams = yield* upstreamsOf(location, Array.filter(context.args.refspecs, namesBranchOnly));
 
-  return Option.flatMap(Array.findFirst(Array.getSomes(merges), ({ merge }) => listed(options.protectedBranches, merge)), ({ merge, name }) => {
-    return refusal(
-      `Blocked: push.default sends ${name} to its upstream ${merge}, a shared branch.`,
-      `Repoint the branch first: git branch --set-upstream-to=${context.remote}/${name} ${name}, then push it by name: git push ${context.remote} ${name}:refs/heads/${name}. ${OWN_RUN}`,
-    );
-  });
+  return pipe(
+    Array.getSomes(upstreams),
+    Array.findFirst(({ merge }) => {
+      return listed(options.protectedBranches, merge);
+    }),
+    Option.flatMap(({ merge, name }) => {
+      return refusal(
+        `Blocked: push.default sends ${name} to its upstream ${merge}, a shared branch.`,
+        `Repoint the branch first: git branch --set-upstream-to=${context.remote}/${name} ${name}, then push it by name: git push ${context.remote} ${name}:refs/heads/${name}. ${OWN_RUN}`,
+      );
+    }),
+  );
 });
 
 /**
@@ -136,12 +175,19 @@ const barePushRefusal = Effect.fnUntraced(function* (options: PushTargetOptions,
 
   const merge = yield* settingValue(location, `branch.${branch}.merge`);
 
-  return Option.flatMap(Option.filter(Option.map(merge, mergedBranch), (upstream) => listed(options.protectedBranches, upstream)), (upstream) => {
-    return refusal(
-      `Blocked: this bare push would write to ${upstream}, the shared branch ${branch} tracks.`,
-      `Repoint the upstream: git branch --set-upstream-to=${context.remote}/${branch} ${branch} once that exists, or push by name: git push -u ${context.remote} HEAD:refs/heads/${branch}; create branches with --no-track. ${OWN_RUN}`,
-    );
-  });
+  return pipe(
+    merge,
+    Option.map(mergedBranch),
+    Option.filter((upstream) => {
+      return listed(options.protectedBranches, upstream);
+    }),
+    Option.flatMap((upstream) => {
+      return refusal(
+        `Blocked: this bare push would write to ${upstream}, the shared branch ${branch} tracks.`,
+        `Repoint the upstream: git branch --set-upstream-to=${context.remote}/${branch} ${branch} once that exists, or push by name: git push -u ${context.remote} HEAD:refs/heads/${branch}; create branches with --no-track. ${OWN_RUN}`,
+      );
+    }),
+  );
 });
 
 /**
@@ -157,10 +203,22 @@ const needsPlace = (args: PushArguments) => {
 };
 
 /**
+ * The refusal of a push the guard cannot place that writes the current branch or a branch by name, unless
+ * `unknownLocation` allows it.
+ */
+const unplacedRefusal = (options: PushTargetOptions, args: PushArguments) => {
+  if (options.unknownLocation === 'allow' || !needsPlace(args)) {
+    return Option.none();
+  }
+
+  return refusal('Blocked: this push runs in a folder the guard cannot place, so which branch it writes is unknown.', 'Run it from the repository’s own folder and name the branch: git push -u origin HEAD.');
+};
+
+/**
  * Gate 1 of `push-target`: refuses a push that writes to a shared branch, through a refspec, the branch's upstream or
  * `push.default`, and, unless `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
  */
-export const sharedBranchGate = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext) {
+export const sharedBranchGate = Effect.fn('sharedBranchGate')(function* (options: PushTargetOptions, context: PushContext) {
   const shared = sharedRefspec(options, context);
 
   if (Option.isSome(shared)) {
@@ -168,11 +226,7 @@ export const sharedBranchGate = Effect.fnUntraced(function* (options: PushTarget
   }
 
   if (Option.isNone(context.location)) {
-    if (options.unknownLocation === 'allow' || !needsPlace(context.args)) {
-      return Option.none();
-    }
-
-    return refusal('Blocked: this push runs in a folder the guard cannot place, so which branch it writes is unknown.', 'Run it from the repository’s own folder and name the branch: git push -u origin HEAD.');
+    return unplacedRefusal(options, context.args);
   }
 
   const upstream = yield* upstreamModeRefusal(options, context, context.location.value);

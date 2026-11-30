@@ -78,18 +78,16 @@ const splitLongOption = (word: string) => {
 const clusterValueOption = (word: string) => {
   const letters = pipe(word, String.slice(1));
 
-  return Option.map(
+  return pipe(
     Array.findFirstIndex(String.split(letters, ''), (letter) => {
       return Array.contains(SHORT_VALUE_OPTIONS, `-${letter}`);
     }),
-    (index) => {
-      const rest = pipe(letters, String.slice(index + 1));
-
+    Option.map((index) => {
       return {
-        attached: String.isEmpty(rest) ? Option.none<string>() : Option.some(rest),
+        attached: pipe(letters, String.slice(index + 1), Option.liftPredicate(String.isNonEmpty)),
         name: `-${pipe(letters, String.slice(index, index + 1))}`,
       };
-    },
+    }),
   );
 };
 
@@ -207,7 +205,7 @@ const readApiWords = (call: GhApiCall, words: readonly string[]): GhApiCall => {
  * without its query, so `/graphql` is `graphql` and `repos/o/r/pulls/1/merge/?x=1` ends in `/merge`.
  */
 export const endpointPath = (call: GhApiCall) => {
-  return pipe(Option.getOrElse(call.endpoint, Function.constant('')), String.replace(/\?.*$/u, ''), String.replace(/^\/+|\/+$/gu, ''));
+  return pipe(Option.getOrElse(call.endpoint, Function.constant('')), String.replace(/\?.*$/u, ''), String.replaceAll(/^\/+|\/+$/gu, ''));
 };
 
 /**

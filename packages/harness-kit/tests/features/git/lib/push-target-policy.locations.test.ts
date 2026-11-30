@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { pushTargetRule } from '#src/features/git/lib/push-target-policy.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
 import { ProjectSource } from '#src/features/project/model/project-settings.ts';
-import { allRefused, bashIn, judge, judgeInProject, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, guardRule, inOrder, judge, judgeInProject, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { sourceSettings } from '#tests/helpers/project-repositories.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 import { listingForge } from '#tests/helpers/stand-in-forge.ts';
@@ -14,7 +14,7 @@ import { listingForge } from '#tests/helpers/stand-in-forge.ts';
 /**
  * The rule with the default options.
  */
-const RULE = pushTargetRule(Schema.decodeUnknownSync(PushTargetOptionsSchema)({}));
+const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
 
 /**
  * Repositories on `develop`: the stand-in repository, a sibling, one below `$HOME`, and the stand-in repository again
@@ -31,8 +31,15 @@ const ON_DEVELOP: ScriptedRepositories = {
 /**
  * A repository on `feature/abc-1-x`, which tracks `develop`, under the given `push.default` (none: git's default).
  */
-const trackingDevelop = (pushDefault?: string): ScriptedRepositories => {
-  const setting = pushDefault === undefined ? {} : { 'config --get push.default': pushDefault };
+const trackingDevelop = (pushDefault = Option.none<string>()): ScriptedRepositories => {
+  const setting = Option.match(pushDefault, {
+    onNone: Function.constant({}),
+    onSome: (mode) => {
+      return {
+        'config --get push.default': mode,
+      };
+    },
+  });
 
   return {
     [WORK.repository]: {
@@ -92,6 +99,7 @@ const deployPasses = Effect.fnUntraced(function* (project: string, branches: rea
       number: 9,
     },
   ]);
+
   const judgeIn = judgeInProject(
     sourceSettings(
       ProjectSource.Catalog({
@@ -102,19 +110,23 @@ const deployPasses = Effect.fnUntraced(function* (project: string, branches: rea
     ),
   );
 
-  return yield* Effect.forEach(branches, (branch) => {
-    return Effect.map(judgeIn(RULE, trackingDevelop(), bashIn(`git push origin HEAD:refs/heads/${branch}`)).pipe(Effect.provideService(Forge, forge)), (answer) => {
-      return answer === 'allow';
-    });
+  return yield* inOrder(branches, (branch) => {
+    return judgeIn(RULE, trackingDevelop(), bashIn(`git push origin HEAD:refs/heads/${branch}`)).pipe(
+      Effect.provideService(Forge, forge),
+      Effect.map((answer) => {
+        return answer === 'allow';
+      }),
+    );
   });
 });
 
 layer(NodeServices.layer)('pushTargetRule locations', (it) => {
   it.effect('refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling', () => {
     return Effect.gen(function* () {
-      const fromParent = yield* Effect.forEach(['cd repository && git push', 'git -C repository push'], (command) => {
+      const fromParent = yield* inOrder(['cd repository && git push', 'git -C repository push'], (command) => {
         return judge(RULE, ON_DEVELOP, bashIn(command, '/work'));
       });
+
       const sibling = yield* judge(RULE, ON_DEVELOP, bashIn('cd ../sibling && git push'));
 
       assert.isTrue(allRefused([...fromParent, sibling]));
@@ -124,7 +136,8 @@ layer(NodeServices.layer)('pushTargetRule locations', (it) => {
   it.effect('gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion', () => {
     return Effect.gen(function* () {
       const bare = yield* judge(RULE, ON_DEVELOP, bashIn('for r in */; do (cd $r && git push); done', '/work'));
-      const passed = yield* Effect.forEach(['for r in */; do (cd $r && git push -u origin HEAD); done', 'for r in */; do (cd $r && git push origin --delete feature/abc-1-x); done'], (command) => {
+
+      const passed = yield* inOrder(['for r in */; do (cd $r && git push -u origin HEAD); done', 'for r in */; do (cd $r && git push origin --delete feature/abc-1-x); done'], (command) => {
         return judge(RULE, ON_DEVELOP, bashIn(command, '/work'));
       });
 
@@ -143,7 +156,7 @@ layer(NodeServices.layer)('pushTargetRule locations', (it) => {
 
   it.effect('follows -C, cd after then, inside { }, after ||, inside bash -lc, pushd, if cd, a GIT_DIR prefix, an absolute cd after an unknown one, git -C on the push and cd under $HOME', () => {
     return Effect.gen(function* () {
-      const answers = yield* Effect.forEach(
+      const answers = yield* inOrder(
         [
           'git -C repository/push-svc push',
           'if true; then cd repository && git push; fi',
@@ -161,18 +174,20 @@ layer(NodeServices.layer)('pushTargetRule locations', (it) => {
           return Effect.map(judge(RULE, ON_DEVELOP, bashIn(command, '/work')), reasonOf);
         },
       );
+
       const fromInside = yield* judge(RULE, ON_DEVELOP, bashIn('cd "$(git rev-parse --show-toplevel)" && git push'));
 
-      assert.deepStrictEqual(new Set(answers), new Set(['Blocked: this push writes to develop, a shared branch.']));
+      assert.deepStrictEqual(Array.dedupe(answers), ['Blocked: this push writes to develop, a shared branch.']);
       assert.notStrictEqual(fromInside, 'allow');
     });
   });
 
   it.effect('refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push', () => {
     return Effect.gen(function* () {
-      const answers = yield* Effect.forEach(['git push origin feature/abc-1-x', 'git push -u origin feature/abc-1-x'], (command) => {
-        return judge(RULE, trackingDevelop('upstream'), bashIn(command));
+      const answers = yield* inOrder(['git push origin feature/abc-1-x', 'git push -u origin feature/abc-1-x'], (command) => {
+        return judge(RULE, trackingDevelop(Option.some('upstream')), bashIn(command));
       });
+
       const given = yield* judge(RULE, trackingDevelop(), bashIn('git -c push.default=upstream push origin feature/abc-1-x'));
 
       assert.isTrue(allRefused([...answers, given]));
@@ -182,7 +197,7 @@ layer(NodeServices.layer)('pushTargetRule locations', (it) => {
 
   it.effect('passes HEAD under push.default=upstream and a named branch under the default push.default', () => {
     return Effect.gen(function* () {
-      const head = yield* judge(RULE, trackingDevelop('upstream'), bashIn('git push origin HEAD:refs/heads/feature/abc-1-x'));
+      const head = yield* judge(RULE, trackingDevelop(Option.some('upstream')), bashIn('git push origin HEAD:refs/heads/feature/abc-1-x'));
       const named = yield* judge(RULE, trackingDevelop(), bashIn('git push origin feature/abc-1-x'));
 
       assert.deepStrictEqual([head, named], ['allow', 'allow']);

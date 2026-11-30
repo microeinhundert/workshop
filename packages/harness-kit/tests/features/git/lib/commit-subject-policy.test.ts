@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { commitSubjectRule } from '#src/features/git/lib/commit-subject-policy.ts';
 import { CommitSubjectOptionsSchema } from '#src/features/git/model/commit-subject.ts';
-import { bashRan, judge, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { bashRan, guardRule, judge, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 
 /**
  * The rule with the default options.
  */
-const RULE = commitSubjectRule(Schema.decodeSync(CommitSubjectOptionsSchema)({}));
+const RULE = guardRule(CommitSubjectOptionsSchema, commitSubjectRule, {});
 
 /**
  * The stand-in repository on `feature/abc-1-add-login`, based on `origin/develop`, after a commit with the given
@@ -20,8 +20,8 @@ const afterCommit = (subject: string, earlier: readonly string[]): ScriptedRepos
   return {
     [WORK.repository]: {
       ...onBranch('feature/abc-1-add-login'),
-      'log --no-merges --format=%s HEAD^ --not origin/develop': earlier.join('\n'),
       'log -1 --format=%s': subject,
+      'log --no-merges --format=%s HEAD^ --not origin/develop': Array.join(earlier, '\n'),
       'symbolic-ref --quiet --short refs/remotes/origin/HEAD': 'origin/develop',
     },
   };
@@ -30,9 +30,10 @@ const afterCommit = (subject: string, earlier: readonly string[]): ScriptedRepos
 layer(NodeServices.layer)('commitSubjectRule', (it) => {
   it.effect('is silent for a command that does not commit, and judges only once the command ran', () => {
     return Effect.gen(function* () {
+      const rule = yield* RULE;
       const other = yield* judge(RULE, afterCommit('ABC-1 - Add login', ['ABC-1 - Add login']), bashRan('git status'));
 
-      assert.deepStrictEqual([other, RULE.events], ['allow', ['PostToolUse']]);
+      assert.deepStrictEqual([other, rule.events], ['allow', ['PostToolUse']]);
     });
   });
 
@@ -81,6 +82,7 @@ layer(NodeServices.layer)('commitSubjectRule', (it) => {
   it.effect('is silent for a merge commit and outside a repository', () => {
     return Effect.gen(function* () {
       const merge = afterCommit('ABC-1 - Add the login form', ['ABC-1 - Add the login form']);
+
       const merging = yield* judge(
         RULE,
         {
@@ -91,6 +93,7 @@ layer(NodeServices.layer)('commitSubjectRule', (it) => {
         },
         bashRan('git commit --no-edit'),
       );
+
       const outside = yield* judge(RULE, {}, bashRan('git commit -m wip'));
 
       assert.deepStrictEqual([merging, outside], ['allow', 'allow']);

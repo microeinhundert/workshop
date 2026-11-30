@@ -41,10 +41,29 @@ const SWITCHES: CheckoutReading = {
 };
 
 /**
+ * A checkout that restores files.
+ */
+const RESTORES: CheckoutReading = {
+  lookUp: Option.none(),
+  switches: false,
+};
+
+/**
  * Whether an option word of `git checkout` moves `HEAD`.
  */
 const switchingOption = (word: string) => {
-  return Array.contains(SWITCHING_OPTIONS, word) || (!pipe(word, String.startsWith('--')) && CREATING_CLUSTER.test(word));
+  if (Array.contains(SWITCHING_OPTIONS, word)) {
+    return true;
+  }
+
+  return !pipe(word, String.startsWith('--')) && CREATING_CLUSTER.test(word);
+};
+
+/**
+ * Whether a word holds an expansion the shell fills in (`$BRANCH`, `$(…)`, a backtick), so it may name anything.
+ */
+const expanded = (word: string) => {
+  return pipe(word, String.includes('$')) || pipe(word, String.includes('`'));
 };
 
 /**
@@ -53,21 +72,32 @@ const switchingOption = (word: string) => {
  * other than `HEAD` may name a branch, a tag or a commit.
  */
 export const readCheckout = (args: readonly string[]): CheckoutReading => {
-  const separated = Array.contains(args, '--');
-  const optionPart = Array.takeWhile(args, (arg) => arg !== '--');
+  const optionPart = Array.takeWhile(args, (arg) => {
+    return arg !== '--';
+  });
 
-  if (Array.some(optionPart, (arg) => pipe(arg, String.startsWith('-')) && switchingOption(arg))) {
+  const options = Array.filter(optionPart, String.startsWith('-'));
+
+  const words = Array.filter(optionPart, (arg) => {
+    return !pipe(arg, String.startsWith('-'));
+  });
+
+  if (Array.some(options, switchingOption)) {
     return SWITCHES;
   }
 
-  const words = Array.filter(optionPart, (arg) => !pipe(arg, String.startsWith('-')));
+  if (Array.contains(args, '--')) {
+    return RESTORES;
+  }
 
-  if (!separated && Array.some(words, (word) => pipe(word, String.includes('$')) || pipe(word, String.includes('`')))) {
+  if (Array.some(words, expanded)) {
     return SWITCHES;
   }
 
   return {
-    lookUp: Option.filter(Array.head(words), (word) => !separated && words.length === 1 && word !== 'HEAD'),
+    lookUp: Option.filter(Array.head(words), (word) => {
+      return words.length === 1 && word !== 'HEAD';
+    }),
     switches: false,
   };
 };

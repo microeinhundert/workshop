@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { type Copies, copyTarget, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
 
@@ -33,9 +33,12 @@ export const branchKey = (branch: string, keyPattern: string) => {
 export const differingTargetCopies = (first: string, second: string, copies: Copies) => {
   const firstTarget = copyTarget(first, copies);
   const secondTarget = copyTarget(second, copies);
-  const worktreePair = withoutWorktreeSuffix(first, copies) === withoutWorktreeSuffix(second, copies);
 
-  return Option.isSome(firstTarget) && Option.isSome(secondTarget) && firstTarget.value !== secondTarget.value && !worktreePair;
+  if (withoutWorktreeSuffix(first, copies) === withoutWorktreeSuffix(second, copies) || Option.isNone(secondTarget)) {
+    return false;
+  }
+
+  return Option.isSome(firstTarget) && firstTarget.value !== secondTarget.value;
 };
 
 /**
@@ -69,9 +72,7 @@ export const bypassedPullRequest = (destination: string, rules: HeadRules) => {
     }),
     Option.map((pullRequest) => {
       return {
-        key: Option.getOrElse(key, () => {
-          return '';
-        }),
+        key: Option.getOrElse(key, Function.constant('')),
         pullRequest,
       };
     }),

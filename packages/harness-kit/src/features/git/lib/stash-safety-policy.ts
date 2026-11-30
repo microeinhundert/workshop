@@ -6,7 +6,7 @@ import { policyConstructor } from '#src/features/config/model/policy-constructor
 import { bashRule, onLiveGit, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { isLinkedWorktree, isRepository, readLines, toplevel } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
-import { namesTarget, stashFix, stashReason, stashSubcommand, type StashSafetyOptions, StashSafetyOptionsSchema } from '#src/features/git/model/stash-safety.ts';
+import { namesTarget, stashFix, stashReason, type StashSafetyOptions, StashSafetyOptionsSchema, stashSubcommand } from '#src/features/git/model/stash-safety.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -26,9 +26,7 @@ const stackReading = Effect.fnUntraced(function* (location: Option.Option<GitLoc
 
   return {
     entries: Option.map(entries, Array.length),
-    worktree: Option.filter(top, () => {
-      return linked;
-    }),
+    worktree: Option.filter(top, Function.constant(linked)),
   };
 });
 
@@ -37,13 +35,13 @@ const stackReading = Effect.fnUntraced(function* (location: Option.Option<GitLoc
  * repository or cannot be placed.
  */
 const judged = (command: GitCommand) => {
+  if (namesTarget(command)) {
+    return Effect.succeed(true);
+  }
+
   return Option.match(command.location, {
-    onNone: () => {
-      return Effect.succeed(true);
-    },
-    onSome: (location) => {
-      return namesTarget(command) ? Effect.succeed(true) : isRepository(location);
-    },
+    onNone: Function.constant(Effect.succeed(true)),
+    onSome: isRepository,
   });
 };
 
@@ -78,9 +76,7 @@ const stashDecision = (options: StashSafetyOptions) => {
     });
 
     return yield* Option.match(Array.head(candidates), {
-      onNone: () => {
-        return Effect.succeed(Option.none());
-      },
+      onNone: Function.constant(Effect.succeedNone),
       onSome: ({ command, subcommand }) => {
         return Effect.map(stackReading(command.location), (reading) => {
           return refusal(stashReason(subcommand, reading), stashFix(subcommand));

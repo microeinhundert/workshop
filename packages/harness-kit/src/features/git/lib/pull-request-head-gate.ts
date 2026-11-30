@@ -1,5 +1,6 @@
-import { Array, Duration, Effect, Option, pipe, Result, String } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 
+import { Forge } from '#src/features/forge/model/forge.ts';
 import { refusal } from '#src/features/git/lib/bash-guard.ts';
 import { settingValue } from '#src/features/git/lib/git-facts.ts';
 import type { PushContext } from '#src/features/git/lib/protected-push-gate.ts';
@@ -7,13 +8,21 @@ import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { branchKey, bypassedPullRequest, type OpenPullRequest } from '#src/features/git/model/pull-request-heads.ts';
 import { deletesDestination, refspecDestination } from '#src/features/git/model/push-arguments.ts';
 import type { PushTargetOptions } from '#src/features/git/model/push-target.ts';
-import { Forge } from '#src/features/forge/model/forge.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
+
+/**
+ * A push the head gate judges: placed, on a branch.
+ */
+interface PlacedPush {
+  readonly branch: string;
+  readonly context: PushContext;
+  readonly location: GitLocation;
+}
 
 /**
  * The branches an explicit push writes, `HEAD` read as the current branch; deletions write none.
  */
-const refspecDestinations = (context: PushContext, branch: string) => {
+const refspecDestinations = ({ branch, context }: PlacedPush) => {
   return Array.filterMap(context.args.refspecs, (refspec) => {
     const deletedByName = context.args.deleting && !pipe(refspec, String.includes(':'));
 
@@ -21,9 +30,7 @@ const refspecDestinations = (context: PushContext, branch: string) => {
       return Result.failVoid;
     }
 
-    const destination = refspecDestination(refspec);
-
-    return Result.succeed(destination === 'HEAD' ? branch : destination);
+    return Result.succeed(Match.value(refspecDestination(refspec)).pipe(Match.when('HEAD', Function.constant(branch)), Match.orElse(Function.identity<string>)));
   });
 };
 
@@ -31,11 +38,15 @@ const refspecDestinations = (context: PushContext, branch: string) => {
  * The branch a bare push writes: the upstream's branch when it tracks one on the forge remote the push goes to, the
  * current branch without an upstream or when the push names another remote, and none when it tracks another remote.
  */
-const bareDestination = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext, location: GitLocation, branch: string) {
+const bareDestination = Effect.fnUntraced(function* (options: PushTargetOptions, { branch, context, location }: PlacedPush) {
   const upstreamRemote = yield* settingValue(location, `branch.${branch}.remote`);
   const merge = yield* settingValue(location, `branch.${branch}.merge`);
 
-  if (Option.isNone(upstreamRemote) || Option.isNone(merge) || (Option.isSome(context.args.remote) && !Option.contains(context.args.remote, upstreamRemote.value))) {
+  if (Option.isNone(upstreamRemote) || Option.isNone(merge)) {
+    return [branch];
+  }
+
+  if (Option.isSome(context.args.remote) && !Option.contains(context.args.remote, upstreamRemote.value)) {
     return [branch];
   }
 
@@ -56,7 +67,11 @@ const gated = (options: PushTargetOptions, deployBranches: readonly string[]) =>
       return pipe(destination, String.startsWith(prefix));
     });
 
-    return !exempt && !listed(deployBranches, destination) && Option.isSome(branchKey(destination, options.pullRequestHead.keyPattern));
+    if (exempt || listed(deployBranches, destination)) {
+      return false;
+    }
+
+    return Option.isSome(branchKey(destination, options.pullRequestHead.keyPattern));
   };
 };
 
@@ -80,26 +95,69 @@ const openPullRequests = Effect.fnUntraced(function* (options: PushTargetOptions
     })
     .pipe(Effect.timeout(Duration.millis(timeoutMillis)), Effect.option);
 
-  return Option.filter(
-    Option.map(listing, ({ pullRequests }) => pullRequests),
-    (pullRequests) => pullRequests.length < limit,
+  return pipe(
+    listing,
+    Option.map(({ pullRequests }) => {
+      return pullRequests;
+    }),
+    Option.filter((pullRequests) => {
+      return pullRequests.length < limit;
+    }),
   );
 });
+
+/**
+ * The push the head gate judges, or none where it stands down: the gate is off, the push names another remote than
+ * the forge's, cannot be placed or runs on a detached `HEAD`.
+ */
+const placedPush = (options: PushTargetOptions, context: PushContext): Option.Option<PlacedPush> => {
+  const otherRemote = Option.isSome(context.args.remote) && !Option.contains(context.args.remote, options.forgeRemote);
+
+  if (!options.pullRequestHead.enabled || otherRemote) {
+    return Option.none();
+  }
+
+  return Option.map(Option.all([context.location, context.branch]), ([location, branch]) => {
+    return {
+      branch,
+      context,
+      location,
+    };
+  });
+};
+
+/**
+ * The refusal of a push to a destination that bypasses an open pull request's head.
+ */
+const headRefusal = (options: PushTargetOptions, destination: string, open: readonly OpenPullRequest[]) => {
+  const bypassed = bypassedPullRequest(destination, {
+    copies: options.copies,
+    keyPattern: options.pullRequestHead.keyPattern,
+    pullRequests: open,
+  });
+
+  return Option.flatMap(bypassed, ({ key, pullRequest }) => {
+    return refusal(
+      `Blocked: this push writes to ${destination}, and pull request #${pullRequest.number} for ${key} tracks ${pullRequest.head}.`,
+      `Push to the pull request's head: git push ${options.forgeRemote} HEAD:refs/heads/${pullRequest.head}. If ${destination} is a stray branch, remove it: git push ${options.forgeRemote} :refs/heads/${destination}.`,
+    );
+  });
+};
 
 /**
  * Gate 2 of `push-target`: refuses a push to a branch that carries the issue key of the one open pull request for
  * that key without being its head, naming the head to push to. It asks the forge only when a destination is gated,
  * and stands down when the push cannot be placed, names another remote or runs on a detached `HEAD`.
  */
-export const pullRequestHeadGate = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext, deployBranches: readonly string[]) {
-  const otherRemote = Option.isSome(context.args.remote) && !Option.contains(context.args.remote, options.forgeRemote);
+export const pullRequestHeadGate = Effect.fn('pullRequestHeadGate')(function* (options: PushTargetOptions, context: PushContext, deployBranches: readonly string[]) {
+  const placed = placedPush(options, context);
 
-  if (!options.pullRequestHead.enabled || otherRemote || Option.isNone(context.location) || Option.isNone(context.branch)) {
+  if (Option.isNone(placed)) {
     return Option.none();
   }
 
-  const branch = context.branch.value;
-  const written = Array.isReadonlyArrayNonEmpty(context.args.refspecs) || context.args.wholeRemote ? refspecDestinations(context, branch) : yield* bareDestination(options, context, context.location.value, branch);
+  const explicit = Array.isReadonlyArrayNonEmpty(context.args.refspecs) || context.args.wholeRemote;
+  const written = explicit ? refspecDestinations(placed.value) : yield* bareDestination(options, placed.value);
   const destinations = Array.filter(written, gated(options, deployBranches));
 
   if (!Array.isReadonlyArrayNonEmpty(destinations)) {
@@ -109,19 +167,10 @@ export const pullRequestHeadGate = Effect.fnUntraced(function* (options: PushTar
   const pullRequests = yield* openPullRequests(options);
 
   return Option.flatMap(pullRequests, (open) => {
-    return Array.findFirst(destinations, (destination) => {
-      return bypassedPullRequest(destination, {
-        copies: options.copies,
-        keyPattern: options.pullRequestHead.keyPattern,
-        pullRequests: open,
-      }).pipe(
-        Option.flatMap(({ key, pullRequest }) => {
-          return refusal(
-            `Blocked: this push writes to ${destination}, and pull request #${pullRequest.number} for ${key} tracks ${pullRequest.head}.`,
-            `Push to the pull request's head: git push ${options.forgeRemote} HEAD:refs/heads/${pullRequest.head}. If ${destination} is a stray branch, remove it: git push ${options.forgeRemote} :refs/heads/${destination}.`,
-          );
-        }),
-      );
+    const refusals = Array.map(destinations, (destination) => {
+      return headRefusal(options, destination, open);
     });
+
+    return Array.head(Array.getSomes(refusals));
   });
 });
