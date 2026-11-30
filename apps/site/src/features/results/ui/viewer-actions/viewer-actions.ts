@@ -28,8 +28,8 @@ export interface ViewerActionsProps {
  * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, that close
  * the viewer as Escape does, of the star, of the Delete button and of the delete dialog's choices, and its props.
  */
-export interface ViewerActionsOptions<Msg, Requirements> {
-  readonly details: View.Children<Msg, Requirements>;
+export interface ViewerActionsOptions<Msg, Details extends View.Children<Msg>> {
+  readonly details: Details;
   readonly onCloseDetails: Msg;
   readonly onConfirmDelete: Msg;
   readonly onDelete: Msg;
@@ -44,14 +44,14 @@ export interface ViewerActionsOptions<Msg, Requirements> {
  * Options of {@link ViewerActionsDetailsSheet}: the messages that open it, close it and answer Escape, whether it is open, as its
  * `props`, and the details it holds, its `view`.
  */
-interface ViewerActionsDetailsSheetOptions<Msg, Requirements> {
+interface ViewerActionsDetailsSheetOptions<Msg, Content extends View.Children<Msg>> {
   readonly onClose: Msg;
   readonly onEscape: Msg;
   readonly onOpen: Msg;
   readonly props: {
     readonly isOpen: boolean;
   };
-  readonly view: View.Children<Msg, Requirements>;
+  readonly view: Content;
 }
 
 /**
@@ -65,8 +65,8 @@ interface ViewerActionsDeleteButtonOptions<Msg> {
  * The round trigger of the Details sheet, named "Details", and the sheet itself, whose close button is named "Close
  * details". Escape closes the viewer, not only the sheet, so one press leaves it.
  */
-const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsDetailsSheetOptions<Msg, Requirements>) => {
-  return Sheet<Msg, Requirements>(h, {
+const ViewerActionsDetailsSheet = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsDetailsSheetOptions<Msg, Content>) => {
+  return Sheet(h, {
     onClose: options.onClose,
     onEscape: options.onEscape,
     onOpen: options.onOpen,
@@ -76,7 +76,7 @@ const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, options: V
     view: (drawer) => {
       return h.div.children(
         drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
-        SheetPanel<Msg, Requirements>(h, {
+        SheetPanel(h, {
           parts: drawer,
           props: {
             closeLabel: 'Close details',
@@ -106,7 +106,7 @@ const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, options: ViewerActionsDe
 /**
  * The favorite star and the Details sheet of a finished image; nothing while the image on screen is not finished.
  */
-const ViewerActionsFinished = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Requirements>) => {
+const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   const { favoriteFailure, image, isDetailsOpen, isFavorite } = options.props;
 
   const finished = Option.liftPredicate(image, (shown) => {
@@ -143,7 +143,7 @@ const ViewerActionsFinished = <Msg, Requirements>(h: Html.H<Msg>, options: Viewe
  * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar. Focus goes back to
  * the Delete button as the dialog closes, since it had focus as the dialog opened.
  */
-export const ViewerActions = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Requirements>) => {
+export const ViewerActions = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   return [
     h.div.class(styles.actions).children(
       ViewerActionsFinished(h, options),

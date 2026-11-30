@@ -60,10 +60,10 @@ export interface ModalPanelProps {
  * Options of {@link ModalPanel}: the kit's `parts`, its `props`, a standard panel while it has none, and the content of
  * the panel, its `view`.
  */
-export interface ModalPanelOptions<Msg, Requirements> {
+export interface ModalPanelOptions<Msg, Content extends View.Children<Msg>> {
   readonly parts: AlertDialogParts;
   readonly props?: ModalPanelProps;
-  readonly view: View.Children<Msg, Requirements>;
+  readonly view: Content;
 }
 
 /**
@@ -72,7 +72,7 @@ export interface ModalPanelOptions<Msg, Requirements> {
  * many fields, is as wide as `--size-dialog-wide` and, on a phone, docks to the bottom of the screen as a sheet. It
  * draws nothing while the modal is closed.
  */
-export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Requirements>) => {
+export const ModalPanel = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Content>) => {
   const { parts: dialog } = options;
 
   return Option.match(Option.fromUndefinedOr(dialog.portal(h.dialog)), {

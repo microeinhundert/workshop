@@ -16,8 +16,8 @@ export interface ChipProps {
  * Options of {@link Chip}: the mark in front of its words, if it has one (`leading`, such as the kit radio's indicator,
  * which is none while the chip is not chosen), and its `props`.
  */
-export interface ChipOptions<Msg, Requirements> {
-  readonly leading: View.Children<Msg, Requirements>;
+export interface ChipOptions<Msg, Leading extends View.Children<Msg>> {
+  readonly leading: Leading;
   readonly props: ChipProps;
 }
 
@@ -28,14 +28,14 @@ export interface ChipOptions<Msg, Requirements> {
  * words and, when removable, a trailing cross; the caller chains any attributes and its press, or hands it on as the
  * element of a kit part.
  */
-export const Chip = <Msg, Requirements = never>(h: Html.H<Msg>, options: ChipOptions<Msg, Requirements>) => {
+export const Chip = <Msg, const Leading extends View.Children<Msg>>(h: Html.H<Msg>, options: ChipOptions<Msg, Leading>) => {
   const { label, removable } = options.props;
   const chip = h.button.attr('type', 'button').class(styles.chip);
   const words = h.span.class(styles.label).children(label);
 
   if (!removable) {
-    return chip.children(...options.leading, words);
+    return chip.children(options.leading, words);
   }
 
-  return chip.children(...options.leading, words, h.span.attr('aria-hidden', 'true').class(styles.remove).children(CloseIcon(h)));
+  return chip.children(options.leading, words, h.span.attr('aria-hidden', 'true').class(styles.remove).children(CloseIcon(h)));
 };

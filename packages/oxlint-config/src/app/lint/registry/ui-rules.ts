@@ -10,6 +10,7 @@ import { noEffectRunInComponents } from '../no-effect-run-in-components.ts';
 import { noPropCopyInInit } from '../no-prop-copy-in-init.ts';
 import { noSceneStart } from '../no-scene-start.ts';
 import { noSkeletonComponents } from '../no-skeleton-components.ts';
+import { noSpreadViewChildren } from '../no-spread-view-children.ts';
 import { oneComponentPerFile } from '../one-component-per-file.ts';
 import { pastTenseMessages } from '../past-tense-messages.ts';
 import { pickCapturedContext } from '../pick-captured-context.ts';
@@ -38,6 +39,7 @@ export const uiRules = {
   'no-prop-copy-in-init': noPropCopyInInit,
   'no-scene-start': noSceneStart,
   'no-skeleton-components': noSkeletonComponents,
+  'no-spread-view-children': noSpreadViewChildren,
   'one-component-per-file': oneComponentPerFile,
   'past-tense-messages': pastTenseMessages,
   'pick-captured-context': pickCapturedContext,

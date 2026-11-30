@@ -40,9 +40,9 @@ export const FORM_FIELD_STACK = styles.field;
  * Options of {@link FormFieldWell}: the icon in front of the control, none while the field has none, and the control,
  * its `view`.
  */
-export interface FormFieldWellOptions<Msg, Requirements> {
-  readonly icon: View.Children<Msg, Requirements>;
-  readonly view: View.Children<Msg, Requirements>;
+export interface FormFieldWellOptions<Msg, Icon extends View.Children<Msg>, Content extends View.Children<Msg>> {
+  readonly icon: Icon;
+  readonly view: Content;
 }
 
 /**
@@ -50,7 +50,7 @@ export interface FormFieldWellOptions<Msg, Requirements> {
  * is for and lets a press through to the control. The control it holds takes {@link FORM_FIELD_CONTROL}, which makes room
  * for the icon.
  */
-export const FormFieldWell = <Msg, Requirements>(h: Html.H<Msg>, options: FormFieldWellOptions<Msg, Requirements>) => {
+export const FormFieldWell = <Msg, const Icon extends View.Children<Msg>, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: FormFieldWellOptions<Msg, Icon, Content>) => {
   if (Array.isReadonlyArrayEmpty(options.icon)) {
     return h.div.class(styles.well).children(options.view);
   }

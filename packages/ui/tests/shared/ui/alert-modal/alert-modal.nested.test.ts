@@ -49,7 +49,7 @@ const Viewer = Html.component({
         open: true,
       },
       view: (dialog) => {
-        return ModalPanel<typeof ViewerMessage.Type, never>(h, {
+        return ModalPanel(h, {
           parts: dialog,
           view: [
             AlertModal(h, {

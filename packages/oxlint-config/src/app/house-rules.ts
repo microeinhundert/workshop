@@ -84,6 +84,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-shape-in-symbol-names': 'error',
   'studio/no-shared-memory-history': 'error',
   'studio/no-skeleton-components': 'error',
+  'studio/no-spread-view-children': 'error',
   // Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.
   'studio/no-sql-transaction': 'off',
   'studio/no-swallowed-config-error': 'error',

@@ -89,10 +89,10 @@ export interface SheetPanelProps {
 /**
  * Options of {@link SheetPanel}: the kit's `parts`, its `props` and its content, the `view`.
  */
-export interface SheetPanelOptions<Msg, Requirements> {
+export interface SheetPanelOptions<Msg, Content extends View.Children<Msg>> {
   readonly parts: SheetParts;
   readonly props: SheetPanelProps;
-  readonly view: View.Children<Msg, Requirements>;
+  readonly view: Content;
 }
 
 /**
@@ -103,7 +103,7 @@ export interface SheetPanelOptions<Msg, Requirements> {
  * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server render,
  * which never leave the starting style, it draws the frame alone.
  */
-export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, options: SheetPanelOptions<Msg, Requirements>) => {
+export const SheetPanel = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: SheetPanelOptions<Msg, Content>) => {
   const { parts: drawer } = options;
 
   return Option.match(Option.fromUndefinedOr(drawer.portal(h.dialog.attr('aria-label', options.props.label))), {
