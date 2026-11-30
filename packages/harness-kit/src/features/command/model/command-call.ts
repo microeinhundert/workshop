@@ -1,8 +1,8 @@
-import type { Invocation } from '@studio/shell-syntax';
+import { type Invocation, programName } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
-import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
+import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * One command a command table screens:

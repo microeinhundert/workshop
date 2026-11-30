@@ -1,4 +1,4 @@
-import type { Location } from '@studio/shell-syntax';
+import { type Location, programName } from '@studio/shell-syntax';
 import { Array, Effect, Function, Option, pipe } from 'effect';
 
 import type { ReadonlyAgentOptions } from '#src/features/agents/model/readonly-agents.ts';
@@ -6,7 +6,6 @@ import { classifyWords } from '#src/features/forge/lib/command-classification.ts
 import { type CommandKind, CommandKindSchema } from '#src/features/forge/model/forge-records.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
-import { programName } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
