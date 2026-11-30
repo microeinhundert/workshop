@@ -136,10 +136,11 @@ const runFailed = (name: string, printed: string, cause: unknown) => {
 /**
  * Runs the lint of one package, named in its failure, and returns both outputs it wrote. The process is scoped to this call, which stops it when
  * the call is interrupted, and both outputs are read to their end at once, so a tool that writes more than a pipe holds to
- * either is never blocked. A command that cannot be run fails with the lint run's failure.
+ * either is never blocked, and the exit code is read after them. A command that cannot be run, or whose exit cannot be
+ * observed (a signal ended it), fails with the lint run's failure.
  */
 const runLint = Effect.fn('runLint')(
-  function* (directory: string, _name: string) {
+  function* (directory: string, name: string) {
     const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
     const handle = yield* childProcessSpawner.spawn(
@@ -154,7 +155,15 @@ const runLint = Effect.fn('runLint')(
       concurrency: 'unbounded',
     });
 
+    const exitCode = yield* handle.exitCode;
+
+    // Printed whole in one call, so the runs that overlap never mix their lines.
+    if (stderr !== '') {
+      yield* Console.error(`--- standard error of ${name} ---\n${stderr}`);
+    }
+
     return {
+      exitCode,
       stderr,
       stdout,
     };
@@ -162,7 +171,7 @@ const runLint = Effect.fn('runLint')(
   Effect.scoped,
   (effect, _directory, name) => {
     return Effect.mapError(effect, (cause) => {
-      return runFailed(name, 'the tool could not be run', cause);
+      return runFailed(name, 'the tool failed to run or to report', cause);
     });
   },
 );
@@ -173,7 +182,8 @@ const runLint = Effect.fn('runLint')(
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report comes on standard output; both outputs are read to their end at once, so a tool that
  * writes much to either is never blocked, and standard error is printed whole, under a header naming the package, when
  * the run ends, so the runs that overlap never mix their lines.
- * A non-zero exit code is no failure, since Oxlint exits with one when it reports errors.
+ * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
+ * fails the run with the tool's standard error.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: string) {
   const path = yield* Path.Path;
@@ -181,11 +191,10 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
   yield* Console.error(`linting ${name}...`);
 
-  const { stderr, stdout: output } = yield* runLint(directory, name);
+  const { exitCode, stderr, stdout: output } = yield* runLint(directory, name);
 
-  // Printed whole in one call, so the runs that overlap never mix their lines.
-  if (stderr !== '') {
-    yield* Console.error(`--- standard error of ${name} ---\n${stderr}`);
+  if (exitCode !== 0 && exitCode !== 1) {
+    return yield* runFailed(name, stderr, `the tool exited with code ${exitCode}`);
   }
 
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {

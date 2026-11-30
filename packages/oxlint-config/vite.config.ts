@@ -92,9 +92,9 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: this test, which needs the exit code and
- * the output of one Oxlint run, and `scripts/lint-rule.ts`, which prints each run's standard error under the name of its
- * package, spawn the process themselves and read both outputs to their end at once.
+ * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI test and `scripts/lint-rule.ts`
+ * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
+ * package), so they spawn the process themselves and read both outputs to their end at once.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['scripts/lint-rule.ts', 'tests/app/lint/require-readable-spacing.cli.test.ts'],
