@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Function, Option } from 'effect';
+import { Function, MutableRef, Option } from 'effect';
 
 import { guardedRule } from '#src/shared/lib/guarded-rule.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
@@ -27,6 +27,27 @@ const visitorCrash = guardedRule('visitor-crash', {
     };
   },
 });
+
+/**
+ * A rule that throws an error wrapping another, with a message of two lines.
+ */
+const wrappedCrash = guardedRule('wrapped-crash', {
+  create: () => {
+    throw new Error('the outer failure\nwith a second line', {
+      cause: new Error('the root failure'),
+    });
+  },
+});
+
+/**
+ * The rule that throws from `create`, as it is after crashing on an earlier file.
+ */
+const crashedCreate = guardedRule('create-crash', createCrash, MutableRef.make(true));
+
+/**
+ * The rule that throws from a visitor, as it is after crashing on an earlier file.
+ */
+const crashedVisitor = guardedRule('visitor-crash', visitorCrash, MutableRef.make(true));
 
 /**
  * A rule that reports on every file.
@@ -60,7 +81,7 @@ ruleTester.run('studio/guarded-rule create', createCrash, {
       code: 'const first = 1;',
       errors: [
         {
-          message: /^getOrThrow called on a None.* \(the rule studio\/create-crash crashed and reports no more in this run\)$/u,
+          message: /^getOrThrow called on a None at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule studio\/create-crash crashed and reports no more in this run\)$/u,
         },
       ],
       name: 'the first crash is reported once, cause first',
@@ -69,7 +90,7 @@ ruleTester.run('studio/guarded-rule create', createCrash, {
   valid: [],
 });
 
-ruleTester.run('studio/guarded-rule create, next file', createCrash, {
+ruleTester.run('studio/guarded-rule create, next file', crashedCreate, {
   invalid: [],
   valid: [
     {
@@ -94,7 +115,7 @@ ruleTester.run('studio/guarded-rule visitor', visitorCrash, {
   valid: [],
 });
 
-ruleTester.run('studio/guarded-rule visitor, next file', visitorCrash, {
+ruleTester.run('studio/guarded-rule visitor, next file', crashedVisitor, {
   invalid: [],
   valid: [
     {
@@ -102,6 +123,21 @@ ruleTester.run('studio/guarded-rule visitor, next file', visitorCrash, {
       name: 'a crashed visitor stays quiet on the next file',
     },
   ],
+});
+
+ruleTester.run('studio/guarded-rule wrapped', wrappedCrash, {
+  invalid: [
+    {
+      code: 'const first = 1;',
+      errors: [
+        {
+          message: /^the outer failure\nwith a second line \(cause: Error: the root failure\)[^]* at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule/u,
+        },
+      ],
+      name: 'a wrapped error reports its root, and the frame after a message of two lines',
+    },
+  ],
+  valid: [],
 });
 
 ruleTester.run('studio/guarded-rule sound', sound, {

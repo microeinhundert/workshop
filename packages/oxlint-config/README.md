@@ -24,7 +24,7 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 
 ## A rule that crashes
 
-The plugin registers every rule through `guardedRule` (`src/shared/lib/guarded-rule.ts`): when a rule throws in `create` or in a visitor, the first crash becomes one diagnostic on the file being linted, with the cause and where it was thrown first, and the rule does nothing for the rest of the run. Without it, Oxlint prints the full stack once for every linted file.
+The plugin registers every rule through `guardedRule` (`src/shared/lib/guarded-rule.ts`): when a rule throws in `create` or in a visitor, the first crash becomes one diagnostic on the file being linted, with the cause first, then the cause it wraps and the first stack frame outside `node_modules`, and the rule does nothing for as long as the process lives: the rest of a lint run, or until an editor's language server restarts. Without it, Oxlint prints the full stack once for every linted file.
 
 ## After an Effect update
 

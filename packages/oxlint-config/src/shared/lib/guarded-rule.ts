@@ -1,4 +1,4 @@
-import { Array, Formatter, Function, MutableHashSet, Option, pipe, Predicate, Record, Result, String } from 'effect';
+import { Array, Formatter, Function, MutableRef, Option, pipe, Predicate, Record, Result, String } from 'effect';
 import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins';
 
 /**
@@ -7,19 +7,52 @@ import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins';
 type Handlers = { readonly [Key in string]: ((node: ESTree.Node) => void) | undefined };
 
 /**
- * The rules that have crashed in this process. A crashed rule reports once and then stays quiet, so one defect in a rule is
- * one line of output, not a stack for every linted file.
+ * Whether the rule has crashed. A crashed rule reports once and then stays quiet, so one defect in a rule is one line of
+ * output, not a stack for every linted file.
  */
-const crashedRules = MutableHashSet.empty<string>();
+type Crashed = MutableRef.MutableRef<boolean>;
 
 /**
- * The first line of the stack that is not the message: where the crash happened.
+ * One rule's guard on the file being linted: the rule's name, whether it has crashed, and the context it reports through.
+ */
+interface Guard {
+  readonly context: Context;
+  readonly crashed: Crashed;
+  readonly name: string;
+}
+
+/**
+ * Whether a trimmed stack line is a call frame rather than a line of the message.
+ */
+const isFrame = String.startsWith('at ');
+
+/**
+ * Whether a frame runs code of an installed package, such as the Effect helper that built the error.
+ */
+const isDependencyFrame = String.includes('/node_modules/');
+
+/**
+ * Whether a stack line is a call frame. A message spanning several lines is skipped, since only frames start with `at`.
+ */
+const isStackFrame = (line: string) => {
+  return isFrame(String.trim(line));
+};
+
+/**
+ * Where the crash happened: the first frame of the stack outside the installed packages, or the first frame when every one
+ * is inside them.
  */
 const firstFrame = (error: Error): string => {
   return pipe(
     Option.fromNullishOr(error.stack),
-    Option.map(String.split('\n')),
-    Option.flatMap(Array.get(1)),
+    Option.map((stack) => {
+      return Array.filter(String.split(stack, '\n'), isStackFrame);
+    }),
+    Option.flatMap((frames) => {
+      return Option.orElse(Array.findFirst(frames, Predicate.not(isDependencyFrame)), () => {
+        return Array.head(frames);
+      });
+    }),
     Option.match({
       onNone: Function.constant(''),
       onSome: (frame) => {
@@ -30,11 +63,22 @@ const firstFrame = (error: Error): string => {
 };
 
 /**
- * The one line a crash reports, its cause first: the message of the thrown error and where it was thrown, then which rule
- * failed.
+ * The cause an error wraps, as `Formatter` renders it, so a wrapped error reports its root too.
+ */
+const nestedCause = (error: Error): string => {
+  if (Predicate.isUndefined(error.cause)) {
+    return '';
+  }
+
+  return pipe(' (cause: ', String.concat(Formatter.format(error.cause)), String.concat(')'));
+};
+
+/**
+ * The one line a crash reports, its cause first: the message of the thrown error, the cause it wraps and where it was
+ * thrown, then which rule failed.
  */
 const crashMessage = (name: string, cause: unknown): string => {
-  const detail = Predicate.isError(cause) ? String.concat(cause.message, firstFrame(cause)) : Formatter.format(cause);
+  const detail = Predicate.isError(cause) ? pipe(cause.message, String.concat(nestedCause(cause)), String.concat(firstFrame(cause))) : Formatter.format(cause);
 
   return `${detail} (the rule studio/${name} crashed and reports no more in this run)`;
 };
@@ -42,12 +86,12 @@ const crashMessage = (name: string, cause: unknown): string => {
 /**
  * Records a crash of the rule and, the first time, reports it on the file being linted.
  */
-const reportCrash = (name: string, context: Context, cause: unknown) => {
-  if (MutableHashSet.has(crashedRules, name)) {
+const reportCrash = ({ context, crashed, name }: Guard, cause: unknown) => {
+  if (MutableRef.get(crashed)) {
     return;
   }
 
-  MutableHashSet.add(crashedRules, name);
+  MutableRef.set(crashed, true);
   context.report({
     message: crashMessage(name, cause),
     node: context.sourceCode.ast,
@@ -57,14 +101,14 @@ const reportCrash = (name: string, context: Context, cause: unknown) => {
 /**
  * Runs one step of a rule and reports a crash instead of throwing it; a crashed rule's steps do nothing.
  */
-const guardedStep = (name: string, context: Context, step: () => void) => {
-  if (MutableHashSet.has(crashedRules, name)) {
+const guardedStep = (guard: Guard, step: () => void) => {
+  if (MutableRef.get(guard.crashed)) {
     return;
   }
 
   Result.match(Result.try(step), {
     onFailure: (cause) => {
-      reportCrash(name, context, cause);
+      reportCrash(guard, cause);
     },
     onSuccess: Function.constVoid,
   });
@@ -73,10 +117,10 @@ const guardedStep = (name: string, context: Context, step: () => void) => {
 /**
  * The visitors of a rule with each of them guarded.
  */
-const guardedVisitors = (name: string, context: Context, visitors: Handlers): Handlers => {
+const guardedVisitors = (guard: Guard, visitors: Handlers): Handlers => {
   return Record.map(visitors, (visitor) => {
     return (node: ESTree.Node) => {
-      guardedStep(name, context, () => {
+      guardedStep(guard, () => {
         visitor?.(node);
       });
     };
@@ -84,11 +128,38 @@ const guardedVisitors = (name: string, context: Context, visitors: Handlers): Ha
 };
 
 /**
+ * Runs a rule's `create` under its guard: nothing once the rule has crashed, the guarded visitors otherwise, and no
+ * visitors when `create` itself throws.
+ */
+const guardedCreate = (guard: Guard, rule: Rule): Handlers => {
+  if (MutableRef.get(guard.crashed)) {
+    return {};
+  }
+
+  return Result.match(
+    Result.try(() => {
+      return rule.create?.(guard.context) ?? {};
+    }),
+    {
+      onFailure: (cause) => {
+        reportCrash(guard, cause);
+
+        return {};
+      },
+      onSuccess: (visitors) => {
+        return guardedVisitors(guard, visitors);
+      },
+    },
+  );
+};
+
+/**
  * A rule whose crashes are reported once, cause first. Oxlint prints the full stack of a rule that throws once for every
  * linted file, which buries the cause; here the first crash of the rule becomes one diagnostic and the rule is skipped
- * for the rest of the run. A rule written with `createOnce` is returned as it is.
+ * for as long as the process lives (one lint run; in an editor's language server, until it restarts). A rule written with
+ * `createOnce` is returned as it is. `crashed` starts false unless a test starts from a crash.
  */
-export const guardedRule = (name: string, rule: Rule): Rule => {
+export const guardedRule = (name: string, rule: Rule, crashed: Crashed = MutableRef.make(false)): Rule => {
   if (Predicate.hasProperty(rule, 'createOnce')) {
     return rule;
   }
@@ -96,20 +167,13 @@ export const guardedRule = (name: string, rule: Rule): Rule => {
   return {
     ...rule,
     create: (context) => {
-      return Result.match(
-        Result.try(() => {
-          return rule.create?.(context) ?? {};
-        }),
+      return guardedCreate(
         {
-          onFailure: (cause) => {
-            reportCrash(name, context, cause);
-
-            return {};
-          },
-          onSuccess: (visitors) => {
-            return guardedVisitors(name, context, visitors);
-          },
+          context,
+          crashed,
+          name,
         },
+        rule,
       );
     },
   };
