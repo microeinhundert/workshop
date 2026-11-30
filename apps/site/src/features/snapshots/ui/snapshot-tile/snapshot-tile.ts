@@ -4,7 +4,7 @@ import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { Array, Option } from 'effect';
 
-import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, originsLabel, resolutionLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
@@ -39,7 +39,7 @@ const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOption
   const snapshot = options.props;
 
   return h.span.class(styles.facts).children(
-    h.span.class(styles.source).children(sourceLabel(snapshot.provider)),
+    h.span.class(styles.source).children(originsLabel(snapshot)),
     h.span.children(`${captureLabel(snapshot.captureDate)} · ${resolutionLabel(snapshot.original)}`),
     h.span.children(locationLabel(snapshot.location)),
     h.span.children(`${licenceLabel(snapshot.licence)} · ${obligationsLabel(snapshot.licence.kind)}`),

@@ -4,8 +4,7 @@ import { Array, Effect, Option, Ref } from 'effect';
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '#src/shared/model/snapshot-filters.ts';
 import type { SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
-import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
-import { idsOf, onTestDay, providerAnswering } from '#tests/helpers/snapshot-providers.ts';
+import { idsOf, onTestDay, providerAnswering, withProviders } from '#tests/helpers/snapshot-providers.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
 /**
@@ -63,7 +62,7 @@ describe('Snapshot search by location', () => {
       yield* onTestDay;
       const provider = yield* providerAnswering(CANDIDATES, Option.none());
 
-      const page = yield* searchSnapshots(IN_GERMANY).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      const page = yield* searchSnapshots(IN_GERMANY).pipe(withProviders(provider.provider));
 
       assert.deepStrictEqual(idsOf(page.snapshots), ['commons:1', 'commons:2']);
       assert.strictEqual(page.scan.dropped.location, 3);
@@ -80,7 +79,7 @@ describe('Snapshot search by location', () => {
           ...IN_GERMANY.filters,
           locationEvidence: 'with-inferred',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       assert.deepStrictEqual(idsOf(page.snapshots), ['commons:1', 'commons:2', 'commons:3']);
     });
@@ -96,7 +95,7 @@ describe('Snapshot search by location', () => {
           ...DEFAULT_SNAPSHOT_FILTERS,
           place: 'mainz',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       const searches = yield* Ref.get(provider.searches);
 
@@ -119,7 +118,7 @@ describe('Snapshot search by location', () => {
           ...DEFAULT_SNAPSHOT_FILTERS,
           place: 'berlin',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       assert.deepStrictEqual(idsOf(page.snapshots), ['commons:1']);
     });

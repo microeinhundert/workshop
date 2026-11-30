@@ -5,7 +5,7 @@ import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hos
 import { metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsDetailPage, CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 import { isImageFile, snapshotFacts, thumbnailOf } from '#src/features/commons/model/commons-snapshot-facts.ts';
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
+import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { type SnapshotDetail, SnapshotDetailSchema } from '#src/shared/model/snapshot-detail.ts';
 
 /**

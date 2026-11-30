@@ -46,6 +46,13 @@ export interface SnapshotProviderPort {
 }
 
 /**
- * The provider the finder searches, implemented by an adapter (`CommonsProvider`).
+ * The providers the finder searches, in the order their results lead.
  */
-export class SnapshotProvider extends Context.Service<SnapshotProvider, SnapshotProviderPort>()('@studio/image-search/shared/model/snapshot-provider/SnapshotProvider') {}
+export interface SnapshotProvidersPort {
+  readonly providers: readonly SnapshotProviderPort[];
+}
+
+/**
+ * The providers the finder searches, each implemented by an adapter (`CommonsProvider`, `OpenverseProvider`).
+ */
+export class SnapshotProviders extends Context.Service<SnapshotProviders, SnapshotProvidersPort>()('@studio/image-search/shared/model/snapshot-provider/SnapshotProviders') {}

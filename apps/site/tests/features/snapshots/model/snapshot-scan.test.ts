@@ -1,4 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { Option } from 'effect';
 
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
 
@@ -6,7 +9,7 @@ import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
  * The scan of a page that judged 50 candidates in four requests, ran out of its budget and dropped most by their
  * capture date.
  */
-const BUDGETED_SCAN = {
+const BUDGETED_SCAN: SnapshotScan = {
   candidates: 50,
   dropped: {
     aspect: 0,
@@ -21,13 +24,19 @@ const BUDGETED_SCAN = {
     unreadable: 0,
   },
   isBudgetSpent: true,
+  providers: [
+    {
+      provider: 'commons',
+      status: ProviderStatusSchema.cases.Ok.make({}),
+    },
+  ],
   requests: 4,
 };
 
 /**
  * The scan of the last page, which the provider's results ended.
  */
-const LAST_SCAN = {
+const LAST_SCAN: SnapshotScan = {
   candidates: 10,
   dropped: {
     aspect: 0,
@@ -42,6 +51,21 @@ const LAST_SCAN = {
     unreadable: 0,
   },
   isBudgetSpent: false,
+  providers: [
+    {
+      provider: 'commons',
+      status: ProviderStatusSchema.cases.Ok.make({}),
+    },
+    {
+      provider: 'openverse',
+      status: ProviderStatusSchema.cases.Failed.make({
+        message: 'Openverse asked to slow down; try again shortly',
+        reason: ProviderRateLimited.make({
+          retryAfter: 30,
+        }),
+      }),
+    },
+  ],
   requests: 1,
 };
 
@@ -81,7 +105,32 @@ describe('Snapshot scan', () => {
         },
       ],
       isBudgetSpent: true,
+      issues: [
+        {
+          message: 'Openverse asked to slow down; try again shortly',
+          provider: 'openverse',
+          retryAfter: Option.some(30),
+        },
+      ],
+      providers: ['commons', 'openverse'],
       requests: 5,
     });
+  });
+
+  it('reads the failures and the providers of the last page only, so a provider that recovered is no longer reported', () => {
+    const coverage = coverageOf([
+      {
+        scan: LAST_SCAN,
+      },
+      {
+        scan: BUDGETED_SCAN,
+      },
+    ]);
+
+    assert.deepStrictEqual([coverage.issues, coverage.providers], [[], ['commons']]);
+  });
+
+  it('names no provider before any page has loaded', () => {
+    assert.deepStrictEqual([coverageOf([]).issues, coverageOf([]).providers], [[], []]);
   });
 });

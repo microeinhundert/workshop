@@ -1,4 +1,5 @@
-import { SnapshotProvider } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
+import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
@@ -107,11 +108,15 @@ const imageAdapters = (ports: Ports) => {
  */
 const snapshotProvider = (ports: Ports) => {
   return Layer.succeed(
-    SnapshotProvider,
-    SnapshotProvider.of({
-      detail: ports.snapshotDetail.run,
-      name: 'commons',
-      search: ports.snapshotSearch.run,
+    SnapshotProviders,
+    SnapshotProviders.of({
+      providers: [
+        {
+          detail: ports.snapshotDetail.run,
+          name: 'commons',
+          search: ports.snapshotSearch.run,
+        },
+      ],
     }),
   );
 };
@@ -121,7 +126,7 @@ const snapshotProvider = (ports: Ports) => {
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
-    Layer.provide(Layer.mergeAll(imageAdapters(ports), snapshotProvider(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
+    Layer.provide(Layer.mergeAll(imageAdapters(ports), snapshotProvider(ports), MemoryProviderBlocks.layer, Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
     Layer.provideMerge(Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema))),
   );
 };

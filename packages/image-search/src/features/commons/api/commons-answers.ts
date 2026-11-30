@@ -1,18 +1,21 @@
-import { Effect, Option, Predicate, Schema, type Scope } from 'effect';
-import { Headers, type HttpClient, type HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Effect, Predicate } from 'effect';
+import { type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
-import { ProviderRateLimited, ProviderResponseInvalid, ProviderUnavailable, SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
+import { providerFailure, providerRateLimited, providerRefused, type ProviderVoice, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
+import { ProviderResponseInvalid, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 
 /**
- * The seconds Commons asked to wait, when its `Retry-After` header holds a whole number of them.
+ * Who the Commons failures are reported for.
  */
-const RETRY_AFTER_SECONDS = Schema.decodeOption(Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)));
+export const COMMONS: ProviderVoice = {
+  label: 'Wikimedia Commons',
+  provider: 'commons',
+};
 
 /**
  * The HTTP client the Commons requests go out on: its responses are released with the scope of the request.
  */
-export type CommonsClient = HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>;
+export type CommonsClient = ScopedHttpClient;
 
 /**
  * What every answer of the Commons API may hold besides its result: the error it reports instead.
@@ -27,28 +30,11 @@ export interface CommonsAnswer {
  * A Commons failure of one kind, with its message and, when there is one, the cause it keeps for the server.
  */
 export const commonsFailure = (reason: SnapshotProviderFailureReason, message: string, cause?: unknown) => {
-  return SnapshotProviderError.make({
+  return providerFailure(COMMONS, {
     cause,
     message,
-    provider: 'commons',
     reason,
   });
-};
-
-/**
- * The failure for a refusal to go faster, with the wait Commons asked for when it named one.
- */
-const rateLimited = (response: HttpClientResponse.HttpClientResponse) => {
-  const retryAfter = Option.flatMap(Headers.get(response.headers, 'retry-after'), RETRY_AFTER_SECONDS);
-
-  return Effect.fail(commonsFailure(ProviderRateLimited.make(optionalField('retryAfter', retryAfter)), 'Wikimedia Commons asked to slow down; try again shortly'));
-};
-
-/**
- * The failure for any other status than success.
- */
-const refused = (response: HttpClientResponse.HttpClientResponse) => {
-  return Effect.fail(commonsFailure(ProviderUnavailable.make(), `Wikimedia Commons answered with status ${response.status}`));
 };
 
 /**
@@ -75,16 +61,17 @@ export const readerOf = <Answer extends CommonsAnswer, DecodeFailure, Value, Fai
  * Sends a request and reads the answer to it with `read`: a refusal to go faster (429) is `rate-limited`, any other
  * status than success `unavailable`, and a request that cannot be sent `unavailable` too.
  */
-export const answerTo = Effect.fnUntraced(function* <Value, Failure>(client: CommonsClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) {
-  const response = yield* client.execute(request).pipe(
-    Effect.mapError((cause) => {
-      return commonsFailure(ProviderUnavailable.make(), 'Wikimedia Commons could not be reached', cause);
+export const answerTo = <Value, Failure>(client: CommonsClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
+  return sendToProvider(COMMONS, client, {
+    readAnswer: HttpClientResponse.matchStatus({
+      '2xx': read,
+      429: (response) => {
+        return providerRateLimited(COMMONS, response);
+      },
+      orElse: (response) => {
+        return providerRefused(COMMONS, response);
+      },
     }),
-  );
-
-  return yield* HttpClientResponse.matchStatus({
-    '2xx': read,
-    429: rateLimited,
-    orElse: refused,
-  })(response);
-});
+    request,
+  });
+};

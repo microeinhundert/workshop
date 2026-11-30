@@ -2,7 +2,7 @@ import { Function, Option, String } from 'effect';
 
 import { fileMetadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
+import { optionalField } from '#src/shared/lib/optional-field.ts';
 import type { CameraKind, SnapshotCamera } from '#src/shared/model/camera.ts';
 
 /**

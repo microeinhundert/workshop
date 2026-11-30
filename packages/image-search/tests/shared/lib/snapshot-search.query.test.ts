@@ -3,8 +3,7 @@ import { Array, Effect, Option, Ref } from 'effect';
 
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '#src/shared/model/snapshot-filters.ts';
-import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
-import { eligible, onTestDay, providerAnswering, providerPaging } from '#tests/helpers/snapshot-providers.ts';
+import { eligible, onTestDay, providerAnswering, providerPaging, withProviders } from '#tests/helpers/snapshot-providers.ts';
 
 describe('Snapshot search words', () => {
   it.effect('searches for the place alone under the default filters', () => {
@@ -14,7 +13,7 @@ describe('Snapshot search words', () => {
 
       yield* searchSnapshots({
         filters: DEFAULT_SNAPSHOT_FILTERS,
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
       const searches = yield* Ref.get(provider.searches);
 
       assert.deepStrictEqual(
@@ -37,7 +36,7 @@ describe('Snapshot search words', () => {
           scene: 'gastronomy',
           text: 'Sommer',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       const searches = yield* Ref.get(provider.searches);
 
@@ -60,13 +59,13 @@ describe('Snapshot search words', () => {
           ...DEFAULT_SNAPSHOT_FILTERS,
           text: 'Sommer',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
       yield* searchSnapshots({
         filters: {
           ...DEFAULT_SNAPSHOT_FILTERS,
           scene: 'events',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
       const searches = yield* Ref.get(provider.searches);
 
       assert.match(searches[0]?.query ?? '', /^Germany Sommer$/u);
@@ -85,9 +84,40 @@ describe('Snapshot search words', () => {
           setting: 'indoor',
           settingMode: 'strict',
         },
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       assert.strictEqual(page.scan.dropped.setting, 2);
+    });
+  });
+
+  it.effect('sends every provider the same words, built once for the scan', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const commons = yield* providerAnswering([], Option.none());
+
+      const openverse = yield* providerAnswering([], Option.none(), {
+        name: 'openverse',
+      });
+
+      yield* searchSnapshots({
+        filters: {
+          ...DEFAULT_SNAPSHOT_FILTERS,
+          scene: 'events',
+        },
+      }).pipe(withProviders(commons.provider, openverse.provider));
+
+      const asked = yield* Effect.all([Ref.get(commons.searches), Ref.get(openverse.searches)], {
+        concurrency: 1,
+      });
+
+      assert.deepStrictEqual(
+        Array.map(asked, (searches) => {
+          return Array.map(searches, (search) => {
+            return search.query;
+          });
+        }),
+        Array.replicate(Array.replicate(asked[0]?.[0]?.query ?? '', 1), 2),
+      );
     });
   });
 });

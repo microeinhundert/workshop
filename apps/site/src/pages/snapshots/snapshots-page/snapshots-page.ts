@@ -51,8 +51,9 @@ const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsP
 
 /**
  * The Snapshot Finder's page without its query layer: recent photographs from the place its filters name (Germany until a country or a place is chosen), taken in the last five years,
- * from Wikimedia Commons, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
- * that live in the address. A changed filter writes the address, and the new filters start a list of their own.
+ * from Wikimedia Commons and Openverse, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
+ * that live in the address. A changed filter writes the address, and the new filters start a list of their own: the old
+ * filters' fetch is interrupted and their results are dropped, so they never fill the gallery of the new ones.
  * Pressing a snapshot opens its lightbox over the gallery, which stays where it is: which snapshot is open is the
  * address's `?snapshot=`, never the Model's, so a link opens it and the filters and the scroll position outlive it.
  */
@@ -67,6 +68,7 @@ export const SnapshotsPageNoDeps = Html.component({
         return snapshotQuery(props);
       },
       debounce: SEARCH_PAUSE,
+      dropPrevious: true,
       query: SearchSnapshots,
     },
   },
@@ -152,7 +154,7 @@ export const SnapshotsPageNoDeps = Html.component({
       ],
       heading: [
         PageHeader(h, {
-          facts: [h.span.children(`Recent photographs from ${placeNameOf(query)}, taken in the last five years, from Wikimedia Commons`)],
+          facts: [h.span.children(`Recent photographs from ${placeNameOf(query)}, taken in the last five years, from Wikimedia Commons and Openverse`)],
           props: {
             title: 'Snapshots',
           },

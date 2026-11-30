@@ -3,6 +3,8 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
+import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Option } from 'effect';
 
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
@@ -53,6 +55,34 @@ describe('Snapshot lightbox panel scene', () => {
           }),
         )
         .toHaveAttribute('href', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_7.jpg');
+    });
+  });
+
+  it.effect('links to every origin of a photograph that another provider lists too', () => {
+    return Effect.gen(function* () {
+      const listedByBoth: SnapshotDetail = {
+        ...commonsSnapshotDetail(7),
+        alsoFrom: [
+          {
+            id: SnapshotIdSchema.make('openverse:00000000-0000-4000-8000-000000000007'),
+            provider: 'openverse',
+            sourceUrl: 'https://commons.wikimedia.org/w/index.php?curid=7',
+          },
+        ],
+      };
+
+      const scene = yield* HtmlScene.make(SnapshotPanelHost, {
+        detail: Option.some(listedByBoth),
+        isFailed: false,
+      });
+
+      scene
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'View on Openverse',
+          }),
+        )
+        .toHaveAttribute('href', 'https://commons.wikimedia.org/w/index.php?curid=7');
     });
   });
 

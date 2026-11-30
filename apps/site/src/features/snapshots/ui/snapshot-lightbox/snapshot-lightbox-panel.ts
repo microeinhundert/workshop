@@ -7,7 +7,7 @@ import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { type DetailSection, detailSections, formatLabel, UNKNOWN } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
-import { sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 
@@ -107,7 +107,11 @@ const SnapshotLightboxPanelLinks = <Msg>(h: Html.H<Msg>, options: SnapshotLightb
     },
   });
 
-  return h.div.class(styles.links).children(...download, h.a.attrs(externalLink(detail.sourceUrl)).children(`View on ${sourceLabel(detail.provider)}`), ...terms);
+  const sources = Array.map(sourceLinksOf(detail), (link) => {
+    return h.a.key(link.id).attrs(externalLink(link.href)).children(link.label);
+  });
+
+  return h.div.class(styles.links).children(...download, ...sources, ...terms);
 };
 
 /**

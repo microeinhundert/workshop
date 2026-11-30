@@ -1,7 +1,7 @@
 import { Array, Match, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
+import { optionalField } from '#src/shared/lib/optional-field.ts';
 import type { SnapshotExif } from '#src/shared/model/snapshot-detail.ts';
 
 /**

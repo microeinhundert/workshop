@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
+import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
 
 /**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
@@ -19,13 +20,29 @@ export const SnapshotCursorSchema = Schema.NonEmptyString.check(Schema.isMaxLeng
 export type SnapshotCursor = typeof SnapshotCursorSchema.Type;
 
 /**
- * Where a search continues at each provider: the provider's own continuation, which only carries the parameters that provider continues with.
+ * Where one provider's results continue: at their `start` (nothing of them is shown yet, or its last request failed), at
+ * the provider's own continuation, which only carries the parameters that provider continues with, or `ended`, which
+ * stays ended.
+ */
+const providerPositionOf = <Continuation extends Schema.Top>(continuation: Continuation) => {
+  return Schema.Union([Schema.Literals(['start', 'ended']), continuation]);
+};
+
+/**
+ * Where a search continues at each provider. A provider the cursor does not name starts at its first page.
  */
 export const SearchPositionSchema = Schema.Struct({
-  commons: CommonsContinuationSchema,
+  commons: Schema.optionalKey(CommonsContinuationSchema.pipe(providerPositionOf)),
+  openverse: Schema.optionalKey(OpenverseContinuationSchema.pipe(providerPositionOf)),
 });
 
 /**
- * The position a cursor carries, as base64url JSON text, so clients pass it back without reading it.
+ * Where a search continues, as {@link SearchPositionSchema} decodes it.
+ */
+export type SearchPosition = typeof SearchPositionSchema.Type;
+
+/**
+ * The position a cursor carries, as base64url JSON text, so clients pass it back without reading it. One cursor holds
+ * one position per provider.
  */
 export const CursorPositionSchema = Schema.toType(SnapshotCursorSchema).pipe(Schema.decodeTo(Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(SearchPositionSchema)))));

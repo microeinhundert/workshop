@@ -1,3 +1,5 @@
+import { pipe, String } from 'effect';
+
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import { UNKNOWN_LOCATION } from '#src/shared/model/snapshot-location.ts';
@@ -60,6 +62,46 @@ export const snapshotWith = (pageId: number, overrides: Partial<Snapshot> = {}):
       width: 640,
     },
     title: `Photo ${pageId}`,
+    ...overrides,
+  });
+};
+
+/**
+ * The Openverse id of the numbered photograph: a UUID whose last group is the number.
+ */
+export const openverseIdOf = (number: number) => {
+  return SnapshotIdSchema.make(`openverse:00000000-0000-4000-8000-${pipe(`${number}`, String.padStart(12, '0'))}`);
+};
+
+/**
+ * An Openverse snapshot of a numbered photograph: no capture date, camera or authenticity evidence, as Openverse gives
+ * none, under a commercial licence with a 4000 by 3000 original; `overrides` replace its fields.
+ */
+export const openverseSnapshotWith = (number: number, overrides: Partial<Snapshot> = {}): Snapshot => {
+  return SnapshotSchema.make({
+    authenticity: {
+      reasons: [],
+      status: 'unknown',
+    },
+    camera: {
+      kind: 'unknown',
+    },
+    captureDate: CaptureDateEvidence.cases.Unknown.make({}),
+    id: openverseIdOf(number),
+    licence: {
+      kind: 'cc-by',
+    },
+    location: UNKNOWN_LOCATION,
+    original: ORIGINAL,
+    provider: 'openverse',
+    setting: NO_SETTING,
+    sourceUrl: `https://www.flickr.com/photos/example/${number}`,
+    thumbnail: {
+      height: 450,
+      url: `https://api.openverse.org/v1/images/${number}/thumb/`,
+      width: 600,
+    },
+    title: `Openverse photo ${number}`,
     ...overrides,
   });
 };

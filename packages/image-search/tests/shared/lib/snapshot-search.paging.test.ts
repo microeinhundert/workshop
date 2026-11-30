@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, Ref } from 'effect';
 
-import { PAGE_TARGET, REQUEST_BUDGET, searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
-import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
-import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, providerPaging, takenOn } from '#tests/helpers/snapshot-providers.ts';
+import { PAGE_TARGET, REQUEST_BUDGET } from '#src/shared/lib/snapshot-scan.ts';
+import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
+import { ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
+import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, providerPaging, takenOn, withProviders } from '#tests/helpers/snapshot-providers.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
 describe('Snapshot search paging', () => {
@@ -12,7 +13,7 @@ describe('Snapshot search paging', () => {
       yield* onTestDay;
       const { provider, searches } = yield* providerPaging([eligible(1, 25), eligible(100, 25), eligible(200, 25)]);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
       const seen = yield* Ref.get(searches);
 
       assert.deepStrictEqual([page.snapshots.length, seen.length, page.scan.requests, page.scan.candidates, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [50, 2, 2, 50, false, false]);
@@ -25,7 +26,7 @@ describe('Snapshot search paging', () => {
       yield* onTestDay;
       const { provider, searches } = yield* providerPaging([eligible(1, 15), eligible(100, 15), eligible(200, 15), eligible(300, 15)]);
 
-      yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
       const seen = yield* Ref.get(searches);
 
       assert.deepStrictEqual(
@@ -50,9 +51,12 @@ describe('Snapshot search paging', () => {
   it.effect('counts the unreadable files of a page as candidates dropped by the unreadable rule', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
-      const { provider } = yield* providerAnswering([takenOn(1, '2025-01-01')], Option.none(), 3);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const { provider } = yield* providerAnswering([takenOn(1, '2025-01-01')], Option.none(), {
+        unreadable: 3,
+      });
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
 
       assert.deepStrictEqual([page.scan.candidates, page.scan.dropped.unreadable, page.snapshots.length], [4, 3, 1]);
     });
@@ -68,7 +72,7 @@ describe('Snapshot search paging', () => {
         }),
       );
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
       const seen = yield* Ref.get(searches);
 
       assert.deepStrictEqual([seen.length, page.scan.isBudgetSpent, Predicate.isUndefined(page.nextCursor)], [REQUEST_BUDGET, true, false]);
@@ -80,7 +84,7 @@ describe('Snapshot search paging', () => {
       yield* onTestDay;
       const { provider } = yield* providerPaging([eligible(1, 3), eligible(10, 3)]);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
 
       assert.deepStrictEqual([page.scan.requests, page.scan.isBudgetSpent, page.nextCursor], [2, false, undefined]);
     });
@@ -91,7 +95,7 @@ describe('Snapshot search paging', () => {
       yield* onTestDay;
       const { provider } = yield* providerPaging([eligible(1, 10), eligible(20, 10), eligible(40, 10), eligible(60, 10), eligible(80, 10)]);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
 
       assert.deepStrictEqual([page.scan.requests, page.snapshots.length, page.scan.isBudgetSpent], [REQUEST_BUDGET, 40, false]);
     });
@@ -120,7 +124,7 @@ describe('Snapshot search paging', () => {
         ],
       ]);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
 
       assert.deepStrictEqual(page.scan, {
         candidates: 5,
@@ -137,6 +141,12 @@ describe('Snapshot search paging', () => {
           unreadable: 0,
         },
         isBudgetSpent: false,
+        providers: [
+          {
+            provider: 'commons',
+            status: ProviderStatusSchema.cases.Ok.make({}),
+          },
+        ],
         requests: 1,
       });
     });
@@ -158,7 +168,7 @@ describe('Snapshot search paging', () => {
         ],
       ]);
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider));
 
       assert.deepStrictEqual(idsOf(page.snapshots), ['commons:2', 'commons:1']);
     });

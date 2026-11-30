@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import { listParts, matchingEvidence } from '#src/features/commons/model/commons-evidence.ts';
 import { fileMetadataText, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
+import { listParts, matchingEvidence } from '#src/shared/lib/evidence-texts.ts';
 import type { AuthenticityStatus, SnapshotAuthenticity } from '#src/shared/model/authenticity.ts';
 import type { SnapshotCamera } from '#src/shared/model/camera.ts';
 

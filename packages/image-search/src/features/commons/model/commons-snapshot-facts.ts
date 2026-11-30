@@ -9,7 +9,7 @@ import { commonsLocation } from '#src/features/commons/model/commons-location.ts
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage } from '#src/features/commons/model/commons-responses.ts';
 import { commonsSetting } from '#src/features/commons/model/commons-setting.ts';
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
+import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 

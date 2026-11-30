@@ -1,5 +1,8 @@
 import { CommonsProvider } from '@studio/image-search/features/commons/api/commons-provider.ts';
-import { Layer } from 'effect';
+import { OpenverseProvider } from '@studio/image-search/features/openverse/api/openverse-provider.ts';
+import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
+import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { Effect, Layer } from 'effect';
 import { Aead } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
 
@@ -18,8 +21,11 @@ import { measuredGenerator } from '#src/features/generations/lib/measured-genera
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
+import { cachedClient } from '#src/shared/api/cached-http-client.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { outboundTransport } from '#src/shared/api/outbound-http-client.ts';
+import { ResponseCache } from '#src/shared/api/response-cache.ts';
+import { WorkersResponseCache } from '#src/shared/api/workers-response-cache.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 
 /**
@@ -39,15 +45,38 @@ const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAl
 const IMAGE_ADAPTERS = Layer.mergeAll(ChatImageSource.layerNoDeps, UprightJpegNormalizer.layerNoDeps, BoundedReferencePreview.layerNoDeps, SceneFaceBlur.layerNoDeps, ImagePreviewRenderer.layerNoDeps).pipe(Layer.provide(CodecPermit.layer));
 
 /**
- * The Snapshot Finder's Wikimedia Commons provider on the outbound HTTP client, which follows no redirect and sends no
- * trace headers to Wikimedia.
+ * The HTTP client of the Snapshot Finder's providers: the outbound client, which follows no redirect and sends no trace
+ * headers to a provider, whose GET requests go through the Workers Cache API.
  */
-const COMMONS_PROVIDER = CommonsProvider.layerNoDeps.pipe(Layer.provide(Layer.effect(HttpClient.HttpClient, HttpClient.HttpClient.useSync(outboundTransport))));
+const PROVIDER_CLIENT = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.gen(function* () {
+    const httpClient = yield* HttpClient.HttpClient;
+    const responseCache = yield* ResponseCache;
+
+    return httpClient.pipe(outboundTransport, cachedClient(responseCache));
+  }),
+).pipe(Layer.provide(WorkersResponseCache.layer));
 
 /**
- * The application-wide adapters: the BFL provider, the image adapters and the Snapshot Finder's Commons provider.
+ * The Snapshot Finder's providers, Wikimedia Commons and Openverse, on the provider client.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, COMMONS_PROVIDER);
+const SNAPSHOT_PROVIDERS = Layer.effect(
+  SnapshotProviders,
+  Effect.gen(function* () {
+    const commons = yield* CommonsProvider.make;
+    const openverse = yield* OpenverseProvider.make;
+
+    return SnapshotProviders.of({
+      providers: [commons, openverse],
+    });
+  }),
+).pipe(Layer.provide(PROVIDER_CLIENT));
+
+/**
+ * The application-wide adapters: the BFL provider, the image adapters the Snapshot Finder's providers and the blocks of the providers that asked it to wait.
+ */
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, MemoryProviderBlocks.layer);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

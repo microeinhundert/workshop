@@ -1,8 +1,10 @@
+import { snapshotDetail } from '@studio/image-search/shared/lib/snapshot-detail.ts';
 import { searchSnapshots } from '@studio/image-search/shared/lib/snapshot-search.ts';
+import { ProviderBlocks } from '@studio/image-search/shared/model/provider-blocks.ts';
 import type { SnapshotCursorError, SnapshotNotFoundError, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { SnapshotSearchStart } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { SnapshotProvider } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { Context, Effect, Layer } from 'effect';
 
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
@@ -41,10 +43,11 @@ const notFound = (failure: SnapshotNotFoundError) => {
 };
 
 /**
- * Builds the Snapshot Finder's use cases on the provider the application provides.
+ * Builds the Snapshot Finder's use cases on the providers the application provides.
  */
 const make = Effect.gen(function* () {
-  const snapshotProvider = yield* SnapshotProvider;
+  const snapshotProviders = yield* SnapshotProviders;
+  const providerBlocks = yield* ProviderBlocks;
 
   /**
    * One page of the gallery's search from its start: a foreign cursor fails validation, and a provider that could not
@@ -52,7 +55,8 @@ const make = Effect.gen(function* () {
    */
   const search = Effect.fn('Snapshots.search')(function* (start: SnapshotSearchStart) {
     return yield* searchSnapshots(start).pipe(
-      Effect.provideService(SnapshotProvider, snapshotProvider),
+      Effect.provideService(SnapshotProviders, snapshotProviders),
+      Effect.provideService(ProviderBlocks, providerBlocks),
       Effect.catchTags({
         SnapshotCursorError: invalidInput,
         SnapshotProviderError: providerFailure,
@@ -61,11 +65,12 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * The detail of one snapshot: a photograph the provider does not hold fails not found, and a provider that could not
+   * The detail of one snapshot, asked of the provider its id names: a photograph the provider does not hold fails not found, and a provider that could not
    * answer fails with a snapshot search error naming it.
    */
   const detail = Effect.fn('Snapshots.detail')(function* (id: SnapshotId) {
-    return yield* snapshotProvider.detail(id).pipe(
+    return yield* snapshotDetail(id).pipe(
+      Effect.provideService(SnapshotProviders, snapshotProviders),
       Effect.catchTags({
         SnapshotNotFoundError: notFound,
         SnapshotProviderError: providerFailure,

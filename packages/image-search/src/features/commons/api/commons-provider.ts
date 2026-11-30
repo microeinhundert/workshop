@@ -1,4 +1,4 @@
-import { Array, Config, Duration, Effect, Layer, Option, pipe, Schema } from 'effect';
+import { Array, Config, Duration, Effect, Option, pipe, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
 import { answerTo, type CommonsClient, commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
@@ -8,7 +8,7 @@ import { type CommonsDetailResponse, CommonsDetailResponseSchema, CommonsSearchR
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
 import { ProviderNotConfigured, ProviderUnavailable, SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
-import { type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
+import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
 /**
  * The setting that holds the identifying user agent the Commons requests carry.
@@ -112,19 +112,17 @@ const detailWith = (client: CommonsClient) => {
  * `WIKIMEDIA_USER_AGENT`, and fails with a `ProviderNotConfigured` reason that names the setting while it is missing.
  * The deadline covers the whole request, and each request's responses are released when it ends.
  */
-const make = HttpClient.HttpClient.useSync((httpClient) => {
-  return SnapshotProvider.of({
+const make = HttpClient.HttpClient.useSync((httpClient): SnapshotProviderPort => {
+  return {
     detail: detailWith(HttpClient.withScope(httpClient)),
     name: 'commons',
     search: searchWith(HttpClient.withScope(httpClient)),
-  });
+  };
 });
 
 /**
- * The Wikimedia Commons provider ({@link make}), and the layer that provides it as the {@link SnapshotProvider}, which
- * still needs an `HttpClient` (hence `layerNoDeps`).
+ * The Wikimedia Commons provider ({@link make}), which still needs an `HttpClient`.
  */
 export const CommonsProvider = {
-  layerNoDeps: Layer.effect(SnapshotProvider, make),
   make,
 };

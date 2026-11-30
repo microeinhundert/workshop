@@ -3,9 +3,10 @@ import type { AuthenticityStatus } from '@studio/image-search/shared/model/authe
 import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
 import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
 import type { SettingStatus, SnapshotSetting } from '@studio/image-search/shared/model/setting.ts';
-import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { PixelSizeSchema, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Function, Match, Number, Option } from 'effect';
+import type { SnapshotId, SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { type Originated, originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
+import type { PixelSizeSchema, Snapshot, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { Array, DateTime, Function, Match, Number, Option, pipe } from 'effect';
 
 /**
  * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
@@ -34,6 +35,7 @@ const CAPTURE_FORMATS = LookupTable.make<CaptureDatePrecision, Intl.DateTimeForm
  */
 const PROVIDER_NAMES = LookupTable.make<SnapshotProviderName, string>({
   commons: 'Wikimedia Commons',
+  openverse: 'Openverse',
 });
 
 /**
@@ -51,6 +53,21 @@ const PIXELS_PER_MEGAPIXEL = 1_000_000;
  */
 export const sourceLabel = (provider: SnapshotProviderName) => {
   return LookupTable.get(PROVIDER_NAMES, provider);
+};
+
+/**
+ * Where a snapshot comes from, as its tile reads it: every origin known, the provider that listed it first leading, so a
+ * Commons file that Openverse lists too reads `Wikimedia Commons · Openverse`.
+ */
+export const originsLabel = (snapshot: Snapshot) => {
+  return pipe(
+    originsOf(snapshot),
+    Array.map((origin) => {
+      return sourceLabel(origin.provider);
+    }),
+    Array.dedupe,
+    Array.join(' · '),
+  );
 };
 
 /**
@@ -164,4 +181,26 @@ export const settingLabel = (setting: SnapshotSetting): Option.Option<string> =>
       return Option.some(Array.join([LookupTable.get(SETTING_LABELS, status), ...Array.take(setting.reasons, 1)], ' · '));
     }),
   );
+};
+
+/**
+ * A link to the photograph's page at one origin: the id of the origin, its address and what the link says.
+ */
+export interface SourceLink {
+  readonly href: string;
+  readonly id: SnapshotId;
+  readonly label: string;
+}
+
+/**
+ * The links to the photograph's page at each origin known for it, the provider that lists it first leading.
+ */
+export const sourceLinksOf = (snapshot: Originated): readonly SourceLink[] => {
+  return Array.map(originsOf(snapshot), (origin) => {
+    return {
+      href: origin.sourceUrl,
+      id: origin.id,
+      label: `View on ${sourceLabel(origin.provider)}`,
+    };
+  });
 };
