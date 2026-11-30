@@ -115,4 +115,33 @@ describe('Snapshots page lightbox', () => {
       scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedNext()).expectNone();
     });
   });
+
+  it.effect('stays on the snapshot when the lightbox asks for a neighbour before the gallery’s first', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+        route: routeAt(1),
+      });
+
+      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedPrevious()).expectNone();
+    });
+  });
+
+  it.effect('forgets the snapshot once the close of the lightbox has played out', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+        route: routeAt(undefined),
+      });
+
+      scene
+        .loaded('snapshots', [GALLERY])
+        .click(
+          HtmlLocator.role('button', {
+            name: 'Open Photo 1',
+          }),
+        )
+        .resolve(patching(routeAt(undefined), 1), 'navigated')
+        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.Closed())
+        .expectNone();
+    });
+  });
 });

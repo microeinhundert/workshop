@@ -9,7 +9,7 @@ import { Effect, Option } from 'effect';
 
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
-import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
  * The lightbox's props while it shows the first of two snapshots: a neighbour after it, none before.
@@ -122,6 +122,14 @@ describe('Snapshot lightbox scene', () => {
           key: 'ArrowRight',
         })
         .expectIgnored();
+    });
+  });
+
+  it.effect('keeps its dialog once the detail of its snapshot has loaded', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene.loaded('detail', commonsSnapshotDetail(1)).expect(DIALOG).toExist();
     });
   });
 });
