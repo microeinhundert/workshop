@@ -1,0 +1,114 @@
+import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
+
+import type { AnyRedirection, Command, DoubleQuotedPart, Pipeline, Script, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
+
+/**
+ * The scripts a part runs: a command or process substitution's, and those inside double quotes.
+ */
+const partScripts = (part: DoubleQuotedPart | WordPart): readonly Script[] => {
+  if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
+    return [part.script];
+  }
+
+  if (Predicate.isTagged(part, 'DoubleQuoted')) {
+    return Array.flatMap(part.parts, partScripts);
+  }
+
+  return [];
+};
+
+/**
+ * The scripts the substitutions of a word run.
+ */
+export const wordScripts = (word: Word) => {
+  return Array.flatMap(word.parts, partScripts);
+};
+
+/**
+ * The word a redirection reads: its target, its here-string, or none for a heredoc.
+ */
+const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
+  return Match.valueTags(redirection, {
+    Heredoc: Function.constant([]),
+    HereString: ({ word }) => {
+      return [word];
+    },
+    Redirection: ({ target }) => {
+      return [target];
+    },
+  });
+};
+
+/**
+ * The words a command holds itself, before its redirections: a simple command's assignment values and words, a `for`
+ * loop's items and a `case` command's word and patterns.
+ */
+const ownWords = (command: Command): readonly Word[] => {
+  return Match.value(command).pipe(
+    Match.tag('SimpleCommand', ({ assignments, words }) => {
+      return [...Array.map(assignments, Struct.get('value')), ...words];
+    }),
+    Match.tag('For', ({ items }) => {
+      return Option.getOrElse(items, Function.constant([]));
+    }),
+    Match.tag('Case', ({ arms, subject }) => {
+      return [subject, ...Array.flatMap(arms, Struct.get('patterns'))];
+    }),
+    Match.orElse(Function.constant([])),
+  );
+};
+
+/**
+ * The words a command holds itself, outside the scripts it nests: its own words and the words of its redirections.
+ */
+export const commandWords = (command: Command): readonly Word[] => {
+  if (Predicate.isTagged(command, 'FunctionDefinition')) {
+    return [];
+  }
+
+  return [...ownWords(command), ...Array.flatMap(command.redirections, redirectionWords)];
+};
+
+/**
+ * The scripts a compound command runs, in the order they appear; none for a simple command.
+ */
+export const commandScripts = (command: Command): readonly Script[] => {
+  return Match.value(command).pipe(
+    Match.tag('For', 'FunctionDefinition', 'Group', 'Subshell', ({ body }) => {
+      return [body];
+    }),
+    Match.tag('Loop', ({ body, condition }) => {
+      return [condition, body];
+    }),
+    Match.tag('If', ({ branches, otherwise }) => {
+      return [
+        ...Array.flatMap(branches, ({ body, condition }) => {
+          return [condition, body];
+        }),
+        ...Option.toArray(otherwise),
+      ];
+    }),
+    Match.tag('Case', ({ arms }) => {
+      return Array.map(arms, Struct.get('body'));
+    }),
+    Match.orElse(Function.constant([])),
+  );
+};
+
+/**
+ * The scripts a command nests: those of the substitutions in its words, then those of its body.
+ */
+export const nestedScripts = (command: Command) => {
+  return [...Array.flatMap(commandWords(command), wordScripts), ...commandScripts(command)];
+};
+
+/**
+ * Every pipeline of a script and of the scripts it nests, in the order they appear.
+ */
+export const allPipelines = (script: Script): readonly Pipeline[] => {
+  return Array.flatMap(script.statements, ({ body }) => {
+    return Array.flatMap(body.pipelines, (pipeline) => {
+      return [pipeline, ...Array.flatMap(Array.flatMap(pipeline.commands, nestedScripts), allPipelines)];
+    });
+  });
+};

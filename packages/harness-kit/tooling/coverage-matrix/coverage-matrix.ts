@@ -12,7 +12,7 @@ export const CoverageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('Coverag
 export const TestIdSchema = Schema.NonEmptyString.pipe(Schema.brand('TestId'));
 
 /**
- * A test id of this package.
+ * A test id: `<test file> > <test title>`, the file relative to this package (`../shell-syntax/tests/…` for a sibling).
  */
 export type TestId = typeof TestIdSchema.Type;
 
