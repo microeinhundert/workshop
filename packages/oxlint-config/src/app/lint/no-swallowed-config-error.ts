@@ -14,6 +14,7 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const SWALLOWING_HANDLERS = [
   'Effect.catch',
   'Effect.catchCause',
+  'Effect.catchCauseFilter',
   'Effect.catchCauseIf',
   'Effect.catchEager',
   'Effect.catchFilter',
@@ -22,6 +23,11 @@ const SWALLOWING_HANDLERS = [
   'Effect.ignore',
   'Effect.ignoreCause',
   'Effect.match',
+  'Effect.matchCause',
+  'Effect.matchCauseEager',
+  'Effect.matchCauseEffect',
+  'Effect.matchCauseEffectEager',
+  'Effect.matchEager',
   'Effect.matchEffect',
   'Effect.option',
   'Effect.orElseSucceed',
@@ -183,8 +189,8 @@ const swallowsConfigError = (references: References, call: ESTree.CallExpression
 
 /**
  * Bans swallowing the failure of a configuration read: a `Config.*` effect piped into `Effect.orElseSucceed`,
- * `Effect.ignore`, `Effect.exit`, `Effect.match`, `Effect.matchEffect`, `Effect.catch` (and its `Eager`, `If`, `Filter`
- * and `CauseIf` forms), `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those
+ * `Effect.ignore`, `Effect.exit`, `Effect.match` (and its `Eager`, `Effect`, `Cause`, `CauseEager`, `CauseEffect` and
+ * `CauseEffectEager` forms), `Effect.catch` (and its `Eager`, `If`, `Filter`, `CauseIf` and `CauseFilter` forms), `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those
  * two with an `orElse` fallback. `Config.option` turns only a missing setting into `None`; a value that is
  * present but invalid, or a source that errors, still fails, and swallowing that failure treats a wrong value as unset,
  * which shows up later as a failure of whatever the setting configures. Map the failure to a typed one that names the

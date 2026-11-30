@@ -126,6 +126,16 @@ ruleTester.run('studio/no-swallowed-config-error', noSwallowedConfigError, {
       name: 'a Config piped into matchEffect',
     },
     {
+      code: "const agent = Config.string('NAME').pipe(Effect.matchCause({ onFailure: () => '', onSuccess: trim }));",
+      errors: [ERROR],
+      name: 'a Config piped into matchCause',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchCauseFilter(isConfigCause, () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a Config piped into catchCauseFilter',
+    },
+    {
       code: "const agent = Config.string('NAME').pipe(Effect.catchCauseIf(isConfigCause, () => Effect.succeed('')));",
       errors: [ERROR],
       name: 'a Config piped into catchCauseIf',
