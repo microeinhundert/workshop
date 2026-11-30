@@ -8,6 +8,20 @@ const ERROR = {
   messageId: 'numberConstructor',
 };
 
+/**
+ * The diagnostic of the global `Number` handed on as a callback.
+ */
+const CALLBACK_ERROR = {
+  messageId: 'numberCallback',
+};
+
+/**
+ * The diagnostic of `new Number(…)`.
+ */
+const OBJECT_ERROR = {
+  messageId: 'numberObject',
+};
+
 ruleTester.run('studio/no-number-constructor', noNumberConstructor, {
   invalid: [
     {
@@ -40,9 +54,31 @@ ruleTester.run('studio/no-number-constructor', noNumberConstructor, {
       errors: [ERROR],
       name: 'a const alias',
     },
+    {
+      code: 'const sizes = lines.map(Number);',
+      errors: [CALLBACK_ERROR],
+      name: 'a callback of a method',
+    },
+    {
+      code: "import { Option } from 'effect'; const size = Option.map(text, Number);",
+      errors: [CALLBACK_ERROR],
+      name: 'a callback of a function',
+    },
+    {
+      code: 'const sizes = lines.map(globalThis.Number);',
+      errors: [CALLBACK_ERROR],
+      name: 'a callback through globalThis',
+    },
+    {
+      code: 'const size = new Number(text);',
+      errors: [OBJECT_ERROR],
+      name: 'a Number object',
+    },
   ],
   valid: [
-    'const sizes = lines.map(Number);',
+    "import { Number } from 'effect'; const sizes = lines.map(Number.parse);",
+    "import { Number } from 'effect'; const sizes = Array.map(lines, Number);",
+    'const sizes = lines.map(Number.isFinite);',
     "import { Number } from 'effect'; const size = Number.parse(text);",
     "import { Number } from 'effect'; const size = Number(text);",
     'const flag = Number(true);',
