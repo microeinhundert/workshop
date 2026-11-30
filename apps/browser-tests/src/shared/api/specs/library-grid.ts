@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { Array, MutableRef } from 'effect';
 
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
 
@@ -101,6 +102,50 @@ export const moveViewer = async (page: Page, name: string) => {
 export const pressStar = async (page: Page, label: string, pressed: boolean) => {
   await page.locator(`button[aria-label="${label}"]`).click();
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(pressed ? 1 : 0);
+};
+
+/**
+ * The name of the function the test exposes to every page, which {@link OBSERVE_DIALOG_CLOSES} calls with what has focus.
+ */
+const FOCUS_REPORT = 'reportFocusAtClose';
+
+/**
+ * A script that, from the first script of every page on, reports the element that has focus (its tag, and "in dialog"
+ * inside a dialog) each time a dialog is marked closed (`data-closed`): the page draws that in the step that commits
+ * the request to close the viewer, before the kit hands focus back a frame later, so the report shows what had focus,
+ * and whether the browser had already moved it off the closing popup, as that request committed.
+ */
+const OBSERVE_DIALOG_CLOSES = `
+(() => {
+  new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      const target = mutation.target;
+      if (target instanceof HTMLElement && target.hasAttribute('data-closed') && target.closest('dialog') !== null) {
+        const active = document.activeElement;
+        globalThis.${FOCUS_REPORT}(active === null ? 'none' : active.tagName.toLowerCase() + (active.closest('dialog') === null ? '' : ' in dialog'));
+      }
+    }
+  }).observe(document, { attributeFilter: ['data-closed'], attributes: true, subtree: true });
+})();
+`;
+
+/**
+ * Has the page report what has focus as a dialog is marked closed, from its next load on, and returns a reader of what
+ * was reported: the element that had focus each time a dialog was marked closed, in order.
+ */
+export const recordFocusAtClose = async (page: Page) => {
+  const reports = MutableRef.make<readonly string[]>([]);
+
+  await page.exposeFunction(FOCUS_REPORT, (focus: string) => {
+    MutableRef.update(reports, Array.append(focus));
+  });
+  await page.addInitScript({
+    content: OBSERVE_DIALOG_CLOSES,
+  });
+
+  return () => {
+    return MutableRef.get(reports);
+  };
 };
 
 /**
