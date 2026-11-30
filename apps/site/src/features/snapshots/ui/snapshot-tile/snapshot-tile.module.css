@@ -49,8 +49,9 @@
 
 /**
  * The source badge: a compact chip on the tile's bottom left corner, a glyph and a short name on the dense glass tint
- * with a hairline edge and no blur or shadow, so it reads over any photograph and casts no halo. It lets a press through
- * to the Open button.
+ * with a hairline edge and no blur or shadow, so it reads over any photograph and casts no halo. Its height is set and
+ * its name trimmed to the cap height, so the glyph and the letters sit on its centre line. It lets a press through to the
+ * Open button.
  */
 .source {
   position: absolute;
@@ -58,8 +59,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: var(--space-6);
   max-width: calc(100% - var(--space-4));
-  padding: var(--space-hairline) var(--space-2) var(--space-hairline) var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-1);
   border: var(--glass-border);
   border-radius: var(--radius-small);
   background: var(--color-glass-dense);
@@ -83,9 +85,10 @@
 
 .sourceLabel {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-box: trim-both cap alphabetic;
 }
 
 /**

@@ -47,12 +47,17 @@
   background-color: var(--color-light);
 }
 
+/**
+ * The words are trimmed to the cap height and the baseline, so the chip centres the letters themselves rather than a line
+ * box with more room above them than below. A long label ends in an ellipsis, clipped only across, so no descender is cut.
+ */
 .label {
   min-width: 0;
   max-width: 24ch;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-box: trim-both cap alphabetic;
 }
 
 .remove {
