@@ -1,7 +1,8 @@
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
+import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { DateTime } from 'effect';
+import { DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -51,6 +52,35 @@ export const commonsSnapshotTakenOn = (pageId: number, date: string): Snapshot =
       width: 640,
     },
     title: `Photo ${pageId}`,
+  });
+};
+
+/**
+ * The detail of the Commons snapshot {@link commonsSnapshotTakenOn} describes, as its photograph's page states it.
+ */
+export const commonsSnapshotDetail = (pageId: number): SnapshotDetail => {
+  return SnapshotDetailSchema.make({
+    ...Struct.omit(commonsSnapshotTakenOn(pageId, '2025-03-14'), ['thumbnail']),
+    attribution: 'Ada Example / Wikimedia Commons',
+    description: 'A street in Munich',
+    download: {
+      bytes: 5_242_880,
+      url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_${pageId}.jpg`,
+    },
+    exif: {
+      aperture: 2.8,
+      exposureTime: '1/250',
+      focalLength: 35,
+      iso: 200,
+      lens: 'XF23mmF2 R WR',
+    },
+    preview: {
+      height: 1200,
+      url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo_${pageId}.jpg/1600px-Photo_${pageId}.jpg`,
+      width: 1600,
+    },
+    restrictions: ['personality'],
+    uploadDate: '2025-03-20',
   });
 };
 

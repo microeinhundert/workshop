@@ -1,4 +1,6 @@
-import type { SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import { SnapshotNotFoundError, type SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { ProviderPage, ProviderSearch } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option } from 'effect';
@@ -23,5 +25,25 @@ const EMPTY_PAGE: ProviderPage = {
 export const scriptedSnapshotSearch = (): ScriptedSnapshotSearch => {
   return scriptedOperation<readonly [ProviderSearch], Effect.Effect<ProviderPage, SnapshotProviderError>>(() => {
     return Effect.succeed(EMPTY_PAGE);
+  });
+};
+
+/**
+ * The snapshot provider's detail as a test scripts it.
+ */
+export type ScriptedSnapshotDetail = ScriptedOperation<readonly [SnapshotId], Effect.Effect<SnapshotDetail, SnapshotNotFoundError | SnapshotProviderError>>;
+
+/**
+ * A scripted snapshot provider detail: by default the provider holds no photograph under any id; its calls record the
+ * ids it got.
+ */
+export const scriptedSnapshotDetail = (): ScriptedSnapshotDetail => {
+  return scriptedOperation<readonly [SnapshotId], Effect.Effect<SnapshotDetail, SnapshotNotFoundError | SnapshotProviderError>>((id) => {
+    return Effect.fail(
+      SnapshotNotFoundError.make({
+        id,
+        message: `The provider holds no photograph ${id}`,
+      }),
+    );
   });
 };

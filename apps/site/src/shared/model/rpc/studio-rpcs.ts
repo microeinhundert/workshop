@@ -1,3 +1,4 @@
+import { SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
@@ -9,6 +10,7 @@ import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, Submi
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -190,6 +192,16 @@ export const SearchSnapshots = Rpc.make('SearchSnapshots', {
 });
 
 /**
+ * The detail of one snapshot by its id, fetched from its provider when the lightbox opens: its large preview, EXIF,
+ * dates with their evidence, licence and attribution. It fails not found for a photograph the provider does not hold.
+ */
+export const SnapshotDetail = Rpc.make('SnapshotDetail', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotDetailRequestSchema,
+  success: SnapshotDetailSchema,
+});
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
@@ -211,4 +223,5 @@ export class StudioRpcs extends RpcGroup.make(
   Connect,
   Disconnect,
   SearchSnapshots,
+  SnapshotDetail,
 ) {}

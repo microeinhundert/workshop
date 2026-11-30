@@ -109,6 +109,7 @@ const snapshotProvider = (ports: Ports) => {
   return Layer.succeed(
     SnapshotProvider,
     SnapshotProvider.of({
+      detail: ports.snapshotDetail.run,
       name: 'commons',
       search: ports.snapshotSearch.run,
     }),

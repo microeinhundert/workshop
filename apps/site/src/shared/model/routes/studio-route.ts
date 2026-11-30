@@ -1,4 +1,5 @@
 import { Command, Route, Router } from '@effect/ui';
+import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Record, Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -14,6 +15,15 @@ import { type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from
 const LIBRARY_SEARCH = {
   ...LibraryQuerySchema.fields,
   image: Schema.optionalKey(ImageKeySchema),
+};
+
+/**
+ * The search of the Snapshot Finder's URL: its filters, and the snapshot its lightbox shows, if one is open
+ * (`?snapshot=`), which the page writes as the lightbox moves without leaving the page.
+ */
+const SNAPSHOTS_SEARCH = {
+  ...SnapshotQuerySchema.fields,
+  snapshot: Schema.optionalKey(SnapshotIdSchema),
 };
 
 /**
@@ -51,7 +61,7 @@ export const StudioRoute = Route.union({
     params: GenerationRefSchema.fields,
   }),
   Snapshots: Route.make('/snapshots', {
-    search: SnapshotQuerySchema.fields,
+    search: SNAPSHOTS_SEARCH,
   }),
 });
 
@@ -104,4 +114,16 @@ const filterPatch = <Name extends SnapshotFilterName>(name: Name, value: Snapsho
  */
 export const filteredSnapshots = (route: SnapshotsRoute, name: SnapshotFilterName, query: SnapshotQuery) => {
   return Router.patchSearch(StudioRoute, route, filterPatch(name, query[name])).pipe(Command.asNoop);
+};
+
+/**
+ * The command the Snapshot Finder's page runs to name the given snapshot in its address, or none once its lightbox
+ * closes, keeping the filters, so the address is the only copy of which snapshot is open: it replaces the history
+ * entry, so moving through the lightbox does not fill the back button, and the new route comes back to the page as
+ * its props, so the command sends nothing.
+ */
+export const namedSnapshot = (route: SnapshotsRoute, snapshot: SnapshotId | undefined) => {
+  return Router.patchSearch(StudioRoute, route, {
+    snapshot,
+  }).pipe(Command.asNoop);
 };
