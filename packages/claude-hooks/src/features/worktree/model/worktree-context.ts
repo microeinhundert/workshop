@@ -65,8 +65,8 @@ export const lowDiskContext = (root: string, freeKilobytes: number, modules: rea
   const others = modules.length - listed.length;
 
   const installs = Array.isReadonlyArrayEmpty(modules)
-    ? 'No worktree below .claude/worktrees holds a node_modules.'
-    : `${modules.length} worktree install(s) below .claude/worktrees hold a node_modules (about 1.8 GB each): ${Array.join(Array.map(listed, describeModules), ', ')}${others > 0 ? `, and ${others} more` : ''}.`;
+    ? 'No other worktree holds a node_modules.'
+    : `${modules.length} other worktree install(s) hold a node_modules (about 1.8 GB each): ${Array.join(Array.map(listed, describeModules), ', ')}${others > 0 ? `, and ${others} more` : ''}.`;
 
   return Array.join(
     [

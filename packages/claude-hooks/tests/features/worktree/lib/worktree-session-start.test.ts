@@ -109,6 +109,20 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('reports the install of a registered worktree that lies outside .claude/worktrees', () => {
+    return Effect.gen(function* () {
+      const { main } = yield* repositoryWithWorktree(false);
+      const elsewhere = `${yield* temporaryDirectory()}/other`;
+
+      yield* git(main, ['worktree', 'add', '--quiet', '--detach', elsewhere, 'HEAD']);
+      yield* installModules(elsewhere, 2 * 1024 * 1024);
+      yield* startWorktreeSession(main, ALWAYS_LOW);
+
+      const context = yield* printed;
+      assert.include(context, `${elsewhere}/node_modules (`);
+    });
+  });
+
   it.effect('reports a nearly full disk when no worktree holds an install', () => {
     return Effect.gen(function* () {
       const { main } = yield* repositoryWithWorktree(false);
@@ -116,7 +130,7 @@ layer(NodeServices.layer, {
       yield* startWorktreeSession(main, ALWAYS_LOW);
 
       const context = yield* printed;
-      assert.include(context, 'No worktree below .claude/worktrees holds a node_modules.');
+      assert.include(context, 'No other worktree holds a node_modules.');
     });
   });
 
