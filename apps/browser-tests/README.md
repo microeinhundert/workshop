@@ -40,6 +40,8 @@ npm run check                                  # turbo: format check, house lint
 
 The dev server keeps its R2 and D1 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every spec run, repairs included; `serve` empties it only when `--scenario` is given.
 
+Where one `e2e` flow spends its time (issue #545), measured with timestamps in `onFreshSite` for `e2e --flow grid` on a cloud session, the Site's dependencies already optimized and no build step involved (the dev server serves the Site's sources): about 72 s in all, of which 2 s are the CLI's start and the ffmpeg check, 23 s the dev server's first answer, 34 s seeding the 36-image library (a `vp test` run of the Site's Vitest, which boots Vitest and then writes through the app), 11 s the spec in Playwright and 1.5 s the shutdown. A run with other load on the machine took 112 s, with the spec alone using its 30 s timeout. The costs repeat for every flow because each flow gets a Site of its own, so the full run takes minutes. Pointing a flow at an already-running Site would save only the 23 s of the dev server and give up the clean state per flow that the flows rely on (seeding empties and refills it); the seeding step is the larger one, and speeding it up means changing how the Site's Vitest boots, which is not done here.
+
 ## How a case runs
 
 A case is a `PlannedCase` (`src/features/plan/model/plan.ts`). Without `--pr`, the plan is the hand-written `FIXED_CASE` (`src/features/authoring/model/fixed-case.ts`); with `--pr`, it is Claude's plan (below) and Claude authors every spec.
