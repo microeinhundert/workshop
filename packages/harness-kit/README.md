@@ -1,0 +1,31 @@
+# @studio/harness-kit
+
+A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `effect/cli` command line, `harness-kit` (`src/app/cli.ts`), which runs from its bundled build. A hook configuration runs `node "<package>/dist/cli.mjs" hook <event> || exit 2` with the event's payload on standard input, and the hook answers Claude Code through its standard output, standard error and exit code. The design is spec #643 and `docs/adr/0008`–`0012`; the terms are in `GLOSSARY.md`.
+
+## The bin runs from one bundled build
+
+`npm run build` (`vp pack`, configured in `vite.config.ts`) bundles every entry of `tooling/pack/package-entries.ts` into `dist/` in one run, dependencies included, and turbo builds it before the package's tests. The bin and the subpath exports point at that output; their types come from the source, through the `types` condition of each export, so type checks need no build.
+
+| Entry         | Source                   | Published as                                    |
+| ------------- | ------------------------ | ----------------------------------------------- |
+| `cli`         | `src/app/cli.ts`         | bin `harness-kit`                               |
+| `harness-kit` | `src/app/harness-kit.ts` | `@studio/harness-kit`                           |
+| `effect`      | `src/app/effect.ts`      | `@studio/harness-kit/effect`, the pinned Effect |
+| `testing`     | `src/app/testing.ts`     | `@studio/harness-kit/testing`                   |
+
+Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@studio/harness-kit/effect` runs on the copy the bin has already loaded, never a second one (`tests/app/effect.test.ts`). The entries re-export, which `studio/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@studio/effect-kit` is, and `src/app/effect.ts` is exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
+
+## A warm hook answers within 200 ms
+
+Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130 ms. `tests/app/cli.startup.test.ts` runs the bundled bin once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
+
+## A hook fails closed
+
+Claude Code lets a tool call run after any exit code other than 0 and 2, so the process never ends with another code: `failClosedTeardown` turns every failure, defect and interruption into 2, and the hook command appends `|| exit 2` for a crash before the program starts, such as a missing `dist/`. A missing or unknown subcommand or event fails with the command's help, so it blocks too; only the built-in `--help`, `--version` and `--wizard` succeed without answering a hook. A failure the agent should read exposes `[CliError.userMessage]`, which the command line prints once to standard error (`HookInputInvalid` in `src/shared/model/hook-failures.ts`).
+
+## Extending the kit
+
+- **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to the list in `src/app/cli/harness-kit-command.ts`; it wires a `features/<slice>/lib/` function and holds no logic of its own. Its tests run the command tree in-process through `tests/helpers/harness-kit-run.ts`.
+- **A slice** is `src/features/<slice>/` with `model/` (schemas, pure decisions), `lib/` (effects, use cases) and `api/` (processes, files, HTTP), as `studio/package-layout` allows; `src/features/hook/` is the first. What several slices share sits in `src/shared/`.
+- **A public module** is named once in the entry of its subpath. An adapter adds its own entry: a source `src/app/<name>-adapter.ts`, a line in `tooling/pack/package-entries.ts` and the export `./<name>` in `package.json`; `tests/tooling/pack/package-entries.test.ts` fails until the manifest and the entries agree.
+- **Dependencies** stay on shared workspace packages (`@studio/effect-kit`, `@studio/test-kit`, the config presets), so the package can move out of the repository; the same test fails on a dependency on an app.
