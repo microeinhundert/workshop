@@ -1,12 +1,11 @@
-import { cloudflare } from '@cloudflare/vite-plugin';
 import { NodeFileSystem } from '@effect/platform-node';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
 import { studioClock } from '@studio/vite-plugins/studio-clock';
 import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
-import { Config, Effect, FileSystem, Option, Schema } from 'effect';
-import { defineConfig } from 'vite-plus';
+import { Cause, Config, Effect, FileSystem, Option, Schema } from 'effect';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
@@ -99,19 +98,32 @@ const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtc
 /**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
+ * `lazyPlugins` also skips them when `vp lint` loads this file only to read the `lint` block, and the plugin is imported
+ * inside its factory because importing `@cloudflare/vite-plugin` loads Wrangler, which warns where a proxy is set.
  */
 const SITE_PLUGINS = IS_VITEST
   ? []
-  : [
-      sites(),
-      cloudflare({
-        config: WORKER,
-        inspectorPort: false,
-        viteEnvironment: {
-          name: 'server',
-        },
-      }),
-    ];
+  : lazyPlugins(() => {
+      return Effect.gen(function* () {
+        const { cloudflare } = yield* Effect.tryPromise({
+          catch: Cause.die,
+          try: () => {
+            return import('@cloudflare/vite-plugin');
+          },
+        }).pipe(Effect.catch(Effect.failCause));
+
+        return [
+          sites(),
+          cloudflare({
+            config: WORKER,
+            inspectorPort: false,
+            viteEnvironment: {
+              name: 'server',
+            },
+          }),
+        ];
+      }).pipe(Effect.runPromise);
+    });
 
 export default defineConfig({
   build: {
@@ -143,7 +155,7 @@ export default defineConfig({
     ...studioDevTools({
       enabled: DEVTOOLS && !IS_VITEST,
     }),
-    ...SITE_PLUGINS,
+    SITE_PLUGINS,
   ],
   test: {
     // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
