@@ -25,11 +25,9 @@ const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Cl
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
  * on every hook, so the figure follows the startup cost; it sits a few percent above the current size, so a change
  * that grows the hook path notably fails here and is measured before the budget is raised (README, "A hook call loads
- * only what answering it needs"). Raised from 925 000 when the `rules` and `toolchain` constructors joined the
- * built-in ones (#659): 924 554 bytes without them, 935 085 with them, and the warm startup test still within its
- * 200 ms.
+ * only what answering it needs").
  */
-const HOOK_PATH_BUDGET = 960_000;
+const HOOK_PATH_BUDGET = 925_000;
 
 /**
  * Encodes text as the bytes of its file.
