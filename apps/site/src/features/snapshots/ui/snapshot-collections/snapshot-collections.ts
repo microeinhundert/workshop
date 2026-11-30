@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Function, Option, Struct } from 'effect';
+import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
@@ -56,7 +56,7 @@ const EMPTY = 'No collections yet. Name one above, then add snapshots to it from
 
 /**
  * The form that makes a collection, keyed by the collection the page last saw made, so the next one starts again with an
- * empty box and nothing held, and given the ids that are listed.
+ * empty box and nothing held.
  */
 const SnapshotCollectionsCreate = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsRowsOptions<Msg>) => {
   return SnapshotCollectionCreate(h, {
@@ -66,9 +66,7 @@ const SnapshotCollectionsCreate = <Msg>(h: Html.H<Msg>, options: SnapshotCollect
         return options.onRequest(change);
       },
     },
-    props: {
-      listedIds: Array.map(options.props.collections, Struct.get('id')),
-    },
+    props: {},
   });
 };
 

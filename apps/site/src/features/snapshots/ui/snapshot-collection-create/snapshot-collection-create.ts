@@ -8,7 +8,7 @@ import { Effect, Function, Option, Record, Schema } from 'effect';
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { MAX_COLLECTION_NAME_LENGTH } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionCreateEvents, SnapshotCollectionCreateMessage, SnapshotCollectionCreateModel, SnapshotCollectionCreateProps } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-messages.ts';
-import { heldIdFor } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-state.ts';
+import { heldIdFor, restoredCreateModel } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-state.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { freshId } from '#src/shared/ui/request-intent.ts';
@@ -74,9 +74,8 @@ const SnapshotCollectionCreateName = <Msg>(h: Html.H<Msg>) => {
 
 /**
  * The form that makes a collection. The id of the collection is minted once per intent: when the person first submits a
- * name, and again only for another name or when the id it holds is listed already (a save whose answer was lost made
- * it). Every other submit, as after a failed save, asks for that same collection, so a save that is tried again makes
- * one collection; a submit while the id is being minted does nothing. The page saves it (`RequestedCollection`) and
+ * name, and again only for another name. Every other submit, as after a failed save or a save whose answer was lost, asks
+ * for that same collection, so a save that is tried again makes one collection; a submit while the id is being minted does nothing. The page saves it (`RequestedCollection`) and
  * keys the form by the collection it last saw made, so the next one starts empty with nothing held.
  */
 export const SnapshotCollectionCreate = Html.component({
@@ -85,6 +84,7 @@ export const SnapshotCollectionCreate = Html.component({
   model: SnapshotCollectionCreateModel,
   name: 'SnapshotCollectionCreate',
   props: SnapshotCollectionCreateProps,
+  restore: restoredCreateModel,
 }).make({
   init: Function.constant({
     held: Option.none(),
@@ -109,7 +109,7 @@ export const SnapshotCollectionCreate = Html.component({
         return $.model;
       }
 
-      return Option.match(heldIdFor($.model.held, name, $.props.listedIds), {
+      return Option.match(heldIdFor($.model.held, name), {
         onNone: () => {
           return $.evolve({
             minting: true,

@@ -9,9 +9,7 @@ import { AUTUMN_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 describe('Snapshot collection create story', () => {
   it.effect('ignores the answer of a mint it did not ask for', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(SnapshotCollectionCreate, {
-        listedIds: [],
-      });
+      const story = yield* Story.make(SnapshotCollectionCreate, {});
 
       story.send(
         SnapshotCollectionCreateMessage.CompletedMintCollectionId({

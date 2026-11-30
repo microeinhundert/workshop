@@ -13,9 +13,7 @@ import { AUTUMN_ID, WINTER_ID } from '#tests/helpers/snapshot-collection-fixture
 /**
  * A scene of the form while no collection is listed.
  */
-const emptyForm = HtmlScene.make(SnapshotCollectionCreate, {
-  listedIds: [],
-});
+const emptyForm = HtmlScene.make(SnapshotCollectionCreate, {});
 
 /**
  * The submit of the form with a name typed in it, as the kit's `Form` emits it.
@@ -69,7 +67,7 @@ describe('Snapshot collection create scene', () => {
     });
   });
 
-  it.effect('asks for the same collection again, with no new id, when the same name is submitted again after a failed save', () => {
+  it.effect('asks for the same collection again, with no new id, when the same name is submitted again after a failed save or a save whose answer was lost, even once the collection is listed', () => {
     return Effect.gen(function* () {
       const scene = yield* emptyForm;
 
@@ -97,24 +95,6 @@ describe('Snapshot collection create scene', () => {
         .expectExact(minting('Late autumn'))
         .resolve(MintCollectionId, minted(WINTER_ID, 'Late autumn'))
         .emitted(requesting(WINTER_ID, 'Late autumn'));
-    });
-  });
-
-  it.effect('mints a new id once the collection of the id it holds is listed, which a save whose answer was lost made', () => {
-    return Effect.gen(function* () {
-      const scene = yield* emptyForm;
-
-      scene
-        .childEmit(Form, submitting('Autumn'))
-        .resolve(MintCollectionId, minted(AUTUMN_ID, 'Autumn'))
-        .emitted(requesting(AUTUMN_ID, 'Autumn'))
-        .props({
-          listedIds: [AUTUMN_ID],
-        })
-        .childEmit(Form, submitting('Autumn'))
-        .expectExact(minting('Autumn'))
-        .resolve(MintCollectionId, minted(WINTER_ID, 'Autumn'))
-        .emitted(requesting(WINTER_ID, 'Autumn'));
     });
   });
 });
