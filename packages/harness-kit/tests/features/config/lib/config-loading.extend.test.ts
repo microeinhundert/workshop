@@ -178,6 +178,28 @@ layer(NodeServices.layer)('Config loading of an extending configuration', (it) =
     });
   });
 
+  it.effect('refuses a local entry that narrows where a Policy runs to a stack or a file', () => {
+    return Effect.gen(function* () {
+      const failure = yield* extendingFailure([
+        {
+          id: 'guard',
+          options: CENTRAL_GUARD_OPTIONS,
+          stack: 'node',
+          use: 'deny-commands',
+        },
+        {
+          id: 'notice',
+          options: CENTRAL_NOTICE_OPTIONS,
+          use: 'notice',
+          whenFile: 'pnpm-lock.yaml',
+        },
+      ]);
+
+      assert.strictEqual(failure._tag, 'ConfigLoosened');
+      assert.include(failure.message, 'Policy guard narrows where it runs to stack node; Policy notice narrows where it runs to file pnpm-lock.yaml');
+    });
+  });
+
   it.effect('refuses a local entry that changes options its constructor cannot compare', () => {
     return Effect.gen(function* () {
       const failure = yield* extendingFailure([

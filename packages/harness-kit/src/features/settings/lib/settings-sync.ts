@@ -1,6 +1,7 @@
 import { Array, Console, Effect, Option, Path, pipe } from 'effect';
 
-import { CONFIG_FILE_NAMES, configPathIn, repositoryRoot } from '#src/features/config/lib/config-discovery.ts';
+import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
+import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
@@ -37,7 +38,7 @@ const configBroken = (failure: ConfigFailure) => {
  */
 const projectPlace = Effect.fn('projectPlace')(function* (flag: Option.Option<string>) {
   const path = yield* Path.Path;
-  const root = yield* repositoryRoot;
+  const root = yield* repositoryRoot(Option.none());
   const configFile = yield* configPathIn(root, flag);
   const config = path.relative(root, configFile);
 

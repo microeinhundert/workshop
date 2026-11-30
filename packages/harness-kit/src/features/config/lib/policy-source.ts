@@ -10,6 +10,8 @@ import type { ConstructorServices, PolicyConstructor } from '#src/features/confi
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
+import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
 
@@ -30,8 +32,8 @@ const unfinished = (configFile: string, problem: string) => {
 };
 
 /**
- * The adapters and Policies of the configured file, built with the given constructors; a loading that dies or
- * outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
+ * The adapters, Policies and project settings of the configured file, its Policies built with the given constructors;
+ * a loading that dies or outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
  */
 const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string) => {
   return loadConfig(constructors, configFile).pipe(
@@ -54,8 +56,9 @@ const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Co
 
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
- * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
- * its fix, each with the {@link ConstructorServices} its rule may use. It never fails.
+ * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
+ * cannot be used, the broken configuration's Policies, which deny tool calls with the problem and its fix, each with
+ * the {@link ConstructorServices} its rule may use. It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>) {
   const path = yield* Path.Path;
@@ -63,10 +66,10 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
+    const config = yield* loadedConfig(constructors, configFile);
+    const resolver = yield* projectResolverFor(config.projects);
 
-    const loaded = yield* loadedConfig(constructors, configFile);
-
-    return loaded.policies;
+    return Array.map(config.policies, placePolicy(resolver));
   }).pipe(
     Effect.catch((error) => {
       return Effect.succeed(

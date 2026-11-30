@@ -1,7 +1,8 @@
-import { Array, Duration, Function, Option, pipe, Result } from 'effect';
+import { Array, Duration, Function, Option, pipe, Predicate, Result } from 'effect';
 
 import type { ConfigEntry } from '#src/features/config/model/harness-config.ts';
 import type { FailMode } from '#src/features/hook/model/policy.ts';
+import type { ScopeFields } from '#src/features/project/model/stacks.ts';
 
 /**
  * The settings of a Policy an entry configures once the constructor's defaults are applied: what a fail mode and a
@@ -119,4 +120,32 @@ export const overriddenEntries = (central: readonly ConfigEntry[], local: readon
       Option.getOrElse(Array.empty),
     );
   });
+};
+
+/**
+ * Whether an entry runs everywhere: it gives neither `stack` nor `whenFile`.
+ */
+const unscoped = (fields: ScopeFields) => {
+  return Predicate.isUndefined(fields.stack ?? fields.whenFile);
+};
+
+/**
+ * Whether two entries run in the same place.
+ */
+const sameScope = (central: ScopeFields, local: ScopeFields) => {
+  return central.stack === local.stack && central.whenFile === local.whenFile;
+};
+
+/**
+ * Each way a local entry loosens where the extended configuration's entry runs: a `stack` or `whenFile` it adds or
+ * changes runs the Policy in fewer places. Dropping the scope runs it everywhere, which tightens it.
+ */
+export const scopeLoosenings = (central: ScopeFields, local: ScopeFields) => {
+  if (unscoped(local) || sameScope(central, local)) {
+    return Array.empty<string>();
+  }
+
+  const scope = Predicate.isUndefined(local.whenFile) ? `stack ${local.stack ?? ''}` : `file ${local.whenFile}`;
+
+  return [`narrows where it runs to ${scope}`];
 };
