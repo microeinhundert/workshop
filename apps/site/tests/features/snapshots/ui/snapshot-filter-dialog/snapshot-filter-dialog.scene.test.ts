@@ -294,7 +294,7 @@ describe('Snapshot filter dialog scene', () => {
         .toExist()
         .expect(
           HtmlLocator.role('button', {
-            name: 'Filters, 2 active',
+            name: 'Filters 2 active',
           }),
         )
         .toExist();

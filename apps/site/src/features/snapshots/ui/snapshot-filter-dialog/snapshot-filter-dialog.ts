@@ -5,7 +5,7 @@ import { SlidersIcon } from '@studio/icons/shared/ui/sliders.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Array, Function, Number, Option, pipe } from 'effect';
+import { Array, Number, Option, pipe } from 'effect';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
 import { SnapshotFilterDialogEvents, SnapshotFilterDialogMessage, SnapshotFilterDialogModel, SnapshotFilterDialogProps } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';
@@ -111,33 +111,22 @@ const activeCount = (options: SnapshotFilterDialogCountOptions) => {
 };
 
 /**
- * The number of filters that narrow the search, beside the button's name; nothing while none does.
+ * The number of filters that narrow the search in a round badge beside the button's name, and the word "active" for
+ * assistive technology, so the name reads "Filters 2 active" and contains the visible "Filters 2"; nothing while no
+ * filter narrows the search.
  */
 const SnapshotFilterDialogCount = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogCountOptions) => {
   return pipe(
     activeCount(options),
     Option.toArray,
-    Array.map((count) => {
-      return h.span.class(styles.count).children(`${count}`);
+    Array.flatMap((count) => {
+      return [h.span.class(styles.count).children(`${count}`), h.span.class(styles.hidden).children(' active')];
     }),
   );
 };
 
 /**
- * The button's accessible name, which a browser and a scene read alike: "Filters", and "Filters, 2 active" while two
- * filters narrow the search, since the count is a badge beside the name, not a word of it.
- */
-const filtersLabel = (options: SnapshotFilterDialogCountOptions) => {
-  return Option.match(activeCount(options), {
-    onNone: Function.constant('Filters'),
-    onSome: (count) => {
-      return `Filters, ${count} active`;
-    },
-  });
-};
-
-/**
- * The button named "Filters", or "Filters, 2 active" with the count of the filters that narrow the search, that opens the dialog.
+ * The button named "Filters", or "Filters 2 active" with the count of the filters that narrow the search, that opens the dialog.
  */
 const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogCountOptions) => {
   return Button(h, {
@@ -148,8 +137,7 @@ const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.T
     },
   })
     .id('open-snapshot-filters')
-    .attr('aria-label', filtersLabel(options))
-    .children(SlidersIcon(h), 'Filters', ...SnapshotFilterDialogCount(h, options));
+    .children(SlidersIcon(h), 'Filters ', ...SnapshotFilterDialogCount(h, options));
 };
 
 /**
