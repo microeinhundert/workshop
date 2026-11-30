@@ -16,9 +16,15 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 const SEARCH_PAUSE = Duration.millis(300);
 
 /**
+ * The layers that answer the page's queries but the search through the Studio RPC client the entry provides; a test
+ * that scripts the search provides these beside its own `SearchSnapshots`.
+ */
+export const SNAPSHOTS_PAGE_LIST_LAYERS = [ListSnapshotCollectionMembers.layer, ListSnapshotCollections.layer, ListSnapshotFavorites.layer, ListSnapshotMemberships.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer];
+
+/**
  * The layers that answer the page's queries through the Studio RPC client the entry provides.
  */
-export const SNAPSHOTS_PAGE_QUERY_LAYERS = [ListSnapshotCollectionMembers.layer, ListSnapshotCollections.layer, ListSnapshotFavorites.layer, ListSnapshotMemberships.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SearchSnapshots.layer];
+export const SNAPSHOTS_PAGE_QUERY_LAYERS = [...SNAPSHOTS_PAGE_LIST_LAYERS, SearchSnapshots.layer];
 
 /**
  * What an entry of the page's queries reads to name its arguments: the Model, the props and the results of the queries
