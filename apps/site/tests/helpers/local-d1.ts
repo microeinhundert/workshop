@@ -21,16 +21,26 @@ const LOCAL_WORKER: FileTree = {
 };
 
 /**
- * Starts workerd with the Worker configured at the given path, disposed with the calling scope.
+ * Where workerd keeps the database: nowhere, or in the files of a directory that a later workerd reads again.
  */
-const platformProxy = (configPath: string) => {
+type Persistence =
+  | false
+  | {
+      readonly path: string;
+    };
+
+/**
+ * Starts workerd with the Worker configured at the given path, keeping its database as the persistence says, disposed
+ * with the calling scope.
+ */
+const platformProxy = (configPath: string, persist: Persistence) => {
   return Effect.acquireRelease(
     Effect.promise(() => {
       return getPlatformProxy<{
         readonly DB: D1Database;
       }>({
         configPath,
-        persist: false,
+        persist,
       });
     }),
     (opened) => {
@@ -48,7 +58,28 @@ const platformProxy = (configPath: string) => {
 export const localD1 = Effect.gen(function* () {
   const path = yield* Path.Path;
   const directory = yield* temporaryDirectory(LOCAL_WORKER);
-  const proxy = yield* platformProxy(path.join(directory, 'wrangler.json'));
+  const proxy = yield* platformProxy(path.join(directory, 'wrangler.json'), false);
 
   return proxy.env.DB;
 });
+
+/**
+ * A D1 database whose files stay in a temporary directory, as the effect that starts a workerd on them and answers the
+ * database binding, which the scope of each start closes: running it again after that scope closed is a restart of the
+ * Worker on the data the first run left. The files go with the calling scope.
+ */
+export const restartableD1 = Effect.map(
+  Effect.all([Path.Path, temporaryDirectory(LOCAL_WORKER)], {
+    concurrency: 1,
+  }),
+  ([path, directory]) => {
+    return Effect.map(
+      platformProxy(path.join(directory, 'wrangler.json'), {
+        path: path.join(directory, 'state'),
+      }),
+      (proxy) => {
+        return proxy.env.DB;
+      },
+    );
+  },
+);

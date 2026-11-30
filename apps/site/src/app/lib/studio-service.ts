@@ -9,6 +9,7 @@ import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
+import { snapshotCollectionOperations } from '#src/features/snapshots/lib/snapshot-collection-operations.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
@@ -99,7 +100,7 @@ const makeResultOperations = Effect.gen(function* () {
 /**
  * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
  * attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
- * notes, rejections and search defaults), whose writes run to their end. The attach calls the provider and downloads
+ * notes, rejections, search defaults and collections), whose writes run to their end. The attach calls the provider and downloads
  * first and protects only its write steps, so it is not wrapped.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
@@ -108,12 +109,20 @@ const makeSnapshotOperations = Effect.gen(function* () {
   const snapshotScene = yield* SnapshotSceneService;
 
   return {
+    addToSnapshotCollection: committed(snapshotCollectionOperations.addToSnapshotCollection),
     assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
     attachSnapshotScene: snapshotScene.attach,
+    createSnapshotCollection: committed(snapshotCollectionOperations.createSnapshotCollection),
+    deleteSnapshotCollection: committed(snapshotCollectionOperations.deleteSnapshotCollection),
     favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
     listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
+    listSnapshotCollectionMembers: snapshotCollectionOperations.listSnapshotCollectionMembers,
+    listSnapshotCollections: snapshotCollectionOperations.listSnapshotCollections,
+    listSnapshotMemberships: snapshotCollectionOperations.listSnapshotMemberships,
     listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
     readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
+    removeFromSnapshotCollection: committed(snapshotCollectionOperations.removeFromSnapshotCollection),
+    renameSnapshotCollection: committed(snapshotCollectionOperations.renameSnapshotCollection),
     saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
     setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),

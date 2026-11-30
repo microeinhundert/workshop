@@ -1,6 +1,5 @@
 import { SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
@@ -24,24 +23,17 @@ import {
 import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
-
-/**
- * How a defect of a call travels to the browser: its name and message, without a stack and without the error it
- * wraps. The pages show every defect as the same unexpected-failure notice.
- */
-export const RPC_DEFECT = Schema.Defect({
-  excludeCause: true,
-});
-
-/**
- * How every Studio RPC fails: with a Studio failure, and with its defects sent through `RPC_DEFECT`. Every call spreads
- * these options, and the contract's tests reject a call that fails any other way.
- */
-const STUDIO_FAILURES = {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
-};
+import { STUDIO_FAILURES } from '#src/shared/model/rpc/rpc-failure-options.ts';
+import {
+  AddToSnapshotCollection,
+  CreateSnapshotCollection,
+  DeleteSnapshotCollection,
+  ListSnapshotCollectionMembers,
+  ListSnapshotCollections,
+  ListSnapshotMemberships,
+  RemoveFromSnapshotCollection,
+  RenameSnapshotCollection,
+} from '#src/shared/model/rpc/snapshot-collection-rpcs.ts';
 
 /**
  * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
@@ -316,4 +308,12 @@ export class StudioRpcs extends RpcGroup.make(
   SetSnapshotRejection,
   SnapshotPreferences,
   SaveSnapshotPreferences,
+  ListSnapshotCollections,
+  ListSnapshotCollectionMembers,
+  ListSnapshotMemberships,
+  CreateSnapshotCollection,
+  RenameSnapshotCollection,
+  DeleteSnapshotCollection,
+  AddToSnapshotCollection,
+  RemoveFromSnapshotCollection,
 ) {}

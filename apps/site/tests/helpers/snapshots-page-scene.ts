@@ -7,7 +7,7 @@ import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapsho
 
 /**
  * What a scene of the Snapshot Finder's page loads beside its search before a test starts: the search defaults a person
- * saved (the filters' own until a test names others), no favorite and no rejection.
+ * saved (the filters' own until a test names others), no favorite, no rejection, no collection and no membership.
  */
 export interface SnapshotsPageSaved {
   readonly preferences?: SnapshotPreferences;
@@ -26,6 +26,12 @@ export const snapshotsPageScene = (props: typeof SnapshotsPageProps.Type, saved:
       })
       .loaded('rejections', {
         ids: [],
+      })
+      .loaded('collections', {
+        collections: [],
+      })
+      .loaded('memberships', {
+        memberships: [],
       });
   });
 };

@@ -41,6 +41,7 @@ export const SnapshotsPageShell = (h: Html.H<typeof SnapshotsPageMessage.Type>, 
     ],
     heading: SnapshotsPageHeading(h, {
       props: {
+        collection: queries.collectionMembers,
         query,
         route: props.route,
       },

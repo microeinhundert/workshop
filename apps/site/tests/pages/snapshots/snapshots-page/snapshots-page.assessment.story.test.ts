@@ -27,7 +27,7 @@ const started = Effect.map(
     route: StudioRoute.Snapshots(),
   }),
   (story) => {
-    return story.keepPending('favorites').keepPending('preferences').keepPending('rejections');
+    return story.keepPending('collections').keepPending('favorites').keepPending('memberships').keepPending('preferences').keepPending('rejections');
   },
 );
 

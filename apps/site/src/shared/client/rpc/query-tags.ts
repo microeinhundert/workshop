@@ -32,6 +32,12 @@ export const SNAPSHOT_FAVORITES_TAG = Query.Tag('snapshot-favorites');
 export const SNAPSHOT_REJECTIONS_TAG = Query.Tag('snapshot-rejections');
 
 /**
+ * The invalidation tag of the queries that show the snapshot collections, their members and which snapshots are in
+ * which: every save that makes, renames or deletes a collection, or adds or removes a snapshot, names it.
+ */
+export const SNAPSHOT_COLLECTIONS_TAG = Query.Tag('snapshot-collections');
+
+/**
  * The invalidation tag of the query that shows the search defaults a person saved.
  */
 export const SNAPSHOT_PREFERENCES_TAG = Query.Tag('snapshot-preferences');

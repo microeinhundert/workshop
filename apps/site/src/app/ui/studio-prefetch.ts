@@ -9,6 +9,7 @@ import { ListFavorites, ListGroups, ListImages } from '#src/features/generations
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
@@ -30,7 +31,10 @@ export const STUDIO_PAGE_QUERIES = [
   ListImages.layer,
   ResultInfo.layer,
   SearchSnapshots.layer,
+  ListSnapshotCollectionMembers.layer,
+  ListSnapshotCollections.layer,
   ListSnapshotFavorites.layer,
+  ListSnapshotMemberships.layer,
   ListSnapshotRejections.layer,
   ReadSnapshotPreferences.layer,
 ];
@@ -71,6 +75,20 @@ export const studioPrefetch = Router.prefetch(STUDIO_CLIENT_ROUTES, {
   },
   Result: (result) => {
     return [Router.page(ResultPage, resultPageProps(result))];
+  },
+  SnapshotCollection: (snapshots) => {
+    return [
+      Router.page(SnapshotsPage, {
+        route: snapshots,
+      }),
+    ];
+  },
+  SnapshotCollections: (snapshots) => {
+    return [
+      Router.page(SnapshotsPage, {
+        route: snapshots,
+      }),
+    ];
   },
   SnapshotFavorites: (snapshots) => {
     return [

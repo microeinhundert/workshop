@@ -8,6 +8,7 @@ import { Favorites } from '#src/features/generations/model/favorite-repository.t
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
+import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
@@ -16,7 +17,7 @@ import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
  * The services of the signed-in user's request-scoped repositories, the one list `UserPorts` and `pickUserPorts` derive
  * from.
  */
-const USER_PORTS = Tuple.make(Compositions, CorrectionBudgets, Credentials, Favorites, Generations, GroupMemberships, Images, Results, SnapshotChoices);
+const USER_PORTS = Tuple.make(Compositions, CorrectionBudgets, Credentials, Favorites, Generations, GroupMemberships, Images, Results, SnapshotChoices, SnapshotCollections);
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.

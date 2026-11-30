@@ -1,10 +1,11 @@
 import { Subscription } from '@effect/ui';
-import { Duration, Function, Option, Stream } from 'effect';
+import { Duration, Function, Option, pipe, Stream } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { isCollectionRoute, searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -12,6 +13,11 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
  * search once.
  */
 const SEARCH_PAUSE = Duration.millis(300);
+
+/**
+ * The layers that answer the page's queries through the Studio RPC client the entry provides.
+ */
+export const SNAPSHOTS_PAGE_QUERY_LAYERS = [ListSnapshotCollectionMembers.layer, ListSnapshotCollections.layer, ListSnapshotFavorites.layer, ListSnapshotMemberships.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SearchSnapshots.layer];
 
 /**
  * What an entry of the page's queries reads to name its arguments: the Model, the props and the results of the queries
@@ -24,13 +30,37 @@ interface SnapshotsPageQueryArgs {
 }
 
 /**
- * The queries the Snapshot Finder's page shows: the favorites, the saved search defaults, the rejections and the search
- * itself, which waits for the defaults while the address names no filter and finds nothing on the favorites page.
+ * The queries the Snapshot Finder's page shows: the snapshots of the collection a collection page names, the
+ * collections and which snapshots are in them, the favorites, the saved search defaults, the rejections and the search
+ * itself, which waits for the defaults while the address names no filter and finds nothing off the search.
  */
 export const SNAPSHOTS_PAGE_QUERIES = {
+  collectionMembers: {
+    args: ({ props }: SnapshotsPageQueryArgs) => {
+      return pipe(
+        props.route,
+        Option.liftPredicate(isCollectionRoute),
+        Option.map(({ params }) => {
+          return {
+            id: params.collectionId,
+          };
+        }),
+        Option.getOrUndefined,
+      );
+    },
+    query: ListSnapshotCollectionMembers,
+  },
+  collections: {
+    args: Function.constant({}),
+    query: ListSnapshotCollections,
+  },
   favorites: {
     args: Function.constant({}),
     query: ListSnapshotFavorites,
+  },
+  memberships: {
+    args: Function.constant({}),
+    query: ListSnapshotMemberships,
   },
   preferences: {
     args: Function.constant({}),

@@ -1,5 +1,6 @@
 import { followGeneration, followGroup } from '#src/app/views/followed-views.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { SNAPSHOT_COLLECTION_VIEWS } from '#src/app/views/snapshot-collection-views.ts';
 import { SNAPSHOT_VIEWS } from '#src/app/views/snapshot-views.ts';
 import { view } from '#src/app/views/view.ts';
 import { asViewer, streamAsViewer } from '#src/app/views/viewer.ts';
@@ -13,6 +14,9 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   AddToGroup: (addition) => {
     return asViewer(view(LINKED_VIEWS.addToGroup, addition));
   },
+  AddToSnapshotCollection: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.addToSnapshotCollection, input));
+  },
   AssessSnapshot: (input) => {
     return asViewer(view(SNAPSHOT_VIEWS.assessSnapshot, input));
   },
@@ -22,11 +26,17 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   ConnectionStatus: (payload) => {
     return asViewer(view(LINKED_VIEWS.connectionStatus, payload));
   },
+  CreateSnapshotCollection: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.createSnapshotCollection, input));
+  },
   DeleteGeneration: (address) => {
     return asViewer(view(LINKED_VIEWS.deleteGeneration, address));
   },
   DeleteGroup: (address) => {
     return asViewer(view(LINKED_VIEWS.deleteGroup, address));
+  },
+  DeleteSnapshotCollection: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.deleteSnapshotCollection, input));
   },
   Disconnect: (payload) => {
     return asViewer(view(LINKED_VIEWS.disconnect, payload));
@@ -55,11 +65,26 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   ListImages: (start) => {
     return asViewer(view(LINKED_VIEWS.listImages, start));
   },
+  ListSnapshotCollectionMembers: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.listSnapshotCollectionMembers, input));
+  },
+  ListSnapshotCollections: (payload) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.listSnapshotCollections, payload));
+  },
   ListSnapshotFavorites: (payload) => {
     return asViewer(view(SNAPSHOT_VIEWS.listSnapshotFavorites, payload));
   },
+  ListSnapshotMemberships: (payload) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.listSnapshotMemberships, payload));
+  },
   ListSnapshotRejections: (payload) => {
     return asViewer(view(SNAPSHOT_VIEWS.listSnapshotRejections, payload));
+  },
+  RemoveFromSnapshotCollection: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.removeFromSnapshotCollection, input));
+  },
+  RenameSnapshotCollection: (input) => {
+    return asViewer(view(SNAPSHOT_COLLECTION_VIEWS.renameSnapshotCollection, input));
   },
   Repeat: (request) => {
     return asViewer(view(LINKED_VIEWS.repeat, request));

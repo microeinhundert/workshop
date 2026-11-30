@@ -12,7 +12,10 @@ import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
  * The results of a page whose queries still load.
  */
 const LOADING: SnapshotsPageResults = {
+  collectionMembers: AsyncResult.initial(),
+  collections: AsyncResult.initial(),
   favorites: AsyncResult.initial(),
+  memberships: AsyncResult.initial(),
   preferences: AsyncResult.initial(),
   rejections: AsyncResult.initial(),
   snapshots: AsyncResult.initial(),

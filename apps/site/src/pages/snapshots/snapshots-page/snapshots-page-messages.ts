@@ -3,20 +3,23 @@ import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.
 import { Schema } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { AssessmentRunsSchema } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotAssessmentDraftSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotFilterNameSchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
- * The routes the Snapshot Finder's page renders: its search, and the list of the favorite snapshots.
+ * The routes the Snapshot Finder's page renders: its search, the list of the favorite snapshots, the list of the
+ * collections and one collection's snapshots.
  */
-const SnapshotsPageRoute = StudioRoute.subset(['SnapshotFavorites', 'Snapshots']);
+const SnapshotsPageRoute = StudioRoute.subset(['SnapshotCollection', 'SnapshotCollections', 'SnapshotFavorites', 'Snapshots']);
 
 /**
  * Props of the Snapshot Finder's page: its whole route, whose search holds the filters and the snapshot its lightbox
  * shows (`?snapshot=`), which the page writes itself (as text, which `snapshotAddress` reads) with `Router.patchSearch`
- * (`filteredSnapshots`, `namedSnapshot`), so the address is the only copy of them.
+ * (`filteredSnapshots`, `namedSnapshot`), so the address is the only copy of them, and whose params name the
+ * collection a collection page lists.
  */
 export const SnapshotsPageProps = Schema.Struct({
   route: SnapshotsPageRoute,
@@ -28,8 +31,9 @@ export const SnapshotsPageProps = Schema.Struct({
  * the person pressed to save the filters as their defaults or asked to save a rating and notes, and each save ended,
  * with the failure that ended it, if it failed; the person opened a snapshot's lightbox, the lightbox asked to close,
  * to show the next or the previous snapshot, or finished closing; a tile, the lightbox or a key asked to favorite a
- * snapshot (or take its favorite back) or to reject it; or a snapshot's ID was asked to be copied (from a tile, or from
- * the open lightbox), and its copy succeeded or failed.
+ * snapshot (or take its favorite back) or to reject it; a snapshot's ID was asked to be copied (from a tile, or from
+ * the open lightbox), and its copy succeeded or failed; or a person chose something of the collections (made, renamed or
+ * deleted one, or put a snapshot in one or took it out), which the page saves like every other choice.
  */
 export const SnapshotsPageMessage = UiSchema.TaggedEnum({
   ChangedSnapshotFilter: {
@@ -55,12 +59,16 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     id: SnapshotIdSchema,
   },
   RequestedCloseSnapshot: {},
+  RequestedCollectionChoice: {
+    change: SnapshotCollectionChoiceSchema,
+  },
   RequestedCopySnapshotId: {
     id: SnapshotIdSchema,
   },
   RequestedMoreSnapshots: {},
-  RequestedNextSnapshot: {},
-  RequestedPreviousSnapshot: {},
+  RequestedMoveSnapshot: {
+    direction: Schema.Literals(['next', 'previous']),
+  },
   RequestedRejectSnapshot: {
     id: SnapshotIdSchema,
   },

@@ -4,20 +4,18 @@ import { Html } from '@effect/ui/html';
 import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Effect, Function, Option, Predicate, Struct, Tuple } from 'effect';
 
-import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
-import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { choiceToast, copyToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { SNAPSHOTS_PAGE_QUERIES, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
+import { SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
 import {
-  choiceToast,
   copiedId,
-  copyToast,
+  deletedShownCollection,
   favoriteChoiceOf,
   filterWrite,
   initialModel,
@@ -30,7 +28,7 @@ import {
   shownQuery,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
+import { leftCollection, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
@@ -174,6 +172,10 @@ export const SnapshotsPageNoDeps = Html.component({
         });
       }
 
+      if (deletedShownCollection($.props, choice, failure)) {
+        return $.run(leftCollection());
+      }
+
       return Option.match(choiceToast(choice, failure), {
         onNone: Function.constant($.model),
         onSome: (toast) => {
@@ -196,6 +198,15 @@ export const SnapshotsPageNoDeps = Html.component({
         shown: id,
       }).run(namedSnapshot($.props.route, undefined));
     },
+    RequestedCollectionChoice: ($, { change }) => {
+      return $.run(
+        SaveSnapshotChoice.make({
+          choice: SnapshotChoiceSchema.cases.Collection.make({
+            change,
+          }),
+        }),
+      );
+    },
     RequestedCopySnapshotId: ($, { id }) => {
       return $.run(
         CopySnapshotId.make({
@@ -210,18 +221,8 @@ export const SnapshotsPageNoDeps = Html.component({
 
       return $.loadMore('snapshots');
     },
-    RequestedNextSnapshot: ($) => {
-      return Option.match(placeOf($.props, $.model, $.queries).next, {
-        onNone: Function.constant($.model),
-        onSome: ({ id }) => {
-          return $.evolve({
-            shown: Option.some(id),
-          }).run(namedSnapshot($.props.route, id));
-        },
-      });
-    },
-    RequestedPreviousSnapshot: ($) => {
-      return Option.match(placeOf($.props, $.model, $.queries).previous, {
+    RequestedMoveSnapshot: ($, { direction }) => {
+      return Option.match(placeOf($.props, $.model, $.queries)[direction], {
         onNone: Function.constant($.model),
         onSome: ({ id }) => {
           return $.evolve({
@@ -293,4 +294,4 @@ export const SnapshotsPageNoDeps = Html.component({
  * The Snapshot Finder's page, answering its queries and commands through the Studio RPC client the entry provides: over HTTP in the
  * browser and in process on the server.
  */
-export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([SearchSnapshots.layer, CopySnapshotId.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SaveSnapshotChoice.layer]));
+export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([...SNAPSHOTS_PAGE_QUERY_LAYERS, CopySnapshotId.layer, SaveSnapshotChoice.layer]));

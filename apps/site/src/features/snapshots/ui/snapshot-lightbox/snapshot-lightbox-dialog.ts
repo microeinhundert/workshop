@@ -31,14 +31,14 @@ export interface SnapshotLightboxDialogOptions {
  * The popup's content: the photograph, the controls over it and the details sheet.
  */
 const SnapshotLightboxDialogContent = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxDialogOptions) => {
-  const { assessment, card, favorite, hasNext, hasPrevious, id, isOpen, licenceMode, result } = options.props;
+  const { hasNext, hasPrevious, ...sheet } = options.props;
 
   return [
     SnapshotLightboxStage(h, {
       props: {
-        card,
-        isDocked: isOpen,
-        result,
+        card: sheet.card,
+        isDocked: sheet.isOpen,
+        result: sheet.result,
       },
     }),
     SnapshotLightboxControls(h, {
@@ -49,15 +49,7 @@ const SnapshotLightboxDialogContent = (h: Html.H<typeof SnapshotLightboxMessage.
       },
     }),
     SnapshotLightboxSheet(h, {
-      props: {
-        assessment,
-        card,
-        favorite,
-        id,
-        isOpen,
-        licenceMode,
-        result,
-      },
+      props: sheet,
     }),
   ];
 };

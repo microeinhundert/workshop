@@ -2,14 +2,14 @@ import type { Html } from '@effect/ui/html';
 import { Function, Option, Predicate } from 'effect';
 
 import { StudioAppMessage, type StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
-import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
+import { connectionPageProps, type GroupRoute, groupsPageProps, type GroupsRoute, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
 import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
 import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { type SnapshotFavoritesRoute, type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { type SnapshotCollectionRoute, type SnapshotCollectionsRoute, type SnapshotFavoritesRoute, type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
@@ -78,11 +78,13 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
- * What keys the page a route shows: its path, but one key for the Snapshot Finder's search and its favorites, which are one
- * page in two modes, so switching between them keeps the page, and the saves of what the person chose, that run in it.
+ * What keys the page a route shows: its path, but one key for the Snapshot Finder's search, its favorites, its
+ * collections and one collection, which are one page in four modes, so switching between them keeps the page, and the
+ * saves of what the person chose, that run in it: a snapshot added to a collection from the gallery is still being
+ * saved when the person opens the collection, whose page then lists it once that save ends.
  */
 export const pageKeyOf = (route: typeof StudioRoute.Type) => {
-  if (Predicate.isTagged(route, 'SnapshotFavorites')) {
+  if (Predicate.isTagged(route, 'SnapshotCollection') || Predicate.isTagged(route, 'SnapshotCollections') || Predicate.isTagged(route, 'SnapshotFavorites')) {
     return StudioRoute.printPath(StudioRoute.Snapshots());
   }
 
@@ -93,12 +95,24 @@ export const pageKeyOf = (route: typeof StudioRoute.Type) => {
  * The view of the Snapshot Finder's page, keyed as {@link pageKeyOf} keys it.
  */
 const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (snapshots: SnapshotFavoritesRoute | SnapshotsRoute) => {
+  return (snapshots: SnapshotCollectionRoute | SnapshotCollectionsRoute | SnapshotFavoritesRoute | SnapshotsRoute) => {
     return SnapshotsPage(h, {
       key: pageKeyOf(snapshots),
       props: {
         route: snapshots,
       },
+    });
+  };
+};
+
+/**
+ * The view of the groups page of a groups route, keyed by its path.
+ */
+const groupsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
+  return (groups: GroupsRoute) => {
+    return GroupsPage(h, {
+      key: StudioRoute.printPath(groups),
+      props: groupsPageProps(groups),
     });
   };
 };
@@ -155,16 +169,13 @@ export const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, o
       });
     },
     Group: groupPageIn(h),
-    Groups: (groups) => {
-      return GroupsPage(h, {
-        key: StudioRoute.printPath(groups),
-        props: groupsPageProps(groups),
-      });
-    },
+    Groups: groupsPageIn(h),
     Home: libraryPageIn(h),
     Library: libraryPageIn(h),
     NotFound: Function.constant(StudioAppUnported(h)),
     Result: resultPageIn(h),
+    SnapshotCollection: snapshotsPageIn(h),
+    SnapshotCollections: snapshotsPageIn(h),
     SnapshotFavorites: snapshotsPageIn(h),
     Snapshots: snapshotsPageIn(h),
   });

@@ -36,15 +36,27 @@
 }
 
 /**
- * Where a pointer hovers, the Copy ID button shows over the tile that is hovered or holds focus.
+ * The Collections button sits under the Copy ID button and opens the snapshot's details, where its collections are.
+ */
+.collect {
+  position: absolute;
+  inset: calc(var(--size-control) + var(--space-4)) var(--space-2) auto auto;
+  transition: opacity var(--spring-snappy);
+}
+
+/**
+ * Where a pointer hovers, the Copy ID and Collections buttons show over the tile that is hovered or holds focus.
  */
 @media (hover: hover) {
-  .copyId:not(:focus-visible) {
+  .copyId:not(:focus-visible),
+  .collect:not(:focus-visible) {
     opacity: 0;
   }
 
   .tile:hover .copyId,
-  .tile:focus-within .copyId {
+  .tile:hover .collect,
+  .tile:focus-within .copyId,
+  .tile:focus-within .collect {
     opacity: 1;
   }
 }

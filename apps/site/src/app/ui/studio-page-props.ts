@@ -35,7 +35,7 @@ export type ResultRoute = Extract<
 /**
  * The route of the groups listing, with the start of the page it shows in its search.
  */
-type GroupsRoute = Extract<
+export type GroupsRoute = Extract<
   typeof StudioRoute.Type,
   {
     readonly _tag: 'Groups';
