@@ -4,6 +4,7 @@
   "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
   "type": "module",
   "imports": {
+    "#scripts/*": "./scripts/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },

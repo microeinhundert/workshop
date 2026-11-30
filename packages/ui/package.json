@@ -10,7 +10,8 @@
       "default": "./src/*.module.css"
     },
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
   },
   "exports": {
     "./*.module.css": {
