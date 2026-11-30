@@ -12,6 +12,7 @@ import { SnapshotTileHost } from '#tests/helpers/snapshot-tile-host.ts';
 import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
+import badgeStyles from '@studio/ui/shared/ui/badge/badge.module.css';
 
 /**
  * The snapshot the tile shows.
@@ -101,7 +102,7 @@ layer(TestHost.layer(), {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
-      yield* play.expect(Locator.inside(Locator.attr('class', styles.source), Locator.attr('class', styles.sourceIcon))).toExist();
+      yield* play.expect(Locator.inside(Locator.attr('class', styles.source), Locator.attr('class', badgeStyles.icon))).toExist();
 
       yield* play.expect(Locator.attr('class', styles.source)).toHaveText('Commons');
       assert.include(stylesheetCss(), `.${styles.source} {`);

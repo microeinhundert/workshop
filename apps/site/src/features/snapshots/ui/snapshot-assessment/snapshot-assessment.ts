@@ -1,5 +1,8 @@
 import { Html } from '@effect/ui/html';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
 import { Array, Function, Option, Struct } from 'effect';
 
 import { MAX_NOTES_LENGTH } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -49,21 +52,24 @@ const SnapshotAssessmentRatings = (h: Html.H<typeof SnapshotAssessmentMessage.Ty
     .class(styles.ratings)
     .children(
       ...Array.map(RATINGS, (rating) => {
-        return h.button
+        return Chip(h, {
+          leading: [],
+          props: {
+            label: String(rating),
+            removable: false,
+          },
+        })
           .key(`rating-${rating}`)
           .attrs({
             'aria-label': `Rate ${rating} of 5`,
             'aria-pressed': String(Option.contains(options.props.rating, rating)),
-            type: 'button',
           })
-          .class(styles.rating)
           .on(
             'click',
             SnapshotAssessmentMessage.PickedRating({
               rating,
             }),
-          )
-          .children(String(rating));
+          );
       }),
     );
 };
@@ -116,7 +122,17 @@ const SnapshotAssessmentStatus = <Msg>(h: Html.H<Msg>, options: SnapshotAssessme
  * The notes box, the button that saves it, and how the last save stands.
  */
 const SnapshotAssessmentNotes = (h: Html.H<typeof SnapshotAssessmentMessage.Type>, options: SnapshotAssessmentPartOptions) => {
-  return h.div.class(styles.notes).children(SnapshotAssessmentNotesField(h, options), h.button.attr('type', 'button').class(styles.save).on('click', SnapshotAssessmentMessage.ClickedSaveNotes()).children('Save notes'), ...SnapshotAssessmentStatus(h, options));
+  return h.div.class(styles.notes).children(
+    SnapshotAssessmentNotesField(h, options),
+    Button(h, {
+      onPress: SnapshotAssessmentMessage.ClickedSaveNotes(),
+      props: {
+        type: 'button',
+        variant: 'secondary',
+      },
+    }).children('Save notes'),
+    ...SnapshotAssessmentStatus(h, options),
+  );
 };
 
 /**
@@ -169,13 +185,13 @@ export const SnapshotAssessment = Html.component({
   },
   view: (h, model) => {
     if (Option.isNone(h.props.initialFavorite)) {
-      return h.section.class(styles.assessment).children(h.h3.class(styles.title).children('Suitability'), h.p.children('Save this snapshot as a favorite (F) to rate it and keep notes.'));
+      return h.section.class(styles.assessment).children(SectionTitle(h).children('Suitability'), h.p.class(styles.hint).children('Save this snapshot as a favorite (F) to rate it and keep notes.'));
     }
 
     const props = Struct.assign(model, h.props.status);
 
     return h.section.class(styles.assessment).children(
-      h.h3.class(styles.title).children('Suitability for placing a person by hand'),
+      SectionTitle(h).children('Suitability for placing a person by hand'),
       SnapshotAssessmentRatings(h, {
         props,
       }),

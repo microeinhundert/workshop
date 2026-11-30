@@ -1,4 +1,8 @@
 import type { Html } from '@effect/ui/html';
+import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
+import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
+import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
 import { Array } from 'effect';
 
 import type { CollectionMark } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
@@ -33,44 +37,58 @@ interface SnapshotLightboxCollectionsToggleOptions<Msg> {
 }
 
 /**
- * One collection as a button, pressed while the snapshot is in it; one that does not hold the snapshot is off while the
- * gallery holds no record of it to add.
+ * One collection as a toggle chip, pressed while the snapshot is in it, with a tick before its name then and a plus
+ * otherwise; one that does not hold the snapshot is off while the gallery holds no record of it to add.
  */
 const SnapshotLightboxCollectionsToggle = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxCollectionsToggleOptions<Msg>) => {
   const { canAdd, mark } = options.props;
 
-  return h.button
+  return Chip(h, {
+    leading: [mark.isMember ? CheckIcon(h) : PlusIcon(h)],
+    props: {
+      label: mark.name,
+      removable: false,
+    },
+  })
     .key(mark.id)
-    .attrs({
-      'aria-pressed': String(mark.isMember),
-      type: 'button',
-    })
+    .attr('aria-pressed', String(mark.isMember))
     .disabled(!mark.isMember && !canAdd)
-    .class(styles.action)
-    .on('click', options.onToggle(mark.id))
-    .children(mark.name);
+    .on('click', options.onToggle(mark.id));
 };
 
 /**
- * The collections of the details panel: a button for each, pressed while the snapshot is in it, and a link to the page
- * that makes and manages them.
+ * What the section says while the person has no collection: where to make one.
+ */
+const SnapshotLightboxCollectionsEmpty = <Msg>(h: Html.H<Msg>) => {
+  return h.p.class(styles.hint).children('No collections yet.');
+};
+
+/**
+ * The collections of the details panel: a titled section with a toggle chip for each, pressed while the snapshot is in
+ * it, and the link to the page that makes and manages them beside its title.
  */
 export const SnapshotLightboxCollections = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxCollectionsOptions<Msg>) => {
   const { collections } = options.props;
 
   return h.section.class(styles.section).children(
-    h.h3.class(styles.sectionTitle).children('Collections'),
-    h.div.class(styles.actions).children(
-      ...Array.map(collections, (mark) => {
-        return SnapshotLightboxCollectionsToggle(h, {
-          onToggle: options.onToggle,
-          props: {
-            canAdd: options.props.canAdd,
-            mark,
-          },
-        });
-      }),
-    ),
-    h.a.attr('href', StudioRoute.print(StudioRoute.SnapshotCollections())).children('Make and manage collections'),
+    h.div.class(styles.sectionHead).children(SectionTitle(h).children('Collections'), h.a.attr('href', StudioRoute.print(StudioRoute.SnapshotCollections())).class(styles.sectionLink).children('Make and manage collections')),
+    Array.match(collections, {
+      onEmpty: () => {
+        return SnapshotLightboxCollectionsEmpty(h);
+      },
+      onNonEmpty: (marks) => {
+        return h.div.class(styles.chips).children(
+          ...Array.map(marks, (mark) => {
+            return SnapshotLightboxCollectionsToggle(h, {
+              onToggle: options.onToggle,
+              props: {
+                canAdd: options.props.canAdd,
+                mark,
+              },
+            });
+          }),
+        );
+      },
+    }),
   );
 };

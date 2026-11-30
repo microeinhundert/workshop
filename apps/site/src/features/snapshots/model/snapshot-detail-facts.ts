@@ -6,7 +6,7 @@ import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/sh
 import type { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
 
-import { authenticityLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, licenceLabel, obligationsLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 
 /**
@@ -28,7 +28,7 @@ export interface DetailSection {
 /**
  * How a fact the provider does not state reads.
  */
-export const UNKNOWN = 'unknown';
+const UNKNOWN = 'unknown';
 
 /**
  * Bytes in a megabyte.
@@ -224,16 +224,6 @@ export const attributionLabel = (detail: SnapshotDetail) => {
 };
 
 /**
- * The facts of the file itself: its size, orientation, format and download.
- */
-const fileSection = (detail: SnapshotDetail): DetailSection => {
-  return {
-    rows: [row('Dimensions', resolutionLabel(detail.original)), row('Orientation', orientationLabel(detail.original)), row('Format', formatLabel(detail.original.mediaType)), row('Download', downloadLabel(detail))],
-    title: 'File',
-  };
-};
-
-/**
  * The capture date and the upload date, apart, each with its evidence.
  */
 const datesSection = (detail: SnapshotDetail): DetailSection => {
@@ -336,8 +326,8 @@ const authenticitySection = (detail: SnapshotDetail): DetailSection => {
 };
 
 /**
- * Every fact of a snapshot's detail, in sections, each missing fact reading unknown.
+ * Every fact of a snapshot's detail beyond its key facts, in sections, each missing fact reading unknown.
  */
 export const detailSections = (detail: SnapshotDetail): readonly DetailSection[] => {
-  return [fileSection(detail), datesSection(detail), cameraSection(detail), locationSection(detail), rightsSection(detail), authenticitySection(detail)];
+  return [datesSection(detail), cameraSection(detail), locationSection(detail), rightsSection(detail), authenticitySection(detail)];
 };

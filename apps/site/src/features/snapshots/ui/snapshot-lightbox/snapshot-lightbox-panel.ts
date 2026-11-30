@@ -3,18 +3,21 @@ import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
 import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SnapshotAssessmentDraft, SnapshotAssessmentStatus, SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { CollectionMark } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
-import { type DetailSection, detailSections, UNKNOWN } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
-import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { keyFactsOf } from '#src/features/snapshots/model/snapshot-key-facts.ts';
 import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
 import { SnapshotAssessment } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
+import { SnapshotLightboxActions } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-actions.ts';
 import { SnapshotLightboxCollections } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-collections.ts';
 import { SnapshotLightboxDownload, type SnapshotLightboxDownloadProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-download.ts';
+import { SnapshotLightboxDescription, SnapshotLightboxFacts, SnapshotLightboxLinks } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-facts.ts';
+import { SnapshotLightboxHeader } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-header.ts';
+import { SnapshotLightboxId } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-id.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 
@@ -36,7 +39,7 @@ export interface SnapshotLightboxPanelProps {
 }
 
 /**
- * Options of {@link SnapshotLightboxPanel}: the message that asks to copy the snapshot's ID (`onCopy`), the messages the buttons
+ * Options of {@link SnapshotLightboxPanel}: the message that asks to copy the snapshot's ID (`onCopy`), the messages the chips
  * that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, the message a press on a collection sends
  * (`onToggleCollection`), the message that asks to save the rating and notes (`onSaveAssessment`), and its `props`.
  */
@@ -50,19 +53,10 @@ export interface SnapshotLightboxPanelOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotLightboxPanelId}: the message that asks to copy the ID (`onCopy`), and the ID as its
- * `props`.
- */
-interface SnapshotLightboxPanelIdOptions<Msg> {
-  readonly onCopy: Msg;
-  readonly props: SnapshotLightboxPanelProps['id'];
-}
-
-/**
  * Options of {@link SnapshotLightboxPanelDetail}: the message that asks to copy the ID (`onCopy`), and the detail
  * with the ID and the licence mode, as its `props`.
  */
-interface SnapshotLightboxPanelDetailShownOptions<Msg> {
+interface SnapshotLightboxPanelDetailOptions<Msg> {
   readonly onCopy: Msg;
   readonly props: SnapshotLightboxDownloadProps & {
     readonly id: Option.Option<SnapshotId>;
@@ -70,115 +64,25 @@ interface SnapshotLightboxPanelDetailShownOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotLightboxPanelLinks}: the detail and the licence mode, as its `props`.
+ * What the loaded detail says above the person's own choices: the title with its badges, the ID, the description, the
+ * download as the primary action and the links to where the photograph and its licence are stated.
  */
-interface SnapshotLightboxPanelLinksOptions {
-  readonly props: SnapshotLightboxDownloadProps;
-}
-
-/**
- * Options of {@link SnapshotLightboxPanelSection}: the section, as its `props`.
- */
-interface SnapshotLightboxPanelSectionOptions {
-  readonly props: DetailSection;
-}
-
-/**
- * What a link to another site carries: it opens in a new tab and sends no referrer or opener.
- */
-const EXTERNAL = {
-  rel: 'noopener noreferrer',
-  target: '_blank',
-};
-
-/**
- * The attributes of a link to another site.
- */
-const externalLink = (href: string) => {
-  return {
-    ...EXTERNAL,
-    href,
-  };
-};
-
-/**
- * The snapshot's ID as selectable text, with the button that copies it and the hint to paste it in ChatGPT as the
- * scene; nothing while the lightbox names no snapshot.
- */
-const SnapshotLightboxPanelId = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelIdOptions<Msg>) => {
-  return Option.match(options.props, {
-    onNone: Function.constant([]),
-    onSome: (id) => {
-      return [
-        h.div.class(styles.snapshotId).children(
-          h.code.class(styles.idText).children(id),
-          Button(h, {
-            onPress: options.onCopy,
-            props: {
-              variant: 'secondary',
-            },
-          }).children('Copy ID'),
-          h.p.class(styles.idHint).children('Paste this ID in ChatGPT to use it as the scene.'),
-        ),
-      ];
-    },
-  });
-};
-
-/**
- * One group of facts as a titled definition list: each fact's name beside how it reads.
- */
-const SnapshotLightboxPanelSection = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelSectionOptions) => {
-  const { rows, title } = options.props;
-
-  return h.section.class(styles.section).children(
-    h.h3.class(styles.sectionTitle).children(title),
-    h.dl.class(styles.facts).children(
-      ...Array.flatMap(rows, (row, index) => {
-        return [h.dt.key(`label-${index}`).children(row.label), h.dd.key(`value-${index}`).children(row.value)];
-      }),
-    ),
-  );
-};
-
-/**
- * The links of the detail: the photograph's page at its provider and the licence's terms when it names them.
- */
-const SnapshotLightboxPanelLinks = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelLinksOptions) => {
-  const { detail } = options.props;
-
-  const terms = Option.match(Option.fromUndefinedOr(detail.licence.url), {
-    onNone: Function.constant([]),
-    onSome: (href) => {
-      return [h.a.attrs(externalLink(href)).children('Licence terms')];
-    },
-  });
-
-  const sources = Array.map(sourceLinksOf(detail), (link) => {
-    return h.a.key(link.id).attrs(externalLink(link.href)).children(link.label);
-  });
-
-  return h.div.class(styles.links).children(...sources, ...terms);
-};
-
-/**
- * What the loaded detail says: the title, the ID and the description as plain text, the facts in their sections, the
- * download and the links.
- */
-const SnapshotLightboxPanelDetail = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelDetailShownOptions<Msg>) => {
+const SnapshotLightboxPanelDetail = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelDetailOptions<Msg>) => {
   const { detail, id, licenceMode } = options.props;
 
   return [
-    h.h2.class(styles.title).children(detail.title),
-    ...SnapshotLightboxPanelId(h, {
+    ...SnapshotLightboxHeader(h, {
+      props: {
+        facts: keyFactsOf(detail),
+        subject: detail,
+      },
+    }),
+    ...SnapshotLightboxId(h, {
       onCopy: options.onCopy,
       props: id,
     }),
-    h.p.class(styles.description).children(Option.getOrElse(Option.fromUndefinedOr(detail.description), Function.constant(`Description ${UNKNOWN}`))),
-    ...Array.map(detailSections(detail), (section) => {
-      return SnapshotLightboxPanelSection(h, {
-        props: section,
-      });
+    ...SnapshotLightboxDescription(h, {
+      props: detail,
     }),
     SnapshotLightboxDownload(h, {
       props: {
@@ -186,77 +90,54 @@ const SnapshotLightboxPanelDetail = <Msg>(h: Html.H<Msg>, options: SnapshotLight
         licenceMode,
       },
     }),
-    SnapshotLightboxPanelLinks(h, {
-      props: {
-        detail,
-        licenceMode,
-      },
+    SnapshotLightboxLinks(h, {
+      props: detail,
     }),
   ];
 };
 
 /**
- * What the panel shows before the detail has loaded: the title the gallery knows, if any, the ID, and that it loads, or why it
- * could not load.
+ * What the panel shows above the person's own choices before the detail has loaded: the title and badges the gallery
+ * knows, if any, the ID, and that it loads, or why it could not load.
  */
 const SnapshotLightboxPanelPending = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
   const { card, id, result } = options.props;
 
-  const title = Option.match(card, {
+  const header = Option.match(card, {
     onNone: Function.constant([]),
     onSome: (snapshot) => {
-      return [h.h2.class(styles.title).children(snapshot.title)];
+      return SnapshotLightboxHeader(h, {
+        props: {
+          facts: [],
+          subject: snapshot,
+        },
+      });
     },
   });
 
-  const copyId = SnapshotLightboxPanelId(h, {
+  const copyId = SnapshotLightboxId(h, {
     onCopy: options.onCopy,
     props: id,
   });
 
   if (AsyncResult.isFailure(result)) {
-    return [...title, ...copyId, h.p.attr('role', 'alert').children(causeFailureMessage(result.cause))];
+    return [...header, ...copyId, h.p.attr('role', 'alert').children(causeFailureMessage(result.cause))];
   }
 
-  return [...title, ...copyId, h.p.attr('role', 'status').children('Loading details…')];
+  return [...header, ...copyId, h.p.attr('role', 'status').class(styles.hint).children('Loading details…')];
 };
 
 /**
  * The keyboard shortcuts the lightbox listens for, listed with their keys.
  */
 const SnapshotLightboxPanelShortcuts = <Msg>(h: Html.H<Msg>) => {
-  return h.section.class(styles.section).children(
-    h.h3.class(styles.sectionTitle).children('Keyboard shortcuts'),
+  return h.section.class(styles.facts).children(
+    SectionTitle(h).children('Keyboard shortcuts'),
     h.ul.class(styles.shortcuts).children(
       ...Array.map(SNAPSHOT_SHORTCUTS, (shortcut) => {
         return h.li.key(shortcut.keys).children(h.kbd.children(shortcut.keys), ` ${shortcut.action}`);
       }),
     ),
-  );
-};
-
-/**
- * The buttons that favorite the snapshot, pressed while it is one, and reject it, which the keys F and R press too.
- */
-const SnapshotLightboxPanelActions = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
-  return h.div.class(styles.actions).children(
-    h.button
-      .attrs({
-        'aria-keyshortcuts': 'F',
-        'aria-pressed': String(Option.isSome(options.props.favorite)),
-        type: 'button',
-      })
-      .class(styles.action)
-      .on('click', options.onToggleFavorite)
-      .children('Favorite'),
-    h.button
-      .attrs({
-        'aria-keyshortcuts': 'R',
-        type: 'button',
-      })
-      .class(styles.action)
-      .on('click', options.onReject)
-      .children('Reject'),
   );
 };
 
@@ -285,12 +166,11 @@ const SnapshotLightboxPanelAssessment = <Msg>(h: Html.H<Msg>, options: SnapshotL
 };
 
 /**
- * The details panel of the lightbox: the favorite and reject buttons, the person's assessment, the loaded detail (every
- * fact reading unknown where the provider states none), or the title and ID with a notice while it loads or once it
- * failed, and always the keyboard shortcuts.
+ * What the panel shows above the person's own choices: the loaded detail's parts, or what stands while the detail loads
+ * or once it failed.
  */
-export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
-  const shown = Option.match(AsyncResult.value(options.props.result), {
+const SnapshotLightboxPanelAbove = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
+  return Option.match(AsyncResult.value(options.props.result), {
     onNone: () => {
       return SnapshotLightboxPanelPending(h, options);
     },
@@ -305,9 +185,38 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
       });
     },
   });
+};
 
+/**
+ * Every fact of the loaded detail beyond its key facts, in titled sections; nothing while it loads.
+ */
+const SnapshotLightboxPanelFacts = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
+  return Option.match(AsyncResult.value(options.props.result), {
+    onNone: Function.constant([]),
+    onSome: (detail) => {
+      return SnapshotLightboxFacts(h, {
+        props: detail,
+      });
+    },
+  });
+};
+
+/**
+ * The details panel of the lightbox, a column in the order a person weighs a photograph: the title with its source,
+ * licence and file badges, the ID, the download (or why there is none) as the primary action, the verdict chips, the
+ * collections, the person's assessment, every other fact (reading unknown where the provider states none) and the
+ * keyboard shortcuts. While the detail loads, or once it failed, the title and ID stand with a notice instead.
+ */
+export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
   return h.div.class(styles.panel).children(
-    SnapshotLightboxPanelActions(h, options),
+    ...SnapshotLightboxPanelAbove(h, options),
+    SnapshotLightboxActions(h, {
+      onReject: options.onReject,
+      onToggleFavorite: options.onToggleFavorite,
+      props: {
+        isFavorite: Option.isSome(options.props.favorite),
+      },
+    }),
     SnapshotLightboxCollections(h, {
       onToggle: options.onToggleCollection,
       props: {
@@ -316,7 +225,7 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
       },
     }),
     ...SnapshotLightboxPanelAssessment(h, options),
-    ...shown,
+    ...SnapshotLightboxPanelFacts(h, options),
     SnapshotLightboxPanelShortcuts(h),
   );
 };
