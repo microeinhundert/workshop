@@ -1,8 +1,8 @@
-import { bodyText, type FetchStub, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { type FetchStub, formParameters, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Effect, FileSystem, Function, Option, Path, Predicate, Result, Schema } from 'effect';
-import { HttpClient, Url, UrlParams } from 'effect/http';
+import { Array, ConfigProvider, Effect, FileSystem, Option, Path, Predicate, Schema } from 'effect';
+import { HttpClient } from 'effect/http';
 
 import { FlickrProvider } from '#src/features/flickr/api/flickr-provider.ts';
 import type { ProviderContinuation } from '#src/shared/model/snapshot-provider.ts';
@@ -89,25 +89,11 @@ export interface SentRequest {
 }
 
 /**
- * The form parameters of a request body: the body read as the query of an address.
- */
-const parametersOf = (body: BodyInit | null | undefined) => {
-  const text = bodyText(body);
-
-  return Result.match(Url.fromString(`https://form.invalid/?${Predicate.isString(text) ? text : ''}`), {
-    onFailure: Function.constant({}),
-    onSuccess: (url) => {
-      return UrlParams.toRecord(UrlParams.fromInput(url.searchParams));
-    },
-  });
-};
-
-/**
  * What a call of `fetch` carried.
  */
 const sentOf = (input: Parameters<typeof globalThis.fetch>[0], init: RequestInit | undefined): SentRequest => {
   return {
-    parameters: parametersOf(init?.body),
+    parameters: formParameters(init?.body),
     url: new Request(input).url,
   };
 };

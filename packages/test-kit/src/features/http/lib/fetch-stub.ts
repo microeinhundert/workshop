@@ -1,4 +1,5 @@
-import { Array, Effect, Option, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, Result, String } from 'effect';
+import { Url, UrlParams } from 'effect/http';
 
 import type { Fetcher } from '#src/features/http/lib/http-client-stub.ts';
 import { recordedCalls, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
@@ -51,6 +52,21 @@ export const bodyText = (body: BodyInit | null | undefined) => {
   }
 
   return body;
+};
+
+/**
+ * The form parameters of a captured request's form-encoded body, read as the query of an address; a repeated name holds
+ * its values in an array, and a body that is no form reads as no parameters.
+ */
+export const formParameters = (body: BodyInit | null | undefined): { readonly [Name in string]?: readonly string[] | string } => {
+  const text = bodyText(body);
+
+  return Result.match(Url.fromString(`https://form.invalid/?${Predicate.isString(text) ? text : ''}`), {
+    onFailure: Function.constant({}),
+    onSuccess: (url) => {
+      return UrlParams.toRecord(UrlParams.fromInput(url.searchParams));
+    },
+  });
 };
 
 /**

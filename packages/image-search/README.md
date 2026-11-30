@@ -32,3 +32,5 @@ The boundaries (`src/shared/model/geography/*-boundaries.ts`) are a few dozen ve
 SNAPSHOTS_LIVE=1 WIKIMEDIA_USER_AGENT='<client>/<version> (<contact>)' npm run test:live  # Openverse needs no setting
 SNAPSHOTS_LIVE=1 FLICKR_API_KEY='<key>' FLICKR_KEY_USE_CONFIRMED=true npm run test:live  # Flickr needs both; the Commons suite also needs its user agent
 ```
+
+The Flickr live test is skipped, with the two settings named in its title, while `FLICKR_API_KEY` and `FLICKR_KEY_USE_CONFIRMED=true` are not both set, so the first command passes when Commons and Openverse do.
